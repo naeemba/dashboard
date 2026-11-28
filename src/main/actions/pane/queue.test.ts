@@ -293,6 +293,17 @@ describe('the pool\'s other doors', () => {
     expect(begun).toEqual(['q1']);
   });
 
+  it('gives back the slot of a start that fails', async () => {
+    const { actions, start, begun } = pool({ cap: total(1) });
+    actions.ready();
+    let failed: (error: Error) => void = () => undefined;
+    const held = actions.hold('/work/api', () => new Promise<string>((_resolve, reject) => { failed = reject; }));
+    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: 1 running, the total cap is 1' });
+    failed(new Error('no worktree'));
+    await expect(held).rejects.toThrow('no worktree');
+    expect(begun).toEqual(['q1']);
+  });
+
   // nestedReview matched any review start of the card under way, so a second, separate start went on
   // in place and its review's swap was counted nowhere once the first start settled.
   it('counts a review that goes on in place against the cap until it settles', async () => {
