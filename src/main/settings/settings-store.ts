@@ -1,7 +1,8 @@
-import { readFileSync, readlinkSync, realpathSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { parseSettings, withoutShipped, type Settings } from '../../shared/settings/settings';
+import { linkWriteTarget } from '../app/link-chain';
 import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { ExpectedFailure } from '../command/failure-line';
@@ -38,9 +39,12 @@ function serialize(value: unknown): string {
 // otherwise leave a file the next launch reads as the defaults, host token and all. Readable by this
 // account only: the file holds the host's token and the one this screen joins with, and either is
 // enough to type into a shell; the mode is set before the rename, so it also tightens a file an older
-// build left readable by every account on the machine.
+// build left readable by every account on the machine. Through the link chain, as linkWriteTarget
+// says; one it refuses throws, which the budget command prints and the app's own writes swallow.
 function writePrivately(file: string, text: string): void {
-  replaceFile(linkTarget(file), text, 0o600);
+  const target = linkWriteTarget(file);
+  if ('refused' in target) throw new ExpectedFailure(`${file} not written: ${target.refused}`);
+  replaceFile(target.path, text, 0o600);
 }
 
 // browser.proxy is written by hand only, so a save puts back the file's own block as it was typed, not
@@ -103,26 +107,6 @@ export function writeBudget(file: string, fields: Partial<Settings['budget']>): 
   if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set the budget again`);
   const budget = isRecord(stored.budget) ? stored.budget : {};
   writePrivately(file, serialize({ ...stored, budget: { ...budget, ...fields } }));
-}
-
-// Renamed over the file the link chain ends at, not a link in it, so a settings.json symlinked from a
-// dotfiles repo, even through a second link, stays a link. A chain ending at nothing yet is followed
-// hop by hop, so the write creates the file its last link names; 40 hops, the kernel's limit, stops a
-// loop.
-function linkTarget(file: string): string {
-  try {
-    return realpathSync(file);
-  } catch {
-    let target = file;
-    for (let hop = 0; hop < 40; hop += 1) {
-      try {
-        target = path.resolve(path.dirname(target), readlinkSync(target));
-      } catch {
-        break;
-      }
-    }
-    return target;
-  }
 }
 
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null

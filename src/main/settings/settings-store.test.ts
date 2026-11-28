@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { adoptedSettings, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeBudget } from './settings-store';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
@@ -222,6 +222,14 @@ describe('writeBudget', () => {
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
     expect(lstatSync(middle).isSymbolicLink()).toBe(true);
     expect(readSettings(target, false).budget).toEqual({ limit: 'cap', weeklyCap: 40, dailyShare: null });
+  });
+
+  posixModesOnly('refuses a link whose end folder is not there, naming the end, and makes no folder', () => {
+    const end = join(temporaryFolder('dashboard-settings-'), 'gone', 'settings.json');
+    const link = file();
+    symlinkSync(end, link);
+    expect(() => writeBudget(link, { weeklyCap: 40 })).toThrow(`${link} not written: it links to ${end}, whose folder is not there`);
+    expect(existsSync(dirname(end))).toBe(false);
   });
 
   it('refuses a file that is not a JSON object, and leaves it alone', () => {
