@@ -578,6 +578,25 @@ describe('reviewSweep', () => {
       .resolves.toEqual({ refused: `0:2 has an agent at work in ${entry.worktreePath}` });
     expect(asked).toEqual(['0:3']);
     expect(log.started).toEqual([]);
+    // A card with no pane left excepts none: every agent in the worktree counts.
+    await reviewSweep(ports({ ...entry, pane: null }, { agentAtWorkIn: (_worktree, except) => { asked.push(except); return '0:2'; } }).ports).review(CARD);
+    expect(asked).toEqual(['0:3', undefined]);
+  });
+
+  // The other pane's agent stays present at its prompt until the pane closes: the sweep says so on the
+  // card, once, and starts the review on the tick after it closes.
+  it('says on the card which pane a sweep-started review waits on, and starts once it closes', async () => {
+    const { entry, projectPath } = flight(12);
+    let other: string | undefined = '0:2';
+    const { ports: made, log } = ports(entry, { agentAtWorkIn: () => other });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    await sweep.run();
+    expect(log.started).toEqual([]);
+    expect(commentsOnCard(projectPath)).toEqual([`No review worktree: 0:2 has an agent at work in ${entry.worktreePath}`]);
+    other = undefined;
+    await sweep.run();
+    expect(log.started).toHaveLength(1);
   });
 
   it('refuses a review by hand while the agent works, before it has a pull request, and twice', async () => {

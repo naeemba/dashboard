@@ -95,7 +95,7 @@ export function slotPanes(sources: SlotPaneSources) {
   const agentAtWorkIn = (worktree: string, except?: string): string | undefined =>
     agentStandingIn(worktree, { ids: commands.keys(), agentIn, directoryOf, holdsWorktree, realPath }, except);
 
-  // The question the review asks, which is the one above with "and has not finished" on the end. A ship
+  // The question the review asks, which is `agentRunsIn` with "and has not finished" on the end. A ship
   // is a keystroke and refuses on the weaker answer: you pressed it, and the status bar you are already
   // looking at says why. The sweep runs on a five-second timer with nobody to tell, so an answer that
   // only goes false when you close the pane by hand would mean no review ever starts by itself — the

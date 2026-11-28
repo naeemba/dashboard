@@ -106,7 +106,7 @@ describe('slotPanes', () => {
   });
 });
 
-// The one answer a ship, `pane run --card` and `pane run --in` refuse on: real folders, so the symlink and
+// The one answer a ship, a review's start, `pane run --card` and `pane run --in` refuse on: real folders, so the symlink and
 // the nested worktree's `.git` file are the disk's.
 describe('slotPanes agentAtWorkIn', () => {
   function disk() {

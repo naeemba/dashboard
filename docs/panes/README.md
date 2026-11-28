@@ -126,7 +126,7 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   `pane-output-wiring.ts` (output, exit and the working report), `terminals.ts`, `jumps.ts`,
   `slot-panes.ts` (main's reading of each project's panes: its slot, its open workers, which has an
   agent and which is still working), `agent-in-worktree.ts` (the worker at work in a worktree, which
-  a ship and `pane run --card`/`--in` refuse on)
+  a ship, a review's start and `pane run --card`/`--in` refuse on)
 - Shell and process: `shell.ts`, `process-tree.ts`, `shell-directory.ts`,
   `shell-directory-lookup.ts`, `working-panes.ts`, `free-pane.ts`, `waiting.ts`,
   `live-pane.ts` (a kept shell's pane id as this run numbers it, read by the browser and session

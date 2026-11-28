@@ -112,7 +112,8 @@ Whether its loop already finished is read off the merge request's notes through 
   starting its review is refused naming that pane, as `pane run --card` and `--in` are: one
   question, `agentAtWorkIn` (`src/main/panes/agent-in-worktree.ts`), compared on real paths. The
   review leaves out the card's own pane, which it asks only whether its agent is still working
-  (`ship-flow.test.ts`, `review-flow.test.ts`, `slot-panes.test.ts`).
+  (`ship-flow.test.ts`, `review-flow.test.ts`, `slot-panes.test.ts`). A review the sweep started
+  writes that refusal on the card once and starts on the tick after the other pane closes.
 - Given untracked files in the project's checkout, when you move a card into Ship, then it ships;
   given a changed tracked file there, the status bar names it and the card stays
   (ship-decision-10, `ship-flow.test.ts`).

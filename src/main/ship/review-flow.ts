@@ -411,7 +411,13 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
     // would have the review's agent started beside it.
     const other = ports.agentAtWorkIn(entry.worktreePath, entry.pane === null ? undefined : terminalId(slot, entry.pane));
-    if (other !== undefined) return early(`${other} has an agent at work in ${entry.worktreePath}`);
+    // The pane's agent stays present at its prompt until somebody closes the pane, so a start the sweep
+    // made, which nobody is waiting on, says on the card what it is waiting for, and the next tick retries.
+    if (other !== undefined) {
+      const refused = `${other} has an agent at work in ${entry.worktreePath}`;
+      if (bySweep) editProjectBoard(ports, entry.projectPath, (board) => reviewRefused(board, id, refused));
+      return early(refused);
+    }
     const board = projectBoard(entry.projectPath);
     const pullRequest = finishedIn(entry, board);
     // Just after the pull request opens the card is still in Doing until the pull request sweep's next
