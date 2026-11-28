@@ -5,7 +5,7 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:32.129Z",
-  "updatedAt": "2026-11-28T23:34:51.913Z",
+  "updatedAt": "2026-11-28T23:35:12.497Z",
   "branch": "route-command-run-in-panes-ctrl-enter-to-th",
   "pullRequest": 445,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-28T23:34:51.913Z",
       "body": "Review loop: converged, ready to merge. 1 round (floor-addressed): 3 low/nit threads, all fixed (test regex now catches if-style hand routes, keys README Files + Ctrl+Enter scenario, ManagerMode type moved into modes.ts). Commits 31c5137e, 278c7fad, 55960ec5; final check accepted all 3. No conflicts. CI green on the head commit. Nothing open."
+    },
+    {
+      "at": "2026-11-28T23:35:12.473Z",
+      "body": "Pull request #445 merged: Route Ctrl+Enter to the command screen https://github.com/naeemba/dashboard/pull/445"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 367
 }

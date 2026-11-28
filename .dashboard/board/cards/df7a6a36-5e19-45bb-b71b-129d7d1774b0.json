@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:44.000Z",
-  "updatedAt": "2026-11-28T23:34:43.455Z",
+  "updatedAt": "2026-11-28T23:35:13.896Z",
   "branch": "one-pull-request-number-parser-with-its-ref",
   "pullRequest": 446,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-28T23:34:43.455Z",
       "body": "Review loop on #446: converged in 1 round, no findings, no fix commits, no conflicts with main. CI passed on the head commit. Converged, ready to merge."
+    },
+    {
+      "at": "2026-11-28T23:35:13.865Z",
+      "body": "Pull request #446 merged: One pull request reader owns the empty-clears rule and its refusal https://github.com/naeemba/dashboard/pull/446"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 368
 }
