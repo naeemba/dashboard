@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
+import { readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { parseSettings, withoutShipped, type Settings } from '../../shared/settings/settings';
@@ -105,15 +105,19 @@ export function writeBudget(file: string, fields: Partial<Settings['budget']>): 
   writePrivately(file, serialize({ ...stored, budget: { ...budget, ...fields } }));
 }
 
-// Renamed over the link's target, not the link, so a settings.json symlinked from a dotfiles repo
-// stays a link, even one whose target does not exist yet.
+// Renamed over the file the link chain ends at, not a link in it, so a settings.json symlinked from a
+// dotfiles repo, even through a second link, stays a link. A link to nothing yet takes its one hop, so
+// the write creates the file it names.
 function linkTarget(file: string): string {
   try {
-    if (lstatSync(file).isSymbolicLink()) return path.resolve(path.dirname(file), readlinkSync(file));
+    return realpathSync(file);
   } catch {
-    return file;
+    try {
+      return path.resolve(path.dirname(file), readlinkSync(file));
+    } catch {
+      return file;
+    }
   }
-  return realpathSync(file);
 }
 
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null
