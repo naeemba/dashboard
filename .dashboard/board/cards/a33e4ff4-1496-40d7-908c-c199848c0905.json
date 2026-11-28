@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:18.349Z",
-  "updatedAt": "2026-11-28T21:36:18.349Z",
-  "column": "Backlog",
-  "order": 29
+  "updatedAt": "2026-11-28T22:12:08.503Z",
+  "branch": "project-close-stops-scopes-through-stoporwa",
+  "column": "Doing",
+  "order": 6
 }
