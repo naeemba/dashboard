@@ -1,0 +1,11 @@
+{
+  "id": "e812bc3e-1338-407b-bded-cc2181a5bf2c",
+  "title": "One memoised login-shell PATH",
+  "notes": "Whole-app review 2026-11-29.\nProblem: chat-sessions.ts:231 and 272 keep `let shellPath` with `shellPath ??= loginShellPath(host.environment.PATH ?? '')`; worktree-actions.ts:34-38 keeps its own `let shellPath` with `shellPath ??= loginShellPath(process.env.PATH ?? '')`. Two login shells per launch (about 0.75 s each) and two caches of one value, with different fallbacks (paneEnvironment's PATH versus process.env.PATH). The finding's nvim part does not hold: nvim-remote.ts:30-48 locates nvim through the user's chosen shell's command lookup, a different job; leave it alone.\nWhat happens: if the login shell fails, a chat session and a worktree install fall back to different PATHs, so a tool found by one is missing for the other; and every launch pays for the shell twice.\nRoot fix: export one memoised `loginShellPathOnce()` from app/shell-path.ts (falling back to process.env.PATH) and call it from both places.\nDeleted: both local caches.\nGuard: a shell-path test that two calls run the shell once (inject the runner).\nFiles: src/main/app/shell-path.ts, src/main/chat/chat-sessions.ts, src/main/actions/worktree/worktree-actions.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T21:37:51.302Z",
+  "updatedAt": "2026-11-28T21:37:51.303Z",
+  "column": "Backlog",
+  "order": 43
+}
