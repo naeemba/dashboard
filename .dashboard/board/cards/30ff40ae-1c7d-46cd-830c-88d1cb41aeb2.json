@@ -1,0 +1,11 @@
+{
+  "id": "30ff40ae-1c7d-46cd-830c-88d1cb41aeb2",
+  "title": "Dialog letter keys ignore Caps Lock through one shared helper",
+  "notes": "Whole-app review 2026-11-29.\nProblem: dialog letters switch on event.key, lowercase only: worktree-view.ts:179 `case 'd':` (switch at 165), board-detail.ts:255 `case 'n':` and 259 `case 'c':` (switch at 237), and data-viewer.ts:107 passes event.key into dataKey, which matches 'a' (data-folds.ts:173). Only settings-view.ts:270-273 adds `case 'X':`, with a comment claiming 'Every other letter in this app reads event.code', which these dialogs do not. Window-level keys go through bindings matched on event.code, so they work with Caps Lock on.\nWhat happens: with Caps Lock on, `d` in the worktree dialog removes nothing, `n` in a card's detail opens no subtask box, and `a` in the JSON viewer opens no folds. No message, while the same letters on the board behind the dialog work.\nRoot fix: one helper in src/renderer/keys/ that lowercases a single-character event.key (leaving named keys like 'Enter' alone). Switch on it in worktree-view, board-detail and settings-view, and pass it into dataKey from data-viewer.\nDeleted: the doubled `case 'X':` and its untrue comment in settings-view.ts.\nGuard: a test for the helper ('A' gives 'a', 'Enter' stays), and an uppercase 'A' case in the existing dataKey test.\nFiles: src/renderer/keys/, src/renderer/ship/worktree-view.ts, src/renderer/board/board-detail.ts, src/renderer/drawer/data-folds.ts, src/renderer/drawer/data-viewer.ts, src/renderer/settings/settings-view.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-28T21:36:04.454Z",
+  "updatedAt": "2026-11-28T21:36:04.455Z",
+  "column": "Backlog",
+  "order": 27
+}
