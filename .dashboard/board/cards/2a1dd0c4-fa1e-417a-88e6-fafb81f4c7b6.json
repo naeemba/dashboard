@@ -5,13 +5,17 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:51.422Z",
-  "updatedAt": "2026-11-28T21:52:15.661Z",
+  "updatedAt": "2026-11-28T23:47:06.615Z",
   "branch": "write-settings-json-atomically-through-repl",
   "pullRequest": 444,
   "comments": [
     {
       "at": "2026-11-28T21:52:15.630Z",
       "body": "Pull request #444 opened: Write settings.json whole, through replaceFile, from every writer https://github.com/naeemba/dashboard/pull/444"
+    },
+    {
+      "at": "2026-11-28T23:47:06.615Z",
+      "body": "Review loop: converged, ready to merge. 2 rounds (floor-addressed). Round 1 fixed settings.json writes following only one symlink hop, so a two-link chain lost its middle link (43c27d93). Round 2 fixed the same for a chain whose end file does not exist yet, walking it hop by hop (044d4266). Nothing rejected or left open, no conflicts, CI green on the head commit."
     }
   ],
   "column": "Review",
