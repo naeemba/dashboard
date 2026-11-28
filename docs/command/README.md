@@ -63,12 +63,13 @@ its own pull request's CI runs it instead of a `sleep` and `gh run view` loop, w
 timeout. The wait is as long as CI takes: main runs it in the background at
 the longest timeout, and runs it again if that limit stops it. Once merged, the checkout on the base
 branch, the project's folder or whichever worktree of its repository has it (`git worktree list`),
-fetches the base's remote and merges `<remote>/<base>` `--ff-only`, as a ship does, when nothing but
-`.dashboard/` is uncommitted there (`blockingChanges`, as a ship reads it); a second line says it
-was fast-forwarded, or why not, above the verdict, and never fails the land, not even when git
-cannot run. A flag where the pull request goes (`pr land --help`) never reaches gh as the pull
-request. It is a merge by whoever runs it, so `review.autoMerge` does not gate it, and it is not
-in the rules the app allows every session (command-decision-5). It needs gh, never the app.
+fetches the base's remote and merges `<remote>/<base>` `--ff-only`, as a ship does, when no
+tracked file outside `.dashboard/` is changed there (`blockingChanges`, as a ship reads it); a
+second line says it was fast-forwarded, or why not, naming the changed files, above the verdict,
+and never fails the land, not even when git cannot run. A flag where the pull request goes
+(`pr land --help`) never reaches gh as the pull request. It is a merge by whoever runs it, so
+`review.autoMerge` does not gate it, and it is not in the rules the app allows every session
+(command-decision-5). It needs gh, never the app.
 
 `pr create`, `pr ready <n> [--undo]` and `pr comment <n> --body <text>` are gh's verbs made safe
 to run again (command-decision-11). `create` passes `gh pr create`'s flags through, and prints the

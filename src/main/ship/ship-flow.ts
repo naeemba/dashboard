@@ -3,7 +3,8 @@ import { failureText } from '../../shared/errors/failure';
 import { git } from '../app/git';
 import { baseBranch, type BaseBranch } from '../app/base-branch';
 import { isManagerPath } from '../../shared/manager/manager';
-import { blockingChanges, uncommittedCount, workPrompt } from './ship';
+import { blockingChanges, workPrompt } from './ship';
+import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { fetchBaseOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
@@ -45,7 +46,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     const { projectPath, cardId, title, slot } = request;
     const dirty = blockingChanges(await git(['status', '--porcelain'], projectPath));
     if (dirty.length > 0) {
-      return { ok: false, message: `${uncommittedCount(dirty)} — commit or stash them first` };
+      return { ok: false, message: `uncommitted changes in the checkout (${namedFiles(dirty)}) — commit or stash them first` };
     }
 
     const base = await baseBranch(projectPath);

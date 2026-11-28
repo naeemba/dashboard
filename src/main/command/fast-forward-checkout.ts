@@ -1,5 +1,6 @@
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { blockingChanges } from '../ship/ship';
+import { namedFiles } from '../../shared/ship/named-files';
 import type { GitPort } from './pull-request-cli';
 
 // After `pr land` merges, the local checkout of the base branch is behind it, and every land was
@@ -17,9 +18,10 @@ export async function fastForwardCheckout(git: GitPort, projectFolder: string, r
   const folder = parseEveryWorktree(worktrees.output, projectFolder).find((worktree) => worktree.branch === base)?.worktreePath;
   if (folder === undefined) return `no checkout is on ${base}, so none is fast-forwarded`;
   const notForwarded = (why: string) => `${base} in ${folder} is not fast-forwarded: ${why}`;
-  const status = await git(folder, ['status', '--porcelain', '--untracked-files=no']);
+  const status = await git(folder, ['status', '--porcelain']);
   if (!status.ok) return notForwarded(status.output);
-  if (blockingChanges(status.output).length > 0) return `${base} in ${folder} has uncommitted changes, so it is not fast-forwarded`;
+  const dirty = blockingChanges(status.output);
+  if (dirty.length > 0) return `${base} in ${folder} has uncommitted changes (${namedFiles(dirty)}), so it is not fast-forwarded`;
   const fetched = await git(folder, ['fetch', remote, base]);
   if (!fetched.ok) return notForwarded(fetched.output);
   const merged = await git(folder, ['merge', '--ff-only', `${remote}/${base}`]);

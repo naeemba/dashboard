@@ -104,12 +104,12 @@ describe('blockingChanges', () => {
 
   // The exemption is that folder, not every path that starts with those characters.
   it('still blocks a folder whose name only begins the same way', () => {
-    expect(blockingChanges('?? .dashboard-old/board.json\n')).toEqual(['.dashboard-old/board.json']);
+    expect(blockingChanges(' M .dashboard-old/board.json\n')).toEqual(['.dashboard-old/board.json']);
   });
 
-  it('names every other changed file', () => {
-    const porcelain = ' M src/board.ts\n M .dashboard/board.json\n?? docs/notes.md\n';
-    expect(blockingChanges(porcelain)).toEqual(['src/board.ts', 'docs/notes.md']);
+  it('names every other changed tracked file, and no untracked one', () => {
+    const porcelain = ' M src/board.ts\n M .dashboard/board.json\n?? docs/notes.md\nA  src/new.ts\n';
+    expect(blockingChanges(porcelain)).toEqual(['src/board.ts', 'src/new.ts']);
   });
 
   it('reads a rename as its new name', () => {

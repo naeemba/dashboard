@@ -1,6 +1,7 @@
 import type { Board } from '../../shared/board/board';
 import { sameBoard } from '../../shared/board/board-merge';
 import { blockingChanges } from '../ship/ship';
+import { namedFiles } from '../../shared/ship/named-files';
 import { cardMoves } from './card-moves';
 
 // Every decision the board's git sync makes. board-sync-git.ts runs the git and touches the files and
@@ -78,8 +79,8 @@ export function checkoutStep(state: CheckoutState): CheckoutStep {
   if (state.branch !== state.defaultBranch) return { stay: `it is not on ${state.defaultBranch}` };
   if (state.current) return 'current';
   if (!state.behind) return { stay: `it has commits ${state.defaultBranch} on origin does not` };
-  const tracked = state.porcelain.split('\n').filter((line) => !line.startsWith('??')).join('\n');
-  if (blockingChanges(tracked).length > 0) return { stay: 'it has changes outside .dashboard/' };
+  const dirty = blockingChanges(state.porcelain);
+  if (dirty.length > 0) return { stay: `it has changes outside .dashboard/ (${namedFiles(dirty)})` };
   return 'fast-forward';
 }
 

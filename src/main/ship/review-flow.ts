@@ -9,7 +9,8 @@ import type { CardFollowAnswer } from '../actions/card/follow';
 import { entryForCard } from './worktree-store';
 import { notOpenRefusal } from './ship';
 import type { Forge } from '../app/forge';
-import { dirtyWaitNotice, dirtyWaits, namedFiles } from './dirty-wait';
+import { dirtyWaitNotice, dirtyWaits } from './dirty-wait';
+import { namedFiles } from '../../shared/ship/named-files';
 
 // The second half of a ship, in the order it happens. An agent that has put a pull request number on
 // its card is finished, so the card lands in Review, the worktree the work was written in is thrown

@@ -19,7 +19,7 @@ describe('checkoutStep', () => {
   });
 
   it('leaves a checkout with work outside .dashboard/', () => {
-    expect(checkoutStep({ ...behind, porcelain: ' M src/main.ts' })).toEqual({ stay: 'it has changes outside .dashboard/' });
+    expect(checkoutStep({ ...behind, porcelain: ' M src/main.ts' })).toEqual({ stay: 'it has changes outside .dashboard/ (src/main.ts)' });
   });
 
   it('leaves a checkout on another branch, or detached', () => {

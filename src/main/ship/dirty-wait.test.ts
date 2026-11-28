@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIRTY_WAIT_MS, dirtyWaitNotice, dirtyWaits, namedFiles } from './dirty-wait';
+import { DIRTY_WAIT_MS, dirtyWaitNotice, dirtyWaits } from './dirty-wait';
 
 describe('dirtyWaits', () => {
   it('answers true once, when the wait passes the limit', () => {
@@ -18,13 +18,6 @@ describe('dirtyWaits', () => {
     expect(waits.waited('a', DIRTY_WAIT_MS)).toBe(false);
     expect(waits.waited('b', DIRTY_WAIT_MS)).toBe(true);
     expect(waits.waited('a', 2 * DIRTY_WAIT_MS)).toBe(true);
-  });
-});
-
-describe('namedFiles', () => {
-  it('names up to five and counts the rest', () => {
-    expect(namedFiles(['a', 'b'])).toBe('a, b');
-    expect(namedFiles(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toBe('a, b, c, d, e and 2 more');
   });
 });
 

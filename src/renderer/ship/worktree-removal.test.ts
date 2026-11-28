@@ -46,11 +46,11 @@ describe('removeWorktreeAsking', () => {
 
   it('names the uncommitted files, and forces only when asked a second time', async () => {
     const { bridge: port, removeWorktree } = bridge(
-      { ok: false, message: '', dirty: ['a.ts', 'b.ts', 'c.ts', 'd.ts'] },
+      { ok: false, message: '', dirty: ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts'] },
     );
     answers.push(true, true);
     await removeWorktreeAsking(port, entry, () => {});
-    expect(asked[1]).toBe('fix-login has uncommitted changes: a.ts, b.ts, c.ts and 1 more.');
+    expect(asked[1]).toBe('fix-login has uncommitted changes: a.ts, b.ts, c.ts, d.ts, e.ts and 1 more.');
     expect(removeWorktree.mock.calls).toEqual([[entry.worktreePath, false, entry.projectPath], [entry.worktreePath, true, entry.projectPath]]);
   });
 

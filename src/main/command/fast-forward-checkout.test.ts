@@ -41,8 +41,10 @@ describe('fastForwardCheckout', () => {
   it('fast-forwards over board changes, and leaves a checkout with other changes alone', async () => {
     const board = fakeGit({ worktree: listed, status: { ok: true, output: ' M .dashboard/board/a.json' }, fetch: { ok: true, output: '' }, merge: { ok: true, output: '' } });
     expect(await fastForwardCheckout(board.git, '/work/api', 'origin', 'main')).toBe('fast-forwarded main in /work/api');
+    const untracked = fakeGit({ worktree: listed, status: { ok: true, output: '?? notes.md' }, fetch: { ok: true, output: '' }, merge: { ok: true, output: '' } });
+    expect(await fastForwardCheckout(untracked.git, '/work/api', 'origin', 'main')).toBe('fast-forwarded main in /work/api');
     const dirty = fakeGit({ worktree: listed, status: { ok: true, output: ' M src/a.ts' } });
-    expect(await fastForwardCheckout(dirty.git, '/work/api', 'origin', 'main')).toBe('main in /work/api has uncommitted changes, so it is not fast-forwarded');
+    expect(await fastForwardCheckout(dirty.git, '/work/api', 'origin', 'main')).toBe('main in /work/api has uncommitted changes (src/a.ts), so it is not fast-forwarded');
     expect(dirty.asked.some((each) => each.includes('merge'))).toBe(false);
   });
 

@@ -60,8 +60,9 @@ it a ten-minute timeout (600000 ms) as it does `pane run --worktree`
 ([workers](../workers/README.md)). `board review <id>` and a move into Review wait for the same
 install, since a review makes the worktree again, and the board's usage says so. A card in Done
 moves only by dragging it: Shift with an arrow on it is refused with an error naming the card, since
-the highlight may be on the wrong one (board-decision-3). The app refuses if the project has
-anything uncommitted outside .dashboard/, fetches and branches off the project's base branch, makes
+the highlight may be on the wrong one (board-decision-3). The app refuses, naming the files, if the
+project has a tracked file changed outside .dashboard/ (an untracked one is no matter,
+ship-decision-10), fetches and branches off the project's base branch, makes
 a worktree in a folder beside the project, and starts an agent in a worker that is sitting at a
 prompt with nothing running in it, or in a new worker when none is. The agent is a Claude screen in
 that pane, as a worker main dispatches is, except on Windows, where it is Claude Code in the

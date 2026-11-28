@@ -4,6 +4,7 @@ import { WORK_STATUS, pastRemotes, workChanges } from '../ship/ship';
 import { BOARD_PATHSPECS } from '../board/board-store';
 import { FETCH_TIMEOUT } from '../board/board-sync';
 import { boardNotOnOrigin } from '../ship/board-on-origin';
+import { namedFiles } from '../../shared/ship/named-files';
 
 // Whether removing a throwaway worktree would lose anything: changes nobody committed, or commits no
 // remote has. Only then is the folder kept when its worker goes. A pull request is not asked for: a
@@ -17,9 +18,8 @@ import { boardNotOnOrigin } from '../ship/board-on-origin';
 type RunProgram = typeof runProgram;
 
 export async function unfinishedWork(run: RunProgram, worktreePath: string): Promise<string | null> {
-  if (workChanges(await run('git', [...WORK_STATUS], worktreePath)).length > 0) {
-    return 'it has uncommitted changes';
-  }
+  const dirty = workChanges(await run('git', [...WORK_STATUS], worktreePath));
+  if (dirty.length > 0) return `it has uncommitted changes (${namedFiles(dirty)})`;
   const missing = await unpushedWork(run, worktreePath);
   if (missing === 0) return boardNotOnOrigin(run, worktreePath);
   // A squash or rebase merge leaves the branch's own commits on no remote once --delete-branch and a

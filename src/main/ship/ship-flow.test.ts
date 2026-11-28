@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { addCard, emptyBoard } from '../../shared/board/board';
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
@@ -106,6 +108,32 @@ describe('a ship whose fetch fails', () => {
     const { shipCard, prompts } = ports(projectPath, []);
     const result = await shipCard(request(projectPath));
     expect(result).toEqual({ ok: false, message: expect.stringMatching(/^fetching origin trunk failed: fatal: [^\n]+$/) });
+    expect(prompts).toEqual([]);
+  });
+});
+
+// Every door that ships (the board's key, `board ship`, the MCP tool, the queue) reaches this flow
+// through the card action, so its refusal is the one place a dirty checkout is answered (ship-decision-10).
+describe('a ship from a checkout with changes in it', () => {
+  it('goes ahead past untracked files, such as a research worker\'s report and screenshots', async () => {
+    const projectPath = project();
+    mkdirSync(join(projectPath, 'docs/research/shots'), { recursive: true });
+    writeFileSync(join(projectPath, 'docs/research/round-2.md'), 'findings');
+    writeFileSync(join(projectPath, 'docs/research/shots/one.png'), '');
+    const { shipCard, prompts } = ports(projectPath, []);
+    expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('stops on a changed tracked file, and names it', async () => {
+    const projectPath = project();
+    writeFileSync(join(projectPath, 'notes.md'), 'one');
+    git(projectPath, 'add', 'notes.md');
+    git(projectPath, 'commit', '-qm', 'notes');
+    writeFileSync(join(projectPath, 'notes.md'), 'two');
+    const { shipCard, prompts } = ports(projectPath, []);
+    expect(await shipCard(request(projectPath)))
+      .toEqual({ ok: false, message: 'uncommitted changes in the checkout (notes.md) — commit or stash them first' });
     expect(prompts).toEqual([]);
   });
 });

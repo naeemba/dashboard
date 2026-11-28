@@ -171,3 +171,22 @@ when CI answers. Merging the two predicates, or having this one read `ciWaits`, 
 night of 2026-11-28: four times the sweep swapped out a worker mid-gates, once with six fix commits
 not yet pushed. Past the ceiling main is told anyway (`stop-notices.ts`), so a pause nothing wakes
 does not hold the worktree forever. `worker-roster.ts`, `slot-panes.ts`. (2026-11-28)
+
+## ship-decision-10: An untracked file stops no ship, and a refusal names what does
+
+**A ship, a board sync's fast-forward and `pr land`'s fast-forward of the checkout are stopped
+only by a changed tracked file outside `.dashboard/` (`blockingChanges`), and every line about
+uncommitted files names them, up to five and a count (`namedFiles` in
+`src/shared/ship/named-files.ts`).** At 15:03 on 2026-11-28 five ships in one project were refused
+with `2 uncommitted files — commit or stash them first`: two research workers' report and
+screenshot folder, untracked in the checkout, where the dispatch text sends research. The ships
+waited ten minutes, and main had to run `git status` to find out what the two were. Untracked files
+let through rather than research sent to `--worktree`: nothing in a ship can lose or trip on one,
+since the worktree is cut from the remote and the checkout is only fast-forwarded, which leaves an
+untracked file alone and refuses rather than write over one; the board sync had settled the same
+for its own fast-forward. A line telling main where research goes holds only for as long as main
+reads it, and an exemption of `docs/research/` alone would still have stopped on the screenshots.
+Named rather than counted: the count was kept short for the status bar, and a count is the one
+thing nobody can act on. A worktree's removal still counts an untracked file as work
+(`workChanges`), since there it is lost. `ship.ts`, `ship-flow.ts`, `board-sync.ts`,
+`fast-forward-checkout.ts`. (2026-11-28)

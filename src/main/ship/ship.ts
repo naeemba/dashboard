@@ -104,8 +104,14 @@ export function changedFiles(porcelain: string): string[] {
     .filter((path) => path !== '');
 }
 
-// The changed files that stop a ship. The refusal and the message that explains it both call this, so
-// the count on screen is exactly the list that caused it.
+// The changed files that stop a ship, a board sync's fast-forward or `pr land`'s, in a checkout. The
+// refusal and the message that explains it both call this, so the files on screen are exactly the list
+// that caused it.
+//
+// An untracked file stops none of them (ship-decision-10). The ship cuts its worktree from the remote
+// and only fast-forwards the checkout, and a fast-forward leaves an untracked file alone and refuses
+// when it would write over one. Counting it held five ships ten minutes on 2026-11-28 over two
+// research workers' report and screenshots in the checkout.
 //
 // .dashboard/ is the one exemption, and the whole folder rather than the board's files alone. A project
 // that has never committed the folder is reported as the single line `?? .dashboard/` — git collapses
@@ -118,7 +124,8 @@ export function changedFiles(porcelain: string): string[] {
 // explanation files. Nothing in the flow touches the project's checkout: the worktree is cut from
 // origin, and the ship writes no board in it.
 export function blockingChanges(porcelain: string): string[] {
-  return changedFiles(porcelain).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
+  const tracked = porcelain.split('\n').filter((line) => !line.startsWith('??')).join('\n');
+  return changedFiles(tracked).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
 }
 
 // What removing a worktree would lose: its changed files less the board's. Every board write, from a
@@ -148,13 +155,6 @@ export function workChanges(porcelain: string): string[] {
 export function removalChanges(porcelain: string, force: boolean): { dirty: string[]; forced: boolean } {
   const changed = changedFiles(porcelain);
   return { dirty: force ? [] : workChanges(porcelain), forced: force || changed.length > 0 };
-}
-
-// How many of them there are, for the ship's refusal — the one place a count is worth printing,
-// because somebody pressed a key and is waiting on the answer in the status bar. The review's line on
-// a card names the files instead (namedFiles in dirty-wait.ts).
-export function uncommittedCount(files: readonly string[]): string {
-  return `${files.length} uncommitted file${files.length === 1 ? '' : 's'}`;
 }
 
 // Runs what is handed to it one at a time per key, in the order the calls arrived.
