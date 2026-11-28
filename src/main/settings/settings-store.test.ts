@@ -248,6 +248,33 @@ describe('writeBudget', () => {
   });
 });
 
+// Every writer of the file, each through a symlink: the link stays a link, and its target is replaced by
+// a rename, not rewritten in place, so a reader never meets half a file. A new writer goes in this list.
+describe('every settings.json writer', () => {
+  const writers: [string, (link: string) => void][] = [
+    ['writeSettings', (link) => writeSettings(link, { ...defaultSettings(false), shellCommand: '/bin/fish' }, false)],
+    ['tidySettingsFile', (link) => tidySettingsFile(link, false)],
+    ['writeBudget', (link) => writeBudget(link, { weeklyCap: 60 })],
+  ];
+  for (const [name, write] of writers) {
+    posixModesOnly(`${name} replaces the link's target whole and leaves the link in place`, () => {
+      const target = file();
+      // The font line is the shipped one, so the tidy has something to take out.
+      const original = JSON.stringify({ shellCommand: '/bin/zsh', font: defaultSettings(false).font });
+      writeFileSync(target, original, { mode: 0o644 });
+      const before = statSync(target);
+      const link = file();
+      symlinkSync(target, link);
+      write(link);
+      const after = statSync(target);
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      expect(after.ino).not.toBe(before.ino);
+      expect(after.mode & 0o777).toBe(0o600);
+      expect(readFileSync(target, 'utf8')).not.toBe(original);
+    });
+  }
+});
+
 describe('adoptedSettings', () => {
   it('takes a file that says something new, and nothing from one that says what the app holds', () => {
     const path = file();

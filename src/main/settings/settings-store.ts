@@ -1,4 +1,4 @@
-import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { parseSettings, withoutShipped, type Settings } from '../../shared/settings/settings';
@@ -35,12 +35,14 @@ function serialize(value: unknown): string {
 
 // isMac is here rather than at the call site because withoutShipped is not optional: a caller that
 // forgot it would write this build's defaults into the file and freeze them, with nothing failing.
-// Readable by this account only: the file holds the host's token and the one this screen joins with,
-// and either is enough to type into a shell. The mode on the write covers a new file; the chmod covers
-// one an older build left readable by every account on the machine.
+// The one way settings.json is written, by the app and the `budget` command alike. Whole or not at
+// all: each reads the file while the other writes it, and a save cut off by a crash or a full disk would
+// otherwise leave a file the next launch reads as the defaults, host token and all. Readable by this
+// account only: the file holds the host's token and the one this screen joins with, and either is
+// enough to type into a shell; the mode is set before the rename, so it also tightens a file an older
+// build left readable by every account on the machine.
 function writePrivately(file: string, text: string): void {
-  writeFileSync(file, text, { mode: 0o600 });
-  chmodSync(file, 0o600);
+  replaceFile(linkTarget(file), text, 0o600);
 }
 
 // browser.proxy is written by hand only, so a save puts back the file's own block as it was typed, not
@@ -62,8 +64,6 @@ function withFileProxy(written: unknown, file: string): unknown {
 
 export function writeSettings(file: string, settings: Settings, isMac: boolean): void {
   try {
-    // The directory may not exist yet the first time anything is written.
-    mkdirSync(path.dirname(file), { recursive: true });
     writePrivately(file, serialize(withFileProxy(withoutShipped(settings, isMac), file)));
   } catch {
     // The change is live in this run; it just will not survive a restart.
@@ -102,8 +102,7 @@ export function writeBudget(file: string, fields: Partial<Settings['budget']>): 
   }
   if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set the budget again`);
   const budget = isRecord(stored.budget) ? stored.budget : {};
-  // Whole or not at all: the app reads this file while the command writes it.
-  replaceFile(linkTarget(file), serialize({ ...stored, budget: { ...budget, ...fields } }), 0o600);
+  writePrivately(file, serialize({ ...stored, budget: { ...budget, ...fields } }));
 }
 
 // Renamed over the link's target, not the link, so a settings.json symlinked from a dotfiles repo

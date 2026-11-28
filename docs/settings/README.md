@@ -21,7 +21,9 @@ Shift on its own does not open it — Shift is how you write a capital.
 
 Every key the settings screen lists can be changed, and so can the colours, the
 font, the shell and the place the manager's weather is for. They are kept in
-~/.config/dashboard/settings.json, which you can also edit by hand. It holds
+~/.config/dashboard/settings.json, which you can also edit by hand, or keep as a
+symlink into a dotfiles repo: every write replaces the link's target whole, so a
+crash mid-save leaves the old file, not half of one. It holds
 only what you changed; anything you left alone follows the app's default,
 including when that default moves. The app tidies the file each time it starts,
 so a line you write that already matches the default is taken out again. Delete
