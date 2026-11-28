@@ -1,0 +1,11 @@
+{
+  "id": "113a0fe1-6e26-4613-9f07-634bab417e24",
+  "title": "One configFolder for settings.json and the packaged .env",
+  "notes": "Whole-app review 2026-11-29.\nProblem: settingsFilePath (settings-store.ts:14-17) builds `(xdgConfigHome || home/.config)/dashboard/settings.json`, with a comment that it lives 'Beside the .env file main already reads'. main.ts:93-95 builds the packaged .env path with its own `process.env.XDG_CONFIG_HOME || path.join(app.getPath('home'), '.config')`, then 'dashboard', '.env'. The coupling is only in a comment.\nWhat happens: move settings.json (say to ~/Library/Application Support on macOS, or rename the folder) and the .env stays behind; someone who keeps both in one dotfiles folder finds their API keys silently no longer read.\nRoot fix: export `configFolder(home, xdgConfigHome)` from settings-store.ts, use it in settingsFilePath and in main.ts: `path.join(configFolder(app.getPath('home'), process.env.XDG_CONFIG_HOME), '.env')`. settingsFile is computed later (main.ts:145), so call the helper rather than reorder.\nDeleted: main.ts's own folder expression.\nGuard: a settings-store test for configFolder with and without XDG_CONFIG_HOME.\nFiles: src/main/settings/settings-store.ts, src/main/main.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T21:37:17.139Z",
+  "updatedAt": "2026-11-28T21:37:17.140Z",
+  "column": "Backlog",
+  "order": 38
+}
