@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T18:46:32.532Z",
-  "updatedAt": "2026-11-28T21:16:20.502Z",
+  "updatedAt": "2026-11-28T21:17:20.141Z",
   "branch": "queue-cap-held-no-fifth-pane-past-workers-c",
   "pullRequest": 443,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-28T21:16:20.501Z",
       "body": "Review loop: converged, ready to merge. One round, floor-addressed at low: 3 low/nit threads, all fixed (stale SlotLook.workIn comment, queue.test.ts case for a rejected hold start clearing held, bare boolean in finishedCard named), commits e4c145cc a3f3170f f8b1af90. Final check accepted all 3. No conflicts with main, CI green on the head commit. Nothing open."
+    },
+    {
+      "at": "2026-11-28T21:17:20.092Z",
+      "body": "Pull request #443 merged: Hold the worker cap: no fifth pane past workers.cap, and pane finish right after a Done move https://github.com/naeemba/dashboard/pull/443"
     }
   ],
-  "column": "Review",
-  "order": 4
+  "column": "Done",
+  "order": 366
 }
