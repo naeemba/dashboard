@@ -67,7 +67,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
       const head = await git(['rev-parse', '--abbrev-ref', 'HEAD'], projectPath);
       if (head === base.branch) await git(['merge', '--ff-only', `${base.remote}/${base.branch}`], projectPath);
     } catch (error) {
-      // Diverged, mid-rebase, or an incoming commit would write over an untracked file. The worktree is
+      // Diverged, or an incoming commit would write over an untracked file. The worktree is
       // what matters and it comes off the remote, so the ship goes on; the log says the checkout stayed
       // behind and why, in the words `pr land` and a board sync use.
       ports.log({
