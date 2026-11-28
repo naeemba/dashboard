@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T18:46:19.490Z",
-  "updatedAt": "2026-11-28T19:41:47.814Z",
+  "updatedAt": "2026-11-28T19:41:54.796Z",
   "branch": "stall-notice-fired-on-a-worker-waiting-on-i",
   "comments": [
     {
@@ -17,6 +17,6 @@
       "body": "Closed as not a bug by main: the notice was accurate (no hook for 22 min: a 7.5 min model call under load, then the rtk PreToolUse hook held 858 s). Follow-up on screen PreToolUse timing not opened: it would only change a 20 min limit to 30 for a call held in a slow hook."
     }
   ],
-  "column": "Doing",
-  "order": 2
+  "column": "Cancelled",
+  "order": 35
 }
