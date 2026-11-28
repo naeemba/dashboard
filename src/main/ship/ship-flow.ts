@@ -27,7 +27,7 @@ export type ShipPorts = {
   // settings.review.autoLoop: whether the app starts a review once the card's pull request opens.
   autoLoop(): boolean;
   // The worker at work in a worktree, if one is (agent-in-worktree.ts).
-  agentAtWorkIn(worktree: string): string | undefined;
+  agentAtWorkIn(worktree: string, except?: string): string | undefined;
   dropDeadWorktrees(): void;
   forgetReview(cardId: string): void;
   // Ships in one project run one after another, never together; ship.ts says why.

@@ -569,6 +569,17 @@ describe('reviewSweep', () => {
     expect(columnOfCard(projectPath)).toBe('Cancelled');
   });
 
+  // The card's own pane 3 is excepted: its agent sits at its prompt once the card is done.
+  it('refuses a review by hand while another pane has an agent at work in the worktree', async () => {
+    const { entry } = flight(12);
+    const asked: (string | undefined)[] = [];
+    const { ports: made, log } = ports(entry, { agentAtWorkIn: (_worktree, except) => { asked.push(except); return '0:2'; } });
+    await expect(reviewSweep(made).review(CARD))
+      .resolves.toEqual({ refused: `0:2 has an agent at work in ${entry.worktreePath}` });
+    expect(asked).toEqual(['0:3']);
+    expect(log.started).toEqual([]);
+  });
+
   it('refuses a review by hand while the agent works, before it has a pull request, and twice', async () => {
     const working = flight(12);
     await expect(reviewSweep(ports(working.entry, { agentWorksIn: () => true }).ports).review(CARD))

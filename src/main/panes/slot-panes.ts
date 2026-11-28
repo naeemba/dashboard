@@ -92,8 +92,8 @@ export function slotPanes(sources: SlotPaneSources) {
 
   // The worker at work in this worktree, which every door that starts an agent there refuses on
   // (agent-in-worktree.ts). Every open pane of every project: the folder decides, not the page.
-  const agentAtWorkIn = (worktree: string): string | undefined =>
-    agentStandingIn(worktree, { ids: commands.keys(), agentIn, directoryOf, holdsWorktree, realPath });
+  const agentAtWorkIn = (worktree: string, except?: string): string | undefined =>
+    agentStandingIn(worktree, { ids: commands.keys(), agentIn, directoryOf, holdsWorktree, realPath }, except);
 
   // The question the review asks, which is the one above with "and has not finished" on the end. A ship
   // is a keystroke and refuses on the weaker answer: you pressed it, and the status bar you are already

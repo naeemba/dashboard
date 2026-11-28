@@ -142,4 +142,11 @@ describe('slotPanes agentAtWorkIn', () => {
     expect(panes.agentAtWorkIn(worktree)).toBeUndefined();
     expect(panes.agentAtWorkIn(nested)).toBe('0:1');
   });
+
+  it('passes over the pane its caller excepts, and still finds another', () => {
+    const { worktree } = disk();
+    const panes = panesWith([['0:2', ['claude'], worktree], ['0:3', ['claude'], worktree]]);
+    expect(panes.agentAtWorkIn(worktree, '0:2')).toBe('0:3');
+    expect(panesWith([['0:2', ['claude'], worktree]]).agentAtWorkIn(worktree, '0:2')).toBeUndefined();
+  });
 });

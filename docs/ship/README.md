@@ -108,10 +108,11 @@ Whether its loop already finished is read off the merge request's notes through 
   once a worker is done.
 - Given a ship, when it is done, then main's `board.json` is the way it found it.
 - Given a shipped card whose recorded pane has exited, when another pane's agent stands in its
-  worktree (one `pane run --in` put there, or opened through a symlink), then shipping it again is
-  refused naming that pane, as `pane run --card` and `--in` are: one question, `agentAtWorkIn`
-  (`src/main/panes/agent-in-worktree.ts`), compared on real paths (`ship-flow.test.ts`,
-  `slot-panes.test.ts`).
+  worktree (one `pane run --in` put there, or opened through a symlink), then shipping it again or
+  starting its review is refused naming that pane, as `pane run --card` and `--in` are: one
+  question, `agentAtWorkIn` (`src/main/panes/agent-in-worktree.ts`), compared on real paths. The
+  review leaves out the card's own pane, which it asks only whether its agent is still working
+  (`ship-flow.test.ts`, `review-flow.test.ts`, `slot-panes.test.ts`).
 - Given untracked files in the project's checkout, when you move a card into Ship, then it ships;
   given a changed tracked file there, the status bar names it and the card stays
   (ship-decision-10, `ship-flow.test.ts`).

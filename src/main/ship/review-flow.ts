@@ -11,6 +11,7 @@ import { notOpenRefusal } from './ship';
 import type { Forge } from '../app/forge';
 import { dirtyWaitNotice, dirtyWaits } from './dirty-wait';
 import { namedFiles } from '../../shared/ship/named-files';
+import { terminalId } from '../../shared/panes/terminals';
 
 // The second half of a ship, in the order it happens. An agent that has put a pull request number on
 // its card is finished, so the card lands in Review, the worktree the work was written in is thrown
@@ -34,6 +35,8 @@ export type ReviewPorts = {
   // start by itself. Working is read off the pane's screen, which only the renderer can see;
   // slot-panes.ts says how the answer gets there.
   agentWorksIn: (slot: number, pane: number | null) => boolean;
+  // The worker at work in a worktree other than `except`, if one is (agent-in-worktree.ts).
+  agentAtWorkIn(worktree: string, except?: string): string | undefined;
   // Whether any pane still has a shell standing in this folder — opened there, moved there with `cd`,
   // or running a program there that it started from somewhere else.
   // A finished card's worktree waits until this is false: the review pane you are typing a follow-up
@@ -405,6 +408,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     const early = (refused: string): Refused => { reviewed.delete(id); return { refused }; };
     if (slot === -1) return early(notOpenRefusal(entry.title));
     if (ports.agentWorksIn(slot, entry.pane)) return early(`the agent on "${entry.title}" is still working`);
+    // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
+    // would have the review's agent started beside it.
+    const other = ports.agentAtWorkIn(entry.worktreePath, entry.pane === null ? undefined : terminalId(slot, entry.pane));
+    if (other !== undefined) return early(`${other} has an agent at work in ${entry.worktreePath}`);
     const board = projectBoard(entry.projectPath);
     const pullRequest = finishedIn(entry, board);
     // Just after the pull request opens the card is still in Doing until the pull request sweep's next
