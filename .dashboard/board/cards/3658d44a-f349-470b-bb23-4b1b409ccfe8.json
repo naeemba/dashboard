@@ -1,0 +1,11 @@
+{
+  "id": "3658d44a-f349-470b-bb23-4b1b409ccfe8",
+  "title": "Browser: short eval answers inline, and full-page screenshots that capture the whole page",
+  "notes": "Retro 2026-11-28: browser eval always answers 'tab N's script answered K characters: <file>' (src/main/browser/browser-page.ts:256), so every eval costs a second call, and piping that line into cat failed. Read the browser docs' decision on this first; then answer short results inline (a size limit) and the file only past it, for both the command and the MCP browser_eval tool. Also: screenshot --full gave only the first screen on a kamandsystem page (session 041654c9), and resize refuses above 4000. Find why full capture stops at the viewport.\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-28T18:46:38.890Z",
+  "updatedAt": "2026-11-28T18:46:38.890Z",
+  "column": "Backlog",
+  "order": 12
+}
