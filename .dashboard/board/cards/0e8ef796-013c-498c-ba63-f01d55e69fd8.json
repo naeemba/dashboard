@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:11.102Z",
-  "updatedAt": "2026-11-28T22:12:44.910Z",
+  "updatedAt": "2026-11-28T23:07:02.379Z",
   "branch": "docs-read-refusal-built-from-the-roots-it-c",
-  "column": "Doing",
+  "pullRequest": 451,
+  "comments": [
+    {
+      "at": "2026-11-28T23:07:02.344Z",
+      "body": "Pull request #451 opened: Build the docs:read refusal from the roots and kinds it checks https://github.com/naeemba/dashboard/pull/451"
+    }
+  ],
+  "column": "Review",
   "order": 7
 }
