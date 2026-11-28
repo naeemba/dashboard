@@ -1,0 +1,11 @@
+{
+  "id": "9ae559b4-26a1-4cf8-a8e9-39546b4865c0",
+  "title": "Ship refusal names the uncommitted files, and research that writes files never runs in the main checkout",
+  "notes": "Retro 2026-11-28: five kamandsystem ships were refused at 15:03 with '2 uncommitted files — commit or stash them first' (src/main/ship/ship-flow.ts:48, uncommittedCount in ship.ts:156). The files were two review workers' untracked output (docs/research/...-round-2.md and a screenshot folder) in the main checkout; ships waited 10 minutes and main had to run git status to find out. ship.ts:153-155 records a deliberate choice of a count for the status bar: read it, and name the files (namedFiles in dirty-wait.ts) at least for a command or main, keeping the status bar short if that still matters. Also: the dispatch text (dispatch.ts mainPrompt, the pane start help) should tell main that research writing files takes --worktree, or ship should not be blocked by untracked files under docs/research; pick one and record it as a decision.\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-11-28T18:46:13.533Z",
+  "updatedAt": "2026-11-28T18:46:13.534Z",
+  "column": "Backlog",
+  "order": 8
+}
