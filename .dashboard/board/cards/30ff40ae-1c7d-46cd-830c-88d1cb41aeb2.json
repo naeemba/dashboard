@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:04.454Z",
-  "updatedAt": "2026-11-28T23:57:08.279Z",
+  "updatedAt": "2026-11-28T23:58:35.334Z",
   "branch": "dialog-letter-keys-ignore-caps-lock-through",
   "pullRequest": 448,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-28T23:57:08.279Z",
       "body": "Review loop: floor-addressed after 1 round. CI passed on the head commit. Ready to merge, with one low thread left open. Fixed in 0edff8fd and d94eaedf: the letter-keys guard now fails a new letter case added to a raw event.key switch that is already counted, and the keys-rule-1 entry in docs/keys/hard-rules.md records the Caps Lock failure and the guard. Main merged in as ff8f09f7, no textual conflicts. Rejected, still open: letter-keys.test.ts:39, the guard only knows the parameter names event/input, so (e) => e.key or const { key } = event go uncounted. Nothing in the renderer reads a key that way today; follow-up is to share readsKey from key-modifiers.test.ts. Locally, session-requests.test.ts could not load because Electron is not installed in the worktree."
+    },
+    {
+      "at": "2026-11-28T23:58:35.309Z",
+      "body": "Pull request #448 merged: Dialog letter keys work with Caps Lock on, through one caselessKey https://github.com/naeemba/dashboard/pull/448"
     }
   ],
-  "column": "Review",
-  "order": 4
+  "column": "Done",
+  "order": 369
 }
