@@ -80,8 +80,10 @@ export type BoardRead = { board: Board; brokenFiles: string[] };
 // that have one (pull-request-status.ts).
 export type BoardShown = BoardRead & { pullRequestStatuses: Record<string, PullRequestStatus> };
 
-// What a hand-over answers: whether the file is in front of you, and what the status bar says.
-export type Handover = { ok: boolean; message: string };
+// What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
+// says as a notice (the manager has no nvim); or something broke, which it says as an error. A failure
+// is answered rather than thrown, because a throw reaches the renderer behind Electron's wrapper.
+export type Handover = { ok: true } | Refused | { failed: string };
 
 // What `chat-export:write` answers: where the file went, or why it was not written.
 export type ExportWrite = { path: string } | { refused: string };
@@ -170,8 +172,7 @@ export type DashboardBridge = {
   // Ctrl+`: the focused pane's scrollback, on its way to the project's nvim. The text travels rather
   // than the pane's id, because only the renderer has the buffer — main has the pty, which is the
   // bytes going past, not the screen they built. The pane's own index travels too: each pane gets its
-  // own file, so two of them can be read side by side. Answers ok-or-why-not, the shape shipCard and
-  // removeWorktree already answer in, rather than leaving an empty string to mean it worked.
+  // own file, so two of them can be read side by side. Answers a Handover: opened, refused or failed.
   openScrollback(slot: number, index: number, text: string): Promise<Handover>;
   // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how.
   openFile(slot: number, index: number, link: FileLink): Promise<Handover>;
