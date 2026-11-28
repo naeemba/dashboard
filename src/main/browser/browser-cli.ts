@@ -69,8 +69,9 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser upload <tab> <ref> <file>...        set a file input's files, as the file dialog would
   browser eval <tab> <script file> [--wait-for <css>]
                                               run the file's JavaScript in the page, once --wait-for
-                                              matches (10 seconds at most); saves the answer, its
-                                              last expression's value, and prints its path
+                                              matches (10 seconds at most); prints its last
+                                              expression's value, or saves a long one and prints
+                                              its path
   browser console <tab>                       the last errors the page logged
   browser network <tab>                       the last requests that failed
 

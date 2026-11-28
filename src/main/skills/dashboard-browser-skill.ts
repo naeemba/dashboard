@@ -23,8 +23,9 @@ is not one: this skill does not apply there.
 
 - Its sign-ins are kept, per project: a site signed in once stays signed in for
   every later session in that project.
-- \`browser_eval\` runs a script file of any length and saves its answer to a file,
-  so a long extraction is neither cut short nor dumped into the session.
+- \`browser_eval\` runs a script file of any length and prints its answer, or
+  saves a long one to a file, so a long extraction is neither cut short nor
+  dumped into the session.
 - \`browser_read\` turns the page into markdown in the app, so a page behind a
   login is never sent to a reading service.
 - \`browser_screenshot\` answers with the picture itself.
@@ -56,7 +57,8 @@ time:
 4. For anything scripted (every job on a results page, a table's rows), write
    the script to a file, then \`browser_eval\` the file, with \`wait-for\` naming
    a selector that is there once the page has rendered. Its last expression is
-   the answer: read the file whose path it prints.
+   the answer, printed when short; a long one is saved, so read the file whose
+   path it prints.
 5. \`browser_screenshot\` for a picture (\`full\` for the whole page, \`element\`
    for one part); \`browser_resize\` to 390x844 first for a phone's layout.
    \`browser_console\` and \`browser_network\` show what the page got wrong.

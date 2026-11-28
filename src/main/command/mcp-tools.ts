@@ -128,7 +128,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     TAB, word('key', 'the key'), optionalWord('ref', 'the ref to press it in')]),
   tool('browser upload', 'Set an <input type=file>\'s files, as the file dialog would: a form\'s CV', [
     TAB, REF, word('files', 'each file\'s path, whole or from the session\'s folder; more than one only when the input takes many', 'strings')]),
-  tool('browser eval', 'Run a JavaScript file in the page; saves its last expression\'s value to a file and prints the path', [
+  tool('browser eval', 'Run a JavaScript file in the page; prints its last expression\'s value, or saves a long one to a file and prints the path', [
     TAB, word('file', 'path of the .js file to run'), flag('wait-for', 'run once this CSS selector matches, 10 seconds at most')]),
   tool('browser console', 'The last errors the page logged', [TAB]),
   tool('browser network', 'The last requests that failed', [TAB]),
@@ -177,7 +177,7 @@ export const SERVER_INSTRUCTIONS = 'The Dashboard app this session runs in: its 
   + ` browser. To land a pull request, ${LAND_IN_BASH}; to wait on its CI without merging, ${WAIT_IN_BASH}.`
   + '\n\nWHEN TO USE the browser_ tools, instead of Claude in Chrome (mcp__claude-in-chrome__*) or Playwright'
   + ' (mcp__plugin_playwright_*): each project\'s browser keeps its own sign-ins, browser_eval runs a script file'
-  + ' of any length and saves its answer to a file, and browser_screenshot answers with the picture.'
+  + ' of any length and prints its answer, or saves a long one to a file, and browser_screenshot answers with the picture.'
   + '\n- reading any web page: a job board, LinkedIn, a company\'s site, docs, an issue or pull request'
   + '\n- scraping or extracting from a page: write the script to a file and browser_eval it'
   + '\n- checking a frontend or layout change, at a phone\'s width with browser_resize'

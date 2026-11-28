@@ -45,3 +45,7 @@ One line per merged change: date and why.
   user wants the one holding a tab to decide while it still can
 - 2026-11-27 — `browser.proxy` sends the hosts it lists through a proxy and every other site
   direct, because work sites answer only through a VPN run as a local proxy
+- 2026-11-28 — `eval` prints an answer of 2000 characters or fewer instead of saving it, because
+  every answer cost a second call to read; `read`, `screenshot`, `snapshot` and `eval` wait for a
+  page still loading, because `screenshot --full` straight after opening a slow dev server's page
+  measured it before it loaded and drew one screen of it

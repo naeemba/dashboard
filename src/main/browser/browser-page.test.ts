@@ -3,16 +3,18 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BrowserState } from '../../shared/browser/browser';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { browserPage, browserFileReadRule } from './browser-page';
+import { browserPage, browserFileReadRule, INLINE_ANSWER_CHARACTERS } from './browser-page';
 import { PageTimeout, type PagePorts } from './browser-views';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
 const browsers = new Map<string, BrowserState>([['/work/api', { tabs: [{ id: 4, url: 'about:blank', title: '', holder: '3:1' }], active: 4 }]]);
 
 // A page answering each protocol method from `answers`, a picture unless told otherwise, and recording
-// what it was sent. A method answered with an Error throws it, as the protocol does.
+// what it was sent. A method answered with an Error throws it, as the protocol does. `waited` holds,
+// for each wait on a load, how many methods were sent before it.
 function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('browser-page-')) {
   const sent: string[] = [];
+  const waited: number[] = [];
   const pages: PagePorts = {
     async send(_id, method, parameters) {
       sent.push(`${method} ${JSON.stringify(parameters ?? {})}`);
@@ -22,8 +24,9 @@ function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('br
     },
     size: () => ({ width: 1280, height: 800 }),
     logOf: () => undefined,
+    loaded: async () => { waited.push(sent.length); },
   };
-  return { sent, folder, page: browserPage(pages, () => browsers, folder, () => NOW) };
+  return { sent, waited, folder, page: browserPage(pages, () => browsers, folder, () => NOW) };
 }
 
 describe('read', () => {
@@ -48,6 +51,26 @@ describe('read', () => {
     const { page, sent } = fakePage({});
     await expect(page.reads.read('3:2', 4, { maxTokens: null, selector: null })).resolves.toEqual({ refused: 'tab 4 is held by pane 3:1' });
     expect(sent).toEqual([]);
+  });
+});
+
+// A new read of the page waits for a load on its way too (page-loaded.ts says why), or is named here.
+describe('every read of the page', () => {
+  const NOT_THE_PAGE = ['tabs', 'console', 'network'];
+  const ask: Record<string, (page: ReturnType<typeof fakePage>['page']) => Promise<unknown>> = {
+    read: (page) => page.reads.read('3:1', 4, { maxTokens: null, selector: null }),
+    screenshot: (page) => page.reads.screenshot('3:1', 4, { full: true, element: null }),
+    snapshot: (page) => page.reads.snapshot('3:1', 4, undefined),
+  };
+
+  it('waits for a load on its way before it sends the page anything', async () => {
+    const { page } = fakePage({});
+    expect(Object.keys(page.reads).filter((name) => !NOT_THE_PAGE.includes(name)).sort()).toEqual(Object.keys(ask).sort());
+    for (const read of Object.values(ask)) {
+      const fake = fakePage({ 'Runtime.evaluate': { result: { value: { tree: null } } } });
+      await read(fake.page).catch(() => undefined);
+      expect(fake.waited).toEqual([0]);
+    }
   });
 });
 
@@ -191,26 +214,37 @@ describe('emulate', () => {
 });
 
 describe('runScript', () => {
-  it('waits for the selector, then saves the answer and prints where', async () => {
-    const { page, sent, folder } = fakePage({ 'Runtime.evaluate': { result: { value: true } } });
-    const said = await page.ports.runScript(4, 'await 1; document.title', '.job');
-    const file = path.join(folder, 'tab-4-2026-11-20T12-00-00-000Z.json');
-    expect(said).toBe(`tab 4's script answered 4 characters: ${file}`);
-    expect(readFileSync(file, 'utf8')).toBe('true');
+  it('waits for a load and the selector, then prints a short answer and saves nothing', async () => {
+    const { page, sent, waited, folder } = fakePage({ 'Runtime.evaluate': { result: { value: true } } });
+    await expect(page.ports.runScript(4, 'await 1; document.title', '.job')).resolves.toBe('tab 4\'s script answered:\ntrue');
+    expect(waited).toEqual([0]);
     expect(sent[0]).toMatch(/^Runtime\.evaluate .*\(\\".job\\", 10000\)/);
     expect(sent[1]).toBe('Runtime.evaluate {"expression":"await 1; document.title","returnByValue":true,"awaitPromise":true,"replMode":true}');
+    expect(existsSync(folder) && readdirSync(folder).length > 0).toBe(false);
   });
 
-  it('saves a string as it is, anything else as JSON, and answers nothing for undefined', async () => {
+  it('prints a string as it is, anything else as JSON, and answers nothing for undefined', async () => {
     const titled = fakePage({ 'Runtime.evaluate': { result: { value: 'Engineer' } } });
-    await expect(titled.page.ports.runScript(4, 'document.title', null))
-      .resolves.toBe(`tab 4's script answered 8 characters: ${path.join(titled.folder, 'tab-4-2026-11-20T12-00-00-000Z.txt')}`);
+    await expect(titled.page.ports.runScript(4, 'document.title', null)).resolves.toBe('tab 4\'s script answered:\nEngineer');
     const listed = fakePage({ 'Runtime.evaluate': { result: { value: [{ title: 'Engineer' }] } } });
-    const said = await listed.page.ports.runScript(4, 'jobs()', null);
-    expect(readFileSync(String(said).split(': ')[1], 'utf8')).toBe('[\n  {\n    "title": "Engineer"\n  }\n]');
+    await expect(listed.page.ports.runScript(4, 'jobs()', null))
+      .resolves.toBe('tab 4\'s script answered:\n[\n  {\n    "title": "Engineer"\n  }\n]');
     const quiet = fakePage({ 'Runtime.evaluate': { result: { type: 'undefined' } } });
     await expect(quiet.page.ports.runScript(4, 'void 0', null)).resolves.toBe('tab 4\'s script answered nothing');
-    expect(existsSync(quiet.folder) && readdirSync(quiet.folder).length > 0).toBe(false);
+  });
+
+  it('saves an answer past the inline limit to a file and prints its length and path', async () => {
+    const long = 'x'.repeat(INLINE_ANSWER_CHARACTERS + 1);
+    const text = fakePage({ 'Runtime.evaluate': { result: { value: long } } });
+    const file = path.join(text.folder, 'tab-4-2026-11-20T12-00-00-000Z.txt');
+    await expect(text.page.ports.runScript(4, 'page()', null)).resolves.toBe(`tab 4's script answered ${long.length} characters: ${file}`);
+    expect(readFileSync(file, 'utf8')).toBe(long);
+    const listed = fakePage({ 'Runtime.evaluate': { result: { value: [long] } } });
+    const said = await listed.page.ports.runScript(4, 'jobs()', null);
+    expect(JSON.parse(readFileSync(String(said).split(': ')[1], 'utf8'))).toEqual([long]);
+    expect(String(said)).toMatch(/\.json$/);
+    const atLimit = fakePage({ 'Runtime.evaluate': { result: { value: long.slice(1) } } });
+    await expect(atLimit.page.ports.runScript(4, 'page()', null)).resolves.toBe(`tab 4's script answered:\n${long.slice(1)}`);
   });
 
   it('refuses a selector that never matched, and says what the script threw', async () => {
@@ -221,17 +255,11 @@ describe('runScript', () => {
     await expect(thrown.page.ports.runScript(4, 'jobs()', null)).resolves.toEqual({ refused: 'tab 4\'s script threw: ReferenceError: jobs is not defined' });
   });
 
-  it('saves a value JSON cannot carry as its text', async () => {
-    const { page, folder } = fakePage({ 'Runtime.evaluate': { result: { type: 'number', unserializableValue: 'NaN' } } });
-    await expect(page.ports.runScript(4, '0 / 0', null))
-      .resolves.toBe(`tab 4's script answered 3 characters: ${path.join(folder, 'tab-4-2026-11-20T12-00-00-000Z.txt')}`);
-  });
-
-  it('saves a null as JSON, not as no answer', async () => {
-    const { page, folder } = fakePage({ 'Runtime.evaluate': { result: { type: 'object', subtype: 'null', value: null } } });
-    const file = path.join(folder, 'tab-4-2026-11-20T12-00-00-000Z.json');
-    await expect(page.ports.runScript(4, 'localStorage.getItem("theme")', null)).resolves.toBe(`tab 4's script answered 4 characters: ${file}`);
-    expect(readFileSync(file, 'utf8')).toBe('null');
+  it('prints a value JSON cannot carry as its text, and a null as JSON, not as no answer', async () => {
+    const notANumber = fakePage({ 'Runtime.evaluate': { result: { type: 'number', unserializableValue: 'NaN' } } });
+    await expect(notANumber.page.ports.runScript(4, '0 / 0', null)).resolves.toBe('tab 4\'s script answered:\nNaN');
+    const empty = fakePage({ 'Runtime.evaluate': { result: { type: 'object', subtype: 'null', value: null } } });
+    await expect(empty.page.ports.runScript(4, 'localStorage.getItem("theme")', null)).resolves.toBe('tab 4\'s script answered:\nnull');
   });
 
   it('stops a script still running when the protocol gives up waiting, a throwaway script after it', async () => {

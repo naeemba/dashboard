@@ -63,6 +63,13 @@ describe('callTool', () => {
     expect(answer.content).toEqual([{ type: 'image', data: 'BASE64', mimeType: 'image/png' }, { type: 'text', text: '/shots/tab-1.png' }]);
   });
 
+  it('browser_eval is not answered as a picture: its short answer comes back whole as text', async () => {
+    expect(toolNamed('browser_eval')?.image).toBe(false);
+    const said = 'tab 4\'s script answered:\n[\n  "Engineer"\n]\n';
+    expect(await callTool(tool('browser_eval'), [], async () => ({ code: 0, output: said }), unread))
+      .toEqual({ content: [{ type: 'text', text: said.trim() }], isError: false });
+  });
+
   it('answers a refused screenshot with its reason, never reading the reason as a file', async () => {
     expect(await callTool(tool('browser_screenshot'), [],
       async () => ({ code: 1, output: 'tab 4 drew nothing to take a picture of\n' }), unread))
