@@ -260,6 +260,18 @@ describe('runCreateTask', { timeout: 60_000 }, () => {
     expect(git(bare, 'rev-parse', 'main')).toBe(before);
   });
 
+  // A hook on origin that outlasts PUSH_TIMEOUT after the ref moved: git push waits on it, is killed,
+  // and the next try finds the card already there.
+  posixCommandsOnly('files the card once when the push ran out of time after it landed', async () => {
+    const bare = remote();
+    const checkout = clone(bare, true);
+    remoteHook(bare, 'post-receive', '[ "$(wc -c < "$GIT_DIR/pushes")" -gt 1 ] || exec sleep 60 >/dev/null 2>&1');
+
+    expect((await run(checkout, '--title', 'Slow')).code).toBe(0);
+    expect(pushesTo(bare)).toBe(1);
+    expect(boardOn(bare).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['Slow']);
+  });
+
   it("prints git's sentence and pushes once when the remote declines the push", async () => {
     const bare = remote();
     const checkout = clone(bare, true);

@@ -15,6 +15,7 @@ import {
   droppedPushReason,
   lostRace,
   retryAfter,
+  stoppedPush,
 } from './board-sync';
 
 // One board edit put onto `<remote>/<branch>`: the one loop every writer of the default branch's board
@@ -92,8 +93,9 @@ export async function publishBoard<T>(request: PublishRequest<T>): Promise<Publi
         await git([...NO_HOOKS, 'push', '--quiet', remote, `${commit}:refs/heads/${branch}`], cwd, { timeout: PUSH_TIMEOUT });
       } catch (error: unknown) {
         pushed = { commit, value: change.value };
-        const pause = retryAfter(attempt, gitMessage(error), true);
-        if (pause === null) return { refusal: pushRefusal(target, error) };
+        const gitWords = gitFailure(error, PUSH_TIMEOUT);
+        const pause = retryAfter(attempt, gitWords, true);
+        if (pause === null) return { refusal: pushRefusal(target, gitWords) };
         await delay(pause);
         continue;
       }
@@ -105,12 +107,11 @@ export async function publishBoard<T>(request: PublishRequest<T>): Promise<Publi
 }
 
 // Why the last try's push did not go through: the race it lost every time, the connection that dropped
-// under it, or what origin answered.
-function pushRefusal(target: string, error: unknown): string {
-  const gitWords = gitMessage(error);
+// or ran out of time under it, or what origin answered.
+function pushRefusal(target: string, gitWords: string): string {
   if (lostRace(gitWords)) return `the push to ${target} lost a race to another writer on the last of ${SYNC_ATTEMPTS} tries`;
-  if (droppedConnection(gitWords)) return droppedPushReason(target, gitWords);
-  return `the push to ${target} was refused: ${gitFailure(error, PUSH_TIMEOUT)}`;
+  if (droppedConnection(gitWords) || stoppedPush(gitWords)) return droppedPushReason(target, gitWords);
+  return `the push to ${target} was refused: ${gitWords}`;
 }
 
 // A scratch work tree and index of its own, against the repository's objects and refs, and git run there.

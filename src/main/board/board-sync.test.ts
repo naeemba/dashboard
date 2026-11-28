@@ -103,6 +103,12 @@ describe('retryAfter', () => {
     expect(retryAfter(1, ' ! [rejected] main -> main (fetch first)', false)).toBeNull();
   });
 
+  it('tries a push that ran out of time again, since it may have landed, and never a fetch', () => {
+    expect(retryAfter(1, 'stopped after 30 seconds', true)).toBe(RETRY_PAUSE);
+    expect(retryAfter(1, 'stopped after 10 seconds', false)).toBeNull();
+    expect(retryAfter(SYNC_ATTEMPTS, 'stopped after 30 seconds', true)).toBeNull();
+  });
+
   it('gives up at once on a failure that would fail the same way again', () => {
     expect(retryAfter(1, "fatal: '/gone/missing.git' does not appear to be a git repository", false)).toBeNull();
     expect(retryAfter(1, 'git@github.com: Permission denied (publickey).', false)).toBeNull();
@@ -122,6 +128,7 @@ describe('notSyncedRefusal', () => {
     expect(dropped).toMatch(/may have landed/);
     expect(dropped).toMatch(/board show <id>/);
     expect(dropped).not.toMatch(/once origin answers/);
+    expect(notSyncedRefusal(true, true, droppedPushReason('origin/main', 'stopped after 30 seconds'))).toMatch(/board show <id>/);
   });
 
   it('ends the reason with one full stop', () => {

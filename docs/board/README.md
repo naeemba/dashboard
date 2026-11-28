@@ -384,11 +384,12 @@ sync above, so it carries the same fields as one added on the board and no `git 
 checkout is not moved. The commit is `board: add "<title>"`, and takes in every board file with
 `git add -A`: on a default branch still on `board.json`, that one commit is the move into the
 folder, the old file's removal included. A fetch with no answer gives up after 10 seconds and is
-not tried again, a push after 30. A push that loses a race, and a fetch or push whose connection
-dropped, is tried again by the same `retryAfter`, and a card whose push landed unanswered is not
-filed twice. A last try lost to a race says so; a last push whose connection dropped says it may
-have landed, to look for the card before filing it again. Any other refused push prints git's own
-sentence.
+not tried again; a push stopped after 30 may have landed, so it is tried again like one whose
+connection dropped. A push that loses a race, and a fetch or push whose connection dropped, is
+tried again by the same `retryAfter`, and a card whose push landed unanswered is not filed twice.
+A last try lost to a race says so; a last push whose connection dropped or that ran out of time
+says it may have landed, to look for the card before filing it again. Any other refused push
+prints git's own sentence.
 It refuses, and pushes nothing, when the default branch has no board (it names `--seed`), when the
 board there does not parse, and when it cannot tell which branch on the remote is the default.
 
@@ -480,6 +481,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given `--dry-run`, when `create-task.js` runs, then the remote's main is unchanged.
 - Given a remote that never answers, when `create-task.js` runs, then it gives up after 10 seconds
   with one fetch, says `cannot fetch origin/main: stopped after 10 seconds`, and pushes nothing.
+- Given a hook on the remote that hangs past 30 seconds after the push landed, when
+  `create-task.js` runs, then the card is filed once and it exits 0.
 - Given an agent in any pane the app opened, when it tries an Edit, Write or a `>` redirect into
   `.dashboard/board/cards/<id>.json`, then the call is refused with a message naming
   `node "$DASHBOARD_BOARD"`, and a `cat` or a `git checkout -- .dashboard/` of the same file goes

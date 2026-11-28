@@ -34,6 +34,13 @@ export function droppedConnection(gitMessage: string): boolean {
   return /Connection (closed|reset)|early EOF|unexpected disconnect|kex_exchange_identification/i.test(gitMessage);
 }
 
+// Whether a push was killed on PUSH_TIMEOUT, in gitFailure's words. Unlike a fetch that ran out of
+// time, it is a dropped connection: origin may have updated the branch and only the answer was lost
+// (a link that stalls after the ref moved, a slow hook on origin).
+export function stoppedPush(gitMessage: string): boolean {
+  return /^stopped after \d+ seconds$/.test(gitMessage);
+}
+
 export const RETRY_PAUSE = 1_000;
 
 // Why a sync gave up when the connection dropped under its last push. The push may have landed, so
@@ -55,7 +62,7 @@ export function mayHaveLanded(reason: string): boolean {
 export function retryAfter(attempt: number, gitMessage: string, pushing: boolean): number | null {
   if (attempt >= SYNC_ATTEMPTS) return null;
   if (pushing && lostRace(gitMessage)) return 0;
-  return droppedConnection(gitMessage) ? RETRY_PAUSE : null;
+  return droppedConnection(gitMessage) || (pushing && stoppedPush(gitMessage)) ? RETRY_PAUSE : null;
 }
 
 // What a project's checkout is, as git says it, when the sync is done: the branch it stands on (null
@@ -134,6 +141,6 @@ export function notSyncedWarning(reason: string): string {
 // checkout refuses the same way every time.
 export function notSyncedRefusal(inWorktree: boolean, changes: boolean, reason: string): string | null {
   if (!inWorktree || !changes) return null;
-  const again = !droppedConnection(reason) ? '' : mayHaveLanded(reason) ? '; check the card (`board show <id>`) before running the command again' : '; run the command again once origin answers';
+  const again = mayHaveLanded(reason) ? '; check the card (`board show <id>`) before running the command again' : droppedConnection(reason) ? '; run the command again once origin answers' : '';
   return `board not changed: ${reason.replace(/\.$/, '')}. Nothing was written here, since a card written in a worktree rides its branch onto main${again}.`;
 }
