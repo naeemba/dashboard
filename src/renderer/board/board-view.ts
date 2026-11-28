@@ -385,9 +385,8 @@ export function createBoardView(options: BoardOptions): BoardView {
     }
     // The other refusal worth a word: the card keeps the number it had, and nothing on screen would
     // say so. commitPullRequest asks pullRequestFrom on the same text, so the two agree by construction.
-    if (field === 'pullRequest' && value.trim() !== '' && pullRequestFrom(value) === null) {
-      options.onNotice(`"${value.trim()}" is not a pull request number — write 14 or #14`);
-    }
+    const read = field === 'pullRequest' ? pullRequestFrom(value) : null;
+    if (read && 'refused' in read) options.onNotice(read.refused);
     void apply(COMMITS[field](state, value));
     element.focus();
   }

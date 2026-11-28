@@ -62,3 +62,7 @@ One line per merged change: date and why.
   whole and pane.start's card was missed. `bind` now makes every field an action names in `cardIds`
   whole, a test fails an action that takes a card id without it, and the per-action copies and the
   command's own are gone
+- 2026-11-29 — One pull request reader for every door: `board set --pull-request abc` said
+  "not a pull request number: abc" while the board's box said `"abc" is not a pull request number
+  — write 14 or #14`, and the empty-clears rule was written out at each door. `pullRequestFrom`
+  now owns the empty rule and the one refusal; the command, the box and its notice all ask it
