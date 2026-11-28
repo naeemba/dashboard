@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:18.349Z",
-  "updatedAt": "2026-11-28T22:12:08.503Z",
+  "updatedAt": "2026-11-28T22:58:29.971Z",
   "branch": "project-close-stops-scopes-through-stoporwa",
-  "column": "Doing",
+  "pullRequest": 450,
+  "comments": [
+    {
+      "at": "2026-11-28T22:58:29.937Z",
+      "body": "Pull request #450 opened: Stop a closed project's scopes through stopOrWarn https://github.com/naeemba/dashboard/pull/450"
+    }
+  ],
+  "column": "Review",
   "order": 6
 }
