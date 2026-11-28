@@ -142,3 +142,6 @@ One line per merged change: date and why.
   turn began 72 ms after its Stop, and the queue had already started a fifth pane under a cap of 4.
   `pane finish` reads the board off the disk, so a `board move` to Done right before it counts
   (workers-decision-11)
+- 2026-11-29 — `pane run --card` and `--in` refuse on the ship's one worktree question, on real
+  paths: a worker opened at a symlinked spelling of a worktree was not seen in it, and a second
+  `--in` there went ahead

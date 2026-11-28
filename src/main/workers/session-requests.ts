@@ -83,8 +83,10 @@ export type SessionPorts = {
   // Answers with the id `withdraw` takes it back by while it still waits in the queue.
   tell(slot: number, text: string): string;
   withdraw(slot: number, messageId: string): void;
-  // The worktree a card was shipped into, if it still has one, and whether an agent is at work in it.
-  cardWorktree(projectPath: string, cardId: string): { worktreePath: string; working: boolean } | undefined;
+  // The worktree a card was shipped into, if it still has one.
+  cardWorktree(projectPath: string, cardId: string): string | undefined;
+  // The worker at work in a worktree, if one is (agent-in-worktree.ts).
+  agentAtWorkIn(worktree: string): string | undefined;
   // A warning is what the answer says beside the path: a base that could not be fetched.
   makeWorktree(projectPath: string, title: string): Promise<{ worktreePath: string; warning?: string }>;
   // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
@@ -370,10 +372,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       const found = ports.cardWorktree(projectPath, card);
       if (found === undefined) return refused(`card ${card} has no worktree — moving it to Ship makes one`);
       // Two agents in one checkout write over each other's work.
-      if (found.working) return refused(`card ${card} already has an agent at work in ${found.worktreePath}`);
-      const working = agentAtWorkIn(found.worktreePath, id);
-      if (working !== undefined) return refused(`${working} already has an agent at work in ${found.worktreePath}`);
-      directory = found.worktreePath;
+      const working = ports.agentAtWorkIn(found);
+      if (working !== undefined) return refused(`${working} already has an agent at work in ${found}`);
+      directory = found;
     } else if (worktree) {
       const made = await ports.makeWorktree(projectPath, prompt);
       directory = made.worktreePath;
@@ -393,7 +394,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (folderWorktree !== undefined) {
         // Two agents in one checkout write over each other's work, as with --card. The project's own
         // checkout is left out: main's agent stands there, and a plain run starts one beside it.
-        const working = agentAtWorkIn(folderWorktree, id);
+        const working = ports.agentAtWorkIn(folderWorktree);
         if (working !== undefined) return refused(`${working} already has an agent at work in ${folderWorktree}`);
       }
       directory = folder;
@@ -474,14 +475,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return worktreeWithin(directory, project, ports.holdsWorktree);
   }
 
-  // Another pane whose agent is at work in the worktree, which two agents write over each other's work
-  // in: standing in it, and not in a worktree nested below it.
-  const agentAtWorkIn = (worktree: string, exceptId: string): string | undefined => openPaneIds().find((each) => {
-    const there = ports.directoryOf(each);
-    return each !== exceptId && ports.agentIn(each) && there !== undefined && isInside(there, worktree)
-      && worktreeWithin(there, worktree, ports.holdsWorktree) === undefined;
-  });
-
   // Whether the branch of the pane's own worktree merged, which is the card's too before the follow
   // moves it: what `pane finish` releases on beside the card. A worktree already gone was
   // taken by the merge (`gh pr merge --delete-branch`), and git cannot be asked in it: release says so.
@@ -526,7 +519,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // git cannot answer in, is on no branch to match.
   async function worksOn(id: string, projectPath: string, by: 'branch' | 'card', name: string): Promise<boolean> {
     const worktree = ownWorktree(id);
-    if (by === 'card') return worktree !== undefined && worktree === ports.cardWorktree(projectPath, name)?.worktreePath;
+    if (by === 'card') return worktree !== undefined && worktree === ports.cardWorktree(projectPath, name);
     if (worktree === undefined || !ports.exists(worktree)) return false;
     return (await ports.branch(worktree).catch(() => '')).trim() === name;
   }
