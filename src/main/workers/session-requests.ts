@@ -777,9 +777,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
   }, {
     workers,
-    queued: () => pool.entries().map((entry, at) => ({
+    queued: () => pool.entries().map(({ entry, waits }, at) => ({
       id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
-      place: ordinal(at + 1), about: entryAbout(entry), after: entry.after,
+      place: ordinal(at + 1), about: entryAbout(entry), waits,
     })),
     unqueue(slot: number, id: string) {
       const dispatcherPath = ports.projectPath(slot);

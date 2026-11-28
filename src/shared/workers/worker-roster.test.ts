@@ -70,14 +70,14 @@ describe('pane links', () => {
     expect(splitAtPaneLinks('meet at 2:1')).toEqual(['meet at 2:1']);
   });
 
-  it('lists queued starts by their place in the whole queue, naming an --after card', () => {
+  it('lists queued starts by their place in the whole queue, saying why each waits', () => {
     const queued = [
-      { id: 'q3', dispatcher: 2, project: 'api', place: '2nd', about: 'run fix the login', after: null },
-      { id: 'q5', dispatcher: 2, project: 'crm', place: '4th', about: 'review a', after: 'b' },
+      { id: 'q3', dispatcher: 2, project: 'api', place: '2nd', about: 'run fix the login', waits: null },
+      { id: 'q5', dispatcher: 2, project: 'crm', place: '4th', about: 'review a', waits: 'waits on card b' },
     ];
     expect(queuedRows(queued)).toEqual([
       { key: 'q3', name: 'api · q3', detail: '2nd in line · run fix the login' },
-      { key: 'q5', name: 'crm · q5', detail: '4th in line · after b · review a' },
+      { key: 'q5', name: 'crm · q5', detail: '4th in line · waits on card b · review a' },
     ]);
   });
 
@@ -90,7 +90,7 @@ describe('pane links', () => {
   });
 
   it('withdraws only a queued row, and says why for any other', () => {
-    const queued = [{ id: 'q3', dispatcher: 2, project: 'api', place: '1st', about: 'run a', after: null }];
+    const queued = [{ id: 'q3', dispatcher: 2, project: 'api', place: '1st', about: 'run a', waits: null }];
     const refused = { refused: 'Only a queued start is withdrawn; a running worker is released with pane release.' };
     expect(withdrawTarget(queued, queuedRows(queued)[0]?.key)).toEqual({ id: 'q3' });
     expect(withdrawTarget(queued, '2:1')).toEqual(refused);

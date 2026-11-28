@@ -13,7 +13,7 @@ import { finishedColumnOf } from './auto-release';
 import type { RunWords } from './session-cli';
 
 // The app-held pane pool's decisions (workers-decision-11): which workers hold one of the cap's
-// slots, which queued entry starts next or why the queue is held, and what a pool answers. The pool
+// slots, which queued entry starts next or why each waits, and what a pool answers. The pool
 // itself, its file and its doors are pane.start, pane.queue and pane.unqueue (actions/pane/queue.ts).
 
 // What a queued entry starts, chosen then and not before: a run claims its pane at the start, a ship
@@ -168,28 +168,55 @@ export function capReached(running: Running, caps: Caps, projectPath: string): s
   return totalReached(running, caps) ?? projectReached(running, caps, projectPath);
 }
 
-export type NextStart = { start: QueueEntry } | { drop: QueueEntry; why: string } | { held: string | null };
+// Why the queue has not started what it holds (one reading for every door that says so: `pane queue`,
+// the `queued q7, 2nd: …` answer of a start, the workers popup). `all` holds every entry: the total
+// cap, the budget, a restart. `each` is an entry's own reason by id: a card it waits on, its project
+// at its cap, a project closed. An entry in neither starts at the next drain. Kept apart because a
+// queue that printed only its first entry's reason read as the whole queue stuck behind it.
+export type QueueWaits = { all: string | null; each: ReadonlyMap<string, string> };
 
-// The entry to start next, first in first out, or one to drop, or why the queue is held, null for an
-// empty queue. The total cap holds every entry; a project at its own cap waits as a closed one does,
-// letting later entries for other projects go ahead. The budget is read last, and only when something
-// would start.
+export const NO_WAITS: QueueWaits = { all: null, each: new Map() };
+
+type ReadEntry = { entry: QueueEntry } & Readiness;
+
+// The budget is read only when some entry has no reason of its own, as nextToStart reads it only when
+// something would start.
+function waitsOf(read: readonly ReadEntry[], running: Running, caps: Caps, budget: () => string | null): QueueWaits {
+  const each = new Map(read.flatMap(({ entry, state, why }): [string, string][] => {
+    if (state !== 'ready') return [[entry.id, why]];
+    const slot = projectReached(running, caps, entry.projectPath);
+    return slot === null ? [] : [[entry.id, `waits for a slot: ${slot}`]];
+  }));
+  const all = totalReached(running, caps) ?? (each.size < read.length ? budget() : null);
+  return { all, each };
+}
+
+export function queueWaits(
+  entries: readonly QueueEntry[], running: Running, caps: Caps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
+): QueueWaits {
+  return waitsOf(entries.map((entry) => ({ entry, ...readinessOf(entry) })), running, caps, budget);
+}
+
+// Why this entry has not started: its own reason, else what holds them all, else null.
+export function waitOf(waits: QueueWaits, id: string): string | null {
+  return waits.each.get(id) ?? waits.all;
+}
+
+export type NextStart = { start: QueueEntry } | { drop: QueueEntry; why: string } | { held: QueueWaits };
+
+// The entry to start next, first in first out, or one to drop, or why each waits. The total cap
+// holds every entry; a project at its own cap waits as a closed one does, letting later entries for
+// other projects go ahead. The budget is read last, and only when something would start.
 export function nextToStart(
   entries: readonly QueueEntry[], running: Running, caps: Caps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
 ): NextStart {
-  if (entries.length === 0) return { held: null };
+  if (entries.length === 0) return { held: NO_WAITS };
   const read = entries.map((entry) => ({ entry, ...readinessOf(entry) }));
   const dropped = read.find(({ state }) => state === 'drop');
   if (dropped !== undefined) return { drop: dropped.entry, why: dropped.why };
-  const full = totalReached(running, caps);
-  if (full !== null) return { held: full };
-  const first = read.find(({ state, entry }) => state === 'ready' && projectReached(running, caps, entry.projectPath) === null);
-  if (first === undefined) {
-    const [{ entry, state, why }] = read;
-    return { held: `${entry.id} ${state === 'ready' ? `waits for a slot: ${projectReached(running, caps, entry.projectPath) ?? ''}` : why}` };
-  }
-  const over = budget();
-  return over === null ? { start: first.entry } : { held: over };
+  const waits = waitsOf(read, running, caps, budget);
+  const first = read.find(({ entry }) => !waits.each.has(entry.id));
+  return waits.all === null && first !== undefined ? { start: first.entry } : { held: waits };
 }
 
 // A worker asking for its slot back once CI is done (pane.ci-resume), as the drain reads it: the
@@ -248,12 +275,13 @@ export function entryAbout(entry: QueueEntry): string {
   return `run ${workerAbout(entry.work.prompt)}`;
 }
 
-// `pane queue`: a line per entry in the order they start, then why the queue is held, if it is.
-export function queueText(entries: readonly QueueEntry[], held: string | null, now: number): string {
+// `pane queue`: a line per entry in the order they start, each ending in its own reason, then a held
+// line only for what holds every entry.
+export function queueText(entries: readonly QueueEntry[], waits: QueueWaits, now: number): string {
   if (entries.length === 0) return 'nothing queued';
   const lines = entries.map((entry, at) => [
     entry.id, ordinal(at + 1), baseName(entry.projectPath), entryAbout(entry), `queued ${relativeAge(entry.queuedAt, now) ?? ''}`,
-    ...(entry.after === null ? [] : [`after ${entry.after}`]),
+    ...(waits.each.has(entry.id) ? [waits.each.get(entry.id)] : []),
   ].join('\t'));
-  return held === null ? lines.join('\n') : [...lines, `held: ${held}`].join('\n');
+  return waits.all === null ? lines.join('\n') : [...lines, `held: ${waits.all}`].join('\n');
 }

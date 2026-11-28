@@ -117,7 +117,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given 4 of main's workers in a project running, blocked on a question or
   paused on their own background work, when main runs `pane start "<task>"` or
   `board ship <id>`, or the review sweep starts a review, then it answers
-  `queued q7, 1st: q7 waits for a slot: 4 running in api, the cap per project
+  `queued q7, 1st: waits for a slot: 4 running in api, the cap per project
   is 4` at once, claims no pane and makes no worktree; when one of the 4 is done,
   released or gone, q7 starts, its pane and worktree picked then, and the main
   that queued it is told `q7 started: …` (workers-decision-11). An entry for
@@ -158,6 +158,13 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a weekly cap set and the 7-day usage at or over it, when a slot frees,
   then nothing starts and `pane queue` says why; with no limit set, the budget
   never holds the queue.
+- Given q1 waiting on its --after card and q2 for a slot in api, when main runs
+  `pane queue` or opens the workers popup, then each entry's line ends in its
+  own reason, `waits on card …` and `waits for a slot: …`, and there is no
+  `held:` line: that is only for what holds every entry, the total cap, the
+  budget, or a restart's panes not back yet (workers-decision-11). When q1's
+  card is Done with api still at its cap, the open popup's q1 row turns to
+  `waits for a slot: …` at the next drain, though nothing started.
 - Given the app quits with 3 queued, when it starts again, then the 3 are still
   queued in order, and none starts until the panes the restart brings back are
   back and counted.

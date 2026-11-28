@@ -1,7 +1,7 @@
 import type { Refused } from '../../../shared/app/bridge';
 import type { Board } from '../../../shared/board/board';
 import { failureText } from '../../../shared/errors/failure';
-import { capReached, columnsBack, liveWaits, nextResume, nextToStart, ordinal, placed, queuedWork, queueRefusal, queueText, readiness, withdrawnColumn, type Caps, type NextStart, type QueueEntry, type Running } from '../../workers/pane-pool';
+import { capReached, columnsBack, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type Caps, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
@@ -26,6 +26,9 @@ export type PanePool = SavedQueue & {
   // The workers whose CI is done, waiting for their slot back, served ahead of every entry
   // (pane.ci-resume). Never saved: the run waiting on the answer does not outlive the app.
   resuming: { id: string; pid: number; resolve(): void }[];
+  // Why each entry waited at the last drain (reasonsKey): a reason changing saves the queue, whose
+  // `save` tells the workers popup to read it again, though no entry came or went.
+  reasons: string;
 };
 
 export type PaneQueuePorts = {
@@ -80,20 +83,37 @@ function taken(ports: PaneQueuePorts): Running {
 }
 const save = (ports: PaneQueuePorts) => ports.save({ next: ports.pool.next, entries: ports.pool.entries });
 
-// What would start next, as it stands. An empty queue asks nothing: a drain runs on every hook's
-// notify, and counting the slots walks every open pane. Each project's board is read once.
-function next(ports: PaneQueuePorts): NextStart {
-  if (ports.pool.entries.length === 0) return { held: null };
-  if (!ports.pool.ready) return { held: 'the panes a restart brings back are not all back yet' };
+// The queue as it stands, for nextToStart and queueWaits. Each project's board is read once.
+function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
   const boards = new Map<string, Board | null>();
   const boardOf = (projectPath: string): Board | null => {
     if (!boards.has(projectPath)) boards.set(projectPath, ports.drainBoard(projectPath));
     return boards.get(projectPath) ?? null;
   };
-  return nextToStart(
+  return [
     ports.pool.entries, taken(ports), ports.cap(), ports.budget,
     (entry) => readiness(entry, ports.open, () => boardOf(entry.projectPath)),
-  );
+  ];
+}
+
+const RESTARTING: QueueWaits = { ...NO_WAITS, all: 'the panes a restart brings back are not all back yet' };
+
+// What the queue says without being looked at, or null. An empty queue asks nothing: a drain runs on
+// every hook's notify, and counting the slots walks every open pane.
+function unlooked(ports: PaneQueuePorts): QueueWaits | null {
+  if (ports.pool.entries.length === 0) return NO_WAITS;
+  return ports.pool.ready ? null : RESTARTING;
+}
+
+// What would start next, as it stands.
+function next(ports: PaneQueuePorts): NextStart {
+  const held = unlooked(ports);
+  return held === null ? nextToStart(...standing(ports)) : { held };
+}
+
+// Why each entry waits, for the doors that only say so (`pane queue`, the workers popup).
+function waitsNow(ports: PaneQueuePorts): QueueWaits {
+  return unlooked(ports) ?? queueWaits(...standing(ports));
 }
 
 // The start of one entry, its slot taken before the first await, so two drains in one tick never both
@@ -109,7 +129,9 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
   return started;
 }
 
-export type Drained = { own?: Promise<{ output: string } | Refused>; held: string | null };
+const reasonsKey = ({ all, each }: QueueWaits) => JSON.stringify([all, [...each]]);
+
+export type Drained = { own?: Promise<{ output: string } | Refused>; waits: QueueWaits };
 
 // Every entry the free slots allow started, and every dropped one taken out with its main told, then
 // the queue saved once if anything changed, `changed` saying the caller changed it first. `own` is the
@@ -120,8 +142,10 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
     if (resumeOne(ports)) continue;
     const step = next(ports);
     if ('held' in step) {
-      if (changed) save(ports);
-      return { own, held: step.held };
+      const reasons = reasonsKey(step.held);
+      if (changed || reasons !== ports.pool.reasons) save(ports);
+      ports.pool.reasons = reasons;
+      return { own, waits: step.held };
     }
     const entry = 'drop' in step ? step.drop : step.start;
     ports.pool.entries = ports.pool.entries.filter((each) => each !== entry);
@@ -170,10 +194,11 @@ export const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string
     if (refusal !== null) return { refused: refusal };
     ports.pool.next += 1;
     ports.pool.entries = placed(ports.pool.entries, entry, first);
-    const { own, held } = drainQueue(ports, entry.id, true);
+    const { own, waits } = drainQueue(ports, entry.id, true);
     if (own !== undefined) return own;
     const at = ports.pool.entries.indexOf(entry);
-    return { output: `queued ${entry.id}, ${ordinal(at + 1)}${held === null ? '' : `: ${held}`}` };
+    const why = waitOf(waits, entry.id);
+    return { output: `queued ${entry.id}, ${ordinal(at + 1)}${why === null ? '' : `: ${why}`}` };
   },
 });
 
@@ -190,8 +215,7 @@ export const paneQueue = action<PaneQueuePorts, Record<string, never>, { output:
   words: [],
   input: () => ({}),
   run: async (ports) => {
-    const step = next(ports);
-    return { output: queueText(ports.pool.entries, 'held' in step ? step.held : null, ports.now()) };
+    return { output: queueText(ports.pool.entries, waitsNow(ports), ports.now()) };
   },
 });
 
@@ -222,8 +246,8 @@ export type PanePoolActions = {
   start: BoundAction;
   queue: BoundAction;
   unqueue: BoundAction;
-  // What waits, in the order it starts, for the workers popup.
-  entries(): readonly QueueEntry[];
+  // What waits, in the order it starts, each with why it waits (waitOf), for the workers popup.
+  entries(): readonly { entry: QueueEntry; waits: string | null }[];
   drain(): void;
   // Why a start that never queues (`pane run` into a pane main holds, on that project's page) is
   // refused now, or null.
@@ -244,13 +268,16 @@ export type PanePoolActions = {
 
 // Main's wiring for the pool: the saved queue read once, its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), ready: false, ciWaits: new Map(), resuming: [] } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS) } };
   const drain = () => { drainQueue(ports); };
   return {
     start: bind(paneStart, ports),
     queue: bind(paneQueue, ports),
     unqueue: bind(paneUnqueue, ports),
-    entries: () => ports.pool.entries,
+    entries() {
+      const waits = waitsNow(ports);
+      return ports.pool.entries.map((entry) => ({ entry, waits: waitOf(waits, entry.id) }));
+    },
     drain,
     ciWait: bind(paneCiWait, ports),
     ciResume: bind(paneCiResume, ports),
