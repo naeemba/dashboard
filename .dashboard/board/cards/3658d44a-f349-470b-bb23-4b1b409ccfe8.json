@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T18:46:38.890Z",
-  "updatedAt": "2026-11-28T19:40:06.269Z",
+  "updatedAt": "2026-11-28T20:06:17.414Z",
   "branch": "browser-short-eval-answers-inline-and-full",
-  "column": "Doing",
-  "order": 3
+  "pullRequest": 442,
+  "comments": [
+    {
+      "at": "2026-11-28T20:06:17.389Z",
+      "body": "Pull request #442 opened: Browser: short eval answers inline, and full screenshots of a page still loading https://github.com/naeemba/dashboard/pull/442"
+    }
+  ],
+  "column": "Review",
+  "order": 4
 }
