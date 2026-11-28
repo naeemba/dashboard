@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T18:46:32.532Z",
-  "updatedAt": "2026-11-28T18:46:32.532Z",
-  "column": "Backlog",
-  "order": 11
+  "updatedAt": "2026-11-28T20:22:37.398Z",
+  "branch": "queue-cap-held-no-fifth-pane-past-workers-c",
+  "column": "Doing",
+  "order": 0
 }
