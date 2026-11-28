@@ -93,7 +93,7 @@ describe('pane start', () => {
   it('lists the queue for the popup by the slot that queued it, and withdraws for that slot only', async () => {
     const { ask, answer } = capped(0);
     await ask(['start', 'task']);
-    expect(answer.queued()).toEqual([{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', after: null }]);
+    expect(answer.queued()).toEqual([{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', waits: '0 running, the total cap is 0' }]);
     expect(await answer.unqueue(9, 'q1')).toEqual({ refused: 'that page is not open' });
     expect(await answer.unqueue(2, 'q1')).toEqual({ output: 'withdrew q1' });
     expect(answer.queued()).toEqual([]);
@@ -105,8 +105,8 @@ describe('a ship or a review the board command starts', () => {
   it('belongs to the main of the page the command ran in, else to the card\'s project\'s', async () => {
     const { answer, ask } = capped(0);
     const ship = { projectPath: '/work/crm', cardId: 'c', after: null, first: false, returnTo: null, work: { kind: 'ship', title: 'C' } } as const;
-    expect(await answer.startCard({ ...ship, askedFrom: '/work/api/packages' })).toEqual({ output: 'queued q1, 1st: 0 running, the total cap is 0' });
-    expect(await answer.startCard({ ...ship, cardId: 'd', askedFrom: null })).toEqual({ output: 'queued q2, 2nd: 0 running, the total cap is 0' });
+    expect(await answer.startCard({ ...ship, askedFrom: '/work/api/packages' })).toEqual({ output: 'queued q1, 1st: crm is not open' });
+    expect(await answer.startCard({ ...ship, cardId: 'd', askedFrom: null })).toEqual({ output: 'queued q2, 2nd: crm is not open' });
     expect(await ask(['unqueue', 'q1'])).toEqual({ ok: true, output: 'withdrew q1' });
     expect(await ask(['unqueue', 'q2'])).toEqual({ ok: false, output: 'q2 was queued by another project\'s main' });
   });

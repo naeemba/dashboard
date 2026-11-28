@@ -118,8 +118,8 @@ export function workerRows(workers: readonly DispatchedWorker[], caches: Readonl
 
 // A start waiting in the pane pool's queue (workers-decision-11), listed under its main's workers.
 // `place` is where it stands in the whole queue, `2nd`: the cap is the app's, so other mains' entries
-// ahead of it count. `about` is what `pane queue` says it starts.
-export type QueuedWorker = { id: string; dispatcher: number; project: string; place: string; about: string; after: string | null };
+// ahead of it count. `about` is what `pane queue` says it starts, `waits` why it has not (waitOf).
+export type QueuedWorker = { id: string; dispatcher: number; project: string; place: string; about: string; waits: string | null };
 
 // The popup's queued rows, in the order main gave them, which is the order they start. Keyed by the
 // entry's id, which the withdraw key hands to pane.unqueue; they have no pane for Enter to go to.
@@ -127,7 +127,7 @@ export function queuedRows(queued: readonly QueuedWorker[]): { key: string; name
   return queued.map((entry) => ({
     key: entry.id,
     name: `${entry.project} · ${entry.id}`,
-    detail: [`${entry.place} in line`, entry.after === null ? '' : `after ${entry.after}`, entry.about].filter(Boolean).join(' · '),
+    detail: [`${entry.place} in line`, entry.waits ?? '', entry.about].filter(Boolean).join(' · '),
   }));
 }
 

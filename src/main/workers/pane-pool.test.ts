@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBoard, moveCardById, type Board } from '../../shared/board/board';
 import type { Settings } from '../../shared/settings/settings';
-import { budgetHold, capReached, holdsSlot, liveWaits, nextResume, withdrawnColumn, nextToStart, ordinal, placed, queueRefusal, queueText, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
+import { budgetHold, capReached, holdsSlot, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
 
 const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
   id, dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z',
@@ -140,25 +140,34 @@ describe('nextToStart', () => {
     const waits = (each: QueueEntry): Readiness => (each.id === 'q1' ? { state: 'wait', why: 'waits on card b' } : ready);
     expect(nextToStart([entry('q1'), entry('q2')], api(3), caps(4), free, waits)).toEqual({ start: entry('q2') });
     expect(nextToStart([entry('q1'), entry('q2')], api(3), caps(4), free, () => ready)).toEqual({ start: entry('q1') });
-    expect(nextToStart([entry('q1')], api(3), caps(4), free, waits)).toEqual({ held: 'q1 waits on card b' });
+    expect(nextToStart([entry('q1')], api(3), caps(4), free, waits)).toEqual({ held: { all: null, each: new Map([['q1', 'waits on card b']]) } });
   });
 
   it('holds at the total cap, with no cap never, and on the budget', () => {
-    expect(nextToStart([entry('q1')], api(4), caps(null, 4), free, () => ready)).toEqual({ held: '4 running, the total cap is 4' });
+    expect(nextToStart([entry('q1')], api(4), caps(null, 4), free, () => ready)).toEqual({ held: { all: '4 running, the total cap is 4', each: new Map() } });
     expect(nextToStart([entry('q1')], api(9), caps(null), free, () => ready)).toEqual({ start: entry('q1') });
-    expect(nextToStart([entry('q1')], api(0), caps(4), () => '81% used', () => ready)).toEqual({ held: '81% used' });
+    expect(nextToStart([entry('q1')], api(0), caps(4), () => '81% used', () => ready)).toEqual({ held: { all: '81% used', each: new Map() } });
   });
 
   it('lets another project\'s entry past one whose project is at its cap', () => {
     const crm = entry('q2', { projectPath: '/work/crm' });
     expect(nextToStart([entry('q1'), crm], api(4), caps(4, 8), free, () => ready)).toEqual({ start: crm });
-    expect(nextToStart([entry('q1')], api(4), caps(4, 8), free, () => ready)).toEqual({ held: 'q1 waits for a slot: 4 running in api, the cap per project is 4' });
+    expect(nextToStart([entry('q1')], api(4), caps(4, 8), free, () => ready)).toEqual({ held: { all: null, each: new Map([['q1', 'waits for a slot: 4 running in api, the cap per project is 4']]) } });
+  });
+
+  it('reads the budget only when an entry has no reason of its own', () => {
+    let read = 0;
+    const budget = () => { read += 1; return '81% used'; };
+    const waits = (each: QueueEntry): Readiness => (each.id === 'q1' ? { state: 'wait', why: 'waits on card b' } : ready);
+    expect(queueWaits([entry('q1')], api(0), caps(4), budget, waits)).toEqual({ all: null, each: new Map([['q1', 'waits on card b']]) });
+    expect(read).toBe(0);
+    expect(queueWaits([entry('q1'), entry('q2')], api(0), caps(4), budget, waits)).toEqual({ all: '81% used', each: new Map([['q1', 'waits on card b']]) });
   });
 
   it('drops a finished entry whatever the slots, and has nothing to do for an empty queue', () => {
     const finished = (each: QueueEntry): Readiness => (each.id === 'q2' ? { state: 'drop', why: 'card a is Done' } : ready);
     expect(nextToStart([entry('q1'), entry('q2')], api(4), caps(4, 4), free, finished)).toEqual({ drop: entry('q2'), why: 'card a is Done' });
-    expect(nextToStart([], api(0), caps(4), free, () => ready)).toEqual({ held: null });
+    expect(nextToStart([], api(0), caps(4), free, () => ready)).toEqual({ held: NO_WAITS });
   });
 });
 
@@ -178,15 +187,17 @@ describe('queueing', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '111th']);
   });
 
-  it('lists the queue in order with why it is held', () => {
+  it('lists the queue in order, each entry with its own reason, held only for what holds them all', () => {
     const ship = entry('q7', { cardId: 'a', after: 'b', work: { kind: 'ship', title: 'Pane pool' } });
     const now = Date.parse('2026-11-26T12:04:00.000Z');
-    expect(queueText([entry('q6'), ship], '4 running, the cap is 4', now).split('\n')).toEqual([
+    const each = new Map([['q7', 'waits on card b']]);
+    expect(queueText([entry('q6'), ship], { all: '4 running, the cap is 4', each }, now).split('\n')).toEqual([
       'q6\t1st\tapi\trun fix the tests\tqueued 4 minutes ago',
-      'q7\t2nd\tapi\tship a "Pane pool"\tqueued 4 minutes ago\tafter b',
+      'q7\t2nd\tapi\tship a "Pane pool"\tqueued 4 minutes ago\twaits on card b',
       'held: 4 running, the cap is 4',
     ]);
-    expect(queueText([], null, now)).toBe('nothing queued');
+    expect(queueText([ship], { all: null, each }, now).split('\n')).toEqual(['q7\t1st\tapi\tship a "Pane pool"\tqueued 4 minutes ago\twaits on card b']);
+    expect(queueText([], NO_WAITS, now)).toBe('nothing queued');
   });
 });
 

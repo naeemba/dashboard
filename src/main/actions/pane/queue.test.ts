@@ -78,7 +78,7 @@ describe('pane.start', () => {
     const board = cards.reduce((each, [id, title]) => addCard(each, { column: 0, card: 0 }, id, title).board, emptyBoard());
     const { actions, start } = pool({ board: () => board });
     actions.ready();
-    await expect(start({ after: 'ze' })).resolves.toEqual({ output: 'queued q1, 1st: q1 waits on card zeta' });
+    await expect(start({ after: 'ze' })).resolves.toEqual({ output: 'queued q1, 1st: waits on card zeta' });
     await expect(start({ after: 'car' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
 
@@ -209,6 +209,34 @@ describe('the pool\'s other doors', () => {
     expect(moves).toEqual([]);
   });
 
+  // Kamandsystem's queue said `held: q12039 waits on card b7455bd1`, read as the whole queue stuck
+  // behind that card while the rest waited on the project's cap. Every door says each entry's own
+  // reason, from queueWaits, and `held:` only for what holds them all.
+  it('says why each entry waits, the same at every door, with no held line for one entry\'s reason', async () => {
+    const { actions, start, counts } = pool({ cap: () => ({ project: 1, total: 3 }) });
+    actions.ready();
+    counts.running = 1;
+    const onCard = 'waits on card a';
+    const forSlot = 'waits for a slot: 1 running in api, the cap per project is 1';
+    await expect(start({ after: 'a' })).resolves.toEqual({ output: `queued q1, 1st: ${onCard}` });
+    await expect(start()).resolves.toEqual({ output: `queued q2, 2nd: ${forSlot}` });
+    const listed = await actions.queue.call({});
+    expect('output' in listed && listed.output.split('\n').map((line) => line.split('\t').at(-1))).toEqual([onCard, forSlot]);
+    expect(actions.entries().map(({ entry, waits }) => [entry.id, waits])).toEqual([['q1', onCard], ['q2', forSlot]]);
+  });
+
+  // Between a slot freeing and the drain that fills it, pane queue says nothing holds the entry.
+  it('lists an entry its drain is about to start with no reason and no held line', async () => {
+    const { actions, start, counts } = pool({ cap: () => ({ project: 1, total: 3 }) });
+    actions.ready();
+    counts.running = 1;
+    await start();
+    counts.running = 0;
+    const listed = await actions.queue.call({});
+    expect('output' in listed && listed.output).toBe('q1\t1st\tapi\trun fix it\tqueued just now');
+    expect(actions.entries().map(({ waits }) => waits)).toEqual([null]);
+  });
+
   it('refuses to withdraw an entry already starting', async () => {
     const { actions, start } = pool();
     actions.ready();
@@ -220,7 +248,7 @@ describe('the pool\'s other doors', () => {
     const { actions, start, counts, begun } = pool({ cap: () => ({ project: 1, total: 3 }) });
     actions.ready();
     counts.running = 1;
-    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: q1 waits for a slot: 1 running in api, the cap per project is 1' });
+    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: waits for a slot: 1 running in api, the cap per project is 1' });
     void start({ projectPath: '/work/crm' });
     expect(begun).toEqual(['q2']);
     expect(actions.full('/work/api')).toBe('1 running in api, the cap per project is 1: pane start queues the work until a worker frees');
