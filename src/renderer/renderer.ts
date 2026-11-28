@@ -58,6 +58,7 @@ import {
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runPaneAction, type PanePorts } from './panes/pane-actions';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
+import { screenView } from './keys/screen-view';
 import { nextSectionMode } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
@@ -707,13 +708,6 @@ function apply(action: Action): void {
     case 'terminal-paste': return runPaneAction(page, action.kind, panePorts);
     case 'section-move': return setMode(nextSectionMode(page.mode, action.direction));
     case 'markets-refresh': return page.markets?.refresh();
-    case 'command-select':
-    case 'command-open':
-    case 'command-cancel': return page.command?.runAction(action);
-    case 'log-select':
-    case 'log-open':
-    case 'log-copy':
-    case 'log-filter-reset': return page.log?.runAction(action);
     case 'chat': return focusedChat(page)?.runCommand(action.command);
     case 'notes-ink-toggle': return toggleNotesPage(page);
     case 'ink': return page.ink?.command(action.command);
@@ -722,7 +716,7 @@ function apply(action: Action): void {
     // Whatever is left belongs to the screen you are on, which its mode names. Reached from here
     // rather than from each view's own listener, so one lookup decides every key on every screen —
     // and a fifth screen costs nothing but its mode.
-    default: return (page.mode === 'manager' ? page.manager : page.board)?.runAction(action);
+    default: return page[screenView(page.mode)]?.runAction(action);
   }
 }
 

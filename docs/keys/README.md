@@ -27,7 +27,9 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows), `modes.ts`
 - Keystrokes: `binding.ts`, `shortcuts.ts`, `lookup.ts` (which action a key is,
-  shared so main asks it about a web page's keys), `browser-keys.ts`, `keycaps.ts`, `test-key.ts`
+  shared so main asks it about a web page's keys), `browser-keys.ts`, `keycaps.ts`, `test-key.ts`,
+  `screen-view.ts` (which view answers a key the renderer leaves to the screen), `action-of.ts` (a
+  screen's own kinds, for the views' exhaustive switches)
 - Help and strip: `help.ts`, `shortcut-rows.ts`, `which-key.ts`,
   `which-key-view.ts`, `which-key-tracking.ts`, `which-key.css`
 
@@ -41,3 +43,5 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   can still start.
 - Given you rebind a mode key, when you press the new key in that mode, then it passes through to
   the pane.
+- Given the command screen with projects marked, when you press Ctrl+Enter, then the command runs in
+  a free or new pane of each.

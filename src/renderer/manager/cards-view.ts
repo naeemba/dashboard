@@ -1,4 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
+import { isActionOf } from '../../shared/keys/action-of';
 import { SELECTED_CARD, createBoardView, type BoardView } from '../board/board-view';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardsProjects, type CardsPage } from './cards';
@@ -164,11 +165,16 @@ export function createCardsView(options: CardsOptions): BoardView {
     runAction(action: Action): void {
       // Which board the rest of the keys go to. The list does not wrap: holding it down stops at the
       // last project rather than carrying you back to the first.
-      if (action.kind === 'cards-project') {
-        const step = action.direction === 'next' ? 1 : -1;
-        setActive(clampIndex(activeIndex + step, paths.length - 1));
-        focusActive();
-        return options.onChanged();
+      if (isActionOf(action, 'cards')) {
+        switch (action.kind) {
+          case 'cards-project': {
+            const step = action.direction === 'next' ? 1 : -1;
+            setActive(clampIndex(activeIndex + step, paths.length - 1));
+            focusActive();
+            return options.onChanged();
+          }
+          default: return action satisfies never;
+        }
       }
       // Everything else is an ordinary board key, and the board it belongs to answers it exactly as it
       // would on that project's own tab.

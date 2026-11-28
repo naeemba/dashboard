@@ -1,4 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
+import { isActionOf } from '../../shared/keys/action-of';
 import { relativeAge } from '../../shared/app/age';
 import { icon } from '../app/icons';
 import { columnCounts, recentActivity } from './board-summary';
@@ -606,13 +607,18 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       return reason;
     },
     runAction(action: Action): void {
-      if (action.kind === 'manager-select') return move(action.direction);
-      if (action.kind === 'manager-open') return open();
-      // manager.ts says which lines the removal key acts on.
-      if (action.kind === 'manager-remove') {
-        const entry = lines[selected] ? removableWorktree(lines[selected]) : null;
-        if (entry) options.onRemoveWorktree(entry);
-        return;
+      if (isActionOf(action, 'manager')) {
+        switch (action.kind) {
+          case 'manager-select': return move(action.direction);
+          case 'manager-open': return open();
+          // manager.ts says which lines the removal key acts on.
+          case 'manager-remove': {
+            const entry = lines[selected] ? removableWorktree(lines[selected]) : null;
+            if (entry) options.onRemoveWorktree(entry);
+            return;
+          }
+          default: return action satisfies never;
+        }
       }
       // A pane row closes its project, rather than doing nothing: the close key is aimed at a project
       // and the panes on screen are that project's, so the key means the same thing wherever the
