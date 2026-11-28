@@ -35,7 +35,7 @@ describe('card.start', () => {
   it('writes the started board once, and refuses a start with no branch', async () => {
     const writes: Board[] = [];
     let board = boardWith('Ship');
-    const ports = { read: () => ({ board, brokenFiles: [] }), write: (_projectPath: string, next: Board) => { board = next; writes.push(next); } };
+    const ports = { read: () => ({ board, brokenFiles: [] }), board: () => board, write: (_projectPath: string, next: Board) => { board = next; writes.push(next); } };
     const input = { projectPath: '/work/api', id: 'card', branch: 'fix-login' };
     await expect(cardStart.run(ports, input)).resolves.toEqual({ output: 'card card is in Doing on fix-login' });
     await expect(cardStart.run(ports, input)).resolves.toEqual({ output: 'card card is already under way' });

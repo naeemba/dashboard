@@ -9,7 +9,7 @@ function boardWith(...ids: string[]): Board {
 
 function review(board: Board) {
   const asked: CardReviewInput[] = [];
-  const bound = bind(cardReview, { read: () => board, review: async (input) => { asked.push(input); return { output: 'started' }; } });
+  const bound = bind(cardReview, { board: () => board, review: async (input) => { asked.push(input); return { output: 'started' }; } });
   return { call: bound.call, asked };
 }
 

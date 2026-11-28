@@ -193,7 +193,11 @@ starts its loop.
 `src/main/actions/action.ts`. `input` is the one check of what came in, at the
 edge; `run` returns a result with an `output` line or `{ refused }`
 (errors-rule-2); dependencies come in as ports, so a test passes fakes. `words`
-names the command's positional words after the verb. `bind` gives an action its
+names the command's positional words after the verb, and `cardIds` the fields
+holding a card id: `bind` makes each whole against the project's board before
+`input` reads it, through the action's `board` port, so a short id works from
+every door and one two cards start is refused there. `card-ids.test.ts` fails
+an action that reads a card id without naming it. `bind` gives an action its
 ports, and `registerActions` and `actionRequests` bind each action to its
 channel (`<noun>:<verb>`, app-rule-1) and its board verb, once. The command's
 side is `APP_VERBS` in `board-cli.ts`; `action.test.ts` pins that it matches

@@ -1,8 +1,9 @@
 import type { Channels } from '../app/channels';
 import { isRecord } from '../../shared/app/is-record';
 import type { Refused } from '../../shared/app/bridge';
+import type { Board } from '../../shared/board/board';
 import type { MoveSource } from '../../shared/board/column-entry';
-import { BOARD_REQUEST } from '../board/board-cli';
+import { BOARD_REQUEST, wholeId } from '../board/board-cli';
 import { readFlagList } from '../command/flags';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 
@@ -16,11 +17,18 @@ import { answered, refused, type SessionReply, type SessionRequest } from '../wo
 // A board verb's flags, after its words: a switch reads as true, a value as its word (readFlagList).
 export type ActionFlags = Readonly<Record<string, 'switch' | 'value'>>;
 
+// What an action that takes a card id reads the project's board through, to make a short id whole.
+export type CardIdPorts = { board(projectPath: string): Board | null };
+
 export type Action<Ports, Input, Result extends { output: string }> = {
   name: string;
   // The command's positional words after the project folder, read into the input under these names.
   words: readonly string[];
   flags?: ActionFlags;
+  // The raw fields holding a card id, made whole before `input` reads them (wholeCardIds). Only an
+  // action whose ports read the board can name one; card-ids.test.ts fails an action that takes a card
+  // id without them.
+  cardIds?: Ports extends CardIdPorts ? readonly string[] : never;
   // The one check of what came in, at the edge, whichever door it came through. `source` is set by
   // the door, never by the caller: the screen is always 'user' and the command always 'command'.
   input(raw: Record<string, unknown>): Input | Refused;
@@ -46,6 +54,7 @@ export function bind<Ports, Input, Result extends { output: string }>(
   definition: Action<Ports, Input, Result>,
   ports: NoInfer<Ports>,
 ): BoundAction<Result> {
+  const board = (projectPath: string) => (ports as CardIdPorts).board(projectPath);
   return {
     name: definition.name,
     words: definition.words,
@@ -55,11 +64,51 @@ export function bind<Ports, Input, Result extends { output: string }>(
     // start the mains its workers report to off what they set. So is browser.open's popup: the view
     // it makes takes the window the page opened (browser-views.ts). An await here breaks both.
     async call(raw) {
-      const input = definition.input(raw);
+      const { cardIds } = definition;
+      const whole = cardIds === undefined ? raw : wholeCardIds(raw, cardIds, board);
+      if (isRefused(whole)) return whole;
+      const input = definition.input(whole);
       if (isRefused(input)) return input;
       return definition.run(ports, input);
     },
   };
+}
+
+// One card id made whole as bind makes an action's, for a door that is no action's: `pane run --card`
+// and `pane landed --card`.
+export function wholeCardId(projectPath: string, card: string, board: (projectPath: string) => Board | null): string | Refused {
+  const read = WHOLE_ID.test(card) ? null : board(projectPath);
+  return read === null ? card : madeWhole(read, card);
+}
+
+// A whole id names one card or none, so only a shorter one needs the board read.
+const WHOLE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function madeWhole(board: Board, id: string): string | Refused {
+  const whole = wholeId(board, id);
+  return typeof whole === 'string' ? whole : { refused: whole.message };
+}
+
+// The one card-id reader: each of `fields` made whole against the board of raw.projectPath (wholeId),
+// so a short id from any door, the screen, the command, an MCP tool or a sweep, is the card before the
+// action reads it. A prefix more than one card's id starts with is refused here; one naming no card
+// goes on as typed, for the action's own lookup to refuse in its own words. `pane start --card
+// 6392d997` was told its card was not on the board while `board show 6392d997` found it.
+export function wholeCardIds(
+  raw: Record<string, unknown>,
+  fields: readonly string[],
+  board: (projectPath: string) => Board | null,
+): Record<string, unknown> | Refused {
+  const short = fields.filter((field) => typeof raw[field] === 'string' && !WHOLE_ID.test(raw[field]));
+  const read = short.length === 0 || typeof raw.projectPath !== 'string' ? null : board(raw.projectPath);
+  if (read === null) return raw;
+  const whole = { ...raw };
+  for (const field of short) {
+    const id = madeWhole(read, raw[field] as string);
+    if (isRefused(id)) return id;
+    whole[field] = id;
+  }
+  return whole;
 }
 
 export function isRefused(value: unknown): value is Refused {
