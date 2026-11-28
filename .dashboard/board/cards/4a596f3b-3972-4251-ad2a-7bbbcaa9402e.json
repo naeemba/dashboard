@@ -5,7 +5,8 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:06.974Z",
-  "updatedAt": "2026-11-28T18:46:06.975Z",
-  "column": "Backlog",
-  "order": 7
+  "updatedAt": "2026-11-28T19:18:25.044Z",
+  "branch": "pane-queue-says-why-each-entry-waits-not-on",
+  "column": "Doing",
+  "order": 0
 }

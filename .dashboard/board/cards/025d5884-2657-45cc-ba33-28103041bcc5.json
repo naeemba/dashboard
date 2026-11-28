@@ -5,8 +5,15 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:25.943Z",
-  "updatedAt": "2026-11-28T18:47:44.506Z",
+  "updatedAt": "2026-11-28T19:18:22.518Z",
   "branch": "one-card-id-reader-for-every-door-short-ids",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 438,
+  "comments": [
+    {
+      "at": "2026-11-28T19:18:22.495Z",
+      "body": "Pull request #438 opened: One card-id reader for every door: short ids work everywhere https://github.com/naeemba/dashboard/pull/438"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
