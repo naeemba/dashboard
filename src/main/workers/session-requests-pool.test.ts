@@ -22,14 +22,18 @@ function capped(cap: number) {
 
 // A pool whose project's board holds these cards, the one a short --card is made whole against.
 function withCards(...ids: string[]) {
+  return cappedWithCards(8, ...ids);
+}
+
+function cappedWithCards(cap: number, ...ids: string[]) {
   const fake = project();
   let board: Board = emptyBoard();
   const holding = (...cards: string[]) => { board = cards.reduce((each, id) => addCard(each, { column: 0, card: 0 }, id, id).board, emptyBoard()); };
   holding(...ids);
-  fake.ports.pool = { ...fake.ports.pool, board: () => board };
+  fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: null, total: cap }), board: () => board };
   const answer = sessionRequests(fake.ports);
   answer.pool.ready();
-  return { ...fake, holding, ask: (args: string[]) => answer({ directory: '/work/api', args }) };
+  return { ...fake, answer, holding, ask: (args: string[]) => answer({ directory: '/work/api', args }) };
 }
 
 describe('a short --card', () => {
@@ -40,6 +44,17 @@ describe('a short --card', () => {
     expect(started).toMatchObject([{ cardId: 'card-1' }]);
     holding('card-1', 'card-3');
     expect(await ask(['start', '--card', 'card', 'work it'])).toMatchObject({ ok: false, output: expect.stringContaining('more than one') });
+  });
+
+  // A card added while the start waits, whose id also starts with what was typed, does not change it.
+  it('runs a queued pane start in the card it was queued for', async () => {
+    const { ask, answer, started, holding } = cappedWithCards(1, 'card-1');
+    await ask(['start', 'first task']);
+    expect((await ask(['start', '--card', 'card', 'work it'])).output).toMatch(/^queued/);
+    holding('card-1', 'card-3');
+    answer.notify('2:1', 'done', NOTHING_WAITING);
+    await settled();
+    expect(started).toMatchObject([{}, { cardId: 'card-1' }]);
   });
 
   it('holds pane start --after on the card it starts', async () => {
