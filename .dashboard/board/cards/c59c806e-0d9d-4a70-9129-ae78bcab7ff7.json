@@ -1,0 +1,11 @@
+{
+  "id": "c59c806e-0d9d-4a70-9129-ae78bcab7ff7",
+  "title": "New-conversation key reuses refusedWhileWorking",
+  "notes": "Whole-app review 2026-11-29.\nProblem: chat-screen-dispatch.ts:68-73 has `refusedWhileWorking(screen, then)`: `working(screen.transcript(), screen.askCount())` plus the notice `Claude is still working. Escape stops it; then ${then}.`, used by /resume, /branch and /rewind. chat-view.ts:727-730 types the same condition and sentence again for the `new` key. Main's session.reset (src/main/actions/session/reset.ts:10-20) has no busy check, so these two renderer copies are the only places the refusal lives. errors-rule-1 forbids a second copy.\nWhat happens: widen the busy test, for example to count a background task, and /resume refuses mid-turn while the new-conversation key goes ahead and closes the session. Reword the sentence and the key keeps the old wording.\nRoot fix: export refusedWhileWorking from chat-screen-dispatch.ts. In chat-view.ts make the branch `if (command === 'new' && !refusedWhileWorking(commandScreen, 'start the new conversation')) { ... }`, using the CommandScreen already built as `commandScreen` (chat-view.ts:621).\nDeleted: the inline working() check and its sentence at chat-view.ts:728-729.\nGuard: if chat-screen-dispatch has a test, add a case that refusedWhileWorking refuses while a turn runs and gives the notice with the `then` text; the key itself is checked by hand.\nFiles: src/renderer/chat/chat-view.ts, src/renderer/chat/chat-screen-dispatch.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-28T21:35:37.601Z",
+  "updatedAt": "2026-11-28T21:35:37.601Z",
+  "column": "Backlog",
+  "order": 23
+}
