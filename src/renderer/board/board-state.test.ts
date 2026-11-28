@@ -313,6 +313,11 @@ describe('commitPullRequest', () => {
     expect(start.board.columns[0].cards[0].pullRequest).toBe(14);
   });
 
+  it('leaves the card alone when the number typed is the one it has', () => {
+    const start = commitPullRequest(state(board(['a']), first), '14');
+    expect(commitPullRequest(start, '#14')).toBe(start);
+  });
+
   it('clears the number when the box is emptied', () => {
     const start = commitPullRequest(state(board(['a']), first), '14');
     expect(commitPullRequest(start, '  ').board.columns[0].cards[0].pullRequest).toBe(undefined);

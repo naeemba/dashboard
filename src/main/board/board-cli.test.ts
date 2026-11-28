@@ -243,7 +243,7 @@ describe('set', () => {
   it('refuses a pull request that is not a number', () => {
     const { board, id } = withCard();
     const result = run(board, 'set', id, '--pull-request', '0x10');
-    expect(result).toEqual({ ok: false, message: 'not a pull request number: 0x10' });
+    expect(result).toEqual({ ok: false, message: '"0x10" is not a pull request number — write 14 or #14' });
   });
 
   it('names the four levels when what was typed is not one', () => {
