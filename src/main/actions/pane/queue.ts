@@ -12,12 +12,15 @@ import { isFilledText, isFilledTextOrNull } from './pane-input';
 // ahead of it, or queues it. pane.queue lists the queue and pane.unqueue withdraws an entry. drainQueue
 // starts what the slots freed allow; the state changes that free one call it (session-requests.ts),
 // and so does a timer, for what frees no slot: an --after card finishing, a project opening, the budget
-// reading. Restore, `pane send` and New Claude never come here: they carry on work already begun.
+// reading. `pane run` into a pane main holds never queues, but holds its slot the same way (`hold`).
+// Restore, `pane send` and New Claude never come here: they carry on work already begun.
 
 export type PanePool = SavedQueue & {
   // The entries a start is under way for, each holding its slot until the start settles: a ship's
   // worktree takes minutes before its agent is in a pane to count.
   starting: Map<string, QueueEntry>;
+  // The project of each `pane run` under way into a pane main holds (hold), its slot held the same way.
+  held: string[];
   // False until the panes a restart brings back are back and counted.
   ready: boolean;
   // Each worker's `pr wait` and `pr land` runs waiting on CI now (pane.ci-wait), by pane id: the
@@ -75,10 +78,11 @@ function startInput(raw: Record<string, unknown>): PaneStartInput | Refused {
   return { dispatcherPath, projectPath, cardId, after, first, work: read, returnTo: back };
 }
 
-// The slots held: the panes', and each start under way's in its entry's project.
+// The slots held: the panes', and each start under way's in its project. Every cap check reads this.
 function taken(ports: PaneQueuePorts): Running {
   const running = new Map(ports.running());
-  for (const { projectPath } of ports.pool.starting.values()) running.set(projectPath, (running.get(projectPath) ?? 0) + 1);
+  const starts = [...[...ports.pool.starting.values()].map(({ projectPath }) => projectPath), ...ports.pool.held];
+  for (const projectPath of starts) running.set(projectPath, (running.get(projectPath) ?? 0) + 1);
   return running;
 }
 const save = (ports: PaneQueuePorts) => ports.save({ next: ports.pool.next, entries: ports.pool.entries });
@@ -189,7 +193,10 @@ export const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string
   async run(ports, { first, ...input }) {
     const board = ports.board(input.projectPath);
     const entry: QueueEntry = { id: `q${ports.pool.next}`, ...input, queuedAt: new Date(ports.now()).toISOString() };
-    if (nestedReview(ports, entry)) return ports.begin(entry);
+    if (nestedReview(ports, entry)) {
+      ports.pool.next += 1;
+      return begin(ports, entry, true);
+    }
     const refusal = queueRefusal([...ports.pool.entries, ...ports.pool.starting.values()], entry, board);
     if (refusal !== null) return { refused: refusal };
     ports.pool.next += 1;
@@ -204,8 +211,11 @@ export const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string
 
 // A review's own start asking for it again: a review by hand on a card still in Doing runs card.follow,
 // whose move into Review starts the review through card.review, inside the start already holding the
-// slot. That start goes on in place rather than queueing behind itself. A real second start of the
-// review is reviews.review's to refuse (review-flow.ts).
+// slot. That start goes on in place rather than queueing behind itself, holding a slot of its own as
+// every start does: one taken for a nested start that was a second, separate one would leave its
+// review's swap counted nowhere once the first start settled. A nested one counts its review twice
+// while it runs, which only holds the queue back. A real second start of the review is
+// reviews.review's to refuse (review-flow.ts).
 function nestedReview(ports: PaneQueuePorts, entry: QueueEntry): boolean {
   if (entry.work.kind !== 'review') return false;
   return [...ports.pool.starting.values()].some((each) => each.cardId === entry.cardId && each.work.kind === 'review');
@@ -249,9 +259,9 @@ export type PanePoolActions = {
   // What waits, in the order it starts, each with why it waits (waitOf), for the workers popup.
   entries(): readonly { entry: QueueEntry; waits: string | null }[];
   drain(): void;
-  // Why a start that never queues (`pane run` into a pane main holds, on that project's page) is
-  // refused now, or null.
-  full(projectPath: string): string | null;
+  // A start that never queues (`pane run` into a pane main holds, on that project's page): why the cap
+  // refuses it, or the start run with its slot held until it settles.
+  hold<T>(projectPath: string, start: () => Promise<T>): Promise<T> | string;
   // A worker's CI wait begun and over (ci-wait.ts), and how many it has now, for holdsSlot.
   ciWait: BoundAction;
   ciResume: BoundAction;
@@ -268,7 +278,7 @@ export type PanePoolActions = {
 
 // Main's wiring for the pool: the saved queue read once, its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS) } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS) } };
   const drain = () => { drainQueue(ports); };
   return {
     start: bind(paneStart, ports),
@@ -287,9 +297,15 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
       if (waits !== undefined) keepWaits(ports, id, liveWaits(waits, ports.alive).slice(0, background));
     },
     forget: (id) => { ports.pool.ciWaits.delete(id); },
-    full: (projectPath) => {
+    hold(projectPath, start) {
       const full = capReached(taken(ports), ports.cap(), projectPath);
-      return full === null ? null : `${full}: pane start queues the work until a worker frees`;
+      if (full !== null) return `${full}: pane start queues the work until a worker frees`;
+      const { held } = ports.pool;
+      held.push(projectPath);
+      return start().finally(() => {
+        held.splice(held.indexOf(projectPath), 1);
+        drain();
+      });
     },
     ready() {
       if (ports.pool.ready) return;

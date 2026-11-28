@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyBoard, moveCardById, type Board } from '../../shared/board/board';
 import type { Settings } from '../../shared/settings/settings';
-import { budgetHold, capReached, holdsSlot, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
+import { budgetHold, capReached, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
 
 const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
   id, dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z',
@@ -25,7 +25,7 @@ const CANCELLED = 6;
 const ready: Readiness = { state: 'ready', why: '' };
 
 describe('holdsSlot', () => {
-  const look = { mainsWorker: true, state: undefined, waiting: undefined, workIn: false, ciWaits: 0 };
+  const look = { mainsWorker: true, state: undefined, waiting: undefined, workIn: () => false, ciWaits: 0, quietFor: STOP_SETTLE_MS };
   const paused = { background: 1, scheduled: 0 };
 
   it('holds one for a worker running, blocked or paused on its own background work', () => {
@@ -37,7 +37,7 @@ describe('holdsSlot', () => {
 
   it('frees it once done, or paused with its work in, and never holds one for what is no main\'s worker', () => {
     expect(holdsSlot({ ...look, state: 'done' })).toBe(false);
-    expect(holdsSlot({ ...look, state: 'done', waiting: paused, workIn: true })).toBe(false);
+    expect(holdsSlot({ ...look, state: 'done', waiting: paused, workIn: () => true })).toBe(false);
     expect(holdsSlot({ ...look, mainsWorker: false })).toBe(false);
   });
 
@@ -47,6 +47,14 @@ describe('holdsSlot', () => {
     expect(holdsSlot({ ...look, state: 'done', waiting: { background: 1, scheduled: 1 }, ciWaits: 1 })).toBe(false);
     expect(holdsSlot({ ...look, state: 'done', waiting: { background: 2, scheduled: 0 }, ciWaits: 1 })).toBe(true);
     expect(holdsSlot({ ...look, state: 'running', ciWaits: 1 })).toBe(true);
+  });
+
+  // kamandsystem's 1:1 stopped at 16:05:56.117 with its last background task just finished, and its
+  // notification's turn began 72 ms later: the slot its Stop freed had already gone to a fifth pane.
+  it('holds it for a turn\'s end until the end settles', () => {
+    expect(holdsSlot({ ...look, state: 'done', quietFor: 72 })).toBe(true);
+    expect(holdsSlot({ ...look, state: 'done', waiting: paused, ciWaits: 1, quietFor: STOP_SETTLE_MS - 1 })).toBe(true);
+    expect(holdsSlot({ ...look, state: 'done', quietFor: STOP_SETTLE_MS })).toBe(false);
   });
 });
 

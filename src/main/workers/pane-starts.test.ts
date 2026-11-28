@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { sourceFiles } from '../testing/source-files';
+
+// workers-decision-11: every start of a main's worker holds a slot of the pane pool, whose one cap
+// check is capReached over `taken` (queue.ts): a queued start through `begin`, and `pane run` into a
+// pane main holds through `hold`. These are the calls that put an agent in a pane, and every place
+// each is made today. A new caller fails here: route it through pane.start or the pool's `hold`, then
+// add it. Restore and New Claude (pane-actions.ts) carry on work already begun or are a person's own.
+const STARTS: { call: string; allowed: Record<string, number> }[] = [
+  // attachPane's (a ship's and a review's), startWorker's (a run's), and pane.open's and pane.restore's.
+  { call: 'dispatch.call', allowed: { 'src/main/main.ts': 1, 'src/main/workers/session-request-ports.ts': 1, 'src/main/actions/pane/pane-actions.ts': 2 } },
+  // Its definition and the review's start in main, and the ship's port and its two calls in shipCard.
+  { call: 'attachPane(', allowed: { 'src/main/main.ts': 2, 'src/main/ship/ship-flow.ts': 3 } },
+  // Called only by the card pool's `begin`, which pane.start's begin calls.
+  { call: 'shipCard(', allowed: { 'src/main/ship/ship-flow.ts': 1, 'src/main/actions/card/card-actions.ts': 1 } },
+  { call: 'reviews.review(', allowed: { 'src/main/actions/card/card-actions.ts': 1 } },
+  // A run's start: in `run`, which startRun calls from `begin` and the `run` command from `hold`.
+  { call: 'ports.startWorker(', allowed: { 'src/main/workers/session-requests.ts': 1 } },
+  { call: 'startRun(', allowed: { 'src/main/workers/session-requests.ts': 2 } },
+];
+
+// `run` itself, a name too common to look for outside the file it is defined in: its definition and
+// those two calls.
+const RUNS_IN_SESSION_REQUESTS = 3;
+
+function callsOf(call: string): Record<string, number> {
+  const found: Record<string, number> = {};
+  for (const file of sourceFiles('src/main')) {
+    const count = readFileSync(file, 'utf8').split(call).length - 1;
+    if (count > 0) found[file] = count;
+  }
+  return found;
+}
+
+describe('starts of a worker', () => {
+  it.each(STARTS)('$call is made only where the pane pool holds its slot', ({ call, allowed }) => {
+    expect(callsOf(call)).toEqual(allowed);
+  });
+
+  it('runs a worker only from startRun and the run command', () => {
+    const source = readFileSync('src/main/workers/session-requests.ts', 'utf8');
+    expect(source.match(/[^\w.]run\(/g)).toHaveLength(RUNS_IN_SESSION_REQUESTS);
+  });
+});

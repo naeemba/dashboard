@@ -267,16 +267,47 @@ describe('the pool\'s other doors', () => {
     await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: waits for a slot: 1 running in api, the cap per project is 1' });
     void start({ projectPath: '/work/crm' });
     expect(begun).toEqual(['q2']);
-    expect(actions.full('/work/api')).toBe('1 running in api, the cap per project is 1: pane start queues the work until a worker frees');
-    expect(actions.full('/work/crm')).toBe('1 running in crm, the cap per project is 1: pane start queues the work until a worker frees');
+    expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running in api, the cap per project is 1: pane start queues the work until a worker frees');
+    expect(actions.hold('/work/crm', async () => 'ran')).toBe('1 running in crm, the cap per project is 1: pane start queues the work until a worker frees');
   });
 
   it('says why a start that never queues is refused at the cap', async () => {
     const { actions, start } = pool({ cap: total(1) });
     actions.ready();
-    expect(actions.full('/work/api')).toBeNull();
     void start();
-    expect(actions.full('/work/api')).toBe('1 running, the total cap is 1: pane start queues the work until a worker frees');
+    expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running, the total cap is 1: pane start queues the work until a worker frees');
+  });
+
+  // A `pane run --worktree` checked the cap, then spent minutes making the worktree counted nowhere,
+  // and the drain gave its slot to a queued start.
+  it('holds the slot of a start that never queues until it settles', async () => {
+    const { actions, start, begun } = pool({ cap: total(1) });
+    actions.ready();
+    let ran: (value: string) => void = () => undefined;
+    const held = actions.hold('/work/api', () => new Promise<string>((resolve) => { ran = resolve; }));
+    expect(typeof held).not.toBe('string');
+    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: 1 running, the total cap is 1' });
+    expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running, the total cap is 1: pane start queues the work until a worker frees');
+    ran('ran');
+    await expect(held).resolves.toBe('ran');
+    expect(begun).toEqual(['q1']);
+  });
+
+  // nestedReview matched any review start of the card under way, so a second, separate start went on
+  // in place and its review's swap was counted nowhere once the first start settled.
+  it('counts a review that goes on in place against the cap until it settles', async () => {
+    const made = pool({
+      cap: total(2),
+      begin: (entry: QueueEntry) => {
+        made.begun.push(entry.id);
+        if (entry.id === 'q1') return made.start({ cardId: 'a', work: { kind: 'review' } });
+        return new Promise(() => undefined);
+      },
+    });
+    made.actions.ready();
+    void made.start({ cardId: 'a', work: { kind: 'review' } });
+    expect(made.begun).toEqual(['q1', 'q2']);
+    await expect(made.start()).resolves.toEqual({ output: 'queued q3, 1st: 2 running, the total cap is 2' });
   });
 
   it('withdraws an entry for the main that queued it only, and lists an empty queue', async () => {

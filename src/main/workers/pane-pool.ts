@@ -71,23 +71,33 @@ export type SlotLook = {
   state: WorkerState | undefined;
   // What its last Stop hook said it waits on, undefined until one says.
   waiting: StopWaiting | undefined;
-  // Its card is finished or `pane landed` kept it: only `pane finish` is left for it.
-  workIn: boolean;
+  // Its card is finished or `pane landed` kept it: only `pane finish` is left for it. Asked only of a
+  // pause, since it reads the board off the disk.
+  workIn(): boolean;
   // How many `pr wait` and `pr land` runs of its own are waiting on CI now (pane.ci-wait).
   ciWaits: number;
+  // How long ago its hooks last said anything, in milliseconds.
+  quietFor: number;
 };
+
+// How long a turn's end holds its slot before it frees it. A background task that finishes just
+// before a Stop is not in that Stop's count, and its notification starts the next turn a few
+// milliseconds later: kamandsystem's 1:1 stopped at 16:05:56.117 and was at work again by .189, and
+// the drain its Stop ran had already started a fifth pane under a cap of 4.
+export const STOP_SETTLE_MS = 5_000;
 
 // Running, blocked on a question and paused on its own background work each hold a slot: the first is
 // working, the other two carry on by themselves (an answer, a wake-up). Done frees it, and so does a
 // pause whose work is in, or one whose only background work is waiting on CI: `pr wait` and `pr land`
 // say when they are, and ask for the slot back before they return (pane.ci-resume). A scheduled
-// wake-up is no running work. A Claude opened by hand and main itself are no main's worker.
+// wake-up is no running work. A Claude opened by hand and main itself are no main's worker. Any of
+// those ends holds the slot for STOP_SETTLE_MS first.
 // ponytail: a wake-up that fires while its slot is given back runs over the cap until its turn ends;
 // count wake-ups as holding if that shows.
 export function holdsSlot(look: SlotLook): boolean {
   if (!look.mainsWorker) return false;
-  if (look.state !== 'done') return true;
-  if (!isPaused(look.waiting) || look.workIn) return false;
+  if (look.state !== 'done' || look.quietFor < STOP_SETTLE_MS) return true;
+  if (!isPaused(look.waiting) || look.workIn()) return false;
   return look.ciWaits === 0 || look.waiting.background > look.ciWaits;
 }
 

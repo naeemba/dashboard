@@ -27,7 +27,7 @@ import { letGoAndSay, type Throwaway } from '../actions/worktree/throwaway';
 import { statusText, type PaneStatus } from './status-lines';
 import { tellWithRow } from './row-notice';
 import type { OpenPullRequest } from '../board/merge-request';
-import { entryAbout, holdsSlot, ordinal, type RunWork } from './pane-pool';
+import { entryAbout, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
 import type { CardStart, PoolPorts } from './pane-pool-ports';
 
@@ -577,7 +577,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // Whether the pane holds one of the pool's slots.
   const holds = (id: string): boolean => {
     const said = states.get(id);
-    return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: workIn(id), ciWaits: pool.ciWaits(id) });
+    return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: () => workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
   };
   // The project of the page a main's worker is on, the one its slot counts against. Main is never one.
   const workerPage = (id: string): string | null => (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id) ? paneProject(id) ?? null : null);
@@ -710,6 +710,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);
     pool.drain();
+    // The slot a turn's end frees comes free only once the end settles (STOP_SETTLE_MS).
+    if (state === 'done') setTimeout(pool.drain, STOP_SETTLE_MS).unref();
     return answered('');
   }
 
@@ -752,12 +754,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         case 'unqueue': return sessionReply(await pool.unqueue.call({ id: command.id, dispatcherPath: projectPath }));
         case 'run': {
           // The cap holds for a pane main already holds as well; pane start queues past it. The pane
-          // counts against its page's project, which a claim --project makes another than main's.
-          const full = pool.full(paneProject(command.id) ?? projectPath ?? '');
-          if (full !== null) return refused(full);
+          // counts against its page's project, which a claim --project makes another than main's, and
+          // holds its slot from here: a --worktree run takes minutes before its agent is in the pane.
           // --in is typed relative to where the command ran, main's own folder most often.
           const folder = command.folder === null ? null : path.resolve(request.directory, command.folder);
-          return await run(command.id, slot, projectPath ?? '', command.prompt, command.card, command.worktree, folder, command.as);
+          const held = pool.hold(paneProject(command.id) ?? projectPath ?? '', () => run(command.id, slot, projectPath ?? '', command.prompt, command.card, command.worktree, folder, command.as));
+          return typeof held === 'string' ? refused(held) : await held;
         }
         case 'release': return await onWorker(command.id, slot, () => release.call({ id: command.id }));
         case 'finish': return await onWorker(command.id, slot, () => finish(command.id));
