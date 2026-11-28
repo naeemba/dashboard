@@ -117,8 +117,9 @@ export function changedFiles(porcelain: string): string[] {
 // .dashboard/ is the one exemption among tracked files, the whole folder. The app rewrites the board's
 // files on every keystroke — the Ship move that started this very ship is in it — so counting it would
 // mean the ship always refuses itself. The rest of the folder is the app's own
-// explanation files. Nothing in the flow touches the project's checkout: the worktree is cut from
-// origin, and the ship writes no board in it.
+// explanation files. The checkout is touched only by a fast-forward, which refuses rather than write
+// over a .dashboard/ edit (and a board sync puts the board's files back to HEAD first), so the
+// exemption costs at most a fast-forward that stays behind, never lost work.
 export function blockingChanges(porcelain: string): string[] {
   return changedFiles(porcelain.replace(/^\?\?.*$/gm, '')).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
 }
@@ -127,11 +128,13 @@ export function blockingChanges(porcelain: string): string[] {
 // blockingChanges leaves one case to git: a commit coming in that adds a path the checkout holds
 // untracked, a research report committed on a branch and still lying in the checkout, say. git then
 // lists them under its own header; they are named the way every dirty line names files. Any other
-// failure, or git in another language, is git's own words.
+// failure, git in another language, or that block beside another `error:` (a local change to a tracked
+// file the commit also changes, which a .dashboard/ edit can be) is git's own words, so no refusal is
+// dropped from the line.
 export function fastForwardFailure(gitOutput: string): string {
   const lines = gitOutput.split('\n');
   const header = lines.findIndex((line) => line.includes('untracked working tree files would be overwritten'));
-  if (header === -1) return gitOutput.trim();
+  if (header === -1 || lines.filter((line) => line.startsWith('error:')).length > 1) return gitOutput.trim();
   const files: string[] = [];
   for (const line of lines.slice(header + 1)) {
     if (!line.startsWith('\t')) break;

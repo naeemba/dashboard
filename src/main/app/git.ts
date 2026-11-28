@@ -1,5 +1,6 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
+import { failureText } from '../../shared/errors/failure';
 
 const runCommand = promisify(execFile);
 
@@ -24,6 +25,13 @@ export const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
 export async function git(gitArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
   return runProgram('git', gitArguments, cwd, options);
+}
+
+// git's own sentence from a failed call when it gave one: what a board sync's lostRace reads, and what
+// fastForwardFailure turns into a line.
+export function gitMessage(error: unknown): string {
+  const stderr = (error as { stderr?: unknown } | null)?.stderr;
+  return typeof stderr === 'string' && stderr.trim() !== '' ? stderr.trim() : failureText(error);
 }
 
 // The same, blocking: for the few local calls whose caller must not be interleaved with another write

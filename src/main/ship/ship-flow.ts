@@ -1,9 +1,10 @@
 import type { ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
+import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
-import { git } from '../app/git';
+import { git, gitMessage } from '../app/git';
 import { baseBranch, type BaseBranch } from '../app/base-branch';
 import { isManagerPath } from '../../shared/manager/manager';
-import { blockingChanges, workPrompt } from './ship';
+import { blockingChanges, fastForwardFailure, workPrompt } from './ship';
 import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { fetchBaseOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
@@ -28,6 +29,8 @@ export type ShipPorts = {
   forgetReview(cardId: string): void;
   // Ships in one project run one after another, never together; ship.ts says why.
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
+  // The app log, for what a ship goes on past: a checkout its fast-forward left behind.
+  log(draft: LogDraft): void;
 };
 
 export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<ShipResult> {
@@ -63,8 +66,14 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     try {
       const head = await git(['rev-parse', '--abbrev-ref', 'HEAD'], projectPath);
       if (head === base.branch) await git(['merge', '--ff-only', `${base.remote}/${base.branch}`], projectPath);
-    } catch {
-      // Diverged, or mid-rebase. The worktree is what matters and it comes off the remote.
+    } catch (error) {
+      // Diverged, mid-rebase, or an incoming commit would write over an untracked file. The worktree is
+      // what matters and it comes off the remote, so the ship goes on; the log says the checkout stayed
+      // behind and why, in the words `pr land` and a board sync use.
+      ports.log({
+        level: 'warn', kind: 'ship', project: projectPath,
+        message: `${base.branch} is not fast-forwarded: ${fastForwardFailure(gitMessage(error))}`,
+      });
     }
 
     const { branch, worktreePath } = await ports.makeWorktree({ projectPath, title, cardId, base });

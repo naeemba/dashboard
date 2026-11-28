@@ -6,7 +6,7 @@ import type { Board } from '../../shared/board/board';
 import { rebaseBoardChange, sameBoard } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
 import { isManagerPath } from '../../shared/manager/manager';
-import { git, gitNow, NO_HOOKS } from '../app/git';
+import { git, gitMessage, gitNow, NO_HOOKS } from '../app/git';
 import { baseBranch } from '../app/base-branch';
 import { realPath } from '../app/real-path';
 import { BROKEN_SUFFIX } from '../app/set-aside';
@@ -124,12 +124,6 @@ function notSynced(reason: string): BoardSync {
 
 async function answer(gitArguments: string[], cwd: string): Promise<string | null> {
   return git(gitArguments, cwd).catch(() => null);
-}
-
-// git's own sentence when it gave one, which is what lostRace reads.
-function gitMessage(error: unknown): string {
-  const stderr = (error as { stderr?: unknown } | null)?.stderr;
-  return typeof stderr === 'string' && stderr.trim() !== '' ? stderr.trim() : failureText(error);
 }
 
 // The checkout whose board the app shows: the repository's main working tree, which for a card's

@@ -28,6 +28,7 @@ function project(remote = 'origin'): string {
 function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true) {
   const asked: string[] = [];
   const prompts: string[] = [];
+  const logged: string[] = [];
   const flowPorts: ShipPorts = {
     worktrees: () => worktrees,
     recordWorktree: (recorded) => recorded,
@@ -39,8 +40,9 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     bumpsVersion: (path) => { asked.push(path); return true; },
     autoLoop,
     queue: (_, run) => run(),
+    log: (draft) => { logged.push(draft.message); },
   };
-  return { shipCard: shipFlow(flowPorts), asked, prompts };
+  return { shipCard: shipFlow(flowPorts), asked, prompts, logged };
 }
 
 const request = (projectPath: string) => ({ projectPath, cardId: 'card', title: 'the card', slot: 0 });
@@ -123,6 +125,23 @@ describe('a ship from a checkout with changes in it', () => {
     const { shipCard, prompts } = ports(projectPath, []);
     expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
     expect(prompts).toHaveLength(1);
+  });
+
+  // The one case git is left: the remote adds a path the checkout holds untracked. The ship goes on
+  // from the remote, and the log names the file that kept the checkout behind.
+  it('goes ahead when its fast-forward is refused over an untracked file, and logs the file', async () => {
+    const projectPath = project();
+    const other = temporaryFolder('ship-other-');
+    git(other, 'clone', '-q', git(projectPath, 'remote', 'get-url', 'origin'), '.');
+    writeFileSync(join(other, 'report.md'), 'committed');
+    git(other, 'add', 'report.md');
+    git(other, 'commit', '-qm', 'report');
+    git(other, 'push', '-q', 'origin', 'trunk');
+    writeFileSync(join(projectPath, 'report.md'), 'lying in the checkout');
+    const { shipCard, prompts, logged } = ports(projectPath, []);
+    expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
+    expect(prompts).toHaveLength(1);
+    expect(logged).toEqual(['trunk is not fast-forwarded: untracked files it would write over (report.md): move or remove them first']);
   });
 
   it('stops on a changed tracked file, and names it', async () => {

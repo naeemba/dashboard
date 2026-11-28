@@ -193,6 +193,11 @@ describe('fastForwardFailure', () => {
     expect(fastForwardFailure(refused)).toBe('untracked files it would write over (docs/research/round-2.md, shots/1.png): move or remove them first');
   });
 
+  it('keeps git\'s own words when another refusal comes with the untracked one', () => {
+    const both = 'error: Your local changes to the following files would be overwritten by merge:\n\ttracked.md\nPlease commit your changes or stash them before you merge.\nerror: The following untracked working tree files would be overwritten by merge:\n\tnew.md\nPlease move or remove them before you merge.\nAborting\n';
+    expect(fastForwardFailure(both)).toBe(both.trim());
+  });
+
   it('keeps git\'s own words for any other failure', () => {
     expect(fastForwardFailure('fatal: Not possible to fast-forward, aborting.\n')).toBe('fatal: Not possible to fast-forward, aborting.');
   });
