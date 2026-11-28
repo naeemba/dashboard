@@ -106,7 +106,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     // Fresh off the disk, as the pool reads it: a worker's `board move` to Done is written plainly and
     // the move log hears of it only later, so its `pane finish` straight after was told its card was
     // not. The slot count asks on every drain and keeps the copy: a stale one holds a slot longer.
-    finishedCard(id, fresh = false) {
+    finishedCard(id, { fresh } = { fresh: false }) {
       const { slot, index } = paneFromId(id);
       return finishedCardIn(worktrees.entries(), projectIn(slot)?.path, index, fresh ? main.pool.board : boardLog.latest);
     },

@@ -142,6 +142,6 @@ describe('sessionRequestPorts', () => {
     const done = addCard(emptyBoard(), { column: columnNamed(emptyBoard(), 'Done'), card: 0 }, 'a', 'Fix login').board;
     const ports = sessionRequestPorts(fakeMain(() => done).main);
     expect(ports.finishedCard(terminalId(0, 2))).toBeNull();
-    expect(ports.finishedCard(terminalId(0, 2), true)).toBe('Done');
+    expect(ports.finishedCard(terminalId(0, 2), { fresh: true })).toBe('Done');
   });
 });

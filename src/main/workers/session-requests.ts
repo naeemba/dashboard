@@ -108,7 +108,7 @@ export type SessionPorts = {
   // `pane finish` releases on and `pane list` marks. `fresh` reads it off the disk, for the one
   // question a `board move` made just before must count in; the rest read the move log's copy.
   hasKeyboard(id: string): boolean;
-  finishedCard(id: string, fresh?: boolean): string | null;
+  finishedCard(id: string, read?: { fresh: boolean }): string | null;
   // `pane status`: the card whose worktree record names the pane, with the column it is in, and the
   // project's open pull requests, which throws when the forge cannot answer.
   paneCard(id: string): PaneStatus['card'];
@@ -492,7 +492,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   // Release once the work is in: the pane's card Done or Cancelled, or its branch merged.
   async function finish(id: string): Promise<{ output: string } | Refused> {
-    if (ports.finishedCard(id, true) === null && !(await branchMerged(id))) {
+    if (ports.finishedCard(id, { fresh: true }) === null && !(await branchMerged(id))) {
       const worktree = ownWorktree(id);
       return { refused: `${id}'s work is not in: no card of its is Done or Cancelled${worktree === undefined ? '' : ` and ${worktree}'s branch has no merged pull request`}` };
     }
