@@ -7,6 +7,7 @@ import type { BrowserPagePorts } from './browser-page';
 import { isBrowsable } from './address';
 import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange } from './browser-tabs';
 import { pageLog, requestFailure, type PageLog } from './page-log';
+import { pageLoaded } from './page-loaded';
 import { proxyConfig, proxyFailureTitle, type BrowserProxy } from '../../shared/browser/proxy';
 
 // The one module that holds a WebContentsView, a tab each. The browser actions reach the views only
@@ -29,6 +30,8 @@ export type PagePorts = {
   // The view's size, hidden as an agent's tab is too: where it was last drawn, else what it was made at.
   size(id: number): ViewportSize;
   logOf(id: number): PageLog | undefined;
+  // Settles once the tab's page has stopped loading, or at once when it is not loading.
+  loaded(id: number): Promise<void>;
 };
 
 // What send throws for a page that has not answered in its wait, so browser-page.ts stops a script
@@ -47,6 +50,8 @@ type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'tellMai
 const UNPLACED: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 };
 // A page that does not answer the protocol in this long, a hung script, is said to be so.
 const PROTOCOL_TIMEOUT = 15_000;
+// How long a read waits for a page still loading before it reads the page as it is (page-loaded.ts).
+const LOAD_WAIT = 10_000;
 
 // What a page does to its tabs, each a browser action: a new window opened, which is a tab
 // (browser.open), with the tab that opened it, and itself closed (browser.close), with the tab that
@@ -303,6 +308,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       return { width, height };
     },
     logOf: (id) => logs.get(id),
+    loaded: (id) => pageLoaded(views.get(id)?.webContents, LOAD_WAIT),
   };
 
   return {

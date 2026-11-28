@@ -48,6 +48,9 @@ const CARET_TO_END = `function () {
   if (this.isContentEditable) { const range = document.createRange(); range.selectNodeContents(this); range.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(range); return; }
   try { const end = String(this.value ?? '').length; this.setSelectionRange?.(end, end); } catch {}
 }`;
+// The longest answer `browser eval` prints itself; past it the answer goes to a file, whose path is
+// printed. About a screen of text, so a count or a short list costs no second call.
+export const INLINE_ANSWER_CHARACTERS = 2000;
 // How long `browser eval --wait-for` waits for its selector to match, looking every tenth of a second.
 const WAIT_FOR_MS = 10_000;
 const WAIT_SCRIPT = `(selector, ms) => new Promise((done) => {
@@ -225,9 +228,11 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // The script's answer, after the selector it waits for matches: a string as it is, anything else
-  // as JSON, saved to a file whose path is printed, so a long answer never fills a session.
+  // as JSON, printed when short and else saved to a file whose path is printed, so a long answer
+  // never fills a session (browser-decision-7).
   // replMode lets the script await at its top level and answers its last expression's value.
   async function runScript(id: number, script: string, waitFor: string | null): Promise<string | Refused> {
+    await pages.loaded(id);
     if (waitFor !== null) {
       const found = await evaluate(id, `(${WAIT_SCRIPT})(${JSON.stringify(waitFor)}, ${WAIT_FOR_MS})`);
       if ('thrown' in found) return { refused: notASelector(waitFor, found.thrown) };
@@ -252,6 +257,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (answer.value === undefined) return `tab ${id}'s script answered nothing`;
     const isText = typeof answer.value === 'string';
     const text = isText ? answer.value as string : JSON.stringify(answer.value, null, 2);
+    if (text.length <= INLINE_ANSWER_CHARACTERS) return `tab ${id}'s script answered:\n${text}`;
     const file = await save(id, isText ? 'txt' : 'json', text);
     return `tab ${id}'s script answered ${text.length} characters: ${file}`;
   }
@@ -294,15 +300,18 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       const found = heldTab(allBrowsers(), pane, tab);
       return isRefused(found) ? found : run(tab, options);
     };
+  // A read of the page's content waits for a load on its way (page-loaded.ts says why).
+  const readingPage = <Options>(run: (id: number, options: Options) => Promise<string | Refused>) =>
+    reading(async (id: number, options: Options) => { await pages.loaded(id); return run(id, options); });
 
   return {
     // The ports the page actions are given (browser-ports.ts).
     ports: { emulate, act, fileInputOf, runScript, refsOf: (id: number): ReadonlyMap<string, number> => refs.get(id) ?? new Map() },
     reads: {
       tabs: (pane: string, projectPath: string): string => tabLines(allBrowsers().get(projectPath) ?? NO_TABS, pane),
-      read: reading(read),
-      screenshot: reading(screenshot),
-      snapshot: reading(snapshot),
+      read: readingPage(read),
+      screenshot: readingPage(screenshot),
+      snapshot: readingPage(snapshot),
       console: reading(async (id) => pages.logOf(id)?.consoleText(id) ?? ''),
       network: reading(async (id) => pages.logOf(id)?.networkText(id) ?? ''),
     },
