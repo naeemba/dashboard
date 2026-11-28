@@ -5,7 +5,8 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:00.003Z",
-  "updatedAt": "2026-11-28T18:46:00.003Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-11-28T18:57:27.215Z",
+  "branch": "pr-wait-and-pr-land-name-the-commit-whose-c",
+  "column": "Doing",
+  "order": 1
 }
