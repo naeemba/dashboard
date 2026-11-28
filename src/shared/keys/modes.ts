@@ -16,5 +16,8 @@ export type ProjectMode = typeof PROJECT_MODES[number];
 // Built from the list above rather than spelled out again: a project view left out of PROJECT_MODES
 // but written in here works until you restart, and then the app comes back on terminals with nothing
 // saying why. Derived, that sentence cannot be written.
-export const MODES = [...PROJECT_MODES, 'manager', 'command', 'log'] as const;
+// The manager's own three, which no project has. Each is a screen view of the page's own: screen-view.ts
+// routes a key heard on one to the view of the same name.
+export const MANAGER_MODES = ['manager', 'command', 'log'] as const;
+export const MODES = [...PROJECT_MODES, ...MANAGER_MODES] as const;
 export type Mode = typeof MODES[number];
