@@ -26,9 +26,8 @@ export type PaneClosePorts = {
   log(draft: LogDraft): void;
 };
 
-// What a scope left running is called, wherever a stop of one fails: a pane closed, a project closed,
-// a shell started over.
-export function notStoppedText(unit: string, error: unknown): string {
+// What a scope left running is called, in stopOrWarn's answer and log line.
+function notStoppedText(unit: string, error: unknown): string {
   return `${unit} was not stopped: ${failureText(error)}`;
 }
 
