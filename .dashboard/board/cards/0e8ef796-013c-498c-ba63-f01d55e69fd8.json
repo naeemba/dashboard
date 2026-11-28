@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:11.102Z",
-  "updatedAt": "2026-11-28T21:37:11.102Z",
-  "column": "Backlog",
-  "order": 37
+  "updatedAt": "2026-11-28T22:12:44.910Z",
+  "branch": "docs-read-refusal-built-from-the-roots-it-c",
+  "column": "Doing",
+  "order": 7
 }
