@@ -22,7 +22,7 @@ on runs it to land its own (ship-decision-1). It notes the head commit, waits on
 `gh pr checks --watch`, then reads the head again: the watch follows the pull request's head, so
 a push during it would end the wait on the new commit's checks under the old commit's name. A
 moved head is waited on from the start, after a line `the head moved from <old> to <new> during
-the wait`, and the verdict names the commit whose checks it watched. Then it runs
+the wait; waiting on <new>`, and the verdict names the commit whose checks it watched. Then it runs
 `gh pr merge --merge --match-head-commit <sha>`. No checks reported is asked once more a minute
 later; still none is merged only when the last twenty merged pull requests of the pull request's own
 repository (read from its url, so a url target for another repository is judged by that one)

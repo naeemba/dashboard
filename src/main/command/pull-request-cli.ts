@@ -25,8 +25,9 @@ ${WRITE_LINES}
 
 wait notes the pull request's head commit and waits for every check on it (gh pr checks --watch),
 merging nothing. A head that moved during the watch, which follows the head, is waited on from
-the start, after a line \`the head moved from <old> to <new> during the wait\`. land waits the same, then merges that commit: gh pr merge --merge
---match-head-commit <sha>, so a push after the wait is refused rather than merged unchecked. No
+the start, after a line \`the head moved from <old> to <new> during the wait; waiting on <new>\`.
+land waits the same, then merges that commit: gh pr merge --merge --match-head-commit <sha>, so a
+push after the wait is refused rather than merged unchecked. No
 checks reported a minute after asking is refused on a draft, since a repository's CI may skip one,
 and otherwise passes only in a repository whose recently merged pull requests reported no check;
 anywhere else it is refused, since its CI did not start on that commit (a push, or gh pr merge by
