@@ -4,9 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { emptyBoard, type Board } from '../../shared/board/board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, writeBoard } from './board-store';
 import { boardOn as boardOnBranch, clone, dropsFirstConnection, git, remote, useGitTestEnvironment, writeLegacyBoard } from './create-task-git-fixture';
-import { SYNC_ATTEMPTS } from './board-sync';
+import { FETCH_TIMEOUT, SYNC_ATTEMPTS } from './board-sync';
 import { runCreateTask } from './create-task-program';
 import { posixCommandsOnly } from '../testing/windows-skips';
+import { temporaryFolder } from '../testing/temporary-folder';
 
 // Real git, against a bare repository standing in for the remote: what the program promises is
 // about git — the card lands on the default branch there, and the branch it was run from is left
@@ -20,12 +21,12 @@ function boardOn(bare: string): Board {
   return board;
 }
 
-function run(directory: string, ...commandArguments: string[]): { code: number; stdout: string; stderr: string } {
+async function run(directory: string, ...commandArguments: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
   let stdout = '';
   let stderr = '';
   vi.spyOn(process.stdout, 'write').mockImplementation((text) => { stdout += String(text); return true; });
   vi.spyOn(process.stderr, 'write').mockImplementation((text) => { stderr += String(text); return true; });
-  const code = runCreateTask(commandArguments, directory);
+  const code = await runCreateTask(commandArguments, directory);
   vi.restoreAllMocks();
   return { code, stdout, stderr };
 }
@@ -69,12 +70,12 @@ function racingWriter(bare: string, checkout: string, races: number): void {
 
 // Each test runs a dozen git processes; on the Windows runner that alone can pass the 5s default.
 describe('runCreateTask', { timeout: 60_000 }, () => {
-  it('files the card with its title, notes and priority on main, and leaves the branch alone', () => {
+  it('files the card with its title, notes and priority on main, and leaves the branch alone', async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     const head = git(checkout, 'rev-parse', 'HEAD');
 
-    const result = run(checkout, '--title', 'Fix the thing', '--notes', 'It breaks', '--priority', 'high');
+    const result = await run(checkout, '--title', 'Fix the thing', '--notes', 'It breaks', '--priority', 'high');
 
     expect(result).toMatchObject({ code: 0, stderr: '' });
     expect(result.stdout).toMatch(/Backlog {2}Fix the thing {2}on main \([0-9a-f]{8}\)/);
@@ -90,11 +91,11 @@ describe('runCreateTask', { timeout: 60_000 }, () => {
     expect(git(checkout, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('feature');
     expect(git(checkout, 'rev-parse', 'HEAD')).toBe(head);
     expect(git(checkout, 'status', '--porcelain')).toBe('');
-    // The throwaway worktree is gone.
+    // No worktree was made for it.
     expect(git(checkout, 'worktree', 'list').split('\n')).toHaveLength(1);
   });
 
-  it('files on the remote --remote names, not origin', () => {
+  it('files on the remote --remote names, not origin', async () => {
     const bare = remote();
     const checkout = clone(bare, false);
     const second = remote();
@@ -107,28 +108,28 @@ describe('runCreateTask', { timeout: 60_000 }, () => {
     git(checkout, 'fetch', '--quiet', 'gitlab');
     git(checkout, 'checkout', '--quiet', 'feature');
 
-    expect(run(checkout, '--title', 'On GitLab', '--remote', 'gitlab').code).toBe(0);
+    expect((await run(checkout, '--title', 'On GitLab', '--remote', 'gitlab')).code).toBe(0);
 
     expect(boardOn(second).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['On GitLab']);
     expect(boardOnBranch(bare)).toBeNull();
   });
 
-  it('files on the only remote with no --remote when it is not called origin', () => {
+  it('files on the only remote with no --remote when it is not called origin', async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     git(checkout, 'remote', 'rename', 'origin', 'gitlab');
 
-    expect(run(checkout, '--title', 'On GitLab').code).toBe(0);
+    expect((await run(checkout, '--title', 'On GitLab')).code).toBe(0);
 
     expect(boardOn(bare).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['On GitLab']);
   });
 
-  it('refuses, naming --seed, when the default branch has no board', () => {
+  it('refuses, naming --seed, when the default branch has no board', async () => {
     const bare = remote();
     const checkout = clone(bare, false);
     const before = git(bare, 'rev-parse', 'main');
 
-    const result = run(checkout, '--title', 'x');
+    const result = await run(checkout, '--title', 'x');
 
     expect(result.code).toBe(1);
     expect(result.stderr).toBe(
@@ -137,28 +138,28 @@ describe('runCreateTask', { timeout: 60_000 }, () => {
     expect(git(bare, 'rev-parse', 'main')).toBe(before);
   });
 
-  it('creates the board with --seed from the local copy', () => {
+  it('creates the board with --seed from the local copy', async () => {
     const bare = remote();
     const checkout = clone(bare, false);
     const local = emptyBoard();
     local.columns[0].name = 'Ideas';
     writeLegacyBoard(checkout, local);
 
-    expect(run(checkout, '--title', 'Seeded', '--seed').code).toBe(0);
+    expect((await run(checkout, '--title', 'Seeded', '--seed')).code).toBe(0);
 
     expect(boardOn(bare).columns.map((column) => column.name)).toContain('Ideas');
     // Left as it was: the seed is read, not moved.
     expect(readFileSync(join(checkout, BOARD_FILE_PATH), 'utf8')).toContain('Ideas');
   });
 
-  it('names a remote it cannot find a default branch on', () => {
+  it('names a remote it cannot find a default branch on', async () => {
     const checkout = clone(remote(), true);
-    expect(run(checkout, '--title', 'x', '--remote', 'nope')).toEqual({
+    expect(await run(checkout, '--title', 'x', '--remote', 'nope')).toEqual({
       code: 1, stdout: '', stderr: 'create-task: cannot work out which branch on nope is the main one; name it with `dashboard project set <project> --base <branch>`\n',
     });
   });
 
-  it('refuses, and leaves main alone, when the board there does not parse', () => {
+  it('refuses, and leaves main alone, when the board there does not parse', async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     git(checkout, 'checkout', '--quiet', 'main');
@@ -168,72 +169,104 @@ describe('runCreateTask', { timeout: 60_000 }, () => {
     git(checkout, 'checkout', '--quiet', 'feature');
     const before = git(bare, 'rev-parse', 'main');
 
-    expect(run(checkout, '--title', 'x')).toEqual({
-      code: 1, stdout: '', stderr: 'create-task: origin/main has a board file that does not parse (.dashboard/board.json); fix it there first\n',
+    expect(await run(checkout, '--title', 'x')).toEqual({
+      code: 1, stdout: '', stderr: 'create-task: origin/main has board files that do not parse (.dashboard/board.json); fix them there first\n',
     });
     expect(git(bare, 'rev-parse', 'main')).toBe(before);
   });
 
-  it('pushes nothing on --dry-run', () => {
+  it("prints the add's own refusal, and pushes nothing, for a column the board does not have", async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     const before = git(bare, 'rev-parse', 'main');
 
-    const result = run(checkout, '--title', 'Not yet', '--dry-run');
+    const result = await run(checkout, '--title', 'x', '--column', 'Nowhere');
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(/^create-task: .*Nowhere/);
+    expect(git(bare, 'rev-parse', 'main')).toBe(before);
+  });
+
+  it('pushes nothing on --dry-run', async () => {
+    const bare = remote();
+    const checkout = clone(bare, true);
+    const before = git(bare, 'rev-parse', 'main');
+
+    const result = await run(checkout, '--title', 'Not yet', '--dry-run');
 
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('(dry run) would add');
     expect(git(bare, 'rev-parse', 'main')).toBe(before);
   });
 
-  it('fetches and pushes again when another writer moved main mid-push', () => {
+  it('fetches and pushes again when another writer moved main mid-push', async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     racingWriter(bare, checkout, 1);
 
-    expect(run(checkout, '--title', 'After the race').code).toBe(0);
+    expect((await run(checkout, '--title', 'After the race')).code).toBe(0);
 
     expect(pushesTo(bare)).toBe(2);
     expect(git(bare, 'log', '-1', '--format=%s', 'main^')).toBe('other writer 0');
     expect(boardOn(bare).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['After the race']);
   });
 
-  it('says so when it loses the race on every try', () => {
+  it('says so when it loses the race on every try', async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     racingWriter(bare, checkout, SYNC_ATTEMPTS);
 
-    expect(run(checkout, '--title', 'x')).toEqual({
+    expect(await run(checkout, '--title', 'x')).toEqual({
       code: 1, stdout: '', stderr: `create-task: the push to origin/main lost a race to another writer on the last of ${SYNC_ATTEMPTS} tries\n`,
     });
     expect(pushesTo(bare)).toBe(SYNC_ATTEMPTS);
   });
 
-  posixCommandsOnly('fetches again when the connection dropped on the fetch', () => {
+  posixCommandsOnly('fetches again when the connection dropped on the fetch', async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     dropsFirstConnection(checkout, 'upload-pack');
 
-    expect(run(checkout, '--title', 'Flaky').code).toBe(0);
+    expect((await run(checkout, '--title', 'Flaky')).code).toBe(0);
     expect(boardOn(bare).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['Flaky']);
   });
 
-  posixCommandsOnly('files the card once when the connection dropped after the push landed', () => {
+  posixCommandsOnly('files the card once when the connection dropped after the push landed', async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     dropsFirstConnection(checkout, 'receive-pack');
 
-    expect(run(checkout, '--title', 'Once').code).toBe(0);
+    expect((await run(checkout, '--title', 'Once')).code).toBe(0);
     expect(boardOn(bare).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['Once']);
   });
 
-  it("prints git's sentence and pushes once when the remote declines the push", () => {
+  // A remote that never answers, the way one does offline until ssh gives up minutes later. The sleep
+  // lets go of the stderr git hands it, so git killed on its timeout is the end of it.
+  posixCommandsOnly('gives up on a fetch that gets no answer within FETCH_TIMEOUT, and pushes nothing', async () => {
+    const bare = remote();
+    const checkout = clone(bare, true);
+    const script = join(temporaryFolder('create-task-silent-'), 'upload-pack');
+    writeFileSync(script, '#!/bin/sh\nexec sleep 60 2>/dev/null\n');
+    chmodSync(script, 0o755);
+    git(checkout, 'config', 'remote.origin.uploadpack', script);
+    const before = git(bare, 'rev-parse', 'main');
+    const started = Date.now();
+
+    expect(await run(checkout, '--title', 'Offline')).toEqual({
+      code: 1, stdout: '', stderr: `create-task: cannot fetch origin/main: stopped after ${FETCH_TIMEOUT / 1000} seconds\n`,
+    });
+    // One fetch, not three: a fetch that ran out of time is not tried again.
+    expect(Date.now() - started).toBeLessThan(2 * FETCH_TIMEOUT);
+    expect(git(bare, 'rev-parse', 'main')).toBe(before);
+  });
+
+  it("prints git's sentence and pushes once when the remote declines the push", async () => {
     const bare = remote();
     const checkout = clone(bare, true);
     remoteHook(bare, 'pre-receive', 'echo "main is protected" >&2\nexit 1');
     const before = git(bare, 'rev-parse', 'main');
 
-    const result = run(checkout, '--title', 'x');
+    const result = await run(checkout, '--title', 'x');
 
     expect(result.code).toBe(1);
     expect(result.stderr).toContain('main is protected');

@@ -62,3 +62,8 @@ One line per merged change: date and why.
   whole and pane.start's card was missed. `bind` now makes every field an action names in `cardIds`
   whole, a test fails an action that takes a card id without it, and the per-action copies and the
   command's own are gone
+- 2026-11-29 — `/create-task` publishes through `publishBoard`, the fetch, commit and push the
+  board's sync now takes from `syncBoard`: offline it sat on `git fetch` until ssh gave up, minutes
+  where `board add` gave up in 10 seconds, and a run killed half way left a `create-task-*` worktree
+  registered. Its own git wrapper, worktree and retry loop are gone, and the broken-file refusal is
+  one sentence for both

@@ -69,7 +69,7 @@ This is quick capture while I am busy on something else. It must cost me nothing
 - Do NOT read the codebase, grep, or research the task to enrich the notes.
   A thin card I can flesh out later beats five minutes of your time.
 - Do NOT switch branches, stash, commit, add, or edit any file. The script commits
-  to main in a throwaway worktree of its own and never touches my worktree, HEAD,
+  to main from a scratch folder of its own and never touches my worktree, HEAD,
   or index. Nothing else you do should either.
 - Do NOT run \`/simplify\` or any follow-up. Nothing in the project changed.
 
