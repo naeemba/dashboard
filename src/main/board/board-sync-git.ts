@@ -13,6 +13,7 @@ import { BROKEN_SUFFIX } from '../app/set-aside';
 import { readText } from '../app/missing-file';
 import { BOARD_PATHSPECS, SEEDED_FILES, peekBoard, seedBoardDirectory, staleSeededFiles, readBoard, writeBoard } from './board-store';
 import { fastForwardFailure } from '../ship/ship';
+import { fastForwardWords } from '../command/fast-forward-checkout';
 import {
   FETCH_TIMEOUT,
   PUSH_TIMEOUT,
@@ -235,7 +236,7 @@ async function updateCheckout(checkout: string, branch: string, target: string, 
     gitNow(['restore', '--source=HEAD', '--staged', '--worktree', '--', ...BOARD_PATHSPECS, ...written], checkout);
     gitNow(['clean', '-f', '-q', '--', ...BOARD_PATHSPECS], checkout);
     const base = peekBoard(checkout);
-    gitNow([...NO_HOOKS, 'merge', '--ff-only', '--quiet', target], checkout);
+    gitNow([...NO_HOOKS, ...fastForwardWords(target)], checkout);
     const landed = peekBoard(checkout);
     const merged = base === null || landed === null ? local : rebaseBoardChange(base, local, landed);
     if (landed === null || !sameBoard(merged, landed)) writeBoard(checkout, merged);

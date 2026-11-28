@@ -264,7 +264,7 @@ Folders: `src/main/command/`.
 - The `pr` noun: `pull-request-cli.ts`, `pull-request-cli.test.ts`,
   `pull-request-program.ts`; `create`, `ready` and `comment`: `pull-request-write-cli.ts`,
   `pull-request-write-cli.test.ts`; which gh answers are lost and how long they are tried again:
-  `gh-answer.ts`; the fast-forward after a land:
+  `gh-answer.ts`; the fast-forward after a land, which a ship and a board sync share:
   `fast-forward-checkout.ts`, `fast-forward-checkout.test.ts`
 - The `mcp` noun: the tool table `mcp-tools.ts`, `mcp-tools.test.ts` (every usage's verbs against
   it); the protocol `mcp-server.ts`, `mcp-server.test.ts`; stdin, stdout and the child each call

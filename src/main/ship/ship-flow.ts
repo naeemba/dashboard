@@ -1,10 +1,12 @@
 import type { ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
-import { git, gitMessage } from '../app/git';
+import { git } from '../app/git';
 import { baseBranch, type BaseBranch } from '../app/base-branch';
 import { isManagerPath } from '../../shared/manager/manager';
-import { blockingChanges, fastForwardFailure, workPrompt } from './ship';
+import { blockingChanges, workPrompt } from './ship';
+import { fastForwardCheckout } from '../command/fast-forward-checkout';
+import { answering } from '../command/gh-answer';
 import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { fetchBaseOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
@@ -60,21 +62,11 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     } catch (error) {
       return { ok: false, message: `fetching ${base.remote} ${base.branch} failed: ${fetchFailure(error)}` };
     }
-    // The checkout itself is only fast-forwarded when it is sitting on the base branch and can be.
-    // A checkout on some other branch is left alone — the worktree comes off <remote>/<base> either
-    // way, so it does not need the local branch to have caught up.
-    try {
-      const head = await git(['rev-parse', '--abbrev-ref', 'HEAD'], projectPath);
-      if (head === base.branch) await git(['merge', '--ff-only', `${base.remote}/${base.branch}`], projectPath);
-    } catch (error) {
-      // Diverged, or an incoming commit would write over an untracked file. The worktree is
-      // what matters and it comes off the remote, so the ship goes on; the log says the checkout stayed
-      // behind and why, in the words `pr land` and a board sync use.
-      ports.log({
-        level: 'warn', kind: 'ship', project: projectPath,
-        message: `${base.branch} is not fast-forwarded: ${fastForwardFailure(gitMessage(error))}`,
-      });
-    }
+    // The checkout on the base branch is brought up to it as `pr land` brings it, by the same call.
+    // The worktree comes off <remote>/<base> either way, so a checkout left behind stops nothing: the
+    // ship goes on, and the log says which checkout stayed behind and why.
+    const forwarded = await fastForwardCheckout(answering('git'), projectPath, base.remote, base.branch, { fetch: false });
+    if (forwarded.behind) ports.log({ level: 'warn', kind: 'ship', project: projectPath, message: forwarded.line });
 
     const { branch, worktreePath } = await ports.makeWorktree({ projectPath, title, cardId, base });
 

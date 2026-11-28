@@ -1,8 +1,25 @@
+import { runProgram } from '../app/git';
+import { isRecord } from '../../shared/app/is-record';
+
 // What gh answers, read the same by every `pr` verb: a lost answer told from GitHub's refusal, and how
 // long a lost one is tried again.
 
 // What gh or git answered: whether it exited 0, and what it printed on either stream.
 export type ProgramAnswer = { ok: boolean; output: string };
+
+// gh or git in the folder, its exit read rather than thrown: a failed check is an answer, not a
+// failure. One that could not start (none installed) has no exit code, and still throws. gh runs as
+// long as CI does, inside the scope of the pane or terminal that ran the command.
+export function answering(program: 'gh' | 'git') {
+  return async (folder: string, words: string[]): Promise<ProgramAnswer> => {
+    try {
+      return { ok: true, output: await runProgram(program, words, folder) };
+    } catch (error: unknown) {
+      if (!isRecord(error) || typeof error.code !== 'number') throw error;
+      return { ok: false, output: `${String(error.stdout ?? '')}${String(error.stderr ?? '')}`.trim() };
+    }
+  };
+}
 export type GitHubPorts = { gh(words: string[]): Promise<ProgramAnswer>; wait(milliseconds: number): Promise<void> };
 
 // gh's words when the request or its answer was lost on the way, not refused by GitHub: Go's

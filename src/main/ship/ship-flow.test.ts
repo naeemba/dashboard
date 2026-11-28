@@ -141,7 +141,7 @@ describe('a ship from a checkout with changes in it', () => {
     const { shipCard, prompts, logged } = ports(projectPath, []);
     expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
     expect(prompts).toHaveLength(1);
-    expect(logged).toEqual(['trunk is not fast-forwarded: untracked files it would write over (report.md): move or remove them first']);
+    expect(logged).toEqual([expect.stringMatching(/^trunk in .+ is not fast-forwarded: untracked files it would write over \(report\.md\): move or remove them first$/)]);
   });
 
   it('stops on a changed tracked file, and names it', async () => {
