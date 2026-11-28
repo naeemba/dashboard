@@ -1,0 +1,11 @@
+{
+  "id": "b1a5f574-d7b3-4d33-88d4-8061dd2a1416",
+  "title": "Move wholePath to src/main/app/whole-path.ts",
+  "notes": "Whole-app review 2026-11-29.\nProblem: wholePath (the ~ and absolute-path rule, nvim/file-open.ts:15-19) is imported from '../nvim/file-open' by five non-nvim modules: app/projects.ts:6, projects/project-named.ts:2, project-cli.ts:4, projects-file.ts:6, browser/browser-cli.ts:3. Those imports also pull in panes/shell-directory-lookup. Its own comment lists the non-nvim users. Its test cases live in nvim/file-open.test.ts (plus projects-first.test.ts). The renderer already has src/renderer/app/whole-path.ts citing it.\nWhat happens: someone changing how a pane's printed path resolves edits wholePath (say to accept `~user/`) and silently changes what projects.yaml paths and the folder picker accept.\nRoot fix: move wholePath to src/main/app/whole-path.ts with its cases moved from file-open.test.ts into whole-path.test.ts; point file-open.ts and the five importers at it.\nDeleted: wholePath from file-open.ts.\nGuard: the moved whole-path.test.ts cases; typecheck for the imports.\nFiles: src/main/nvim/file-open.ts, src/main/nvim/file-open.test.ts, src/main/app/projects.ts, src/main/projects/project-named.ts, src/main/projects/project-cli.ts, src/main/projects/projects-file.ts, src/main/browser/browser-cli.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T21:38:04.289Z",
+  "updatedAt": "2026-11-28T21:38:04.289Z",
+  "column": "Backlog",
+  "order": 45
+}
