@@ -37,6 +37,9 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
 - Given you are in nvim, when you press the nvim mode key, then nvim gets the keystroke.
 - Given a dialog reads `event.key`, when Ctrl is held, then the dialog ignores the key.
+- Given Caps Lock is on, when you press a dialog's letter key (`d`, `n`, `a`, `x`, a file hint),
+  then it acts as the lower-case letter: every dialog reads it through `caselessKey` in
+  `shortcuts.ts`.
 - Given any screen, when you press Ctrl+H, then it lists the keys that screen hears and a blurb of
   at most 60 words saying what it is.
 - Given you hold Ctrl, Cmd or Alt, when no key follows, then the strip names every key that modifier

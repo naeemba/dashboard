@@ -14,7 +14,7 @@ import { relativeAge } from '../../shared/app/age';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { openOverlay } from '../app/overlay';
 import { putEditBack, takeEdit } from '../app/carried-edit';
-import { isModified } from '../keys/shortcuts';
+import { caselessKey, isModified } from '../keys/shortcuts';
 
 export type CardDetailOptions = {
   // The board as it is now, asked for again on every read. The dialog keeps no copy: something else
@@ -234,7 +234,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       const board = options.board();
       const card = cardById(board, openedId);
       const children = card ? childrenOf(board, card.id) : [];
-      switch (event.key) {
+      switch (caselessKey(event.key)) {
         case 'Escape':
           event.preventDefault();
           return close(openedAt(board));

@@ -11,6 +11,8 @@ One line per merged change: date and why.
 - 2026-11-09 #280 — A test holds every renderer key handler to the modifier check (keys-rule-1)
 - 2026-11-16 #298 — Every sheet holds the focus, in openOverlay, so Shift+Tab cannot walk out to the
   pane behind (keys-rule-1)
+- 2026-11-29 — Dialog letter keys read through one caselessKey, so Caps Lock no longer silences
+  them, and a test counts every raw read of `event.key` per file (keys-rule-1)
 - 2026-11-29 — A screen key goes to the view its mode names, so Ctrl+Enter on the
   command screen runs the command in panes rather than reaching the board; each screen
   view answers every kind of its own or fails the typecheck (keys-rule-1)

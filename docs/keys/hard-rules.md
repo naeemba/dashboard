@@ -65,6 +65,12 @@ fails too, because the test cannot read it. Write it inline. The test reads only
 the handler's own body: a function it hands the event to is trusted, and a guard
 counts by where it is written, not by whether it returns.
 
+Caps Lock sends a dialog's letter as a capital without Shift, so a handler
+matching `event.key` against `'d'` did nothing with it on: `d` removed nothing
+and said nothing. Every handler reads a letter through `caselessKey` in
+`shortcuts.ts`. `letter-keys.test.ts` counts the raw reads of `event.key` left,
+per file, and fails a letter matched against one in any file.
+
 A new project view is a row in `PROJECT_MODES`, a row in `ACTIONS`, a view built
 in `page.ts`, a branch in `focusMode`, a branch in `modeLabel`, and a name and
 blurb in `src/renderer/keys/help.ts`.

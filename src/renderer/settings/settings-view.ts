@@ -8,7 +8,7 @@ import {
   type Settings,
 } from '../../shared/settings/settings';
 import { nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type SettingsRow } from './settings-rows';
-import { chatShadowPartner, isModified } from '../keys/shortcuts';
+import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
 // Modifier keys pressed on their own are not a binding — you are still on your way to one. Without
 // this, arming a row and reaching for Ctrl+Shift+K binds Ctrl the moment your finger lands.
@@ -253,7 +253,7 @@ export function openSettings(
       if (editor !== null) return;
       if (isModified(event)) return;
       const row = rows[selected];
-      switch (event.key) {
+      switch (caselessKey(event.key)) {
         case 'ArrowDown':
           event.preventDefault();
           selected = stepSelection(rows, selected, 1);
@@ -268,10 +268,7 @@ export function openSettings(
         case 'Enter':
           event.preventDefault();
           return activate(row);
-        // Caps Lock makes event.key "X" with shiftKey false, so the lower-case case alone switches the
-        // unbind key off. Every other letter in this app reads event.code for the same reason.
         case 'x':
-        case 'X':
           if (row.kind !== 'key') return;
           event.preventDefault();
           return commit(bindKey(settings, row.name, null));

@@ -4,7 +4,7 @@ import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { openOverlay } from '../app/overlay';
-import { isModified } from '../keys/shortcuts';
+import { caselessKey, isModified } from '../keys/shortcuts';
 import { notify, removeWorktreeAsking } from './worktree-removal';
 import { dirtyLabel, orderedWorktrees, worktreePaneText } from '../../shared/ship/worktree-rows';
 
@@ -162,7 +162,7 @@ export function openWorktrees(
     dialog.addEventListener('keydown', (event) => {
       // A modified key belongs to whatever the window bound it to, not to this list.
       if (isModified(event)) return;
-      switch (event.key) {
+      switch (caselessKey(event.key)) {
         case 'Escape': return finish();
         case 'Enter':
           event.preventDefault();

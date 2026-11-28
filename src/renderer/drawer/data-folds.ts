@@ -2,6 +2,7 @@ import { isCollection, isMap, isSeq, LineCounter, parseAllDocuments, type Parsed
 import type { DataKind } from '../../shared/drawer/drawer';
 import { failureText } from '../../shared/errors/failure';
 import { escapeHtml, highlightCode } from '../chat/chat-markdown';
+import { caselessKey } from '../keys/shortcuts';
 
 // A YAML or JSON doc for the viewer: its lines highlighted, which of them fold and what is open. The
 // DOM is data-viewer.ts's; every rule with a branch is here.
@@ -165,7 +166,7 @@ type DataKey = 'next' | 'previous' | 'open' | 'close' | 'all' | 'ignore';
 
 export function dataKey(key: string, folds: boolean): DataKey {
   if (!folds) return 'ignore';
-  switch (key) {
+  switch (caselessKey(key)) {
     case 'ArrowDown': return 'next';
     case 'ArrowUp': return 'previous';
     case 'ArrowRight': return 'open';
