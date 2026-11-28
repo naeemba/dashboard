@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T18:46:38.890Z",
-  "updatedAt": "2026-11-28T20:21:32.317Z",
+  "updatedAt": "2026-11-28T20:22:31.467Z",
   "branch": "browser-short-eval-answers-inline-and-full",
   "pullRequest": 442,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-28T20:21:32.316Z",
       "body": "Review loop on #442: converged, ready to merge. 1 round, ending floor-addressed. 2 low/nit threads (README wording 'saved' to 'written' for printed short eval answers; the browser_eval MCP test now checks the answer is not a picture) fixed in bee248af and 4ccb1b7a, and the final check accepted both. No conflicts, nothing blocked on a person. CI passed on the head commit. The round did not change the card's scope or design."
+    },
+    {
+      "at": "2026-11-28T20:22:31.446Z",
+      "body": "Pull request #442 merged: Browser: short eval answers inline, and full screenshots of a page still loading https://github.com/naeemba/dashboard/pull/442"
     }
   ],
-  "column": "Review",
-  "order": 4
+  "column": "Done",
+  "order": 364
 }

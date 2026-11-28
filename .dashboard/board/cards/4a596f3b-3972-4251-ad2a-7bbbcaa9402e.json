@@ -5,7 +5,7 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:06.974Z",
-  "updatedAt": "2026-11-28T20:15:51.531Z",
+  "updatedAt": "2026-11-28T20:22:28.894Z",
   "branch": "pane-queue-says-why-each-entry-waits-not-on",
   "pullRequest": 439,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-28T20:15:51.530Z",
       "body": "Review loop: converged, ready to merge. 2 rounds, 2 findings fixed, 0 rejected: 2ecce538 makes the workers popup refresh when a queued entry's reason changes on a drain that starts nothing (with a test); 3c8c48a6 rewraps the queue lines of the pane and board usage. CI green on the head commit. Nothing open."
+    },
+    {
+      "at": "2026-11-28T20:22:28.863Z",
+      "body": "Pull request #439 merged: pane queue says why each entry waits, not only the first https://github.com/naeemba/dashboard/pull/439"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 363
 }
