@@ -5,8 +5,14 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:06.974Z",
-  "updatedAt": "2026-11-28T19:18:25.044Z",
+  "updatedAt": "2026-11-28T19:20:36.637Z",
   "branch": "pane-queue-says-why-each-entry-waits-not-on",
+  "comments": [
+    {
+      "at": "2026-11-28T19:20:36.626Z",
+      "body": "Overlap: PR #438 (card 025d5884, short card ids) changes src/main/actions/pane/queue.ts (its pane-pool import line and paneStart's entry building) and src/main/workers/session-requests.ts (run, landed, begin). This card changes queue.ts's import line, paneStart's queued answer, paneQueue and entries(), and session-requests.ts's queued() mapping, plus pane-pool.ts, worker-roster.ts, dispatch.ts and docs/workers. Different hunks except queue.ts's import line, which is a trivial merge. #437 touches no file of this card's."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
