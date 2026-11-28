@@ -5,14 +5,19 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:00.003Z",
-  "updatedAt": "2026-11-28T19:11:06.549Z",
+  "updatedAt": "2026-11-28T19:11:30.286Z",
   "branch": "pr-wait-and-pr-land-name-the-commit-whose-c",
+  "pullRequest": 437,
   "comments": [
     {
       "at": "2026-11-28T19:11:06.549Z",
       "body": "PR #437. Fixed once in checksPassed (pull-request-cli.ts), the one path for pr wait, pr land and every door (program; MCP tools point to it): head re-read after the watch, a moved head waited on from the start and named. Siblings: board/pull-request-status.ts checksPassed left as is (single gh pr list snapshot, rollup and head from one answer); CI slot give-back still per watch, a restart reclaims then gives back (rare; changing it would cross workers-decision-11)."
+    },
+    {
+      "at": "2026-11-28T19:11:30.258Z",
+      "body": "Pull request #437 opened: pr wait and pr land name the commit whose checks they watched https://github.com/naeemba/dashboard/pull/437"
     }
   ],
-  "column": "Doing",
-  "order": 1
+  "column": "Review",
+  "order": 0
 }
