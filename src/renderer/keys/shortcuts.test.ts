@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
+import { caselessKey, chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
 import { ACTIONS, defaultBinding } from '../../shared/keys/actions';
 import { parseBinding } from '../../shared/keys/binding';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
@@ -306,5 +306,11 @@ describe('pressesWalkedToButton', () => {
     expect(pressesWalkedToButton(key({ key: 'a' }), true)).toBe(false);
     expect(pressesWalkedToButton(key({ key: 'Enter', altKey: true }), true)).toBe(false);
     expect(pressesWalkedToButton(key({ key: 'Enter' }), false)).toBe(false);
+  });
+});
+
+describe('caselessKey', () => {
+  it('reads a Caps Lock capital as its letter and leaves a named key alone', () => {
+    expect(['A', 'a', 'Enter', 'ArrowDown', '1'].map(caselessKey)).toEqual(['a', 'a', 'Enter', 'ArrowDown', '1']);
   });
 });

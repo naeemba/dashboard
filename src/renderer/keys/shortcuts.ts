@@ -60,3 +60,10 @@ export function isBareCharacter(input: KeyInput): boolean {
   return !stopsTyping(input) && input.key.length === 1;
 }
 
+// Caps Lock makes `key` the capital with shiftKey false, so isModified lets it through and a switch on
+// the lower-case letter misses it: the dialog does nothing and says nothing. Every dialog letter key is
+// read through this; a named key (Enter, ArrowDown) is longer than one character and stays as it is.
+// letter-keys.test.ts fails a key switch with a letter case that does not.
+export function caselessKey(key: string): string {
+  return key.length === 1 ? key.toLowerCase() : key;
+}
