@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:31.014Z",
-  "updatedAt": "2026-11-28T23:47:21.313Z",
+  "updatedAt": "2026-11-28T23:59:51.113Z",
   "branch": "split-editor-hand-over-answers-into-refused",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 452,
+  "comments": [
+    {
+      "at": "2026-11-28T23:59:51.091Z",
+      "body": "Pull request #452 opened: Split the nvim hand-over answer into refused and failed https://github.com/naeemba/dashboard/pull/452"
+    }
+  ],
+  "column": "Review",
+  "order": 8
 }

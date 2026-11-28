@@ -5,7 +5,8 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:44.527Z",
-  "updatedAt": "2026-11-28T21:34:44.528Z",
-  "column": "Backlog",
-  "order": 15
+  "updatedAt": "2026-11-28T23:59:53.878Z",
+  "branch": "notify-hooks-send-the-project-and-resolve-t",
+  "column": "Doing",
+  "order": 3
 }
