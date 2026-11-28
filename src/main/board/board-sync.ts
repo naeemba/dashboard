@@ -43,6 +43,11 @@ export function droppedPushReason(target: string, gitMessage: string): string {
   return `the push to ${target} ${MAY_HAVE_LANDED} (${gitMessage})`;
 }
 
+// Whether a reason droppedPushReason worded: the change is looked for before it is made again.
+export function mayHaveLanded(reason: string): boolean {
+  return reason.includes(MAY_HAVE_LANDED);
+}
+
 // How long to wait before the sync is fetched and tried again after git failed with `gitMessage`, or
 // null when it is not: a lost race at once, since origin has already moved; a dropped connection a
 // pause later, on the fetch or the push. A push the connection dropped under may have landed: when the
@@ -89,11 +94,12 @@ export function publishesCheckout(branch: string | null, defaultBranch: string):
   return branch === defaultBranch;
 }
 
-// Why the checkout's board is not published: a file there that does not parse, in place or set aside
-// as `.broken`, is a card missing from what was read, and publishing that is publishing its deletion.
-// The `board` command refuses the same files (brokenFilesRefusal). Null when there are none.
-export function damagedBoardRefusal(files: readonly string[]): string | null {
-  return files.length === 0 ? null : `the project's checkout has board files that do not parse (${files.join(', ')}); fix them there first`;
+// Why a board is not published: a file in `where` (the project's checkout, or origin's branch) that
+// does not parse, in place or set aside as `.broken`, is a card missing from what was read, and
+// publishing that is publishing its deletion. The `board` command refuses the same files
+// (brokenFilesRefusal).
+export function damagedBoardRefusal(where: string, files: readonly string[]): string {
+  return `${where} has board files that do not parse (${files.join(', ')}); fix them there first`;
 }
 
 // The commit's message: the moves when there are any, as the log says them, otherwise the cards whose
@@ -128,6 +134,6 @@ export function notSyncedWarning(reason: string): string {
 // checkout refuses the same way every time.
 export function notSyncedRefusal(inWorktree: boolean, changes: boolean, reason: string): string | null {
   if (!inWorktree || !changes) return null;
-  const again = !droppedConnection(reason) ? '' : reason.includes(MAY_HAVE_LANDED) ? '; check the card (`board show <id>`) before running the command again' : '; run the command again once origin answers';
+  const again = !droppedConnection(reason) ? '' : mayHaveLanded(reason) ? '; check the card (`board show <id>`) before running the command again' : '; run the command again once origin answers';
   return `board not changed: ${reason.replace(/\.$/, '')}. Nothing was written here, since a card written in a worktree rides its branch onto main${again}.`;
 }

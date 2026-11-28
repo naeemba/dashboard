@@ -83,9 +83,8 @@ describe('lostRace', () => {
 });
 
 describe('damagedBoardRefusal', () => {
-  it('refuses only when a board file does not parse, and names it', () => {
-    expect(damagedBoardRefusal([])).toBeNull();
-    expect(damagedBoardRefusal(['.dashboard/board/cards/a.json'])).toContain('(.dashboard/board/cards/a.json)');
+  it('names where the files are and each file', () => {
+    expect(damagedBoardRefusal('origin/main', ['.dashboard/board/cards/a.json'])).toBe('origin/main has board files that do not parse (.dashboard/board/cards/a.json); fix them there first');
   });
 });
 
