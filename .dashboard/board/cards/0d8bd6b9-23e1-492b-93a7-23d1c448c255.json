@@ -5,8 +5,15 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:32.129Z",
-  "updatedAt": "2026-11-28T21:38:23.230Z",
+  "updatedAt": "2026-11-28T21:59:29.501Z",
   "branch": "route-command-run-in-panes-ctrl-enter-to-th",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 445,
+  "comments": [
+    {
+      "at": "2026-11-28T21:59:29.468Z",
+      "body": "Pull request #445 opened: Route Ctrl+Enter to the command screen https://github.com/naeemba/dashboard/pull/445"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
