@@ -2,6 +2,8 @@
 
 One line per merged change: date and why.
 
+- 2026-11-29 — A closed project stops its panes' scopes through the panes'
+  stopOrWarn, so a change to a stop that fails reaches every door
 - 2026-11-20 — A main session's scope is stopped when the app quits or is
   killed, and the next launch stops what an earlier one left, so a worker's
   report never reaches an orphaned main (processes-decision-6)
