@@ -5,7 +5,8 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:32.129Z",
-  "updatedAt": "2026-11-28T21:34:32.129Z",
-  "column": "Backlog",
-  "order": 13
+  "updatedAt": "2026-11-28T21:38:23.230Z",
+  "branch": "route-command-run-in-panes-ctrl-enter-to-th",
+  "column": "Doing",
+  "order": 0
 }
