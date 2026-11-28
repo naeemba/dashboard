@@ -162,7 +162,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `pane queue` or opens the workers popup, then each entry's line ends in its
   own reason, `waits on card …` and `waits for a slot: …`, and there is no
   `held:` line: that is only for what holds every entry, the total cap, the
-  budget, or a restart's panes not back yet (workers-decision-11).
+  budget, or a restart's panes not back yet (workers-decision-11). When q1's
+  card is Done with api still at its cap, the open popup's q1 row turns to
+  `waits for a slot: …` at the next drain, though nothing started.
 - Given the app quits with 3 queued, when it starts again, then the 3 are still
   queued in order, and none starts until the panes the restart brings back are
   back and counted.

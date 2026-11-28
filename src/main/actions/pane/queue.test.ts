@@ -225,6 +225,22 @@ describe('the pool\'s other doors', () => {
     expect(actions.entries().map(({ entry, waits }) => [entry.id, waits])).toEqual([['q1', onCard], ['q2', forSlot]]);
   });
 
+  // The popup reads the queue again only on a save: card a finishing while the cap is still full
+  // starts nothing, and the popup kept saying `waits on card a`.
+  it('saves the queue when an entry\'s reason changes though nothing starts, and not when it stays', async () => {
+    const { actions, start, counts, board, saves } = pool({ cap: () => ({ project: 1, total: 3 }) });
+    actions.ready();
+    counts.running = 1;
+    await start({ after: 'a' });
+    const before = saves.length;
+    actions.drain();
+    expect(saves.length).toBe(before);
+    board.columns[5].cards.push(board.columns[0].cards.splice(0, 1)[0]);
+    actions.drain();
+    expect(saves.length).toBe(before + 1);
+    expect(actions.entries().map(({ waits }) => waits)).toEqual(['waits for a slot: 1 running in api, the cap per project is 1']);
+  });
+
   // Between a slot freeing and the drain that fills it, pane queue says nothing holds the entry.
   it('lists an entry its drain is about to start with no reason and no held line', async () => {
     const { actions, start, counts } = pool({ cap: () => ({ project: 1, total: 3 }) });

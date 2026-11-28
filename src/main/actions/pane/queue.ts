@@ -27,6 +27,9 @@ export type PanePool = SavedQueue & {
   // The workers whose CI is done, waiting for their slot back, served ahead of every entry
   // (pane.ci-resume). Never saved: the run waiting on the answer does not outlive the app.
   resuming: { id: string; pid: number; resolve(): void }[];
+  // Why each entry waited at the last drain (reasonsKey): a reason changing saves the queue, whose
+  // `save` tells the workers popup to read it again, though no entry came or went.
+  reasons: string;
 };
 
 export type PaneQueuePorts = {
@@ -127,6 +130,8 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
   return started;
 }
 
+const reasonsKey = ({ all, each }: QueueWaits) => JSON.stringify([all, [...each]]);
+
 export type Drained = { own?: Promise<{ output: string } | Refused>; waits: QueueWaits };
 
 // Every entry the free slots allow started, and every dropped one taken out with its main told, then
@@ -138,7 +143,9 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
     if (resumeOne(ports)) continue;
     const step = next(ports);
     if ('held' in step) {
-      if (changed) save(ports);
+      const reasons = reasonsKey(step.held);
+      if (changed || reasons !== ports.pool.reasons) save(ports);
+      ports.pool.reasons = reasons;
       return { own, waits: step.held };
     }
     const entry = 'drop' in step ? step.drop : step.start;
@@ -264,7 +271,7 @@ export type PanePoolActions = {
 
 // Main's wiring for the pool: the saved queue read once, its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), ready: false, ciWaits: new Map(), resuming: [] } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS) } };
   const drain = () => { drainQueue(ports); };
   return {
     start: bind(paneStart, ports),
