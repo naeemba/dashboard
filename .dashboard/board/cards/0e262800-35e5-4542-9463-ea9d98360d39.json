@@ -1,0 +1,11 @@
+{
+  "id": "0e262800-35e5-4542-9463-ea9d98360d39",
+  "title": "One comment-blind callsOf for the call-pinning tests",
+  "notes": "Whole-app review 2026-11-29.\nProblem: testing/source-files.ts:13-20 exports callsOf, which counts every occurrence in raw file text. bypasses.test.ts:2 (actions-rule-1) and pane-starts.test.ts:3 (workers-decision-11) import it. card-ids.test.ts:51-58 defines its own callsOf with the same signature that first runs a local withoutComments (line 17).\nWhat happens: in bypasses.test.ts and pane-starts.test.ts, a comment in main.ts naming `dropPane(` or `dispatch.call` fails the test as if you had added a caller. Swap a real call for a comment naming it, and the count stays the same, so a bypass can hide behind a comment.\nRoot fix: move withoutComments into testing/source-files.ts and have the shared callsOf strip comments. Note its limit: it removes only whole-line `//` comments; a trailing comment on a code line still counts.\nDeleted: card-ids.test.ts's local callsOf and withoutComments, replaced by imports.\nGuard: run bypasses.test.ts and pane-starts.test.ts afterwards; lower any allowed count that drops because a comment had been counted, in the same change (lowering is allowed by actions-rule-1). Add a small test of callsOf that a comment line is not counted.\nFiles: src/main/testing/source-files.ts, src/main/actions/card-ids.test.ts, src/main/actions/bypasses.test.ts, src/main/workers/pane-starts.test.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-28T21:36:24.926Z",
+  "updatedAt": "2026-11-28T21:36:24.926Z",
+  "column": "Backlog",
+  "order": 30
+}
