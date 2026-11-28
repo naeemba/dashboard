@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T18:46:38.890Z",
-  "updatedAt": "2026-11-28T18:46:38.890Z",
-  "column": "Backlog",
-  "order": 12
+  "updatedAt": "2026-11-28T19:40:06.269Z",
+  "branch": "browser-short-eval-answers-inline-and-full",
+  "column": "Doing",
+  "order": 3
 }
