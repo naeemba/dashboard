@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { sessionRequests, type SessionPorts, type WorkerStart } from './session-requests';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
+import { agentAtWorkIn } from '../panes/agent-in-worktree';
 
 // The session command's fake app for session-requests.test.ts and session-landed.test.ts.
 
@@ -69,10 +70,9 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     prompt: (id, text) => { prompted.push(`${id} ${text}`); },
     tell: (slot, text) => String(told.push(`${slot} ${text}`) - 1),
     withdraw: (slot, messageId) => { withdrawn.push(`${slot} ${messageId}`); },
-    cardWorktree: (_projectPath, cardId) => ({
-      'card-1': { worktreePath: '/work/api.worktrees/card-one', working: false },
-      'card-3': { worktreePath: '/work/api.worktrees/card-three', working: true },
-    })[cardId],
+    cardWorktree: (_projectPath, cardId) => ({ 'card-1': '/work/api.worktrees/card-one', 'card-3': '/work/api.worktrees/card-three' })[cardId],
+    // The app's own answer, over this fake's panes and folders as the test left them.
+    agentAtWorkIn: (worktree) => agentAtWorkIn(worktree, { ...ports, ids: open.map((index) => `2:${index}`) }),
     makeWorktree: async () => ({ worktreePath: '/work/api.worktrees/fix-the-tests' }),
     markThrowaway: async () => undefined,
     // api-mr174 is a sibling worktree, x one nested in the checkout, packages/web a folder of it.

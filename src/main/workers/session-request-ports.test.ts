@@ -35,12 +35,11 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
   const main: SessionRequestMain = {
     projects: [crm, undefined],
     readings: {
-      slotOfProject: (projectPath) => (projectPath === crm.path ? 0 : -1), openPanes: () => [1, 2, 3], agentIn: () => false,
-      agentRunsIn: (slot, pane) => slot === 0 && pane === 2, paneReadingsIn: () => readings,
+      openPanes: () => [1, 2, 3], agentIn: () => false,
+      agentAtWorkIn: (worktree) => (worktree === entry.worktreePath ? terminalId(0, 2) : undefined),
+      directoryOf: (id) => (id === terminalId(0, 2) ? entry.worktreePath : '/work/crm'), paneReadingsIn: () => readings,
     },
-    commands: new Map([[terminalId(0, 3), { args: [], directory: '/work/crm' }]]),
     mainsWorkers: new Map([[terminalId(0, 2), '/work/crm']]),
-    workerScreens: { folder: (id) => (id === terminalId(0, 2) ? entry.worktreePath : undefined) },
     openProject: async () => 0,
     pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]) },
     worktrees: { entries: () => [entry], takePane: (...args) => { taken.push(args); return []; } },
@@ -80,9 +79,9 @@ describe('sessionRequestPorts', () => {
     expect(dispatched[0]).toMatchObject({ projectPath: '/work/gone', directory: '/work/gone' });
   });
 
-  it("answers a card's worktree only for its own project, with whether its agent runs", () => {
+  it("answers a card's worktree only for its own project", () => {
     const ports = sessionRequestPorts(fakeMain().main);
-    expect(ports.cardWorktree('/work/crm', 'a')).toEqual({ worktreePath: entry.worktreePath, working: true });
+    expect(ports.cardWorktree('/work/crm', 'a')).toBe(entry.worktreePath);
     expect(ports.cardWorktree('/work/api', 'a')).toBeUndefined();
     expect(ports.cardWorktree('/work/crm', 'b')).toBeUndefined();
   });

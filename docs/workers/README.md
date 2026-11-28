@@ -424,7 +424,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   refused. A worktree another pane's agent is at work in is refused, naming that pane, since two
   agents in one worktree write over each other's work, and `--card` is refused the same way for a
   card's worktree an `--in` worker is in; the project's own checkout is not, since main stands
-  there, nor is an agent in a worktree nested below the one asked for. A worktree nested in the
+  there, nor is an agent in a worktree nested below the one asked for. Both are the ship's
+  question, `agentAtWorkIn` in `src/main/panes/agent-in-worktree.ts`, asked of every open worker
+  on real paths, so a worker opened through a symlink is in the worktree git names by its real
+  path. A worktree nested in the
   checkout (`.claude/worktrees/<name>`, a folder whose `.git` file points into a repository's
   `.git/worktrees/`, which a submodule's does not) is its own worktree, so its worker closes once
   its branch merged, after a restart too, or once the worktree is gone. The main checkout is offered

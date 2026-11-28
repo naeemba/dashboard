@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync } from 'node:fs';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../shared/app/bridge';
@@ -25,7 +25,7 @@ function sources(overrides: Partial<SlotPaneSources> = {}): SlotPaneSources {
     shells: new Map([[terminalId(0, 1), {}], [terminalId(0, 2), {}], [terminalId(0, EDITOR_INDEX), {}]]),
     foregroundOf: (id) => (id === terminalId(0, 3) ? 'npm' : 'zsh'),
     startedWith: new Map([[terminalId(0, 1), 'zsh'], [terminalId(0, 2), 'zsh'], [terminalId(0, 3), 'zsh']]),
-    workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [] }),
+    workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [], folder: () => undefined }),
     agentsAtWork: { works: () => false },
     pausedAtWork: () => false,
     ...overrides,
@@ -59,7 +59,7 @@ describe('slotPanes', () => {
   it('counts an agent from its command or its Claude screen, and has it working by the screen before the report', () => {
     const screen: { working: boolean | undefined } = { working: undefined };
     const panes = slotPanes(sources({
-      workerScreens: () => ({ has: (id) => id === terminalId(0, 1), working: () => screen.working, ids: () => [terminalId(0, 1)] }),
+      workerScreens: () => ({ has: (id) => id === terminalId(0, 1), working: () => screen.working, ids: () => [terminalId(0, 1)], folder: () => undefined }),
       agentsAtWork: { works: () => true },
     }));
     expect([panes.agentIn(terminalId(0, 1)), panes.agentIn(terminalId(0, 2)), panes.agentIn(terminalId(0, 3))]).toEqual([true, true, false]);
@@ -73,7 +73,7 @@ describe('slotPanes', () => {
 
   it('has an agent paused on its own background work still working, and no pane without an agent', () => {
     const panes = slotPanes(sources({
-      workerScreens: () => ({ has: (id) => id === terminalId(0, 1), working: () => false, ids: () => [terminalId(0, 1)] }),
+      workerScreens: () => ({ has: (id) => id === terminalId(0, 1), working: () => false, ids: () => [terminalId(0, 1)], folder: () => undefined }),
       pausedAtWork: (id) => id === terminalId(0, 1),
     }));
     expect(panes.agentWorksIn(0, 1)).toBe(true);
@@ -95,5 +95,58 @@ describe('slotPanes', () => {
     const panes = slotPanes(sources({ projects: [undefined, project(path.join(folder, 'link'))] }));
     expect(panes.slotOfProject(real)).toBe(1);
     expect(panes.slotOfProject(path.join(folder, 'other'))).toBe(-1);
+  });
+
+  it("reads a pane's folder off its Claude screen before its command", () => {
+    const panes = slotPanes(sources({
+      workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [], folder: (id) => (id === terminalId(0, 1) ? '/work/crm.worktrees/x' : undefined) }),
+    }));
+    expect([panes.directoryOf(terminalId(0, 1)), panes.directoryOf(terminalId(0, 3)), panes.directoryOf('0:9')])
+      .toEqual(['/work/crm.worktrees/x', '/work/crm', undefined]);
+  });
+});
+
+// The one answer a ship, a review's start, `pane run --card` and `pane run --in` refuse on: real folders, so the symlink and
+// the nested worktree's `.git` file are the disk's.
+describe('slotPanes agentAtWorkIn', () => {
+  function disk() {
+    const folder = temporaryFolder('dashboard-agent-in-worktree-');
+    const worktree = path.join(folder, 'code', 'api.worktrees', 'fix-login');
+    const nested = path.join(worktree, '.claude', 'worktrees', 'y');
+    mkdirSync(nested, { recursive: true });
+    writeFileSync(path.join(nested, '.git'), `gitdir: ${path.join(worktree, '.git', 'worktrees', 'y')}\n`);
+    symlinkSync(path.join(folder, 'code'), path.join(folder, 'link'));
+    return { worktree, nested, linked: path.join(folder, 'link', 'api.worktrees', 'fix-login') };
+  }
+  const panesWith = (rows: [string, string[], string][]) => slotPanes(sources({
+    commands: new Map(rows.map(([id, args, directory]) => [id, { args, directory }])),
+  }));
+
+  // The card's recorded pane 3 has exited to its shell; the agent `pane run 0:1 --in` started is on no
+  // record, and was opened through the symlink.
+  it('finds an agent started by --in through a symlinked spelling, past an exited recorded pane', () => {
+    const { worktree, linked } = disk();
+    const panes = panesWith([['0:1', ['claude'], linked], ['0:3', [], worktree]]);
+    expect(panes.agentAtWorkIn(worktree)).toBe('0:1');
+    expect(panes.agentAtWorkIn(linked)).toBe('0:1');
+  });
+
+  it('finds the recorded pane\'s own agent by the folder it was started in, below the top too', () => {
+    const { worktree } = disk();
+    expect(panesWith([['0:2', ['claude'], path.join(worktree, 'src')]]).agentAtWorkIn(worktree)).toBe('0:2');
+  });
+
+  it('passes over an agent in a worktree nested below, main and a pane with no agent', () => {
+    const { worktree, nested } = disk();
+    const panes = panesWith([['0:0', ['claude'], worktree], ['0:1', ['claude'], nested], ['0:3', [], worktree]]);
+    expect(panes.agentAtWorkIn(worktree)).toBeUndefined();
+    expect(panes.agentAtWorkIn(nested)).toBe('0:1');
+  });
+
+  it('passes over the pane its caller excepts, and still finds another', () => {
+    const { worktree } = disk();
+    const panes = panesWith([['0:2', ['claude'], worktree], ['0:3', ['claude'], worktree]]);
+    expect(panes.agentAtWorkIn(worktree, '0:2')).toBe('0:3');
+    expect(panesWith([['0:2', ['claude'], worktree]]).agentAtWorkIn(worktree, '0:2')).toBeUndefined();
   });
 });

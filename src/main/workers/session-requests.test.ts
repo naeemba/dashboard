@@ -73,8 +73,10 @@ describe('sessionRequests', () => {
     expect((await answer({ directory: '/work/api', args: ['list'] })).output).toContain('2:1\tterminal 2\tblocked');
   });
 
+  // The card's own agent is refused through its folder, as any other pane's: no second question about
+  // the pane on the card's record.
   it('runs a card task in the card\'s worktree, and refuses a card with none or one being worked', async () => {
-    const { ports, started } = project();
+    const { ports, started } = project({ directoryOf: (id) => (id === '2:1' ? '/work/api.worktrees/card-one' : '/work/api') });
     const answer = sessionRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--card', 'card-1', 'work it'] });
@@ -82,8 +84,9 @@ describe('sessionRequests', () => {
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:2', '--card', 'card-2', 'work it'] }))
       .toMatchObject({ ok: false, output: expect.stringContaining('has no worktree') });
-    expect(await answer({ directory: '/work/api', args: ['run', '2:2', '--card', 'card-3', 'work it'] }))
-      .toMatchObject({ ok: false, output: expect.stringContaining('already has an agent at work') });
+    expect(await answer({ directory: '/work/api', args: ['run', '2:2', '--card', 'card-1', 'work it'] }))
+      .toEqual({ ok: false, output: '2:1 already has an agent at work in /work/api.worktrees/card-one' });
+    expect(started).toHaveLength(1);
   });
 
   // Main is where the asking happens; a worker already running is somebody's.

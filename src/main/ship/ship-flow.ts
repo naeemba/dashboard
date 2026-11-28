@@ -26,7 +26,8 @@ export type ShipPorts = {
   bumpsVersion(projectPath: string): boolean;
   // settings.review.autoLoop: whether the app starts a review once the card's pull request opens.
   autoLoop(): boolean;
-  agentRunsIn(slot: number, pane: number | null): boolean;
+  // The worker at work in a worktree, if one is (agent-in-worktree.ts).
+  agentAtWorkIn(worktree: string, except?: string): string | undefined;
   dropDeadWorktrees(): void;
   forgetReview(cardId: string): void;
   // Ships in one project run one after another, never together; ship.ts says why.
@@ -97,12 +98,12 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
 
     // Already shipped, and still being worked on — a second worktree for the same card is the mistake
     // the record exists to catch. The pane on the record is not the question: a record keeps naming its
-    // pane after the agent exits, so Enter on the worktree list still lands on the shell it left behind.
-    // What refuses the ship is an agent actually running in there.
+    // pane after the agent exits, so Enter on the worktree list still lands on the shell it left behind,
+    // and a worker `pane run --in` put in the worktree is on no record at all. What refuses the ship is an
+    // agent actually at work in there, in any pane.
     const existing = entryForCard(ports.worktrees(), cardId);
-    if (existing && ports.agentRunsIn(slot, existing.pane)) {
-      return { ok: false, message: `"${title}" is already shipped on ${existing.branch}` };
-    }
+    const working = existing && ports.agentAtWorkIn(existing.worktreePath);
+    if (working) return { ok: false, message: `"${title}" is already shipped on ${existing.branch}, and ${working} has an agent at work in it` };
 
     // Two ships of one card are a mistake and are refused. Two of different cards in one project are
     // both wanted, so the second waits behind the first rather than racing it onto git's index lock.

@@ -1,7 +1,7 @@
 import type { Project, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
-import { paneIsBusy, programIn, type PaneCommand } from '../../shared/panes/pane-reading';
+import { paneIsBusy, programIn } from '../../shared/panes/pane-reading';
 import { paneFromId } from '../../shared/panes/terminals';
 import type { CardActions } from '../actions/card/card-actions';
 import type { browserActions } from '../actions/browser/browser-actions';
@@ -20,7 +20,6 @@ import type { worktreeKeeper } from '../ship/worktree-keeper';
 import { finishedCardIn } from './auto-release';
 import type { PoolPorts } from './pane-pool-ports';
 import { checkRunFolder, holdsWorktree } from './run-folder';
-import type { screenWorkers } from './screen-workers';
 import { projectOfFolder, type SessionPorts } from './session-requests';
 import { paneCardIn } from './status-lines';
 
@@ -30,10 +29,8 @@ import { paneCardIn } from './status-lines';
 // 600-line ceiling.
 export type SessionRequestMain = {
   projects: readonly (Project | undefined)[];
-  readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'agentRunsIn' | 'paneReadingsIn'>;
-  commands: ReadonlyMap<string, PaneCommand>;
+  readings: Pick<SlotPanes, 'openPanes' | 'agentIn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
-  workerScreens: Pick<ReturnType<typeof screenWorkers>, 'folder'>;
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane'>;
@@ -70,7 +67,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       const reading = readings.paneReadingsIn(slot).find((each) => each.index === index);
       return reading !== undefined && paneIsBusy(reading) ? programIn(reading) : null;
     },
-    directoryOf: (id) => main.workerScreens.folder(id) ?? main.commands.get(id)?.directory,
+    directoryOf: readings.directoryOf,
     dispatcherOf: (id) => main.mainsWorkers.get(id),
     open: (slot) => pane.open.call({ slot }),
     // A card's worker is the card's agent from here on, so its record names the pane, the way a ship's does,
@@ -95,9 +92,9 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     withdraw: (slot, messageId) => { main.chats.withdraw(slot, messageId).catch(() => undefined); },
     cardWorktree(projectPath, cardId) {
       const entry = entryForCard(worktrees.entries(), cardId);
-      if (entry?.projectPath !== projectPath) return undefined;
-      return { worktreePath: entry.worktreePath, working: readings.agentRunsIn(readings.slotOfProject(projectPath), entry.pane) };
+      return entry?.projectPath === projectPath ? entry.worktreePath : undefined;
     },
+    agentAtWorkIn: readings.agentAtWorkIn,
     makeWorktree: main.worktree.makeThrowaway,
     checkRunFolder,
     holdsWorktree,
