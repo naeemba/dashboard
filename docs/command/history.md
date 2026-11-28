@@ -42,3 +42,6 @@ One line per merged change: date and why.
 - 2026-11-28 — A pane's commands are a copy in userData, so a rebuild no longer reaches the panes
   of the running app before its restart: 16 "restart the app" refusals in a day
   (command-decision-12)
+- 2026-11-28 — `pr wait` and `pr land` read the head again after `gh pr checks --watch` and wait
+  on a moved one from the start: the watch follows the head, and a wait printed `checks passed on
+  725bf5f` after e6a9db4 was pushed, though 725bf5f's check had failed

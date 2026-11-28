@@ -19,7 +19,10 @@ its own verbs; this feature only picks the program.
 
 `pr land <number|url|branch>` lands a pull request; a review worker with merging
 on runs it to land its own (ship-decision-1). It notes the head commit, waits on
-`gh pr checks --watch`, then runs
+`gh pr checks --watch`, then reads the head again: the watch follows the pull request's head, so
+a push during it would end the wait on the new commit's checks under the old commit's name. A
+moved head is waited on from the start, after a line `the head moved from <old> to <new> during
+the wait; waiting on <new>`, and the verdict names the commit whose checks it watched. Then it runs
 `gh pr merge --merge --match-head-commit <sha>`. No checks reported is asked once more a minute
 later; still none is merged only when the last twenty merged pull requests of the pull request's own
 repository (read from its url, so a url target for another repository is judged by that one)
@@ -309,8 +312,11 @@ Folders: `src/main/command/`.
   `$DASHBOARD_SESSION`, `$DASHBOARD_COMMAND` and create-task.
 - Given an open pull request whose checks pass, when `dashboard pr land 12`
   runs, then it merges the head commit it noted before the wait and prints
-  `merged 12 at <sha>`; a push during the wait makes gh refuse the merge, and it
+  `merged 12 at <sha>`; a push between the wait and the merge makes gh refuse it, and it
   says so and exits 1.
+- Given `pr wait 12` watching abc123, when e6a9db4 is pushed and the watch ends, then it waits on
+  e6a9db4's checks too and prints `checks passed on e6a9db4` or `a check failed on e6a9db4`,
+  never a verdict under abc123; `pr land` merges only e6a9db4.
 - Given `gh pr merge` fails with `Post https://api.github.com/graphql: unexpected EOF` and the
   pull request is merged at the noted commit, when `pr land` reads it back, then it prints
   `merged 12 at <sha>`; still open, it tries the merge again, waiting longer each time, as long as

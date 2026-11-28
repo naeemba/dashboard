@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addCard, emptyBoard, type Board } from '../../../shared/board/board';
 import type { MoveSource } from '../../../shared/board/column-entry';
+import { bind } from '../action';
 import { cardMove, type CardMovePorts } from './move';
 
 const PROJECT = '/work/api';
@@ -18,6 +19,7 @@ function fakePorts(over: Partial<CardMovePorts> = {}): { ports: CardMovePorts; s
     seen,
     ports: {
       read: () => ({ board, brokenFiles: [] }),
+      board: () => board,
       write: (_projectPath, next, source) => { board = next; seen.writes.push({ board: next, source }); },
       published: async () => { seen.ran.push('published'); },
       projectBoard: () => true,
@@ -79,9 +81,7 @@ describe('card.move', () => {
   it('asks the review it starts about the whole id a short one named', async () => {
     const asked: string[] = [];
     const { ports } = fakePorts({ review: async (input) => { asked.push(input.id); return { output: '' }; } });
-    const input = cardMove.input({ projectPath: PROJECT, id: 'ca', column: 'Review', source: 'command' });
-    if ('refused' in input) throw new Error(input.refused);
-    await expect(cardMove.run(ports, input)).resolves.toMatchObject({ ran: 'review' });
+    await expect(bind(cardMove, ports).call({ projectPath: PROJECT, id: 'ca', column: 'Review', source: 'command' })).resolves.toMatchObject({ ran: 'review' });
     expect(asked).toEqual(['card']);
   });
 

@@ -5,7 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T18:46:13.533Z",
-  "updatedAt": "2026-11-28T18:46:13.534Z",
-  "column": "Backlog",
-  "order": 8
+  "updatedAt": "2026-11-28T19:58:00.670Z",
+  "branch": "ship-refusal-names-the-uncommitted-files-an",
+  "pullRequest": 441,
+  "comments": [
+    {
+      "at": "2026-11-28T19:58:00.615Z",
+      "body": "Pull request #441 opened: An untracked file stops no ship, and a dirty-checkout refusal names its files https://github.com/naeemba/dashboard/pull/441"
+    }
+  ],
+  "column": "Review",
+  "order": 3
 }

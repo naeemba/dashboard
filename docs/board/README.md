@@ -210,10 +210,11 @@ DASHBOARD_BOARD, the older path to the same program, with no word in front. It i
 working a card moves its own. `board list` leaves out Done and Cancelled, most of an old board, and
 says in a last line how many cards that hid; `--all` lists them, `--column <name>` one column.
 Wherever a verb takes an id, any start of one that a single card's id begins with stands for it,
-such as its first eight characters; a start two cards share is refused, naming both, and a ship, a
-review or a move the app answers is sent the whole id. The app makes a start whole again against the
-project's board (`wholeId` in `board-cli.ts`), for the card's id and, in `pane.start`, any
-`--after`, since the folder's board can lag it and an MCP tool's call reaches it the same way. The
+such as its first eight characters; a start two cards share is refused, naming both. A ship, a
+review or a move the app answers goes as typed, and the app makes it whole against the project's
+board, as it does every card id that reaches one of its actions from any door: the screen, the
+command, an MCP tool, a sweep, and `pane start`, `pane run` and `pane landed` with `--card` or
+`--after` (`wholeCardIds` in `actions/action.ts`, which runs `wholeId` from `board-cli.ts`). The
 usage and the seeded file both say no git pull, commit or push is needed around a board command: it
 syncs the board itself, below. The .dashboard/CLAUDE.md the app seeds into each project says what
 the folder holds, that the board is changed through the command, `node "$DASHBOARD_BOARD"` to print

@@ -5,7 +5,7 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:00.003Z",
-  "updatedAt": "2026-11-28T19:11:30.286Z",
+  "updatedAt": "2026-11-28T19:58:32.584Z",
   "branch": "pr-wait-and-pr-land-name-the-commit-whose-c",
   "pullRequest": 437,
   "comments": [
@@ -16,8 +16,16 @@
     {
       "at": "2026-11-28T19:11:30.258Z",
       "body": "Pull request #437 opened: pr wait and pr land name the commit whose checks they watched https://github.com/naeemba/dashboard/pull/437"
+    },
+    {
+      "at": "2026-11-28T19:58:15.535Z",
+      "body": "Review loop on #437: converged, ready to merge. 1 round, floor-addressed (floor low). 4 low/nit findings fixed in a63e05c6, 85bcbc12, 7ec60b64, a24e278a: the docs/ship README CI wait now says pr wait/pr land; the usage line is rewrapped and quotes the full moved-head line; the land tests are regrouped under landPullRequest; a new test covers a head that moves twice. None rejected, nothing open, no conflicts. CI passed on the head commit. Step 1 printed 'was ready', so the PR is marked ready again."
+    },
+    {
+      "at": "2026-11-28T19:58:32.552Z",
+      "body": "Pull request #437 merged: pr wait and pr land name the commit whose checks they watched https://github.com/naeemba/dashboard/pull/437"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 361
 }

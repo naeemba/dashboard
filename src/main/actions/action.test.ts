@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { channels } from '../app/channels';
 import { APP_VERBS, BOARD_REQUEST } from '../board/board-cli';
-import { action, actionRequests, bind, registerActions, verbOf } from './action';
+import { board } from '../../shared/board/test-board';
+import { action, actionRequests, bind, registerActions, verbOf, type CardIdPorts } from './action';
 import { cardActions, type CardActionsMain } from './card/card-actions';
 
 // An action that answers with what it was given, so the test sees what each door handed it.
@@ -12,6 +13,32 @@ const echo = action<null, Record<string, unknown>, { output: string }>('card.ech
 });
 
 const otherwise = async () => ({ ok: true, output: 'the session command' });
+
+// An action that takes a card id in `id` and `after`, answering with what it was given.
+const cardEcho = action<CardIdPorts, Record<string, unknown>, { output: string }>('card.echo', {
+  words: ['id'],
+  cardIds: ['id', 'after'],
+  input: (raw) => raw,
+  run: async (_ports, input) => ({ output: `${String(input.id)} ${String(input.after)}` }),
+});
+
+describe('a card id at an action', () => {
+  const whole = '6392d997-1111-4222-8333-444455556666';
+
+  it('is made whole against the project\'s board in every field the action names', async () => {
+    const call = bind(cardEcho, { board: () => board([whole, 'zeta-card']) }).call;
+    await expect(call({ projectPath: '/work/api', id: '6392d997', after: 'zeta' })).resolves.toEqual({ output: `${whole} zeta-card` });
+    await expect(call({ projectPath: '/work/api', id: 'gone' })).resolves.toEqual({ output: 'gone undefined' });
+  });
+
+  it('refuses a prefix two cards start, and reads no board for a whole id or no project', async () => {
+    await expect(bind(cardEcho, { board: () => board(['card', 'cart']) }).call({ projectPath: '/work/api', id: 'ca' }))
+      .resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
+    const unread = bind(cardEcho, { board: () => { throw new Error('read'); } }).call;
+    await expect(unread({ projectPath: '/work/api', id: whole, after: null })).resolves.toEqual({ output: `${whole} null` });
+    await expect(unread({ id: 'ca' })).resolves.toEqual({ output: 'ca undefined' });
+  });
+});
 
 describe('the action registry', () => {
   it('binds an action to its channel, with the screen as the user', async () => {

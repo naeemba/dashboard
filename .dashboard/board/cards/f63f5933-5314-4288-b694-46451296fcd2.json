@@ -1,0 +1,11 @@
+{
+  "id": "f63f5933-5314-4288-b694-46451296fcd2",
+  "title": "queue.test.ts hand-builds a board that test-board.ts already builds",
+  "notes": "[nit] [out-of-scope] src/main/actions/pane/queue.test.ts:78 builds a board from card ids with a reduce over addCard on emptyBoard(). src/shared/board/test-board.ts already exports board(...columns), where each title is also the card's id. Cost: one more hand-rolled copy of a fixture, which drifts from the shared one. Issue: https://github.com/naeemba/dashboard/issues/440 Review: https://github.com/naeemba/dashboard/pull/438#discussion_r4728576857",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T19:54:44.709Z",
+  "updatedAt": "2026-11-28T19:54:44.710Z",
+  "column": "Backlog",
+  "order": 12
+}

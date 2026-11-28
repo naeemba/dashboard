@@ -10,7 +10,8 @@ import { askedFromInput, cardInput, type CardInput } from './card-input';
 export type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null };
 
 export type CardShipPorts = {
-  read(projectPath: string): Board;
+  // The project's board, which the card is found on and a short id made whole against.
+  board(projectPath: string): Board;
   // The page the project is open on, or -1: an agent's pane belongs to an open project.
   slotOf(projectPath: string): number;
   // pane.start: the ship now when a worker slot is free (ship-flow.ts's: the worktree, the branch, the
@@ -24,6 +25,7 @@ export type CardShipPorts = {
 export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>('card.ship', {
   words: ['id'],
   flags: { first: 'switch', after: 'value' },
+  cardIds: ['id', 'after'],
   input(raw) {
     const card = cardInput(raw);
     if (isRefused(card)) return card;
@@ -36,7 +38,7 @@ export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>
     return { ...card, first, after, returnTo, askedFrom: askedFromInput(raw) };
   },
   async run(ports, input) {
-    const board = ports.read(input.projectPath);
+    const board = ports.board(input.projectPath);
     const at = findCard(board, input.id);
     if ('message' in at) return { refused: at.message };
     const card = cardAt(board, at)!;

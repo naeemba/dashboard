@@ -1,11 +1,11 @@
 import { columnNamed, DOING_COLUMN, moveCardById, selectionOf, setBranch, type Board } from '../../../shared/board/board';
 import { brokenFilesRefusal } from '../../board/board-cli';
-import { action, isRefused } from '../action';
+import { action, isRefused, type CardIdPorts } from '../action';
 import { cardInput, type CardInput } from './card-input';
 
 export type CardStartInput = CardInput & { branch: string };
 
-export type CardStartPorts = {
+export type CardStartPorts = CardIdPorts & {
   read(projectPath: string): { board: Board; brokenFiles: string[] };
   // Written and sent to origin behind it, as the app's own move.
   write(projectPath: string, board: Board): void;
@@ -28,6 +28,7 @@ export function startedBoard(board: Board, id: string, branch: string): Board | 
 // branch on it, so main's board says it is being worked without the agent being told to move it.
 export const cardStart = action<CardStartPorts, CardStartInput, { output: string }>('card.start', {
   words: ['id', 'branch'],
+  cardIds: ['id'],
   input(raw) {
     const card = cardInput(raw);
     if (isRefused(card)) return card;

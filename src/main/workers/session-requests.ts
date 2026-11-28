@@ -18,7 +18,7 @@ import { livePane } from '../panes/live-pane';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
-import { bind, isRefused, sessionReply } from '../actions/action';
+import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
 import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
 import { releaseVerdict, type WorkerLook } from './auto-release';
@@ -350,7 +350,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // The session name of the worker in the pane, which its reports to main are signed with.
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
-  async function run(id: string, slot: number, dispatcherPath: string, prompt: string, card: string | null, worktree: boolean, folder: string | null, as: PaneKind | null): Promise<SessionReply> {
+  async function run(id: string, slot: number, dispatcherPath: string, prompt: string, typedCard: string | null, worktree: boolean, folder: string | null, as: PaneKind | null): Promise<SessionReply> {
     const refusal = worker(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = paneProject(id);
@@ -363,6 +363,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (worktree && held !== undefined) return refused(`${id} still holds ${held.worktreePath} — release it first`);
     let directory = projectPath;
     let caveats = '';
+    const card = typedCard === null ? null : wholeCardId(projectPath, typedCard, ports.pool.board);
+    if (isRefused(card)) return refused(card.refused);
     if (card !== null) {
       const found = ports.cardWorktree(projectPath, card);
       if (found === undefined) return refused(`card ${card} has no worktree — moving it to Ship makes one`);
@@ -538,7 +540,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // kept for what auto-release.ts says, a line each. One at a time, so two releases never race over one
   // throwaway worktree. Nothing on it answers nothing. The pane the command ran in is never one: its
   // own land or move is waiting on this answer.
-  async function landed(slot: number, projectPath: string, by: 'branch' | 'card', name: string, from: string | null): Promise<SessionReply> {
+  async function landed(slot: number, projectPath: string, by: 'branch' | 'card', typed: string, from: string | null): Promise<SessionReply> {
+    const name = by === 'card' ? wholeCardId(projectPath, typed, ports.pool.board) : typed;
+    if (isRefused(name)) return refused(name.refused);
     const lines: string[] = [];
     for (const id of openPaneIds()) {
       if (!(await askersOn(id, slot, projectPath, by, name, from))) continue;
@@ -592,7 +596,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     worker: workerPage,
     holds,
     open: (projectPath) => ports.slotOf(projectPath) !== -1,
-    begin: (entry) => (entry.work.kind === 'run' ? startRun(entry.dispatcherPath, entry.work) : ports.pool.beginCard(entry, entry.work)),
+    begin: (entry) => (entry.work.kind === 'run' ? startRun(entry.dispatcherPath, { ...entry.work, card: entry.cardId }) : ports.pool.beginCard(entry, entry.work)),
     tell(dispatcherPath, text) {
       const slot = ports.slotOf(dispatcherPath);
       if (slot !== -1) ports.tell(slot, text);

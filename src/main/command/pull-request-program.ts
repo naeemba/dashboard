@@ -73,7 +73,7 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
       : '';
     // The worker on the merged branch, released or kept, as the app answers it: never the last line.
     const landed = await releaseLanded((branch) => askLanded('branch', branch, project.project), answer, parsed.keep);
-    (answer.ok ? process.stdout : process.stderr).write(`${forwarded}${landed === '' ? '' : `${landed}\n`}${verdict}\n`);
+    (answer.ok ? process.stdout : process.stderr).write(`${answer.moved ?? ''}${forwarded}${landed === '' ? '' : `${landed}\n`}${verdict}\n`);
     return answer.ok ? 0 : 1;
   } catch (error: unknown) {
     process.stderr.write(`${failureLine(error)}\n`);
