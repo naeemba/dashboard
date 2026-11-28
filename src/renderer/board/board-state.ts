@@ -201,11 +201,10 @@ export function commitBranch(state: BoardState, branch: string): BoardState {
 }
 
 // An empty box clears the number, the same as a branch. Anything else that is not a pull request
-// number leaves the card as it was — the view asks pullRequestFrom on the same text and says why, so
-// what is refused here and what is explained there cannot come apart.
+// number leaves the card as it was; the view shows pullRequestFrom's refusal for the same text.
 export function commitPullRequest(state: BoardState, text: string): BoardState {
   const current = cardAt(state.board, state.selection)?.pullRequest;
-  const number = text.trim() === '' ? undefined : pullRequestFrom(text);
-  if (number === null || number === current) return state;
-  return applyChange(state, setPullRequest(state.board, state.selection, number));
+  const read = pullRequestFrom(text);
+  if ('refused' in read || read.pullRequest === current) return state;
+  return applyChange(state, setPullRequest(state.board, state.selection, read.pullRequest));
 }

@@ -5,8 +5,19 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:38.300Z",
-  "updatedAt": "2026-11-28T21:38:27.314Z",
+  "updatedAt": "2026-11-28T22:12:05.700Z",
   "branch": "one-worktree-busy-predicate-for-pane-run-an",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 447,
+  "comments": [
+    {
+      "at": "2026-11-28T22:11:43.357Z",
+      "body": "PR #447. Follow-up not done here: review-flow.ts:407 (a review's start) still refuses only on the recorded pane's agentWorksIn, so a manual review can start beside a --in worker in the worktree. Using agentAtWorkIn there needs the card's own pane excepted (its finished agent stays in it)."
+    },
+    {
+      "at": "2026-11-28T22:12:05.639Z",
+      "body": "Pull request #447 opened: One worktree-busy predicate for pane run and ship, comparing real paths https://github.com/naeemba/dashboard/pull/447"
+    }
+  ],
+  "column": "Review",
+  "order": 3
 }

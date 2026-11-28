@@ -26,6 +26,7 @@ import {
   type ShipHome,
 } from '../../shared/board/board';
 import type { Action } from '../../shared/keys/actions';
+import { isActionOf } from '../../shared/keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
 import {
   actsOnHiddenCard,
@@ -384,9 +385,10 @@ export function createBoardView(options: BoardOptions): BoardView {
       options.onNotice(`"${card.title}" has subtasks — delete it with d`);
     }
     // The other refusal worth a word: the card keeps the number it had, and nothing on screen would
-    // say so. commitPullRequest asks pullRequestFrom on the same text, so the two agree by construction.
-    if (field === 'pullRequest' && value.trim() !== '' && pullRequestFrom(value) === null) {
-      options.onNotice(`"${value.trim()}" is not a pull request number — write 14 or #14`);
+    // say so.
+    if (field === 'pullRequest') {
+      const read = pullRequestFrom(value);
+      if ('refused' in read) options.onNotice(read.refused);
     }
     void apply(COMMITS[field](state, value));
     element.focus();
@@ -813,6 +815,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (actsOnHiddenCard(state.board, visible, state.selection, action.kind)) {
         return options.onNotice('The filter hides every card in this column — Shift+F shows them again');
       }
+      if (!isActionOf(action, 'board')) return;
       switch (action.kind) {
         case 'board-select': {
           // Without a filter every row is shown, and the arrows keep the rule they always had.
@@ -865,8 +868,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-open': return openDetail();
         case 'board-search': return openSearch();
         case 'board-undo': return void apply(undoChange(state));
-        // Everything else belongs to the renderer and never gets here.
-        default: return;
+        default: return action satisfies never;
       }
     },
   };

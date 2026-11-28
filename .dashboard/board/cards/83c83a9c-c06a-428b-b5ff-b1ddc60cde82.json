@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:17.763Z",
-  "updatedAt": "2026-11-28T21:38:36.731Z",
+  "updatedAt": "2026-11-28T22:56:30.138Z",
   "branch": "create-task-publishes-through-the-board-syn",
-  "column": "Doing",
-  "order": 3
+  "pullRequest": 449,
+  "comments": [
+    {
+      "at": "2026-11-28T22:56:30.105Z",
+      "body": "Pull request #449 opened: create-task publishes through the board's sync core, not its own worktree loop https://github.com/naeemba/dashboard/pull/449"
+    }
+  ],
+  "column": "Review",
+  "order": 5
 }

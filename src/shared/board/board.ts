@@ -1,5 +1,6 @@
 import { clampIndex } from '../app/clamp-index';
 import type { Direction } from '../panes/terminals';
+import type { Refused } from '../app/bridge';
 
 // Highest first: this is the order `p` cycles through, and the order a sorted column ends up in.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
@@ -361,15 +362,19 @@ export function pullRequestLabel(number: number): string {
   return `#${number}`;
 }
 
-// The number a typed pull request means, or null when what was typed is not one. Written with or
-// without the `#`. The commit and the message explaining the refusal both ask here, so a box that
-// says "not a pull request number" cannot be one the card quietly accepted.
-export function pullRequestFrom(text: string): number | null {
+// What a typed pull request means: a number, written with or without the `#`; undefined for an empty
+// box, which clears it; or the refusal to show for anything else. Every door that takes typed text
+// (the board's box, `board set --pull-request`, the MCP tool behind it) asks here, so the empty rule
+// and the words of the refusal cannot differ between them.
+export function pullRequestFrom(text: string): { pullRequest: number | undefined } | Refused {
+  const trimmed = text.trim();
+  if (trimmed === '') return { pullRequest: undefined };
   // Digits only, not Number(): it reads every JavaScript literal, so "0x10" would land on the card
   // as #16 with nothing on screen saying so.
-  const digits = text.trim().replace(/^#/, '');
+  const digits = trimmed.replace(/^#/, '');
   const number = /^\d+$/.test(digits) ? Number(digits) : NaN;
-  return isPullRequestNumber(number) ? number : null;
+  if (isPullRequestNumber(number)) return { pullRequest: number };
+  return { refused: `"${trimmed}" is not a pull request number — write 14 or #14` };
 }
 
 // Cycles rather than sets, so one key reaches all four. Wraps from the bottom back to the top.

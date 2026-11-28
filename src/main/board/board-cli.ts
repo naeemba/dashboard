@@ -96,11 +96,9 @@ function withFields(board: Board, selection: Selection, flags: Map<string, strin
   if (branch !== undefined) next = setBranch(next, selection, branchFrom(branch)).board;
   const pullRequest = flags.get('pull-request');
   if (pullRequest !== undefined) {
-    const number = pullRequest.trim() === '' ? undefined : pullRequestFrom(pullRequest);
-    // null is what pullRequestFrom says about text that is not a number; undefined is the empty
-    // string, which means the card has none. They are not the same answer and must not share a branch.
-    if (number === null) return { message: `not a pull request number: ${pullRequest}` };
-    next = setPullRequest(next, selection, number).board;
+    const read = pullRequestFrom(pullRequest);
+    if ('refused' in read) return { message: read.refused };
+    next = setPullRequest(next, selection, read.pullRequest).board;
   }
   const notes = flags.get('notes');
   if (notes !== undefined) next = setNotes(next, selection, notes).board;

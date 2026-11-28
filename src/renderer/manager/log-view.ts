@@ -1,4 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
+import { isActionOf } from '../../shared/keys/action-of';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
@@ -166,16 +167,18 @@ export function createLogView(options: LogOptions): LogView {
     },
     focus: () => input.focus(),
     runAction(action) {
-      if (action.kind === 'log-select') {
-        selected = clampIndex(selected + (action.direction === 'up' ? -1 : 1), shown.length - 1);
-        draw(true);
-      }
-      if (action.kind === 'log-open') openSelected();
-      if (action.kind === 'log-copy') copySelected();
-      if (action.kind === 'log-filter-reset') {
-        input.value = '';
-        refilter(false);
-        draw(true);
+      if (!isActionOf(action, 'log')) return;
+      switch (action.kind) {
+        case 'log-select':
+          selected = clampIndex(selected + (action.direction === 'up' ? -1 : 1), shown.length - 1);
+          return draw(true);
+        case 'log-open': return openSelected();
+        case 'log-copy': return copySelected();
+        case 'log-filter-reset':
+          input.value = '';
+          refilter(false);
+          return draw(true);
+        default: return action satisfies never;
       }
     },
   };

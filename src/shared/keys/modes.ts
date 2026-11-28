@@ -9,12 +9,17 @@ export const PROJECT_MODES = ['terminals', 'nvim', 'board', 'notes', 'browser'] 
 // the five names again beside it. The other places a new project view goes are keys-rule-1's.
 export type ProjectMode = typeof PROJECT_MODES[number];
 
+// The manager's own three, which no project has. Each is a screen view of the page's own: screen-view.ts
+// routes a key heard on one to the view of the same name.
+export const MANAGER_MODES = ['manager', 'command', 'log'] as const;
+export type ManagerMode = typeof MANAGER_MODES[number];
+
 // A page shows one of these at a time. A project opens as terminals and moves between the first five;
 // the manager page has five of its own — board and notes, which it shares with every project, plus
 // manager, command and log, which no project has — and never leaves those five.
 //
-// Built from the list above rather than spelled out again: a project view left out of PROJECT_MODES
+// Built from the lists above rather than spelled out again: a project view left out of PROJECT_MODES
 // but written in here works until you restart, and then the app comes back on terminals with nothing
 // saying why. Derived, that sentence cannot be written.
-export const MODES = [...PROJECT_MODES, 'manager', 'command', 'log'] as const;
+export const MODES = [...PROJECT_MODES, ...MANAGER_MODES] as const;
 export type Mode = typeof MODES[number];
