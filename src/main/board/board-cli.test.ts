@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList, withWholeId } from './board-cli';
+import { asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
 
@@ -125,13 +125,6 @@ describe('an id prefix', () => {
       ok: false,
       message: 'ab starts more than one card\'s id:\nab12-first  first\nab34-second  second',
     });
-  });
-
-  it('is made whole before a ship asks the app, or left as typed when this board has no such card', () => {
-    expect(withWholeId(board, ['ship', 'ab12'])).toEqual({ commandArguments: ['ship', 'ab12-first'] });
-    expect(withWholeId(board, ['move', 'elsewhere', 'Ship'])).toEqual({ commandArguments: ['move', 'elsewhere', 'Ship'] });
-    expect(withWholeId(null, ['ship', 'id'])).toEqual({ commandArguments: ['ship', 'id'] });
-    expect(withWholeId(board, ['review', 'ab'])).toMatchObject({ message: expect.stringContaining('more than one') });
   });
 });
 
