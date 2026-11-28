@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { addCard, emptyBoard } from '../../shared/board/board';
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
@@ -26,6 +28,7 @@ function project(remote = 'origin'): string {
 function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true) {
   const asked: string[] = [];
   const prompts: string[] = [];
+  const logged: string[] = [];
   const flowPorts: ShipPorts = {
     worktrees: () => worktrees,
     recordWorktree: (recorded) => recorded,
@@ -37,8 +40,9 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     bumpsVersion: (path) => { asked.push(path); return true; },
     autoLoop,
     queue: (_, run) => run(),
+    log: (draft) => { logged.push(draft.message); },
   };
-  return { shipCard: shipFlow(flowPorts), asked, prompts };
+  return { shipCard: shipFlow(flowPorts), asked, prompts, logged };
 }
 
 const request = (projectPath: string) => ({ projectPath, cardId: 'card', title: 'the card', slot: 0 });
@@ -106,6 +110,49 @@ describe('a ship whose fetch fails', () => {
     const { shipCard, prompts } = ports(projectPath, []);
     const result = await shipCard(request(projectPath));
     expect(result).toEqual({ ok: false, message: expect.stringMatching(/^fetching origin trunk failed: fatal: [^\n]+$/) });
+    expect(prompts).toEqual([]);
+  });
+});
+
+// Every door that ships (the board's key, `board ship`, the MCP tool, the queue) reaches this flow
+// through the card action, so its refusal is the one place a dirty checkout is answered (ship-decision-10).
+describe('a ship from a checkout with changes in it', () => {
+  it('goes ahead past untracked files, such as a research worker\'s report and screenshots', async () => {
+    const projectPath = project();
+    mkdirSync(join(projectPath, 'docs/research/shots'), { recursive: true });
+    writeFileSync(join(projectPath, 'docs/research/round-2.md'), 'findings');
+    writeFileSync(join(projectPath, 'docs/research/shots/one.png'), '');
+    const { shipCard, prompts } = ports(projectPath, []);
+    expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
+    expect(prompts).toHaveLength(1);
+  });
+
+  // The one case git is left: the remote adds a path the checkout holds untracked. The ship goes on
+  // from the remote, and the log names the file that kept the checkout behind.
+  it('goes ahead when its fast-forward is refused over an untracked file, and logs the file', async () => {
+    const projectPath = project();
+    const other = temporaryFolder('ship-other-');
+    git(other, 'clone', '-q', git(projectPath, 'remote', 'get-url', 'origin'), '.');
+    writeFileSync(join(other, 'report.md'), 'committed');
+    git(other, 'add', 'report.md');
+    git(other, 'commit', '-qm', 'report');
+    git(other, 'push', '-q', 'origin', 'trunk');
+    writeFileSync(join(projectPath, 'report.md'), 'lying in the checkout');
+    const { shipCard, prompts, logged } = ports(projectPath, []);
+    expect(await shipCard(request(projectPath))).toMatchObject({ ok: true });
+    expect(prompts).toHaveLength(1);
+    expect(logged).toEqual([expect.stringMatching(/^trunk in .+ is not fast-forwarded: untracked files it would write over \(report\.md\): move or remove them first$/)]);
+  });
+
+  it('stops on a changed tracked file, and names it', async () => {
+    const projectPath = project();
+    writeFileSync(join(projectPath, 'notes.md'), 'one');
+    git(projectPath, 'add', 'notes.md');
+    git(projectPath, 'commit', '-qm', 'notes');
+    writeFileSync(join(projectPath, 'notes.md'), 'two');
+    const { shipCard, prompts } = ports(projectPath, []);
+    expect(await shipCard(request(projectPath)))
+      .toEqual({ ok: false, message: 'uncommitted changes in the checkout (notes.md) — commit or stash them first' });
     expect(prompts).toEqual([]);
   });
 });

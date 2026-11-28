@@ -6,12 +6,14 @@ import type { Board } from '../../shared/board/board';
 import { rebaseBoardChange, sameBoard } from '../../shared/board/board-merge';
 import { failureText } from '../../shared/errors/failure';
 import { isManagerPath } from '../../shared/manager/manager';
-import { git, gitNow, NO_HOOKS } from '../app/git';
+import { git, gitMessage, gitNow, NO_HOOKS } from '../app/git';
 import { baseBranch } from '../app/base-branch';
 import { realPath } from '../app/real-path';
 import { BROKEN_SUFFIX } from '../app/set-aside';
 import { readText } from '../app/missing-file';
 import { BOARD_PATHSPECS, SEEDED_FILES, peekBoard, seedBoardDirectory, staleSeededFiles, readBoard, writeBoard } from './board-store';
+import { fastForwardFailure } from '../ship/ship';
+import { fastForwardWords } from '../command/fast-forward-checkout';
 import {
   FETCH_TIMEOUT,
   PUSH_TIMEOUT,
@@ -125,12 +127,6 @@ async function answer(gitArguments: string[], cwd: string): Promise<string | nul
   return git(gitArguments, cwd).catch(() => null);
 }
 
-// git's own sentence when it gave one, which is what lostRace reads.
-function gitMessage(error: unknown): string {
-  const stderr = (error as { stderr?: unknown } | null)?.stderr;
-  return typeof stderr === 'string' && stderr.trim() !== '' ? stderr.trim() : failureText(error);
-}
-
 // The checkout whose board the app shows: the repository's main working tree, which for a card's
 // worktree or a throwaway one is the project the worktree was made from. A bare repository has none, so
 // a worktree of one is its own checkout. `git worktree list` names the main working tree first.
@@ -240,13 +236,13 @@ async function updateCheckout(checkout: string, branch: string, target: string, 
     gitNow(['restore', '--source=HEAD', '--staged', '--worktree', '--', ...BOARD_PATHSPECS, ...written], checkout);
     gitNow(['clean', '-f', '-q', '--', ...BOARD_PATHSPECS], checkout);
     const base = peekBoard(checkout);
-    gitNow([...NO_HOOKS, 'merge', '--ff-only', '--quiet', target], checkout);
+    gitNow([...NO_HOOKS, ...fastForwardWords(target)], checkout);
     const landed = peekBoard(checkout);
     const merged = base === null || landed === null ? local : rebaseBoardChange(base, local, landed);
     if (landed === null || !sameBoard(merged, landed)) writeBoard(checkout, merged);
     return step;
   } catch (error: unknown) {
     writeBoard(checkout, local);
-    return { stay: `the fast-forward failed: ${gitMessage(error)}` };
+    return { stay: `the fast-forward failed: ${fastForwardFailure(gitMessage(error))}` };
   }
 }

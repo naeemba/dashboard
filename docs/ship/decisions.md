@@ -171,3 +171,31 @@ when CI answers. Merging the two predicates, or having this one read `ciWaits`, 
 night of 2026-11-28: four times the sweep swapped out a worker mid-gates, once with six fix commits
 not yet pushed. Past the ceiling main is told anyway (`stop-notices.ts`), so a pause nothing wakes
 does not hold the worktree forever. `worker-roster.ts`, `slot-panes.ts`. (2026-11-28)
+
+## ship-decision-10: An untracked file stops no ship, and a refusal names what does
+
+**A ship, a board sync's fast-forward and `pr land`'s fast-forward of the checkout are stopped
+only by a changed tracked file outside `.dashboard/` (`blockingChanges`), and every line about
+uncommitted files names them, up to five and a count (`namedFiles` in
+`src/shared/ship/named-files.ts`).** At 15:03 on 2026-11-28 five ships in one project were refused
+with `2 uncommitted files — commit or stash them first`: two research workers' report and
+screenshot folder, untracked in the checkout, where the dispatch text sends research. The ships
+waited ten minutes, and main had to run `git status` to find out what the two were. Untracked files
+let through rather than research sent to `--worktree`: nothing in a ship can lose or trip on one,
+since the worktree is cut from the remote and the checkout is only fast-forwarded, which leaves an
+untracked file alone and refuses rather than write over one; the board sync had settled the same
+for its own fast-forward. A line telling main where research goes holds only for as long as main
+reads it, and an exemption of `docs/research/` alone would still have stopped on the screenshots.
+Named rather than counted: the count was kept short for the status bar, and a count is the one
+thing nobody can act on. A worktree's removal still counts an untracked file as work
+(`workChanges`), since there it is lost. One case is left to git: a commit coming in that adds a
+path the checkout holds untracked, which git refuses to write over; all three fast-forwards then
+name those files (`fastForwardFailure`) instead of passing on git's lines, the ship's in the app log
+as it goes on from the remote. Beside another refusal in the same output, git's own lines are kept,
+so none is dropped. There is one `merge --ff-only` of a checkout in `src/main`, `fastForwardWords`
+in `fast-forward-checkout.ts`, and a test fails on a second: the ship's own copy had dropped git's
+output, so a ship left the checkout behind and nobody learned which file stopped it. A ship and
+`pr land` both call `fastForwardCheckout`, so a ship now fast-forwards whichever checkout is on the
+base branch, as a land does, without a second fetch; the board sync runs the same words through its
+blocking git, since it puts the board's files back around the merge.
+`ship.ts`, `ship-flow.ts`, `board-sync.ts`, `fast-forward-checkout.ts`. (2026-11-28)

@@ -78,3 +78,6 @@ One line per merged change: date and why.
   up to the pause ceiling: four times in a night it swapped out a worker mid-gates, once with six
   fix commits not yet pushed, and each replacement ran the review loop again from the start
   (ship-decision-9)
+- 2026-11-28 — An untracked file in the checkout stops no ship, and a ship refused on changed files
+  names them: five ships waited ten minutes on a count of two research files nobody could see
+  (ship-decision-10)

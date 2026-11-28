@@ -1,4 +1,5 @@
 import { basename, dirname, join } from 'node:path';
+import { namedFiles } from '../../shared/ship/named-files';
 import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
 import { BOARD_FOLDER_PATH } from '../board/board-store';
 import { slug } from '../../shared/app/slug';
@@ -104,21 +105,42 @@ export function changedFiles(porcelain: string): string[] {
     .filter((path) => path !== '');
 }
 
-// The changed files that stop a ship. The refusal and the message that explains it both call this, so
-// the count on screen is exactly the list that caused it.
+// The changed files that stop a ship, a board sync's fast-forward or `pr land`'s, in a checkout. The
+// refusal and the message that explains it both call this, so the files on screen are exactly the list
+// that caused it.
 //
-// .dashboard/ is the one exemption, and the whole folder rather than the board's files alone. A project
-// that has never committed the folder is reported as the single line `?? .dashboard/` — git collapses
-// an untracked directory to its name and never lists what is inside — and that line is not the board
-// file's path, so exempting only the file refuses every ship on a new project, which is every project
-// until someone commits the folder the app itself wrote.
+// An untracked file stops none of them (ship-decision-10). The ship cuts its worktree from the remote
+// and only fast-forwards the checkout, and a fast-forward leaves an untracked file alone and refuses
+// when it would write over one. Counting it held five ships ten minutes on 2026-11-28 over two
+// research workers' report and screenshots in the checkout.
 //
-// The app rewrites the board's files on every keystroke — the Ship move that started this very ship is in it
-// — so counting it would mean the ship always refuses itself. The rest of the folder is the app's own
-// explanation files. Nothing in the flow touches the project's checkout: the worktree is cut from
-// origin, and the ship writes no board in it.
+// .dashboard/ is the one exemption among tracked files, the whole folder. The app rewrites the board's
+// files on every keystroke — the Ship move that started this very ship is in it — so counting it would
+// mean the ship always refuses itself. The rest of the folder is the app's own
+// explanation files. The checkout is touched only by a fast-forward, which refuses rather than write
+// over a .dashboard/ edit (and a board sync puts the board's files back to HEAD first), so the
+// exemption costs at most a fast-forward that stays behind, never lost work.
 export function blockingChanges(porcelain: string): string[] {
-  return changedFiles(porcelain).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
+  return changedFiles(porcelain.replace(/^\?\?.*$/gm, '')).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
+}
+
+// Why a fast-forward of a checkout failed, in words a person can act on. Letting untracked files past
+// blockingChanges leaves one case to git: a commit coming in that adds a path the checkout holds
+// untracked, a research report committed on a branch and still lying in the checkout, say. git then
+// lists them under its own header; they are named the way every dirty line names files. Any other
+// failure, git in another language, or that block beside another `error:` (a local change to a tracked
+// file the commit also changes, which a .dashboard/ edit can be) is git's own words, so no refusal is
+// dropped from the line.
+export function fastForwardFailure(gitOutput: string): string {
+  const lines = gitOutput.split('\n');
+  const header = lines.findIndex((line) => line.includes('untracked working tree files would be overwritten'));
+  if (header === -1 || lines.filter((line) => line.startsWith('error:')).length > 1) return gitOutput.trim();
+  const files: string[] = [];
+  for (const line of lines.slice(header + 1)) {
+    if (!line.startsWith('\t')) break;
+    files.push(line.trim());
+  }
+  return `untracked files it would write over (${namedFiles(files)}): move or remove them first`;
 }
 
 // What removing a worktree would lose: its changed files less the board's. Every board write, from a
@@ -148,13 +170,6 @@ export function workChanges(porcelain: string): string[] {
 export function removalChanges(porcelain: string, force: boolean): { dirty: string[]; forced: boolean } {
   const changed = changedFiles(porcelain);
   return { dirty: force ? [] : workChanges(porcelain), forced: force || changed.length > 0 };
-}
-
-// How many of them there are, for the ship's refusal — the one place a count is worth printing,
-// because somebody pressed a key and is waiting on the answer in the status bar. The review's line on
-// a card names the files instead (namedFiles in dirty-wait.ts).
-export function uncommittedCount(files: readonly string[]): string {
-  return `${files.length} uncommitted file${files.length === 1 ? '' : 's'}`;
 }
 
 // Runs what is handed to it one at a time per key, in the order the calls arrived.

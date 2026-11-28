@@ -1,16 +1,10 @@
+import { namedFiles } from '../../shared/ship/named-files';
+
 // A review start that keeps meeting a dirty worktree while its worker is idle. The swap is tried
 // again every tick, which is right while the agent's last commit is still being made, and wrong once
 // the agent has walked away: on 2026-11-28 three pull requests sat five hours that way, and the card's
 // line reached nobody. So the project's main is told, once per spell of waiting, after this long.
 export const DIRTY_WAIT_MS = 5 * 60_000;
-
-// How many files a line names before it counts the rest.
-const NAMED_FILES = 5;
-
-export function namedFiles(files: readonly string[]): string {
-  const named = files.slice(0, NAMED_FILES).join(', ');
-  return files.length > NAMED_FILES ? `${named} and ${files.length - NAMED_FILES} more` : named;
-}
 
 // When each card's waiting began, and whether main has been told about it. `waited` is asked on every
 // dirty refusal and answers true once, the first time the wait has gone past DIRTY_WAIT_MS; `clear` ends

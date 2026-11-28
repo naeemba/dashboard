@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   blockingChanges, branchNameFor, changedFiles, oneAtATime, removalChanges, workPrompt, worktreePathFor,
+  fastForwardFailure,
 } from './ship';
 import { BUMP_VERSION, KEEP_VERSION, NO_REVIEW_LOOP, REVIEW_LOOP } from '../skills/work-card-skill';
 
@@ -104,12 +105,12 @@ describe('blockingChanges', () => {
 
   // The exemption is that folder, not every path that starts with those characters.
   it('still blocks a folder whose name only begins the same way', () => {
-    expect(blockingChanges('?? .dashboard-old/board.json\n')).toEqual(['.dashboard-old/board.json']);
+    expect(blockingChanges(' M .dashboard-old/board.json\n')).toEqual(['.dashboard-old/board.json']);
   });
 
-  it('names every other changed file', () => {
-    const porcelain = ' M src/board.ts\n M .dashboard/board.json\n?? docs/notes.md\n';
-    expect(blockingChanges(porcelain)).toEqual(['src/board.ts', 'docs/notes.md']);
+  it('names every other changed tracked file, and no untracked one', () => {
+    const porcelain = ' M src/board.ts\n M .dashboard/board.json\n?? docs/notes.md\nA  src/new.ts\n';
+    expect(blockingChanges(porcelain)).toEqual(['src/board.ts', 'src/new.ts']);
   });
 
   it('reads a rename as its new name', () => {
@@ -181,5 +182,23 @@ describe('removalChanges', () => {
   it('forces nothing for a clean worktree, and refuses nothing once the dialog has said force', () => {
     expect(removalChanges('', false)).toEqual({ dirty: [], forced: false });
     expect(removalChanges(' M src/a.ts\n', true)).toEqual({ dirty: [], forced: true });
+  });
+});
+
+// What a fast-forward says when a commit coming in adds a path the checkout holds untracked.
+describe('fastForwardFailure', () => {
+  const refused = 'Updating 1cb66db..632d7e9\nerror: The following untracked working tree files would be overwritten by merge:\n\tdocs/research/round-2.md\n\tshots/1.png\nPlease move or remove them before you merge.\nAborting\n';
+
+  it('names the untracked files git would write over', () => {
+    expect(fastForwardFailure(refused)).toBe('untracked files it would write over (docs/research/round-2.md, shots/1.png): move or remove them first');
+  });
+
+  it('keeps git\'s own words when another refusal comes with the untracked one', () => {
+    const both = 'error: Your local changes to the following files would be overwritten by merge:\n\ttracked.md\nPlease commit your changes or stash them before you merge.\nerror: The following untracked working tree files would be overwritten by merge:\n\tnew.md\nPlease move or remove them before you merge.\nAborting\n';
+    expect(fastForwardFailure(both)).toBe(both.trim());
+  });
+
+  it('keeps git\'s own words for any other failure', () => {
+    expect(fastForwardFailure('fatal: Not possible to fast-forward, aborting.\n')).toBe('fatal: Not possible to fast-forward, aborting.');
   });
 });

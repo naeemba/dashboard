@@ -20,7 +20,7 @@ describe('unfinishedWork', () => {
   });
 
   it('keeps a folder with changes nobody committed', async () => {
-    expect(await unfinishedWork(answering({ ...done, 'git status': ' M src/a.ts' }), '/w')).toBe('it has uncommitted changes');
+    expect(await unfinishedWork(answering({ ...done, 'git status': ' M src/a.ts' }), '/w')).toBe('it has uncommitted changes (src/a.ts)');
   });
 
   it('keeps commits no remote has', async () => {
@@ -100,7 +100,7 @@ describe('unfinishedWork, with the board a stale copy of origin\'s', { timeout: 
     writeFileSync(join(folder, CARD), '{"column":"Review"}');
     expect(await unfinishedWork(gitOnly, folder)).toBeNull();
     writeFileSync(join(folder, 'src', 'a.ts'), 'two');
-    expect(await unfinishedWork(gitOnly, folder)).toBe('it has uncommitted changes');
+    expect(await unfinishedWork(gitOnly, folder)).toBe('it has uncommitted changes (src/a.ts)');
   });
 
   it('keeps a worktree whose board edit never reached origin, and says which file', async () => {
@@ -147,7 +147,7 @@ describe('unfinishedWork, with the board a stale copy of origin\'s', { timeout: 
     run('config', 'status.showUntrackedFiles', 'no');
     writeFileSync(join(folder, CARD), '{"column":"Review"}');
     writeFileSync(join(folder, 'scratch.md'), 'plan');
-    expect(await unfinishedWork(gitOnly, folder)).toBe('it has uncommitted changes');
+    expect(await unfinishedWork(gitOnly, folder)).toBe('it has uncommitted changes (scratch.md)');
   });
 
   it('lets go of a detached HEAD whose only commit past origin/main is a board write origin holds', async () => {

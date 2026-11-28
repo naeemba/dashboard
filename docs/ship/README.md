@@ -107,6 +107,9 @@ Whether its loop already finished is read off the merge request's notes through 
   `queued q7, 1st`, the card waits in Ship with no worktree, and the ship runs, from a fresh base,
   once a worker is done.
 - Given a ship, when it is done, then main's `board.json` is the way it found it.
+- Given untracked files in the project's checkout, when you move a card into Ship, then it ships;
+  given a changed tracked file there, the status bar names it and the card stays
+  (ship-decision-10, `ship-flow.test.ts`).
 - Given a project with a lockfile, when a worktree is made for it, then the frozen install its
   lockfile names has run there, and a failed one is logged with the worktree kept (`make.test.ts`).
 - Given a card moved into Ship, when its ship makes the branch, then the branch has no commit of its

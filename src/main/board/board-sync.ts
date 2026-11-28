@@ -1,6 +1,7 @@
 import type { Board } from '../../shared/board/board';
 import { sameBoard } from '../../shared/board/board-merge';
 import { blockingChanges } from '../ship/ship';
+import { namedFiles } from '../../shared/ship/named-files';
 import { cardMoves } from './card-moves';
 
 // Every decision the board's git sync makes. board-sync-git.ts runs the git and touches the files and
@@ -68,18 +69,16 @@ export type CheckoutState = {
 // folder they sit in may be changed for the move: any other tracked file changed is somebody's work,
 // and a fast-forward that touches it is one nobody asked for.
 //
-// An untracked file is not in the way. The fast-forward leaves it alone, and refuses when the target
-// would write over one, which puts the board back and stays. Counting it left a checkout with an
-// untracked `.claude/` behind on every board write, each edit pushed and also left uncommitted in the
-// checkout, and the next `git pull` refused over the card's file.
+// An untracked file is not in the way (blockingChanges says why). Counting it once left a checkout with
+// an untracked `.claude/` behind on every board write, and the next `git pull` refused over the card's file.
 export type CheckoutStep = 'current' | 'fast-forward' | { stay: string };
 
 export function checkoutStep(state: CheckoutState): CheckoutStep {
   if (state.branch !== state.defaultBranch) return { stay: `it is not on ${state.defaultBranch}` };
   if (state.current) return 'current';
   if (!state.behind) return { stay: `it has commits ${state.defaultBranch} on origin does not` };
-  const tracked = state.porcelain.split('\n').filter((line) => !line.startsWith('??')).join('\n');
-  if (blockingChanges(tracked).length > 0) return { stay: 'it has changes outside .dashboard/' };
+  const dirty = blockingChanges(state.porcelain);
+  if (dirty.length > 0) return { stay: `it has changes outside .dashboard/ (${namedFiles(dirty)})` };
   return 'fast-forward';
 }
 

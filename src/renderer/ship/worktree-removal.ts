@@ -1,6 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { confirmOverlay } from '../app/overlay';
 import type { WorktreeTarget } from '../../shared/manager/manager';
+import { namedFiles } from '../../shared/ship/named-files';
 
 // Removing one worktree, asking first. Its own file because two screens remove worktrees — the
 // worktree dialog and the manager's list — and a second copy of the questions is how one of them would
@@ -22,10 +23,8 @@ export async function notify(message: string, refocus: () => void): Promise<void
 // one thing while the removal refuses on another.
 function forcedQuestion(entry: WorktreeTarget, attempt: { message: string; dirty: string[] }): string {
   if (attempt.dirty.length === 0) return `${entry.branch} was not removed: ${attempt.message}`;
-  const files = attempt.dirty.slice(0, 3).join(', ');
-  const more = attempt.dirty.length > 3 ? ` and ${attempt.dirty.length - 3} more` : '';
   const board = attempt.message === '' ? '' : `, and ${attempt.message}`;
-  return `${entry.branch} has uncommitted changes: ${files}${more}${board}.`;
+  return `${entry.branch} has uncommitted changes: ${namedFiles(attempt.dirty)}${board}.`;
 }
 
 // Asked twice, and the forced removal is offered whatever the first one failed on — not only on

@@ -1,9 +1,13 @@
 import type { ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
+import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
 import { git } from '../app/git';
 import { baseBranch, type BaseBranch } from '../app/base-branch';
 import { isManagerPath } from '../../shared/manager/manager';
-import { blockingChanges, uncommittedCount, workPrompt } from './ship';
+import { blockingChanges, workPrompt } from './ship';
+import { fastForwardCheckout } from '../command/fast-forward-checkout';
+import { answering } from '../command/gh-answer';
+import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { fetchBaseOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
@@ -27,6 +31,8 @@ export type ShipPorts = {
   forgetReview(cardId: string): void;
   // Ships in one project run one after another, never together; ship.ts says why.
   queue<T>(projectPath: string, run: () => Promise<T>): Promise<T>;
+  // The app log, for what a ship goes on past: a checkout its fast-forward left behind.
+  log(draft: LogDraft): void;
 };
 
 export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<ShipResult> {
@@ -43,9 +49,9 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
   // command below runs with the project's queue held, so nothing else here is touching this repository.
   async function runShip(request: ShipRequest): Promise<ShipResult> {
     const { projectPath, cardId, title, slot } = request;
-    const dirty = blockingChanges(await git(['status', '--porcelain'], projectPath));
+    const dirty = blockingChanges(await git(['status', '--porcelain', '--untracked-files=no'], projectPath));
     if (dirty.length > 0) {
-      return { ok: false, message: `${uncommittedCount(dirty)} — commit or stash them first` };
+      return { ok: false, message: `uncommitted changes in the checkout (${namedFiles(dirty)}) — commit or stash them first` };
     }
 
     const base = await baseBranch(projectPath);
@@ -56,15 +62,11 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     } catch (error) {
       return { ok: false, message: `fetching ${base.remote} ${base.branch} failed: ${fetchFailure(error)}` };
     }
-    // The checkout itself is only fast-forwarded when it is sitting on the base branch and can be.
-    // A checkout on some other branch is left alone — the worktree comes off <remote>/<base> either
-    // way, so it does not need the local branch to have caught up.
-    try {
-      const head = await git(['rev-parse', '--abbrev-ref', 'HEAD'], projectPath);
-      if (head === base.branch) await git(['merge', '--ff-only', `${base.remote}/${base.branch}`], projectPath);
-    } catch {
-      // Diverged, or mid-rebase. The worktree is what matters and it comes off the remote.
-    }
+    // The checkout on the base branch is brought up to it as `pr land` brings it, by the same call.
+    // The worktree comes off <remote>/<base> either way, so a checkout left behind stops nothing: the
+    // ship goes on, and the log says which checkout stayed behind and why.
+    const forwarded = await fastForwardCheckout(answering('git'), projectPath, base.remote, base.branch, { fetch: false });
+    if (forwarded.behind) ports.log({ level: 'warn', kind: 'ship', project: projectPath, message: forwarded.line });
 
     const { branch, worktreePath } = await ports.makeWorktree({ projectPath, title, cardId, base });
 
