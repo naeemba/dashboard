@@ -384,9 +384,11 @@ export function createBoardView(options: BoardOptions): BoardView {
       options.onNotice(`"${card.title}" has subtasks — delete it with d`);
     }
     // The other refusal worth a word: the card keeps the number it had, and nothing on screen would
-    // say so. commitPullRequest asks pullRequestFrom on the same text, so the two agree by construction.
-    const read = field === 'pullRequest' ? pullRequestFrom(value) : null;
-    if (read && 'refused' in read) options.onNotice(read.refused);
+    // say so.
+    if (field === 'pullRequest') {
+      const read = pullRequestFrom(value);
+      if ('refused' in read) options.onNotice(read.refused);
+    }
     void apply(COMMITS[field](state, value));
     element.focus();
   }

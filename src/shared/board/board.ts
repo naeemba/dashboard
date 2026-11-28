@@ -1,5 +1,6 @@
 import { clampIndex } from '../app/clamp-index';
 import type { Direction } from '../panes/terminals';
+import type { Refused } from '../app/bridge';
 
 // Highest first: this is the order `p` cycles through, and the order a sorted column ends up in.
 export const PRIORITIES = ['urgent', 'high', 'medium', 'low'] as const;
@@ -365,7 +366,7 @@ export function pullRequestLabel(number: number): string {
 // box, which clears it; or the refusal to show for anything else. Every door that takes typed text
 // (the board's box, `board set --pull-request`, the MCP tool behind it) asks here, so the empty rule
 // and the words of the refusal cannot differ between them.
-export function pullRequestFrom(text: string): { pullRequest: number | undefined } | { refused: string } {
+export function pullRequestFrom(text: string): { pullRequest: number | undefined } | Refused {
   const trimmed = text.trim();
   if (trimmed === '') return { pullRequest: undefined };
   // Digits only, not Number(): it reads every JavaScript literal, so "0x10" would land on the card
