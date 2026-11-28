@@ -62,7 +62,7 @@ settings screen's Merge row under Review, off by default) otherwise or when
 there is no file, and off when the file does not read. Off, it runs the loop,
 waits for CI, says the ending on the card and reports to the project's main; on,
 it lands the pull request with `dashboard pr land` ([command](../command/README.md)),
-which merges the head commit it noted before the CI wait (ship-decision-1).
+which merges the head commit whose checks it waited on (ship-decision-1).
 
 On GitHub the prompt runs `~/.claude/workflows/pr-loop.js` straight from the
 Workflow tool rather than through `/pr-loop`, and does that command's fixed

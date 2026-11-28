@@ -24,8 +24,9 @@ export const PULL_REQUEST_USAGE = `pr — open, mark, comment on, wait on or lan
 ${WRITE_LINES}
 
 wait notes the pull request's head commit and waits for every check on it (gh pr checks --watch),
-merging nothing. land waits the same, then merges that commit: gh pr merge --merge
---match-head-commit <sha>, so a push during the wait is refused rather than merged unchecked. No
+merging nothing. A head that moved during the watch, which follows the head, is waited on from
+the start, after a line \`the head moved from <old> to <new> during the wait\`. land waits the same, then merges that commit: gh pr merge --merge
+--match-head-commit <sha>, so a push after the wait is refused rather than merged unchecked. No
 checks reported a minute after asking is refused on a draft, since a repository's CI may skip one,
 and otherwise passes only in a repository whose recently merged pull requests reported no check;
 anywhere else it is refused, since its CI did not start on that commit (a push, or gh pr merge by
@@ -111,8 +112,13 @@ function recentCheckCount(url: string): string[] | undefined {
 }
 
 // What the wait found: every check passed on the noted commit, or the answer to print. A failure's
-// detail comes first and its verdict last, so the last line is always the one to read.
-type Checked = { ok: true; sha: string; base: string; branch: string; noChecks: boolean } | LandAnswer;
+// detail comes first and its verdict last, so the last line is always the one to read. moved is a line
+// per head the wait started over from, printed before the verdict.
+type Checked = { ok: true; sha: string; base: string; branch: string; noChecks: boolean; moved: string } | LandAnswer;
+
+// The line a wait that started over prints before whatever the new head's wait says.
+const movedFrom = (from: string, to: string) => `the head moved from ${from} to ${to} during the wait; waiting on ${to}\n`;
+const saidAfter = (line: string, checked: Checked): Checked => 'sha' in checked ? { ...checked, moved: line + checked.moved } : { ...checked, output: line + checked.output };
 
 // What `pr wait` and `pr land` tell the pane pool around their wait on the checks (workers-decision-11):
 // the slot given back while the checks run, and asked for again once they are done, which may wait
@@ -148,11 +154,19 @@ async function checksPassed(ports: CheckPorts, target: string): Promise<Checked>
   });
   const noChecks = reportsNoChecks(checks);
   if (isNetworkError(checks)) return lost(checks, `waiting on the checks of ${target}`);
+  // gh pr checks --watch follows the pull request's head, not the commit noted: after a push during the
+  // wait it ends on the new commit's checks. Seen: a wait printed "checks passed" on a commit whose check
+  // had failed. So the head is read again, and a moved one is waited on from the start.
+  const after = await patiently(ports, stateAndHead(target));
+  if (isNetworkError(after)) return lost(after, `reading ${target} after its checks`);
+  if (!after.ok) return after;
+  const now = readHead(after).sha;
+  if (now !== sha) return saidAfter(movedFrom(sha, now), await checksPassed(ports, target));
   if (!checks.ok && !noChecks) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, or a pull request that came to conflict after the first look.
   if (noChecks) {
-    if (conflicting(await patiently(ports, stateAndHead(target)))) return conflictAnswer(target, base, sha, branch);
+    if (conflicting(after)) return conflictAnswer(target, base, sha, branch);
     // Some repositories' CI skips a draft and some runs on it, so only a draft with no checks is refused.
     if (draft) return { ok: false, output: `no checks reported on ${sha}, and ${target} is a draft, which CI may skip; mark it ready (pr ready ${target}) and run it again if it should run` };
     const checkCount = recentCheckCount(url);
@@ -162,7 +176,7 @@ async function checksPassed(ports: CheckPorts, target: string): Promise<Checked>
     if (!checksBefore.ok) return { ok: false, output: `${checksBefore.output}\n\nno checks reported on ${sha}, and gh could not say whether the repository has CI; ${target} is not merged` };
     if (checksBefore.output.trim() !== '0') return { ok: false, output: `no checks reported on ${sha} a minute on, in a repository whose pull requests run CI; ${target} is not merged` };
   }
-  return { ok: true, sha, base, branch, noChecks };
+  return { ok: true, sha, base, branch, noChecks, moved: '' };
 }
 
 // A wait resolves only a conflict git merges cleanly; a real one is its verdict, for the session that ran it.
@@ -171,7 +185,7 @@ export const waitOnPullRequest = (ports: CheckPorts, target: string, cleanMerge?
 async function waitOnce(ports: CheckPorts, target: string): Promise<LandAnswer> {
   const checked = await checksPassed(ports, target);
   if (!('sha' in checked)) return checked;
-  return { ok: true, output: checked.noChecks ? `no checks to wait on at ${checked.sha}, a repository with no CI` : `checks passed on ${checked.sha}` };
+  return { ok: true, output: checked.moved + (checked.noChecks ? `no checks to wait on at ${checked.sha}, a repository with no CI` : `checks passed on ${checked.sha}`) };
 }
 
 // Who resolves a conflict while the wait goes on: true when a merge of the base was pushed for it
@@ -224,12 +238,12 @@ async function newHead(ports: GitHubPorts, target: string, sha: string, budget: 
 async function landOnce(ports: CheckPorts, target: string): Promise<LandAnswer> {
   const checked = await checksPassed(ports, target);
   if (!('sha' in checked)) return checked;
-  const { sha, base, branch, noChecks } = checked;
+  const { sha, base, branch, noChecks, moved } = checked;
   const merged = await mergeAt(ports, target, sha);
   if (merged.conflicting === true) return conflictAnswer(target, base, sha, branch);
   if (isNetworkError(merged)) return { ok: false, output: `${merged.output}\n\nlost gh's answer merging ${target} at ${sha}; it may have merged, check before running it again` };
   if (!merged.ok) return { ok: false, output: `${merged.output}\n\ngh refused to merge ${target} at ${sha}` };
-  return { ok: true, output: `merged ${target} at ${sha}${noChecks ? ', a repository with no CI' : ''}`, base, branch };
+  return { ok: true, output: `${moved}merged ${target} at ${sha}${noChecks ? ', a repository with no CI' : ''}`, base, branch };
 }
 
 // What a land prints before its verdict: the app's answer to `pane landed` for the branch it merged, a
