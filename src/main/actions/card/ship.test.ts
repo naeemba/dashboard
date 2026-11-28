@@ -20,7 +20,7 @@ function boardWithTwoCards(): Board {
 function ship(over: Partial<CardShipPorts> = {}) {
   const asked: unknown[] = [];
   const bound = bind(cardShip, {
-    read: boardWithCard,
+    board: boardWithCard,
     slotOf: () => 2,
     ship: async (input) => { asked.push(input); return { output: 'queued q1, 1st' }; },
     ...over,
@@ -46,7 +46,7 @@ describe('card.ship', () => {
     const { call, asked } = ship();
     await call({ projectPath: '/work/api', id: 'ca', source: 'command' });
     expect(asked).toMatchObject([{ id: 'card' }]);
-    await expect(ship({ read: boardWithTwoCards }).call({ projectPath: '/work/api', id: 'ca' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
+    await expect(ship({ board: boardWithTwoCards }).call({ projectPath: '/work/api', id: 'ca' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
 
   it('refuses an unknown card, a closed project and flags it cannot read', async () => {

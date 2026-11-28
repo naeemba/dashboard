@@ -2,11 +2,11 @@ import { pullRequestLabel, selectionOf, type Board } from '../../../shared/board
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal } from '../../board/board-cli';
 import { followedBranch, followStep, type PullRequest } from '../../board/pull-request-column';
-import { action, isRefused } from '../action';
+import { action, isRefused, type CardIdPorts } from '../action';
 import { cardInput, type CardInput } from './card-input';
 import type { CardMoveInput } from './move';
 
-export type CardFollowPorts = {
+export type CardFollowPorts = CardIdPorts & {
   // The project's board, without salvage, as card.move reads it.
   read(projectPath: string): { board: Board; brokenFiles: string[] };
   // The branch on the card's worktree record, for a card shipped before a ship wrote it on the card.
@@ -30,6 +30,7 @@ export type CardFollowAnswer = { output: string } & Partial<Pick<CardMoveResult,
 // pull-request-column.ts holds every decision; this reads, asks and writes.
 export const cardFollow = action<CardFollowPorts, CardInput, CardFollowAnswer>('card.follow', {
   words: ['id'],
+  cardIds: ['id'],
   input: cardInput,
   async run(ports, { projectPath, id }) {
     const before = ports.read(projectPath);

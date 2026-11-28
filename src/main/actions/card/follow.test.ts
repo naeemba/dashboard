@@ -17,6 +17,7 @@ function fakePorts(start: Board, over: Partial<CardFollowPorts> = {}) {
   let board = start;
   const ports: CardFollowPorts = {
     read: () => ({ board, brokenFiles: [] }),
+    board: () => board,
     worktreeBranch: () => undefined,
     pullRequestOf: async (_projectPath, branch) => { seen.asked.push(branch); return OPEN; },
     write: (_projectPath, next) => { board = next; },

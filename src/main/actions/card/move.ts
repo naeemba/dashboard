@@ -1,8 +1,8 @@
 import { columnNamed, selectionOf, type Board } from '../../../shared/board/board';
 import { columnEntry, isMoveSource, type MoveSource } from '../../../shared/board/column-entry';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
-import { brokenFilesRefusal, runBoardCommand, wholeId } from '../../board/board-cli';
-import { action, isRefused } from '../action';
+import { brokenFilesRefusal, runBoardCommand } from '../../board/board-cli';
+import { action, isRefused, type CardIdPorts } from '../action';
 import type { ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
 
@@ -10,7 +10,7 @@ import { askedFromInput, cardInput, type CardInput } from './card-input';
 // shows: the screen saves its move before it asks.
 export type CardMoveInput = CardInput & { column: string; source: MoveSource; from?: string; askedFrom: string | null };
 
-export type CardMovePorts = {
+export type CardMovePorts = CardIdPorts & {
   // The project's board, without salvage: a move is committed, so a card file that does not parse is
   // refused rather than set aside (readBoard says why).
   read(projectPath: string): { board: Board; brokenFiles: string[] };
@@ -40,6 +40,7 @@ export type CardMovePorts = {
 // that keystroke and start a ship or a review for a column the person has left.
 export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('card.move', {
   words: ['id', 'column'],
+  cardIds: ['id'],
   input(raw) {
     const card = cardInput(raw);
     if (isRefused(card)) return card;
@@ -49,12 +50,9 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     if (from !== undefined && typeof from !== 'string') return { refused: 'a move\'s from must be a column name' };
     return { ...card, column, source, from, askedFrom: askedFromInput(raw) };
   },
-  async run(ports, { projectPath, id: typed, column, source, from, askedFrom }) {
+  async run(ports, { projectPath, id, column, source, from, askedFrom }) {
     const { board, brokenFiles } = ports.read(projectPath);
     if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
-    // Made whole once, so the ship or review the move starts is asked about the card it moved.
-    const id = wholeId(board, typed);
-    if (typeof id !== 'string') return { refused: id.message };
     if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
     const moved = runBoardCommand(board, ['move', id, column]);
     if (!moved.ok) return { refused: moved.message };

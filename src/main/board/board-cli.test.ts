@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList, withWholeId } from './board-cli';
+import { asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
 
@@ -114,6 +114,16 @@ describe('an id prefix', () => {
     expect(cardById(boardAfter(board, 'comment', 'ab34', 'seen'), 'ab34-second')?.comments).toHaveLength(1);
   });
 
+  // Where the command writes the board itself (a move nothing starts, set, comment), with no app to
+  // make the id whole: findCard takes the prefix, and the card a move finished is released by its
+  // whole id.
+  it('moves and sets by it where the command writes the board itself, releasing the whole id', () => {
+    expect(asksApp(['move', 'ab12', 'Done'], true)).toBe(false);
+    const moved = runBoardCommand(board, ['move', 'ab12', 'Done']);
+    expect(finishedByMove(['move', 'ab12', 'Done'], moved)).toBe('ab12-first');
+    expect(cardById(boardAfter(board, 'set', 'ab34', '--priority', 'high'), 'ab34-second')?.priority).toBe('high');
+  });
+
   it('prefers a whole id to a prefix of a longer one', () => {
     const nested = added(added(emptyBoard(), 'short', 'ab'), 'long', 'ab56');
     const shown = run(nested, 'show', 'ab');
@@ -125,13 +135,6 @@ describe('an id prefix', () => {
       ok: false,
       message: 'ab starts more than one card\'s id:\nab12-first  first\nab34-second  second',
     });
-  });
-
-  it('is made whole before a ship asks the app, or left as typed when this board has no such card', () => {
-    expect(withWholeId(board, ['ship', 'ab12'])).toEqual({ commandArguments: ['ship', 'ab12-first'] });
-    expect(withWholeId(board, ['move', 'elsewhere', 'Ship'])).toEqual({ commandArguments: ['move', 'elsewhere', 'Ship'] });
-    expect(withWholeId(null, ['ship', 'id'])).toEqual({ commandArguments: ['ship', 'id'] });
-    expect(withWholeId(board, ['review', 'ab'])).toMatchObject({ message: expect.stringContaining('more than one') });
   });
 });
 

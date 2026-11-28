@@ -57,3 +57,8 @@ One line per merged change: date and why.
 - 2026-11-28 — A short card id is made whole by the app's card actions as well as the command:
   `board review 6ad9d4f4` was told the card had no worktree when it had no pull request yet, and
   `board ship <id> --after 3a1ee233` found no card to wait on, where the whole ids worked
+- 2026-11-28 — One card-id reader for every door: `pane start --card 6392d997` was told the card
+  was not on the board while `board show 6392d997` found it, because each action made its own id
+  whole and pane.start's card was missed. `bind` now makes every field an action names in `cardIds`
+  whole, a test fails an action that takes a card id without it, and the per-action copies and the
+  command's own are gone

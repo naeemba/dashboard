@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { Board } from '../../shared/board/board';
+import { board as boardOf } from '../../shared/board/test-board';
 import { sessionRequests } from './session-requests';
 import { project } from './session-requests-fixture';
 
@@ -18,6 +20,59 @@ function capped(cap: number) {
   const ask = (args: string[]) => answer({ directory: '/work/api', args });
   return { ...fake, answer, ask };
 }
+
+// A pool whose project's board holds these cards, the one a short --card is made whole against.
+function withCards(...ids: string[]) {
+  return cappedWithCards(8, ...ids);
+}
+
+function cappedWithCards(cap: number, ...ids: string[]) {
+  const fake = project();
+  let board: Board = boardOf(ids);
+  const holding = (...cards: string[]) => { board = boardOf(cards); };
+  fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: null, total: cap }), board: () => board };
+  const answer = sessionRequests(fake.ports);
+  answer.pool.ready();
+  return { ...fake, answer, holding, ask: (args: string[]) => answer({ directory: '/work/api', args }) };
+}
+
+describe('a short --card', () => {
+  // `pane start --card 6392d997` was told the card was not on the board while `board show` found it.
+  it('runs pane start in the card it starts, refusing one two cards start', async () => {
+    const { ask, started, holding } = withCards('card-1');
+    expect(await ask(['start', '--card', 'card', 'work it'])).toMatchObject({ ok: true, output: expect.stringContaining('in /work/api.worktrees/card-one') });
+    expect(started).toMatchObject([{ cardId: 'card-1' }]);
+    holding('card-1', 'card-3');
+    expect(await ask(['start', '--card', 'card', 'work it'])).toMatchObject({ ok: false, output: expect.stringContaining('more than one') });
+  });
+
+  // A card added while the start waits, whose id also starts with what was typed, does not change it.
+  it('runs a queued pane start in the card it was queued for', async () => {
+    const { ask, answer, started, holding } = cappedWithCards(1, 'card-1');
+    await ask(['start', 'first task']);
+    expect((await ask(['start', '--card', 'card', 'work it'])).output).toMatch(/^queued/);
+    holding('card-1', 'card-3');
+    answer.notify('2:1', 'done', NOTHING_WAITING);
+    await settled();
+    expect(started).toMatchObject([{}, { cardId: 'card-1' }]);
+  });
+
+  it('holds pane start --after on the card it starts', async () => {
+    const { ask } = withCards('card-1', 'zeta-card');
+    expect(await ask(['start', '--after', 'zeta', 'work it'])).toEqual({ ok: true, output: 'queued q1, 1st: q1 waits on card zeta-card' });
+  });
+
+  it('runs pane run in the card it starts, refusing one two cards start', async () => {
+    const { ask, started, holding } = withCards('card-1');
+    await ask(['claim']);
+    expect(await ask(['run', '2:1', '--card', 'card', 'work it'])).toMatchObject({ ok: true, output: expect.stringContaining('in /work/api.worktrees/card-one') });
+    expect(started).toMatchObject([{ cardId: 'card-1' }]);
+    holding('card-1', 'card-3');
+    await ask(['claim']);
+    expect(await ask(['run', '2:2', '--card', 'card', 'work it'])).toMatchObject({ ok: false, output: expect.stringContaining('more than one') });
+    expect(await ask(['landed', '--card', 'card'])).toMatchObject({ ok: false, output: expect.stringContaining('more than one') });
+  });
+});
 
 describe('pane start', () => {
   it('claims a pane and runs in it at once under the cap', async () => {

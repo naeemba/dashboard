@@ -77,6 +77,8 @@ export function cardActions(main: CardActionsMain): CardActions {
   const writeShown = (projectPath: string, board: Board) => writeAndSync(projectPath, board, true);
   // Without salvage: a write follows, and a card file that does not parse is refused (readBoard).
   const read = (projectPath: string) => readBoard(projectPath, false);
+  // What a short card id is made whole against (wholeCardIds).
+  const board = (projectPath: string) => read(projectPath).board;
   const projectBoard = (projectPath: string) =>
     isProjectBoard(projectPath, main.worktrees().map((entry) => entry.worktreePath), realPath, isLinkedWorktree);
 
@@ -105,6 +107,7 @@ export function cardActions(main: CardActionsMain): CardActions {
 
   const move = bind(cardMove, {
     read,
+    board,
     // A move from the command is written plainly, so the watcher logs it as the command's, as it did
     // when the command wrote the file itself.
     write: (projectPath, board, source) => writeAndSync(projectPath, board, source === 'automatic'),
@@ -116,12 +119,12 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
   // Both start through the pane pool, which calls `begin` below when a slot is free.
   const ship = bind(cardShip, {
-    read: (projectPath) => read(projectPath).board,
+    board,
     slotOf: main.slotOf,
     ship: ({ projectPath, id, title, first, after, returnTo, askedFrom }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo, work: { kind: 'ship', title } }),
   });
   const review = bind(cardReview, {
-    read: (projectPath) => read(projectPath).board,
+    board,
     review: ({ projectPath, id, returnTo, askedFrom }) => main.startWork({ askedFrom, projectPath, cardId: id, after: null, first: false, returnTo, work: { kind: 'review' } }),
   });
   async function begin({ projectPath, cardId }: QueueEntry, work: CardWork): Promise<{ output: string } | Refused> {
@@ -135,13 +138,14 @@ export function cardActions(main: CardActionsMain): CardActions {
     main.log(shipEntry(request, result));
     return result.ok ? { output: `"${work.title}" shipped on ${result.entry.branch}` } : { refused: result.message };
   }
-  const start = bind(cardStart, { read, write: writeShown });
+  const start = bind(cardStart, { read, board, write: writeShown });
   const worktreeBranch = (projectPath: string, id: string) => {
     const entry = entryForCard(main.worktrees(), id);
     return entry?.projectPath === projectPath ? entry.branch : undefined;
   };
   const follow = bind(cardFollow, {
     read,
+    board,
     worktreeBranch,
     pullRequestOf: main.pullRequestOf,
     write: writeShown,
