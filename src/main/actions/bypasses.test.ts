@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sourceFiles } from '../testing/source-files';
+import { callsOf } from '../testing/source-files';
 
 // actions-rule-1: a caller that changes state calls an action. These are the calls that do the work
 // themselves, and every place each is made today. A new caller is a new count here and fails; a noun's
@@ -45,15 +44,6 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   // actions' ports (browser-views.ts).
   { call: 'new WebContentsView(', allowed: { 'src/main/browser/browser-views.ts': 1 } },
 ];
-
-function callsOf(call: string): Record<string, number> {
-  const found: Record<string, number> = {};
-  for (const file of sourceFiles('src/main')) {
-    const count = readFileSync(file, 'utf8').split(call).length - 1;
-    if (count > 0) found[file] = count;
-  }
-  return found;
-}
 
 describe('state changes that bypass an action', () => {
   it.each(BYPASSES)('$call is made only where it is today', ({ call, allowed }) => {

@@ -81,8 +81,9 @@ function startInput(raw: Record<string, unknown>): PaneStartInput | Refused {
 // The slots held: the panes', and each start under way's in its project. Every cap check reads this.
 function taken(ports: PaneQueuePorts): Running {
   const running = new Map(ports.running());
-  const starts = [...[...ports.pool.starting.values()].map(({ projectPath }) => projectPath), ...ports.pool.held];
-  for (const projectPath of starts) running.set(projectPath, (running.get(projectPath) ?? 0) + 1);
+  const add = (projectPath: string) => running.set(projectPath, (running.get(projectPath) ?? 0) + 1);
+  for (const { projectPath } of ports.pool.starting.values()) add(projectPath);
+  for (const projectPath of ports.pool.held) add(projectPath);
   return running;
 }
 const save = (ports: PaneQueuePorts) => ports.save({ next: ports.pool.next, entries: ports.pool.entries });

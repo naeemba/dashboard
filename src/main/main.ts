@@ -684,7 +684,7 @@ registerProjectChannels(table, project, {
 const workerAnswers = sessionRequests(sessionRequestPorts({
   projects, readings: slotReadings, commands: terminalCommands, mainsWorkers, workerScreens,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
-  hasKeyboard: claudeSessions.hasKeyboard, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change')),
+  hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change')),
   stallMinutes: () => settings.workers.stallMinutes,
 }));
 // The stall sweep, which also redraws the workers popup when stallRedraws says (stall.ts).

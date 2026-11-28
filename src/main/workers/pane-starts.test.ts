@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sourceFiles } from '../testing/source-files';
+import { callsOf } from '../testing/source-files';
 
 // workers-decision-11: every start of a main's worker holds a slot of the pane pool, whose one cap
 // check is capReached over `taken` (queue.ts): a queued start through `begin`, and `pane run` into a
@@ -23,15 +23,6 @@ const STARTS: { call: string; allowed: Record<string, number> }[] = [
 // `run` itself, a name too common to look for outside the file it is defined in: its definition and
 // those two calls.
 const RUNS_IN_SESSION_REQUESTS = 3;
-
-function callsOf(call: string): Record<string, number> {
-  const found: Record<string, number> = {};
-  for (const file of sourceFiles('src/main')) {
-    const count = readFileSync(file, 'utf8').split(call).length - 1;
-    if (count > 0) found[file] = count;
-  }
-  return found;
-}
 
 describe('starts of a worker', () => {
   it.each(STARTS)('$call is made only where the pane pool holds its slot', ({ call, allowed }) => {
