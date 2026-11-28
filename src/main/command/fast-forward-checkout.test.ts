@@ -77,6 +77,11 @@ describe('fastForwardCheckout', () => {
     expect(await fastForwardCheckout(git.git, '/work/api', 'origin', 'main', { fetch: false })).toEqual({ line: 'main in /work/api is not fast-forwarded: fatal: Not possible to fast-forward, aborting.', behind: true });
     expect(git.asked.some((each) => each.includes('fetch'))).toBe(false);
     expect(await fastForwardCheckout(fakeGit({ worktree: listed }).git, '/work/api', 'origin', 'release', { fetch: false })).toMatchObject({ behind: false });
+    // A clean ship logs nothing; a checkout with changes is one left behind.
+    const clean = fakeGit({ worktree: listed, status: { ok: true, output: '' }, merge: { ok: true, output: '' } });
+    expect(await fastForwardCheckout(clean.git, '/work/api', 'origin', 'main', { fetch: false })).toMatchObject({ behind: false });
+    const dirty = fakeGit({ worktree: listed, status: { ok: true, output: ' M src/a.ts' } });
+    expect(await fastForwardCheckout(dirty.git, '/work/api', 'origin', 'main', { fetch: false })).toMatchObject({ behind: true });
   });
 });
 
