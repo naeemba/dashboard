@@ -91,8 +91,8 @@ workflow differs from the checkout's, when a file `install.sh` links (`commands/
 a file the checkout no longer has (`review-loop-install.ts`).
 
 The CI wait is one command the agent runs in the background, woken when it exits,
-never a poll by hand or a foreground `sleep` (ship-decision-2): `gh pr checks <n> --watch`
-with merging off, `pr land` with it on.
+never a poll by hand or a foreground `sleep` (ship-decision-2): `pr wait <n>` with merging off,
+`pr land` with it on.
 
 On a project whose remote's host does not name github the review is GitLab's (ship-decision-5,
 `forge.ts`): `/mr-loop` on the merge request, `glab ci status --wait` for its pipeline, and with
