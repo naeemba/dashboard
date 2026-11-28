@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T18:46:13.533Z",
-  "updatedAt": "2026-11-28T19:58:00.670Z",
+  "updatedAt": "2026-11-28T20:19:42.525Z",
   "branch": "ship-refusal-names-the-uncommitted-files-an",
   "pullRequest": 441,
   "comments": [
     {
       "at": "2026-11-28T19:58:00.615Z",
       "body": "Pull request #441 opened: An untracked file stops no ship, and a dirty-checkout refusal names its files https://github.com/naeemba/dashboard/pull/441"
+    },
+    {
+      "at": "2026-11-28T20:19:42.525Z",
+      "body": "Review loop: floor-addressed after 2 rounds, CI green on head c6a5dc0d, no conflicts. R1 (f956ad0e) fixed 3 threads: the ship's own refused fast-forward is now logged with the files named via fastForwardFailure, and the ship still goes on from the remote. R2 (c6a5dc0d) corrected the catch comment. Open: one nit on ship-flow.ts:70 (the comment's refusal cases). Also only partly met: the user's 'one path for every fast-forward of the checkout'. The three doors share the failure text, but ship-flow.ts, fast-forward-checkout.ts and board-sync-git.ts each still run their own merge --ff-only, and no test catches a new door doing it another way. Ready to merge if that is accepted; otherwise one more fix to route the ship through fastForwardCheckout."
     }
   ],
   "column": "Review",
