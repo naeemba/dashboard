@@ -25,7 +25,7 @@ const CANCELLED = 6;
 const ready: Readiness = { state: 'ready', why: '' };
 
 describe('holdsSlot', () => {
-  const look = { mainsWorker: true, state: undefined, waiting: undefined, workIn: () => false, ciWaits: 0, quietFor: STOP_SETTLE_MS };
+  const look = { mainsWorker: true, state: undefined, waiting: undefined, workIn: false, ciWaits: 0, quietFor: STOP_SETTLE_MS };
   const paused = { background: 1, scheduled: 0 };
 
   it('holds one for a worker running, blocked or paused on its own background work', () => {
@@ -37,7 +37,7 @@ describe('holdsSlot', () => {
 
   it('frees it once done, or paused with its work in, and never holds one for what is no main\'s worker', () => {
     expect(holdsSlot({ ...look, state: 'done' })).toBe(false);
-    expect(holdsSlot({ ...look, state: 'done', waiting: paused, workIn: () => true })).toBe(false);
+    expect(holdsSlot({ ...look, state: 'done', waiting: paused, workIn: true })).toBe(false);
     expect(holdsSlot({ ...look, mainsWorker: false })).toBe(false);
   });
 

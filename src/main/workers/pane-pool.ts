@@ -71,9 +71,8 @@ export type SlotLook = {
   state: WorkerState | undefined;
   // What its last Stop hook said it waits on, undefined until one says.
   waiting: StopWaiting | undefined;
-  // Its card is finished or `pane landed` kept it: only `pane finish` is left for it. Asked only of a
-  // pause, since it reads the board off the disk.
-  workIn(): boolean;
+  // Its card is finished or `pane landed` kept it: only `pane finish` is left for it.
+  workIn: boolean;
   // How many `pr wait` and `pr land` runs of its own are waiting on CI now (pane.ci-wait).
   ciWaits: number;
   // How long ago its hooks last said anything, in milliseconds.
@@ -97,7 +96,7 @@ export const STOP_SETTLE_MS = 5_000;
 export function holdsSlot(look: SlotLook): boolean {
   if (!look.mainsWorker) return false;
   if (look.state !== 'done' || look.quietFor < STOP_SETTLE_MS) return true;
-  if (!isPaused(look.waiting) || look.workIn()) return false;
+  if (!isPaused(look.waiting) || look.workIn) return false;
   return look.ciWaits === 0 || look.waiting.background > look.ciWaits;
 }
 

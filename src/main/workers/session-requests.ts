@@ -578,7 +578,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // Whether the pane holds one of the pool's slots.
   const holds = (id: string): boolean => {
     const said = states.get(id);
-    return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: () => workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
+    return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
   };
   // The project of the page a main's worker is on, the one its slot counts against. Main is never one.
   const workerPage = (id: string): string | null => (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id) ? paneProject(id) ?? null : null);
