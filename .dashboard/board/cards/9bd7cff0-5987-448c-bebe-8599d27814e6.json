@@ -5,7 +5,8 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:38.300Z",
-  "updatedAt": "2026-11-28T21:34:38.300Z",
-  "column": "Backlog",
-  "order": 14
+  "updatedAt": "2026-11-28T21:38:27.314Z",
+  "branch": "one-worktree-busy-predicate-for-pane-run-an",
+  "column": "Doing",
+  "order": 1
 }

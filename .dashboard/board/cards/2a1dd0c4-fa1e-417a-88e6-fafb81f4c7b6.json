@@ -5,7 +5,8 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:51.422Z",
-  "updatedAt": "2026-11-28T21:34:51.422Z",
-  "column": "Backlog",
-  "order": 16
+  "updatedAt": "2026-11-28T21:38:31.608Z",
+  "branch": "write-settings-json-atomically-through-repl",
+  "column": "Doing",
+  "order": 2
 }
