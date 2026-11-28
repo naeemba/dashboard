@@ -110,7 +110,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   or none with a line saying so.
 - Given a read asked from the manager page for a file that is not markdown, YAML
   or JSON under `~/.dashboard` or `~/.claude`, then it is refused, answered as a
-  value.
+  value, and the refusal names the kinds and folders built from what was
+  checked (`DOC_KIND_NAMES`, the roots, home shown as `~`), so a new root
+  appears in it.
 
 ## Open questions
 
