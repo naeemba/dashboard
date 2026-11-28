@@ -34,3 +34,31 @@ describe('card ids at every action', () => {
     expect(Object.keys(WHOLE_ALREADY).filter((file) => !taking.has(file))).toEqual([]);
   });
 });
+
+// The doors that are no action's. A card id typed as a flag is parsed only in session-cli.ts:
+// `pane start --card` and `--after`, which reach pane.start's cardIds, and `pane run --card` and
+// `pane landed --card`, which session-requests.ts makes whole with wholeCardId (a test for each is in
+// session-requests-pool.test.ts). A new card flag, or one parsed anywhere else, raises a count here:
+// it names its field in an action's cardIds or calls wholeCardId, with a test, and the count moves.
+// An action's own flags (card.ship's --after) are bind's, above, and the board command's own verbs
+// take a prefix through findCard (board-cli.test.ts).
+const CARD_FLAG_DOORS: { call: string; allowed: Record<string, number> }[] = [
+  { call: "'--card'", allowed: { 'src/main/workers/session-cli.ts': 2 } },
+  { call: "'--after'", allowed: { 'src/main/workers/session-cli.ts': 1 } },
+  { call: 'wholeCardId(', allowed: { 'src/main/actions/action.ts': 1, 'src/main/workers/session-requests.ts': 2 } },
+];
+
+function callsOf(call: string): Record<string, number> {
+  const found: Record<string, number> = {};
+  for (const file of sourceFiles('src/main')) {
+    const count = withoutComments(readFileSync(file, 'utf8')).split(call).length - 1;
+    if (count > 0) found[file] = count;
+  }
+  return found;
+}
+
+describe('card ids at the doors that are no action\'s', () => {
+  it.each(CARD_FLAG_DOORS)('$call is made only where it is today', ({ call, allowed }) => {
+    expect(callsOf(call)).toEqual(allowed);
+  });
+});

@@ -197,7 +197,9 @@ names the command's positional words after the verb, and `cardIds` the fields
 holding a card id: `bind` makes each whole against the project's board before
 `input` reads it, through the action's `board` port, so a short id works from
 every door and one two cards start is refused there. `card-ids.test.ts` fails
-an action that reads a card id without naming it. `bind` gives an action its
+an action that reads a card id without naming it, and pins where a card id is
+parsed as a flag (`session-cli.ts`) and each `wholeCardId` call that makes
+`pane run --card` and `pane landed --card` whole. `bind` gives an action its
 ports, and `registerActions` and `actionRequests` bind each action to its
 channel (`<noun>:<verb>`, app-rule-1) and its board verb, once. The command's
 side is `APP_VERBS` in `board-cli.ts`; `action.test.ts` pins that it matches

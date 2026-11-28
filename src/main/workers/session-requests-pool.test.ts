@@ -42,6 +42,11 @@ describe('a short --card', () => {
     expect(await ask(['start', '--card', 'card', 'work it'])).toMatchObject({ ok: false, output: expect.stringContaining('more than one') });
   });
 
+  it('holds pane start --after on the card it starts', async () => {
+    const { ask } = withCards('card-1', 'zeta-card');
+    expect(await ask(['start', '--after', 'zeta', 'work it'])).toEqual({ ok: true, output: 'queued q1, 1st: q1 waits on card zeta-card' });
+  });
+
   it('runs pane run in the card it starts, refusing one two cards start', async () => {
     const { ask, started, holding } = withCards('card-1');
     await ask(['claim']);
