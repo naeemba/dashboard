@@ -5,13 +5,17 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T18:46:25.943Z",
-  "updatedAt": "2026-11-28T19:18:22.518Z",
+  "updatedAt": "2026-11-28T20:14:15.285Z",
   "branch": "one-card-id-reader-for-every-door-short-ids",
   "pullRequest": 438,
   "comments": [
     {
       "at": "2026-11-28T19:18:22.495Z",
       "body": "Pull request #438 opened: One card-id reader for every door: short ids work everywhere https://github.com/naeemba/dashboard/pull/438"
+    },
+    {
+      "at": "2026-11-28T20:14:15.285Z",
+      "body": "Review loop on #438 ended floor-addressed after 1 round: converged, ready to merge. The review posted 3 threads, all at or below the low floor, and all 3 were fixed: a test pinning a queued pane start --card to the card id made whole at queue time, cardIds typed as keyof Input so a misspelled field fails the typecheck, and the short-id tests now build boards with the shared board() helper (queue.test.ts left for #440). Commits 1e1c28cc, 42c81656, dd04efb9, all accepted by the final check. No conflict with main. CI passed on dd04efb9. Step 1 printed: was ready."
     }
   ],
   "column": "Review",
