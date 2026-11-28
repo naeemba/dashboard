@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:50.740Z",
-  "updatedAt": "2026-11-28T21:35:50.740Z",
-  "column": "Backlog",
-  "order": 25
+  "updatedAt": "2026-11-28T23:57:27.010Z",
+  "branch": "create-task-reuses-default-priority-istitle",
+  "column": "Doing",
+  "order": 1
 }
