@@ -1,0 +1,11 @@
+{
+  "id": "6c5eb99d-70b1-4d52-b0cf-f1a92e3ba4b3",
+  "title": "Move pane-input.ts to actions/input.ts",
+  "notes": "Whole-app review 2026-11-29.\nProblem: pane/pane-input.ts:1-27 holds isFilledText, isFilledTextOrNull, isSlot, isProcessId and projectInput, used by about twenty action files outside pane/: card (card-input.ts:3, ship), browser (tabs, view, claims, target), all seven session actions, project (open, close, focus), worktree (make, remove), processes (both), and workers/pane-pool, pane-queue-store and session-cli. Its header (lines 3-4) and docs/actions/README.md:223 say only the pane, card and browser actions share it.\nWhat happens: a new noun's author does not look under pane/ for shared checks and writes a fresh isFilledText-style one, which is how the copied pane-id refusal happened. A pane-only tweak here silently changes what session and project actions accept.\nRoot fix: move the whole file to src/main/actions/input.ts (isProcessId too, since workers/session-cli.ts uses it), update every importer, the header comment and the README index line in the same change.\nDeleted: pane/pane-input.ts.\nGuard: typecheck covers the imports. Best landed before the pane-id input card, which then adds paneIdInput to the new file.\nFiles: src/main/actions/pane/pane-input.ts, src/main/actions/card/card-input.ts, docs/actions/README.md\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T21:37:24.495Z",
+  "updatedAt": "2026-11-28T21:37:24.496Z",
+  "column": "Backlog",
+  "order": 39
+}
