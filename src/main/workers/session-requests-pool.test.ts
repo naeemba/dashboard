@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addCard, emptyBoard, type Board } from '../../shared/board/board';
+import type { Board } from '../../shared/board/board';
+import { board as boardOf } from '../../shared/board/test-board';
 import { sessionRequests } from './session-requests';
 import { project } from './session-requests-fixture';
 
@@ -27,9 +28,8 @@ function withCards(...ids: string[]) {
 
 function cappedWithCards(cap: number, ...ids: string[]) {
   const fake = project();
-  let board: Board = emptyBoard();
-  const holding = (...cards: string[]) => { board = cards.reduce((each, id) => addCard(each, { column: 0, card: 0 }, id, id).board, emptyBoard()); };
-  holding(...ids);
+  let board: Board = boardOf(ids);
+  const holding = (...cards: string[]) => { board = boardOf(cards); };
   fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: null, total: cap }), board: () => board };
   const answer = sessionRequests(fake.ports);
   answer.pool.ready();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { channels } from '../app/channels';
 import { APP_VERBS, BOARD_REQUEST } from '../board/board-cli';
-import { addCard, emptyBoard, type Board } from '../../shared/board/board';
+import { board } from '../../shared/board/test-board';
 import { action, actionRequests, bind, registerActions, verbOf, type CardIdPorts } from './action';
 import { cardActions, type CardActionsMain } from './card/card-actions';
 
@@ -24,16 +24,15 @@ const cardEcho = action<CardIdPorts, Record<string, unknown>, { output: string }
 
 describe('a card id at an action', () => {
   const whole = '6392d997-1111-4222-8333-444455556666';
-  const boardOf = (...ids: string[]): Board => ids.reduce((each, id) => addCard(each, { column: 0, card: 0 }, id, id).board, emptyBoard());
 
   it('is made whole against the project\'s board in every field the action names', async () => {
-    const call = bind(cardEcho, { board: () => boardOf(whole, 'zeta-card') }).call;
+    const call = bind(cardEcho, { board: () => board([whole, 'zeta-card']) }).call;
     await expect(call({ projectPath: '/work/api', id: '6392d997', after: 'zeta' })).resolves.toEqual({ output: `${whole} zeta-card` });
     await expect(call({ projectPath: '/work/api', id: 'gone' })).resolves.toEqual({ output: 'gone undefined' });
   });
 
   it('refuses a prefix two cards start, and reads no board for a whole id or no project', async () => {
-    await expect(bind(cardEcho, { board: () => boardOf('card', 'cart') }).call({ projectPath: '/work/api', id: 'ca' }))
+    await expect(bind(cardEcho, { board: () => board(['card', 'cart']) }).call({ projectPath: '/work/api', id: 'ca' }))
       .resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
     const unread = bind(cardEcho, { board: () => { throw new Error('read'); } }).call;
     await expect(unread({ projectPath: '/work/api', id: whole, after: null })).resolves.toEqual({ output: `${whole} null` });
