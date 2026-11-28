@@ -1,0 +1,11 @@
+{
+  "id": "d14fa193-13d5-45cb-a6c5-f3682c64e432",
+  "title": "Stall notice fired on a worker waiting on its own CI wait",
+  "notes": "Retro 2026-11-28 (new-crm session cb89e511): new-crm-terminal-2 was 'paused, waiting on 1 background task' (correct), then got 'has shown no sign of life for 20 minutes ... It may be stuck' while it waited on its own pr wait after a push. #436 (stall.ts, PAUSE_CEILING_MS 30 min) and #434 (pausedAtWork) both touch this, yet the 20-minute notice still fired. First trace which path sent it (the app log in ~/.config/Dashboard/dashboard.log, times UTC, and new-crm's session) and why the paused state and the ci wait (pane pool ciWaits, holdsSlot) were not read; there may be two separate notions of 'waiting on background work' (isPaused, pausedAtWork, ciWaits, holdsSlot): make them one.\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-11-28T18:46:19.490Z",
+  "updatedAt": "2026-11-28T18:46:19.491Z",
+  "column": "Backlog",
+  "order": 9
+}
