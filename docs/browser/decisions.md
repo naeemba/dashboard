@@ -76,7 +76,10 @@ one site came to 1.6 MB. Main's own brief had sent the worker to Chrome. So
 every prompt the app writes names this browser for any page: it is signed in
 per project and takes a script of any length. `eval` takes a file, not text on
 the command line, so a script is not cut or quoted away, and saves the answer to
-a file with a one-line reply, so a long answer does not fill the session.
+a file with a one-line reply, so a long answer does not fill the session. A
+short answer is printed instead: saving every one cost a second call to read a
+count, and piping the reply line into `cat` failed. Past 2000 characters, about
+a screen, it goes to the file.
 `--wait-for` replaces the `sleep` a script took to let a page render. It is an
 action because a script can click, type and navigate like the actions do.
 

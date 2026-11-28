@@ -118,6 +118,9 @@ the person asks for it (browser-decision-8).
 - `go <tab> <url>`, `back`, `forward`, `reload`; `resize <tab> 390x844` lays the
   page out at that size (DevTools' device metrics, for a layout at a phone's
   width) and `reset <tab>` lays it out at the view's own size again.
+- `read`, `screenshot`, `snapshot` and `eval` wait, 10 seconds at most, for a
+  page still loading, so a page just opened or sent somewhere is read once it
+  is there.
 - `read <tab> [--max-tokens <n>] [--selector <css>]` prints the page's main
   content as markdown with its token estimate first: the page's `<main>` or
   `<article>`, else the body, without scripts, styles, navigation, the page's
@@ -134,8 +137,9 @@ the person asks for it (browser-decision-8).
 - `eval <tab> <script file> [--wait-for <css>]` reads the file where the
   command runs and runs it in the page, top-level `await` allowed, once
   `--wait-for` matches (10 seconds at most, else refused). Its last
-  expression's value is saved under `browser-files/`, a string as it is and
-  anything else as JSON, and the command prints its length and path; an
+  expression's value, a string as it is and anything else as JSON, is
+  printed when it is 2000 characters or fewer, and else saved under
+  `browser-files/` and the command prints its length and path; an
   exception is refused, and so is a script with no answer after 15 seconds: one
   still running is stopped, one awaiting a timer or promise is not, and
   `browser reload` ends it. A `null` is saved as JSON. NaN,
@@ -269,6 +273,8 @@ The keys are in `src/shared/keys/browser-actions.ts` and
 - Given a worker's tab not on screen logs `document.visibilityState` and its
   paint entries, then it reads `visible` and has its first contentful paint
   without a screenshot.
+- Given `browser open` on a dev server still compiling the page, then
+  `screenshot --full` straight after it draws the whole page, not one screen.
 - Given `browser read 3 --max-tokens 500` on a long article, then the first line
   says ~500 of the whole estimate and that it was cut.
 
