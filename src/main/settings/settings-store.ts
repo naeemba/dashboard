@@ -106,17 +106,22 @@ export function writeBudget(file: string, fields: Partial<Settings['budget']>): 
 }
 
 // Renamed over the file the link chain ends at, not a link in it, so a settings.json symlinked from a
-// dotfiles repo, even through a second link, stays a link. A link to nothing yet takes its one hop, so
-// the write creates the file it names.
+// dotfiles repo, even through a second link, stays a link. A chain ending at nothing yet is followed
+// hop by hop, so the write creates the file its last link names; 40 hops, the kernel's limit, stops a
+// loop.
 function linkTarget(file: string): string {
   try {
     return realpathSync(file);
   } catch {
-    try {
-      return path.resolve(path.dirname(file), readlinkSync(file));
-    } catch {
-      return file;
+    let target = file;
+    for (let hop = 0; hop < 40; hop += 1) {
+      try {
+        target = path.resolve(path.dirname(target), readlinkSync(target));
+      } catch {
+        break;
+      }
     }
+    return target;
   }
 }
 

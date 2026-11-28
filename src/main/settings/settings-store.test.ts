@@ -212,12 +212,15 @@ describe('writeBudget', () => {
     expect(readSettings(path, false).budget).toEqual({ limit: 'cap', weeklyCap: 50, dailyShare: null });
   });
 
-  posixModesOnly('writes through a symlink whose target does not exist yet, leaving the link in place', () => {
+  posixModesOnly('writes through a link chain whose target does not exist yet, leaving every link in place', () => {
     const target = file();
+    const middle = file();
     const link = file();
-    symlinkSync(target, link);
+    symlinkSync(target, middle);
+    symlinkSync(middle, link);
     writeBudget(link, { weeklyCap: 40 });
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(lstatSync(middle).isSymbolicLink()).toBe(true);
     expect(readSettings(target, false).budget).toEqual({ limit: 'cap', weeklyCap: 40, dailyShare: null });
   });
 
