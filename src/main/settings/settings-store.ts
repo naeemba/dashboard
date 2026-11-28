@@ -33,8 +33,6 @@ function serialize(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-// isMac is here rather than at the call site because withoutShipped is not optional: a caller that
-// forgot it would write this build's defaults into the file and freeze them, with nothing failing.
 // The one way settings.json is written, by the app and the `budget` command alike. Whole or not at
 // all: each reads the file while the other writes it, and a save cut off by a crash or a full disk would
 // otherwise leave a file the next launch reads as the defaults, host token and all. Readable by this
@@ -62,6 +60,8 @@ function withFileProxy(written: unknown, file: string): unknown {
   return { ...written, browser };
 }
 
+// isMac is here rather than at the call site because withoutShipped is not optional: a caller that
+// forgot it would write this build's defaults into the file and freeze them, with nothing failing.
 export function writeSettings(file: string, settings: Settings, isMac: boolean): void {
   try {
     writePrivately(file, serialize(withFileProxy(withoutShipped(settings, isMac), file)));

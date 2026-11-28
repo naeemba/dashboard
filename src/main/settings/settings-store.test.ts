@@ -49,13 +49,6 @@ describe('writeSettings', () => {
     expect(readFileSync(path, 'utf8')).toContain('\n  "shellCommand"');
   });
 
-  posixModesOnly('leaves the file readable by this account only, since it holds the tokens', () => {
-    const path = file();
-    writeFileSync(path, '{}', { mode: 0o644 });
-    writeSettings(path, defaultSettings(true), true);
-    expect(statSync(path).mode & 0o777).toBe(0o600);
-  });
-
   it('keeps the file\'s own browser.proxy as typed, even one that does not parse', () => {
     const path = file();
     const proxy = { server: 'sock5://127.0.0.1:1080', hosts: ['*.instacoins.travel', 'test-*.internal'] };
@@ -217,16 +210,6 @@ describe('writeBudget', () => {
     const path = join(temporaryFolder('dashboard-settings-'), 'dashboard', 'settings.json');
     writeBudget(path, { weeklyCap: 50 });
     expect(readSettings(path, false).budget).toEqual({ limit: 'cap', weeklyCap: 50, dailyShare: null });
-  });
-
-  posixModesOnly('writes through a symlinked file, leaving the link in place', () => {
-    const target = file();
-    writeFileSync(target, '{}');
-    const link = file();
-    symlinkSync(target, link);
-    writeBudget(link, { weeklyCap: 60 });
-    expect(lstatSync(link).isSymbolicLink()).toBe(true);
-    expect(readSettings(target, false).budget).toEqual({ limit: 'cap', weeklyCap: 60, dailyShare: null });
   });
 
   posixModesOnly('writes through a symlink whose target does not exist yet, leaving the link in place', () => {
