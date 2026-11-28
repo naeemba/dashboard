@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T18:46:32.532Z",
-  "updatedAt": "2026-11-28T20:22:37.398Z",
+  "updatedAt": "2026-11-28T20:38:26.101Z",
   "branch": "queue-cap-held-no-fifth-pane-past-workers-c",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 443,
+  "comments": [
+    {
+      "at": "2026-11-28T20:38:26.071Z",
+      "body": "Pull request #443 opened: Hold the worker cap: no fifth pane past workers.cap, and pane finish right after a Done move https://github.com/naeemba/dashboard/pull/443"
+    }
+  ],
+  "column": "Review",
+  "order": 4
 }
