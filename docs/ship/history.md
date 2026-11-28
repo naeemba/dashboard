@@ -81,3 +81,6 @@ One line per merged change: date and why.
 - 2026-11-28 — An untracked file in the checkout stops no ship, and a ship refused on changed files
   names them: five ships waited ten minutes on a count of two research files nobody could see
   (ship-decision-10)
+- 2026-11-29 — A ship of a card already shipped is refused when any pane's agent stands in its
+  worktree, not only the recorded pane's: a worker `pane run --in` put there had a second agent
+  started beside it once the recorded pane exited

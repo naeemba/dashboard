@@ -617,7 +617,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   table,
   worktrees: worktrees.entries,
   slotOf: slotOfProject,
-  agentRunsIn,
+  agentAtWorkIn: slotReadings.agentAtWorkIn,
   agentWorksIn,
   shellLivesIn,
   recordWorktree: worktrees.record,
@@ -682,7 +682,7 @@ registerProjectChannels(table, project, {
 // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
 // project-requests.ts tells them from the session command's and hands them to the project actions.
 const workerAnswers = sessionRequests(sessionRequestPorts({
-  projects, readings: slotReadings, commands: terminalCommands, mainsWorkers, workerScreens,
+  projects, readings: slotReadings, mainsWorkers,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
   hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change')),
   stallMinutes: () => settings.workers.stallMinutes,

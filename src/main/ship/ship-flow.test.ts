@@ -25,7 +25,7 @@ function project(remote = 'origin'): string {
   return projectPath;
 }
 
-function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true) {
+function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true, agentAtWorkIn: ShipPorts['agentAtWorkIn'] = () => undefined) {
   const asked: string[] = [];
   const prompts: string[] = [];
   const logged: string[] = [];
@@ -34,7 +34,7 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     recordWorktree: (recorded) => recorded,
     makeWorktree: () => Promise.resolve({ branch: 'trunk', worktreePath: projectPath }),
     attachPane: (entry, _, prompt): Promise<ShipResult> => { prompts.push(prompt); return Promise.resolve({ ok: true, entry }); },
-    agentRunsIn: () => false,
+    agentAtWorkIn,
     dropDeadWorktrees: () => undefined,
     forgetReview: () => undefined,
     bumpsVersion: (path) => { asked.push(path); return true; },
@@ -80,6 +80,20 @@ describe('the prompt a ship starts its agent on', () => {
     expect(asked).toEqual([projectPath]);
     expect(prompts).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${REVIEW_LOOP}`]);
     expectBranchUntouched(worktreePath);
+  });
+
+  // The record's pane has exited, and a worker `pane run --in` put there is on no record: a ship asking
+  // only the recorded pane started a second agent beside it.
+  it('refuses a shipped card whose worktree another pane has an agent at work in, and starts nothing', async () => {
+    const projectPath = project();
+    const existing: WorktreeEntry = {
+      cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath: '/work/crm.worktrees/work', pane: 3,
+      startedAt: new Date().toISOString(), reviewing: false,
+    };
+    const { shipCard, prompts } = ports(projectPath, [existing], () => true, (worktree) => (worktree === existing.worktreePath ? '0:2' : undefined));
+    expect(await shipCard(request(projectPath)))
+      .toEqual({ ok: false, message: '"the card" is already shipped on work, and 0:2 has an agent at work in it' });
+    expect(prompts).toEqual([]);
   });
 
   // A GitLab project kept on a remote called gitlab, and no origin: once refused as having no base.
