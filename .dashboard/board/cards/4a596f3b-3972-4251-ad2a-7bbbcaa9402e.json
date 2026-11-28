@@ -1,0 +1,11 @@
+{
+  "id": "4a596f3b-3972-4251-ad2a-7bbbcaa9402e",
+  "title": "pane queue says why each entry waits, not only the first",
+  "notes": "Retro 2026-11-28: nextToStart in src/main/workers/pane-pool.ts:186-189 explains only entries[0]. Kamandsystem's queue said 'held: q12039 waits on card b7455bd1'; its main read it as the whole queue stuck behind that card, withdrew the app's reviews and told six workers to run pr-loop by hand, which gave #72 and #75 two review loops each. The reviews were really held by kamandsystem's project cap (4 of 4). Wanted: queueText prints each entry's own reason on its line (waits on card X / waits for a slot: kamandsystem runs 4 of 4 / project not open), and the held line only for a cap that holds everything. The same reason must reach the 'queued qN, 3rd: ...' answer of pane start and ship, the workers popup (entries()), and the MCP pane_queue tool: one function producing it. Update docs/workers and the mainPrompt text in src/main/workers/dispatch.ts if it describes the queue.\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "urgent",
+  "parent": null,
+  "createdAt": "2026-11-28T18:46:06.974Z",
+  "updatedAt": "2026-11-28T18:46:06.975Z",
+  "column": "Backlog",
+  "order": 7
+}
