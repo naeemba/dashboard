@@ -4,6 +4,7 @@ import path from 'node:path';
 import { imageDataUrl, type ImageType } from '../../shared/chat/chat-transcript';
 import { DOC_KIND_NAMES, docKind, type DocEntry, type DocReply } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
+import { writtenPath } from '../projects/projects-first';
 import { isInside } from '../panes/shell-directory';
 
 // The doc files the drawer lists, markdown, YAML and JSON (docKind says which), and one of them read
@@ -136,13 +137,12 @@ export function imageUrls(text: string, file: string, imageRoot: string, images:
 }
 
 // `a, b or c`, the way a refusal lists what would have been let through.
-const either = (words: readonly string[]): string => new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(words);
-const shown = (folder: string): string => (isInside(folder, homedir()) ? path.join('~', path.relative(homedir(), folder)) : folder);
+const OR_LIST = new Intl.ListFormat('en-GB', { type: 'disjunction' });
 
 // Why docScope refused a read, from what it checks: the kinds docKind reads and the folders scopes() lets in.
 function readRefusal(projectPath: string, roots: readonly string[]): string {
-  const where = isManagerPath(projectPath) ? either(roots.map(shown)) : 'the project\'s docs/ folder';
-  return `Only a ${either(Object.values(DOC_KIND_NAMES))} file under ${where}, or a memory file the context measure named, opens here`;
+  const where = OR_LIST.format(scopes(projectPath, roots).map(({ root }) => writtenPath(root, homedir())));
+  return `Only a ${OR_LIST.format(Object.values(DOC_KIND_NAMES))} file under ${where}, or a memory file the context measure named, opens here`;
 }
 
 // A memory file the session's measure named (measured-memory.ts) is read too, wherever it is, as text

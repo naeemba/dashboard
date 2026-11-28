@@ -149,12 +149,11 @@ describe('readDoc', () => {
 
   it('names in a refusal the kinds and the folders it checks, a third root and the home folder as ~ included', async () => {
     const roots = [path.join(homedir(), '.dashboard'), path.join(homedir(), '.claude'), path.join(homedir(), 'Workspace', 'notes'), path.resolve('/srv/notes')];
-    const where = [path.join('~', '.dashboard'), path.join('~', '.claude'), path.join('~', 'Workspace', 'notes'), path.resolve('/srv/notes')];
     expect(await readDoc('', path.resolve('/elsewhere/a.md'), roots)).toEqual({
-      refused: `Only a markdown, YAML or JSON file under ${where.slice(0, -1).join(', ')} or ${where.at(-1)}, or a memory file the context measure named, opens here`,
+      refused: `Only a markdown, YAML or JSON file under ~/.dashboard, ~/.claude, ~/Workspace/notes or ${path.resolve('/srv/notes')}, or a memory file the context measure named, opens here`,
     });
     expect(await readDoc(project, path.join(project, 'a.md'), roots)).toEqual({
-      refused: "Only a markdown, YAML or JSON file under the project's docs/ folder, or a memory file the context measure named, opens here",
+      refused: `Only a markdown, YAML or JSON file under ${path.join(project, 'docs')}, or a memory file the context measure named, opens here`,
     });
   });
 });
