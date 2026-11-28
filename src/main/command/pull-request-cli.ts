@@ -77,8 +77,9 @@ export function parsePullRequestCommand(commandArguments: readonly string[]): Pa
 // A landed one says its head branch too, whose worker pane the app is asked to release (releaseLanded).
 // Its head branch is the one whose worker is handed the conflict (HandOff).
 // One whose branch got a clean merge pushed says to pull it, after whichever verdict is printed (pullFirst).
+// One whose head moved during the wait says from which to which, before whichever verdict (movedFrom).
 export type Conflicts = { base: string; sha: string; branch: string };
-export type LandAnswer = ProgramAnswer & { base?: string; branch?: string; conflicts?: Conflicts; pull?: string };
+export type LandAnswer = ProgramAnswer & { base?: string; branch?: string; conflicts?: Conflicts; pull?: string; moved?: string };
 
 // gh's words for a pull request whose CI has not started, or that runs none.
 const NO_CHECKS = 'no checks reported';
@@ -114,11 +115,19 @@ function recentCheckCount(url: string): string[] | undefined {
 // What the wait found: every check passed on the noted commit, or the answer to print. A failure's
 // detail comes first and its verdict last, so the last line is always the one to read. moved is a line
 // per head the wait started over from, printed before the verdict.
-type Checked = { ok: true; sha: string; base: string; branch: string; noChecks: boolean; moved: string } | LandAnswer;
+type Passed = { ok: true; sha: string; base: string; branch: string; noChecks: boolean; moved?: string };
+type Checked = Passed | LandAnswer;
 
 // The line a wait that started over prints before whatever the new head's wait says.
-const movedFrom = (from: string, to: string) => `the head moved from ${from} to ${to} during the wait; waiting on ${to}\n`;
-const saidAfter = (line: string, checked: Checked): Checked => 'sha' in checked ? { ...checked, moved: line + checked.moved } : { ...checked, output: line + checked.output };
+const movedFrom = (from: string, to: string, checked: Checked): Checked => ({ ...checked, moved: `the head moved from ${from} to ${to} during the wait; waiting on ${to}\n${checked.moved ?? ''}` });
+
+// What wait and land do once the checks passed, with the heads the wait moved through kept for the verdict.
+async function onceChecked(ports: CheckPorts, target: string, then: (passed: Passed) => LandAnswer | Promise<LandAnswer>): Promise<LandAnswer> {
+  const checked = await checksPassed(ports, target);
+  if (!('sha' in checked)) return checked;
+  const answer = await then(checked);
+  return checked.moved === undefined ? answer : { ...answer, moved: checked.moved };
+}
 
 // What `pr wait` and `pr land` tell the pane pool around their wait on the checks (workers-decision-11):
 // the slot given back while the checks run, and asked for again once they are done, which may wait
@@ -136,8 +145,9 @@ async function slotGivenBack<T>(ports: CheckPorts, wait: () => Promise<T>): Prom
   }
 }
 
-async function checksPassed(ports: CheckPorts, target: string): Promise<Checked> {
-  const head = await patiently(ports, stateAndHead(target));
+// A head already read (the one a moved wait read last) is not asked for again.
+async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAnswer): Promise<Checked> {
+  const head = read ?? await patiently(ports, stateAndHead(target));
   if (isNetworkError(head)) return lost(head, `reading ${target}`);
   if (!head.ok) return head;
   const { state, sha, base, url, branch, draft } = readHead(head);
@@ -161,7 +171,7 @@ async function checksPassed(ports: CheckPorts, target: string): Promise<Checked>
   if (isNetworkError(after)) return lost(after, `reading ${target} after its checks`);
   if (!after.ok) return after;
   const now = readHead(after).sha;
-  if (now !== sha) return saidAfter(movedFrom(sha, now), await checksPassed(ports, target));
+  if (now !== sha) return movedFrom(sha, now, await checksPassed(ports, target, after));
   if (!checks.ok && !noChecks) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, or a pull request that came to conflict after the first look.
@@ -176,17 +186,14 @@ async function checksPassed(ports: CheckPorts, target: string): Promise<Checked>
     if (!checksBefore.ok) return { ok: false, output: `${checksBefore.output}\n\nno checks reported on ${sha}, and gh could not say whether the repository has CI; ${target} is not merged` };
     if (checksBefore.output.trim() !== '0') return { ok: false, output: `no checks reported on ${sha} a minute on, in a repository whose pull requests run CI; ${target} is not merged` };
   }
-  return { ok: true, sha, base, branch, noChecks, moved: '' };
+  return { ok: true, sha, base, branch, noChecks };
 }
 
 // A wait resolves only a conflict git merges cleanly; a real one is its verdict, for the session that ran it.
 export const waitOnPullRequest = (ports: CheckPorts, target: string, cleanMerge?: HandOff): Promise<LandAnswer> => resolvingConflicts(ports, target, () => waitOnce(ports, target), { cleanMerge });
 
-async function waitOnce(ports: CheckPorts, target: string): Promise<LandAnswer> {
-  const checked = await checksPassed(ports, target);
-  if (!('sha' in checked)) return checked;
-  return { ok: true, output: checked.moved + (checked.noChecks ? `no checks to wait on at ${checked.sha}, a repository with no CI` : `checks passed on ${checked.sha}`) };
-}
+const waitOnce = (ports: CheckPorts, target: string) => onceChecked(ports, target, ({ sha, noChecks }) =>
+  ({ ok: true, output: noChecks ? `no checks to wait on at ${sha}, a repository with no CI` : `checks passed on ${sha}` }));
 
 // Who resolves a conflict while the wait goes on: true when a merge of the base was pushed for it
 // (pushCleanMerge), or an agent on the branch was sent /pr-conflicts.
@@ -235,15 +242,14 @@ async function newHead(ports: GitHubPorts, target: string, sha: string, budget: 
   return false;
 }
 
-async function landOnce(ports: CheckPorts, target: string): Promise<LandAnswer> {
-  const checked = await checksPassed(ports, target);
-  if (!('sha' in checked)) return checked;
-  const { sha, base, branch, noChecks, moved } = checked;
+const landOnce = (ports: CheckPorts, target: string) => onceChecked(ports, target, (passed) => mergeChecked(ports, target, passed));
+
+async function mergeChecked(ports: CheckPorts, target: string, { sha, base, branch, noChecks }: Passed): Promise<LandAnswer> {
   const merged = await mergeAt(ports, target, sha);
   if (merged.conflicting === true) return conflictAnswer(target, base, sha, branch);
   if (isNetworkError(merged)) return { ok: false, output: `${merged.output}\n\nlost gh's answer merging ${target} at ${sha}; it may have merged, check before running it again` };
   if (!merged.ok) return { ok: false, output: `${merged.output}\n\ngh refused to merge ${target} at ${sha}` };
-  return { ok: true, output: `${moved}merged ${target} at ${sha}${noChecks ? ', a repository with no CI' : ''}`, base, branch };
+  return { ok: true, output: `merged ${target} at ${sha}${noChecks ? ', a repository with no CI' : ''}`, base, branch };
 }
 
 // What a land prints before its verdict: the app's answer to `pane landed` for the branch it merged, a
