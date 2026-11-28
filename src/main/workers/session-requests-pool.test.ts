@@ -1,7 +1,8 @@
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import { board as boardOf } from '../../shared/board/test-board';
+import { STOP_SETTLE_MS } from './pane-pool';
 import { sessionRequests } from './session-requests';
 import { project } from './session-requests-fixture';
 
@@ -11,6 +12,11 @@ import { project } from './session-requests-fixture';
 
 const NOTHING_WAITING = { background: 0, scheduled: 0 };
 const settled = () => new Promise((resolve) => setImmediate(resolve));
+// A turn's end frees its slot only once it settles, and the drain that starts the next entry runs then.
+const stopSettles = async () => { vi.advanceTimersByTime(STOP_SETTLE_MS); await settled(); };
+
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] }); });
+afterEach(() => { vi.useRealTimers(); });
 
 function capped(cap: number) {
   const fake = project();
@@ -53,7 +59,7 @@ describe('a short --card', () => {
     expect((await ask(['start', '--card', 'card', 'work it'])).output).toMatch(/^queued/);
     holding('card-1', 'card-3');
     answer.notify('2:1', 'done', NOTHING_WAITING);
-    await settled();
+    await stopSettles();
     expect(started).toMatchObject([{}, { cardId: 'card-1' }]);
   });
 
@@ -92,8 +98,23 @@ describe('pane start', () => {
     expect(started).toHaveLength(1);
     answer.notify('2:1', 'done', NOTHING_WAITING);
     await settled();
+    expect(started).toHaveLength(1);
+    await stopSettles();
     expect(started).toMatchObject([{ id: '2:1' }, { id: '2:2', prompt: 'second task' }]);
     expect(told).toContainEqual(expect.stringMatching(/^2 q2 started: started api-.* in 2:2/));
+  });
+
+  // kamandsystem's 1:1 stopped as its last background task finished, and that task's notification
+  // started its next turn 72 ms later: the drain its Stop ran had started a fifth pane under a cap of 4.
+  it('keeps the slot of a worker whose turn ends and starts again before the end settles', async () => {
+    const { ask, answer, started } = capped(1);
+    await ask(['start', 'first task']);
+    await ask(['start', 'second task']);
+    answer.notify('2:1', 'done', NOTHING_WAITING);
+    vi.advanceTimersByTime(72);
+    answer.notify('2:1', 'running');
+    await stopSettles();
+    expect(started).toHaveLength(1);
   });
 
   it('keeps a worker paused on its own background work in its slot', async () => {
@@ -175,14 +196,14 @@ describe('a CI wait', () => {
     expect(await ask(['ci', '2:1', 'wait', '41'])).toEqual({ ok: true, output: '' });
     // Its turn ends with the wait in the background: the slot goes to the queued start.
     answer.notify('2:1', 'done', { background: 1, scheduled: 0 });
-    await settled();
+    await stopSettles();
     expect(started).toMatchObject([{ id: '2:1' }, { id: '2:2', prompt: 'second task' }]);
     let back = false;
     void ask(['ci', '2:1', 'resume', '41']).then(() => { back = true; });
     await settled();
     expect(back).toBe(false);
     answer.notify('2:2', 'done', NOTHING_WAITING);
-    await settled();
+    await stopSettles();
     expect(back).toBe(true);
   });
 

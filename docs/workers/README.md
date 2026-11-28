@@ -67,7 +67,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `pane-queue-store.ts` (`pane-queue.json` in the app's user data), what main
   builds it on (settings, budget, boards) `pane-pool-ports.ts`, the
   pane.start, pane.queue and pane.unqueue actions and the drain in
-  `../actions/pane/queue.ts`, the CI wait's pane.ci-wait and pane.ci-resume in
+  `../actions/pane/queue.ts`, `pane-starts.test.ts` (every call that puts an
+  agent in a pane, pinned to where the pool holds its slot), the CI wait's
+  pane.ci-wait and pane.ci-resume in
   `../actions/pane/ci-wait.ts` (asked by `pr wait` and `pr land` around their
   wait on the checks, `../command/pull-request-cli.ts`), built and drained by
   `session-requests.ts`
@@ -118,8 +120,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   paused on their own background work, when main runs `pane start "<task>"` or
   `board ship <id>`, or the review sweep starts a review, then it answers
   `queued q7, 1st: waits for a slot: 4 running in api, the cap per project
-  is 4` at once, claims no pane and makes no worktree; when one of the 4 is done,
-  released or gone, q7 starts, its pane and worktree picked then, and the main
+  is 4` at once, claims no pane and makes no worktree; when one of the 4 is done
+  (5 seconds after its turn ends, with no new turn begun), released or gone, q7
+  starts, its pane and worktree picked then, and the main
   that queued it is told `q7 started: …` (workers-decision-11). An entry for
   another project behind q7 starts meanwhile, unless 8 run in all: then the
   answer is `8 running, the total cap is 8` and nothing starts.
@@ -134,7 +137,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (workers-decision-11).
 - Given fewer than 4 running and nothing queued, when main runs `pane start`,
   then it claims a pane and answers as `pane run` does; `pane run <id>` at the
-  cap is refused, saying `pane start` queues it.
+  cap is refused, saying `pane start` queues it. Under the cap, `pane run <id>`
+  holds its slot from the moment it is asked, so a queued start does not take
+  it while a `--worktree` run installs packages.
+- Given a worker whose background task finishes just as its turn ends, when the
+  task's notification starts its next turn a moment later, then its slot was
+  never free and nothing queued started in it (workers-decision-11).
 - Given a queued ship whose card is moved into Done or Cancelled, deleted, or
   moved out of the Ship column its move queued it from, when the queue is next
   looked at, then the entry is dropped and its main told `q7 dropped: card … is
@@ -334,7 +342,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker whose card is Done or Cancelled, or whose worktree's branch's
   pull request (the open one if any, else the newest, as the follow reads it)
   merged before the follow moved its card, when main runs `pane finish <id>`,
-  then the pane is released as `pane release` would; otherwise it is refused
+  then the pane is released as `pane release` would, the board read off the
+  disk, so a `board move <id> Done` the moment before counts; otherwise it is refused
   saying the work is not in and the pane stays open. A worker in the project's
   own checkout is finished only by its card. A worktree already removed by the
   merge is released without asking git.

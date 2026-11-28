@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Project, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
+import { addCard, columnNamed, emptyBoard } from '../../shared/board/board';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import type { PaneReading } from '../../shared/panes/pane-reading';
 import { terminalId } from '../../shared/panes/terminals';
@@ -19,7 +20,7 @@ function action(calls: Record<string, unknown>[]): BoundAction<{ output: string;
   return { name: 'fake', words: [], call: async (raw) => { calls.push(raw); return { output: '', index: 1, handed: false }; } };
 }
 
-function fakeMain() {
+function fakeMain(board: PoolPorts['board'] = () => null) {
   const dispatched: Record<string, unknown>[] = [];
   const taken: unknown[][] = [];
   const given: unknown[][] = [];
@@ -51,9 +52,9 @@ function fakeMain() {
     chats: { tell: () => 'm1', withdraw: async () => { throw new Error('already sent'); } },
     worktree: { makeThrowaway: async () => ({ output: '', worktreePath: '/tmp/w', branch: 'w' }), throwawayPorts: {} as SessionRequestMain['worktree']['throwawayPorts'] },
     hasKeyboard: () => false,
-    boardLog: { latest: () => null },
     log: (draft) => { logged.push(draft); },
-    pool: {} as PoolPorts,
+    boardLog: { latest: () => null },
+    pool: { board } as Pick<PoolPorts, 'board'> as PoolPorts,
     stallMinutes: () => 20,
   };
   return { main, dispatched, taken, given, forgotten, sent, logged };
@@ -133,5 +134,14 @@ describe('sessionRequestPorts', () => {
     expect(ports.finishedCard(terminalId(0, 2))).toBeNull();
     expect(ports.paneCard(terminalId(0, 2))).toEqual({ id: 'a', title: 'Fix login', column: null, branch: 'fix-login' });
     expect(ports.paneCard(terminalId(0, 1))).toBeUndefined();
+  });
+
+  // A worker's `board move` to Done, then its `pane finish`, was told its card was not Done: finish read
+  // the move log's copy, which hears of a move written plainly only later.
+  it("reads a pane's finished card for pane finish off the board the pool reads off the disk", () => {
+    const done = addCard(emptyBoard(), { column: columnNamed(emptyBoard(), 'Done'), card: 0 }, 'a', 'Fix login').board;
+    const ports = sessionRequestPorts(fakeMain(() => done).main);
+    expect(ports.finishedCard(terminalId(0, 2))).toBeNull();
+    expect(ports.finishedCard(terminalId(0, 2), { fresh: true })).toBe('Done');
   });
 });

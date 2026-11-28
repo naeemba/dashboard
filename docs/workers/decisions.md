@@ -624,6 +624,12 @@ review sweep's own starts could push past a main that counted perfectly.
   work** (`holdsSlot`). Blocked carries on the moment it is answered. Done frees it, so does a pause
   whose work is in, and a Claude opened by hand or main itself never holds one. The cost: a
   question asked at night holds its slot until morning.
+- **A turn's end frees its slot only 5 seconds later** (`STOP_SETTLE_MS`, 2026-11-29). A
+  background task that finishes just before a Stop is not in that Stop's count, and its
+  notification starts the next turn milliseconds later: kamandsystem's 1:1 stopped at
+  16:05:56.117 and was at work at .189, and the drain its Stop ran had already started a fifth
+  pane under a cap of 4. A drain runs again once the end settles. The cost: a queued start waits
+  5 seconds longer after every worker's turn.
 - **A pause whose only background work is waiting on CI gives its slot back** (2026-11-27). The Stop
   hook reports only counts, so the hook alone cannot tell a CI wait from a test run; the wait is its
   own command, so `pr wait` and `pr land` say so: pane.ci-wait before they wait on the checks,
@@ -669,7 +675,13 @@ review sweep's own starts could push past a main that counted perfectly.
 - **A queued ship or review is its asker's**: the `board` door hands on the folder the command ran
   in, so the manager's `board ship --project` is told to and withdrawn by the manager.
 - **No start goes around it**, the review sweep's retry of a review a person started included: it
-  goes through card.review, as every other review start does.
+  goes through card.review, as every other review start does. Every start holds a slot while it
+  runs, and the one cap check (`capReached` over `taken`) counts them: a queued start through
+  `begin`, `pane run` into a pane main holds through the pool's `hold` (it checked the cap once and
+  then made its worktree counted nowhere, minutes in which the drain gave its slot away), and a
+  review asked for again inside its own start through `begin` too, its review counted twice while
+  it runs rather than a second, separate start's swap counted nowhere. `pane-starts.test.ts` pins
+  every call that puts an agent in a pane; a new one fails there.
 - **The pane and worktree are picked when the entry starts, never when it is queued.** Six queued
   runs holding claimed panes would be six empty shells, and a ship takes any free shell pane.
 - **Restore, `pane send` and New Claude never queue**: they carry on work already begun or a
