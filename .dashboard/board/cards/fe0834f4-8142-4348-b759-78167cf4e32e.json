@@ -1,0 +1,11 @@
+{
+  "id": "fe0834f4-8142-4348-b759-78167cf4e32e",
+  "title": "unqueue's field becomes queueId so 'id' means a pane",
+  "notes": "Whole-app review 2026-11-29.\nProblem: SessionCommand's unqueue is `{ kind: 'unqueue'; id: string }` (session-cli.ts:22), carrying a queue id like `q7`. namesItsTarget (session-cli.ts:504-506) is `'id' in command || ...`, and askingSlot (session-requests.ts:149-152) runs `paneFromId(command.id).slot`, which is NaN for 'q7'.\nWhat happens: run `pane unqueue q7` from a terminal outside every project and you get `q7 is not in a project open in Dashboard`, which reads as though q7 were a pane. The real reason is that an unqueue needs the page of the main that queued it.\nRoot fix: rename the field to `queueId` in SessionCommand, its parse (session-cli.ts:~407) and the switch case (session-requests.ts:744-746/754), so `'id' in command` means 'names a pane' everywhere and unqueue from outside a project falls through to the plain folder refusal. pane.unqueue's own action input can keep `id`.\nDeleted: nothing beyond the rename.\nGuard: a session-requests test that `unqueue q7` from outside every project gets the folder refusal, not the pane one.\nFiles: src/main/workers/session-cli.ts, src/main/workers/session-requests.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T21:37:04.977Z",
+  "updatedAt": "2026-11-28T21:37:04.978Z",
+  "column": "Backlog",
+  "order": 36
+}
