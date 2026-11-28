@@ -272,6 +272,33 @@ describe('runCreateTask', { timeout: 60_000 }, () => {
     expect(boardOn(bare).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['Slow']);
   });
 
+  // The first push's ref moves late, after the second try fetched: the second push then loses the race
+  // to the first, and the third try's fetch holds the first try's commit, not the last one pushed.
+  posixCommandsOnly('files the card once when an earlier push landed after the next try fetched', async () => {
+    const bare = remote();
+    const checkout = clone(bare, true);
+    const folder = temporaryFolder('create-task-late-');
+    const script = join(folder, 'receive-pack');
+    writeFileSync(script, [
+      '#!/bin/sh',
+      `if [ -e "${folder}/late" ]; then git --git-dir="$1" update-ref refs/heads/main "$(cat "${folder}/late")"; rm "${folder}/late"; exec git-receive-pack "$@"; fi`,
+      `if [ -e "${folder}/done" ]; then exec git-receive-pack "$@"; fi`,
+      `touch "${folder}/done"`,
+      'before=$(git --git-dir="$1" rev-parse main)',
+      'git-receive-pack "$@"',
+      `git --git-dir="$1" rev-parse main > "${folder}/late"`,
+      'git --git-dir="$1" update-ref refs/heads/main "$before"',
+      'echo "Connection closed by 127.0.0.1 port 22" >&2',
+      'exit 255',
+      '',
+    ].join('\n'));
+    chmodSync(script, 0o755);
+    git(checkout, 'config', 'remote.origin.receivepack', script);
+
+    expect((await run(checkout, '--title', 'Late')).code).toBe(0);
+    expect(boardOn(bare).columns.flatMap((column) => column.cards).map((card) => card.title)).toEqual(['Late']);
+  });
+
   it("prints git's sentence and pushes once when the remote declines the push", async () => {
     const bare = remote();
     const checkout = clone(bare, true);

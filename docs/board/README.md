@@ -386,7 +386,8 @@ checkout is not moved. The commit is `board: add "<title>"`, and takes in every 
 folder, the old file's removal included. A fetch with no answer gives up after 10 seconds and is
 not tried again; a push stopped after 30 may have landed, so it is tried again like one whose
 connection dropped. A push that loses a race, and a fetch or push whose connection dropped, is
-tried again by the same `retryAfter`, and a card whose push landed unanswered is not filed twice.
+tried again by the same `retryAfter`, and a card whose push landed unanswered, on any try, is not
+filed twice.
 A last try lost to a race says so; a last push whose connection dropped or that ran out of time
 says it may have landed, to look for the card before filing it again. Any other refused push
 prints git's own sentence.

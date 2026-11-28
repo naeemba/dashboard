@@ -43,9 +43,10 @@ export function stoppedPush(gitMessage: string): boolean {
 
 export const RETRY_PAUSE = 1_000;
 
-// Why a sync gave up when the connection dropped under its last push. The push may have landed, so
-// the change is checked for on origin before it is made again: a `comment` or an `add` run twice is two.
-const MAY_HAVE_LANDED = 'may have landed before the connection dropped';
+// Why a sync gave up when its last push dropped its connection or was stopped on its timeout. The push
+// may have landed, so the change is checked for on origin before it is made again: a `comment` or an
+// `add` run twice is two.
+const MAY_HAVE_LANDED = 'may have landed before git lost track of it';
 export function droppedPushReason(target: string, gitMessage: string): string {
   return `the push to ${target} ${MAY_HAVE_LANDED} (${gitMessage})`;
 }
@@ -57,8 +58,8 @@ export function mayHaveLanded(reason: string): boolean {
 
 // How long to wait before the sync is fetched and tried again after git failed with `gitMessage`, or
 // null when it is not: a lost race at once, since origin has already moved; a dropped connection a
-// pause later, on the fetch or the push. A push the connection dropped under may have landed: when the
-// fresh fetch holds the commit pushed, the sync is done and the edit is not run a second time.
+// pause later, on the fetch or the push, and a push stopped on its timeout. Such a push may have
+// landed: when the fresh fetch holds a commit pushed, the sync is done and the edit is not run again.
 export function retryAfter(attempt: number, gitMessage: string, pushing: boolean): number | null {
   if (attempt >= SYNC_ATTEMPTS) return null;
   if (pushing && lostRace(gitMessage)) return 0;

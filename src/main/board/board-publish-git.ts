@@ -21,8 +21,9 @@ import {
 // One board edit put onto `<remote>/<branch>`: the one loop every writer of the default branch's board
 // goes through, the `board` command and the app through syncBoard (board-sync-git.ts) and the
 // create-task program. Fetch, the board at the fetched tip read into a scratch folder, the caller's
-// edit of it, one commit on that tip, one push; a lost race or a dropped connection fetched and tried
-// again (retryAfter), and a push that landed with its answer lost not made twice.
+// edit of it, one commit on that tip, one push; a lost race, a dropped connection or a push stopped on
+// its timeout fetched and tried again (retryAfter), and a push that landed with its answer lost, on
+// any try, not made twice.
 //
 // The commit is made in a scratch folder holding only the tip's board files, with an index of its own:
 // the branch, HEAD, index and working tree of the checkout it runs from are not touched, and a program
@@ -59,9 +60,10 @@ export function publishBoard<T>(request: PublishRequest<T> & { dryRun?: false })
 export async function publishBoard<T>(request: PublishRequest<T>): Promise<Published<T> | Staged<T> | Refused> {
   const { cwd, gitDirectory, remote, branch, edit } = request;
   const target = `${remote}/${branch}`;
-  // The commit a try pushed whose answer never came back, and what its edit said: the push may have
-  // landed all the same.
-  let pushed: { commit: string; value: T } | null = null;
+  // Every commit a try pushed whose answer never came back, and what its edit said: any of them may
+  // have landed all the same, and late: a push stopped on its timeout can move the ref after the next
+  // try's fetch, so the one before last can be the one on origin.
+  const pushed: { commit: string; value: T }[] = [];
   for (let attempt = 1; ; attempt += 1) {
     try {
       await git(['fetch', '--quiet', remote, branch], cwd, { timeout: FETCH_TIMEOUT });
@@ -73,9 +75,10 @@ export async function publishBoard<T>(request: PublishRequest<T>): Promise<Publi
     }
     const tip = await git(['rev-parse', '--verify', `refs/remotes/${target}^{commit}`], cwd);
     // Already on origin: the edit is not run again, since a `comment` or an `add` run twice is two.
-    if (pushed !== null && (await git(['merge-base', '--is-ancestor', pushed.commit, tip], cwd).then(() => true, () => false))) {
+    const landed = await landedPush(pushed, tip, cwd);
+    if (landed !== undefined) {
       const trackedSeeds = (await git(['ls-tree', '-r', '--name-only', tip, '--', ...Object.keys(SEEDED_FILES)], cwd)).split('\n').filter((file) => file !== '');
-      return { tip, commit: pushed.commit, trackedSeeds, value: pushed.value };
+      return { tip, commit: landed.commit, trackedSeeds, value: landed.value };
     }
     const scratch = mkdtempSync(join(tmpdir(), 'board-sync-'));
     try {
@@ -92,7 +95,7 @@ export async function publishBoard<T>(request: PublishRequest<T>): Promise<Publi
       try {
         await git([...NO_HOOKS, 'push', '--quiet', remote, `${commit}:refs/heads/${branch}`], cwd, { timeout: PUSH_TIMEOUT });
       } catch (error: unknown) {
-        pushed = { commit, value: change.value };
+        pushed.push({ commit, value: change.value });
         const gitWords = gitFailure(error, PUSH_TIMEOUT);
         const pause = retryAfter(attempt, gitWords, true);
         if (pause === null) return { refusal: pushRefusal(target, gitWords) };
@@ -104,6 +107,14 @@ export async function publishBoard<T>(request: PublishRequest<T>): Promise<Publi
       rmSync(scratch, { recursive: true, force: true });
     }
   }
+}
+
+// The first of `pushed` that `tip` holds, if any.
+async function landedPush<T>(pushed: readonly { commit: string; value: T }[], tip: string, cwd: string): Promise<{ commit: string; value: T } | undefined> {
+  for (const push of pushed) {
+    if (await git(['merge-base', '--is-ancestor', push.commit, tip], cwd).then(() => true, () => false)) return push;
+  }
+  return undefined;
 }
 
 // Why the last try's push did not go through: the race it lost every time, the connection that dropped
