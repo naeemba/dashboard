@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T18:46:13.533Z",
-  "updatedAt": "2026-11-28T20:35:08.546Z",
+  "updatedAt": "2026-11-28T20:38:34.279Z",
   "branch": "ship-refusal-names-the-uncommitted-files-an",
   "pullRequest": 441,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-28T20:35:08.546Z",
       "body": "Converged, ready to merge. dca875ed: one merge --ff-only of a checkout in src/main (fastForwardWords in fast-forward-checkout.ts). The ship and pr land both call fastForwardCheckout (the ship skips the second fetch), and the board sync runs the same words through its blocking git. A test fails on a --ff-only anywhere else in src/main outside tests. A ship now fast-forwards whichever checkout is on the base branch, as pr land does, and logs one left behind with git's reason. The ship-flow.ts:70 nit is resolved. Re-review: 1 low (no test pinned behind), fixed in 48a85215. No threads open, CI green on 48a85215, pnpm check passes."
+    },
+    {
+      "at": "2026-11-28T20:38:34.250Z",
+      "body": "Pull request #441 merged: An untracked file stops no ship, and a dirty-checkout refusal names its files https://github.com/naeemba/dashboard/pull/441"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 365
 }
