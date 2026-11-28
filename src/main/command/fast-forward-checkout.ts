@@ -18,7 +18,7 @@ export async function fastForwardCheckout(git: GitPort, projectFolder: string, r
   const folder = parseEveryWorktree(worktrees.output, projectFolder).find((worktree) => worktree.branch === base)?.worktreePath;
   if (folder === undefined) return `no checkout is on ${base}, so none is fast-forwarded`;
   const notForwarded = (why: string) => `${base} in ${folder} is not fast-forwarded: ${why}`;
-  const status = await git(folder, ['status', '--porcelain']);
+  const status = await git(folder, ['status', '--porcelain', '--untracked-files=no']);
   if (!status.ok) return notForwarded(status.output);
   const dirty = blockingChanges(status.output);
   if (dirty.length > 0) return `${base} in ${folder} has uncommitted changes (${namedFiles(dirty)}), so it is not fast-forwarded`;

@@ -44,7 +44,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
   // command below runs with the project's queue held, so nothing else here is touching this repository.
   async function runShip(request: ShipRequest): Promise<ShipResult> {
     const { projectPath, cardId, title, slot } = request;
-    const dirty = blockingChanges(await git(['status', '--porcelain'], projectPath));
+    const dirty = blockingChanges(await git(['status', '--porcelain', '--untracked-files=no'], projectPath));
     if (dirty.length > 0) {
       return { ok: false, message: `uncommitted changes in the checkout (${namedFiles(dirty)}) — commit or stash them first` };
     }

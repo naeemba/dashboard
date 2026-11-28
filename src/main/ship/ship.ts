@@ -113,19 +113,13 @@ export function changedFiles(porcelain: string): string[] {
 // when it would write over one. Counting it held five ships ten minutes on 2026-11-28 over two
 // research workers' report and screenshots in the checkout.
 //
-// .dashboard/ is the one exemption, and the whole folder rather than the board's files alone. A project
-// that has never committed the folder is reported as the single line `?? .dashboard/` — git collapses
-// an untracked directory to its name and never lists what is inside — and that line is not the board
-// file's path, so exempting only the file refuses every ship on a new project, which is every project
-// until someone commits the folder the app itself wrote.
-//
-// The app rewrites the board's files on every keystroke — the Ship move that started this very ship is in it
-// — so counting it would mean the ship always refuses itself. The rest of the folder is the app's own
+// .dashboard/ is the one exemption among tracked files, the whole folder. The app rewrites the board's
+// files on every keystroke — the Ship move that started this very ship is in it — so counting it would
+// mean the ship always refuses itself. The rest of the folder is the app's own
 // explanation files. Nothing in the flow touches the project's checkout: the worktree is cut from
 // origin, and the ship writes no board in it.
 export function blockingChanges(porcelain: string): string[] {
-  const tracked = porcelain.split('\n').filter((line) => !line.startsWith('??')).join('\n');
-  return changedFiles(tracked).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
+  return changedFiles(porcelain.replace(/^\?\?.*$/gm, '')).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
 }
 
 // What removing a worktree would lose: its changed files less the board's. Every board write, from a
