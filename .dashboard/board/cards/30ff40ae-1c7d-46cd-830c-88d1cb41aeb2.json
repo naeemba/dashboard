@@ -5,7 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:04.454Z",
-  "updatedAt": "2026-11-28T21:36:04.455Z",
-  "column": "Backlog",
-  "order": 27
+  "updatedAt": "2026-11-28T22:12:43.257Z",
+  "branch": "dialog-letter-keys-ignore-caps-lock-through",
+  "pullRequest": 448,
+  "comments": [
+    {
+      "at": "2026-11-28T22:12:43.231Z",
+      "body": "Pull request #448 opened: Dialog letter keys work with Caps Lock on, through one caselessKey https://github.com/naeemba/dashboard/pull/448"
+    }
+  ],
+  "column": "Review",
+  "order": 4
 }

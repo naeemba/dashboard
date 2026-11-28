@@ -261,14 +261,20 @@ describe('card timestamps', () => {
 
 describe('pullRequestFrom', () => {
   it('reads a number written with or without the hash', () => {
-    expect(pullRequestFrom('14')).toBe(14);
-    expect(pullRequestFrom('#14')).toBe(14);
-    expect(pullRequestFrom('  #14 ')).toBe(14);
+    expect(pullRequestFrom('14')).toEqual({ pullRequest: 14 });
+    expect(pullRequestFrom('#14')).toEqual({ pullRequest: 14 });
+    expect(pullRequestFrom('  #14 ')).toEqual({ pullRequest: 14 });
   });
 
-  it('refuses anything that is not a pull request number', () => {
-    for (const text of ['', 'fourteen', '0', '-3', '1.5', '#', 'PR 14', '0x10', '1e3', '0b1010']) {
-      expect(pullRequestFrom(text)).toBe(null);
+  it('clears the number for an empty box', () => {
+    expect(pullRequestFrom('')).toEqual({ pullRequest: undefined });
+    expect(pullRequestFrom('  ')).toEqual({ pullRequest: undefined });
+  });
+
+  it('refuses anything that is not a pull request number, saying how to write one', () => {
+    expect(pullRequestFrom(' abc ')).toEqual({ refused: '"abc" is not a pull request number — write 14 or #14' });
+    for (const text of ['fourteen', '0', '-3', '1.5', '#', 'PR 14', '0x10', '1e3', '0b1010']) {
+      expect(pullRequestFrom(text)).toHaveProperty('refused');
     }
   });
 });

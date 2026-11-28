@@ -67,3 +67,7 @@ One line per merged change: date and why.
   where `board add` gave up in 10 seconds, and a run killed half way left a `create-task-*` worktree
   registered. Its own git wrapper, worktree and retry loop are gone, and the broken-file refusal is
   one sentence for both
+- 2026-11-29 — One pull request reader for every door: `board set --pull-request abc` said
+  "not a pull request number: abc" while the board's box said `"abc" is not a pull request number
+  — write 14 or #14`, and the empty-clears rule was written out at each door. `pullRequestFrom`
+  now owns the empty rule and the one refusal; the command, the box and its notice all ask it
