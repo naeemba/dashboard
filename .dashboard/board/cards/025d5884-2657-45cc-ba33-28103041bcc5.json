@@ -1,0 +1,11 @@
+{
+  "id": "025d5884-2657-45cc-ba33-28103041bcc5",
+  "title": "One card-id reader for every door: short ids work everywhere",
+  "notes": "Retro 2026-11-28: pane start --card 6392d997 answered 'card 6392d997 is not on the board' while board show took it. #429 added wholeId (src/main/board/board-cli.ts:148) by hand at each door: withWholeId in board-program.ts:48, card.move (move.ts:56), card.review (review.ts:30), pane start's --after (actions/pane/queue.ts:168). pane start's cardId was missed and reaches cardGone in pane-pool.ts:141 as typed. Wanted: card ids resolved once where they enter an action (one card-id reader every action input uses for id, cardId, after), ambiguity refused there; delete the per-action wholeId calls; a test in the style of bypasses.test.ts that fails if an action takes a card id without it. Check every action and command that takes a card id: board verbs, pane start/finish/claim --card, ship, review, the MCP tools, pane landed --card.\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "urgent",
+  "parent": null,
+  "createdAt": "2026-11-28T18:46:25.943Z",
+  "updatedAt": "2026-11-28T18:46:25.943Z",
+  "column": "Backlog",
+  "order": 10
+}
