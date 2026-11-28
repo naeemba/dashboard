@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:44.000Z",
-  "updatedAt": "2026-11-28T21:52:17.698Z",
+  "updatedAt": "2026-11-28T22:10:04.438Z",
   "branch": "one-pull-request-number-parser-with-its-ref",
-  "column": "Doing",
-  "order": 4
+  "pullRequest": 446,
+  "comments": [
+    {
+      "at": "2026-11-28T22:10:04.394Z",
+      "body": "Pull request #446 opened: One pull request reader owns the empty-clears rule and its refusal https://github.com/naeemba/dashboard/pull/446"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
