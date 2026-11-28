@@ -1,5 +1,38 @@
 # Changelog
 
+## v2.61.0 (2026-11-28)
+
+### What's new
+
+- Bring the README and its screenshots up to date
+- Worker stop notices carry the worker's state, and worker reports stay short
+- The command keeps working against the running app after a rebuild
+- board review with a short card id gives the real refusal
+- Work-card skill numbers new doc ids instead of writing -next
+- pr wait and pr land stop reporting conflicts git merges cleanly
+- A review blocked on a dirty worktree waits forever and tells nobody
+- Work-card and browser skills: confirm the review started, and give long commands a timeout
+- The review start never takes the worktree of a worker paused on its own checks
+- A worker or main turn that ends on an API error is resumed by the app
+- Stall warning ignores a worker waiting on its own background work, and lost background notices
+
+### What's Changed
+* Refresh the lockfile within the declared dependency ranges by @naeemba in https://github.com/naeemba/dashboard/pull/424
+* Bring the README and its screenshots up to date by @naeemba in https://github.com/naeemba/dashboard/pull/425
+* Worker notices carry the worker's state; worker reports stay short by @naeemba in https://github.com/naeemba/dashboard/pull/427
+* Panes keep running the app's own commands after a rebuild by @naeemba in https://github.com/naeemba/dashboard/pull/426
+* A short card id is made whole by the app's card actions, --after included by @naeemba in https://github.com/naeemba/dashboard/pull/429
+* Work-card numbers a new docs id before its commit, not as -next by @naeemba in https://github.com/naeemba/dashboard/pull/430
+* pr wait and pr land merge and push a conflict git merges cleanly by @naeemba in https://github.com/naeemba/dashboard/pull/428
+* A review swap carries untracked files across and tells main of a long dirty wait by @naeemba in https://github.com/naeemba/dashboard/pull/431
+* Main confirms a card's review started, and long commands get the longest background timeout by @naeemba in https://github.com/naeemba/dashboard/pull/432
+* The review sweep never takes the worktree of a worker paused on its own checks by @naeemba in https://github.com/naeemba/dashboard/pull/434
+* Resume a turn that ends on a transient API error by @naeemba in https://github.com/naeemba/dashboard/pull/433
+* Name the tool call a stalled worker is in, and tell a silent machine once by @naeemba in https://github.com/naeemba/dashboard/pull/436
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.60.0...v2.61.0
+
 ## v2.60.0 (2026-11-27)
 
 ### What's new
