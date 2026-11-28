@@ -255,6 +255,14 @@ describe('waitOnPullRequest', () => {
     expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'checks passed on def456', moved: MOVED });
   });
 
+  // Two pushes during the wait: each move is named, in the order it was pushed.
+  it('names every move of a head pushed twice, in push order', async () => {
+    const pushedAgain = { ok: true, output: 'OPEN ghi789 main MERGEABLE https://github.com/acme/api/pull/12 fix-it false' };
+    const green = { ok: true, output: 'all green' };
+    const github = fakeGitHub({ 'pr view': [open, pushedDuring, pushedAgain, pushedAgain], 'pr checks': [green, green, green] });
+    expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'checks passed on ghi789', moved: `${MOVED}the head moved from def456 to ghi789 during the wait; waiting on ghi789\n` });
+  });
+
   it('names the moved head a check failed on', async () => {
     const github = fakeGitHub({ 'pr view': [open, pushedDuring, pushedDuring], 'pr checks': [{ ok: true, output: 'all green' }, { ok: false, output: 'test\tfail' }] });
     expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'test\tfail\n\na check failed on def456; 12 is not merged', moved: MOVED });
