@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   blockingChanges, branchNameFor, changedFiles, oneAtATime, removalChanges, workPrompt, worktreePathFor,
+  fastForwardFailure,
 } from './ship';
 import { BUMP_VERSION, KEEP_VERSION, NO_REVIEW_LOOP, REVIEW_LOOP } from '../skills/work-card-skill';
 
@@ -181,5 +182,18 @@ describe('removalChanges', () => {
   it('forces nothing for a clean worktree, and refuses nothing once the dialog has said force', () => {
     expect(removalChanges('', false)).toEqual({ dirty: [], forced: false });
     expect(removalChanges(' M src/a.ts\n', true)).toEqual({ dirty: [], forced: true });
+  });
+});
+
+// What a fast-forward says when a commit coming in adds a path the checkout holds untracked.
+describe('fastForwardFailure', () => {
+  const refused = 'Updating 1cb66db..632d7e9\nerror: The following untracked working tree files would be overwritten by merge:\n\tdocs/research/round-2.md\n\tshots/1.png\nPlease move or remove them before you merge.\nAborting\n';
+
+  it('names the untracked files git would write over', () => {
+    expect(fastForwardFailure(refused)).toBe('untracked files it would write over (docs/research/round-2.md, shots/1.png): move or remove them first');
+  });
+
+  it('keeps git\'s own words for any other failure', () => {
+    expect(fastForwardFailure('fatal: Not possible to fast-forward, aborting.\n')).toBe('fatal: Not possible to fast-forward, aborting.');
   });
 });

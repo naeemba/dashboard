@@ -1,5 +1,5 @@
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
-import { blockingChanges } from '../ship/ship';
+import { blockingChanges, fastForwardFailure } from '../ship/ship';
 import { namedFiles } from '../../shared/ship/named-files';
 import type { GitPort } from './pull-request-cli';
 
@@ -25,5 +25,5 @@ export async function fastForwardCheckout(git: GitPort, projectFolder: string, r
   const fetched = await git(folder, ['fetch', remote, base]);
   if (!fetched.ok) return notForwarded(fetched.output);
   const merged = await git(folder, ['merge', '--ff-only', `${remote}/${base}`]);
-  return merged.ok ? `fast-forwarded ${base} in ${folder}` : notForwarded(merged.output);
+  return merged.ok ? `fast-forwarded ${base} in ${folder}` : notForwarded(fastForwardFailure(merged.output));
 }

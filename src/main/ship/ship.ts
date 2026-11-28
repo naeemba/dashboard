@@ -1,4 +1,5 @@
 import { basename, dirname, join } from 'node:path';
+import { namedFiles } from '../../shared/ship/named-files';
 import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
 import { BOARD_FOLDER_PATH } from '../board/board-store';
 import { slug } from '../../shared/app/slug';
@@ -120,6 +121,23 @@ export function changedFiles(porcelain: string): string[] {
 // origin, and the ship writes no board in it.
 export function blockingChanges(porcelain: string): string[] {
   return changedFiles(porcelain.replace(/^\?\?.*$/gm, '')).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
+}
+
+// Why a fast-forward of a checkout failed, in words a person can act on. Letting untracked files past
+// blockingChanges leaves one case to git: a commit coming in that adds a path the checkout holds
+// untracked, a research report committed on a branch and still lying in the checkout, say. git then
+// lists them under its own header; they are named the way every dirty line names files. Any other
+// failure, or git in another language, is git's own words.
+export function fastForwardFailure(gitOutput: string): string {
+  const lines = gitOutput.split('\n');
+  const header = lines.findIndex((line) => line.includes('untracked working tree files would be overwritten'));
+  if (header === -1) return gitOutput.trim();
+  const files: string[] = [];
+  for (const line of lines.slice(header + 1)) {
+    if (!line.startsWith('\t')) break;
+    files.push(line.trim());
+  }
+  return `untracked files it would write over (${namedFiles(files)}): move or remove them first`;
 }
 
 // What removing a worktree would lose: its changed files less the board's. Every board write, from a

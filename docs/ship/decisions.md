@@ -188,5 +188,7 @@ for its own fast-forward. A line telling main where research goes holds only for
 reads it, and an exemption of `docs/research/` alone would still have stopped on the screenshots.
 Named rather than counted: the count was kept short for the status bar, and a count is the one
 thing nobody can act on. A worktree's removal still counts an untracked file as work
-(`workChanges`), since there it is lost. `ship.ts`, `ship-flow.ts`, `board-sync.ts`,
-`fast-forward-checkout.ts`. (2026-11-28)
+(`workChanges`), since there it is lost. One case is left to git: a commit coming in that adds a
+path the checkout holds untracked, which git refuses to write over; both fast-forwards then name
+those files (`fastForwardFailure`) instead of passing on git's lines. `ship.ts`, `ship-flow.ts`,
+`board-sync.ts`, `fast-forward-checkout.ts`. (2026-11-28)

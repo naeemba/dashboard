@@ -52,6 +52,8 @@ describe('fastForwardCheckout', () => {
     expect(await fastForwardCheckout(fakeGit({ worktree: listed }).git, '/work/api', 'origin', 'release')).toBe('no checkout is on release, so none is fast-forwarded');
     const diverged = fakeGit({ worktree: listed, status: { ok: true, output: '' }, fetch: { ok: true, output: '' }, merge: { ok: false, output: 'fatal: Not possible to fast-forward, aborting.' } });
     expect(await fastForwardCheckout(diverged.git, '/work/api', 'origin', 'main')).toBe('main in /work/api is not fast-forwarded: fatal: Not possible to fast-forward, aborting.');
+    const overwrites = fakeGit({ worktree: listed, status: { ok: true, output: '?? notes.md' }, fetch: { ok: true, output: '' }, merge: { ok: false, output: 'error: The following untracked working tree files would be overwritten by merge:\n\tnotes.md\nAborting' } });
+    expect(await fastForwardCheckout(overwrites.git, '/work/api', 'origin', 'main')).toBe('main in /work/api is not fast-forwarded: untracked files it would write over (notes.md): move or remove them first');
   });
 
   it('says why when git cannot list the worktrees, read the status or fetch', async () => {

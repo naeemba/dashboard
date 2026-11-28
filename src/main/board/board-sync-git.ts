@@ -12,6 +12,7 @@ import { realPath } from '../app/real-path';
 import { BROKEN_SUFFIX } from '../app/set-aside';
 import { readText } from '../app/missing-file';
 import { BOARD_PATHSPECS, SEEDED_FILES, peekBoard, seedBoardDirectory, staleSeededFiles, readBoard, writeBoard } from './board-store';
+import { fastForwardFailure } from '../ship/ship';
 import {
   FETCH_TIMEOUT,
   PUSH_TIMEOUT,
@@ -247,6 +248,6 @@ async function updateCheckout(checkout: string, branch: string, target: string, 
     return step;
   } catch (error: unknown) {
     writeBoard(checkout, local);
-    return { stay: `the fast-forward failed: ${gitMessage(error)}` };
+    return { stay: `the fast-forward failed: ${fastForwardFailure(gitMessage(error))}` };
   }
 }
