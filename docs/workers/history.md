@@ -133,3 +133,7 @@ One line per merged change: date and why.
   its notice names the call, and a silence counts only the minutes the machine was awake:
   a main released a working pane on a bare `no sign of life`, and a frozen machine woke to four
   stall warnings at once (workers-decision-13)
+- 2026-11-28 — Each queued entry says why it waits, on its own `pane queue` line, in a start's
+  `queued` answer and in the workers popup, and `held:` is only for what holds them all: a main
+  read one entry's reason as the whole queue stuck and gave two pull requests two review loops
+  each (workers-decision-11)

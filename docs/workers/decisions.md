@@ -680,6 +680,12 @@ review sweep's own starts could push past a main that counted perfectly.
   the work again, so a lost queue is planned work gone without a word.
 - **Under the cap a start answers what its start answers**, `pane run`'s line for a run and the
   ship's for a ship, as the board screen's status bar needs; queued, it answers at once.
+- **Each entry says its own reason; `held:` is only what holds them all** (2026-11-28,
+  `queueWaits`). One reading of the queue serves `pane queue` (and its MCP tool), the `queued q7,
+  2nd: …` answer of a start or ship, and the workers popup. Before it, `pane queue` printed one
+  held line, the first entry's reason: kamandsystem's said `held: q12039 waits on card b7455bd1`,
+  its main read the whole queue as stuck behind that card and withdrew six reviews the project's
+  cap was really holding, and two pull requests got two review loops each.
 
 ## workers-decision-12: A worker is denied a permission prompt rather than waiting on one
 
