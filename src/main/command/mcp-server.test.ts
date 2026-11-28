@@ -63,7 +63,8 @@ describe('callTool', () => {
     expect(answer.content).toEqual([{ type: 'image', data: 'BASE64', mimeType: 'image/png' }, { type: 'text', text: '/shots/tab-1.png' }]);
   });
 
-  it('answers an eval with the command\'s own text, a short answer whole and never read as a file', async () => {
+  it('browser_eval is not answered as a picture: its short answer comes back whole as text', async () => {
+    expect(toolNamed('browser_eval')?.image).toBe(false);
     const said = 'tab 4\'s script answered:\n[\n  "Engineer"\n]\n';
     expect(await callTool(tool('browser_eval'), [], async () => ({ code: 0, output: said }), unread))
       .toEqual({ content: [{ type: 'text', text: said.trim() }], isError: false });
