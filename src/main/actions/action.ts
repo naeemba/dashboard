@@ -28,7 +28,7 @@ export type Action<Ports, Input, Result extends { output: string }> = {
   // The raw fields holding a card id, made whole before `input` reads them (wholeCardIds). Only an
   // action whose ports read the board can name one; card-ids.test.ts fails an action that takes a card
   // id without them.
-  cardIds?: Ports extends CardIdPorts ? readonly string[] : never;
+  cardIds?: Ports extends CardIdPorts ? readonly (keyof Input & string)[] : never;
   // The one check of what came in, at the edge, whichever door it came through. `source` is set by
   // the door, never by the caller: the screen is always 'user' and the command always 'command'.
   input(raw: Record<string, unknown>): Input | Refused;
