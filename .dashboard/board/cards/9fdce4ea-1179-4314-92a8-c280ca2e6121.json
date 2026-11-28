@@ -1,0 +1,11 @@
+{
+  "id": "9fdce4ea-1179-4314-92a8-c280ca2e6121",
+  "title": "pr wait and pr land name the commit whose checks they actually watched",
+  "notes": "Retro 2026-11-28 (kamandsystem #72): checksPassed in src/main/command/pull-request-cli.ts:133 notes the head (725bf5f), then runs gh pr checks --watch, which follows the pull request's current head. A second loop pushed e6a9db4 at 17:05; the wait printed 'checks passed on 725bf5f' although 725bf5f's check job failed at 16:47. Wanted: after the watch, read the head again; if it moved, wait on the new head and name the commit that passed (or say the head moved and which commit failed). pr land shares checksPassed and must merge only the commit whose checks passed. Siblings found: pr land (same function); the pane status glyph checksPassed in src/main/board/pull-request-status.ts:30 reads the rollup, check whether it has the same head question; ci-wait slot give-back around the wait.\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "urgent",
+  "parent": null,
+  "createdAt": "2026-11-28T18:46:00.003Z",
+  "updatedAt": "2026-11-28T18:46:00.003Z",
+  "column": "Backlog",
+  "order": 6
+}
