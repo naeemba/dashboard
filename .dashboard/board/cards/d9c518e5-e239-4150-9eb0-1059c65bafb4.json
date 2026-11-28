@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:51.812Z",
-  "updatedAt": "2026-11-28T21:36:51.813Z",
-  "column": "Backlog",
-  "order": 34
+  "updatedAt": "2026-11-28T23:59:02.388Z",
+  "branch": "move-settings-view-finish-parsing-into-sett",
+  "column": "Doing",
+  "order": 2
 }
