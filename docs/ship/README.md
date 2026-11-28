@@ -62,7 +62,7 @@ settings screen's Merge row under Review, off by default) otherwise or when
 there is no file, and off when the file does not read. Off, it runs the loop,
 waits for CI, says the ending on the card and reports to the project's main; on,
 it lands the pull request with `dashboard pr land` ([command](../command/README.md)),
-which merges the head commit it noted before the CI wait (ship-decision-1).
+which merges the head commit whose checks it waited on (ship-decision-1).
 
 On GitHub the prompt runs `~/.claude/workflows/pr-loop.js` straight from the
 Workflow tool rather than through `/pr-loop`, and does that command's fixed
@@ -91,8 +91,8 @@ workflow differs from the checkout's, when a file `install.sh` links (`commands/
 a file the checkout no longer has (`review-loop-install.ts`).
 
 The CI wait is one command the agent runs in the background, woken when it exits,
-never a poll by hand or a foreground `sleep` (ship-decision-2): `gh pr checks <n> --watch`
-with merging off, `pr land` with it on.
+never a poll by hand or a foreground `sleep` (ship-decision-2): `pr wait <n>` with merging off,
+`pr land` with it on.
 
 On a project whose remote's host does not name github the review is GitLab's (ship-decision-5,
 `forge.ts`): `/mr-loop` on the merge request, `glab ci status --wait` for its pipeline, and with

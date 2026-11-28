@@ -13,6 +13,10 @@ const lostEveryTry = () => Array.from({ length: RETRY_WAITS_MS.length + 1 }, () 
 const MERGE = 'pr merge 12 --merge --match-head-commit abc123';
 const merges = (github: { asked: string[] }) => github.asked.filter((each) => each === MERGE).length;
 const conflicts = { base: 'main', sha: 'abc123', branch: 'fix-it' };
+// Seen: gh pr checks --watch follows the head, so a push during the wait had it print "checks
+// passed" on the commit noted before the push, whose check had failed.
+const pushedDuring = { ok: true, output: 'OPEN def456 main MERGEABLE https://github.com/acme/api/pull/12 fix-it false' };
+const MOVED = 'the head moved from abc123 to def456 during the wait; waiting on def456\n';
 // A git that answers in turn and records the words it was asked.
 const gitAnswering = (...answers: { ok: boolean; output: string }[]) => {
   const asked: string[] = [];
@@ -41,13 +45,13 @@ describe('parsePullRequestCommand', () => {
 
 describe('landPullRequest', () => {
   it('merges the head commit it noted once every check on it passed', async () => {
-    const github = fakeGitHub({ 'pr view': [open], 'pr checks': [{ ok: true, output: 'all green' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: true, output: 'all green' }], 'pr merge': [{ ok: true, output: '' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at abc123', base: 'main', branch: 'fix-it' });
     expect(github.asked.at(-1)).toBe(MERGE);
   });
 
   it('merges nothing when a check fails', async () => {
-    const github = fakeGitHub({ 'pr view': [open], 'pr checks': [{ ok: false, output: 'test\tfail' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: false, output: 'test\tfail' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'test\tfail\n\na check failed on abc123; 12 is not merged' });
     expect(github.asked.some((each) => each.startsWith('pr merge'))).toBe(false);
   });
@@ -97,12 +101,12 @@ describe('landPullRequest', () => {
   });
 
   it('waits on checks that started by the second ask', async () => {
-    const github = fakeGitHub({ 'pr view': [open], 'pr checks': [none, { ok: false, output: 'lint\tfail' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, { ok: false, output: 'lint\tfail' }] });
     expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('a check failed') });
   });
 
   it('watches once more when the wait on the checks lost its answer', async () => {
-    const github = fakeGitHub({ 'pr view': [open], 'pr checks': [{ ok: false, output: lostAnswer }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: false, output: lostAnswer }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at abc123', base: 'main', branch: 'fix-it' });
   });
 
@@ -122,34 +126,34 @@ describe('landPullRequest', () => {
   // Seen: a land that gave up on gh's first question, with the network down for a minute.
   it('asks again, waiting longer each time, when gh cannot reach GitHub', async () => {
     const offline = { ok: false, output: 'error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com' };
-    const github = fakeGitHub({ 'pr view': [offline, offline, offline, open], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [offline, offline, offline, open, open], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: true });
     expect(github.waited).toEqual(RETRY_WAITS_MS.slice(0, 3));
   });
 
   // A push during the wait moves the head off the noted commit, and GitHub refuses the merge.
   it('says the merge gh refused', async () => {
-    const github = fakeGitHub({ 'pr view': [open], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: 'Head branch was modified' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: 'Head branch was modified' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'Head branch was modified\n\ngh refused to merge 12 at abc123' });
     expect(merges(github)).toBe(1);
   });
 
   // Seen: the merge went through and only gh's answer was lost.
   it('reports merged when the merge call failed but the pull request merged at the noted commit', async () => {
-    const github = fakeGitHub({ 'pr view': [open, { ok: true, output: 'MERGED abc123 main' }], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: lostAnswer }] });
+    const github = fakeGitHub({ 'pr view': [open, open, { ok: true, output: 'MERGED abc123 main' }], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: lostAnswer }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at abc123', base: 'main', branch: 'fix-it' });
     expect(merges(github)).toBe(1);
   });
 
   it('tries a merge lost to a network error once more', async () => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: lostAnswer }, { ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: lostAnswer }, { ok: true, output: '' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at abc123', base: 'main', branch: 'fix-it' });
     expect(merges(github)).toBe(2);
   });
 
   it('stops once every try lost the merge\'s answer', async () => {
     const tries = RETRY_WAITS_MS.length + 1;
-    const github = fakeGitHub({ 'pr view': Array.from({ length: tries + 1 }, () => open), 'pr checks': [{ ok: true, output: '' }], 'pr merge': lostEveryTry() });
+    const github = fakeGitHub({ 'pr view': Array.from({ length: tries + 2 }, () => open), 'pr checks': [{ ok: true, output: '' }], 'pr merge': lostEveryTry() });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: `${lostAnswer}\n\nlost gh's answer merging 12 at abc123; it may have merged, check before running it again` });
     expect(merges(github)).toBe(tries);
     expect(github.waited).toEqual(RETRY_WAITS_MS);
@@ -169,14 +173,14 @@ describe('landPullRequest', () => {
 
   it('says a merge refused for a conflict is one', async () => {
     const refused = { ok: false, output: 'Pull request acme/api#12 is not mergeable: the merge commit cannot be cleanly created.' };
-    const github = fakeGitHub({ 'pr view': [open, conflicting], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [refused] });
+    const github = fakeGitHub({ 'pr view': [open, open, conflicting], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [refused] });
     expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: false, conflicts: { base: 'main', sha: 'abc123' } });
     expect(merges(github)).toBe(1);
   });
 
   // Merged at another commit is not the commit whose checks passed.
   it('does not count a merge at another commit', async () => {
-    const github = fakeGitHub({ 'pr view': [open, { ok: true, output: 'MERGED def456 main' }], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: 'Head branch was modified' }] });
+    const github = fakeGitHub({ 'pr view': [open, open, { ok: true, output: 'MERGED def456 main' }], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: false, output: 'Head branch was modified' }] });
     expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: false });
   });
 
@@ -184,6 +188,18 @@ describe('landPullRequest', () => {
     const github = fakeGitHub({ 'pr view': [{ ok: true, output: 'MERGED abc123 main' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'pull request 12 is merged, not open' });
     expect(github.asked).toHaveLength(1);
+  });
+
+  it('lands only the moved head, once its own checks passed', async () => {
+    const github = fakeGitHub({ 'pr view': [open, pushedDuring, pushedDuring], 'pr checks': [{ ok: true, output: 'all green' }, { ok: true, output: 'all green' }], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at def456', base: 'main', branch: 'fix-it', moved: MOVED });
+    expect(github.asked.filter((each) => each.startsWith('pr merge'))).toEqual(['pr merge 12 --merge --match-head-commit def456']);
+  });
+
+  it('merges nothing when the head cannot be read again after the watch', async () => {
+    const refused = fakeGitHub({ 'pr view': [open, { ok: false, output: 'HTTP 404' }], 'pr checks': [{ ok: true, output: 'all green' }], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await landPullRequest(refused.ports, '12')).toEqual({ ok: false, output: 'HTTP 404' });
+    expect(refused.asked.some((each) => each.startsWith('pr merge'))).toBe(false);
   });
 });
 
@@ -193,14 +209,14 @@ describe('waitOnPullRequest', () => {
   // workers-decision-11: the pane pool's slot is given back around the wait on the checks alone.
   it('gives the slot back for the wait on the checks, and asks for it again however the wait ends', async () => {
     const said: string[] = [];
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: true, output: 'all green' }, { ok: false, output: 'test failed' }] });
+    const github = fakeGitHub({ 'pr view': [open, open, open, open], 'pr checks': [{ ok: true, output: 'all green' }, { ok: false, output: 'test failed' }] });
     const slot = {
       giveBack: async () => { said.push(`give back after ${github.asked.length} asked`); },
       reclaim: async () => { said.push(`reclaim after ${github.asked.length} asked`); },
     };
     await waitOnPullRequest({ ...github.ports, slot }, '12');
     await waitOnPullRequest({ ...github.ports, slot }, '12');
-    expect(said).toEqual(['give back after 1 asked', 'reclaim after 2 asked', 'give back after 3 asked', 'reclaim after 4 asked']);
+    expect(said).toEqual(['give back after 1 asked', 'reclaim after 2 asked', 'give back after 4 asked', 'reclaim after 5 asked']);
   });
 
   it('asks nothing of the pool for a pull request it never waits on', async () => {
@@ -212,14 +228,14 @@ describe('waitOnPullRequest', () => {
   });
 
   it('waits on the head commit\'s checks and merges nothing', async () => {
-    const github = fakeGitHub({ 'pr view': [open], 'pr checks': [{ ok: true, output: 'all green' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: true, output: 'all green' }] });
     expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'checks passed on abc123' });
     expect(github.asked.some((each) => each.startsWith('pr merge'))).toBe(false);
   });
 
   // This repository's CI runs on a draft: refusing every draft refused checks that had passed.
   it('waits on a draft whose checks run', async () => {
-    const github = fakeGitHub({ 'pr view': [draft], 'pr checks': [{ ok: true, output: 'all green' }] });
+    const github = fakeGitHub({ 'pr view': [draft, draft], 'pr checks': [{ ok: true, output: 'all green' }] });
     expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'checks passed on abc123' });
   });
 
@@ -230,8 +246,38 @@ describe('waitOnPullRequest', () => {
   });
 
   it('says what failed, as land does', async () => {
-    const github = fakeGitHub({ 'pr view': [open], 'pr checks': [{ ok: false, output: 'test\tfail' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: false, output: 'test\tfail' }] });
     expect(await waitOnPullRequest(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('a check failed on abc123') });
+  });
+
+  it('waits again on a head that moved during the wait, and names the commit that passed', async () => {
+    const github = fakeGitHub({ 'pr view': [open, pushedDuring, pushedDuring], 'pr checks': [{ ok: true, output: 'all green' }, { ok: true, output: 'all green' }] });
+    expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'checks passed on def456', moved: MOVED });
+  });
+
+  // Two pushes during the wait: each move is named, in the order it was pushed.
+  it('names every move of a head pushed twice, in push order', async () => {
+    const pushedAgain = { ok: true, output: 'OPEN ghi789 main MERGEABLE https://github.com/acme/api/pull/12 fix-it false' };
+    const green = { ok: true, output: 'all green' };
+    const github = fakeGitHub({ 'pr view': [open, pushedDuring, pushedAgain, pushedAgain], 'pr checks': [green, green, green] });
+    expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'checks passed on ghi789', moved: `${MOVED}the head moved from def456 to ghi789 during the wait; waiting on ghi789\n` });
+  });
+
+  it('names the moved head a check failed on', async () => {
+    const github = fakeGitHub({ 'pr view': [open, pushedDuring, pushedDuring], 'pr checks': [{ ok: true, output: 'all green' }, { ok: false, output: 'test\tfail' }] });
+    expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'test\tfail\n\na check failed on def456; 12 is not merged', moved: MOVED });
+  });
+
+  // A conflict's verdict is the files, printed in place of the output, so the move is a field of its own.
+  it('says the head moved before a conflict the new head brought', async () => {
+    const movedIntoConflict = { ok: true, output: 'OPEN def456 main CONFLICTING https://github.com/acme/api/pull/12 fix-it false' };
+    const github = fakeGitHub({ 'pr view': [open, movedIntoConflict], 'pr checks': [{ ok: true, output: 'all green' }] });
+    expect(await waitOnPullRequest(github.ports, '12')).toMatchObject({ ok: false, conflicts: { sha: 'def456' }, moved: MOVED });
+  });
+
+  it('passes nothing when the head cannot be read again after the watch', async () => {
+    const lostRead = fakeGitHub({ 'pr view': [open, ...lostEveryTry()], 'pr checks': [{ ok: true, output: 'all green' }] });
+    expect(await waitOnPullRequest(lostRead.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('reading 12 after its checks; nothing is merged') });
   });
 
   it('passes a repository with no CI', async () => {
@@ -249,7 +295,7 @@ describe('landPullRequest handing off a conflict', () => {
   };
 
   it('hands the conflict to the branch\'s agent, waits for its push and lands that', async () => {
-    const github = fakeGitHub({ 'pr view': [branchConflicting, branchConflicting, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [branchConflicting, branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     const { asked, handOff } = handOffs(true);
     expect(await landPullRequest(github.ports, '12', { agent: handOff })).toMatchObject({ ok: true, output: 'merged 12 at def456' });
     expect(asked).toEqual(['fix-it 12']);
@@ -394,13 +440,13 @@ describe('resolving a conflict', () => {
   };
 
   it('waits on the head a clean merge pushed', async () => {
-    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed], 'pr checks': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: true, output: '' }] });
     expect(await waitOnPullRequest(github.ports, '12', resolver(true).handOff)).toEqual({ ok: true, output: 'checks passed on def456', pull: 'a merge of main was pushed to fix-it, so pull fix-it before pushing to it again' });
   });
 
   // The verdict is the only line read: a failed check after the merge still says to pull first.
   it('says to pull in a failed verdict after a clean merge', async () => {
-    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed], 'pr checks': [{ ok: false, output: 'test\tfail' }] });
+    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: false, output: 'test\tfail' }] });
     expect(await waitOnPullRequest(github.ports, '12', resolver(true).handOff)).toMatchObject({ output: expect.stringContaining('a check failed on def456'), pull: expect.stringContaining('so pull fix-it') });
   });
 
@@ -414,14 +460,14 @@ describe('resolving a conflict', () => {
   });
 
   it('lands a clean merge without asking the agent', async () => {
-    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     const agent = resolver(true);
     expect(await landPullRequest(github.ports, '12', { cleanMerge: resolver(true).handOff, agent: agent.handOff })).toMatchObject({ ok: true, output: 'merged 12 at def456' });
     expect(agent.asked).toEqual([]);
   });
 
   it('hands the agent a conflict git could not merge cleanly', async () => {
-    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     const agent = resolver(true);
     expect(await landPullRequest(github.ports, '12', { cleanMerge: resolver(false).handOff, agent: agent.handOff })).toMatchObject({ ok: true });
     expect(agent.asked).toEqual(['abc123']);
