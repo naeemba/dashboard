@@ -104,8 +104,8 @@ describe('folding', () => {
   });
 
   it('maps the arrows and the fold-all key', () => {
-    expect(['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'a', 'x'].map((key) => dataKey(key, true)))
-      .toEqual(['next', 'previous', 'open', 'close', 'all', 'ignore']);
+    expect(['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'a', 'A', 'x'].map((key) => dataKey(key, true)))
+      .toEqual(['next', 'previous', 'open', 'close', 'all', 'all', 'ignore']);
     // With nothing to fold the arrows are left to scroll the doc.
     expect(dataKey('ArrowDown', false)).toBe('ignore');
   });
