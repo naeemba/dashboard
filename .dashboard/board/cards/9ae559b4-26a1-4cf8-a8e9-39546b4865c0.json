@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T18:46:13.533Z",
-  "updatedAt": "2026-11-28T20:19:42.525Z",
+  "updatedAt": "2026-11-28T20:35:08.546Z",
   "branch": "ship-refusal-names-the-uncommitted-files-an",
   "pullRequest": 441,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-11-28T20:19:42.525Z",
       "body": "Review loop: floor-addressed after 2 rounds, CI green on head c6a5dc0d, no conflicts. R1 (f956ad0e) fixed 3 threads: the ship's own refused fast-forward is now logged with the files named via fastForwardFailure, and the ship still goes on from the remote. R2 (c6a5dc0d) corrected the catch comment. Open: one nit on ship-flow.ts:70 (the comment's refusal cases). Also only partly met: the user's 'one path for every fast-forward of the checkout'. The three doors share the failure text, but ship-flow.ts, fast-forward-checkout.ts and board-sync-git.ts each still run their own merge --ff-only, and no test catches a new door doing it another way. Ready to merge if that is accepted; otherwise one more fix to route the ship through fastForwardCheckout."
+    },
+    {
+      "at": "2026-11-28T20:35:08.546Z",
+      "body": "Converged, ready to merge. dca875ed: one merge --ff-only of a checkout in src/main (fastForwardWords in fast-forward-checkout.ts). The ship and pr land both call fastForwardCheckout (the ship skips the second fetch), and the board sync runs the same words through its blocking git. A test fails on a --ff-only anywhere else in src/main outside tests. A ship now fast-forwards whichever checkout is on the base branch, as pr land does, and logs one left behind with git's reason. The ship-flow.ts:70 nit is resolved. Re-review: 1 low (no test pinned behind), fixed in 48a85215. No threads open, CI green on 48a85215, pnpm check passes."
     }
   ],
   "column": "Review",
