@@ -3,44 +3,77 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { sourceFiles } from './src/main/testing/source-files';
 
-// A renderer switch on a key that has a letter case reads the key through caselessKey, or the letter
-// does nothing with Caps Lock on (shortcuts.ts says why). A switch counts as one on a key when a case
-// names a key: Enter, Escape, or an arrow.
-const NAMED = /^(Enter|Escape|Arrow\w+)$/;
+// A renderer key handler reads `event.key` through caselessKey, or a letter it matches does nothing
+// with Caps Lock on (shortcuts.ts says why). These are the raw reads still made, every one of them
+// today, per file: a named key (Enter, an arrow) or a character typed on to a pane or a box, which
+// keeps its case. A new raw read raises a count and fails, a switch, a Map lookup or an `===` alike;
+// a file that moves a read behind caselessKey lowers its count in the same change.
+const RAW_READS: Record<string, number> = {
+  'src/renderer/app/anchored-popup.ts': 1,
+  'src/renderer/app/overlay.ts': 5,
+  'src/renderer/app/update-view.ts': 2,
+  'src/renderer/app/whats-new-view.ts': 2,
+  'src/renderer/board/board-detail.ts': 3,
+  'src/renderer/board/card-editor.ts': 3,
+  'src/renderer/board/filter-dialog.ts': 2,
+  'src/renderer/browser/browser-view.ts': 4,
+  'src/renderer/chat/chat-agents-view.ts': 3,
+  'src/renderer/chat/chat-ask-view.ts': 4,
+  'src/renderer/chat/chat-attachments.ts': 2,
+  'src/renderer/chat/chat-view.ts': 7,
+  'src/renderer/chat/chat-workflow-view.ts': 3,
+  'src/renderer/drawer/data-viewer.ts': 1, // into dataKey, which reads its letter through caselessKey
+  'src/renderer/drawer/drawer-view.ts': 1,
+  'src/renderer/errors/status-error.ts': 1,
+  'src/renderer/keys/help.ts': 2,
+  'src/renderer/keys/which-key.ts': 1,
+  'src/renderer/manager/command-view.ts': 1,
+  'src/renderer/manager/manager-view.ts': 1,
+  'src/renderer/notes/notes-view.ts': 1,
+  'src/renderer/settings/settings-view.ts': 2,
+};
 
-function caseTexts(node: ts.SwitchStatement): string[] {
-  return node.caseBlock.clauses.flatMap((clause) =>
-    ts.isCaseClause(clause) && ts.isStringLiteralLike(clause.expression) ? [clause.expression.text] : []);
+// Where caselessKey is written, and the reads it is made of.
+const HELPER = 'src/renderer/keys/shortcuts.ts';
+
+// The names a keystroke goes by in the renderer: a handler's `event`, a helper's `input`.
+const KEYSTROKE = new Set(['event', 'input']);
+
+function isCaseless(node: ts.Node): boolean {
+  const call = node.parent;
+  return ts.isCallExpression(call) && ts.isIdentifier(call.expression) && call.expression.text === 'caselessKey';
 }
 
-function uncaselessSwitches(file: string, source: string): string[] {
-  if (!source.includes('switch')) return [];
+// How many times a file reads a keystroke's key (`.key`, `['key']`) other than straight into caselessKey.
+function rawReads(file: string, source: string): number {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
-  const found: string[] = [];
+  let count = 0;
   const visit = (node: ts.Node): void => {
-    const read = ts.isSwitchStatement(node) ? node.expression : undefined;
-    const caseless = read !== undefined && ts.isCallExpression(read) && ts.isIdentifier(read.expression)
-      && read.expression.text === 'caselessKey';
-    if (ts.isSwitchStatement(node) && !caseless) {
-      const texts = caseTexts(node);
-      if (texts.some((text) => NAMED.test(text)) && texts.some((text) => /^[a-zA-Z]$/.test(text))) {
-        found.push(`${file}:${tree.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
-      }
-    }
+    const read = (ts.isPropertyAccessExpression(node) && node.name.text === 'key')
+      || (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
+        && node.argumentExpression.text === 'key');
+    if (read && ts.isIdentifier(node.expression) && KEYSTROKE.has(node.expression.text) && !isCaseless(node)) count++;
     ts.forEachChild(node, visit);
   };
   visit(tree);
-  return found;
+  return count;
 }
 
-describe('renderer letter keys', () => {
-  it('are read through caselessKey', () => {
-    expect(sourceFiles('src/renderer').flatMap((file) => uncaselessSwitches(file, readFileSync(file, 'utf8')))).toEqual([]);
+describe('renderer key reads', () => {
+  it('go through caselessKey, except the counted ones', () => {
+    const found: Record<string, number> = {};
+    for (const file of sourceFiles('src/renderer')) {
+      if (file === HELPER) continue;
+      const source = readFileSync(file, 'utf8');
+      const count = source.includes('.key') || source.includes("['key']") ? rawReads(file, source) : 0;
+      if (count > 0) found[file] = count;
+    }
+    expect(found).toEqual(RAW_READS);
   });
 
-  it('fails a key switch with a letter case read raw, and passes one through caselessKey', () => {
-    const probe = (read: string): string[] => uncaselessSwitches('probe.ts', `switch (${read}) { case 'Enter': break; case 'd': break; }`);
-    expect(probe('event.key')).toEqual(['probe.ts:1']);
-    expect(probe('caselessKey(event.key)')).toEqual([]);
+  it('counts a raw read however it is matched, and not one through caselessKey', () => {
+    expect(rawReads('probe.ts', "if (byLabel.get(event.key) || event['key'] === 'd') go();")).toBe(2);
+    expect(rawReads('probe.ts', 'switch (caselessKey(event.key)) {}')).toBe(0);
+    expect(rawReads('probe.ts', 'go(row.key);')).toBe(0);
   });
 });
