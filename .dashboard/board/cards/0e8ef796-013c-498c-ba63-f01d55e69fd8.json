@@ -1,0 +1,11 @@
+{
+  "id": "0e8ef796-013c-498c-ba63-f01d55e69fd8",
+  "title": "docs:read refusal built from the roots it checks",
+  "notes": "Whole-app review 2026-11-29.\nProblem: readDoc (docs-list.ts:139-148) receives `roots` (MANAGER_DOC_ROOTS = [MANAGER_FOLDER, ~/.claude], drawer-ipc.ts:16) and docScope checks against them, but the refusal hard-codes '~/.dashboard or ~/.claude' and 'a markdown, YAML or JSON file', a second copy of the roots and of DOC_KINDS (shared/drawer/drawer.ts:35, not exported). errors-rule-1 forbids a second copy of the condition, including in a message.\nWhat happens: add ~/Workspace/notes to MANAGER_DOC_ROOTS and docs there open, but a refused file still says 'Only ... under ~/.dashboard or ~/.claude', sending you to the wrong folders.\nRoot fix: build the manager `where` text from `roots`, with the home folder shown as ~. Export the kind names next to DOC_KINDS and build the 'markdown, YAML or JSON' part from them.\nDeleted: the two hard-coded lists in the message.\nGuard: a docs-list test that a refusal with a third root names it.\nFiles: src/main/drawer/docs-list.ts, src/main/drawer/drawer-ipc.ts, src/shared/drawer/drawer.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T21:37:11.102Z",
+  "updatedAt": "2026-11-28T21:37:11.102Z",
+  "column": "Backlog",
+  "order": 37
+}
