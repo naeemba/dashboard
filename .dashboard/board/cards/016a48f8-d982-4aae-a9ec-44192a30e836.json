@@ -1,0 +1,11 @@
+{
+  "id": "016a48f8-d982-4aae-a9ec-44192a30e836",
+  "title": "Split chat-sessions.ts into preferences, channels and lifecycle",
+  "notes": "Whole-app review 2026-11-29.\nProblem: chat-sessions.ts is 730 lines, about 494 code, under the 600 limit but doing three jobs. Lines 126-212 are ten exported pure rules (relayed, flagSettingsOf, replayedFlagSettings, afterReport, shownPreferences, runningConversation, conversationReporter, mainSessionStart, nextConversation) used only by the file and its test. Lines 213-434 are session start and lifecycle. Lines 437-680 are about 17 IPC handlers (chat-*:read/write, pdf:read, chat-task:*, chat-mcp:*), each repeating `const projectPath = host.projectPath(slot); if (projectPath === undefined) return ...`. No docs/chat decision keeps it whole.\nWhat happens: no bug today. The next chat handler or preference pushes it past 600 and the split happens mid-feature under conflict pressure; meanwhile finding how /model preferences survive a resume means paging past the SDK start and every channel.\nRoot fix: move the preference and relay rules to chat/chat-preferences.ts with their existing tests; move the IPC handlers to chat/chat-channels.ts taking ports and one projectOf(slot) guard; chat-sessions.ts keeps the lifecycle.\nDeleted: the repeated projectPath guard (one helper).\nGuard: existing chat-sessions tests pass against the new module; update docs/chat or docs/workers lines that name functions by file.\nFiles: src/main/chat/chat-sessions.ts, src/main/chat/chat-preferences.ts, src/main/chat/chat-channels.ts\n\nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-28T21:37:57.708Z",
+  "updatedAt": "2026-11-28T21:37:57.709Z",
+  "column": "Backlog",
+  "order": 44
+}
