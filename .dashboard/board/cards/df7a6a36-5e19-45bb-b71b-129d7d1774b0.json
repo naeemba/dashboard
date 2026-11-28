@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:44.000Z",
-  "updatedAt": "2026-11-28T21:35:44.000Z",
-  "column": "Backlog",
-  "order": 24
+  "updatedAt": "2026-11-28T21:52:17.698Z",
+  "branch": "one-pull-request-number-parser-with-its-ref",
+  "column": "Doing",
+  "order": 4
 }
