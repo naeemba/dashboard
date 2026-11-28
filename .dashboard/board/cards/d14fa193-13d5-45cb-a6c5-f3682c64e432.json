@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T18:46:19.490Z",
-  "updatedAt": "2026-11-28T18:46:19.491Z",
-  "column": "Backlog",
-  "order": 9
+  "updatedAt": "2026-11-28T19:36:40.255Z",
+  "branch": "stall-notice-fired-on-a-worker-waiting-on-i",
+  "column": "Doing",
+  "order": 2
 }
