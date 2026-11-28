@@ -1,5 +1,6 @@
 import { icon } from '../app/icons';
 import type { Action } from '../../shared/keys/actions';
+import { isActionOf } from '../../shared/keys/action-of';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isBareCharacter } from '../keys/shortcuts';
 import { sendSummary, type SendPlan } from '../panes/free-pane';
@@ -309,10 +310,14 @@ export function createCommandView(options: CommandOptions): CommandView {
       return `${project.name} · ${marked} · ${taskSummary(resultFor(project.path))}`;
     },
     runAction(action: Action): void {
-      if (action.kind === 'command-select') return move(action.direction);
-      if (action.kind === 'command-open') return open();
-      if (action.kind === 'command-run-in-panes') return void runInPanes();
-      if (action.kind === 'command-cancel') return cancel();
+      if (!isActionOf(action, 'command')) return;
+      switch (action.kind) {
+        case 'command-select': return move(action.direction);
+        case 'command-open': return open();
+        case 'command-run-in-panes': return void runInPanes();
+        case 'command-cancel': return cancel();
+        default: return action satisfies never;
+      }
     },
     update(result: TaskResult): void {
       results.set(result.projectPath, result);

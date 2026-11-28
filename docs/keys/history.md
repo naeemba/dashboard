@@ -12,4 +12,5 @@ One line per merged change: date and why.
 - 2026-11-16 #298 — Every sheet holds the focus, in openOverlay, so Shift+Tab cannot walk out to the
   pane behind (keys-rule-1)
 - 2026-11-29 — A screen key goes to the view its mode names, so Ctrl+Enter on the
-  command screen runs the command in panes rather than reaching the board (keys-rule-1)
+  command screen runs the command in panes rather than reaching the board; each screen
+  view answers every kind of its own or fails the typecheck (keys-rule-1)

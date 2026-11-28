@@ -26,6 +26,7 @@ import {
   type ShipHome,
 } from '../../shared/board/board';
 import type { Action } from '../../shared/keys/actions';
+import { isActionOf } from '../../shared/keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
 import {
   actsOnHiddenCard,
@@ -813,6 +814,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (actsOnHiddenCard(state.board, visible, state.selection, action.kind)) {
         return options.onNotice('The filter hides every card in this column — Shift+F shows them again');
       }
+      if (!isActionOf(action, 'board')) return;
       switch (action.kind) {
         case 'board-select': {
           // Without a filter every row is shown, and the arrows keep the rule they always had.
@@ -865,8 +867,7 @@ export function createBoardView(options: BoardOptions): BoardView {
         case 'board-open': return openDetail();
         case 'board-search': return openSearch();
         case 'board-undo': return void apply(undoChange(state));
-        // Everything else belongs to the renderer and never gets here.
-        default: return;
+        default: return action satisfies never;
       }
     },
   };
