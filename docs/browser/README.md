@@ -142,8 +142,8 @@ the person asks for it (browser-decision-8).
   `browser-files/` and the command prints its length and path; an
   exception is refused, and so is a script with no answer after 15 seconds: one
   still running is stopped, one awaiting a timer or promise is not, and
-  `browser reload` ends it. A `null` is saved as JSON. NaN,
-  Infinity and a BigInt are saved as their text. It is the `browser.eval`
+  `browser reload` ends it. A `null` is written as JSON. NaN,
+  Infinity and a BigInt are written as their text. It is the `browser.eval`
   action, not a read: a script can change the page (browser-decision-7).
 - `snapshot <tab>` lists what can be clicked or typed in, from the page's
   accessibility tree, each with a ref (`e3`) good until the next snapshot. A ref
