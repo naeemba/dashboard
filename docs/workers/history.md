@@ -137,3 +137,8 @@ One line per merged change: date and why.
   `queued` answer and in the workers popup, and `held:` is only for what holds them all: a main
   read one entry's reason as the whole queue stuck and gave two pull requests two review loops
   each (workers-decision-11)
+- 2026-11-29 — A turn's end frees its slot 5 seconds later, `pane run` holds its slot for the
+  whole start, and a review asked for again inside its own start holds one too: a worker's next
+  turn began 72 ms after its Stop, and the queue had already started a fifth pane under a cap of 4.
+  `pane finish` reads the board off the disk, so a `board move` to Done right before it counts
+  (workers-decision-11)
