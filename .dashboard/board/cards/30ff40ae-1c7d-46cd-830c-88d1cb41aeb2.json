@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:04.454Z",
-  "updatedAt": "2026-11-28T21:36:04.455Z",
-  "column": "Backlog",
-  "order": 27
+  "updatedAt": "2026-11-28T21:59:35.745Z",
+  "branch": "dialog-letter-keys-ignore-caps-lock-through",
+  "column": "Doing",
+  "order": 5
 }
