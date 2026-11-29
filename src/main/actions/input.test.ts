@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { callsOf, sourceFiles } from '../testing/source-files';
+import { callsOf, codeOf, sourceFiles } from '../testing/source-files';
 import { NO_PANE, paneIdInput } from './input';
 
 describe('paneIdInput', () => {
@@ -34,7 +33,7 @@ describe('isFilledText', () => {
     const copy = /typeof ([\w.[\]]+) === 'string' && \1 !== ''/;
     const negatedCopy = /typeof ([\w.[\]]+) !== 'string' \|\| \1 === ''/;
     const copies = sourceFiles('src/main').filter((file) => {
-      const source = readFileSync(file, 'utf8');
+      const source = codeOf(file);
       return copy.test(source) || negatedCopy.test(source);
     });
     expect(copies).toEqual(['src/main/actions/input.ts']);
