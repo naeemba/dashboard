@@ -88,7 +88,7 @@ function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Re
 // that goes on after the call (a restart's next pane, a ship's record) sees the agent started. A throw
 // comes back as the call's rejection, which the door awaits into its own catch (a ship's `ship failed`,
 // `session run failed`).
-export function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output: string } {
+function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output: string } {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath } = input;
   const { index } = paneFromId(id);
   const kind = paneKind(input, ports.platform);
