@@ -1,0 +1,11 @@
+{
+  "id": "6d76d3b7-fc38-48e8-9e0e-34c86b714c57",
+  "title": "Workers use the app's browser even when a project's own docs or brief say Claude in Chrome",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). Both job-search workers (search boards, LinkedIn) made ~175 Claude in Chrome calls and no browser_* call: main reused old brief files (output/.brief-search2-*.txt: 'In Claude in Chrome, use the Linux browser (deviceId ...)') and the project's modes/_custom.md names Claude in Chrome. Cost: two 45 s CDP timeouts, lost refs, ~6 min improvising a way to get harvested rows out of the tab (browser eval saving to a file is that). The browser rule today reaches a worker only through the MCP server's blurb. Ask: put the browser rule where a worker's own system prompt carries it, and have pane start/ship warn main when a brief names Claude in Chrome or Playwright; keep the exception for a page that needs the person's own Chrome profile. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-29T20:48:10.994Z",
+  "updatedAt": "2026-11-29T20:48:10.995Z",
+  "column": "Backlog",
+  "order": 12
+}
