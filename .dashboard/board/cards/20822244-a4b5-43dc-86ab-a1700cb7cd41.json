@@ -5,8 +5,9 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T00:27:09.160Z",
-  "updatedAt": "2026-11-29T00:56:02.793Z",
+  "updatedAt": "2026-11-29T01:03:02.316Z",
   "branch": "tests-that-still-fail-only-under-load-despi",
+  "pullRequest": 461,
   "comments": [
     {
       "at": "2026-11-29T00:35:40.483Z",
@@ -19,8 +20,12 @@
     {
       "at": "2026-11-29T00:56:02.793Z",
       "body": "Left out of this PR (main's condition 3), test files that still wait on a fixed real-time sleep and could flake the same way: remote-host.test.ts settle() 100 ms; remote-ipc.test.ts settle() 100 ms; screen-host.test.ts settle() 30 ms; pane-screen-copy.test.ts parsed() 50 ms; app-handshake.test.ts 100 ms; pane-host-older.test.ts 50/100/200 ms. Each moves to until(condition) from src/main/testing/until.ts, which this PR adds. Not load-dependent: the setTimeout(resolve, 0) event-loop yields in board-sync-queue, worktree-sizes, row-notice, close-project, board-saves, board-writes and manager-reads. The 18 files on vi.useFakeTimers are fine. Only clock left: remote-client's three reconnect tests keep their 10 s timeout around the real 2 s RECONNECT_MS."
+    },
+    {
+      "at": "2026-11-29T01:03:02.285Z",
+      "body": "Pull request #461 opened: Tests wait on what they wait for, not on the machine's load https://github.com/naeemba/dashboard/pull/461"
     }
   ],
-  "column": "Doing",
-  "order": 0
+  "column": "Review",
+  "order": 17
 }
