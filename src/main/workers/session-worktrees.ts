@@ -10,8 +10,6 @@ import type { SessionPorts } from './session-requests';
 // `pane conflicted` do with the ones on a merged or conflicting branch. The ledger of who claimed and
 // ran what stays in session-requests.ts; what is read of it comes in as `ledger`.
 
-type Answer = { output: string } | Refused;
-
 export type WorktreePorts = Pick<SessionPorts,
   'directoryOf' | 'exists' | 'holdsWorktree' | 'merged' | 'finishedCard' | 'cardWorktree' | 'branch' | 'released' | 'agentIn' | 'pool'>;
 
@@ -24,9 +22,9 @@ export type WorktreeLedger = {
   openPaneIds(): string[];
   // What auto-release.ts decides a worker's close on.
   look(id: string): WorkerLook;
-  release(id: string): Promise<Answer>;
+  release(id: string): Promise<{ output: string } | Refused>;
   // Main's send, which makes the pane main's worker.
-  send(id: string, slot: number, dispatcherPath: string, text: string): Promise<Answer>;
+  send(id: string, slot: number, dispatcherPath: string, text: string): Promise<{ output: string } | Refused>;
   // `pane landed` kept the worker with its work in: `pane finish` is all that is left for it.
   keepWithWorkIn(id: string): void;
 };
@@ -55,7 +53,7 @@ export function sessionWorktrees(ports: WorktreePorts, ledger: WorktreeLedger) {
   }
 
   // Release once the work is in: the pane's card Done or Cancelled, or its branch merged.
-  async function finish(id: string): Promise<Answer> {
+  async function finish(id: string): Promise<{ output: string } | Refused> {
     if (ports.finishedCard(id, { fresh: true }) === null && !(await branchMerged(id))) {
       const worktree = ownWorktree(id);
       return { refused: `${id}'s work is not in: no card of its is Done or Cancelled${worktree === undefined ? '' : ` and ${worktree}'s branch has no merged pull request`}` };

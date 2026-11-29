@@ -22,7 +22,7 @@ export type LinesLedger = {
   // Why the asking slot may not run or release the pane, or null when it may.
   worker(id: string, slot: number): string | null;
   // Each worker a session run started, with the slot whose main ran it and what it was asked.
-  dispatched(): ReadonlyMap<string, { dispatcher: number; about: string }>;
+  dispatched: ReadonlyMap<string, { dispatcher: number; about: string }>;
   mainsWorker(id: string): boolean;
   mainOf(id: string): number;
   nameOfPane(id: string): string;
@@ -80,7 +80,7 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
   // card, a Claude handed work) follows the ones that were, under the main it reports to (mainOf), with
   // no prompt to say what it is about.
   function workers(): DispatchedWorker[] {
-    const dispatched = ledger.dispatched();
+    const { dispatched } = ledger;
     const slots = new Map(ports.openSlots().map((each) => [each.slot, { name: each.name, open: ports.openPanes(each.slot) }]));
     const restored = [...slots].flatMap(([slot, { open }]) => open.map((index) => terminalId(slot, index)))
       .filter((id) => !dispatched.has(id) && ledger.mainsWorker(id))

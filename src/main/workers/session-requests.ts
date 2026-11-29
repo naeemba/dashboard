@@ -494,7 +494,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const lines = sessionLines(ports, {
     stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork,
     lastMessage: (id) => lastMessages.get(id),
-    dispatched: () => dispatched,
+    dispatched,
     said: (id) => states.get(id),
   });
 
