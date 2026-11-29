@@ -67,6 +67,14 @@ describe('registerRemote', () => {
     for (const socket of server!.clients) socket.close();
   });
 
+  it('answers an overtaken connect that fails joined false, not its refusal', async () => {
+    const address = await host();
+    const { connect } = wired();
+    expect(await Promise.all([connect(address, 'bad'), connect(address, 'good')])).toEqual([{ joined: false }, { joined: true }]);
+    await settle();
+    for (const socket of server!.clients) socket.close();
+  });
+
   it('names the joined address before the host list, and relays the reply to an open as it is', async () => {
     const address = await host();
     const { remote, sent, connect } = wired();
@@ -145,13 +153,13 @@ describe('registerRemote', () => {
 });
 
 describe('connectAtLaunch', () => {
-  function launched(argv: string[], joinedTo: string | null = null) {
+  function launched(argv: string[], joinedTo: string | null = null, answer: HostConnectAnswer = { refused: 'refused' }) {
     const listeners = new Map<string, () => void>();
     const connects: unknown[][] = [];
     const held: string[] = [];
     const table = {
       on: (channel: string, listener: () => void) => listeners.set(channel, listener),
-      invoke: async (_screen: string, channel: string, channelArguments: unknown[]) => { connects.push([channel, ...channelArguments]); return { refused: 'refused' }; },
+      invoke: async (_screen: string, channel: string, channelArguments: unknown[]) => { connects.push([channel, ...channelArguments]); return answer; },
     } as unknown as Channels;
     const settings = () => ({ remote: { address: '10.0.0.2:7777', token: 't' } }) as Settings;
     const launchedAgain = connectAtLaunch(argv, settings, table, (message) => held.push(message), () => joinedTo);
@@ -166,6 +174,15 @@ describe('connectAtLaunch', () => {
     await settle();
     expect(launch.connects).toEqual([['host:connect', '10.0.0.2:7777', 't']]);
     expect(launch.held).toEqual(['refused']);
+  });
+
+  it('holds nothing when the launch join is answered joined, or overtaken', async () => {
+    for (const answer of [{ joined: true }, { joined: false }]) {
+      const launch = launched(['--remote'], null, answer);
+      launch.restored();
+      await settle();
+      expect(launch.held).toEqual([]);
+    }
   });
 
   it('says why nothing happened when no host is remembered, and does not join one remembered later', async () => {

@@ -79,8 +79,9 @@ export function registerRemote(held: HeldForRemote, window: {
       }
       client = joined;
     } catch (error: unknown) {
+      if (mine !== generation) return { joined: false };
       // An old host's projects, or the start of this one's replay, may be on the window.
-      if (mine === generation && handedOver) backToLocal();
+      if (handedOver) backToLocal();
       return { refused: failureText(error) };
     }
     window.saveSettings({ ...held.settings(), remote: { address, token } });
