@@ -45,3 +45,7 @@ One line per merged change: date and why.
 - 2026-11-28 — `pr wait` and `pr land` read the head again after `gh pr checks --watch` and wait
   on a moved one from the start: the watch follows the head, and a wait printed `checks passed on
   725bf5f` after e6a9db4 was pushed, though 725bf5f's check had failed
+- 2026-11-29 — `pane failed`, the StopFailure hook, no longer starts a Dashboard that has quit: the
+  start rule named only `notify`, so a terminal worker kept by the pane host whose turn ended
+  `overloaded` opened a window nobody asked for. One `HOOK_VERBS` list now feeds the start rule and
+  the cross-build check (command-decision-2)

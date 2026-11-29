@@ -151,3 +151,5 @@ One line per merged change: date and why.
 - 2026-11-29 — a queued review starts ahead of every queued ship and run: behind 25 ships, finished
   workers' pull requests went unreviewed for an hour while new cards started, and the merges the
   `--after` chains wait on came last (workers-decision-11)
+- 2026-11-29 — `pane run` waits on the restart and the budget as the queue does, not only the cap:
+  one right after a restart started a fifth worker under a cap of 4 (workers-decision-11)

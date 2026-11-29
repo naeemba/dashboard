@@ -90,3 +90,6 @@ One line per merged change: date and why.
   `src/main/workflow/guard-program.ts` and `hook-answer.ts`, beside the guards they run: a sixth
   guard or a mac's process reader meant editing the board program, and nobody looking for the
   guard wiring in `src/main/workflow/` found it
+- 2026-11-29 — Tests that failed only under load wait on what they wait for: `electron` is a stub
+  under vitest, so no worker downloads it at import; sleeps are `until`; a real-git test gets its
+  time from `useGitTestEnvironment` (workflow-decision-15)

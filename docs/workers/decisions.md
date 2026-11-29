@@ -301,10 +301,12 @@ Matching the stamp exactly, not a protocol number, means nobody has to remember 
 when a request changes shape: any rebuild from another commit is refused
 with a line naming both builds and saying to restart. A command older than the stamp sends none and
 is refused the same, whether it ends its request with a newline or, from before #196, by closing its
-side. `notify` is the one exception, let through from any build: it is what a worker's hooks send, a
-refusal there lands in a hook log nobody reads, and the worker would stay `running` with its main
-never told. Its words only grow after the state, an unknown state is still refused by the parser,
-and a notify an older app refuses for words it does not know is sent again in the words it does
+side. A hook's verb (`HOOK_VERBS`: `notify`, and StopFailure's `failed`) is the one exception, let
+through from any build: a refusal there lands in a hook log nobody reads, and the worker would stay
+`running` with its main never told, or a failed turn never sent on; an app from before `failed`
+refuses it as another build, since its exception names only notify. notify's words only grow
+after the state, an unknown state is still refused by the parser, and a notify an older app
+refuses for words it does not know is sent again in the words it does
 (`olderNotifyArguments`), only for that refusal (`retriesInOlderWords`). Since the last message, the
 parser reads past a flag it does not know, so the retry is for apps from before it, as long as every
 flag a hook grows takes a value: the parser reads the words in pairs and refuses an odd number of
@@ -688,6 +690,10 @@ review sweep's own starts could push past a main that counted perfectly.
   review asked for again inside its own start through `begin` too, its review counted twice while
   it runs rather than a second, separate start's swap counted nowhere. `pane-starts.test.ts` pins
   every call that puts an agent in a pane; a new one fails there.
+  `hold` reads the queue's own gates, in the drain's order (`startHeld`, 2026-11-29): a restart
+  not done, the caps, the budget. Before it, it read only the cap: a `pane run` before a restart's
+  panes were back started a fifth worker under a cap of 4, `taken` not counting them yet, and one
+  with the weekly limit reached started while `pane start` answered `held: 7-day usage`.
 - **The pane and worktree are picked when the entry starts, never when it is queued.** Six queued
   runs holding claimed panes would be six empty shells, and a ship takes any free shell pane.
 - **Restore, `pane send` and New Claude never queue**: they carry on work already begun or a

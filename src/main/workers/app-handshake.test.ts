@@ -23,9 +23,10 @@ describe('versionRefusal', () => {
 
   // A worker's hooks run notify after every rebuild until the restart; a refusal there reaches nobody,
   // and the worker's pane would never say it finished.
-  it('lets notify through from any build', () => {
+  it('lets a hook\'s notify and failed through from any build', () => {
     expect(versionRefusal('1.4.0+372685450abc', '1.4.0+aaaaaaaaaaaa', ['notify', '2:3', 'done'])).toBeUndefined();
     expect(versionRefusal('1.4.0+372685450abc', undefined, ['notify', '2:3', 'done'])).toBeUndefined();
+    expect(versionRefusal('1.4.0+372685450abc', '2.0.0', ['failed', '2:3', '--project', '/work/crm', '--error', 'overloaded'])).toBeUndefined();
   });
   // After an install main still lists and releases its panes before the restart.
   it('lets a read and release through from another build of the same major version', () => {
