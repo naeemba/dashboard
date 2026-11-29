@@ -252,8 +252,11 @@ or view, is in view when you come back, and one scrolled up stays where it was.
 
 Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 
-- Main's half: `chat-sessions.ts`, `claude-process.ts` (the CLI it starts, in
-  its systemd scope), `chat-commands.ts`, `chat-permission.ts`,
+- Main's half: `chat-sessions.ts` (each session's start and end),
+  `chat-preferences.ts` (what is relayed, how choices survive a restart, which
+  conversation a session opens on), `chat-channels.ts` (what a screen reads of
+  the session), `claude-process.ts` (the CLI it starts, in its systemd scope),
+  `chat-commands.ts`, `chat-permission.ts`,
   `chat-elicitation.ts`, `chat-transcript.ts`, `chat-pdf.ts`, `chat-notices.ts`,
   `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session
   gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
