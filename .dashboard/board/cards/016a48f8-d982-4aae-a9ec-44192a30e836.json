@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:57.708Z",
-  "updatedAt": "2026-11-28T21:37:57.709Z",
-  "column": "Backlog",
-  "order": 44
+  "updatedAt": "2026-11-29T01:42:07.221Z",
+  "branch": "split-chat-sessions-ts-into-preferences-cha",
+  "column": "Doing",
+  "order": 8
 }
