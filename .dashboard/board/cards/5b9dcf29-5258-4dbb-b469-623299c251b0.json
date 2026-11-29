@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:44.580Z",
-  "updatedAt": "2026-11-29T23:52:39.325Z",
+  "updatedAt": "2026-11-29T23:53:15.782Z",
   "branch": "false-stopped-without-sending-you-a-report",
   "pullRequest": 489,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T23:52:39.324Z",
       "body": "Review loop: converged, ready to merge. 1 round; 2 findings addressed, 0 rejected: [low] followPullRequests now runs as main receives the report, before its merge - recorded in docs/board/decisions.md that the timer catches the merge (0f138b28); [nit] mid-turn stop test comment reworded to the path it covers (ce01617b). No conflicts, CI green on head 0f138b28."
+    },
+    {
+      "at": "2026-11-29T23:53:15.752Z",
+      "body": "Pull request #489 merged: Hear a worker's report from main's prompt hook, so one read mid-turn is not told as no report https://github.com/naeemba/dashboard/pull/489"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 406
 }
