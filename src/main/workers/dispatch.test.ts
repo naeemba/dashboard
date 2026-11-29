@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
 } from './dispatch';
+import { HOOK_VERBS } from './session-cli';
 import { quoteForShell, windowsPowerShellWraps } from '../../shared/panes/shell';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 
@@ -122,6 +123,13 @@ describe('appSessionSettings', () => {
 });
 
 describe('workerSettings', () => {
+  // A hook that calls the session command under a verb HOOK_VERBS lacks would start a quit app, or be
+  // refused as another build into a log nobody reads.
+  it('calls the session command only with a hook verb', () => {
+    const groups: { hooks: { command: string }[] }[] = Object.values(JSON.parse(workerSettings('2:3', USER_DATA)).hooks).flat() as never;
+    const verbs = groups.flatMap((group) => group.hooks).map((hook) => /"\$DASHBOARD_SESSION" (\w+)/.exec(hook.command)?.[1]);
+    expect(new Set(verbs.filter((verb) => verb !== undefined))).toEqual(new Set(HOOK_VERBS));
+  });
   // Stop reports done whatever the worker remembered to say; the permission prompt reports blocked.
   it('hooks the end of the turn and the permission prompt to the session command', () => {
     const settings = JSON.parse(workerSettings('2:3', USER_DATA));

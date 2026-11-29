@@ -1,3 +1,5 @@
+import { HOOK_VERBS } from '../workers/session-cli';
+
 // Which socket a command asks the app on, starting the app first when none answers. Only commands that
 // need the running app come here (`pane ...`, `project open/close/focus`); the board and the project
 // list work on files and never start it, or a Claude session in another repo listing its cards would
@@ -25,10 +27,9 @@ export type ReachPorts = {
 
 export type Reached = { ok: true; socket: string } | { ok: false; message: string };
 
-// A worker's hook reports with notify from wherever it stands; an app it starts would be one nobody
-// asked for, so a hook whose app has quit is answered with the line instead.
+// A hook (HOOK_VERBS) whose app has quit is answered with the line instead.
 export function mayStartApp(commandArguments: readonly string[]): boolean {
-  return commandArguments[0] !== 'notify';
+  return !HOOK_VERBS.includes(commandArguments[0]);
 }
 
 export const NOT_RUNNING = 'no Dashboard is running — start it with `dashboard`';

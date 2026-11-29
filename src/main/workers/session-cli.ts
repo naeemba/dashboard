@@ -52,6 +52,12 @@ export type SessionCommand =
   // through a restart to the pane as this run numbers it.
   | { kind: 'failed'; id: string; project: string; error: string };
 
+// The verbs a session's hooks call, from wherever the session stands: notify (a worker's settings) and
+// failed (StopFailure, every session the app starts). Neither starts an app that has quit (reach-app.ts)
+// nor is refused for being another build (app-handshake.ts): nobody reads a hook's output, and a window
+// it opened would be one nobody asked for. A new hook verb is a row here (dispatch.test.ts holds it).
+export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
+
 export type RunWords = { prompt: string; card: string | null; worktree: boolean; folder: string | null; as: PaneKind | null };
 
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the
