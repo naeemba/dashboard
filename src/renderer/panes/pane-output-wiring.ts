@@ -3,7 +3,7 @@ import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
 import { panesById, restartPane, setPaneTitle } from '../app/page';
 import { paneLooksBusy } from './pane';
 
-// What a pane's process sends back: its output, its exit, and whether an agent is still working in it.
+// What a pane's process sends back: its output, its start, its exit, and whether an agent is still working in it.
 // Out of renderer.ts at its 600-line ceiling; every pane is found through panesById, so nothing here
 // needs to know which page is in front.
 
