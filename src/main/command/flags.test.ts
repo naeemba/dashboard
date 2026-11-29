@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { codeOf, sourceFiles } from '../testing/source-files';
-import { flagOf, readFlagList, readFlagWords } from './flags';
+import { flagOf, readFlagList, readFlagMap, readFlagWords } from './flags';
 
 describe('readFlagWords', () => {
   it('reads a flag in either spelling, anywhere among the words', () => {
@@ -14,6 +14,7 @@ describe('readFlagWords', () => {
     expect(readFlagWords(['fix', '--crad', 'x'], ['card'])).toEqual({ message: 'no --crad here; this command takes --card' });
     expect(readFlagWords(['--all=yes'], [], ['all'])).toEqual({ message: '--all takes no value' });
     expect(readFlagWords(['--card'], ['card'])).toEqual({ message: '--card needs a value' });
+    expect(readFlagWords(['fix', '--Worktree'], [], ['worktree'])).toEqual({ message: 'no --Worktree here; this command takes --worktree' });
   });
 });
 
@@ -21,6 +22,12 @@ describe('readFlagList', () => {
   it('refuses a word that is no flag', () => {
     expect(readFlagList(['--column', 'Doing', 'x'], ['column'])).toEqual({ message: 'not a flag: x' });
     expect(readFlagList(['--column=Doing'], ['column'])).toEqual({ flags: [['column', 'Doing']] });
+  });
+});
+
+describe('readFlagMap', () => {
+  it('keeps a repeated flag\'s last value', () => {
+    expect(readFlagMap(['--card', 'a', '--card=b', 'x'], ['card'])).toEqual({ flags: new Map([['card', 'b']]), positional: ['x'] });
   });
 });
 
@@ -32,7 +39,7 @@ describe('flagOf', () => {
   });
 
   // A quoted prompt is one word: `pane start "--worktree flag is ignored, fix it"` starts a worker.
-  it('reads a word whose name is no lowercase word as no flag', () => {
+  it('reads a quoted prompt starting with dashes as no flag', () => {
     expect(flagOf('--- review it')).toBeNull();
     expect(flagOf('--worktree flag is ignored, fix it')).toBeNull();
     expect(flagOf('--')).toBeNull();

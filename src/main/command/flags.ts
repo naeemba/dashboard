@@ -7,12 +7,15 @@
 const takes = (allowed: readonly string[], switches: readonly string[]): string =>
   (allowed.length + switches.length === 0 ? 'no flags' : [...switches, ...allowed].map((each) => `--${each}`).join(', '));
 
+export type FlagMap = { flags: Map<string, string>; positional: string[] };
+
 type FlagWords = { flags: [string, string][]; positional: string[] };
 
-// A word's flag name and, for `--name=value`, its value; null for a word that is no flag. A name is a
-// lowercase word and dashes, so a quoted prompt starting with dashes (`--- review it`) stays a prompt.
+// A word's flag name and, for `--name=value`, its value; null for a word that is no flag. A name holds
+// no whitespace and starts with no dash, so a quoted prompt (`--- review it`, `--worktree is broken`)
+// stays a prompt while a mistyped flag (`--Worktree`, `--card_id=x`) is still read, and refused.
 export function flagOf(word: string): { name: string; value: string | undefined } | null {
-  const flag = /^--([a-z][a-z0-9-]*)(?:=([\s\S]*))?$/.exec(word);
+  const flag = /^--([^\s=-][^\s=]*)(?:=([\s\S]*))?$/.exec(word);
   return flag === null ? null : { name: flag[1], value: flag[2] };
 }
 
@@ -68,7 +71,7 @@ export function readFlagMap(
   words: readonly string[],
   allowed: readonly string[],
   switches: readonly string[] = [],
-): { flags: Map<string, string>; positional: string[] } | { message: string } {
+): FlagMap | { message: string } {
   const read = readFlagWords(words, allowed, switches);
   return 'message' in read ? read : { flags: new Map(read.flags), positional: read.positional };
 }

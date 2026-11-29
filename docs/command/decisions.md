@@ -246,5 +246,6 @@ The cost: an unquoted prompt word starting with `--` is refused instead of joini
 Quoting the prompt keeps it whole, and a flag the verb does not know is a typo far more often than
 a word of the task. `flags.test.ts` counts the exact-word matches left in the `*-cli.ts` parsers,
 each one a word no person types a value for: the app's own `pane landed` and the hooks' flags,
-`--help` and `--version`. A flag name is a lowercase word and dashes, so a quoted prompt that starts
-with dashes (`"--- review the login page"`) is a prompt, not a flag.
+`--help` and `--version`. A flag name holds no whitespace and starts with no dash, so a quoted
+prompt (`"--- review the login page"`) is a prompt, not a flag, and a mistyped `--Worktree` is
+refused.

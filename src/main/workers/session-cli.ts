@@ -10,7 +10,7 @@ import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/wo
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
-import { flagOf, readFlagList, readFlagMap, readFlagWords } from '../command/flags';
+import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
@@ -167,11 +167,9 @@ const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
 const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
 const START_SWITCHES = [...RUN_SWITCHES, 'first'];
 
-type RunFlags = { flags: Map<string, string>; positional: string[] };
-
 // run's words after its id, which start takes too: the flags anywhere, the words that are none the
 // prompt. A flag is read the same in either spelling, `--card x` or `--card=x` (readFlagWords).
-function parseRunWords(read: RunFlags, verb: 'run' | 'start'): RunWords | Parsed {
+function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed {
   const { flags } = read;
   const card = flags.get('card') ?? null;
   const folder = flags.get('in') ?? null;
@@ -189,7 +187,7 @@ function parseRunWords(read: RunFlags, verb: 'run' | 'start'): RunWords | Parsed
 }
 
 // The words read as flags and prompt, a repeated flag keeping its last value.
-function flagWords(words: readonly string[], allowed: readonly string[], switches: readonly string[]): RunFlags | Parsed {
+function flagWords(words: readonly string[], allowed: readonly string[], switches: readonly string[]): FlagMap | Parsed {
   const read = readFlagMap(words, allowed, switches);
   return 'message' in read ? refuse(read.message) : read;
 }
