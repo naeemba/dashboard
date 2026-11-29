@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:37.601Z",
-  "updatedAt": "2026-11-28T21:35:37.601Z",
-  "column": "Backlog",
-  "order": 23
+  "updatedAt": "2026-11-29T01:08:16.413Z",
+  "branch": "new-conversation-key-reuses-refusedwhilewor",
+  "column": "Doing",
+  "order": 0
 }
