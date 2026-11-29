@@ -52,3 +52,6 @@ One line per merged change: date and why.
 - 2026-11-29 — `wholePath` left `nvim/file-open.ts` for `app/whole-path.ts`: five non-nvim doors
   imported the `~/` rule from nvim, so a change made for a pane's printed path would have changed
   what projects.yaml and the picker accept unseen
+- 2026-11-29 — `configHome` in `app/config-home.ts` is the one reading of the XDG config base:
+  settings.json, the packaged `.env`, the systemd units and the command's socket all start from it,
+  and its test fails a second copy in src/main

@@ -7,15 +7,20 @@ import type { Refused } from '../../shared/app/bridge';
 import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { ExpectedFailure } from '../command/failure-line';
+import { configHome } from '../app/config-home';
 
-// Beside the .env file main already reads, not in Electron's userData directory. userData is
+// The folder settings.json and the packaged app's .env share, so moving one moves both.
+export function configFolder(environment: Readonly<Record<string, string | undefined>>, home: string): string {
+  return path.join(configHome(environment, home), 'dashboard');
+}
+
+// In configFolder beside the .env, not in Electron's userData directory. userData is
 // ~/Library/Application Support/Dashboard on macOS, and the point of this file is that a person opens
 // it in an editor — delete it, or empty it to {}, and everything is back to how it shipped. What
 // gets written is the whole Settings object, every action's key included, so a line in there is
 // not proof anyone chose it.
-export function settingsFilePath(home: string, xdgConfigHome: string | undefined): string {
-  const configHome = xdgConfigHome || path.join(home, '.config');
-  return path.join(configHome, 'dashboard', 'settings.json');
+export function settingsFilePath(environment: Readonly<Record<string, string | undefined>>, home: string): string {
+  return path.join(configFolder(environment, home), 'settings.json');
 }
 
 // Like the session and recents files, reading and writing alike: a missing or damaged file means the
