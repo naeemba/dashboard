@@ -213,9 +213,9 @@ export function waitOf(waits: QueueWaits, id: string): string | null {
 
 export type NextStart = { start: QueueEntry } | { drop: QueueEntry; why: string } | { held: QueueWaits };
 
-// The entry to start next, first in first out, or one to drop, or why each waits. The total cap
-// holds every entry; a project at its own cap waits as a closed one does, letting later entries for
-// other projects go ahead. The budget is read last, and only when something would start.
+// The entry to start next, the first in the queue's order (inStartOrder), or one to drop, or why
+// each waits. The total cap holds every entry; a project at its own cap waits as a closed one does,
+// letting later entries for other projects go ahead. The budget is read last, and only when something would start.
 export function nextToStart(
   entries: readonly QueueEntry[], running: Running, caps: Caps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
 ): NextStart {
@@ -266,9 +266,18 @@ export function queueRefusal(queued: readonly QueueEntry[], entry: QueueEntry, b
   return null;
 }
 
-// At the head with --first, else at the back.
+// Reviews ahead of ships and runs, each kind in the order it came (workers-decision-11): a review
+// carries an open pull request to its merge, which is what an --after chain waits on. Stable, so the
+// queue's order stays the order it starts in, the one every place it prints reads.
+export function inStartOrder(entries: readonly QueueEntry[]): QueueEntry[] {
+  return entries.toSorted((one, other) => startRank(one) - startRank(other));
+}
+
+const startRank = (entry: QueueEntry): number => (entry.work.kind === 'review' ? 0 : 1);
+
+// At the head of its kind with --first, else at the back of it.
 export function placed(entries: readonly QueueEntry[], entry: QueueEntry, first: boolean): QueueEntry[] {
-  return first ? [entry, ...entries] : [...entries, entry];
+  return inStartOrder(first ? [entry, ...entries] : [...entries, entry]);
 }
 
 export function ordinal(position: number): string {

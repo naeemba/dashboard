@@ -29,6 +29,14 @@ describe('starts of a worker', () => {
     expect(callsOf(call)).toEqual(allowed);
   });
 
+  // workers-decision-11: reviews start ahead of ships and runs because `placed` keeps the queue in
+  // that order. The entries are readonly, so the queue is only ever replaced: in queue.ts alone, by
+  // two drops and pane.start's `placed`. A new door adding an entry fails here: put it through
+  // pane.start.
+  it('adds an entry to the queue only through placed', () => {
+    expect(callsOf('pool.entries =')).toEqual({ 'src/main/actions/pane/queue.ts': 3 });
+  });
+
   it('runs a worker only from startRun and the run command', () => {
     const source = readFileSync('src/main/workers/session-requests.ts', 'utf8');
     expect(source.match(/[^\w.]run\(/g)).toHaveLength(RUNS_IN_SESSION_REQUESTS);
