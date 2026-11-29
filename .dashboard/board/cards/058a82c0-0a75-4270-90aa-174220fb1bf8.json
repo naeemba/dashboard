@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:37.322Z",
-  "updatedAt": "2026-11-29T20:47:37.322Z",
-  "column": "Backlog",
-  "order": 7
+  "updatedAt": "2026-11-29T23:56:21.030Z",
+  "branch": "main-is-told-when-a-review-starts-and-what",
+  "column": "Doing",
+  "order": 1
 }
