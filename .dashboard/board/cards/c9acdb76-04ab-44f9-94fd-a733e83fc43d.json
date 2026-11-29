@@ -1,0 +1,11 @@
+{
+  "id": "c9acdb76-04ab-44f9-94fd-a733e83fc43d",
+  "title": "Stall warning: no 'paused 30 minutes' for a worker waiting on CI",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). new-crm main was told twice (11:12, 12:09 on 2026-11-29) that a worker was paused 30 minutes without a report: 'waiting on 1 background task... CI is running on the ready PR; I'll report when it finishes'. Both times CI was only queued behind the one self-hosted runner. A worktree named stall-warning-ignores-a-worker-waiting-on-i exists in this repository's worktrees folder: check what it holds first. Ask: a pane whose background task is pr wait (or pr land) on a PR whose checks are queued or running is not stalled; if anything is said, it carries the CI state. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-29T20:47:50.758Z",
+  "updatedAt": "2026-11-29T20:47:50.758Z",
+  "column": "Backlog",
+  "order": 9
+}
