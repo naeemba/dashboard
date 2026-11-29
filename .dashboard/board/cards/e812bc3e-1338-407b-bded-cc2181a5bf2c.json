@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:51.302Z",
-  "updatedAt": "2026-11-29T00:47:30.829Z",
+  "updatedAt": "2026-11-29T00:51:33.851Z",
   "branch": "one-memoised-login-shell-path",
-  "column": "Doing",
-  "order": 2
+  "pullRequest": 459,
+  "comments": [
+    {
+      "at": "2026-11-29T00:51:33.819Z",
+      "body": "Pull request #459 opened: Read the login shell's PATH once for the whole app https://github.com/naeemba/dashboard/pull/459"
+    }
+  ],
+  "column": "Review",
+  "order": 15
 }
