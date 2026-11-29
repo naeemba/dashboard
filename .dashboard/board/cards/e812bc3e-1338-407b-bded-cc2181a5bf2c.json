@@ -5,13 +5,17 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:51.302Z",
-  "updatedAt": "2026-11-29T00:51:33.851Z",
+  "updatedAt": "2026-11-29T01:20:50.556Z",
   "branch": "one-memoised-login-shell-path",
   "pullRequest": 459,
   "comments": [
     {
       "at": "2026-11-29T00:51:33.819Z",
       "body": "Pull request #459 opened: Read the login shell's PATH once for the whole app https://github.com/naeemba/dashboard/pull/459"
+    },
+    {
+      "at": "2026-11-29T01:20:50.556Z",
+      "body": "Review loop converged, ready to merge. 1 round (floor low): one nit fixed in 1e44b571 (readOnce moved to app/read-once.ts with its own test, a docs/app README line, and a comment that a rejected read is shared). The final check accepted it. No conflict with main. CI green on the head commit. Nothing left open."
     }
   ],
   "column": "Review",

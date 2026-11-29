@@ -1,6 +1,6 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { action, isRefused } from '../action';
-import { isFilledText } from './pane-input';
+import { paneIdInput } from './pane-input';
 import { letGoOf, letGoText, type Throwaway, type ThrowawayPorts } from '../worktree/throwaway';
 
 // `pane release`: the worker closed, unless what runs in it is somebody else's, and the throwaway
@@ -24,7 +24,7 @@ export type PaneReleasePorts = ThrowawayPorts & {
 
 export const paneRelease = action<PaneReleasePorts, { id: string }, { output: string }>('pane.release', {
   words: [],
-  input: ({ id }) => (isFilledText(id) ? { id } : { refused: 'no pane was given' }),
+  input: paneIdInput,
   async run(ports, { id }) {
     const program = ports.busyWith(id);
     if (program !== null && !ports.mainsWorker(id)) return { refused: `${id} is running ${program}, which no session run started — close it by hand` };
