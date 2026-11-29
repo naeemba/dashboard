@@ -232,8 +232,11 @@ installed build, and a shell from before this change still points into it.
 
 ## command-decision-13: Every flag a person or an agent types is read by flags.ts, either spelling, anywhere
 
-**Each noun's flags go through `readFlagWords`: `--name value` and `--name=value` both, in any
-position among the other words, and a `--word` the verb does not take is refused** (2026-11-29).
+**Each noun's flags go through `readFlagWords`: `--name value` and `--name=value` both, and a
+`--word` the verb does not take is refused** (2026-11-29). `pane run`/`start`, `pr`, `browser` and
+the board's actions read a flag in any position among the other words; `board add`/`set` and
+`project add`/`set` take their own words first and read only the words after them as flags.
+`pane claim` takes `--project` first, the name being every word after it.
 `pane run`, `pane start`, `pane claim`, `board --project` and `pr land`/`ready`/`comment` once
 matched their flags by the exact word, so `pane start "fix the login" --card=6392d997` ran the
 worker in the project's main checkout with the flag in its prompt, and `board list --project=crm`
@@ -242,5 +245,6 @@ was refused. An agent writes either spelling, and nothing tells it which one a v
 The cost: an unquoted prompt word starting with `--` is refused instead of joining the prompt.
 Quoting the prompt keeps it whole, and a flag the verb does not know is a typo far more often than
 a word of the task. `flags.test.ts` counts the exact-word matches left in the `*-cli.ts` parsers,
-each one a word no person types a value for: the app's own `pane landed`, `pane list`'s switches,
-`--help` and `--version`.
+each one a word no person types a value for: the app's own `pane landed` and the hooks' flags,
+`--help` and `--version`. A flag name is a lowercase word and dashes, so a quoted prompt that starts
+with dashes (`"--- review the login page"`) is a prompt, not a flag.

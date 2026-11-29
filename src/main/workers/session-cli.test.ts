@@ -14,6 +14,8 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['list', '--reports', '--reports'])).toMatchObject({ ok: false });
     expect(parseSessionCommand(['claim', '--project'])).toMatchObject({ ok: false });
     expect(parseSessionCommand(['claim', 'crm'])).toMatchObject({ ok: false });
+    expect(parseSessionCommand(['claim', 'crm', '--project', 'new'])).toMatchObject({ ok: false });
+    expect(parseSessionCommand(['claim', '--project', 'a', '--project', 'b'])).toMatchObject({ ok: false });
     expect(parseSessionCommand(['list', '--all', 'x'])).toMatchObject({ ok: false });
   });
 

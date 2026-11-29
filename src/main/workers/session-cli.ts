@@ -10,7 +10,7 @@ import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/wo
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
-import { readFlagList, readFlagWords } from '../command/flags';
+import { flagOf, readFlagList, readFlagMap, readFlagWords } from '../command/flags';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
@@ -190,8 +190,8 @@ function parseRunWords(read: RunFlags, verb: 'run' | 'start'): RunWords | Parsed
 
 // The words read as flags and prompt, a repeated flag keeping its last value.
 function flagWords(words: readonly string[], allowed: readonly string[], switches: readonly string[]): RunFlags | Parsed {
-  const read = readFlagWords(words, allowed, switches);
-  return 'message' in read ? refuse(read.message) : { flags: new Map(read.flags), positional: read.positional };
+  const read = readFlagMap(words, allowed, switches);
+  return 'message' in read ? refuse(read.message) : read;
 }
 
 function parseRun(words: readonly string[]): Parsed {
@@ -394,9 +394,11 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
   switch (verb) {
     case 'claim': {
       if (rest.length === 0) return { ok: true, command: { kind: 'claim', project: null } };
-      // A name of several words may come unquoted: `--project new crm` is the project `new crm`.
+      // A name of several words may come unquoted: `--project new crm` is the project `new crm`. Only
+      // the words after the one --project make the name, so `crm --project new` is refused.
       const read = readFlagWords(rest, ['project']);
-      const project = 'message' in read || read.flags.length === 0 ? '' : [read.flags.at(-1)?.[1], ...read.positional].join(' ').trim();
+      const named = !('message' in read) && read.flags.length === 1 && flagOf(rest[0])?.name === 'project';
+      const project = named ? [read.flags[0][1], ...read.positional].join(' ').trim() : '';
       if (project === '') return refuse('pane claim takes nothing, or --project and a project\'s name or aka');
       return { ok: true, command: { kind: 'claim', project } };
     }

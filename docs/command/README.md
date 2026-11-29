@@ -120,9 +120,10 @@ in every session the app starts. Any other first word that is a flag (`--remote`
 which starts or comes to the front. `dashboard <noun> --help` prints a noun's usage, its verbs under
 the noun's own name (`pane claim`, never `session claim`), written for someone who has never seen
 the app: that is how a Claude session learns it.
-Every flag a noun takes reads as `--name value` or `--name=value`, anywhere among the
-verb's other words, and a `--word` the verb does not take is refused, an unquoted `--word` in a pane
-prompt included (command-decision-13).
+Every flag a noun takes reads as `--name value` or `--name=value`, and a `--word` the verb does not
+take is refused, an unquoted `--word` in a pane prompt included. `board add`/`set` and `project
+add`/`set` take their own words before their flags; the other verbs read a flag anywhere
+(command-decision-13).
 
 ## Which files a pane runs
 

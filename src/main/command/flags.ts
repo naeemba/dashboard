@@ -9,11 +9,11 @@ const takes = (allowed: readonly string[], switches: readonly string[]): string 
 
 type FlagWords = { flags: [string, string][]; positional: string[] };
 
-// A word's flag name and, for `--name=value`, its value; null for a word that is no flag.
+// A word's flag name and, for `--name=value`, its value; null for a word that is no flag. A name is a
+// lowercase word and dashes, so a quoted prompt starting with dashes (`--- review it`) stays a prompt.
 export function flagOf(word: string): { name: string; value: string | undefined } | null {
-  if (!word.startsWith('--')) return null;
-  const equals = word.indexOf('=');
-  return equals === -1 ? { name: word.slice(2), value: undefined } : { name: word.slice(2, equals), value: word.slice(equals + 1) };
+  const flag = /^--([a-z][a-z0-9-]*)(?:=([\s\S]*))?$/.exec(word);
+  return flag === null ? null : { name: flag[1], value: flag[2] };
 }
 
 // The flags anywhere in the words, and the words that are none, in order. An unknown `--word` is
@@ -61,4 +61,14 @@ export function readFlagList(
   const read = readFlagWords(flagArguments, allowed, switches);
   if ('message' in read) return read;
   return read.positional.length === 0 ? { flags: read.flags } : { message: `not a flag: ${read.positional[0]}` };
+}
+
+// The flags and the words that are none, a repeated flag keeping its last value.
+export function readFlagMap(
+  words: readonly string[],
+  allowed: readonly string[],
+  switches: readonly string[] = [],
+): { flags: Map<string, string>; positional: string[] } | { message: string } {
+  const read = readFlagWords(words, allowed, switches);
+  return 'message' in read ? read : { flags: new Map(read.flags), positional: read.positional };
 }

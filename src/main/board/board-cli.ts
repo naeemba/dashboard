@@ -24,7 +24,7 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
-import { readFlagList } from '../command/flags';
+import { readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
 
 // Every decision the command line makes. The board it is handed and the board it answers with are
@@ -72,8 +72,9 @@ function readFlags(
   allowed: readonly string[],
   switches: readonly string[] = [],
 ): { flags: Map<string, string> } | { message: string } {
-  const read = readFlagList(flagArguments, allowed, switches);
-  return 'message' in read ? read : { flags: new Map(read.flags) };
+  const read = readFlagMap(flagArguments, allowed, switches);
+  if ('message' in read || read.positional.length === 0) return read;
+  return { message: `not a flag: ${read.positional[0]}` };
 }
 
 function noSuchColumn(board: Board, name: string): string {
