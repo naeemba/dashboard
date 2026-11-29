@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Refused } from '../../../shared/app/bridge';
-import { BACKLOG_COLUMN } from '../../../shared/board/board';
+import { addCard, BACKLOG_COLUMN, emptyBoard } from '../../../shared/board/board';
 import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
@@ -75,7 +75,9 @@ describe('pane.start', () => {
 
   // `pane start --after 3a1ee233` was told there was no card to wait on.
   it('makes a short --after whole against the project\'s board, refusing one two cards start', async () => {
-    const board = boardWith(BACKLOG_COLUMN, 'card', 'cart', 'zeta');
+    // Titles differ from ids, so a match on titles instead of ids fails this test.
+    const cards = [['card', 'Card'], ['cart', 'Cart'], ['zeta', 'Zeta']] as const;
+    const board = cards.reduce((each, [id, title]) => addCard(each, { column: 0, card: 0 }, id, title).board, emptyBoard());
     const { actions, start } = pool({ board: () => board });
     actions.ready();
     await expect(start({ after: 'ze' })).resolves.toEqual({ output: 'queued q1, 1st: waits on card zeta' });
