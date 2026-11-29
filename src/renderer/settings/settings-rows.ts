@@ -1,5 +1,8 @@
 import { ACTIONS, type ActionGroup } from '../../shared/keys/actions';
-import { BUDGET_LIMITS, isOn, TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName } from '../../shared/settings/settings';
+import {
+  BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_WEATHER_PLACE, defaultSettings, isFontSize, isHexColor, isOn, isPort,
+  TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
+} from '../../shared/settings/settings';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
 export function toggled(settings: Settings, name: ToggleName): Settings {
@@ -28,6 +31,56 @@ export function withWorkerCap(settings: Settings, field: WorkerCapField, text: s
 }
 
 export type WorkerCapField = 'cap' | 'totalCap';
+
+// A row Enter opens a box in. The rest are walked past, armed for a key, turned over or reset.
+const EDITABLE_KINDS = ['color', 'font-name', 'font-size', 'shell', 'weather-place', 'host-port', 'budget-percentage', 'worker-cap'] as const;
+
+export type EditableRow = Extract<SettingsRow, { kind: typeof EDITABLE_KINDS[number] }>;
+
+export function isEditable(row: SettingsRow): row is EditableRow {
+  return (EDITABLE_KINDS as readonly string[]).includes(row.kind);
+}
+
+// What the text typed into a row's box makes of the settings, or the sentence the screen refuses it
+// with. The text arrives trimmed.
+export function editedSettings(settings: Settings, row: EditableRow, text: string, isMac: boolean): { settings: Settings } | { refused: string } {
+  switch (row.kind) {
+    case 'color':
+      return isHexColor(text) ? { settings: { ...settings, theme: { ...settings.theme, [row.name]: text } } }
+        : { refused: `"${text}" is not a colour. Write it as #cc6666.` };
+    case 'font-size':
+      return isFontSize(text) ? { settings: { ...settings, font: { ...settings.font, size: Number(text) } } }
+        : { refused: `"${text}" is not a font size. Anything from 6 to 72.` };
+    case 'font-name':
+      // A font the machine does not have is not something this can check: the browser reports no
+      // error and xterm falls back to Menlo. An empty name means the one it shipped with.
+      return { settings: { ...settings, font: { ...settings.font, name: text === '' ? defaultSettings(isMac).font.name : text } } };
+    case 'weather-place':
+      // Blank is not a place the geocoder can find, so it means the one the app ships with.
+      return { settings: { ...settings, weatherPlace: text === '' ? DEFAULT_WEATHER_PLACE : text } };
+    case 'host-port':
+      // Empty means do not listen. The laptop must also be told not to sleep on lid close; that is
+      // the operating system's setting, not this one.
+      if (text !== '' && !isPort(text)) return { refused: `"${text}" is not a port. Anything from 1 to 65535, or empty to stop listening.` };
+      return { settings: { ...settings, host: { ...settings.host, port: text === '' ? null : Number(text) } } };
+    case 'budget-percentage': {
+      // Empty means no cap, and `dashboard budget` then says it cannot tell; or, for the pace, a
+      // seventh of the week a day, 5/7 of 100 on the fifth day since the reset.
+      const percentage = budgetPercentage(text);
+      if (text !== '' && percentage === null) return { refused: `${budgetPercentageRefusal(text, row.noun, `empty for ${row.empty}`)}.` };
+      return { settings: withBudgetPercentage(settings, row.field, percentage) };
+    }
+    case 'worker-cap': {
+      // A lower cap stops nothing running: starts wait until fewer run (workers-decision-11).
+      const next = withWorkerCap(settings, row.field, text);
+      return next === null ? { refused: `"${text}" is not a number of workers: a whole number from 1, or empty for no cap.` } : { settings: next };
+    }
+    case 'shell':
+      // Empty is the file saying "work it out from the environment", which is a real answer rather
+      // than a blank, so there is nothing to refuse.
+      return { settings: { ...settings, shellCommand: text } };
+  }
+}
 
 const LIMIT_NAMES: Record<BudgetLimit, string> = { cap: 'the weekly cap', pace: 'the daily pace', none: 'no limit' };
 

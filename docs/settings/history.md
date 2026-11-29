@@ -15,3 +15,5 @@ One line per merged change: date and why.
 - 2026-11-27 — `browser.proxy`, the hosts the project browser sends through a proxy
 - 2026-11-27 — `workers.stallMinutes`, how long a silent worker waits before it is called stalled,
   default 20
+- 2026-11-29 — What a typed box means, empty or refused, decided in `settings-rows.ts` under a
+  test, not in the view that cannot be tested
