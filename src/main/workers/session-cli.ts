@@ -8,7 +8,7 @@ import { isRecord } from '../../shared/app/is-record';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
-import { isProcessId } from '../actions/pane/pane-input';
+import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
 
 export type SessionCommand =
@@ -51,6 +51,12 @@ export type SessionCommand =
   // `project` is the folder of the project the session's pane was spawned in, which maps an id kept
   // through a restart to the pane as this run numbers it.
   | { kind: 'failed'; id: string; project: string; error: string };
+
+// The verbs a session's hooks call, from wherever the session stands: notify (a worker's settings) and
+// failed (StopFailure, every session the app starts). Neither starts an app that has quit (reach-app.ts)
+// nor is refused for being another build (app-handshake.ts): nobody reads a hook's output, and a window
+// it opened would be one nobody asked for. A new hook verb is a row here (dispatch.test.ts holds it).
+export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
 
 export type RunWords = { prompt: string; card: string | null; worktree: boolean; folder: string | null; as: PaneKind | null };
 
@@ -109,10 +115,10 @@ why that entry waits, and a held: line for what holds every one; unqueue withdra
 running, blocked on a question or paused on its own background work holds its place; done frees it.
 claim opens a worker pane and prints its id: --project opens it on the page of the project
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed. run starts Claude
-in it with the prompt as its argument, refused at the cap: --card runs it in the worktree the card
-was shipped into, --worktree in a throwaway one removed when its pane goes, unless it holds work not
-on a remote (run answers once the project's packages are installed there, which can take minutes:
-give it a ten-minute timeout, 600000 ms),
+in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
+budget): --card runs it in the worktree the card was shipped into, --worktree in a throwaway one
+removed when its pane goes, unless it holds work not on a remote (run answers once the project's
+packages are installed there, which can take minutes: give it a ten-minute timeout, 600000 ms),
 --in in a folder that is already there, inside the project or a worktree of its repository (one on
 a branch you keep yourself), which nothing makes or removes, and none of them in the project itself.
 The worker is a Claude screen; --terminal runs Claude Code in the
@@ -308,7 +314,7 @@ export function stopInputArguments(input: string): string[] {
 // The error type a StopFailure hook's input names, or `unknown` for an input that names none.
 function failureError(input: string | undefined): string {
   const parsed = input === undefined ? undefined : parsedInput(input);
-  return isRecord(parsed) && typeof parsed.error === 'string' && parsed.error !== '' ? parsed.error : 'unknown';
+  return isRecord(parsed) && isFilledText(parsed.error) ? parsed.error : 'unknown';
 }
 
 // A prompt hook's input: the arguments the app is sent in place of --prompt-input.
@@ -352,11 +358,11 @@ export function stopWaiting(input: unknown): StopWaiting | undefined {
 export function hookTold(input: unknown): HookTold {
   if (!isRecord(input)) return {};
   const { last_assistant_message: lastMessage, source: promptSource, prompt, hook_event_name: event, tool_use_id: call, tool_name: tool } = input;
-  const isCall = typeof call === 'string' && call !== '';
+  const isCall = isFilledText(call);
   return {
     ...(isCall && event === 'PreToolUse' && typeof tool === 'string' && { toolStarted: { id: call, name: tool, about: toolAbout(input.tool_input) } }),
     ...(isCall && event !== 'PreToolUse' && { toolEnded: call }),
-    ...(typeof lastMessage === 'string' && lastMessage !== '' && { lastMessage }),
+    ...(isFilledText(lastMessage) && { lastMessage }),
     ...(typeof promptSource === 'string' && { promptSource }),
     ...(typeof prompt === 'string' && asksForReport(prompt) && { handed: true }),
     ...(typeof prompt === 'string' && isAppQuestion(prompt) && { appAsks: true }),

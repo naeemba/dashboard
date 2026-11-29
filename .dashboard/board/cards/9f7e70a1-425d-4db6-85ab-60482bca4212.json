@@ -5,8 +5,23 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:34:57.740Z",
-  "updatedAt": "2026-11-29T01:36:44.738Z",
+  "updatedAt": "2026-11-29T02:21:34.687Z",
   "branch": "keep-the-pane-failed-hook-from-starting-the",
-  "column": "Doing",
-  "order": 6
+  "pullRequest": 469,
+  "comments": [
+    {
+      "at": "2026-11-29T01:43:33.051Z",
+      "body": "Pull request #469 opened: Keep the pane failed hook from starting the app https://github.com/naeemba/dashboard/pull/469"
+    },
+    {
+      "at": "2026-11-29T02:21:07.321Z",
+      "body": "Review loop converged, ready to merge. 1 round: one low-severity finding fixed in 47457da7 (the app-handshake.ts comment and workers-decision-4 wrongly said an app from before 'failed' refuses it in parseSessionCommand; it refuses it in the handshake as another build). Nothing rejected or left open, no conflicts, CI green on the head commit. Step 1 printed 'was ready'."
+    },
+    {
+      "at": "2026-11-29T02:21:34.666Z",
+      "body": "Pull request #469 merged: Keep the pane failed hook from starting the app https://github.com/naeemba/dashboard/pull/469"
+    }
+  ],
+  "column": "Done",
+  "order": 389
 }

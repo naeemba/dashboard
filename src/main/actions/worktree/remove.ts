@@ -4,7 +4,7 @@ import { removalEntry } from '../../../shared/app/log-entry';
 import { BOARD_DISCARD_STEPS } from '../../ship/board-on-origin';
 import type { KeptCheck } from '../../ship/worktree-keeper';
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 
 // Every worktree the app removes: the worktree dialog's and the manager's `d`, a throwaway (throwaway.ts),
 // a reviewed card's, both the swap's and the merged one's, and the leftover sweep's
@@ -12,11 +12,11 @@ import { isFilledText } from '../pane/pane-input';
 // changes in it, the shells killed and the screens closed in a recorded one — is the keeper's
 // (worktree-keeper.ts); what each door's removal is, is `removalOf`'s.
 
-export type RemovalFrom = 'dialog' | 'throwaway' | 'review' | 'leftover';
+type RemovalFrom = 'dialog' | 'throwaway' | 'review' | 'leftover';
 
 const FROMS: readonly RemovalFrom[] = ['dialog', 'throwaway', 'review', 'leftover'];
 
-export type WorktreeRemoveInput = { worktreePath: string; projectPath: string | undefined; force: boolean; from: RemovalFrom };
+type WorktreeRemoveInput = { worktreePath: string; projectPath: string | undefined; force: boolean; from: RemovalFrom };
 
 export type WorktreeRemovePorts = {
   remove(worktreePath: string, force: boolean, projectPath: string | undefined, kept?: KeptCheck): Promise<WorktreeRemoval>;

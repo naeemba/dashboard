@@ -38,6 +38,9 @@ nothing anyone asked for and breaks things nobody is testing; this way each
 conversion rides with a change that needed it, and the registry is proven on
 three actions first. Its "when a change touches them" is replaced by
 actions-decision-4.
+Its "Main calls its run, `startPane`, directly" no longer holds: every door
+to pane.dispatch now goes through `dispatch.call` (`pane-starts.test.ts`), and
+nothing outside the action calls `startPane`.
 
 ## actions-decision-4: Every change goes through an action, one noun at a time
 

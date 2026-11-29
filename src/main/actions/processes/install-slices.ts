@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 
 // The two slices every scope the app starts goes under (processes/scope.ts), written into the user's
 // systemd folder at launch where missing and never over one that is there: the user tunes them with a
@@ -28,7 +28,7 @@ Description=Dashboard panes: each shell and editor, in a scope of its own
 
 export const SLICE_UNITS: Readonly<Record<string, string>> = { 'agents.slice': AGENTS_SLICE, 'panes.slice': PANES_SLICE };
 
-export type InstallSlicesPorts = {
+type InstallSlicesPorts = {
   // The file written with `text` when there is none, making its folder; false when one was already
   // there, which is left as it is.
   writeNew(file: string, text: string): boolean;

@@ -1,13 +1,13 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { action, isRefused } from '../action';
-import { paneIdInput } from './pane-input';
+import { paneIdInput } from '../input';
 import { letGoOf, letGoText, type Throwaway, type ThrowawayPorts } from '../worktree/throwaway';
 
 // `pane release`: the worker closed, unless what runs in it is somebody else's, and the throwaway
 // worktree it was given removed once nothing in it would be lost (throwaway.ts). The asker's right to
 // the pane is the command's to check first (session-requests.ts).
 
-export type PaneReleasePorts = ThrowawayPorts & {
+type PaneReleasePorts = ThrowawayPorts & {
   // What is running in the pane when something is, or null.
   busyWith(id: string): string | null;
   // Whether what runs there is main's worker, which release may kill. Anything else is somebody else's:

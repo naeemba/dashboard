@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { sessionRequests } from './session-requests';
-import { project } from './session-requests-fixture';
+import { readyRequests, project } from './session-requests-fixture';
 
 // `pane run --worktree`: the throwaway a pane is given, and every way it is let go of.
 
 describe('session throwaways', () => {
   it('removes a throwaway worktree on release once its work is out, and keeps it otherwise', async () => {
     const finished = project();
-    const answer = sessionRequests(finished.ports);
+    const answer = readyRequests(finished.ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] });
     expect(await answer({ directory: '/work/api', args: ['release', '2:1'] }))
@@ -16,7 +15,7 @@ describe('session throwaways', () => {
     expect(finished.removed).toEqual(['/work/api.worktrees/fix-the-tests from /work/api']);
 
     const unpushed = project({ unfinished: async () => 'its branch was never pushed' });
-    const again = sessionRequests(unpushed.ports);
+    const again = readyRequests(unpushed.ports);
     await again({ directory: '/work/api', args: ['claim'] });
     await again({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] });
     expect(await again({ directory: '/work/api', args: ['release', '2:1'] })).toEqual({
@@ -28,7 +27,7 @@ describe('session throwaways', () => {
   // A pane closed by hand or with its project never goes through release, and left its throwaway on disk.
   it('lets go of a throwaway when its pane goes without a release, and only once', async () => {
     const { ports, removed, released } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] });
     await answer.dropped('2:1');
@@ -45,7 +44,7 @@ describe('session throwaways', () => {
       await answer.dropped(id);
       return close(id);
     };
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] });
     expect(await answer({ directory: '/work/api', args: ['release', '2:1'] }))
@@ -58,7 +57,7 @@ describe('session throwaways', () => {
   it('gives a throwaway found at launch to the pane standing in it, whose close then lets go of it', async () => {
     const { ports, open, removed } = project({ directoryOf: (id) => (id === '2:1' ? '/work/api.worktrees/old/src' : '/work/api') });
     open.push(1);
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     expect(answer.hold({ worktreePath: '/work/api.worktrees/old', projectPath: '/work/api' })).toBe('2:1');
     expect(answer.hold({ worktreePath: '/work/api.worktrees/other', projectPath: '/work/api' })).toBeUndefined();
     await answer.dropped('2:1');
@@ -72,13 +71,13 @@ describe('session throwaways', () => {
       realPath: (folder) => folder.replace(/^\/link\//, '/work/'),
     });
     open.push(1);
-    expect(sessionRequests(ports).hold({ worktreePath: '/work/api.worktrees/old', projectPath: '/work/api' })).toBe('2:1');
+    expect(readyRequests(ports).hold({ worktreePath: '/work/api.worktrees/old', projectPath: '/work/api' })).toBe('2:1');
   });
 
   // A page reload restores again, and a plain run since may have moved the pane's worker elsewhere.
   it('answers the pane already holding a throwaway, wherever its worker runs now', async () => {
     const { ports } = project({ directoryOf: () => '/work/api' });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] });
     expect(answer.hold({ worktreePath: '/work/api.worktrees/fix-the-tests', projectPath: '/work/api' })).toBe('2:1');
@@ -87,7 +86,7 @@ describe('session throwaways', () => {
   // The mark only lets a restart's sweep find the folder; the worker it was made for starts anyway.
   it('starts a throwaway\'s worker when marking it fails, and says so', async () => {
     const { ports, started } = project({ markThrowaway: async () => { throw new Error('disk full'); } });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     expect((await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] })).output)
       .toContain('(not marked a throwaway, so a restart will not sweep it: disk full)');
@@ -97,7 +96,7 @@ describe('session throwaways', () => {
   // The first worker has exited, so the pane is free; a second throwaway would make release forget it.
   it('refuses a second throwaway worktree in a pane that still holds one', async () => {
     const { ports, started } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'fix the tests'] });
     ports.agentIn = () => false;

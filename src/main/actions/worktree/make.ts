@@ -4,7 +4,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import { action } from '../action';
 import { branchNameFor, worktreePathFor } from '../../ship/ship';
 import { nearestLockfile } from '../../workflow/package-manager-guard';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 import type { BaseBranch } from '../../app/base-branch';
 import type { GitOptions } from '../../app/git';
 
@@ -26,12 +26,12 @@ import type { GitOptions } from '../../app/git';
 // run the checks straight away rather than meeting `vitest: command not found` (workflow-decision-3 says
 // what it costs). A failed install is logged; the worktree stays.
 
-export type WorktreeMakeInput =
+type WorktreeMakeInput =
   | { kind: 'card'; projectPath: string; title: string; cardId: string; base: BaseBranch }
   | { kind: 'throwaway'; projectPath: string; title: string }
   | { kind: 'again'; projectPath: string; worktreePath: string; branch: string };
 
-export type WorktreeMakePorts = {
+type WorktreeMakePorts = {
   git(gitArguments: string[], cwd: string, options?: GitOptions): Promise<string>;
   baseBranch(projectPath: string): Promise<BaseBranch>;
   newId(): string;

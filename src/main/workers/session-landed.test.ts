@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionRequests } from './session-requests';
-import { project } from './session-requests-fixture';
+import { readyRequests, project } from './session-requests-fixture';
 import { PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 
 // `pane landed`, what `pr land` and a board move into Done or Cancelled ask once main's own command put
@@ -19,7 +18,7 @@ async function finished(...args: Parameters<typeof project>) {
     branch: async (worktreePath) => (worktreePath === WORKTREE ? 'card-one' : 'main'),
     ...args[0],
   });
-  const answer = sessionRequests(fake.ports);
+  const answer = readyRequests(fake.ports);
   const ask = (words: string[]) => answer({ directory: '/work/api', args: words });
   await ask(['claim']);
   await ask(['run', '2:1', 'fix the tests']);
@@ -104,7 +103,7 @@ describe('pane landed', () => {
 
   it('keeps an agent no main handed work', async () => {
     const { ports, agents, closed } = project({ directoryOf: (id) => (id === '2:1' ? WORKTREE : '/work/api'), branch: async () => 'card-one' });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     // A Claude you opened by hand in 2:1.
     agents.add('2:1');

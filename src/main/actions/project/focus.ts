@@ -1,12 +1,12 @@
 import { MANAGER_SLOT } from '../../../shared/manager/manager';
 import { MAIN_INDEX, terminalId } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { isFilledText, isSlot } from '../pane/pane-input';
+import { isFilledText, isSlot } from '../input';
 
 // The window to the front on a project's page: `dashboard project focus` lands on its main, a
 // notification's click on the pane the banner named.
 
-export type ProjectFocusInput = { slot: number; index: number | null; name: string | null };
+type ProjectFocusInput = { slot: number; index: number | null; name: string | null };
 
 export type ProjectFocusPorts = {
   isOpen(slot: number): boolean;

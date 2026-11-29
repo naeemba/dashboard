@@ -1,12 +1,12 @@
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 import { earlierMains, listedScopes } from '../../processes/main-scopes';
 
 // The main sessions an earlier launch of this app left running, stopped before this launch starts one
 // of its own (processes-decision-6). Asked at launch for all of them, and again by a main about to
 // start whose name one still held.
 
-export type StopEarlierMainsPorts = {
+type StopEarlierMainsPorts = {
   // `systemctl --user show --property=Id,ActiveState,Description 'agent-main-*'`.
   list(): Promise<string>;
   // Those units stopped, waiting until they are. A stop that fails or times out is read back by `list`.

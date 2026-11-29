@@ -4,13 +4,13 @@ import { terminalId } from '../../../shared/panes/terminals';
 import { action, isRefused } from '../action';
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { NOT_A_PANE_KIND, type PaneDispatchInput } from './dispatch';
-import { isFilledTextOrNull, isSlot } from './pane-input';
+import { isFilledTextOrNull, isSlot } from '../input';
 
 // A new worker pane on a page, at the lowest number going: a plain shell, a Claude screen waiting for
 // its first prompt (New Claude), or a conversation carried on (the drawer's resume). Every agent in it
 // is started by pane.dispatch, so nothing here types `claude --resume` into a shell.
 
-export type PaneOpenInput = {
+type PaneOpenInput = {
   slot: number;
   // Where it stands, or null for the project's own folder.
   directory: string | null;
@@ -30,7 +30,7 @@ export type PaneOpenPorts = {
   dispatch(input: PaneDispatchInput): Promise<{ output: string } | Refused>;
 };
 
-export function paneOpenInput(raw: Record<string, unknown>): PaneOpenInput | Refused {
+function paneOpenInput(raw: Record<string, unknown>): PaneOpenInput | Refused {
   const { slot, directory = null, claude = false, resume = null, as = null } = raw;
   if (!isSlot(slot)) return { refused: 'no page was given' };
   if (!isFilledTextOrNull(directory) || typeof claude !== 'boolean' || !isFilledTextOrNull(resume)) {

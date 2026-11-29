@@ -22,7 +22,7 @@ export type ThrowawayPorts = {
   removeWorktree(worktreePath: string, projectPath: string): Promise<void>;
 };
 
-export type LetGo =
+type LetGo =
   | { removed: string }
   // A prune that fails, say because the project folder is gone too, is said rather than thrown: the
   // folder is gone either way.

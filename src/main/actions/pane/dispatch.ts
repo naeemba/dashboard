@@ -6,7 +6,7 @@ import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
 import { action } from '../action';
-import { isFilledText, isFilledTextOrNull, NO_PANE } from './pane-input';
+import { isFilledText, isFilledTextOrNull, NO_PANE } from '../input';
 
 // Every agent the app starts in a pane goes through here: `pane run`, a ship, the review loop, a resume
 // after a restart or from the drawer, and New Claude (workers-decision-8). It decides once whether
@@ -73,7 +73,7 @@ export function screenNeedsShell(shell: PaneShell, directory: string): boolean {
 // pane.open hands its `as` on to here, so it refuses one with the same words.
 export const NOT_A_PANE_KIND: Refused = { refused: 'a pane runs a screen or a terminal' };
 
-export function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Refused {
+function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Refused {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as } = raw;
   if (!isPaneId(id)) return NO_PANE;
   if (!isFilledText(projectPath) || !isFilledText(directory)) return { refused: 'no folder was given' };
@@ -88,7 +88,7 @@ export function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInp
 // that goes on after the call (a restart's next pane, a ship's record) sees the agent started. A throw
 // comes back as the call's rejection, which the door awaits into its own catch (a ship's `ship failed`,
 // `session run failed`).
-export function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output: string } {
+function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output: string } {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath } = input;
   const { index } = paneFromId(id);
   const kind = paneKind(input, ports.platform);

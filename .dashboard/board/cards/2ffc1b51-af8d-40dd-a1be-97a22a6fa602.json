@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:24.365Z",
-  "updatedAt": "2026-11-28T21:35:24.365Z",
-  "column": "Backlog",
-  "order": 21
+  "updatedAt": "2026-11-29T02:21:47.289Z",
+  "branch": "needs-you-reads-main-s-stall-state-instead",
+  "column": "Doing",
+  "order": 7
 }
