@@ -5,8 +5,15 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:44.527Z",
-  "updatedAt": "2026-11-28T23:59:53.878Z",
+  "updatedAt": "2026-11-29T00:28:32.574Z",
   "branch": "notify-hooks-send-the-project-and-resolve-t",
-  "column": "Doing",
-  "order": 3
+  "pullRequest": 455,
+  "comments": [
+    {
+      "at": "2026-11-29T00:28:32.511Z",
+      "body": "Pull request #455 opened: Read a pane's own id as this run numbers it, for every command it sends https://github.com/naeemba/dashboard/pull/455"
+    }
+  ],
+  "column": "Review",
+  "order": 11
 }
