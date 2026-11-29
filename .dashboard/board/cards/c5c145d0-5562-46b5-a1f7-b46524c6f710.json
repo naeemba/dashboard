@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:58.649Z",
-  "updatedAt": "2026-11-29T03:36:22.261Z",
+  "updatedAt": "2026-11-29T03:54:42.303Z",
   "branch": "move-main-ts-inline-decisions-into-tested-m",
   "pullRequest": 482,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-11-29T03:36:22.211Z",
       "body": "Pull request #482 opened: Move main.ts's inline decisions into tested modules https://github.com/naeemba/dashboard/pull/482"
+    },
+    {
+      "at": "2026-11-29T03:54:42.303Z",
+      "body": "Review loop: converged, ready to merge. 1 round (floor low), ended floor-addressed. Fixed 3 low/nit threads: the attach-pane closed-mid-ship test now asserts givePane never ran; attach-pane.ts added to docs/ship/README.md Files; the Caps alias dropped for WorkerCaps. Commits d42c4605, 7b92cd02, 67d0a095, all accepted by the final check. Nothing rejected, nothing open, no conflicts. CI passed on the head commit. Step 1 printed 'was ready'."
     }
   ],
   "column": "Review",
