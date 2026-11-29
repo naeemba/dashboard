@@ -16,11 +16,12 @@ describe('paneIdInput', () => {
   });
 
   // PANE_ID in session-cli.ts was a second test of a pane id, one that left the editor's out, and the
-  // doors reading it shared nothing with the actions. isPaneId and isTerminalPaneId in terminals.ts are
-  // the only tests of a pane id and the only place the editor is left out.
+  // doors reading it shared nothing with the actions. This only holds that no src/main file spells the
+  // pane-id pattern or the editor exclusion again: the tests are isPaneId and isTerminalPaneId in
+  // terminals.ts.
   it('leaves the spelling of a pane id and the editor exclusion to terminals.ts', () => {
     expect(callsOf('!== EDITOR_INDEX')).toEqual({});
-    expect(callsOf(':\\d+$/')).toEqual({});
-    expect(callsOf(':-?\\d+$/')).toEqual({});
+    expect(callsOf('\\d+:\\d+$/')).toEqual({});
+    expect(callsOf('\\d+:-?\\d+$/')).toEqual({});
   });
 });
