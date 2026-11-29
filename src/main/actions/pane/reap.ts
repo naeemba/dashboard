@@ -31,7 +31,7 @@ function counted(survivors: readonly Survivor[]): string {
 }
 
 // What the bar says, or '' when every kept shell was taken back.
-export function reapedText(ended: readonly Survivor[], kept: readonly Survivor[]): string {
+function reapedText(ended: readonly Survivor[], kept: readonly Survivor[]): string {
   return [
     ended.length === 0 ? '' : `Ended the shells kept for projects not in the session: ${counted(ended)}`,
     kept.length === 0 ? '' : `Kept the shells of projects that did not reopen, until they open: ${counted(kept)}`,

@@ -7,7 +7,7 @@ import { letGoOf, letGoText, type Throwaway, type ThrowawayPorts } from '../work
 // worktree it was given removed once nothing in it would be lost (throwaway.ts). The asker's right to
 // the pane is the command's to check first (session-requests.ts).
 
-export type PaneReleasePorts = ThrowawayPorts & {
+type PaneReleasePorts = ThrowawayPorts & {
   // What is running in the pane when something is, or null.
   busyWith(id: string): string | null;
   // Whether what runs there is main's worker, which release may kill. Anything else is somebody else's:

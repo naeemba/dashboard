@@ -6,7 +6,7 @@ import { earlierMains, listedScopes } from '../../processes/main-scopes';
 // of its own (processes-decision-6). Asked at launch for all of them, and again by a main about to
 // start whose name one still held.
 
-export type StopEarlierMainsPorts = {
+type StopEarlierMainsPorts = {
   // `systemctl --user show --property=Id,ActiveState,Description 'agent-main-*'`.
   list(): Promise<string>;
   // Those units stopped, waiting until they are. A stop that fails or times out is read back by `list`.
