@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:44.425Z",
-  "updatedAt": "2026-11-28T21:37:44.425Z",
-  "column": "Backlog",
-  "order": 42
+  "updatedAt": "2026-11-29T02:16:42.948Z",
+  "branch": "move-the-guard-runner-and-hook-answer-to-sr",
+  "column": "Doing",
+  "order": 5
 }
