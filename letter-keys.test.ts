@@ -108,7 +108,7 @@ describe('renderer key reads', () => {
     for (const file of sourceFiles('src/renderer')) {
       if (file === HELPER) continue;
       const source = readFileSync(file, 'utf8');
-      if (!source.includes('key')) continue;
+      if (!/\bkey\b/.test(source)) continue;
       const { reads, letters: matched } = rawReads(file, source);
       if (reads > 0) found[file] = reads;
       if (matched > 0) letters[file] = matched;

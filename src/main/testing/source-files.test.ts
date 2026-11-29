@@ -10,7 +10,8 @@ describe('withoutComments', () => {
   });
 });
 
-// The scans that read a source file's raw text rather than through codeOf, each for its reason. A new
+// The scans that read a source file's raw text rather than through codeOf, each for its reason: a
+// test that reads a file sourceFiles found, or one under src/ by its path. A new
 // scan that reads raw text fails here: read through codeOf, or a comment naming a call counts as one.
 const READS_RAW_TEXT: Record<string, string> = {
   'hidden-rule.test.ts': 'a stylesheet, whose /* */ comments it strips itself',
@@ -27,7 +28,7 @@ describe('the source scans', () => {
     ];
     const raw = tests.filter((file) => file !== 'src/main/testing/source-files.test.ts').filter((file) => {
       const text = readFileSync(file, 'utf8');
-      return text.includes("testing/source-files'") && text.includes('readFileSync(');
+      return (text.includes("testing/source-files'") && text.includes('readFileSync(')) || text.includes("readFileSync('src/");
     });
     expect(raw.sort()).toEqual(Object.keys(READS_RAW_TEXT).sort());
   });
