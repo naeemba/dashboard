@@ -10,6 +10,7 @@ import { LONGEST_BACKGROUND_RUN } from '../ship/review';
 import { STARTED } from '../ship/review-finished';
 import { browserFileReadRule } from '../browser/browser-page';
 import { allowedToolRules } from '../command/mcp-tools';
+import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 
 // How a project's main session and the workers it dispatches into are started: their names, the
 // prompt main is given about dispatching, and the hooks that make a worker report back whether or not
@@ -117,8 +118,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '',
     'Dispatch with the pane command, `node "$DASHBOARD_COMMAND" pane`:',
     ...startUsage,
-    '                         The app holds the workers to a cap (settings workers.cap, 4 a project,',
-    '                         and workers.totalCap, 8 in all, by default) and queues a start past it,',
+    `                         The app holds the workers to a cap (settings workers.cap, ${DEFAULT_WORKER_CAP} a project,`,
+    `                         and workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) and queues a start past it,`,
     '                         answering `queued <queue id>, <position>: <why it waits>`; a worker',
     '                         waiting only on CI in the background gives its slot back. You are',
     '                         told when a queued start starts. A reason on an entry\'s line holds',

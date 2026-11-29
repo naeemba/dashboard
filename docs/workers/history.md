@@ -153,3 +153,6 @@ One line per merged change: date and why.
   `--after` chains wait on came last (workers-decision-11)
 - 2026-11-29 — `pane run` waits on the restart and the budget as the queue does, not only the cap:
   one right after a restart started a fifth worker under a cap of 4 (workers-decision-11)
+- 2026-11-29 — The `pane` and `board` usage and main's prompt read the default worker caps from
+  settings.ts, not a typed 4 and 8: a raised default left all three telling main 4, and a fifth
+  start queued read as a bug

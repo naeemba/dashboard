@@ -5,6 +5,7 @@
 import type { WorkerState } from '../../shared/app/bridge';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
+import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
@@ -105,8 +106,8 @@ export const SESSION_USAGE = `pane — the Dashboard panes of the project you ar
   pane notify <id> running|blocked|done [--prompt-input | --stop-input]
   pane failed <id> --project <folder> --failure-input
 
-start starts a worker now when fewer than the cap run in its project (settings workers.cap, 4) and
-across the app (workers.totalCap, 8) and nothing is queued, answering as run does, or queues it and
+start starts a worker now when fewer than the cap run in its project (settings workers.cap, ${DEFAULT_WORKER_CAP}) and
+across the app (workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP}) and nothing is queued, answering as run does, or queues it and
 answers \`queued <queue id>, <position>: <why it waits>\`; its main is told when a queued one
 starts. Its pane is claimed, as claim --project would, when it starts, and its other words are
 run's. --first puts it at the head of the queue, behind any queued review; --after holds it,

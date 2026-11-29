@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
 } from './dispatch';
-import { HOOK_VERBS } from './session-cli';
+import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
+import { USAGE as BOARD_USAGE } from '../board/board-usage';
+import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import { quoteForShell, windowsPowerShellWraps } from '../../shared/panes/shell';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 
@@ -58,6 +60,14 @@ describe('mainPrompt', () => {
   it('tells main what a plain run starts on its platform', () => {
     expect(mainPrompt('/work/api', 'linux')).toContain('--terminal runs Claude Code in its terminal instead');
     expect(mainPrompt('/work/api', 'win32')).toContain('--screen runs it as a Claude screen instead');
+  });
+
+  // A default changed in settings.ts reaches every text that names it: main plans its fan-out on these.
+  it('names the default worker caps in main\'s prompt, the pane usage and the board usage', () => {
+    for (const text of [mainPrompt('/work/api'), SESSION_USAGE, BOARD_USAGE]) {
+      expect(text).toMatch(new RegExp(`workers\\.cap, ${DEFAULT_WORKER_CAP}\\b`));
+      expect(text).toMatch(new RegExp(`workers\\.totalCap, ${DEFAULT_TOTAL_WORKER_CAP}\\b`));
+    }
   });
 });
 
