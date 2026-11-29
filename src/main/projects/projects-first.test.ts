@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { wholePath } from '../nvim/file-open';
+import { wholePath } from '../app/whole-path';
 import { firstProjectsFile, writtenPath } from './projects-first';
 import { readProjects } from './projects-file';
 

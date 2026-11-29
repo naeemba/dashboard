@@ -5,15 +5,23 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:38:04.289Z",
-  "updatedAt": "2026-11-29T03:10:13.317Z",
+  "updatedAt": "2026-11-29T03:20:37.307Z",
   "branch": "move-wholepath-to-src-main-app-whole-path-t",
   "pullRequest": 480,
   "comments": [
     {
       "at": "2026-11-29T03:10:13.296Z",
       "body": "Pull request #480 opened: Move wholePath to src/main/app/whole-path.ts https://github.com/naeemba/dashboard/pull/480"
+    },
+    {
+      "at": "2026-11-29T03:20:20.123Z",
+      "body": "Review loop: converged, ready to merge. 1 round, 1 low finding fixed in 70021ca1: the whole-path.test.ts guard regex now also catches startsWith('~') and slice(0, 2) === '~/' readings of a path. Nothing rejected, nothing blocked on a person, no conflicts with main. CI passed on the head commit. Step 1 printed 'was ready', so the PR is marked ready again."
+    },
+    {
+      "at": "2026-11-29T03:20:37.241Z",
+      "body": "Pull request #480 merged: Move wholePath to src/main/app/whole-path.ts https://github.com/naeemba/dashboard/pull/480"
     }
   ],
-  "column": "Review",
-  "order": 30
+  "column": "Done",
+  "order": 397
 }
