@@ -246,6 +246,23 @@ describe('sessionRequests', () => {
     expect(told).toEqual([`2 ${doneReport('api-terminal-3', '2:2', rowOf('2:2'))}`]);
   });
 
+  // The kamandsystem retro: main read the report mid-turn, the worker's turn ended seconds later, and
+  // main's turn ended before the settle did. Heard through the prompt hook (reports-heard.ts).
+  it('tells nothing of a stop that came 15 s after main read the report mid-turn', async () => {
+    const { ports, told } = project();
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
+    answer.mainTurn(2, true);
+    answer.heard(2, 'api-terminal-2');
+    vi.advanceTimersByTime(15_000);
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'] });
+    vi.advanceTimersByTime(REPORT_SETTLE_MS / 2);
+    answer.mainTurn(2, false);
+    stayStopped();
+    expect(told).toEqual([]);
+  });
+
   // `idle` waits on main's background work too, which may never end. One clock, the turn's: a notice
   // due late in it is told at the turn's ceiling with every other one held, not a ceiling later.
   it('tells every held notice once main has been mid-turn for the ceiling, in the order they came due', async () => {
