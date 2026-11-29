@@ -77,7 +77,7 @@ function mergeRequestView(notes: string, commits: string): View {
 }
 
 // A diff with what moves when the base changes under it left out: blob ids and hunk positions.
-function addedLines(diff: string): string {
+function withoutPositions(diff: string): string {
   return diff.split('\n').filter((line) => !line.startsWith('index ')).map((line) => (line.startsWith('@@') ? '@@' : line)).join('\n');
 }
 
@@ -88,7 +88,7 @@ async function cleanMerge(ask: (program: string, words: string[]) => Promise<str
     await ask('git', ['merge-base', '--is-ancestor', `${oid}^2`, base]);
     const fork = await ask('git', ['merge-base', `${oid}^1`, `${oid}^2`]);
     const [after, before] = await Promise.all([ask('git', ['diff', '-U0', `${oid}^2`, oid]), ask('git', ['diff', '-U0', fork, `${oid}^1`])]);
-    return addedLines(after) === addedLines(before);
+    return withoutPositions(after) === withoutPositions(before);
   } catch {
     return false;
   }
