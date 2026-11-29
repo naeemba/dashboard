@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:04.977Z",
-  "updatedAt": "2026-11-29T03:37:40.702Z",
+  "updatedAt": "2026-11-29T03:38:35.268Z",
   "branch": "unqueue-s-field-becomes-queueid-so-id-means",
   "pullRequest": 481,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T03:37:40.702Z",
       "body": "Review loop: converged, ready to merge. 1 round, floor-addressed. Fixed one nit in 344c4cc1: the pane_unqueue MCP parameter is now kebab-case queue-id, matching the other tool parameters, and the history.md line is updated. TypeScript fields stay queueId. Nothing rejected, nothing open, no conflicts. CI green on the head commit."
+    },
+    {
+      "at": "2026-11-29T03:38:35.214Z",
+      "body": "Pull request #481 merged: Call unqueue's queue id queueId, so a command's id always names a pane https://github.com/naeemba/dashboard/pull/481"
     }
   ],
-  "column": "Review",
-  "order": 30
+  "column": "Done",
+  "order": 399
 }
