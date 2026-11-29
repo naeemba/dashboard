@@ -63,10 +63,10 @@ export function runScreenCommand(command: ScreenCommand, screen: CommandScreen):
   return null;
 }
 
-// The screen's own commands, refused under a running turn but /model: a conversation changed then
-// would end wherever the turn had got to. A conversation put back by /rewind holds its prompt in the
+// The screen's own commands, and the new-conversation key in chat-view.ts, refused under a running
+// turn but /model: a conversation changed then would end wherever the turn had got to. A conversation put back by /rewind holds its prompt in the
 // box again, ready to edit and send, unless something was typed there meanwhile.
-function refusedWhileWorking(screen: CommandScreen, then: string): boolean {
+export function refusedWhileWorking(screen: CommandScreen, then: string): boolean {
   const busy = working(screen.transcript(), screen.askCount());
   if (busy) screen.options.onNotice(`Claude is still working. Escape stops it; then ${then}.`);
   return busy;

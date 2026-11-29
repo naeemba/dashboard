@@ -71,3 +71,6 @@ One line per merged change: date and why.
   arrived out of sight is not left below the prompt
 - 2026-11-26 — A slot's conversation is read in one place, `slot-conversation.ts`, so the session
   actions and `chat-sessions.ts` stop asking whether a slot is a page or a worker screen to find it
+- 2026-11-29 — The new-conversation key refuses under a running turn through
+  `refusedWhileWorking`, as /resume, /branch and /rewind do, instead of its own copy of the test
+  and the notice: a change to either would have reached the commands and not the key

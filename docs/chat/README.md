@@ -242,7 +242,9 @@ either can answer.
 
 The conversation outlives the app: the next launch shows it again and carries on
 from it once the screen is shown. The new conversation key starts over; the old one
-stays in Claude Code's own history on disk. A very long conversation scrolls
+stays in Claude Code's own history on disk. While Claude is working or a question
+waits, the key is refused with the same notice as /resume, /branch and /rewind,
+from `refusedWhileWorking` in `chat-screen-dispatch.ts`. A very long conversation scrolls
 fine, but only the part near the screen is drawn properly at any moment, so fast
 scrolling shows plain text for a moment first. A log left at its end stays
 there: a reply that arrives while the screen is out of sight, under another page

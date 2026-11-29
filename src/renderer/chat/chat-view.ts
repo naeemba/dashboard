@@ -15,7 +15,7 @@ import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
-import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
+import { refusedWhileWorking, runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from '../../shared/chat/foot-choices';
 import { FOOT_CONTEXT, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
 import { createMeasures } from './chat-context-view';
@@ -24,7 +24,7 @@ import { createCacheClock } from './chat-cache-clock';
 import { screenClick } from './chat-screen-click';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
 import {
-  afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, working, type ChatEvent, type ImageType, type Transcript,
+  afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, type ChatEvent, type ImageType, type Transcript,
 } from '../../shared/chat/chat-transcript';
 import { promptParts, withdrawable } from './chat-queue';
 import { fillReachesEnd, nearBottom } from './chat-scroll';
@@ -727,9 +727,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (command === 'fast') configure({ fast: !fast });
       // Not under a running turn: the reset closes the session, and what Claude was half-way through
       // doing would stop with nothing on screen saying so.
-      if (command === 'new' && working(transcript, asks.length)) {
-        options.onNotice('Claude is still working. Escape stops it; then start the new conversation.');
-      } else if (command === 'new') {
+      if (command === 'new' && !refusedWhileWorking(commandScreen, 'start the new conversation')) {
         // The screen clears when main's reset event comes back, as every other screen does.
         bridge.chatReset(slot).then((reply) => {
           if (reply !== null) options.onNotice(reply.refused);
