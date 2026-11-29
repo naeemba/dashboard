@@ -1,3 +1,4 @@
+import { PANE_ID_SOURCE } from '../panes/terminals';
 import { PANE_ADDRESS, paneLink } from './pane-link';
 
 // What the app tells main about a worker it dispatched that stopped and stayed stopped without
@@ -63,7 +64,7 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The last wording is the one main was sent at every turn end before the grace period, and the
 // `pane list` tail the one every notice ended with before it carried the worker's row, both still in
 // the conversations saved then.
-const DONE_REPORT = new RegExp(`^\\S+ in pane -?\\d+:\\d+ \\(${PANE_ADDRESS.source}\\) `
+const DONE_REPORT = new RegExp(`^\\S+ in pane ${PANE_ID_SOURCE} \\(${PANE_ADDRESS.source}\\) `
   + `(?:${escape(STOPPED)}|${escape(PAUSED)}|has shown no sign of life for \\d+ minutes: (?:${escape(STALLED)}|`
   + `\\S+ has been running \\d+ minutes(?:: .*)?\\. ${escape(TOOL_STALLED)})|`
   + `was closed by the app, [^,]+\\. ${escape(IF_REPORTED)}|`

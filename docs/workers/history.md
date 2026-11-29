@@ -164,3 +164,7 @@ One line per merged change: date and why.
   input and the popup's IPC, and `queue-id` in the `pane_unqueue` tool, so `id` names a pane
   wherever a command carries one: from outside every project, `pane unqueue q7` was refused as
   though q7 were a pane
+- 2026-11-29 — the pane link (`PANE_ADDRESS`) and the notice check (`isDoneReport`) are built from
+  terminals.ts's `PANE_ID_SOURCE` instead of spelling the pane id again: their copies already
+  dropped the editor's negative index, and a change to the id's spelling would have left links and
+  notices unread with no test failing
