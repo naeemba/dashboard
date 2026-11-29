@@ -1,0 +1,104 @@
+import { failureText } from '../../shared/errors/failure';
+import type { WorkerState } from '../../shared/app/bridge';
+import { paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
+import { waitingText, workerStatus, isPaused, type DispatchedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import { oneLineTail } from '../../shared/workers/done-report';
+import { stalledState, type Stall } from './stall';
+import { statusText, type PaneStatus } from './status-lines';
+import { answered, refused, type SessionReply } from './session-cli';
+import type { SessionPorts } from './session-requests';
+
+// What the session command reads back and changes nothing by: `pane list`, `pane status`, `pane
+// report`, and the roster every page's status line and popup reads. The ledger they read stays in
+// session-requests.ts; what is read of it comes in as `ledger`.
+
+export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots'>;
+
+export type LinesLedger = {
+  // The pane's state column: main, idle, busy, a hook's last word, paused or stalled.
+  stateOf(id: string): string;
+  // The tail of the last message the worker ended a turn with, if it has.
+  lastMessage(id: string): string | undefined;
+  // Why the asking slot may not run or release the pane, or null when it may.
+  worker(id: string, slot: number): string | null;
+  // Each worker a session run started, with the slot whose main ran it and what it was asked.
+  dispatched(): ReadonlyMap<string, { dispatcher: number; about: string }>;
+  mainsWorker(id: string): boolean;
+  mainOf(id: string): number;
+  nameOfPane(id: string): string;
+  silentAtWork(id: string): Stall | null;
+  said(id: string): { state: WorkerState; waiting?: StopWaiting } | undefined;
+};
+
+export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
+  // The id, label and state that lead both pane list's line and pane status's.
+  function paneHead(id: string): string {
+    return `${id}\t${paneLabel(paneFromId(id).index)}\t${ledger.stateOf(id)}`;
+  }
+
+  function paneLine(id: string, prefix = ''): string {
+    return `${prefix}${paneHead(id)}\t${ports.directoryOf(id) ?? ''}`;
+  }
+
+  // With reports, a fifth column: the end of the worker's last message, empty for one that has said none.
+  function paneLines(slot: number, prefix: string, reports: boolean): string[] {
+    return ports.openPanes(slot).map((index) => {
+      const id = terminalId(slot, index);
+      return reports ? `${paneLine(id, prefix)}\t${oneLineTail(ledger.lastMessage(id) ?? '')}` : paneLine(id, prefix);
+    });
+  }
+
+  // A worker's line from list and the last message it ended a turn with, so main learns what a worker
+  // got to without reading its session log by hand.
+  function report(id: string, slot: number): SessionReply {
+    const refusal = ledger.worker(id, slot);
+    if (refusal !== null) return refused(refusal);
+    return answered(`${paneLine(id)}\n\n${ledger.lastMessage(id) ?? 'It has not ended a turn since it was started.'}`);
+  }
+
+  async function status(slot: number, projectPath: string): Promise<SessionReply> {
+    const panes = ports.openPanes(slot).map((index): PaneStatus => {
+      const id = terminalId(slot, index);
+      return {
+        head: paneHead(id),
+        directory: ports.directoryOf(id) ?? '',
+        card: ports.paneCard(id),
+        report: oneLineTail(ledger.lastMessage(id) ?? ''),
+      };
+    });
+    const pulls = await ports.openPullRequests(projectPath).catch((error: unknown) => failureText(error));
+    return answered(statusText(panes, pulls));
+  }
+
+  // --all puts the project's name first on each line, so the lines of two projects tell apart.
+  function list(slot: number, all: boolean, reports: boolean): SessionReply {
+    if (!all) return answered(paneLines(slot, '', reports).join('\n'));
+    return answered(ports.openSlots().flatMap((each) => paneLines(each.slot, `${each.name}\t`, reports)).join('\n'));
+  }
+
+  // A pane holding main's worker that no run started this launch (resumed after a restart, a shipped
+  // card, a Claude handed work) follows the ones that were, under the main it reports to (mainOf), with
+  // no prompt to say what it is about.
+  function workers(): DispatchedWorker[] {
+    const dispatched = ledger.dispatched();
+    const slots = new Map(ports.openSlots().map((each) => [each.slot, { name: each.name, open: ports.openPanes(each.slot) }]));
+    const restored = [...slots].flatMap(([slot, { open }]) => open.map((index) => terminalId(slot, index)))
+      .filter((id) => !dispatched.has(id) && ledger.mainsWorker(id))
+      .map((id) => [id, { dispatcher: ledger.mainOf(id), about: '' }] as const);
+    return [...dispatched, ...restored].flatMap(([id, { dispatcher, about }]) => {
+      const { slot, index } = paneFromId(id);
+      const page = slots.get(slot);
+      if (page === undefined || !page.open.includes(index)) return [];
+      const said = ledger.said(id);
+      const row = { id, dispatcher, project: page.name, name: ledger.nameOfPane(id), about };
+      // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
+      const silent = ledger.silentAtWork(id);
+      if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent), silentSince: silent.since }];
+      const waiting = said?.waiting;
+      const status = workerStatus(ledger.mainsWorker(id), said?.state, isPaused(waiting));
+      return [{ ...row, status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) }];
+    });
+  }
+
+  return { paneHead, report, status, list, workers };
+}
