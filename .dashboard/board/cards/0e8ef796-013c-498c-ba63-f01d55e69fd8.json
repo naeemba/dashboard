@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:11.102Z",
-  "updatedAt": "2026-11-29T01:00:59.213Z",
+  "updatedAt": "2026-11-29T01:01:32.856Z",
   "branch": "docs-read-refusal-built-from-the-roots-it-c",
   "pullRequest": 451,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-29T01:00:59.213Z",
       "body": "Review loop: converged, ready to merge. 1 round (floor low): the one [low] finding (docs/drawer/README.md:113, say a project page's refusal names its own docs/ folder) was fixed in 588d0083 and the final check accepted it. Nothing rejected, nothing blocked on a person, no conflicts with main. CI passed on the head commit."
+    },
+    {
+      "at": "2026-11-29T01:01:32.834Z",
+      "body": "Pull request #451 merged: Build the docs:read refusal from the roots and kinds it checks https://github.com/naeemba/dashboard/pull/451"
     }
   ],
-  "column": "Review",
-  "order": 7
+  "column": "Done",
+  "order": 374
 }
