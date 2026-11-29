@@ -55,7 +55,7 @@ function startingBoard(): Board {
   return board;
 }
 
-// Two hundred files, each flushed before its rename: past the 5s default on the Windows runner.
+// Two hundred files, each flushed before its rename.
 describe('the move off board.json', () => {
   // This repository's own board, whichever way it is kept today, written out as the board.json every
   // project the app has opened still holds: about a hundred and seventy cards, with comments,
@@ -103,7 +103,6 @@ describe('the move off board.json', () => {
   });
 });
 
-// A Windows runner's disk can stall for seconds, and whichever test runs then goes past the 5s default.
 describe('the folder', () => {
   it('rewrites only the file of the card that moved', () => {
     const path = project();

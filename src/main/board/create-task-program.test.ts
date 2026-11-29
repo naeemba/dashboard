@@ -68,7 +68,6 @@ function racingWriter(bare: string, checkout: string, races: number): void {
   ].join('\n'));
 }
 
-// Each test runs a dozen git processes; on the Windows runner that alone can pass the 5s default.
 describe('runCreateTask', () => {
   it('files the card with its title, notes and priority on main, and leaves the branch alone', async () => {
     const bare = remote();

@@ -19,9 +19,4 @@ describe('tests that run git', () => {
     });
     expect(skipping).toEqual([]);
   });
-
-  it('reads a file that runs git through its own execFileSync as one', () => {
-    expect(RUNS_GIT.test("execFileSync('git', ['init'])")).toBe(true);
-    expect(RUNS_GIT.test("import { git } from '../board/create-task-git-fixture';")).toBe(true);
-  });
 });

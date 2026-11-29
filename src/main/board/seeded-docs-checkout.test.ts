@@ -3,8 +3,6 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { git, useGitTestEnvironment } from './create-task-git-fixture';
 import { rewritesStaleSeededDocs, rewritesStaleSeededDocsAt } from './seeded-docs-checkout';
 
-useGitTestEnvironment();
-
 const onMain = { insideWorkTree: true as const, branch: 'main', defaultBranch: 'main' };
 
 describe('rewritesStaleSeededDocs', () => {
@@ -34,6 +32,7 @@ describe('rewritesStaleSeededDocs', () => {
 });
 
 describe('rewritesStaleSeededDocsAt', () => {
+  useGitTestEnvironment();
   // A folder the answer was asked of, then made a checkout on a feature branch of a repository whose
   // origin has main: the kept answer holds for a minute, so a board read every five seconds does not
   // ask git each time, and git is asked again after.
