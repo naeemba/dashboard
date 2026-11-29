@@ -36,8 +36,9 @@ describe('card ids at every action', () => {
 // through readFlagWords (`get('card')`, `get('after')`) or, for the app's own `landed`, by its word:
 // `pane start --card` and `--after`, which reach pane.start's cardIds, and `pane run --card` and
 // `pane landed --card`, which session-requests.ts and session-worktrees.ts make whole with
-// wholeCardId (a test for each is in session-requests-pool.test.ts). A new card flag, or one parsed anywhere else, raises a count here:
-// it names its field in an action's cardIds or calls wholeCardId, with a test, and the count moves.
+// wholeCardId (a test for each is in session-requests-pool.test.ts). A new card flag, or one
+// parsed anywhere else, raises a count here: it names its field in an action's cardIds or calls
+// wholeCardId, with a test, and the count moves.
 // An action's own flags (card.ship's --after) are bind's, above, and the board command's own verbs
 // take a prefix through findCard (board-cli.test.ts).
 const CARD_FLAG_DOORS: { call: string; allowed: Record<string, number> }[] = [
