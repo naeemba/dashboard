@@ -28,7 +28,7 @@ describe('wholePath', () => {
 const ownReadings = new Set(['src/main/app/whole-path.ts', 'src/main/workflow/hook-answer.ts']);
 
 it('is the only reading of ~/ in src/main', () => {
-  const tilde = /startsWith\(['"`]~\/['"`]\)|=== ['"`]~['"`]|\/\^~/;
+  const tilde = /startsWith\(['"`]~|=== ['"`]~|\/\^~/;
   const copies = sourceFiles('src/main').filter((file) => !ownReadings.has(file) && tilde.test(codeOf(file)));
   expect(copies).toEqual([]);
 });
