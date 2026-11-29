@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:31.136Z",
-  "updatedAt": "2026-11-29T02:16:13.966Z",
+  "updatedAt": "2026-11-29T02:16:33.996Z",
   "branch": "drop-unused-action-exports-and-correct-acti",
   "pullRequest": 468,
   "comments": [
@@ -24,8 +24,12 @@
     {
       "at": "2026-11-29T02:16:13.966Z",
       "body": "Merged origin/main, which now includes #473's source-scan fix, into the branch with no rebase, as 5e292d79. source-files.test.ts, exports, bypasses and the pane action tests pass (16 files, 115 tests), and so does the typecheck. CI is green on 5e292d79. Converged, ready to merge."
+    },
+    {
+      "at": "2026-11-29T02:16:33.928Z",
+      "body": "Pull request #468 merged: Unexport the action symbols nothing else names, and guard against new ones https://github.com/naeemba/dashboard/pull/468"
     }
   ],
-  "column": "Review",
-  "order": 22
+  "column": "Done",
+  "order": 387
 }
