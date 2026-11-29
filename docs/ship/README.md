@@ -153,9 +153,9 @@ Whether its loop already finished is read off the merge request's notes through 
 - Given merging is off and a card waits in Review after its loop posted `Review loop finished:` on
   the pull request, when the app restarts, then no second review starts unless the pull request
   carries a commit dated after that comment (its committer date, not when it was pushed). A merge
-  of the base that leaves the branch's own diff as it was (line numbers aside) is not such a
-  commit; a conflict resolved by taking either side or both, or a merge of a branch that is not the
-  base, is (`review-finished.ts`, `review-finished.test.ts`, `review-flow.test.ts`).
+  of the base that leaves the branch's own diff as it was (line numbers and context lines aside) is
+  not such a commit; a conflict resolved by taking either side or both, or a merge of a branch that
+  is not the base, is (`review-finished.ts`, `review-finished.test.ts`, `review-flow.test.ts`).
 - Given a card still in Review whose pull request merged or closed seconds ago, when any door
   starts its review (the sweep, `board review`, the MCP tool, a key), then the forge is asked at
   start time and nothing starts: `review-flow.ts`'s `review` is where every door lands, and a test

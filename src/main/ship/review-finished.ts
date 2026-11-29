@@ -16,10 +16,11 @@
 // main into a converged branch would otherwise get a whole second loop. Seen is read off what the pull
 // request adds, not off the merge's own diff: the second parent is on the base branch (baseBranch),
 // and the branch's diff against it is the one the loop reviewed, the diff from the two parents' merge
-// base to the first parent, line numbers left out since main's changes move hunks. A conflict resolved
-// by taking one side, a resolution that keeps both, or a merge of a branch that is not the base changes
-// that diff or fails that check, and is reviewed again (`git diff-tree --cc` was empty for a one-sided
-// resolution, so it read as clean). A commit git cannot read in the project's folder counts as new work.
+// base to the first parent, with context lines (-U0) and line numbers left out, since main's changes
+// move hunks and the lines around them. A conflict resolved by taking one side, a resolution that
+// keeps both, or a merge of a branch that is not the base changes that diff or fails that check, and
+// is reviewed again (`git diff-tree --cc` was empty for a one-sided resolution, so it read as clean).
+// A commit git cannot read in the project's folder counts as new work.
 
 import { baseBranch } from '../app/base-branch';
 import { projectForge } from '../app/forge';
@@ -86,7 +87,7 @@ async function cleanMerge(ask: (program: string, words: string[]) => Promise<str
   try {
     await ask('git', ['merge-base', '--is-ancestor', `${oid}^2`, base]);
     const fork = await ask('git', ['merge-base', `${oid}^1`, `${oid}^2`]);
-    const [after, before] = await Promise.all([ask('git', ['diff', `${oid}^2`, oid]), ask('git', ['diff', fork, `${oid}^1`])]);
+    const [after, before] = await Promise.all([ask('git', ['diff', '-U0', `${oid}^2`, oid]), ask('git', ['diff', '-U0', fork, `${oid}^1`])]);
     return addedLines(after) === addedLines(before);
   } catch {
     return false;

@@ -77,8 +77,8 @@ describe('reviewFinished after a merge of the base', () => {
     ...onBase,
     ...(second === 'base' ? { 'git merge-base --is-ancestor merge^2 origin/main': '' } : {}),
     'git merge-base merge^1 merge^2': 'fork',
-    'git diff merge^2 merge': after,
-    'git diff fork merge^1': branchDiff('1,1'),
+    'git diff -U0 merge^2 merge': after,
+    'git diff -U0 fork merge^1': branchDiff('1,1'),
   });
   const run = (merge: Record<string, string>) => answeringPrograms({ ...remoteAt('git@github.com:me/app.git'), 'gh pr view 12': ghView, ...merge });
 
@@ -121,8 +121,8 @@ describe('reviewFinished after a merge of the base', () => {
       'git symbolic-ref --short refs/remotes/origin/HEAD': 'origin/main',
       'git merge-base --is-ancestor merge^2 origin/main': '',
       'git merge-base merge^1 merge^2': 'fork',
-      'git diff merge^2 merge': 'diff --git a/app.ts b/app.ts\n@@ -9,1 +9,1 @@\n+work',
-      'git diff fork merge^1': 'diff --git a/app.ts b/app.ts\n@@ -1,1 +1,1 @@\n+work',
+      'git diff -U0 merge^2 merge': 'diff --git a/app.ts b/app.ts\n@@ -9,1 +9,1 @@\n+work',
+      'git diff -U0 fork merge^1': 'diff --git a/app.ts b/app.ts\n@@ -1,1 +1,1 @@\n+work',
     });
     expect(await reviewFinished(gitlab, '/w', 12, 1000)).toBe(true);
   });
