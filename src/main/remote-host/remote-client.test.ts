@@ -125,7 +125,8 @@ describe('connectRemote', () => {
         if (first && frame && isRequest(frame)) socket.send(encodeFrame({ id: frame.id, result: null }));
       });
     });
-    client = await connectRemote(address, 'good', ports());
+    // A hello timer past until's cap, so the reconnect's own timer never ends the socket for close().
+    client = await connectRemote(address, 'good', ports(), 120_000);
     for (const socket of server.clients) socket.terminate();
     await until(() => arrivals === 2 && server!.clients.size === 1);
     client.close();

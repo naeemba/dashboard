@@ -406,9 +406,10 @@ test reaches it:
   300 ms past a 2 s timer, bets on the load and loses; `until` waits for what the test waits on, as
   long as the test may run. A test does not sit out a production delay either: `paneHost` takes
   `connectTries`, as `screenHost` does, so "no host answers" is not five seconds of retries.
-- **A real-git test gets 60 s from `useGitTestEnvironment`** (`GIT_TEST_TIMEOUT_MS`), the one place
-  it is set, in place of six suites that each gave themselves 60 s. Its work is a dozen git
-  processes: vitest's 5 s default timed out one that had not hung, on the Windows runner.
+- **A real-git test and its hooks get 60 s from `useGitTestEnvironment`**
+  (`GIT_TEST_TIMEOUT_MS`), the one place it is set, in place of six suites that each gave
+  themselves 60 s. Its work is a dozen git processes: vitest's 5 s default timed out one that had
+  not hung, on the Windows runner.
   `git-tests.test.ts` fails a test file that runs git without it.
 - **A one-off load happens while the file is collected**, which no timeout counts:
   `eslint.config.test.ts` loads its config at the top, where the first test used to pay for it.

@@ -21,16 +21,16 @@ const testEnvironment = {
 // Windows runner, or at a load of 100, vitest's 5 s default timed out a test that had not hung.
 export const GIT_TEST_TIMEOUT_MS = 60_000;
 
-// Called at the top of a test file, before its tests: the environment above and GIT_TEST_TIMEOUT_MS
-// for every test in it, then both put back. The one place a real-git test gets its time.
+// The environment above for the file or describe it is called in, put back after it, and
+// GIT_TEST_TIMEOUT_MS for every test and hook collected after the call, to the end of the file;
+// vitest restores its own config before the next file. The one place a real-git test gets its time.
 export function useGitTestEnvironment(): void {
-  vi.setConfig({ testTimeout: GIT_TEST_TIMEOUT_MS });
+  vi.setConfig({ testTimeout: GIT_TEST_TIMEOUT_MS, hookTimeout: GIT_TEST_TIMEOUT_MS });
   const savedEnvironment = Object.fromEntries(Object.keys(testEnvironment).map((name) => [name, process.env[name]]));
   beforeAll(() => {
     Object.assign(process.env, testEnvironment);
   });
   afterAll(() => {
-    vi.resetConfig();
     for (const [name, value] of Object.entries(savedEnvironment)) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;

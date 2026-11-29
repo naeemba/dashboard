@@ -55,7 +55,6 @@ function startingBoard(): Board {
   return board;
 }
 
-// Two hundred files, each flushed before its rename.
 describe('the move off board.json', () => {
   // This repository's own board, whichever way it is kept today, written out as the board.json every
   // project the app has opened still holds: about a hundred and seventy cards, with comments,
