@@ -5,14 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:10.774Z",
-  "updatedAt": "2026-11-29T02:36:15.723Z",
+  "updatedAt": "2026-11-29T02:36:18.215Z",
   "branch": "one-flag-reader-for-name-value-across-pane",
+  "pullRequest": 476,
   "comments": [
     {
       "at": "2026-11-29T02:36:15.723Z",
       "body": "Main's note for the review: #476 now refuses an unknown --word in a pane prompt. Check that this only applies to separate argv words, never to the text of a quoted prompt that contains '--something', such as pane start \"fix the --verbose flag\" or a prompt whose first word is --. A brief must never be refused for mentioning a flag."
+    },
+    {
+      "at": "2026-11-29T02:36:18.173Z",
+      "body": "Pull request #476 opened: Read every typed flag as --name value or --name=value, through one reader https://github.com/naeemba/dashboard/pull/476"
     }
   ],
-  "column": "Doing",
-  "order": 6
+  "column": "Review",
+  "order": 27
 }
