@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:17.139Z",
-  "updatedAt": "2026-11-29T04:14:31.379Z",
+  "updatedAt": "2026-11-29T04:15:36.077Z",
   "branch": "one-configfolder-for-settings-json-and-the",
   "pullRequest": 483,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T04:14:31.379Z",
       "body": "Review loop: converged, ready to merge. 1 round, floor-addressed at low. Two doc findings fixed (ae545eb8, 5e57180e): config-home.ts moved from the settings Files list to docs/app/README.md plus a docs/app/history.md line; settings README now gives the full path $XDG_CONFIG_HOME/dashboard/settings.json and no source names. 0 rejected, nothing open, no conflicts with main. CI green on the head commit. Code and design unchanged from what the card asked for."
+    },
+    {
+      "at": "2026-11-29T04:15:36.016Z",
+      "body": "Pull request #483 merged: One configFolder for settings.json and the packaged .env https://github.com/naeemba/dashboard/pull/483"
     }
   ],
-  "column": "Review",
-  "order": 21
+  "column": "Done",
+  "order": 401
 }
