@@ -362,7 +362,7 @@ export type DashboardBridge = {
   // conversation first; the page's own is left to the screen, which holds it.
   chatHistory(slot: number): Promise<string[][]>;
   // The project's earlier conversations for /resume, and picking one of them.
-  chatSessions(slot: number): Promise<ChatSessions>;
+  chatSessions(slot: number): Promise<ChatSessions | { refused: string }>;
   chatResume(slot: number, sessionId: string): Promise<{ refused: string } | null>;
   // /branch: the page carries on in a copy of its conversation, titled `title` when one is given. The
   // refusal, or null once branched.

@@ -3,7 +3,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import { conversationAfterRewind, type RewindChoice, type RewindPoint } from '../../../shared/chat/chat-rewind';
 import { action, isRefused } from '../action';
 import { isFilledText, isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 import { pageFolder } from '../../projects/page-folder';
 
@@ -28,14 +28,22 @@ function read(raw: Record<string, unknown>): SessionRewindInput | null {
   return { slot, point: point as RewindPoint, choice: choice as RewindChoice };
 }
 
+// The refusal of a rewind on main's worker screen or under a running turn, which /rewind asks too
+// before its sheets open.
+export const rewindRefusal = (ports: Pick<ConversationPorts, 'conversation' | 'working'>, slot: number): string | undefined => {
+  if (ports.conversation(slot).keeps) return WORKER_KEEPS_ITS_CONVERSATION;
+  return ports.working(slot) ? stillWorking('rewind') : undefined;
+};
+
 export const sessionRewind = action<SessionRewindPorts, SessionRewindInput, { output: string; restored: RewindFilesResult | null }>('session.rewind', {
   words: [],
   input: (raw) => read(raw) ?? { refused: 'the prompt to rewind to was not one the app could read' },
   async run(ports, { slot, point, choice }) {
     const projectPath = pageFolder(ports, slot);
-    const conversation = ports.conversation(slot);
-    if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    const refused = rewindRefusal(ports, slot);
+    if (refused !== undefined) return { refused };
     if (isRefused(projectPath)) return projectPath;
+    const conversation = ports.conversation(slot);
     let restored: RewindFilesResult | null = null;
     if (choice.code) {
       const preview = await ports.rewindFiles(slot, projectPath, point.id, true);

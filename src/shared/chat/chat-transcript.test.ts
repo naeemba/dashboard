@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  afterReset, applyEvent, applyMessage, conversationChange, EMPTY_TRANSCRIPT, IMAGE_LIMIT_SHOWN, imagesFit, preferencesOf, turnTokens, withEarlier, working, type Transcript,
+  afterReset, applyEvent, applyMessage, conversationChange, EMPTY_TRANSCRIPT, IMAGE_LIMIT_SHOWN, imagesFit, preferencesOf, turnTokens, withEarlier, type Transcript,
 } from './chat-transcript';
 import { doneReport } from '../workers/done-report';
 import { KEPT_CONVERSATIONS } from './chat-agents';
@@ -397,12 +397,6 @@ describe('withEarlier', () => {
       { kind: 'event', title: 'SessionStart:resume hook failed', body: 'no', verbatim: true },
     ]);
   });
-});
-
-describe('working', () => {
-  it('is idle with no turn and no question', () => expect(working(EMPTY_TRANSCRIPT, 0)).toBe(false));
-  it('is working during a turn', () => expect(working(prompted('hi'), 0)).toBe(true));
-  it('is working while a question waits', () => expect(working(EMPTY_TRANSCRIPT, 1)).toBe(true));
 });
 
 describe('conversationChange', () => {

@@ -24,7 +24,7 @@ import { createCacheClock } from './chat-cache-clock';
 import { screenClick } from './chat-screen-click';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
 import {
-  afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, working, type ChatEvent, type ImageType, type Transcript,
+  afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, type ChatEvent, type ImageType, type Transcript,
 } from '../../shared/chat/chat-transcript';
 import { promptParts, withdrawable } from './chat-queue';
 import { fillReachesEnd, nearBottom } from './chat-scroll';
@@ -623,7 +623,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const commandScreen: CommandScreen = {
     bridge, slot, options, prompt, configure, focus, showContext,
     transcript: () => transcript,
-    askCount: () => asks.length,
     model: () => model,
     mode: () => mode,
     effort: () => effort,
@@ -725,12 +724,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });
       if (command === 'fast') configure({ fast: !fast });
-      // Not under a running turn: the reset closes the session, and what Claude was half-way through
-      // doing would stop with nothing on screen saying so.
-      if (command === 'new' && working(transcript, asks.length)) {
-        options.onNotice('Claude is still working. Escape stops it; then start the new conversation.');
-      } else if (command === 'new') {
-        // The screen clears when main's reset event comes back, as every other screen does.
+      // Refused under a running turn by main's session.reset, whose answer is the notice. The screen
+      // clears when main's reset event comes back, as every other screen does.
+      if (command === 'new') {
         bridge.chatReset(slot).then((reply) => {
           if (reply !== null) options.onNotice(reply.refused);
         }, (error: unknown) => options.onError(`No new conversation: ${failureText(error)}`));

@@ -18,7 +18,9 @@ import { nameMemoryFiles } from '../drawer/measured-memory';
 import { fileCandidates } from '../nvim/file-open';
 import { exportTarget } from './chat-export-target';
 import { sessionToMeasure } from './chat-start';
-import { onScreen, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from './slot-conversation';
+import { onScreen, type SlotConversation } from './slot-conversation';
+import { resumeRefusal } from '../actions/session/resume';
+import { rewindRefusal } from '../actions/session/rewind';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatHost } from './chat-sessions';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
@@ -40,6 +42,8 @@ export type ChatChannelPorts = {
   answer(slot: number, id: string, result: PermissionResult): void;
   conversation(slot: number, projectPath?: string): SlotConversation;
   preferences(slot: number): ChatPreferences;
+  // Whether the slot's session is mid-turn.
+  working(slot: number): boolean;
 };
 
 // A channel only a slot with a folder answers: the rest answer `none`.
@@ -85,8 +89,11 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
   handle('chat-models:read', [], async (slot, projectPath): Promise<ModelInfo[]> => (await running(slot, projectPath)).supportedModels());
 
   // The project's earlier conversations, as Claude Code's own /resume lists them for the folder:
-  // a worktree's are its own, so a worker's conversations do not crowd the project's.
-  handle('chat-sessions:read', { current: null, sessions: [] }, async (slot, projectPath): Promise<ChatSessions> => {
+  // a worktree's are its own, so a worker's conversations do not crowd the project's. Refused under a
+  // running turn before the sheet opens, as session.resume would refuse the one picked.
+  handle('chat-sessions:read', { current: null, sessions: [] }, async (slot, projectPath): Promise<ChatSessions | { refused: string }> => {
+    const working = resumeRefusal(ports, slot);
+    if (working !== undefined) return { refused: working };
     const { listSessions } = await import('@anthropic-ai/claude-agent-sdk');
     const found = await listSessions({ dir: projectPath, includeWorktrees: false, limit: 50 });
     return {
@@ -207,10 +214,13 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
     return { data: (await readFile(absolute)).toString('base64') };
   });
 
-  // The prompts /rewind lists. Refused on main's worker screen before either sheet opens.
-  table.handle('chat-prompts:read', async (_screen, slot: number): Promise<RewindPoint[] | { refused: string }> => (
-    ports.conversation(slot).keeps ? { refused: WORKER_KEEPS_ITS_CONVERSATION } : rewindPoints(await transcript(slot))
-  ));
+  // The prompts /rewind lists. Refused on main's worker screen, and under a running turn, before
+  // either sheet opens, as session.rewind would refuse after them.
+  table.handle('chat-prompts:read', async (_screen, slot: number): Promise<RewindPoint[] | { refused: string }> => {
+    const refused = rewindRefusal(ports, slot);
+    if (refused !== undefined) return { refused };
+    return rewindPoints(await transcript(slot));
+  });
 
   // The session's MCP servers for /mcp, and the one picked reconnected, disabled or enabled. Both start
   // a session that has ended, as the slash list does, since only a running one has servers.

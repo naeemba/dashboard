@@ -25,6 +25,7 @@ import { inputQueue, type InputQueue } from './input-queue';
 import type { HostedParams, HostedSession } from '../workers/screen-host-protocol';
 import type { ScreenOwner } from '../workers/screen-owner';
 import { onScreen, slotConversation, type SlotConversation } from './slot-conversation';
+import { midTurns } from './mid-turns';
 import { afterReport, conversationReporter, mainSessionStart, nextConversation, relayed, replayedFlagSettings, runningConversation, shownPreferences } from './chat-preferences';
 import { registerChatChannels } from './chat-channels';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
@@ -65,6 +66,8 @@ export type ChatHost = {
   // A worker screen's session run in the screen host, so it outlives the app, or null when there is
   // no host and it runs here (screen-host-client.ts).
   hosted(key: string, params: HostedParams): Promise<HostedSession | null>;
+  // What the screen host kept of a worker screen's session through a restart, until it is taken back.
+  kept(key: string): { busy: boolean } | undefined;
   // The command as it starts inside its systemd scope, or as it is (processes/scope-support.ts), once
   // the launch's check has answered, as a pane waits on it (processes-decision-4). A main's waits on
   // an earlier launch's mains being stopped too, and rejects while one still runs its name
@@ -114,6 +117,7 @@ export function registerChatSessions(
   // Per slot, the fast mode the session last reported, kept apart from the choices so a restart does
   // not replay it. A choice clears it until the next report.
   const reportedFast = new Map<number, boolean>();
+  const turns = midTurns();
   const file = path.join(host.userData, 'chat-sessions.json');
   const remembered = readStringRecord(file);
   // Per project, the message a /rewind of the conversation resumes up to, until the next prompt's
@@ -169,9 +173,9 @@ export function registerChatSessions(
       { ...host.environment, PATH: await shellPath }, worker?.id ?? terminalId(slot, MAIN_INDEX), worker?.projectPath ?? projectPath,
     );
     const executable = claudeExecutable();
-    // Main's turns begin and end on its stream, so a worker's stop notice can wait for the end
-    // (workers-decision-1).
-    if (!worker) environment.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS = '1';
+    // Every session's turns begin and end on its stream: main's, so a worker's stop notice can wait
+    // for the end (workers-decision-1), and a screen's, so a change of conversation is refused mid-turn.
+    environment.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS = '1';
     const name = worker?.name ?? mainSessionName(projectPath);
     // Asked here rather than inside the SDK's spawn, so the screen host gets the same answer and the
     // unit is known before the process starts. The SDK's own command takes the executable's place.
@@ -270,8 +274,10 @@ export function registerChatSessions(
           const sender = peerSender(record.origin);
           if (sender !== undefined) host.heard(slot, sender);
           const midTurn = turnUnderWay(record);
+          if (record.type === 'result') turns.resulted(slot);
           if (midTurn !== undefined) {
-            host.mainTurn(slot, midTurn);
+            turns.stateChanged(slot, midTurn);
+            if (!worker) host.mainTurn(slot, midTurn);
             continue;
           }
           if (relayed(record)) host.send(slot, { kind: 'message', message: record });
@@ -284,6 +290,7 @@ export function registerChatSessions(
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
+      turns.ended(slot, session.stopped);
       for (const { resolve } of session.asks.values()) resolve({ behavior: 'deny', message: 'The session ended.' });
       // An end nobody asked for is not restarted here: a session that dies on start would die again
       // in a loop. The screen says it ended, and the next prompt starts it.
@@ -299,10 +306,15 @@ export function registerChatSessions(
   function running(slot: number, projectPath: string): Promise<Session> {
     let session = sessions.get(slot);
     if (!session) {
+      const worker = host.worker(slot);
+      turns.started(slot, worker && host.kept(worker.session));
       session = start(slot, projectPath);
       sessions.set(slot, session);
       session.catch((error: unknown) => {
-        if (sessions.get(slot) === session) sessions.delete(slot);
+        if (sessions.get(slot) === session) {
+          sessions.delete(slot);
+          turns.ended(slot, false);
+        }
         host.send(slot, { kind: 'ended', error: failureText(error) });
       });
     }
@@ -316,7 +328,9 @@ export function registerChatSessions(
     const projectPath = pageFolder(host, slot);
     if (isRefused(projectPath)) return id;
     host.send(slot, { kind: 'prompt', content, id });
-    running(slot, projectPath).then(
+    const session = running(slot, projectPath);
+    turns.sent(slot);
+    session.then(
       (session) => session.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid: id }),
       () => undefined,
     );
@@ -330,7 +344,7 @@ export function registerChatSessions(
     return query;
   }
   registerChatChannels(table, {
-    host, send, withdraw, conversation,
+    host, send, withdraw, conversation, working: turns.has,
     running: (slot, projectPath) => running(slot, projectPath).then((session) => session.query),
     session: query,
     asks: async (slot) => [...(await sessions.get(slot)?.catch(() => undefined))?.asks.values() ?? []].map((pending) => pending.ask),
@@ -358,6 +372,7 @@ export function registerChatSessions(
   function stop(slot: number): void {
     const session = sessions.get(slot);
     sessions.delete(slot);
+    turns.stopped(slot);
     void session?.then((running) => {
       running.stopped = true;
       running.input.close();
@@ -421,6 +436,7 @@ export function registerChatSessions(
       start: startMain,
       projectPath: host.projectPath,
       conversation,
+      working: turns.has,
       stop,
       change: changeConversation,
       runningInPane: host.runningInPane,

@@ -242,7 +242,12 @@ either can answer.
 
 The conversation outlives the app: the next launch shows it again and carries on
 from it once the screen is shown. The new conversation key starts over; the old one
-stays in Claude Code's own history on disk. A very long conversation scrolls
+stays in Claude Code's own history on disk. While Claude is working or a question
+waits, main refuses a new conversation, /resume, /branch and /rewind, on a page
+and on a screen opened by hand, from the session's own state (`mid-turns.ts`);
+/resume and /rewind refuse before their picker opens, with the same notice. A
+screen the screen host kept from an older build, which never reports its state,
+is held only from a turn it was kept in until that turn's result. A very long conversation scrolls
 fine, but only the part near the screen is drawn properly at any moment, so fast
 scrolling shows plain text for a moment first. A log left at its end stays
 there: a reply that arrives while the screen is out of sight, under another page
@@ -261,6 +266,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session
   gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
   the page's remembered one with its cut, or a worker screen's own),
+  `mid-turns.ts` (which slots are mid-turn, the refusal's state),
   `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,

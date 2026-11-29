@@ -1,6 +1,6 @@
 import { action, isRefused } from '../action';
 import { isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 import { pageFolder } from '../../projects/page-folder';
 
@@ -14,6 +14,7 @@ export const sessionReset = action<ConversationPorts, { slot: number }, { output
   async run(ports, { slot }) {
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    if (ports.working(slot)) return { refused: stillWorking('start the new conversation') };
     const projectPath = pageFolder(ports, slot);
     if (isRefused(projectPath)) ports.stop(slot);
     else await ports.change(slot, projectPath, conversation, undefined);

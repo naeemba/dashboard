@@ -104,9 +104,11 @@ Neither door holds any of the logic; each only asks.
   restart's); the command's answers once main can be reached.
 - **session.reset**, **.resume**, **.branch**, **.rewind** (/clear, /resume,
   /branch, /rewind): the slot's conversation (`chat/slot-conversation.ts`)
-  says `keeps` on main's worker screen, which refuses all four. A resume of a
-  conversation a pane runs, or main's on a screen opened by hand, is refused; a
-  rewind counts the code back by a dry run first.
+  says `keeps` on main's worker screen, which refuses all four. All four are
+  refused too while the slot's session is mid-turn or a question waits
+  (`working`, from its session state). A resume of a conversation a pane runs,
+  or main's on a screen opened by hand, is refused; a rewind counts the code
+  back by a dry run first.
 - **session.rename** (/rename, the drawer's F2): the conversation's one name,
   written as its transcript's title and its drawer row's label from either door
   (actions-decision-7).

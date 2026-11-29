@@ -1,5 +1,5 @@
 import { isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 import { pageFolder } from '../../projects/page-folder';
 import { action, isRefused } from '../action';
@@ -24,6 +24,7 @@ export const sessionBranch = action<SessionBranchPorts, { slot: number; title: s
   async run(ports, { slot, title }) {
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    if (ports.working(slot)) return { refused: stillWorking('branch') };
     const projectPath = pageFolder(ports, slot);
     if (isRefused(projectPath)) return projectPath;
     if (conversation.live === undefined) return { refused: NOTHING_TO_BRANCH };

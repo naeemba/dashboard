@@ -1,7 +1,7 @@
 import { stillRunning } from '../../workers/session-index';
 import { action, isRefused } from '../action';
 import { isFilledText, isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 import { pageFolder } from '../../projects/page-folder';
 
@@ -22,6 +22,12 @@ export function runningElsewhere(sessionId: string, paneRunningIt: string | null
   return sessionId === mains ? 'main' : null;
 }
 
+// The refusal of a change of conversation under a running turn, which the /resume picker asks too
+// before it opens.
+export const resumeRefusal = (ports: Pick<ConversationPorts, 'working'>, slot: number): string | undefined => (
+  ports.working(slot) ? stillWorking('pick the conversation') : undefined
+);
+
 export const sessionResume = action<SessionResumePorts, { slot: number; sessionId: string }, { output: string }>('session.resume', {
   words: [],
   input: ({ slot, sessionId }) => (
@@ -32,6 +38,8 @@ export const sessionResume = action<SessionResumePorts, { slot: number; sessionI
     if (isRefused(projectPath)) return projectPath;
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    const working = resumeRefusal(ports, slot);
+    if (working !== undefined) return { refused: working };
     const elsewhere = runningElsewhere(sessionId, ports.runningInPane(sessionId), conversation);
     const refused = stillRunning(undefined, elsewhere);
     if (refused !== null) return { refused };

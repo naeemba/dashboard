@@ -18,6 +18,7 @@ export type Say = Pick<ChatViewOptions, 'onError' | 'onNotice'>;
 export async function resume(bridge: DashboardBridge, slot: number, say: Say): Promise<void> {
   try {
     const found = await bridge.chatSessions(slot);
+    if ('refused' in found) return say.onNotice(found.refused);
     if (found.sessions.length === 0) return say.onNotice('This project has no earlier conversations.');
     const picked = await searchOverlay({
       name: 'chat-resume', placeholder: 'Search conversations', rows: (query) => resumeRows(found, query),
