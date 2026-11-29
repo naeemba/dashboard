@@ -58,6 +58,7 @@ import {
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runPaneAction, type PanePorts } from './panes/pane-actions';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
+import { sayHandover, type HandoverVoices } from './nvim/handover';
 import { screenView } from './keys/screen-view';
 import { nextSectionMode } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
@@ -104,6 +105,10 @@ let settingsLoaded = false;
 const statusError = createStatusError(bridge, () => settingsLoaded && settings.errors.notify);
 const showError = statusError.show;
 const showNotice = statusError.notice;
+// One owner's two voices on the bar, for a hand-over to nvim (handover.ts).
+const statusVoices = (owner: string): HandoverVoices => (
+  { onNotice: (message) => showNotice(owner, message), onError: (message) => showError(owner, message) }
+);
 watchUpdates(bridge, (message) => showNotice('update', message, { stays: true }), () => bindingName(settings, 'updates'));
 statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
 
@@ -586,14 +591,14 @@ function openScrollback(page: Page): void {
   const sending = bridge.openScrollback(page.slot, page.focused, paneScrollback(pane.terminal));
   setMode('nvim');
   sending.then(
-    (answer) => showError('scrollback', answer.ok ? '' : answer.message),
+    (answer) => sayHandover(answer, statusVoices('scrollback')),
     (error: unknown) => showError('scrollback', `Could not open the scrollback: ${failureText(error)}`),
   );
 }
 
 // A file path in a pane, by click or by the hint key; file-link-open.ts holds the order of it.
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
-const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, report: (message) => showError('file', message) });
+const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
 
 // Naming the focused pane. What you type wins over the title the program in it sets, and an empty box
 // clears it back to following the title — the overlay's two answers, kept apart here: null is a cancel
@@ -640,10 +645,13 @@ function showHelp(): void {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, isMac, (next) => {
+  openSettings(() => settings, isMac, async (next) => {
     settings = next;
-    void bridge.saveSettings(next).then((shell) => { if (typeof shell === 'string') shellCommand = shell; });
     applyAppearance();
+    const shell = await bridge.saveSettings(next);
+    if (typeof shell !== 'string') return shell.refused;
+    shellCommand = shell;
+    return null;
   }).then(() => {
     showPage(activeIndex);
     // A rebinding changes what two lines of text say: the command screen's hint and the status bar's

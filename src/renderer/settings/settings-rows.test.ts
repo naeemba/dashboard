@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap } from './settings-rows';
+import {
+  editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
+} from './settings-rows';
 import { ACTIONS } from '../../shared/keys/actions';
-import { bindKey, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
+import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
 
 const settings = defaultSettings(true);
 const rows = settingsRows(settings);
@@ -141,5 +143,58 @@ describe('toggled', () => {
   it('turns over a toggle that shares its section with another', () => {
     const merging = toggled(settings, 'autoMerge');
     expect(merging.review).toEqual({ autoLoop: settings.review.autoLoop, autoMerge: !settings.review.autoMerge });
+  });
+});
+
+describe('editedSettings', () => {
+  const stored = parseSettings({ font: { name: 'Fira Code' }, weatherPlace: 'Oslo', host: { port: 7777 }, budget: { limit: 'cap', weeklyCap: 74 } }, true);
+  const storedRows = settingsRows(stored);
+  const rowOf = <Kind extends EditableRow['kind']>(kind: Kind, field?: string): Extract<EditableRow, { kind: Kind }> =>
+    storedRows.find((row): row is Extract<EditableRow, { kind: Kind }> => row.kind === kind && (field === undefined || ('field' in row && row.field === field)))!;
+  const edited = (row: EditableRow, text: string) => editedSettings(stored, row, text);
+
+  it('reads an empty box as the shipped font, the shipped place, no port and no figure', () => {
+    expect(edited(rowOf('font-name'), '')).toMatchObject({ settings: { font: { name: DEFAULT_FONT.name } } });
+    expect(edited(rowOf('weather-place'), '')).toMatchObject({ settings: { weatherPlace: DEFAULT_WEATHER_PLACE } });
+    expect(edited(rowOf('host-port'), '')).toMatchObject({ settings: { host: { port: null } } });
+    expect(edited(rowOf('budget-percentage', 'weeklyCap'), '')).toMatchObject({ settings: { budget: { limit: 'cap', weeklyCap: null } } });
+    expect(edited(rowOf('shell'), '')).toMatchObject({ settings: { shellCommand: '' } });
+  });
+
+  it('takes a value in range into its field', () => {
+    const colour = rowOf('color');
+    expect(edited(colour, '#123456')).toMatchObject({ settings: { theme: { [colour.name]: '#123456' } } });
+    expect(edited(rowOf('font-size'), '14')).toMatchObject({ settings: { font: { name: 'Fira Code', size: 14 } } });
+    expect(edited(rowOf('host-port'), '8080')).toMatchObject({ settings: { host: { port: 8080 } } });
+    expect(edited(rowOf('budget-percentage', 'dailyShare'), '15')).toMatchObject({ settings: { budget: { limit: 'pace', dailyShare: 15 } } });
+    expect(edited(rowOf('worker-cap', 'cap'), '2')).toMatchObject({ settings: { workers: { cap: 2 } } });
+    expect(edited(rowOf('font-name'), 'Iosevka')).toMatchObject({ settings: { font: { name: 'Iosevka' } } });
+    expect(edited(rowOf('weather-place'), 'Bergen')).toMatchObject({ settings: { weatherPlace: 'Bergen' } });
+    expect(edited(rowOf('shell'), '/bin/zsh -l')).toMatchObject({ settings: { shellCommand: '/bin/zsh -l' } });
+  });
+
+  it('trims the box before reading it', () => {
+    expect(edited(rowOf('font-name'), '  Iosevka ')).toMatchObject({ settings: { font: { name: 'Iosevka' } } });
+    const colour = rowOf('color');
+    expect(edited(colour, ' #123456')).toMatchObject({ settings: { theme: { [colour.name]: '#123456' } } });
+  });
+
+  it('refuses a value out of range with the sentence the screen shows', () => {
+    expect([
+      edited(rowOf('color'), 'red'),
+      edited(rowOf('font-size'), '100'),
+      edited(rowOf('host-port'), '70000'),
+      edited(rowOf('budget-percentage', 'weeklyCap'), '0'),
+      edited(rowOf('budget-percentage', 'dailyShare'), 'lots'),
+      edited(rowOf('worker-cap', 'totalCap'), '0'),
+    ]).toEqual([
+      { refused: '"red" is not a colour. Write it as #cc6666.' },
+      { refused: '"100" is not a font size. Anything from 6 to 72.' },
+      { refused: '"70000" is not a port. Anything from 1 to 65535, or empty to stop listening.' },
+      { refused: '"0" is not a cap: a percentage above 0 and at most 100, or empty for not set.' },
+      { refused: '"lots" is not a daily share: a percentage above 0 and at most 100, or empty for a seventh of the week.' },
+      { refused: '"0" is not a number of workers: a whole number from 1, or empty for no cap.' },
+    ]);
+    expect(edited(rowOf('font-size'), '')).toEqual({ refused: '"" is not a font size. Anything from 6 to 72.' });
   });
 });

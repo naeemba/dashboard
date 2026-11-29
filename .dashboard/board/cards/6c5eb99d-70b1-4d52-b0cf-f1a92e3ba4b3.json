@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:24.495Z",
-  "updatedAt": "2026-11-28T21:37:24.496Z",
-  "column": "Backlog",
-  "order": 39
+  "updatedAt": "2026-11-29T01:17:10.208Z",
+  "branch": "move-pane-input-ts-to-actions-input-ts",
+  "column": "Doing",
+  "order": 3
 }

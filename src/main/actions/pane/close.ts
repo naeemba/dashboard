@@ -3,7 +3,7 @@ import type { LogDraft } from '../../../shared/app/log-entry';
 import { failureText } from '../../../shared/errors/failure';
 import { paneFromId } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { isFilledText } from './pane-input';
+import { paneIdInput } from './pane-input';
 
 // A worker pane closed for good: by its close key or button, or by `pane release`. Only a worker that is
 // open: main is the Claude screen and the editor is not in the list.
@@ -26,18 +26,18 @@ export type PaneClosePorts = {
   log(draft: LogDraft): void;
 };
 
-// What a scope left running is called, wherever a stop of one fails: a pane closed, a project closed,
-// a shell started over.
-export function notStoppedText(unit: string, error: unknown): string {
+// What a scope left running is called, in stopOrWarn's answer and log line.
+function notStoppedText(unit: string, error: unknown): string {
   return `${unit} was not stopped: ${failureText(error)}`;
 }
 
-// A pane's scope stopped where the answer may not be read (pane.close behind the close key,
-// pane.restart, pane.reap): one left running is a warning in the log, and its text is answered
-// too, or null when it stopped. `where` is the pane's place in the log (paneWhere), or the project of
-// a kept shell no page holds.
+// Every pane scope stop goes through here, where the answer may not be read (pane.close behind the close
+// key, pane.restart, pane.reap, project.close, the pane host's older shells): one left running is a
+// warning in the log, and its text is answered too, or null when it stopped. It never throws. `where`
+// is the pane's place in the log (paneWhere), the project of a kept shell no page holds, or a closed
+// project's kind and slot; its kind is 'pane' unless it says otherwise.
 export async function stopOrWarn(
-  ports: Pick<PaneClosePorts, 'stopScope' | 'log'>, unit: string, action: string, where: Pick<LogDraft, 'project' | 'context'>,
+  ports: Pick<PaneClosePorts, 'stopScope' | 'log'>, unit: string, action: string, where: Partial<Pick<LogDraft, 'kind' | 'project' | 'context'>>,
 ): Promise<string | null> {
   try {
     await ports.stopScope(unit);
@@ -56,7 +56,7 @@ export function paneWhere(id: string): Pick<LogDraft, 'context'> {
 
 export const paneClose = action<PaneClosePorts, { id: string }, { output: string }>('pane.close', {
   words: [],
-  input: ({ id }) => (isFilledText(id) ? { id } : { refused: 'no pane was given' }),
+  input: paneIdInput,
   async run(ports, { id }): Promise<{ output: string } | Refused> {
     const { slot, index } = paneFromId(id);
     if (!ports.openPanes(slot).includes(index)) return { refused: `${id} is not open` };

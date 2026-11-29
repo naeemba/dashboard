@@ -1,5 +1,5 @@
 import { failureText } from '../../../shared/errors/failure';
-import { renameTarget } from '../../../shared/chat/chat-rename';
+import { renameTarget } from './chat-rename';
 import { action } from '../action';
 import { isFilledText, isSlot } from '../pane/pane-input';
 

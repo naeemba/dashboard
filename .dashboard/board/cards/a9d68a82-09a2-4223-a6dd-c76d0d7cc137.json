@@ -5,8 +5,23 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T00:00:07.738Z",
-  "updatedAt": "2026-11-29T00:20:44.990Z",
+  "updatedAt": "2026-11-29T01:02:21.222Z",
   "branch": "the-queue-starts-reviews-of-open-pull-reque",
-  "column": "Doing",
-  "order": 4
+  "pullRequest": 456,
+  "comments": [
+    {
+      "at": "2026-11-29T00:34:31.727Z",
+      "body": "Pull request #456 opened: Start queued reviews ahead of queued ships and runs https://github.com/naeemba/dashboard/pull/456"
+    },
+    {
+      "at": "2026-11-29T01:01:45.525Z",
+      "body": "Review loop: converged, ready to merge. 1 round, floor-addressed. Two threads, both fixed: the docs no longer list pane start as a door that queues a review (it always queues a run; card.review is the only producer), and two long lines were rewrapped. Commits f2f1394c and 44242c20 passed the final check. No conflicts. CI passed on the head commit. The card's design is unchanged."
+    },
+    {
+      "at": "2026-11-29T01:02:21.194Z",
+      "body": "Pull request #456 merged: Start queued reviews ahead of queued ships and runs https://github.com/naeemba/dashboard/pull/456"
+    }
+  ],
+  "column": "Done",
+  "order": 378
 }

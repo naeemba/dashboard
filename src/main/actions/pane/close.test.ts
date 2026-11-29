@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
 import type { LogDraft } from '../../../shared/app/log-entry';
+import { callsOf } from '../../testing/source-files';
 import { paneClose, type PaneClosePorts } from './close';
 
 function closeWith(done: string[], ports: Partial<PaneClosePorts> = {}) {
@@ -53,5 +54,18 @@ describe('pane.close', () => {
     expect(logged).toMatchObject([{
       level: 'warn', action: 'pane.close', message: 'pane-api-2-k4f2.scope was not stopped: Access denied', context: { slot: 2, pane: 2 },
     }]);
+  });
+});
+
+describe('stopOrWarn', () => {
+  // Every door that stops a pane's scope goes through stopOrWarn, so a change to how one that will not stop is
+  // handled reaches them all: the stop is called in it and nowhere else, its definition and the ports
+  // that declare it aside.
+  it('is the one place a pane\'s scope is stopped', () => {
+    expect(callsOf('stopScope(')).toEqual({
+      'src/main/actions/pane/close.ts': 2,
+      'src/main/actions/project/close.ts': 1,
+      'src/main/processes/launch-scopes.ts': 1,
+    });
   });
 });

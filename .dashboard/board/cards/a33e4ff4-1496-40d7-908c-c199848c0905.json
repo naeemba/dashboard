@@ -5,15 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:18.349Z",
-  "updatedAt": "2026-11-28T22:58:29.971Z",
+  "updatedAt": "2026-11-29T00:46:33.958Z",
   "branch": "project-close-stops-scopes-through-stoporwa",
   "pullRequest": 450,
   "comments": [
     {
       "at": "2026-11-28T22:58:29.937Z",
       "body": "Pull request #450 opened: Stop a closed project's scopes through stopOrWarn https://github.com/naeemba/dashboard/pull/450"
+    },
+    {
+      "at": "2026-11-29T00:45:14.587Z",
+      "body": "Review loop: converged, ready to merge. 1 round, floor-addressed at low. 2 low findings fixed (3832c57d, f09734d6): the close.test.ts stopScope call-count guard now also catches calls by reference and optional calls, or the docs claim is narrowed; the 'every scope stop goes through here' comment and test title are narrowed to pane scopes, since main-session stops in launch-scopes.ts skip stopOrWarn. Nothing open. CI green on head."
+    },
+    {
+      "at": "2026-11-29T00:46:33.932Z",
+      "body": "Pull request #450 merged: Stop a closed project's scopes through stopOrWarn https://github.com/naeemba/dashboard/pull/450"
     }
   ],
-  "column": "Review",
-  "order": 6
+  "column": "Done",
+  "order": 373
 }

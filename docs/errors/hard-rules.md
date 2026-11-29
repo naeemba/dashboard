@@ -58,4 +58,5 @@ the text as it is. `project-actions.test.ts` pins it for `projects:open`: each r
 makes is answered, not thrown.
 
 Throwing stays right for a failure: `readBoard` on a broken file throws, and
-the status bar says something broke (errors-decision-2).
+the status bar says something broke (errors-decision-2). A hand-over to nvim
+answers its failures as `{ failed }` instead (nvim-decision-2).

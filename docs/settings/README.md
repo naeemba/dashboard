@@ -21,7 +21,13 @@ Shift on its own does not open it — Shift is how you write a capital.
 
 Every key the settings screen lists can be changed, and so can the colours, the
 font, the shell and the place the manager's weather is for. They are kept in
-~/.config/dashboard/settings.json, which you can also edit by hand. It holds
+~/.config/dashboard/settings.json, which you can also edit by hand, or keep as a
+symlink into a dotfiles repo: every write replaces the link's target whole, so a
+crash mid-save leaves the old file, not half of one. A link whose end is in a
+folder not there yet (dotfiles not cloned) is not written, rather than the folder
+made in the clone's way: the settings screen says so and that the change holds
+until a restart, a launch's own save warns in the log, and `dashboard budget`
+prints it. The board guard follows the same rule (`src/main/app/link-chain.ts`). It holds
 only what you changed; anything you left alone follows the app's default,
 including when that default moves. The app tidies the file each time it starts,
 so a line you write that already matches the default is taken out again. Delete
@@ -123,7 +129,9 @@ the pull request it came from may still be open.
 
 Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
-- `settings.ts`, `settings-store.ts`, `settings-rows.ts`, `settings-view.ts`
+- `settings.ts`, `settings-store.ts`, `settings-rows.ts`, `settings-view.ts`;
+  what a row's typed box makes of the settings, or the sentence refusing it, is
+  `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
   through settings.cap and settings.pace, `src/main/actions/settings/`
   (docs/actions); a change on disk

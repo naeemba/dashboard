@@ -26,4 +26,17 @@ describe('settings.write', () => {
     expect(isRefused(await write.call({}))).toBe(true);
     expect(done).toEqual([]);
   });
+
+  it('answers a file it may not write as refused, not saved, the change still kept', async () => {
+    const done: string[] = [];
+    const write = bind(settingsWrite, {
+      pickShell: () => 'zsh',
+      keep: () => { done.push('keep'); },
+      writeFile: () => ({ refused: 'settings.json not written: it links to /gone/settings.json, whose folder is not there' }),
+    });
+    await expect(write.call({ settings: {} as Settings })).resolves.toEqual({
+      refused: 'settings.json not written: it links to /gone/settings.json, whose folder is not there; the change holds until the app restarts',
+    });
+    expect(done).toEqual(['keep']);
+  });
 });

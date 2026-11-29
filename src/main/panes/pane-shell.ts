@@ -1,6 +1,6 @@
 import * as pty from 'node-pty';
 import { baseName } from '../../shared/app/base-name';
-import { SCOPE_RUNNER } from '../../shared/processes/scope-runner';
+import { SCOPE_RUNNER } from '../processes/scope-runner';
 import type { SpawnRequest } from './pane-host-protocol';
 
 // What the rest of main uses of a pane's shell. node-pty's IPty is one, for a shell this process

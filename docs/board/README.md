@@ -373,6 +373,9 @@ build's copy differs. A dev run (`pnpm start`) installs nothing; run a branch's 
 The program's path is fixed: `claude-pr-loop` runs it as an executable through `PR_LOOP_CARD_SCRIPT`
 with `--title`, `--notes` and `--priority`, and `--remote <name>` on a repo whose board lives on a
 remote other than the project's own (`chosenRemote`).
+Its refusals and default come from `board.ts`, as the `board` command's do: `isTitle`,
+`noSuchPriority` and `DEFAULT_PRIORITY`, and the skill text lists `PRIORITIES`. A title starting
+with a dash is refused by `isFlagWhereTitleGoes` from `board-cli.ts`, before any git work.
 `--column <name>` picks the column (Backlog otherwise), `--seed` creates
 a board missing from the default branch, from this checkout's copy when it has one, and `--dry-run`
 prints the files it would commit instead of pushing them.
@@ -492,9 +495,12 @@ board there does not parse, and when it cannot tell which branch on the remote i
   installed app launches, then one board guard entry is added to the file the link points at, the
   link, the mode and every other entry are as they were, and a second launch writes nothing
   (`board-guard-install.test.ts`).
-- Given a `~/.claude/settings.json` that links to a file not there yet, when the installed app
-  launches, then it stays a link, nothing is written, and the log says what it links to
-  (`board-guard-install.test.ts`).
+- Given a `~/.claude/settings.json` whose link chain ends in a folder not there yet, when the
+  installed app launches, then it stays a link, nothing is written, and the log names the end of
+  the chain (`board-guard-install.test.ts`).
+- Given a `~/.claude/settings.json` whose link chain ends at a file not there yet in a folder that
+  is, when the installed app launches, then that file is made with the entry and every link stays a
+  link (`board-guard-install.test.ts`).
 - Given an agent that opened its pull request and recorded nothing, when card.follow has moved its
   card into Review and the agent goes quiet, then the review starts on that pull request, and on
   that one rather than an earlier pull request's number left on its worktree's board
