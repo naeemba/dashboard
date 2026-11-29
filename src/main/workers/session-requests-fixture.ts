@@ -65,7 +65,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       closed.push(id);
       agents.delete(id);
       workers.delete(id);
-      open.splice(open.indexOf(Number(id.split(':')[1])), 1);
+      open.splice(open.indexOf(paneFromId(id).index), 1);
       return { output: '' };
     },
     mark: (id, state) => { marked.push(`${id} ${state}`); },
