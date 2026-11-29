@@ -30,10 +30,10 @@ an agent working a card that main calls stalled, a card in Review that no pane
 here is reviewing, and a Done or Cancelled card whose worktree git would not
 remove because it holds uncommitted work. Stalled is main's own word for its
 worker, the one `pane list` and the workers popup say (workers-decision-13): no
-hook for `workers.stallMinutes`, aged from its last hook, whatever its pane
-still prints. An agent no main dispatched runs none of the app's hooks, so it
-is never listed stalled, nor is a worker resumed after a restart until a hook
-of its runs. Enter on one goes there —
+hook for `workers.stallMinutes`, or 30 minutes while a tool call runs, aged from
+its last hook, whatever its pane still prints. An agent no main dispatched runs
+none of the app's hooks, so it is never listed stalled, nor is a worker resumed
+after a restart until a hook of its runs. Enter on one goes there —
 the pane, or the card on its project's board — and the remove key works on the
 last kind. Typing a character on a question answers it, as it does on the pane's
 own row. The next-thing key goes to the oldest of them from any page, and each
