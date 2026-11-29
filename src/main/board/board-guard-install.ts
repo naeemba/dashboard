@@ -1,4 +1,5 @@
-import { lstatSync, readFileSync, readlinkSync, realpathSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { linkWriteTarget } from '../app/link-chain';
 import { readText } from '../app/missing-file';
 import { isRecord } from '../../shared/app/is-record';
 import path from 'node:path';
@@ -51,19 +52,16 @@ export function installBoardGuard(home: string, builtBoard: string): string | nu
     replaceFileIfChanged(path.join(folder, 'board.js'), readFileSync(builtBoard, 'utf8'));
     markCommonJs(folder);
     const linked = path.join(home, '.claude', 'settings.json');
-    // Through the link: a settings.json linked into a dotfiles repo stays a link, and the entry lands
-    // in the file it points at.
     const current = readText(linked);
-    // A link to nothing yet (dotfiles not cloned or moved) is refused: writing would put a regular
-    // file where the link was, and Claude Code would go on reading it once the dotfiles are back.
-    if (current === null && lstatSync(linked, { throwIfNoEntry: false })?.isSymbolicLink()) {
-      return `board guard not added to ${linked}: it links to ${readlinkSync(linked)}, which is not there`;
-    }
-    const file = current === null ? linked : realpathSync(linked);
     const next = withBoardGuard(current);
     if ('refused' in next) return `board guard not added to ${linked}: ${next.refused}`;
+    if (next.text === null) return null;
+    // Through the link, as linkWriteTarget says: a settings.json linked into a dotfiles repo stays a
+    // link, and the entry lands in the file it points at.
+    const target = linkWriteTarget(linked);
+    if ('refused' in target) return `board guard not added to ${linked}: ${target.refused}`;
     // With the mode it had, so a settings file kept private stays so.
-    if (next.text !== null) replaceFile(file, next.text, current === null ? undefined : statSync(file).mode & 0o777);
+    replaceFile(target.path, next.text, current === null ? undefined : statSync(target.path).mode & 0o777);
     return null;
   } catch (error: unknown) {
     return `board guard not installed: ${failureLine(error)}`;

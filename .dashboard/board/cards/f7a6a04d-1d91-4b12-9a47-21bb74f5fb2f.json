@@ -5,7 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:37.922Z",
-  "updatedAt": "2026-11-28T21:37:37.922Z",
-  "column": "Backlog",
-  "order": 41
+  "updatedAt": "2026-11-29T00:35:39.235Z",
+  "branch": "move-single-process-modules-out-of-src-shar",
+  "pullRequest": 457,
+  "comments": [
+    {
+      "at": "2026-11-29T00:28:16.598Z",
+      "body": "Overlap check: shares files with open PRs, none on the same lines. #452 src/renderer/chat/chat-view.ts (its hunks at 37 and 600; this card edits the import at 19). #454 src/renderer/board/board-view.ts (hunks at 12 and 381; this card edits the import at 55) and docs/board/README.md (hunk at 484; this card edits 350). #444 docs/board/README.md (hunk at 371). #450 docs/processes/README.md (hunk at 106; this card edits 134). Expect clean merges."
+    },
+    {
+      "at": "2026-11-29T00:35:39.207Z",
+      "body": "Pull request #457 opened: Move single-process modules out of src/shared, and fail the next one https://github.com/naeemba/dashboard/pull/457"
+    }
+  ],
+  "column": "Review",
+  "order": 13
 }

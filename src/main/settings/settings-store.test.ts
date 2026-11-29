@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { adoptedSettings, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeBudget } from './settings-store';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
@@ -49,13 +49,6 @@ describe('writeSettings', () => {
     expect(readFileSync(path, 'utf8')).toContain('\n  "shellCommand"');
   });
 
-  posixModesOnly('leaves the file readable by this account only, since it holds the tokens', () => {
-    const path = file();
-    writeFileSync(path, '{}', { mode: 0o644 });
-    writeSettings(path, defaultSettings(true), true);
-    expect(statSync(path).mode & 0o777).toBe(0o600);
-  });
-
   it('keeps the file\'s own browser.proxy as typed, even one that does not parse', () => {
     const path = file();
     const proxy = { server: 'sock5://127.0.0.1:1080', hosts: ['*.instacoins.travel', 'test-*.internal'] };
@@ -103,6 +96,15 @@ describe('writeSettings', () => {
     writeSettings(path, bindKey(defaultSettings(true), 'help', 'Ctrl+Shift+K'), true);
     expect(readSettings(path, false).keys)
       .toEqual({ ...defaultSettings(false).keys, help: 'Ctrl+Shift+K' });
+  });
+
+  posixModesOnly('answers a link whose end folder is not there as refused, naming the end, and makes no folder', () => {
+    const end = join(temporaryFolder('dashboard-settings-'), 'gone', 'settings.json');
+    const link = file();
+    symlinkSync(end, link);
+    const refused = { refused: `${link} not written: it links to ${end}, whose folder is not there` };
+    expect(writeSettings(link, { ...defaultSettings(false), shellCommand: '/bin/fish' }, false)).toEqual(refused);
+    expect(existsSync(dirname(end))).toBe(false);
   });
 });
 
@@ -219,23 +221,24 @@ describe('writeBudget', () => {
     expect(readSettings(path, false).budget).toEqual({ limit: 'cap', weeklyCap: 50, dailyShare: null });
   });
 
-  posixModesOnly('writes through a symlinked file, leaving the link in place', () => {
+  posixModesOnly('writes through a link chain whose target does not exist yet, leaving every link in place', () => {
     const target = file();
-    writeFileSync(target, '{}');
+    const middle = file();
     const link = file();
-    symlinkSync(target, link);
-    writeBudget(link, { weeklyCap: 60 });
-    expect(lstatSync(link).isSymbolicLink()).toBe(true);
-    expect(readSettings(target, false).budget).toEqual({ limit: 'cap', weeklyCap: 60, dailyShare: null });
-  });
-
-  posixModesOnly('writes through a symlink whose target does not exist yet, leaving the link in place', () => {
-    const target = file();
-    const link = file();
-    symlinkSync(target, link);
+    symlinkSync(target, middle);
+    symlinkSync(middle, link);
     writeBudget(link, { weeklyCap: 40 });
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(lstatSync(middle).isSymbolicLink()).toBe(true);
     expect(readSettings(target, false).budget).toEqual({ limit: 'cap', weeklyCap: 40, dailyShare: null });
+  });
+
+  posixModesOnly('refuses a link whose end folder is not there, naming the end, and makes no folder', () => {
+    const end = join(temporaryFolder('dashboard-settings-'), 'gone', 'settings.json');
+    const link = file();
+    symlinkSync(end, link);
+    expect(() => writeBudget(link, { weeklyCap: 40 })).toThrow(`${link} not written: it links to ${end}, whose folder is not there`);
+    expect(existsSync(dirname(end))).toBe(false);
   });
 
   it('refuses a file that is not a JSON object, and leaves it alone', () => {
@@ -246,6 +249,37 @@ describe('writeBudget', () => {
       expect(readFileSync(path, 'utf8')).toBe(text);
     }
   });
+});
+
+// Every writer of the file, each through a symlink: the link stays a link, and its target is replaced by
+// a rename, not rewritten in place, so a reader never meets half a file. A new writer goes in this list.
+describe('every settings.json writer', () => {
+  const writers: [string, (link: string) => void][] = [
+    ['writeSettings', (link) => writeSettings(link, { ...defaultSettings(false), shellCommand: '/bin/fish' }, false)],
+    ['tidySettingsFile', (link) => tidySettingsFile(link, false)],
+    ['writeBudget', (link) => writeBudget(link, { weeklyCap: 60 })],
+  ];
+  for (const [name, write] of writers) {
+    posixModesOnly(`${name} replaces the link chain's target whole and leaves every link in place`, () => {
+      const target = file();
+      // The font line is the shipped one, so the tidy has something to take out.
+      const original = JSON.stringify({ shellCommand: '/bin/zsh', font: defaultSettings(false).font });
+      writeFileSync(target, original, { mode: 0o644 });
+      const before = statSync(target);
+      // Two hops, as a dotfiles folder that is itself a link into a repo makes.
+      const middle = file();
+      symlinkSync(target, middle);
+      const link = file();
+      symlinkSync(middle, link);
+      write(link);
+      const after = statSync(target);
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
+      expect(lstatSync(middle).isSymbolicLink()).toBe(true);
+      expect(after.ino).not.toBe(before.ino);
+      expect(after.mode & 0o777).toBe(0o600);
+      expect(readFileSync(target, 'utf8')).not.toBe(original);
+    });
+  }
 });
 
 describe('adoptedSettings', () => {

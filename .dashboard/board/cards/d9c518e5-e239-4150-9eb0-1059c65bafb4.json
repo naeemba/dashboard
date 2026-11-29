@@ -5,7 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:51.812Z",
-  "updatedAt": "2026-11-28T21:36:51.813Z",
-  "column": "Backlog",
-  "order": 34
+  "updatedAt": "2026-11-29T00:26:16.954Z",
+  "branch": "move-settings-view-finish-parsing-into-sett",
+  "pullRequest": 453,
+  "comments": [
+    {
+      "at": "2026-11-29T00:25:53.491Z",
+      "body": "PR #453. Siblings: budget --cap/--pace (src/main/actions/settings/budget.ts) built the same refusal sentence; both doors now use budgetPercentageRefusal in shared/settings. No other door parses these boxes' text. PR #444 also touches docs/settings/history.md (append-only, trivial conflict at most)."
+    },
+    {
+      "at": "2026-11-29T00:26:16.927Z",
+      "body": "Pull request #453 opened: Decide what a settings box's text means in settings-rows, under a test https://github.com/naeemba/dashboard/pull/453"
+    }
+  ],
+  "column": "Review",
+  "order": 9
 }

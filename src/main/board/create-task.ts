@@ -4,7 +4,7 @@ import { BOARD_FILE_PATH, BOARD_FOLDER_PATH } from './board-store';
 
 // Every decision the create-task program makes. It files one card on a project's board on the
 // default branch of a remote and pushes it, without touching the branch it is run from: the card is
-// written by the `board` command's own `add`, in a throwaway worktree of the remote's default branch.
+// written by the `board` command's own `add`, onto the remote's default branch through publishBoard.
 // Nothing here runs git or touches a file; create-task-program.ts does, and has no decision in it.
 //
 // Run as `node <path> --title ... --notes ... --priority ...`, from the /create-task skill and from

@@ -5,7 +5,7 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:38.300Z",
-  "updatedAt": "2026-11-28T23:58:49.882Z",
+  "updatedAt": "2026-11-28T23:59:10.078Z",
   "branch": "one-worktree-busy-predicate-for-pane-run-an",
   "pullRequest": 447,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-28T23:58:49.882Z",
       "body": "Review loop: floor-addressed after 2 rounds, converged, ready to merge. Round 1 fixed 4 threads (8303ed36); round 2 fixed 1 nit pinning the review-flow bySweep guard in its test (5f899650). Final check accepted; no conflicts with main; nothing blocked on a person; CI passed on the head commit."
+    },
+    {
+      "at": "2026-11-28T23:59:10.041Z",
+      "body": "Pull request #447 merged: One worktree-busy predicate for pane run and ship, comparing real paths https://github.com/naeemba/dashboard/pull/447"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 370
 }

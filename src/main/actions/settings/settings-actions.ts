@@ -7,7 +7,7 @@ import { bind, isRefused } from '../action';
 import { settingsAdopt, type SettingsAdoptPorts } from './adopt';
 import { settingsWrite, type SettingsWritePorts } from './write';
 
-type SettingsFile = { file: string; isMac: boolean; current(): Settings };
+type SettingsFile = { file: string; isMac: boolean; current(): Settings; warn(message: string): void };
 
 // Main's wiring for settings.write, settings.adopt and the screen's door to the first, out of main.ts,
 // which is over its 600-line ceiling. The decisions are in write.ts, adopt.ts and adoptedSettings.
@@ -33,5 +33,10 @@ export function settingsActions(table: Channels, main: SettingsWritePorts & Sett
   } catch {
     // No folder to watch: the file is read at the next launch, as it was before there was a watch.
   }
-  return { write };
+  // The writes nobody is looking at (the launch's host token, a joined screen's address) warn in the
+  // log with a refusal, where the settings screen shows it.
+  const save = (settings: Settings): void => {
+    void write.call({ settings }).then((answer) => { if (isRefused(answer)) main.warn(answer.refused); });
+  };
+  return { write, save };
 }

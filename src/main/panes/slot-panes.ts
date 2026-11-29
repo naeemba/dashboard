@@ -6,6 +6,8 @@ import { EDITOR_INDEX, terminalId, workersOfSlot } from '../../shared/panes/term
 import type { WorkingPanes } from '../../shared/panes/working-panes';
 import { realPath } from '../app/real-path';
 import { projectInSlot } from '../manager/manager-terminals';
+import { holdsWorktree } from '../workers/run-folder';
+import { agentAtWorkIn as agentStandingIn } from './agent-in-worktree';
 import type { screenWorkers } from '../workers/screen-workers';
 
 // What main reads off its open projects and their panes: which page a project is on, the workers it has
@@ -21,7 +23,7 @@ export type SlotPaneSources = {
   foregroundOf(id: string): string | undefined;
   startedWith: ReadonlyMap<string, string>;
   // The Claude screens, read late: they are made after these readers, and only asked once both exist.
-  workerScreens(): Pick<ReturnType<typeof screenWorkers>, 'has' | 'working' | 'ids'>;
+  workerScreens(): Pick<ReturnType<typeof screenWorkers>, 'has' | 'working' | 'ids' | 'folder'>;
   agentsAtWork: Pick<WorkingPanes, 'works'>;
   // worker-roster.ts's pausedAtWork, read late: the session answers are made after these readers.
   pausedAtWork(id: string, now: number): boolean;
@@ -79,16 +81,21 @@ export function slotPanes(sources: SlotPaneSources) {
   // A worker on a Claude screen runs no command in its pane, whose shell stays a plain one under it.
   const agentIn = (id: string): boolean => hasAnAgent({ command: commands.get(id), screen: sources.workerScreens().has(id) });
 
-  // Whether an agent is running in this card's pane. One spelling of it, because two things ask: the ship
-  // refuses a card that is already being worked, and the review sweep will not take a worktree away from
-  // a shell sitting in it. Two copies drift — widen the ship's half to count a pane whose agent has
-  // finished, leave the sweep's alone, and five seconds later the sweep removes the folder out from
-  // under that shell.
+  // Whether an agent is running in this card's pane: what the review sweep builds agentWorksIn on, and
+  // what a pane's exit is logged with.
   function agentRunsIn(slot: number, pane: number | null): boolean {
     return pane !== null && agentIn(terminalId(slot, pane));
   }
 
-  // The question the review asks, which is the one above with "and has not finished" on the end. A ship
+  // The folder a pane was started in: its Claude screen's, or its command's.
+  const directoryOf = (id: string): string | undefined => sources.workerScreens().folder(id) ?? commands.get(id)?.directory;
+
+  // The worker at work in this worktree, which every door that starts an agent there refuses on
+  // (agent-in-worktree.ts). Every open pane of every project: the folder decides, not the page.
+  const agentAtWorkIn = (worktree: string, except?: string): string | undefined =>
+    agentStandingIn(worktree, { ids: commands.keys(), agentIn, directoryOf, holdsWorktree, realPath }, except);
+
+  // The question the review asks, which is `agentRunsIn` with "and has not finished" on the end. A ship
   // is a keystroke and refuses on the weaker answer: you pressed it, and the status bar you are already
   // looking at says why. The sweep runs on a five-second timer with nobody to tell, so an answer that
   // only goes false when you close the pane by hand would mean no review ever starts by itself — the
@@ -113,7 +120,7 @@ export function slotPanes(sources: SlotPaneSources) {
     editors: projects.flatMap((_project, slot) => (sources.shells.has(terminalId(slot, EDITOR_INDEX)) ? [slot] : [])),
   });
 
-  return { slotOfProject, openPanes, paneReadingsIn, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, openProjects };
+  return { slotOfProject, openPanes, paneReadingsIn, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, directoryOf, agentAtWorkIn, openProjects };
 }
 
 export type SlotPanes = ReturnType<typeof slotPanes>;

@@ -235,7 +235,8 @@ A board git tracks is the default branch's, wherever it is written from
 (board-decision-5). The remote is the project's own, the one its work is cut
 from: origin when there is one, else the only remote, else the one the local
 main tracks (`chosenRemote`, ship README). Every write, from the screen, card.move, the review sweep
-or the `board` command, goes through `syncBoard` in `board-sync-git.ts`:
+or the `board` command, goes through `syncBoard` in `board-sync-git.ts`, whose fetch, commit and
+push are `publishBoard`'s in `board-publish-git.ts`, which `/create-task` shares:
 
 1. fetch the remote's default branch (10 seconds at most);
 2. read the remote's board there, with the checkout's own uncommitted board edits
@@ -326,6 +327,7 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   gh's answer says, and the store main holds), `src/shared/board/pull-request-status.ts`
   (the glyphs and the card's line)
 - The git sync: `board-sync.ts` (its decisions), `board-sync-git.ts` (the git),
+  `board-publish-git.ts` (the fetch, commit and push it shares with `/create-task`),
   `board-sync-queue.ts` (the app's one sync per project), each beside its `.test.ts`
 - The `board` command: `board-cli.ts`, `board-cli-entry.ts`, `board-program.ts`, `board-usage.ts`,
   `board-target.ts` (which project, `--project`), `linked-worktree.ts` (a worktree's board, where a
@@ -375,18 +377,20 @@ remote other than the project's own (`chosenRemote`).
 a board missing from the default branch, from this checkout's copy when it has one, and `--dry-run`
 prints the files it would commit instead of pushing them.
 
-The card is written by the `board` command's own `add`, in a worktree of `<remote>/<default>`
-made for that one commit in the system temp folder and removed after, so it carries the same
-fields as one added on the board. The commit is `board: add "<title>"`, and takes in every board
-file with `git add -A`: on a default branch still on `board.json`, that one commit is the move into
-the folder, the old file's removal included. The worktree add, commit and
-push run with `core.hooksPath=/dev/null`, since the project's hooks are for its code. A push that
-loses a race (fetch first, non-fast-forward, or the remote moving mid-push), and a fetch or push
-whose connection dropped, is tried again on a fresh fetch, three tries in all, by the same
-`retryAfter` the `board` command uses; a card whose push landed unanswered is not filed twice. A
-last try lost to a race says so; a last push whose connection dropped says it may have landed, to
-look for the card before filing it again. Any other failure prints git's own sentence and is not
-retried.
+The card is written by the `board` command's own `add` and goes up through `publishBoard`
+(`board-publish-git.ts`), the same fetch, scratch-index commit and push as steps 1 and 3 of the
+sync above, so it carries the same fields as one added on the board and no `git worktree` is made
+(board-decision-5). Unlike the sync, the checkout's own board edits are not sent with it and the
+checkout is not moved. The commit is `board: add "<title>"`, and takes in every board file with
+`git add -A`: on a default branch still on `board.json`, that one commit is the move into the
+folder, the old file's removal included. A fetch with no answer gives up after 10 seconds and is
+not tried again; a push stopped after 30 may have landed, so it is tried again like one whose
+connection dropped. A push that loses a race, and a fetch or push whose connection dropped, is
+tried again by the same `retryAfter`, and a card whose push landed unanswered, on any try, is not
+filed twice.
+A last try lost to a race says so; a last push whose connection dropped or that ran out of time
+says it may have landed, to look for the card before filing it again. Any other refused push
+prints git's own sentence.
 It refuses, and pushes nothing, when the default branch has no board (it names `--seed`), when the
 board there does not parse, and when it cannot tell which branch on the remote is the default.
 
@@ -476,6 +480,10 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given the remote's hook declines the push, when `create-task.js` runs, then it prints git's
   sentence and pushes once, not twice.
 - Given `--dry-run`, when `create-task.js` runs, then the remote's main is unchanged.
+- Given a remote that never answers, when `create-task.js` runs, then it gives up after 10 seconds
+  with one fetch, says `cannot fetch origin/main: stopped after 10 seconds`, and pushes nothing.
+- Given a hook on the remote that hangs past 30 seconds after the push landed, when
+  `create-task.js` runs, then the card is filed once and it exits 0.
 - Given an agent in any pane the app opened, when it tries an Edit, Write or a `>` redirect into
   `.dashboard/board/cards/<id>.json`, then the call is refused with a message naming
   `node "$DASHBOARD_BOARD"`, and a `cat` or a `git checkout -- .dashboard/` of the same file goes
@@ -484,9 +492,12 @@ board there does not parse, and when it cannot tell which branch on the remote i
   installed app launches, then one board guard entry is added to the file the link points at, the
   link, the mode and every other entry are as they were, and a second launch writes nothing
   (`board-guard-install.test.ts`).
-- Given a `~/.claude/settings.json` that links to a file not there yet, when the installed app
-  launches, then it stays a link, nothing is written, and the log says what it links to
-  (`board-guard-install.test.ts`).
+- Given a `~/.claude/settings.json` whose link chain ends in a folder not there yet, when the
+  installed app launches, then it stays a link, nothing is written, and the log names the end of
+  the chain (`board-guard-install.test.ts`).
+- Given a `~/.claude/settings.json` whose link chain ends at a file not there yet in a folder that
+  is, when the installed app launches, then that file is made with the entry and every link stays a
+  link (`board-guard-install.test.ts`).
 - Given an agent that opened its pull request and recorded nothing, when card.follow has moved its
   card into Review and the agent goes quiet, then the review starts on that pull request, and on
   that one rather than an earlier pull request's number left on its worktree's board

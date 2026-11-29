@@ -83,9 +83,8 @@ describe('lostRace', () => {
 });
 
 describe('damagedBoardRefusal', () => {
-  it('refuses only when a board file does not parse, and names it', () => {
-    expect(damagedBoardRefusal([])).toBeNull();
-    expect(damagedBoardRefusal(['.dashboard/board/cards/a.json'])).toContain('(.dashboard/board/cards/a.json)');
+  it('names where the files are and each file', () => {
+    expect(damagedBoardRefusal('origin/main', ['.dashboard/board/cards/a.json'])).toBe('origin/main has board files that do not parse (.dashboard/board/cards/a.json); fix them there first');
   });
 });
 
@@ -102,6 +101,12 @@ describe('retryAfter', () => {
   it('tries a push that lost a race again at once, and never a fetch on those words', () => {
     expect(retryAfter(1, ' ! [rejected] main -> main (fetch first)', true)).toBe(0);
     expect(retryAfter(1, ' ! [rejected] main -> main (fetch first)', false)).toBeNull();
+  });
+
+  it('tries a push that ran out of time again, since it may have landed, and never a fetch', () => {
+    expect(retryAfter(1, 'stopped after 30 seconds', true)).toBe(RETRY_PAUSE);
+    expect(retryAfter(1, 'stopped after 10 seconds', false)).toBeNull();
+    expect(retryAfter(SYNC_ATTEMPTS, 'stopped after 30 seconds', true)).toBeNull();
   });
 
   it('gives up at once on a failure that would fail the same way again', () => {
@@ -123,6 +128,7 @@ describe('notSyncedRefusal', () => {
     expect(dropped).toMatch(/may have landed/);
     expect(dropped).toMatch(/board show <id>/);
     expect(dropped).not.toMatch(/once origin answers/);
+    expect(notSyncedRefusal(true, true, droppedPushReason('origin/main', 'stopped after 30 seconds'))).toMatch(/board show <id>/);
   });
 
   it('ends the reason with one full stop', () => {

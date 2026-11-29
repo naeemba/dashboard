@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:50.740Z",
-  "updatedAt": "2026-11-28T23:58:22.821Z",
+  "updatedAt": "2026-11-29T00:26:49.710Z",
   "branch": "create-task-reuses-default-priority-istitle",
+  "pullRequest": 454,
   "comments": [
     {
       "at": "2026-11-28T23:58:22.821Z",
       "body": "Overlap: PR #449 (create-task publishes through the board sync core) also edits src/main/board/create-task.ts, but only its header comment at line 7. This card changes lines 2, 24 and 46-49 of that file plus board.ts and board-cli.ts, which #449 does not touch; expect no conflict."
+    },
+    {
+      "at": "2026-11-29T00:26:49.673Z",
+      "body": "Pull request #454 opened: create-task asks board.ts for its default priority, title check and priority refusal https://github.com/naeemba/dashboard/pull/454"
     }
   ],
-  "column": "Doing",
-  "order": 1
+  "column": "Review",
+  "order": 10
 }

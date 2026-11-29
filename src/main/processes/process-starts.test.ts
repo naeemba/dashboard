@@ -23,7 +23,6 @@ const STARTS_PROCESSES = [
   // Git, nvim's remote calls, ps and lsof, an update's unpacking, the login shell's PATH, the systemd
   // user environment's SSH agent: each ends in seconds.
   'src/main/app/git.ts',
-  'src/main/board/create-task-program.ts',
   'src/main/board/create-task-git-fixture.ts',
   'src/main/ship/worktree-scan.ts',
   'src/main/nvim/nvim-remote.ts',

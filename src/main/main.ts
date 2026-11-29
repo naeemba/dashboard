@@ -151,7 +151,7 @@ const shellFor = (chosen: Settings) => pickShell(chosen, process.env, process.pl
 let settings = readSettings(settingsFile, isMac);
 let shellCommand = shellFor(settings);
 const settingsDoors = settingsActions(table, {
-  file: settingsFile, isMac, current: () => settings,
+  file: settingsFile, isMac, current: () => settings, warn: (message) => logStore.log({ level: 'warn', kind: 'app', message }),
   writeFile: (next) => writeSettings(settingsFile, next, isMac),
   pickShell: shellFor,
   // A raised cap starts what waits at once, and a new proxy is every project browser's at once; compared
@@ -165,7 +165,7 @@ const settingsDoors = settingsActions(table, {
   },
   tell: (next, shell) => liveWindow()?.webContents.send('settings:change', { settings: next, shellCommand: shell }),
 });
-keepHostToken(settings, (made) => { void settingsDoors.write.call({ settings: made }); });
+keepHostToken(settings, settingsDoors.save);
 // A file an older build wrote spelled out every shipped key and colour as if they had been chosen, and
 // nothing strips those lines until the settings screen is next opened. Tidying it once here drops
 // everything that still matches this build, so the next default to move reaches these people. It cannot
@@ -617,7 +617,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   table,
   worktrees: worktrees.entries,
   slotOf: slotOfProject,
-  agentRunsIn,
+  agentAtWorkIn: slotReadings.agentAtWorkIn,
   agentWorksIn,
   shellLivesIn,
   recordWorktree: worktrees.record,
@@ -682,7 +682,7 @@ registerProjectChannels(table, project, {
 // (session-request-ports.ts). `dashboard project open`, `close` and `focus` come in on the same socket;
 // project-requests.ts tells them from the session command's and hands them to the project actions.
 const workerAnswers = sessionRequests(sessionRequestPorts({
-  projects, readings: slotReadings, commands: terminalCommands, mainsWorkers, workerScreens,
+  projects, readings: slotReadings, mainsWorkers,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
   hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change')),
   stallMinutes: () => settings.workers.stallMinutes,
@@ -737,7 +737,7 @@ const held: HeldByMain = {
 // Local window only: a pushed pane of the host this screen joined is not this app's own to rebroadcast.
 const remote = registerRemote(held, {
   send: (channel, ...payload) => liveWindow()?.webContents.send(channel, ...payload),
-  saveSettings(next) { void settingsDoors.write.call({ settings: next }); },
+  saveSettings: settingsDoors.save,
 });
 // Before registerWithIpc, which only answers the channels already in the table.
 // A second launch is read the way this one was, once it has brought the window forward.
