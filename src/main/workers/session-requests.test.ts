@@ -4,6 +4,7 @@ import { projectOfFolder, type WorkerStart } from './session-requests';
 import { readyRequests, project, rowOf } from './session-requests-fixture';
 import { doneReport, PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS, STOP_GRACE_MS } from './stop-notices';
+import { paneFromId } from '../../shared/panes/terminals';
 
 // A stop is told only once it has lasted the grace period; stop-notices.test.ts holds what it waits for.
 beforeEach(() => { vi.useFakeTimers(); });
@@ -452,7 +453,7 @@ function pages() {
       open.push(open.length);
       return { index: open.length - 1 };
     },
-    directoryOf: (id) => paths.get(Number(id.split(':')[0])),
+    directoryOf: (id) => paths.get(paneFromId(id).slot),
     agentIn: (id) => working.has(id),
     dispatcherOf: (id) => working.get(id),
     startWorker: async (id, start) => {
@@ -461,7 +462,7 @@ function pages() {
       return { output: '' };
     },
     close: async (id) => {
-      const [slot, index] = id.split(':').map(Number);
+      const { slot, index } = paneFromId(id);
       panes.set(slot, (panes.get(slot) ?? []).filter((each) => each !== index));
       working.delete(id);
       return { output: '' };
