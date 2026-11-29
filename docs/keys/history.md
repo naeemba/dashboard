@@ -16,3 +16,6 @@ One line per merged change: date and why.
 - 2026-11-29 — A screen key goes to the view its mode names, so Ctrl+Enter on the
   command screen runs the command in panes rather than reaching the board; each screen
   view answers every kind of its own or fails the typecheck (keys-rule-1)
+- 2026-11-29 — letter-keys.test.ts and key-modifiers.test.ts read a key through one shared
+  `readsKey`: letter-keys knew a keystroke only as `event` or `input`, so `(e) => e.key` or a
+  destructured key went uncounted (keys-rule-1)

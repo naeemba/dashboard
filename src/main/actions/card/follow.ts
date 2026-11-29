@@ -1,6 +1,6 @@
-import { pullRequestLabel, selectionOf, type Board } from '../../../shared/board/board';
+import { pullRequestLabel, type Board } from '../../../shared/board/board';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
-import { brokenFilesRefusal } from '../../board/board-cli';
+import { brokenFilesRefusal, findCard } from '../../board/board-cli';
 import { followedBranch, followStep, type PullRequest } from '../../board/pull-request-column';
 import { action, isRefused, type CardIdPorts } from '../action';
 import { cardInput, type CardInput } from './card-input';
@@ -35,8 +35,8 @@ export const cardFollow = action<CardFollowPorts, CardInput, CardFollowAnswer>('
   async run(ports, { projectPath, id }) {
     const before = ports.read(projectPath);
     if (before.brokenFiles.length > 0) return { refused: brokenFilesRefusal(before.brokenFiles) };
-    const at = selectionOf(before.board, id);
-    if (at === null) return { refused: `no card with id ${id}` };
+    const at = findCard(before.board, id);
+    if ('message' in at) return { refused: at.message };
     const card = before.board.columns[at.column].cards[at.card];
     const branch = followedBranch(card, before.board.columns[at.column].name, ports.worktreeBranch(projectPath, id), ports.now());
     if (branch === undefined) {

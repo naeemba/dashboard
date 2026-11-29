@@ -1,5 +1,5 @@
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk';
-import { markedRows, type SearchRow } from '../app/fuzzy';
+import { markedRows, type SearchRow } from '../../shared/app/fuzzy';
 
 // The model, the mode and the effort on the Claude screen's foot, each a sheet a click on it opens
 // (chat-screen-dispatch.ts), and the lists the keys walk.

@@ -3,7 +3,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { notOpenRefusal } from '../../ship/ship';
 import { findCard } from '../../board/board-cli';
 import { action, isRefused } from '../action';
-import { isFilledTextOrNull } from '../pane/pane-input';
+import { isFilledTextOrNull } from '../input';
 import { columnsBack, type ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
 

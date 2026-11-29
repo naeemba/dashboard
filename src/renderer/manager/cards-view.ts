@@ -1,5 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
-import { isActionOf } from '../../shared/keys/action-of';
+import { isActionOf } from '../keys/action-of';
 import { SELECTED_CARD, createBoardView, type BoardView } from '../board/board-view';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
 import { cardsProjects, type CardsPage } from './cards';

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { keyHandlers, readsKey } from './src/main/testing/key-handlers';
 import { sourceFiles } from './src/main/testing/source-files';
 
 // A renderer key handler reads `event.key` through caselessKey, or a letter it matches does nothing
@@ -40,17 +41,30 @@ const HELPER = 'src/renderer/keys/shortcuts.ts';
 // The names a keystroke goes by in the renderer: a handler's `event`, a helper's `input`.
 const KEYSTROKE = new Set(['event', 'input']);
 
+// The parameter an identifier names, from the nearest function that declares one by that name.
+function parameterOf(name: ts.Identifier): ts.ParameterDeclaration | undefined {
+  for (let node: ts.Node | undefined = name.parent; node !== undefined; node = node.parent) {
+    if (!ts.isFunctionLike(node)) continue;
+    const parameter = node.parameters.find((each) => ts.isIdentifier(each.name) && each.name.text === name.text);
+    if (parameter !== undefined) return parameter;
+  }
+  return undefined;
+}
+
+// Whether an expression is a keystroke: named `event` or `input`, typed KeyboardEvent, or the
+// parameter of a key handler (keyHandlers), whatever it is called (`(e) => e.key`).
+function isKeystrokeIn(handlers: Set<ts.Node>): (expression: ts.Expression) => boolean {
+  return (expression) => {
+    if (!ts.isIdentifier(expression)) return false;
+    if (KEYSTROKE.has(expression.text)) return true;
+    const parameter = parameterOf(expression);
+    return parameter !== undefined && (parameter.type?.getText() === 'KeyboardEvent' || handlers.has(parameter.parent));
+  };
+}
+
 function isCaseless(node: ts.Node): boolean {
   const call = node.parent;
   return ts.isCallExpression(call) && ts.isIdentifier(call.expression) && call.expression.text === 'caselessKey';
-}
-
-// Whether a node reads a keystroke's key (`.key`, `['key']`) other than straight into caselessKey.
-function isRawRead(node: ts.Node): boolean {
-  const read = (ts.isPropertyAccessExpression(node) && node.name.text === 'key')
-    || (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
-      && node.argumentExpression.text === 'key');
-  return read && ts.isIdentifier(node.expression) && KEYSTROKE.has(node.expression.text) && !isCaseless(node);
 }
 
 // A one-character string with a capital, the kind Caps Lock turns into one.
@@ -68,14 +82,27 @@ const EQUALITY = new Set([
 // (`case 'o':` under a raw `switch`, `=== 'o'`): a counted file adding a letter adds no read.
 function rawReads(file: string, source: string): { reads: number; letters: number } {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const isKeystroke = isKeystrokeIn(new Set(keyHandlers(tree)));
+  // A read of a keystroke's key other than straight into caselessKey.
+  const isRawRead = (node: ts.Node): boolean => readsKey(node, isKeystroke) && !isCaseless(node);
+  // The local names `const { key } = event` binds, matched against a letter as the read itself.
+  const boundKeys = new Set<string>();
+  const isMatchedRead = (node: ts.Node): boolean => isRawRead(node) || (ts.isIdentifier(node) && boundKeys.has(node.text));
   const found = { reads: 0, letters: 0 };
   const visit = (node: ts.Node): void => {
-    if (isRawRead(node)) found.reads++;
-    if (ts.isSwitchStatement(node) && isRawRead(node.expression)) {
+    if (isRawRead(node)) {
+      found.reads++;
+      if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
+        for (const element of node.name.elements) {
+          if ((element.propertyName ?? element.name).getText() === 'key' && ts.isIdentifier(element.name)) boundKeys.add(element.name.text);
+        }
+      }
+    }
+    if (ts.isSwitchStatement(node) && isMatchedRead(node.expression)) {
       found.letters += node.caseBlock.clauses.filter((clause) => ts.isCaseClause(clause) && isLetter(clause.expression)).length;
     }
     if (ts.isBinaryExpression(node) && EQUALITY.has(node.operatorToken.kind)
-      && ((isRawRead(node.left) && isLetter(node.right)) || (isRawRead(node.right) && isLetter(node.left)))) {
+      && ((isMatchedRead(node.left) && isLetter(node.right)) || (isMatchedRead(node.right) && isLetter(node.left)))) {
       found.letters++;
     }
     ts.forEachChild(node, visit);
@@ -91,7 +118,7 @@ describe('renderer key reads', () => {
     for (const file of sourceFiles('src/renderer')) {
       if (file === HELPER) continue;
       const source = readFileSync(file, 'utf8');
-      if (!source.includes('.key') && !source.includes("['key']")) continue;
+      if (!/\bkey\b/.test(source)) continue;
       const { reads, letters: matched } = rawReads(file, source);
       if (reads > 0) found[file] = reads;
       if (matched > 0) letters[file] = matched;
@@ -104,6 +131,15 @@ describe('renderer key reads', () => {
     expect(rawReads('probe.ts', "if (byLabel.get(event.key) || event['key'] === 'd') go();")).toEqual({ reads: 2, letters: 1 });
     expect(rawReads('probe.ts', "switch (caselessKey(event.key)) { case 'o': }")).toEqual({ reads: 0, letters: 0 });
     expect(rawReads('probe.ts', 'go(row.key);')).toEqual({ reads: 0, letters: 0 });
+  });
+
+  it('counts a keystroke by any name, and a key taken apart from one', () => {
+    expect(rawReads('probe.ts', "a.addEventListener('keydown', (e) => { if (e.key === 'd') go(); });")).toEqual({ reads: 1, letters: 1 });
+    expect(rawReads('probe.ts', 'function on(k: KeyboardEvent) { go(k.key); }')).toEqual({ reads: 1, letters: 0 });
+    expect(rawReads('probe.ts', 'const { key } = event; go(key);')).toEqual({ reads: 1, letters: 0 });
+    expect(rawReads('probe.ts', "const { key } = event; if (key === 'd') go();")).toEqual({ reads: 1, letters: 1 });
+    expect(rawReads('probe.ts', "const { key: pressed } = event; switch (pressed) { case 'd': }")).toEqual({ reads: 1, letters: 1 });
+    expect(rawReads('probe.ts', 'rows.map((e) => e.key);')).toEqual({ reads: 0, letters: 0 });
   });
 
   it('fails a letter matched against a raw read, and not a named key or a digit', () => {

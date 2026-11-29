@@ -86,6 +86,20 @@ export function paneFromId(id: string): { slot: number; index: number } {
   return { slot, index };
 }
 
+// The one test of a pane id, `<slot>:<index>`, the spelling terminalId writes: the slot negative for
+// the manager's page (MANAGER_SLOT), the index negative for the editor (EDITOR_INDEX).
+const PANE_ID = /^-?\d+:-?\d+$/;
+
+export function isPaneId(value: unknown): value is string {
+  return typeof value === 'string' && PANE_ID.test(value);
+}
+
+// A pane id the session and browser commands act on: main's or a worker's. The commands never act on
+// the editor, so `pane close 2:-1` is refused as no pane id rather than closing nvim.
+export function isCommandPaneId(value: unknown): value is string {
+  return isPaneId(value) && paneFromId(value).index !== EDITOR_INDEX;
+}
+
 // The workers of one slot among these pane ids, ascending: main and the editor left out.
 export function workersOfSlot(ids: Iterable<string>, slot: number): number[] {
   return [...ids].map(paneFromId)

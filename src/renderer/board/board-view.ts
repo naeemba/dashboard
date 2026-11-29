@@ -27,7 +27,7 @@ import {
   type ShipHome,
 } from '../../shared/board/board';
 import type { Action } from '../../shared/keys/actions';
-import { isActionOf } from '../../shared/keys/action-of';
+import { isActionOf } from '../keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
 import {
   actsOnHiddenCard,
@@ -53,8 +53,8 @@ import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
 import { screenMoveEntry } from '../../shared/board/column-entry';
-import { deleteKeyOutcome } from '../../shared/board/card-delete';
-import { keyboardMoveRefusal } from '../../shared/board/done-lock';
+import { deleteKeyOutcome } from './card-delete';
+import { keyboardMoveRefusal } from './done-lock';
 import {
   addBlankCard,
   applyAutomaticChange,

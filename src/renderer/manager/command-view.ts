@@ -1,6 +1,6 @@
 import { icon } from '../app/icons';
 import type { Action } from '../../shared/keys/actions';
-import { isActionOf } from '../../shared/keys/action-of';
+import { isActionOf } from '../keys/action-of';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isBareCharacter } from '../keys/shortcuts';
 import { sendSummary, type SendPlan } from '../panes/free-pane';

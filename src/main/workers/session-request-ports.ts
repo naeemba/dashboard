@@ -29,7 +29,7 @@ import { paneCardIn } from './status-lines';
 // 600-line ceiling.
 export type SessionRequestMain = {
   projects: readonly (Project | undefined)[];
-  readings: Pick<SlotPanes, 'openPanes' | 'agentIn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
+  readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send'>;
@@ -53,6 +53,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   const projectIn = (slot: number): Project | undefined => projectInSlot(projects, slot);
   return {
     slotOf: (directory) => sessionSlot(projectOfFolder(projects.map((project) => project?.path), directory, realPath), directory, realPath),
+    slotOfProject: readings.slotOfProject,
     projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()].flatMap((slot) => {
       const project = projectIn(slot);

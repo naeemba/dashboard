@@ -83,3 +83,6 @@ One line per merged change: date and why.
   with `path.resolve` and `path.join` and run there; `posixPathsOnly` is gone. Run with Windows
   paths, they showed `ranInProject` taking `/` as the only separator, so on Windows no folder under
   a project counted as in it (workflow-rule-6)
+- 2026-11-29 — The tests that pin calls and scan the source read it through one `codeOf`, without
+  its whole-line comments: a comment in main.ts naming `dropPane(` failed bypasses.test.ts as a new
+  caller, and a real call swapped for a comment naming it kept the count (actions-rule-1)

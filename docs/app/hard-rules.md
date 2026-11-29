@@ -45,7 +45,9 @@ side goes in its list. A type import of a package is
 erased at build and passes; any import of another process's file does not, a
 type one included, because the type belongs in `src/shared/`. Static imports,
 `import()` and `import('...')` types are all checked, and
-`eslint.config.test.ts` fails the day one of those stops matching.
+`eslint.config.test.ts` fails the day one of those stops matching. The other
+way round, `shared-sides.test.ts` fails a module in `src/shared/` that only one
+side reaches: it goes beside its importer.
 
 Before the rule, nothing stopped it. A `node:fs` import in a view type-checks,
 since one tsconfig shows both Node and DOM types everywhere, and the window

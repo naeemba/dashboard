@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:04.274Z",
-  "updatedAt": "2026-11-28T21:35:04.274Z",
-  "column": "Backlog",
-  "order": 18
+  "updatedAt": "2026-11-29T01:42:02.992Z",
+  "branch": "hold-pane-run-to-the-restart-and-budget-gat",
+  "column": "Doing",
+  "order": 7
 }

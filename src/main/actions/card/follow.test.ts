@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, emptyBoard, type Board, type Card } from '../../../shared/board/board';
+import { findCard } from '../../board/board-cli';
 import type { PullRequest } from '../../board/pull-request-column';
 import { cardFollow, type CardFollowPorts } from './follow';
 import type { CardMoveInput } from './move';
@@ -64,5 +65,11 @@ describe('card.follow', () => {
     await expect(cardFollow.run(offline.ports, input)).rejects.toThrow('offline');
     expect(offline.board()).toBe(start);
     expect(offline.seen.moves).toEqual([]);
+  });
+
+  it('refuses an id no card has in findCard\'s words, as card.ship does', async () => {
+    const { ports, board } = fakePorts(boardWith('Doing'));
+    const { message } = findCard(board(), 'gone') as { message: string };
+    await expect(cardFollow.run(ports, { ...input, id: 'gone' })).resolves.toEqual({ refused: message });
   });
 });
