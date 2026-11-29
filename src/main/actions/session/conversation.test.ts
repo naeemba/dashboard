@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ScreenSession } from '../../chat/chat-sessions';
-import { slotConversation, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
-import { stillWorking } from '../../../shared/chat/chat-transcript';
+import { slotConversation, stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import { bind } from '../action';
 import { sessionBranch } from './branch';
 import { sessionReset } from './reset';

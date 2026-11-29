@@ -1,8 +1,7 @@
 import { stillRunning } from '../../workers/session-index';
 import { action } from '../action';
 import { isFilledText, isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
-import { stillWorking } from '../../../shared/chat/chat-transcript';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 
 // An earlier conversation picked in /resume: the running one is closed, the page (or a screen opened

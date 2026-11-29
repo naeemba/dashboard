@@ -1,7 +1,6 @@
 import { action } from '../action';
 import { isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
-import { stillWorking } from '../../../shared/chat/chat-transcript';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 
 // /clear: a new conversation. The running one is closed, the page forgets its id (a screen opened by

@@ -38,7 +38,8 @@ import { nameMemoryFiles } from '../drawer/measured-memory';
 import { inputQueue, type InputQueue } from './input-queue';
 import type { HostedParams, HostedSession } from '../workers/screen-host-protocol';
 import type { ScreenOwner } from '../workers/screen-owner';
-import { onScreen, slotConversation, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from './slot-conversation';
+import { onScreen, slotConversation, stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from './slot-conversation';
+import { midTurns } from './mid-turns';
 import type { ChatActionPorts } from '../actions/session/session-actions';
 
 // The Claude screen's half in main: one Agent SDK session per project page, the project's main
@@ -75,6 +76,8 @@ export type ChatHost = {
   // A worker screen's session run in the screen host, so it outlives the app, or null when there is
   // no host and it runs here (screen-host-client.ts).
   hosted(key: string, params: HostedParams): Promise<HostedSession | null>;
+  // What the screen host kept of a worker screen's session through a restart, until it is taken back.
+  kept(key: string): { busy: boolean } | undefined;
   // The command as it starts inside its systemd scope, or as it is (processes/scope-support.ts), once
   // the launch's check has answered, as a pane waits on it (processes-decision-4). A main's waits on
   // an earlier launch's mains being stopped too, and rejects while one still runs its name
@@ -221,10 +224,7 @@ export function registerChatSessions(
   // Per slot, the fast mode the session last reported, kept apart from the choices so a restart does
   // not replay it. A choice clears it until the next report.
   const reportedFast = new Map<number, boolean>();
-  // The slots whose session is mid-turn: from a prompt sent until its session state says idle, or the
-  // session ends. A `requires_action` (a question waiting) counts. The session actions refuse a change
-  // of conversation under one (ConversationPorts.working).
-  const midTurns = new Set<number>();
+  const turns = midTurns();
   const file = path.join(host.userData, 'chat-sessions.json');
   const remembered = readStringRecord(file);
   // Per project, the message a /rewind of the conversation resumes up to, until the next prompt's
@@ -380,9 +380,9 @@ export function registerChatSessions(
           const sender = peerSender(record.origin);
           if (sender !== undefined) host.heard(slot, sender);
           const midTurn = turnUnderWay(record);
+          if (record.type === 'result') turns.resulted(slot);
           if (midTurn !== undefined) {
-            if (midTurn) midTurns.add(slot);
-            else midTurns.delete(slot);
+            turns.stateChanged(slot, midTurn);
             if (!worker) host.mainTurn(slot, midTurn);
             continue;
           }
@@ -396,8 +396,7 @@ export function registerChatSessions(
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
-      // One the app stopped was cleared by stop(), and the slot may be mid-turn in the next session.
-      if (!session.stopped) midTurns.delete(slot);
+      turns.ended(slot, session.stopped);
       for (const { resolve } of session.asks.values()) resolve({ behavior: 'deny', message: 'The session ended.' });
       // An end nobody asked for is not restarted here: a session that dies on start would die again
       // in a loop. The screen says it ended, and the next prompt starts it.
@@ -413,12 +412,14 @@ export function registerChatSessions(
   function running(slot: number, projectPath: string): Promise<Session> {
     let session = sessions.get(slot);
     if (!session) {
+      const worker = host.worker(slot);
+      turns.started(slot, worker && host.kept(worker.session));
       session = start(slot, projectPath);
       sessions.set(slot, session);
       session.catch((error: unknown) => {
         if (sessions.get(slot) === session) {
           sessions.delete(slot);
-          midTurns.delete(slot);
+          turns.ended(slot, false);
         }
         host.send(slot, { kind: 'ended', error: failureText(error) });
       });
@@ -433,8 +434,9 @@ export function registerChatSessions(
     const projectPath = host.projectPath(slot);
     if (projectPath === undefined) return id;
     host.send(slot, { kind: 'prompt', content, id });
-    midTurns.add(slot);
-    running(slot, projectPath).then(
+    const session = running(slot, projectPath);
+    turns.sent(slot);
+    session.then(
       (session) => session.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid: id }),
       () => undefined,
     );
@@ -476,10 +478,12 @@ export function registerChatSessions(
   });
 
   // The project's earlier conversations, as Claude Code's own /resume lists them for the folder:
-  // a worktree's are its own, so a worker's conversations do not crowd the project's.
-  table.handle('chat-sessions:read', async (_screen, slot: number): Promise<ChatSessions> => {
+  // a worktree's are its own, so a worker's conversations do not crowd the project's. Refused under a
+  // running turn before the sheet opens, as session.resume would refuse the one picked.
+  table.handle('chat-sessions:read', async (_screen, slot: number): Promise<ChatSessions | { refused: string }> => {
     const projectPath = host.projectPath(slot);
     if (projectPath === undefined) return { current: null, sessions: [] };
+    if (turns.has(slot)) return { refused: stillWorking('pick the conversation') };
     const { listSessions } = await import('@anthropic-ai/claude-agent-sdk');
     const found = await listSessions({ dir: projectPath, includeWorktrees: false, limit: 50 });
     return {
@@ -626,7 +630,7 @@ export function registerChatSessions(
   function stop(slot: number): void {
     const session = sessions.get(slot);
     sessions.delete(slot);
-    midTurns.delete(slot);
+    turns.stopped(slot);
     void session?.then((running) => {
       running.stopped = true;
       running.input.close();
@@ -665,10 +669,13 @@ export function registerChatSessions(
     await changeConversation(slot, projectPath, from, sessionId);
   }
 
-  // The prompts /rewind lists. Refused on main's worker screen before either sheet opens.
-  table.handle('chat-prompts:read', async (_screen, slot: number): Promise<RewindPoint[] | { refused: string }> => (
-    conversation(slot).keeps ? { refused: WORKER_KEEPS_ITS_CONVERSATION } : rewindPoints(await transcript(slot))
-  ));
+  // The prompts /rewind lists. Refused on main's worker screen, and under a running turn, before
+  // either sheet opens, as session.rewind would refuse after them.
+  table.handle('chat-prompts:read', async (_screen, slot: number): Promise<RewindPoint[] | { refused: string }> => {
+    if (conversation(slot).keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    if (turns.has(slot)) return { refused: stillWorking('rewind') };
+    return rewindPoints(await transcript(slot));
+  });
 
   // The session's MCP servers for /mcp, and the one picked reconnected, disabled or enabled. Both start
   // a session that has ended, as the slash list does, since only a running one has servers.
@@ -709,7 +716,7 @@ export function registerChatSessions(
       start: startMain,
       projectPath: host.projectPath,
       conversation,
-      working: (slot) => midTurns.has(slot),
+      working: turns.has,
       stop,
       change: changeConversation,
       runningInPane: host.runningInPane,

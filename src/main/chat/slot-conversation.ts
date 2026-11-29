@@ -37,6 +37,12 @@ export type SlotConversation = {
 
 export const WORKER_KEEPS_ITS_CONVERSATION = 'A worker screen stays on the conversation it was started on.';
 
+// What a change of conversation refused under a running turn says (mid-turns.ts): how to end the turn,
+// and what to do once it has.
+export function stillWorking(then: string): string {
+  return `Claude is still working. Escape stops it; then ${then}.`;
+}
+
 export function slotConversation(
   screen: ScreenSession | undefined, remembered: string | undefined, cut: string | undefined,
 ): SlotConversation {

@@ -623,7 +623,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
   const commandScreen: CommandScreen = {
     bridge, slot, options, prompt, configure, focus, showContext,
     transcript: () => transcript,
-    askCount: () => asks.length,
     model: () => model,
     mode: () => mode,
     effort: () => effort,

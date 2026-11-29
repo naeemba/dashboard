@@ -1,7 +1,6 @@
 import { action } from '../action';
 import { isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
-import { stillWorking } from '../../../shared/chat/chat-transcript';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 
 // /branch: the conversation is copied into a new one and the page goes on in the copy the way /resume

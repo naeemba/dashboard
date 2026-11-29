@@ -8,7 +8,7 @@ import { rewind } from './chat-rewind-view';
 import { branch, chooseModel, copyReply, renameConversation, resume, showEdits } from './chat-screen-commands';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { footModeRows, type FootSetting } from './foot-choices';
-import { stillWorking, working, type Transcript } from '../../shared/chat/chat-transcript';
+import type { Transcript } from '../../shared/chat/chat-transcript';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay } from '../app/overlay';
 
@@ -22,7 +22,6 @@ export type CommandScreen = {
   options: ChatViewOptions;
   prompt: HTMLTextAreaElement;
   transcript(): Transcript;
-  askCount(): number;
   model(): string | null;
   mode(): PermissionMode;
   effort(): ChosenEffort;
@@ -63,27 +62,19 @@ export function runScreenCommand(command: ScreenCommand, screen: CommandScreen):
   return null;
 }
 
-// /resume and /rewind refused under a running turn before their picker opens, so nothing is picked
-// only to be refused: main's session actions refuse all four changes of conversation then, with the
-// same text, and /branch and the new-conversation key show that answer. A conversation put back by
-// /rewind holds its prompt in the box again, ready to edit and send, unless something was typed there
-// meanwhile.
-export function refusedWhileWorking(screen: CommandScreen, then: string): boolean {
-  const busy = working(screen.transcript(), screen.askCount());
-  if (busy) screen.options.onNotice(stillWorking(then));
-  return busy;
-}
-
+// Main refuses all four changes of conversation under a running turn, /resume and /rewind before
+// their sheet opens (chat-sessions.ts).
 function showResume(screen: CommandScreen): void {
-  if (!refusedWhileWorking(screen, 'pick the conversation')) void resume(screen.bridge, screen.slot, screen.options).then(screen.focus);
+  void resume(screen.bridge, screen.slot, screen.options).then(screen.focus);
 }
 
 function showBranch(screen: CommandScreen, title: string): void {
   void branch(screen.bridge, screen.slot, title, screen.options).then(screen.focus);
 }
 
+// A conversation put back by /rewind holds its prompt in the box again, ready to edit and send,
+// unless something was typed there meanwhile.
 function showRewind(screen: CommandScreen): void {
-  if (refusedWhileWorking(screen, 'rewind')) return;
   void rewind(screen.bridge, screen.slot, screen.options).then((text) => {
     if (text !== undefined && !screen.prompt.value.trim()) screen.prompt.value = text;
     screen.focus();

@@ -3,8 +3,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import { conversationAfterRewind, type RewindChoice, type RewindPoint } from '../../../shared/chat/chat-rewind';
 import { action } from '../action';
 import { isFilledText, isSlot } from '../input';
-import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
-import { stillWorking } from '../../../shared/chat/chat-transcript';
+import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 
 // A prompt picked in /rewind. The code goes back first, counted by a dry run, and a rewind that cannot
