@@ -215,7 +215,8 @@ export type NextStart = { start: QueueEntry } | { drop: QueueEntry; why: string 
 
 // The entry to start next, the first in the queue's order (inStartOrder), or one to drop, or why
 // each waits. The total cap holds every entry; a project at its own cap waits as a closed one does,
-// letting later entries for other projects go ahead. The budget is read last, and only when something would start.
+// letting later entries for other projects go ahead. The budget is read last, and only when
+// something would start.
 export function nextToStart(
   entries: readonly QueueEntry[], running: Running, caps: Caps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
 ): NextStart {

@@ -101,8 +101,8 @@ starts. Its pane is claimed, as claim --project would, when it starts, and its o
 run's. --first puts it at the head of the queue, behind any queued review; --after holds it,
 letting later ones go ahead, until that card is Done or Cancelled. The queue also holds while the
 7-day usage is at or over the budget limit. queue lists what is queued, in order, each line with
-why that entry waits, and a held: line for what holds every one; unqueue withdraws one. A worker running, blocked on a question
-or paused on its own background work holds its place; done frees it.
+why that entry waits, and a held: line for what holds every one; unqueue withdraws one. A worker
+running, blocked on a question or paused on its own background work holds its place; done frees it.
 claim opens a worker pane and prints its id: --project opens it on the page of the project
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed. run starts Claude
 in it with the prompt as its argument, refused at the cap: --card runs it in the worktree the card
