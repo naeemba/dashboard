@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-29T01:06:08.742Z",
-  "updatedAt": "2026-11-29T04:26:34.652Z",
+  "updatedAt": "2026-11-29T04:38:33.111Z",
   "branch": "build-pane-address-and-done-report-from-ter",
   "pullRequest": 484,
   "comments": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-11-29T04:26:34.652Z",
       "body": "Review loop on #484: converged, ready to merge. 1 round, no fix commits, CI green on the head commit. One nit was rejected as out of scope: three test files outside this PR (session-requests.test.ts:455/:464, restore.test.ts:46) split pane ids by hand instead of calling paneFromId. It is tracked in issue #486. Step 1 printed: was ready."
+    },
+    {
+      "at": "2026-11-29T04:38:33.110Z",
+      "body": "Folded issue #486 into #484 (commit 2f18576e). session-requests.test.ts:455/:464 and restore.test.ts:46 now read pane ids through paneFromId; restore's openPanes fake is workersOfSlot, which production returns. A search of src found no other hand split (program-status.ts:95 splits a status body, not an id). The new pane-id-splits.test.ts fails a hand split anywhere under src. #486 is closed. CI is green on 2f18576e: converged, ready to merge."
     }
   ],
   "column": "Review",
