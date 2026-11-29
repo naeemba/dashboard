@@ -5,14 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:30.589Z",
-  "updatedAt": "2026-11-29T21:00:37.798Z",
+  "updatedAt": "2026-11-29T21:01:14.952Z",
   "branch": "never-start-a-review-on-a-pull-request-that",
+  "pullRequest": 487,
   "comments": [
     {
       "at": "2026-11-29T21:00:37.798Z",
       "body": "PR #487. Second review on new-crm #1353: a merge-from-main commit (19:37:27) after the loop's finish comment (19:36:09) made reviewFinished false; the worker pane freed at 19:58:04 and the sweep started a review at 19:58:30, after the 19:58:06 merge, while the card sat in Review until 19:59:14. Every door (sweep, board review, MCP board_review, keys/IPC, pane queue, follow's nested start) ends in review-flow.ts review; the forge check is there, before the swap, and a test pins the swap behind it. No per-door copies existed."
+    },
+    {
+      "at": "2026-11-29T21:01:14.864Z",
+      "body": "Pull request #487 opened: Never start a review on a pull request that is already merged or closed https://github.com/naeemba/dashboard/pull/487"
     }
   ],
-  "column": "Doing",
-  "order": 1
+  "column": "Review",
+  "order": 0
 }
