@@ -5,8 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:44.580Z",
-  "updatedAt": "2026-11-29T20:49:17.578Z",
+  "updatedAt": "2026-11-29T21:13:26.937Z",
   "branch": "false-stopped-without-sending-you-a-report",
+  "comments": [
+    {
+      "at": "2026-11-29T21:13:26.937Z",
+      "body": "Root cause: a report main read mid-turn is folded into its turn as a queued command, which the SDK streams only under --replay-user-messages, so heard() (fed from the stream origin) never ran for it. Now heard from main's UserPromptSubmit hook (reports-heard.ts), which runs for both deliveries; the stream path is deleted. PR #489."
+    }
+  ],
   "column": "Doing",
   "order": 2
 }
