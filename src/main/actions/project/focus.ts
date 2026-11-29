@@ -1,7 +1,7 @@
 import { MANAGER_SLOT } from '../../../shared/manager/manager';
 import { MAIN_INDEX, terminalId } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { isFilledText, isSlot } from '../pane/pane-input';
+import { isFilledText, isSlot } from '../input';
 
 // The window to the front on a project's page: `dashboard project focus` lands on its main, a
 // notification's click on the pane the banner named.

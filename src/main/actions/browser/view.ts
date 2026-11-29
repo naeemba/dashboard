@@ -3,7 +3,7 @@ import { NO_TABS } from '../../../shared/browser/browser';
 import { isRecord } from '../../../shared/app/is-record';
 import { isRefused, action } from '../action';
 import type { BrowserPorts } from './browser-ports';
-import { projectInput } from '../pane/pane-input';
+import { projectInput } from '../input';
 import { activeTab } from '../../browser/browser-tabs';
 
 // browser.show, browser.hide, browser.focus and browser.reset: the view on the window. A web page is a

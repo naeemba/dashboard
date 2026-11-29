@@ -1,8 +1,9 @@
-import type { Refused } from '../../../shared/app/bridge';
-import { isPaneId } from '../../../shared/panes/terminals';
+import type { Refused } from '../../shared/app/bridge';
+import { isPaneId } from '../../shared/panes/terminals';
 
-// The checks the actions' inputs make of what came in, whichever door it came through: the pane,
-// card and browser actions read them here.
+// The checks the actions' inputs make of what came in, whichever door it came through. Every noun's
+// actions, and the workers parsing a door's words, read them here: a new check of the same kind is
+// added here, not written again beside its action (input.test.ts holds the filled-text one to it).
 
 export function isFilledText(value: unknown): value is string {
   return typeof value === 'string' && value !== '';

@@ -1,5 +1,5 @@
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 import { earlierMains, listedScopes } from '../../processes/main-scopes';
 
 // The main sessions an earlier launch of this app left running, stopped before this launch starts one

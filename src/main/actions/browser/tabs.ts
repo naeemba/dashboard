@@ -5,7 +5,7 @@ import { addressUrl } from '../../browser/address';
 import { activeTab, namedTab, steppedTab, wholeNumber, withoutTab, withTab } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
 import { isPaneId } from '../../../shared/panes/terminals';
-import { NO_PANE, projectInput } from '../pane/pane-input';
+import { NO_PANE, projectInput } from '../input';
 import { agentInput, NO_TAB_NAMED, targetTab, type AgentTarget } from './target';
 
 // browser.open, browser.close and browser.switch: a project's tab list. A tab opens for you, or for

@@ -2,6 +2,7 @@ import { isPaneConversation, resumable } from './claude-resume';
 import { isRecord } from '../../shared/app/is-record';
 import type { SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isPaneKind, type PaneKind } from '../../shared/panes/pane-kind';
+import { isFilledText } from '../actions/input';
 
 // The app's own record of every Claude conversation it started, by project, which is what the drawer
 // lists and resumes from. Kept in the app's user data, never in .dashboard/: sessions are one person's
@@ -17,7 +18,7 @@ function isSessionRecord(value: unknown): value is SessionRecord {
   if (!isRecord(value)) return false;
   const { id, label, directory, card, kind, startedAt, lastUsedAt } = value;
   return isPaneConversation({ session: id, directory })
-    && typeof label === 'string' && label !== ''
+    && isFilledText(label)
     && (card === null || typeof card === 'string')
     && (kind === undefined || isPaneKind(kind))
     && isNumber(startedAt) && isNumber(lastUsedAt);

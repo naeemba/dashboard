@@ -1,7 +1,7 @@
 import { failureText } from '../../../shared/errors/failure';
 import { renameTarget } from './chat-rename';
 import { action } from '../action';
-import { isFilledText, isSlot } from '../pane/pane-input';
+import { isFilledText, isSlot } from '../input';
 
 // A conversation renamed: by /rename on the Claude screen, or by F2 in the drawer. A conversation has
 // one name in two places, its transcript's title, which /resume lists it by, and its row's label,

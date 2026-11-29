@@ -211,6 +211,9 @@ Folder: `src/main/actions/`.
 
 - `action.ts` — the action shape and the registry
 - `bypasses.test.ts` — the calls and wrappers that change state outside an action, and where
+- `input.ts` — the input checks every action and the workers that parse a door's words
+  share: filled text, a slot, a process id, a project folder, `paneIdInput` and the one
+  `NO_PANE` refusal every action reading a pane id gives
 - `card/card-actions.ts` — main's wiring: shipFlow, reviewSweep and the three
   card actions with their ports
 - `card/move.ts`, `card/ship.ts`, `card/review.ts`, `card/card-input.ts`
@@ -220,8 +223,6 @@ Folder: `src/main/actions/`.
 - `pane/dispatch.ts` — pane.dispatch and `paneKind`
 - `pane/open.ts`, `pane/close.ts`, `pane/send.ts`, `pane/claim.ts`,
   `pane/release.ts`, `pane/restore.ts`, `pane/restart.ts`, `pane/reap.ts`
-- `pane/pane-input.ts` — the input checks the pane, card and browser actions share,
-  `paneIdInput` and the one `NO_PANE` refusal every action reading a pane id gives
 - `worktree/worktree-actions.ts` — main's wiring: make and remove, and each door's port into them
 - `worktree/make.ts`, `worktree/remove.ts`
 - `session/session-actions.ts` — main's wiring: the session actions, their ports

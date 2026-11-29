@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueEntry } from '../../workers/pane-pool';
-import { NO_PANE } from './pane-input';
+import { NO_PANE } from '../input';
 import { panePool } from './queue';
 
 // One project, api, under a cap of 1 per project. 2:1 is a main's worker paused on its background work,

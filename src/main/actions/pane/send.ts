@@ -2,7 +2,7 @@ import { invocation, shellBody, simpleCommands } from '../../board/hook-answer';
 import { workerPrompt } from '../../workers/dispatch';
 import { action } from '../action';
 import { isPaneId } from '../../../shared/panes/terminals';
-import { isFilledText, NO_PANE } from './pane-input';
+import { isFilledText, NO_PANE } from '../input';
 
 // Text into a pane, from `pane send`: whatever is in it is the asker's to know, an agent, a prompt, a
 // REPL. A worker screen takes it as a prompt; its hidden shell would only swallow it.

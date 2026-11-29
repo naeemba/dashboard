@@ -1,6 +1,6 @@
 import { startsAtOpen } from '../../chat/chat-start';
 import { action } from '../action';
-import { isSlot } from '../pane/pane-input';
+import { isSlot } from '../input';
 
 // A session started before anyone looks at it. Otherwise a page's main waits to be shown, told
 // something, or reported to (chat-start.ts), and a prompt or the screen's first measure starts it.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { callsOf } from '../../testing/source-files';
-import { NO_PANE, paneIdInput } from './pane-input';
+import { readFileSync } from 'node:fs';
+import { callsOf, sourceFiles } from '../testing/source-files';
+import { NO_PANE, paneIdInput } from './input';
 
 describe('paneIdInput', () => {
   it('takes any pane id, the editor\'s too, and refuses anything else with NO_PANE', () => {
@@ -11,7 +12,7 @@ describe('paneIdInput', () => {
 
   // Each door once wrote these sentences out itself, so a change to one left the others saying the old one.
   it('is the one place the missing-pane and missing-tab sentences are written', () => {
-    expect(callsOf('no pane was given')).toEqual({ 'src/main/actions/pane/pane-input.ts': 1 });
+    expect(callsOf('no pane was given')).toEqual({ 'src/main/actions/input.ts': 1 });
     expect(callsOf('no tab was named')).toEqual({ 'src/main/actions/browser/target.ts': 1 });
   });
 
@@ -23,5 +24,15 @@ describe('paneIdInput', () => {
     expect(callsOf('!== EDITOR_INDEX')).toEqual({});
     expect(callsOf('\\d+:\\d+$/')).toEqual({});
     expect(callsOf('\\d+:-?\\d+$/')).toEqual({});
+  });
+});
+
+// browser.type and four worker parsers each wrote isFilledText out again, so a change to what counts as
+// filled text reached some doors and not others. Every src/main file reads the one here.
+describe('isFilledText', () => {
+  it('is the one test of a filled string in src/main', () => {
+    const copy = /typeof ([\w.]+) === 'string' && \1 !== ''/;
+    const copies = sourceFiles('src/main').filter((file) => copy.test(readFileSync(file, 'utf8')));
+    expect(copies).toEqual(['src/main/actions/input.ts']);
   });
 });

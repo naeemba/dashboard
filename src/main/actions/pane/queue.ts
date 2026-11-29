@@ -5,7 +5,7 @@ import { capReached, columnsBack, inStartOrder, liveWaits, nextResume, nextToSta
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
-import { isFilledText, isFilledTextOrNull } from './pane-input';
+import { isFilledText, isFilledTextOrNull } from '../input';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
 // and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued

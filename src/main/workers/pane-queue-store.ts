@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
-import { isFilledText, isFilledTextOrNull } from '../actions/pane/pane-input';
+import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import { replaceFile } from '../app/replace-file';
 import { readText } from '../app/missing-file';
 import { columnsBack, queuedWork, type QueueEntry } from './pane-pool';

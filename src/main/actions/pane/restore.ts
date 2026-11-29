@@ -8,7 +8,7 @@ import type { PaneShell } from '../../panes/pane-shell';
 import { agentToResume, isPaneConversation, workerDispatcher, type PaneConversation } from '../../workers/claude-resume';
 import { action, isRefused } from '../action';
 import type { PaneDispatchInput } from './dispatch';
-import { isFilledText, isSlot } from './pane-input';
+import { isFilledText, isSlot } from '../input';
 
 // What each pane a page had when the app last quit comes back as, once the page opens again: a shell
 // the pane host kept, adopted as it was; a conversation saved for a pane, carried on through

@@ -1,5 +1,5 @@
 import { action } from '../action';
-import { isSlot } from '../pane/pane-input';
+import { isSlot } from '../input';
 import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
 

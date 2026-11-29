@@ -1,6 +1,6 @@
 import { failureText } from '../../../shared/errors/failure';
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 
 // A project opened from its path: by the picker (its folder dialog and path check are the picker's
 // door's, in project-actions.ts), by `pane claim --project`, and by `dashboard project open`. Every one

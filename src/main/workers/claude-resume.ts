@@ -2,6 +2,7 @@ import type { SavedSession } from '../app/session';
 import { isWorker, paneFromId } from '../../shared/panes/terminals';
 import type { Session, WorktreeEntry } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { isFilledText } from '../actions/input';
 
 // Which Claude Code conversation each pane was running, and how a launch gets it back.
 //
@@ -29,7 +30,7 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export function isPaneConversation(value: unknown): value is PaneConversation {
   const { session, directory } = (value ?? {}) as { session?: unknown; directory?: unknown };
   return typeof session === 'string' && SESSION_ID.test(session)
-    && typeof directory === 'string' && directory !== '';
+    && isFilledText(directory);
 }
 
 // The renderer's layout with each page's panes filled in. A page is matched to its slot by path, the

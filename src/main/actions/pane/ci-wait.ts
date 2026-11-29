@@ -1,7 +1,7 @@
 import { action } from '../action';
 import { liveWaits } from '../../workers/pane-pool';
 import { isPaneId } from '../../../shared/panes/terminals';
-import { isProcessId, NO_PANE } from './pane-input';
+import { isProcessId, NO_PANE } from '../input';
 import { drainQueue, type PaneQueuePorts } from './queue';
 
 // A worker waiting only on CI gives its slot back (workers-decision-11): `pr wait` and `pr land`,
