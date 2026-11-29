@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:38:04.289Z",
-  "updatedAt": "2026-11-29T03:05:49.661Z",
+  "updatedAt": "2026-11-29T03:10:13.317Z",
   "branch": "move-wholepath-to-src-main-app-whole-path-t",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 480,
+  "comments": [
+    {
+      "at": "2026-11-29T03:10:13.296Z",
+      "body": "Pull request #480 opened: Move wholePath to src/main/app/whole-path.ts https://github.com/naeemba/dashboard/pull/480"
+    }
+  ],
+  "column": "Review",
+  "order": 30
 }
