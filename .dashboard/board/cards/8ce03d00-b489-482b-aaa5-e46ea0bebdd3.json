@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:44.924Z",
-  "updatedAt": "2026-11-29T03:03:32.332Z",
+  "updatedAt": "2026-11-29T03:18:49.894Z",
   "branch": "split-session-requests-ts-along-worktree-ma",
   "pullRequest": 478,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-11-29T03:03:32.278Z",
       "body": "Pull request #478 opened: Split session-requests.ts along worktree matching and read-only lines https://github.com/naeemba/dashboard/pull/478"
+    },
+    {
+      "at": "2026-11-29T03:18:49.893Z",
+      "body": "Review loop: converged, ready to merge (ending floor-addressed). 1 round. 2 floor threads fixed in 9e0b5fb5 and 608c691f: three stale comments now name session-lines.ts and session-worktrees.ts, and a wide card-ids.test.ts comment is rewrapped. None rejected, nothing open. Main merged in as 914238dc: card-ids.test.ts conflicted and both sides were kept. CI passed on the head commit. Step 1 printed 'was ready', so the PR is marked ready again."
     }
   ],
   "column": "Review",
