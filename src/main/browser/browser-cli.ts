@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readFlagList } from '../command/flags';
+import { readFlagMap } from '../command/flags';
 import { wholePath } from '../nvim/file-open';
 import { wholeNumber } from './browser-tabs';
 import { DEFAULT_READ_TOKENS } from './page-reader';
@@ -97,17 +97,12 @@ const FLAGS: Record<string, [string[], string[]]> = {
   eval: [['wait-for'], []],
 };
 
-// The words before the first flag, then the flags as readFlagList reads them (--name value or
-// --name=value), keyed with their dashes.
+// The words that are no flag, then the flags anywhere among them as readFlagWords reads them
+// (--name value or --name=value), keyed by name.
 function flagsOf(verb: string, words: readonly string[]): { flags: Map<string, string>; rest: string[] } | string {
-  const first = words.findIndex((word) => word.startsWith('--'));
-  const rest = first === -1 ? [...words] : words.slice(0, first);
-  if (first === -1) return { flags: new Map(), rest };
   const [allowed, switches] = FLAGS[verb] ?? [[], []];
-  if (allowed.length + switches.length === 0) return `browser ${verb} takes no ${words[first]}`;
-  const read = readFlagList(words.slice(first), allowed, switches);
-  if ('message' in read) return read.message;
-  return { flags: new Map(read.flags.map(([name, value]) => [`--${name}`, value])), rest };
+  const read = readFlagMap(words, allowed, switches);
+  return 'message' in read ? read.message : { flags: read.flags, rest: read.positional };
 }
 
 function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, string>): Parsed {
@@ -124,15 +119,15 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       return { ok: true, command: { verb, tab, width: Number(size[1]), height: Number(size[2]) } };
     }
     case 'read': {
-      const typed = flags.get('--max-tokens');
+      const typed = flags.get('max-tokens');
       const maxTokens = typed === undefined ? null : wholeNumber(typed);
       if (typed !== undefined && (maxTokens === null || maxTokens < 1)) return refuse('--max-tokens takes a whole number above 0');
-      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('--selector') ?? null } };
+      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null } };
     }
     case 'screenshot': {
-      const element = flags.get('--element') ?? null;
-      if (element !== null && flags.has('--full')) return refuse('a screenshot is of the full page or of one element, not both');
-      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, full: flags.has('--full'), element } };
+      const element = flags.get('element') ?? null;
+      if (element !== null && flags.has('full')) return refuse('a screenshot is of the full page or of one element, not both');
+      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, full: flags.has('full'), element } };
     }
     case 'click': return takes(1, 'a tab id and a ref from `browser snapshot`') ?? { ok: true, command: { verb, tab, ref: words[0] } };
     case 'type': return takes(2, 'a tab id, a ref and the text') ?? { ok: true, command: { verb, tab, ref: words[0], text: words[1] } };
@@ -144,7 +139,7 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       if (words.length < 2) return refuse('browser upload takes a tab id, a ref and one file or more');
       return { ok: true, command: { verb, tab, ref: words[0], files: words.slice(1) } };
     }
-    case 'eval': return takes(1, 'a tab id and a script file') ?? { ok: true, command: { verb, tab, file: words[0], waitFor: flags.get('--wait-for') ?? null } };
+    case 'eval': return takes(1, 'a tab id and a script file') ?? { ok: true, command: { verb, tab, file: words[0], waitFor: flags.get('wait-for') ?? null } };
     default: return refuse(`no such verb: browser ${verb}\n\n${BROWSER_USAGE}`);
   }
 }
@@ -155,7 +150,7 @@ export function parseBrowserCommand(words: readonly string[]): Parsed {
   const parsed = flagsOf(verb, given);
   if (typeof parsed === 'string') return refuse(parsed);
   const { flags, rest } = parsed;
-  const project = flags.get('--project') ?? null;
+  const project = flags.get('project') ?? null;
   if (verb === 'open') {
     if (rest.length !== 1) return refuse('browser open takes one address');
     return { ok: true, command: { verb, url: rest[0], project } };
