@@ -3,7 +3,8 @@ import { claimFound, revokeRefusal, takenBack, withoutPane } from '../../browser
 import { NO_TAB_OPEN, withTabChange } from '../../browser/browser-tabs';
 import { leftOpenNotice } from '../../browser/tab-idle';
 import type { BrowserPorts } from './browser-ports';
-import { isPaneId, NO_PANE, projectInput } from '../pane/pane-input';
+import { isPaneId } from '../../../shared/panes/terminals';
+import { NO_PANE, projectInput } from '../pane/pane-input';
 import { agentInput, targetTab, type AgentTarget } from './target';
 
 // browser.claim, browser.release and browser.revoke: who a tab answers to. An agent claims a tab and

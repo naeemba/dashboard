@@ -1,12 +1,12 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { agentArguments, agentResumeArguments } from '../../../shared/panes/shell';
-import { paneFromId } from '../../../shared/panes/terminals';
+import { isPaneId, paneFromId } from '../../../shared/panes/terminals';
 import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName } from '../../workers/dispatch';
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
 import { action } from '../action';
-import { isFilledText, isFilledTextOrNull, isPaneId, NO_PANE } from './pane-input';
+import { isFilledText, isFilledTextOrNull, NO_PANE } from './pane-input';
 
 // Every agent the app starts in a pane goes through here: `pane run`, a ship, the review loop, a resume
 // after a restart or from the drawer, and New Claude (workers-decision-8). It decides once whether

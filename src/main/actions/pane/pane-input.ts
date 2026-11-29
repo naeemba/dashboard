@@ -1,4 +1,5 @@
 import type { Refused } from '../../../shared/app/bridge';
+import { isPaneId } from '../../../shared/panes/terminals';
 
 // The checks the actions' inputs make of what came in, whichever door it came through: the pane,
 // card and browser actions read them here.
@@ -11,14 +12,10 @@ export function isFilledTextOrNull(value: unknown): value is string | null {
   return value === null || isFilledText(value);
 }
 
-// A pane id a door sent: blank names no pane. Every action that reads a pane id checks it here, and
-// each that has no sentence of its own for it (pane.send and pane.ci-wait name what else is missing)
-// refuses with NO_PANE, so `pane close` and `browser release` say the same thing for the same empty id.
+// A pane id a door sent, checked by isPaneId (terminals.ts). Every action that reads a pane id refuses
+// a missing or misspelt one with NO_PANE, so `pane close` and `browser release` say the same thing for the
+// same empty id.
 export const NO_PANE: Refused = { refused: 'no pane was given' };
-
-export function isPaneId(value: unknown): value is string {
-  return typeof value === 'string' && value.trim() !== '';
-}
 
 // The input of an action that takes only a pane: pane.close, pane.restart and pane.release.
 export function paneIdInput(raw: Record<string, unknown>): { id: string } | Refused {

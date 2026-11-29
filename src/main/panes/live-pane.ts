@@ -1,7 +1,6 @@
 import type { Refused } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
-import { paneFromId, terminalId } from '../../shared/panes/terminals';
-import { PANE_ID } from '../workers/session-cli';
+import { isTerminalPaneId, paneFromId, terminalId } from '../../shared/panes/terminals';
 
 // Why a request names no pane this app has open.
 export const notOpen = (pane: string): Refused => ({ refused: `pane ${pane} is not open in this app` });
@@ -11,7 +10,7 @@ export const notOpen = (pane: string): Refused => ({ refused: `pane ${pane} is n
 // which names another project's pane once a project closed before the restart has moved the ones
 // after it. The manager's page never moves. The browser door and the session door both read it.
 export function livePane(ports: { slotOf(projectPath: string): number }, sent: string, paneProject: string): string | Refused {
-  if (!PANE_ID.test(sent)) return notOpen(sent);
+  if (!isTerminalPaneId(sent)) return notOpen(sent);
   const { slot, index } = paneFromId(sent);
   if (slot === MANAGER_SLOT) return sent;
   const live = ports.slotOf(paneProject);
