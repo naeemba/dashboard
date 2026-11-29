@@ -168,3 +168,6 @@ One line per merged change: date and why.
   terminals.ts's `PANE_ID_SOURCE` instead of spelling the pane id again: their copies already
   dropped the editor's negative index, and a change to the id's spelling would have left links and
   notices unread with no test failing
+- 2026-11-30 — A worker's report is heard from main's UserPromptSubmit hook, not the stream, which
+  never carried one main read mid-turn: those workers' stops were told as stops with no report
+  seconds after main read it (workers-decision-1)

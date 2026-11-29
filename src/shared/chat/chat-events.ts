@@ -16,7 +16,7 @@ const HIDDEN_TAGS = new Set(['summary', 'task-id', 'tool-use-id']);
 export type InjectedMessage = { title: string; body: string; startsTurn?: true };
 
 // The session a message from another session names as its sender, or undefined for any other origin.
-export function peerSender(origin: unknown): string | undefined {
+function peerSender(origin: unknown): string | undefined {
   if (!isRecord(origin) || origin.kind !== 'peer') return undefined;
   return [origin.name, origin.from].find((value): value is string => typeof value === 'string');
 }

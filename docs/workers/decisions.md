@@ -95,9 +95,10 @@ the worker is paused, waiting on its own background work, not stopped. Told it h
 release it and kill the work it waits on, while `pane list` says paused. The stop that ends the
 pause is still told, since main heard only that the worker waits.
 
-Main hears a report only when the turn that read it ends. Checked 2026-11-08 with the agent SDK
-0.3.316 and a throwaway session sent a SendMessage: the peer prompt opens the turn with no message
-of its own on the stream, and its `origin`, the sender's name, comes only on that turn's `result`.
+Off the stream, main heard a report only when the turn that read it ended. Checked 2026-11-08 with
+the agent SDK 0.3.316 and a throwaway session sent a SendMessage: the peer prompt opens the turn
+with no message of its own on the stream, and its `origin`, the sender's name, comes only on that
+turn's `result`.
 The turn main spends on a report is the merge and the `pane release`, longer than the settle after
 the worker's stop, so the notice was queued before every report was heard; then the release made the
 pane nobody's, the report heard at the turn's end found no worker to cover, and main read the notice
@@ -114,13 +115,26 @@ worker's report, told otherwise. Main's session is started with
 `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS`, which puts `session_state_changed` on the stream: `running`
 (or `requires_action`, a permission wait) as a turn begins, `idle` after its `result`. Checked
 2026-11-09 with the agent SDK 0.3.316 and a throwaway session: `running` came before the turn's init
-and `idle` 3 ms after its result. chat-sessions.ts reads the result's sender first and the idle
-after it, so the report is heard before the held notice is decided. A session that ends counts as
+and `idle` 3 ms after its result. The report is heard as Claude Code hands main the prompt, before
+the idle, so it is in before the held notice is decided. A session that ends counts as
 idle, so nothing is held for a main that is gone. The sweep that closes finished workers skips a
 worker whose main is mid-turn for the same reason: a close told then, "closed without a report
 read", would reach main after the very turn that read the report. A worker screen runs with the
 variable too, since 2026-11-29, but only for the session actions' refusal under a running turn: its
 states never reach the held notices or the close sweep, which wait on main's turns alone.
+
+A report is heard from main's UserPromptSubmit hook (reports-heard.ts), never from the stream. The
+stream carried only a report that starts a turn of its own: one that arrives while main is mid-turn
+is folded into that turn as a queued command, streamed only under `--replay-user-messages`, which
+the app does not pass. Every report main read mid-turn went unheard, and its worker's stop was told
+as one with no report seconds after main read it: 25 of one kamandsystem main's 152 reports on
+2026-11-29 came that way. Claude Code runs the hook for both, its prompt the
+`<cross-session-message>` envelope naming the sender in `from-name`; a prompt the app sent or a
+person typed is never read as one, whatever it quotes.
+
+Watch for: the sender is read off the envelope's text, so a Claude Code that renames
+`<cross-session-message>` or its `from-name` brings back the false notice with no error; the hook's
+input carries no structured origin to read instead.
 
 Watch for: `idle` comes only once main has nothing left to do, so a main that goes from one queued
 prompt straight into the next holds the notice through all of them. Main is told late, never twice.

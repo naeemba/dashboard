@@ -162,6 +162,14 @@ card ever finished. What it costs: one `gh` call per card in flight per check,
 and a merged pull request reaches Done up to a minute after the merge when
 nobody reports and nobody looks.
 
+**A report asks as main receives it, from main's prompt hook, not when main's
+turn ends.** Until 2026-11-30 a report that started main's turn was heard on that
+turn's `result`, so a `pr land` main ran on it was caught at once; a report main
+read mid-turn was never heard. Now every report is heard, but before main acts
+on it: main lands the pull request seconds later, the 30 seconds swallow any
+other ask, and the card reaches Done on the next minute's timer or when the
+board is shown.
+
 **`gh` failing is silence, not a state.** Missing, logged out or offline, nothing
 moves and nothing is written, and the log says so once per project until a check
 goes through. A card with no branch is never asked about.
