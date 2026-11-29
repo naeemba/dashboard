@@ -5,12 +5,16 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T00:27:09.160Z",
-  "updatedAt": "2026-11-29T00:45:28.541Z",
+  "updatedAt": "2026-11-29T00:48:36.508Z",
   "branch": "tests-that-still-fail-only-under-load-despi",
   "comments": [
     {
       "at": "2026-11-29T00:35:40.483Z",
       "body": "Another load-only failure: src/main/ship/ship-flow.test.ts 'a ship whose fetch fails > stops before the worktree and says which fetch failed and why' timed out at 5000ms on the windows job of #454 (run 46206395995), unrelated to that PR's change."
+    },
+    {
+      "at": "2026-11-29T00:48:36.508Z",
+      "body": "Overlap check: #455 changes src/main/workers/session-requests.ts and #452 changes src/renderer/nvim/file-link-open.test.ts (one of the sleep-wait tests). Neither works on test flake. Planned root fix for 'Electron failed to install correctly': this worktree's node_modules/electron has no path.txt or dist/, so every vitest worker that imports a module reaching 'electron' (34 test files, via browser-views.ts and app/channels.ts) runs electron's lazy downloader (spawnSync install.js) at import time, all at once, extracting into the same dist/. Fix once in vitest.config.ts: alias 'electron' to a stub, so no test runs the downloader. I will not touch session-requests.ts or file-link-open.test.ts."
     }
   ],
   "column": "Doing",
