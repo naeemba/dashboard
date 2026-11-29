@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
+import { readOnce } from './read-once';
 
 // The PATH a pane's shell builds from its startup files, which the app itself never read when it was
 // started from a launcher: without it a hook running `node`, an MCP server started with `npx` or a
@@ -32,12 +33,6 @@ function loginShellPath(): Promise<string> {
       resolve(error ? fallback : pathFromShell(output, fallback));
     });
   });
-}
-
-// A read run the first time it is asked for and shared by every caller after.
-export function readOnce<T>(read: () => Promise<T>): () => Promise<T> {
-  let value: Promise<T> | undefined;
-  return () => value ??= read();
 }
 
 // The login shell's PATH for the whole app, read the first time anything needs it rather than at launch

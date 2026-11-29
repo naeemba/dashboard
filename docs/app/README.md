@@ -117,6 +117,7 @@ its own side. `eslint.config.test.ts` pins each of those.
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`
 - A JSON file of string values read as empty when broken: `string-record-file.ts`
 - A read that answers null for a missing file and throws every other failure: `missing-file.ts`
+- A read run on the first ask and shared by every caller after, a failure included: `read-once.ts`
 - Whether a socket is listening (the nvim server, the `dashboard` command
   finding the app): `can-connect.ts`
 - Project files: `dashboard-folder.ts` (the `.dashboard` name and which folder holds it),
