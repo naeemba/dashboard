@@ -49,3 +49,7 @@ One line per merged change: date and why.
   start rule named only `notify`, so a terminal worker kept by the pane host whose turn ended
   `overloaded` opened a window nobody asked for. One `HOOK_VERBS` list now feeds the start rule and
   the cross-build check (command-decision-2)
+- 2026-11-29 — every typed flag reads `--name=value` as well as `--name value`, anywhere in the
+  words: `pane start "fix the login" --card=6392d997` had run in the project's main checkout with
+  the flag in its prompt, and `board list --project=crm` and `pr comment 12 --body=done` were
+  refused. An unknown `--word` in a pane prompt is now refused (command-decision-13)

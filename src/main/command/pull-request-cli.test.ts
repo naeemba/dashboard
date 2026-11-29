@@ -34,6 +34,11 @@ describe('parsePullRequestCommand', () => {
     expect(parsePullRequestCommand(['ready', '12', '--undo'])).toEqual({ ok: true, write: { verb: 'ready', target: '12', undo: true } });
   });
 
+  it('reads comment\'s --body=<text>, as gh does', () => {
+    expect(parsePullRequestCommand(['comment', '12', '--body=done'])).toEqual({ ok: true, write: { verb: 'comment', target: '12', body: 'done' } });
+    expect(parsePullRequestCommand(['land', '--keep=yes', '12'])).toEqual({ ok: false, message: PULL_REQUEST_USAGE });
+  });
+
   it('answers no verb with the usage and refuses anything else', () => {
     expect(parsePullRequestCommand([])).toEqual({ ok: false, message: PULL_REQUEST_USAGE });
     expect(parsePullRequestCommand(['merge', '12'])).toMatchObject({ ok: false, message: expect.stringContaining('no such command: merge') });

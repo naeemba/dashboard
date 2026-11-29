@@ -44,7 +44,7 @@ describe('parseBrowserCommand', () => {
     expect(command('read', '3', '--max-tokens', '0')).toBe('--max-tokens takes a whole number above 0');
     expect(command('read', '3', '--max-tokens')).toBe('--max-tokens needs a value');
     expect(command('screenshot', '3', '--full', '--element', 'a')).toBe('a screenshot is of the full page or of one element, not both');
-    expect(command('click', '3', 'e1', '--full')).toBe('browser click takes no --full');
+    expect(command('click', '3', 'e1', '--full')).toBe('no --full here; this command takes no flags');
     expect(command('read', '3', '--max-tokens=800')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: null });
     expect(command('open')).toBe('browser open takes one address');
     expect(command('eval', '3')).toBe('browser eval takes a tab id and a script file');
