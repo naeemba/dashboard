@@ -88,8 +88,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   in `dispatch.ts`'s `appSessionSettings`, the `failed` verb in
   `session-cli.ts`, the schedule in `turn-failures.ts`, wired in
   `session-requests.ts` (tested in `session-requests-turn-failed.test.ts`),
-  a kept shell's id mapped by `../panes/live-pane.ts`, which the browser door
-  shares (workers-decision-14)
+  a kept shell's id mapped once by `own-pane.ts`, for every command naming its
+  asker's own pane and for the browser door (workers-decision-14)
 
 ## Scenarios
 

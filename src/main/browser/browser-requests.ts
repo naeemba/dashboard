@@ -3,7 +3,7 @@ import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
 import { MANAGER_BROWSER_PATH, MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
-import { livePane, notOpen } from '../panes/live-pane';
+import { livePane, notOpen } from '../workers/own-pane';
 import { isRefused, sessionReply, type BoundAction } from '../actions/action';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import type { BrowserReads } from './browser-page';

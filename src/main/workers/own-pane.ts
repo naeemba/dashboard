@@ -1,7 +1,24 @@
 import type { Refused } from '../../shared/app/bridge';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { paneFromId, terminalId } from '../../shared/panes/terminals';
 import { isRefused } from '../actions/action';
-import { livePane } from '../panes/live-pane';
-import type { SessionCommand } from './session-cli';
+import { PANE_ID, type SessionCommand } from './session-cli';
+
+// Why a request names no pane this app has open.
+export const notOpen = (pane: string): Refused => ({ refused: `pane ${pane} is not open in this app` });
+
+// The pane a request from a shell is for, as this run numbers it: its place in the project it was
+// opened in. A shell the pane host kept through a restart still sends the id it was spawned with,
+// which names another project's pane once a project closed before the restart has moved the ones
+// after it. The manager's page never moves. Called here and by the browser door, whose words are
+// not a session command; own-pane.test.ts fails on a call anywhere else.
+export function livePane(ports: { slotOf(projectPath: string): number }, sent: string, paneProject: string): string | Refused {
+  if (!PANE_ID.test(sent)) return notOpen(sent);
+  const { slot, index } = paneFromId(sent);
+  if (slot === MANAGER_SLOT) return sent;
+  const live = ports.slotOf(paneProject);
+  return live === -1 ? { refused: `pane ${sent} is of ${paneProject}, which is not open in this app` } : terminalId(live, index);
+}
 
 // The command with the pane it names as its asker's own read as this run numbers it (livePane): a
 // hook's notify, a StopFailure's failed, `pr wait`'s ci, and the pane `pr land` or a board move ran in.

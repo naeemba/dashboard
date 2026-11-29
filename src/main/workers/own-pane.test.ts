@@ -1,5 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { liveOwnPane } from './own-pane';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { liveOwnPane, livePane } from './own-pane';
 import { parseSessionCommand, type SessionCommand } from './session-cli';
 
 // web was slot 3 when its shells were spawned; a project before it closed, and it is slot 2 now.
@@ -35,5 +38,23 @@ describe('liveOwnPane', () => {
 
   it('refuses the asker\'s pane when its project is not open', () => {
     expect(liveOwnPane(ports, command(['notify', '3:1', 'done']), '/work/gone')).toEqual({ refused: 'pane 3:1 is of /work/gone, which is not open in this app' });
+  });
+});
+
+describe('livePane', () => {
+  it('keeps the manager\'s pane, and refuses what is no pane id', () => {
+    expect(livePane(ports, `${MANAGER_SLOT}:1`, '/home/me')).toBe(`${MANAGER_SLOT}:1`);
+    expect(livePane(ports, 'nobody', '/work/web')).toEqual({ refused: 'pane nobody is not open in this app' });
+  });
+
+  // A door that maps a kept shell's id itself goes wrong the way notify did before it came here.
+  it('is called only here and by the browser door, whose words are not a session command', () => {
+    const source = path.resolve(__dirname, '../..');
+    const callers = readdirSync(source, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+      .filter((file) => /\blivePane\(/.test(readFileSync(path.join(source, file), 'utf8')))
+      .map((file) => file.split(path.sep).join('/'))
+      .sort();
+    expect(callers).toEqual(['main/browser/browser-requests.ts', 'main/workers/own-pane.ts']);
   });
 });
