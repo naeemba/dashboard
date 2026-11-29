@@ -1,0 +1,11 @@
+{
+  "id": "e8fd1d39-a94b-47fe-855a-437a3cf03aa9",
+  "title": "Main's CI fails the source scan test on input.test.ts and read-once.test.ts",
+  "notes": "source-files.test.ts (read the code through codeOf, except the named ones) now also finds src/main/actions/input.test.ts (#467) and src/main/app/read-once.test.ts, which read source text raw. Main's CI fails on 60f6c9cd and every PR merged with main inherits the failure, hiding real ones. Fix: read them through codeOf, or name them in the exempt list with a reason. Issue: https://github.com/naeemba/dashboard/issues/470 Review: https://github.com/naeemba/dashboard/pull/464#issuecomment-7249062264",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-29T01:51:56.833Z",
+  "updatedAt": "2026-11-29T01:51:56.833Z",
+  "column": "Backlog",
+  "order": 48
+}
