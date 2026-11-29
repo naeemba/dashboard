@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:57.429Z",
-  "updatedAt": "2026-11-28T21:35:57.429Z",
-  "column": "Backlog",
-  "order": 26
+  "updatedAt": "2026-11-29T01:12:38.705Z",
+  "branch": "one-restartpane-for-the-enter-path-and-star",
+  "column": "Doing",
+  "order": 1
 }
