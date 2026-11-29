@@ -115,8 +115,10 @@ export type BudgetLimit = typeof BUDGET_LIMITS[number];
 // screen's and the budget command's messages: above 0, at most 100.
 export const BUDGET_PERCENTAGE_RANGE = 'a percentage above 0 and at most 100';
 
-export function isBudgetPercentage(value: string | number): boolean {
-  return budgetPercentage(value) !== null;
+// The refusal of a figure out of that range, from either door: the screen's row and `budget --cap`
+// and `--pace`. Each names its own way out, the empty row or the command's word.
+export function budgetPercentageRefusal(value: unknown, noun: string, wayOut: string): string {
+  return `"${String(value)}" is not a ${noun}: ${BUDGET_PERCENTAGE_RANGE}, or ${wayOut}`;
 }
 
 // The percentage a typed word or a stored number names, or null when it is out of that range.
