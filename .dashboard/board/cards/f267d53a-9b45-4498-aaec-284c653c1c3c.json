@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:04.274Z",
-  "updatedAt": "2026-11-29T02:20:15.288Z",
+  "updatedAt": "2026-11-29T02:21:37.115Z",
   "branch": "hold-pane-run-to-the-restart-and-budget-gat",
   "pullRequest": 472,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T02:20:15.288Z",
       "body": "Merged origin/main (with #473's fix) as 02e7dc97, no rebase. source-files, queue and workers tests pass locally (501/501). CI green on 02e7dc97. Converged, ready to merge."
+    },
+    {
+      "at": "2026-11-29T02:21:37.064Z",
+      "body": "Pull request #472 merged: Hold pane run to the restart and budget gates the queue reads https://github.com/naeemba/dashboard/pull/472"
     }
   ],
-  "column": "Review",
-  "order": 25
+  "column": "Done",
+  "order": 390
 }
