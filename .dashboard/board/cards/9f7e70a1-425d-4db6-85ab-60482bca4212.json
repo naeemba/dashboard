@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:34:57.740Z",
-  "updatedAt": "2026-11-29T01:36:44.738Z",
+  "updatedAt": "2026-11-29T01:43:33.085Z",
   "branch": "keep-the-pane-failed-hook-from-starting-the",
-  "column": "Doing",
-  "order": 6
+  "pullRequest": 469,
+  "comments": [
+    {
+      "at": "2026-11-29T01:43:33.051Z",
+      "body": "Pull request #469 opened: Keep the pane failed hook from starting the app https://github.com/naeemba/dashboard/pull/469"
+    }
+  ],
+  "column": "Review",
+  "order": 23
 }
