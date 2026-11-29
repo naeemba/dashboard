@@ -88,8 +88,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   in `dispatch.ts`'s `appSessionSettings`, the `failed` verb in
   `session-cli.ts`, the schedule in `turn-failures.ts`, wired in
   `session-requests.ts` (tested in `session-requests-turn-failed.test.ts`),
-  a kept shell's id mapped by `../panes/live-pane.ts`, which the browser door
-  shares (workers-decision-14)
+  a kept shell's id mapped once by `own-pane.ts`, for every command naming its
+  asker's own pane and for the browser door (workers-decision-14)
 
 ## Scenarios
 
@@ -564,9 +564,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `continue` carries no report line and hands the pane to no main
   (workers-decision-14).
 - Given a shell kept through a restart that moved its project's page, when its
-  StopFailure hook sends the id it was spawned with, then the app resumes the
-  pane that id is now, read off the project the hook also names
-  (workers-decision-14).
+  Stop or StopFailure hook sends the id it was spawned with, then the app marks
+  or resumes the pane that id is now, read off the project the pane was spawned
+  in (workers-decision-14).
 
 ## Open questions
 

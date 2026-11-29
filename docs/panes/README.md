@@ -130,9 +130,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   agent and which is still working), `agent-in-worktree.ts` (the worker at work in a worktree, which
   a ship, a review's start and `pane run --card`/`--in` refuse on)
 - Shell and process: `shell.ts`, `process-tree.ts`, `shell-directory.ts`,
-  `shell-directory-lookup.ts`, `working-panes.ts`, `free-pane.ts`, `waiting.ts`,
-  `live-pane.ts` (a kept shell's pane id as this run numbers it, read by the browser and session
-  doors)
+  `shell-directory-lookup.ts`, `working-panes.ts`, `free-pane.ts`, `waiting.ts`.
+  A kept shell's pane id as this run numbers it is read by `../workers/own-pane.ts`.
 - Pane host: `pane-host-protocol.ts` (with the older versions' sockets,
   `olderHostSockets`), `host-socket.ts` (shared with the screen host,
   workers-decision-6), `pane-host-server.ts`, `pane-host-entry.ts`,
