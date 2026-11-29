@@ -1,0 +1,11 @@
+{
+  "id": "b4f7d4d4-ffcc-48dd-9187-79cfd679d296",
+  "title": "Command answers: ship names its pane, pane queue <id> says where it went, pr comment takes --body-file",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). (1) After every board ship main looked its pane up with guessed greps (pane list | grep 'every-button\\|8-8\\|e2e-8'), once after a sleep 5: ship answers 'shipped <card> on <branch> in pane 0:N' (and the queued-start notice names the pane). (2) Main polled 'sleep 20-40; pane queue | grep q12215' four times after a merge and got exit 1 once the entry had started: pane queue <id> answers 'started in pane 0:N' or 'gone' with exit 0, and the ship/queue answer says you will be told when it starts. (3) pr comment 1347 --body-file /tmp/x.md was refused 3 times ('pr comment takes one pull request and --body <text>'); once the failure hid behind | tail -1 and a chained stack:down ran anyway: accept --body-file / -F as gh does. (4) board_add's MCP description says to ship with the id it returns (main shipped 'PLACEHOLDER' in the same batch). \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-29T20:48:04.720Z",
+  "updatedAt": "2026-11-29T20:48:04.720Z",
+  "column": "Backlog",
+  "order": 11
+}
