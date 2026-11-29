@@ -1,4 +1,6 @@
 import { workerSessionName } from './dispatch';
+import { sessionWorktrees } from './session-worktrees';
+import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
 import path from 'node:path';
 import { isInside } from '../panes/shell-directory';
@@ -6,12 +8,12 @@ import { worktreesRoot } from '../ship/ship';
 import { ranInProject } from '../../shared/usage/usage';
 import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
-import { MAIN_INDEX, paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
+import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
-import { waitingText, workerAbout, workerStatus, isPaused, pausedAtWork, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, workerAbout, isPaused, pausedAtWork, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
-import { doneReport, LAST_MESSAGE_KEPT, oneLineTail, PAUSE_CEILING_MS, stallNotice, tail } from '../../shared/workers/done-report';
+import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, stallNotice, tail } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
@@ -22,10 +24,9 @@ import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
 import { pageFolder } from '../projects/page-folder';
 import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
-import { releaseVerdict, type WorkerLook } from './auto-release';
-import { worktreeWithin } from './run-folder';
+import type { WorkerLook } from './auto-release';
 import { letGoAndSay, type Throwaway } from '../actions/worktree/throwaway';
-import { statusText, type PaneStatus } from './status-lines';
+import type { PaneStatus } from './status-lines';
 import { tellWithRow } from './row-notice';
 import type { OpenPullRequest } from '../board/merge-request';
 import { entryAbout, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
@@ -309,7 +310,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       tell: (said) => ports.tell(slot, said),
       withdraw: (messageId) => ports.withdraw(slot, messageId),
       openPullRequests: () => ports.openPullRequests(paneProject(id) ?? ''),
-    }, { head: paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) }, text);
+    }, { head: lines.paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) }, text);
   };
 
   // A worker the asking project may run or release, open, or why it is not one: one of its own panes,
@@ -414,12 +415,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats} ${paneLink(id)}`);
   }
 
-  // `pane start`: its --project and --in read here, where the asker is known, then the pool's.
-  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, directory: string): Promise<{ output: string } | Refused> | Refused {
+  // `pane start`: its --project read here, where the asker is known, then the pool's.
+  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null): Promise<{ output: string } | Refused> | Refused {
     const found = command.project === null ? null : ports.findProject(command.project);
     if (found !== null && !found.ok) return { refused: found.message };
     const { project, first, after, prompt, card, worktree, as } = command;
-    const folder = command.folder === null ? null : path.resolve(directory, command.folder);
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: found?.path ?? projectPath, cardId: card, after, first, returnTo: null,
       work: { kind: 'run', project, prompt, card, worktree, folder, as },
@@ -464,37 +464,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
   });
 
-  // The worktree the pane works in, when it is not the project's own checkout: that one has no branch
-  // of its own, and the merged pull requests of the branch it is on are anybody's.
-  // A folder inside the checkout (`run --in packages/web`) is the checkout too, unless it is in a
-  // worktree nested there (`.claude/worktrees/x`). A folder already gone is handed back as it is, since
-  // its `.git` file went with it: a nested worktree removed after its merge is then taken by the merge in
-  // branchMerged. So is a deleted folder of the checkout, whose worker has nowhere left to work.
-  function ownWorktree(id: string): string | undefined {
-    const directory = ports.directoryOf(id);
-    const project = paneProject(id);
-    if (directory === undefined || project === undefined || !isInside(directory, project)) return directory;
-    if (!ports.exists(directory)) return directory;
-    return worktreeWithin(directory, project, ports.holdsWorktree);
-  }
-
-  // Whether the branch of the pane's own worktree merged, which is the card's too before the follow
-  // moves it: what `pane finish` releases on beside the card. A worktree already gone was
-  // taken by the merge (`gh pr merge --delete-branch`), and git cannot be asked in it: release says so.
-  async function branchMerged(id: string): Promise<boolean> {
-    const worktree = ownWorktree(id);
-    return worktree !== undefined && (!ports.exists(worktree) || await ports.merged(worktree));
-  }
-
-  // Release once the work is in: the pane's card Done or Cancelled, or its branch merged.
-  async function finish(id: string): Promise<{ output: string } | Refused> {
-    if (ports.finishedCard(id, { fresh: true }) === null && !(await branchMerged(id))) {
-      const worktree = ownWorktree(id);
-      return { refused: `${id}'s work is not in: no card of its is Done or Cancelled${worktree === undefined ? '' : ` and ${worktree}'s branch has no merged pull request`}` };
-    }
-    return release.call({ id });
-  }
-
   // Text main sends an agent is work handed to it (pane.send): listed as main's worker if no run made
   // it one, and at work from now, as its prompt hook will say, so nothing closes it on its last stop.
   async function send(id: string, slot: number, dispatcherPath: string, text: string): Promise<{ output: string } | Refused> {
@@ -517,59 +486,17 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     state: states.get(id)?.state ?? 'running',
     typedByUser: prompts.fromUser(id),
   });
-
-  // Whether the pane's own worktree is the card's, or on the branch. A worktree already gone, or one
-  // git cannot answer in, is on no branch to match.
-  async function worksOn(id: string, projectPath: string, by: 'branch' | 'card', name: string): Promise<boolean> {
-    const worktree = ownWorktree(id);
-    if (by === 'card') return worktree !== undefined && worktree === ports.cardWorktree(projectPath, name);
-    if (worktree === undefined || !ports.exists(worktree)) return false;
-    return (await ports.branch(worktree).catch(() => '')).trim() === name;
-  }
-
-  // Whether the pane is the asker's, on that branch or card, and not the pane the command ran in, which
-  // is waiting on the answer: whom `pane landed` and `pane conflicted` act on.
-  async function askersOn(id: string, slot: number, projectPath: string, by: 'branch' | 'card', name: string, from: string | null): Promise<boolean> {
-    return id !== from && worker(id, slot) === null && worksOn(id, projectPath, by, name);
-  }
-
-  // Main's own command put the work in: each of the asker's panes on that branch or card released, or
-  // kept for what auto-release.ts says, a line each. One at a time, so two releases never race over one
-  // throwaway worktree. Nothing on it answers nothing. The pane the command ran in is never one: its
-  // own land or move is waiting on this answer.
-  async function landed(slot: number, projectPath: string, by: 'branch' | 'card', typed: string, from: string | null): Promise<SessionReply> {
-    const name = by === 'card' ? wholeCardId(projectPath, typed, ports.pool.board) : typed;
-    if (isRefused(name)) return refused(name.refused);
-    const lines: string[] = [];
-    for (const id of openPaneIds()) {
-      if (!(await askersOn(id, slot, projectPath, by, name, from))) continue;
-      const verdict = releaseVerdict(look(id));
-      const released = verdict.release ? await release.call({ id }) : { refused: verdict.why };
-      if (isRefused(released)) {
-        keptWithWorkIn.add(id);
-        lines.push(`kept ${id}: ${released.refused}`);
-        continue;
-      }
-      ports.released(id, by === 'branch' ? `${name} merged` : 'card finished', released.output);
-      lines.push(`released ${id}`);
-    }
-    return answered(lines.join('\n'));
-  }
-
-  // `pr land` found the branch conflicts with its base: the first of the asker's agents on it is sent
-  // /pr-conflicts, as main's own send would hand it, never the pane the land runs in. One only, since
-  // two agents resolving in one worktree write over each other. Sent as a prompt asking for the
-  // command, not the command itself: send ends it with the report ask, which after a bare slash
-  // command would become the command's arguments.
-  async function conflicted(slot: number, projectPath: string, branch: string, pullRequest: string, from: string | null): Promise<SessionReply> {
-    for (const id of openPaneIds()) {
-      if (!ports.agentIn(id) || !(await askersOn(id, slot, projectPath, 'branch', branch, from))) continue;
-      const command = `/pr-conflicts ${pullRequest}`;
-      const sent = await send(id, slot, projectPath, `Run ${command}.`);
-      if (!isRefused(sent)) return answered(`sent ${command} to ${id}`);
-    }
-    return answered('');
-  }
+  const worktrees = sessionWorktrees(ports, {
+    paneProject, worker, openPaneIds, look, send,
+    release: (id) => release.call({ id }),
+    keepWithWorkIn: (id) => { keptWithWorkIn.add(id); },
+  });
+  const lines = sessionLines(ports, {
+    stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork,
+    lastMessage: (id) => lastMessages.get(id),
+    dispatched,
+    said: (id) => states.get(id),
+  });
 
   // Whether the pane holds one of the pool's slots.
   const holds = (id: string): boolean => {
@@ -604,74 +531,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   async function onWorker(id: string, slot: number, act: () => Promise<{ output: string } | Refused>): Promise<SessionReply> {
     const refusal = worker(id, slot);
     return refusal === null ? sessionReply(await act()) : refused(refusal);
-  }
-
-  // The id, label and state that lead both pane list's line and pane status's.
-  function paneHead(id: string): string {
-    return `${id}\t${paneLabel(paneFromId(id).index)}\t${stateOf(id)}`;
-  }
-
-  function paneLine(id: string, prefix = ''): string {
-    return `${prefix}${paneHead(id)}\t${ports.directoryOf(id) ?? ''}`;
-  }
-
-  // With reports, a fifth column: the end of the worker's last message, empty for one that has said none.
-  function paneLines(slot: number, prefix: string, reports: boolean): string[] {
-    return ports.openPanes(slot).map((index) => {
-      const id = terminalId(slot, index);
-      return reports ? `${paneLine(id, prefix)}\t${oneLineTail(lastMessages.get(id) ?? '')}` : paneLine(id, prefix);
-    });
-  }
-
-  // A worker's line from list and the last message it ended a turn with, so main learns what a worker
-  // got to without reading its session log by hand.
-  function report(id: string, slot: number): SessionReply {
-    const refusal = worker(id, slot);
-    if (refusal !== null) return refused(refusal);
-    return answered(`${paneLine(id)}\n\n${lastMessages.get(id) ?? 'It has not ended a turn since it was started.'}`);
-  }
-
-  async function status(slot: number, projectPath: string): Promise<SessionReply> {
-    const panes = ports.openPanes(slot).map((index): PaneStatus => {
-      const id = terminalId(slot, index);
-      return {
-        head: paneHead(id),
-        directory: ports.directoryOf(id) ?? '',
-        card: ports.paneCard(id),
-        report: oneLineTail(lastMessages.get(id) ?? ''),
-      };
-    });
-    const pulls = await ports.openPullRequests(projectPath).catch((error: unknown) => failureText(error));
-    return answered(statusText(panes, pulls));
-  }
-
-  // --all puts the project's name first on each line, so the lines of two projects tell apart.
-  function list(slot: number, all: boolean, reports: boolean): SessionReply {
-    if (!all) return answered(paneLines(slot, '', reports).join('\n'));
-    return answered(ports.openSlots().flatMap((each) => paneLines(each.slot, `${each.name}\t`, reports)).join('\n'));
-  }
-
-  // A pane holding main's worker that no run started this launch (resumed after a restart, a shipped
-  // card, a Claude handed work) follows the ones that were, under the main it reports to (mainOf), with
-  // no prompt to say what it is about.
-  function workers(): DispatchedWorker[] {
-    const slots = new Map(ports.openSlots().map((each) => [each.slot, { name: each.name, open: ports.openPanes(each.slot) }]));
-    const restored = [...slots].flatMap(([slot, { open }]) => open.map((index) => terminalId(slot, index)))
-      .filter((id) => !dispatched.has(id) && mainsWorker(id))
-      .map((id) => [id, { dispatcher: mainOf(id), about: '' }] as const);
-    return [...dispatched, ...restored].flatMap(([id, { dispatcher, about }]) => {
-      const { slot, index } = paneFromId(id);
-      const page = slots.get(slot);
-      if (page === undefined || !page.open.includes(index)) return [];
-      const said = states.get(id);
-      const row = { id, dispatcher, project: page.name, name: nameOfPane(id), about };
-      // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
-      const silent = silentAtWork(id);
-      if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent), silentSince: silent.since }];
-      const waiting = said?.waiting;
-      const status = workerStatus(mainsWorker(id), said?.state, isPaused(waiting));
-      return [{ ...row, status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) }];
-    });
   }
 
   // Whether the hook belongs to such a turn, which leaves the worker's report, notice and prompts as
@@ -740,12 +599,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
     // Empty only for a command that names its target from outside every project.
     const projectPath = isRefused(found) ? '' : found;
+    // --in is typed relative to where the command ran, main's own folder most often: resolved once
+    // here, before `run` and `start` part.
+    const folder = 'folder' in command && command.folder !== null ? path.resolve(request.directory, command.folder) : null;
     try {
       switch (command.kind) {
         case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
-        case 'list': return list(slot, command.all, command.reports);
+        case 'list': return lines.list(slot, command.all, command.reports);
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
-        case 'start': return sessionReply(await start(command, projectPath, request.directory));
+        case 'start': return sessionReply(await start(command, projectPath, folder));
         case 'queue': return sessionReply(await pool.queue.call({}));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ id: command.id, dispatcherPath: projectPath }));
         case 'run': {
@@ -753,17 +615,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           // already holds as well; pane start queues past them. The pane counts against its page's
           // project, which a claim --project makes another than main's, and holds its slot from here:
           // a --worktree run takes minutes before its agent is in the pane.
-          // --in is typed relative to where the command ran, main's own folder most often.
-          const folder = command.folder === null ? null : path.resolve(request.directory, command.folder);
           const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, command.prompt, command.card, command.worktree, folder, command.as));
           return typeof held === 'string' ? refused(held) : await held;
         }
         case 'release': return await onWorker(command.id, slot, () => release.call({ id: command.id }));
-        case 'finish': return await onWorker(command.id, slot, () => finish(command.id));
-        case 'report': return report(command.id, slot);
-        case 'status': return await status(slot, projectPath);
-        case 'landed': return await landed(slot, projectPath, command.by, command.name, command.from);
-        case 'conflicted': return await conflicted(slot, projectPath, command.branch, command.pullRequest, command.from);
+        case 'finish': return await onWorker(command.id, slot, () => worktrees.finish(command.id));
+        case 'report': return lines.report(command.id, slot);
+        case 'status': return await lines.status(slot, projectPath);
+        case 'landed': return await worktrees.landed(slot, projectPath, command.by, command.name, command.from);
+        case 'conflicted': return await worktrees.conflicted(slot, projectPath, command.branch, command.pullRequest, command.from);
         case 'ci-wait': return sessionReply(await pool.ciWait.call({ id: command.id, pid: command.pid }));
         case 'ci-resume': return sessionReply(await pool.ciResume.call({ id: command.id, pid: command.pid }));
       }
@@ -775,7 +635,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       pool.drain();
     }
   }, {
-    workers,
+    workers: lines.workers,
     queued: () => pool.entries().map(({ entry, waits }, at) => ({
       id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
       place: ordinal(at + 1), about: entryAbout(entry), waits,

@@ -18,8 +18,9 @@ describe('pageFolder', () => {
   // decide nothing by it: a pane's key and name, a mention's base folder, a resume nudge's sender, a
   // pane's own project, a card's asker, a transcript's folder.
   // pane.open reads the whole Project through pageProject; pane.close only passes its folder on.
-  // session-requests.ts reads it through its paneProject alias, counted on its own; ownWorktree, the
-  // one there that branches on it, falls back to the pane's own directory when the page has no folder.
+  // session-requests.ts reads it through its paneProject alias, counted on its own, and hands it to
+  // session-worktrees.ts as a port (its type and its one call); ownWorktree there, the one that
+  // branches on it, falls back to the pane's own directory when the page has no folder.
   it('is the only reader of the folder that decides by it', () => {
     expect(callsOf('.project(')).toEqual({
       'src/main/projects/page-folder.ts': 1,
@@ -32,6 +33,6 @@ describe('pageFolder', () => {
       'src/main/workers/session-requests.ts': 3,
       'src/main/actions/session/rename.ts': 1,
     });
-    expect(callsOf('paneProject(')).toEqual({ 'src/main/workers/session-requests.ts': 5 });
+    expect(callsOf('paneProject(')).toEqual({ 'src/main/workers/session-requests.ts': 4, 'src/main/workers/session-worktrees.ts': 2 });
   });
 });

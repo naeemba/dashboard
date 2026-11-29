@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { readFlagMap } from '../command/flags';
-import { wholePath } from '../nvim/file-open';
+import { wholePath } from '../app/whole-path';
 import { wholeNumber } from './browser-tabs';
 import { DEFAULT_READ_TOKENS } from './page-reader';
 

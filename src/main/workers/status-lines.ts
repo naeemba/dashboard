@@ -9,7 +9,7 @@ import { entryForPane } from '../ship/worktree-store';
 // requests no pane holds, so main rebuilds its picture of the project in one call after a compaction
 // rather than pane list, board list and gh pr list in turn.
 
-// A pane as session-requests.ts knows it: its id, label and state already joined, the card whose
+// A pane as session-lines.ts knows it: its id, label and state already joined, the card whose
 // worktree record names it, and the end of its worker's last message.
 export type PaneStatus = {
   head: string;
