@@ -388,3 +388,29 @@ default timeout (`src/main/workflow/heavy-run-wait.ts`):
 
 The `/work-card` skill and the review prompt tell a worker to rerun only the failed files to tell a
 failure from load, never the whole suite. On a mac, with no `/proc`, nothing waits.
+
+## workflow-decision-15: A test waits on what happens, never on the machine's speed
+
+Agreed on 2026-11-29, after six workers' `pnpm check` runs at a load of 58-134 failed tests that
+each passed alone, and the heavy-run lock (workflow-decision-14) had not stopped them: the load came
+from more than full runs, and the Windows runner has no lock. Each cause, fixed once where every
+test reaches it:
+
+- **`electron` is a stub under vitest** (`src/main/testing/electron-stub.ts`, aliased in
+  `vitest.config.mts`). The real package downloads its binary at its first import in a checkout that
+  has none, and a worktree has none: 34 test files reach it, and every worker that loaded one ran
+  the download into the same `dist/` at once, failing with "Electron failed to install correctly".
+  A test that drives `ipcMain` mocks `electron` over the stub; `electron-stub.test.ts` fails if it
+  is ever the real one again.
+- **A wait is `until(condition)`** (`src/main/testing/until.ts`), never a sleep. A 50 ms sleep, or
+  300 ms past a 2 s timer, bets on the load and loses; `until` waits for what the test waits on, as
+  long as the test may run. A test does not sit out a production delay either: `paneHost` takes
+  `connectTries`, as `screenHost` does, so "no host answers" is not five seconds of retries.
+- **A real-git test gets 60 s from `useGitTestEnvironment`** (`GIT_TEST_TIMEOUT_MS`), the one place
+  it is set, in place of six suites that each gave themselves 60 s. Its work is a dozen git
+  processes: vitest's 5 s default timed out one that had not hung, on the Windows runner.
+  `git-tests.test.ts` fails a test file that runs git without it.
+- **A one-off load happens while the file is collected**, which no timeout counts:
+  `eslint.config.test.ts` loads its config at the top, where the first test used to pay for it.
+
+A test timeout left anywhere says a test hung, not that the machine was busy.

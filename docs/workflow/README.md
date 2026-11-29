@@ -87,6 +87,11 @@ would stay in a user's `/tmp` too, so fix the code rather than wrapping it. Node
 caches are not counted. Before the guard, a test run left about 200 folders in `/tmp`, and on
 2026-11-08 they filled its 16G and stopped every worker.
 
+A test never sleeps to wait: it waits with `until(condition)` from `src/main/testing/until.ts`, and
+a test that runs real git calls `useGitTestEnvironment()`, which gives it 60 s, not vitest's 5.
+Under vitest `electron` is a stub that does nothing, so no test starts the Electron download
+(workflow-decision-15).
+
 ## How to release
 
     scripts/release.sh minor        # or major, or patch; /release minor in Claude Code runs the same

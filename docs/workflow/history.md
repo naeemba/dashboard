@@ -83,3 +83,6 @@ One line per merged change: date and why.
   with `path.resolve` and `path.join` and run there; `posixPathsOnly` is gone. Run with Windows
   paths, they showed `ranInProject` taking `/` as the only separator, so on Windows no folder under
   a project counted as in it (workflow-rule-6)
+- 2026-11-29 — Tests that failed only under load wait on what they wait for: `electron` is a stub
+  under vitest, so no worker downloads it at import; sleeps are `until`; a real-git test gets its
+  time from `useGitTestEnvironment` (workflow-decision-15)
