@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:37.922Z",
-  "updatedAt": "2026-11-28T21:37:37.922Z",
-  "column": "Backlog",
-  "order": 41
+  "updatedAt": "2026-11-29T00:26:53.167Z",
+  "branch": "move-single-process-modules-out-of-src-shar",
+  "column": "Doing",
+  "order": 6
 }
