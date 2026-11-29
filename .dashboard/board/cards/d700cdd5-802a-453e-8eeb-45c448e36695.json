@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:23.029Z",
-  "updatedAt": "2026-11-29T20:49:07.224Z",
+  "updatedAt": "2026-11-29T21:13:08.671Z",
   "branch": "pr-land-and-pr-wait-a-pull-request-no-workf",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 488,
+  "comments": [
+    {
+      "at": "2026-11-29T21:13:08.645Z",
+      "body": "Pull request #488 opened: pr land and pr wait: a pull request no workflow runs on is merged, and skipped-only checks are no run https://github.com/naeemba/dashboard/pull/488"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
