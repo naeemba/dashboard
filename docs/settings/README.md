@@ -131,7 +131,7 @@ the pull request it came from may still be open.
 
 Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
-- `settings.ts`, `settings-store.ts`, `app/config-home.ts`, `settings-rows.ts`, `settings-view.ts`;
+- `settings.ts`, `settings-store.ts`, `settings-rows.ts`, `settings-view.ts`;
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
