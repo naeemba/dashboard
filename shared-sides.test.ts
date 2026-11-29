@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { sourceFiles } from './src/main/testing/source-files';
+import { codeOf, sourceFiles } from './src/main/testing/source-files';
 
 // app-rule-2: src/shared is for code more than one side needs. A module only main or only the renderer
 // reaches belongs beside its importer, where someone looking for it looks, and off shared's import rules.
@@ -16,7 +15,7 @@ const sideOf = (file: string): string => file.split('/')[1];
 const isTest = (file: string): boolean => file.endsWith('.test.ts');
 
 function importsOf(file: string, known: Set<string>): string[] {
-  const specifiers = [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)];
+  const specifiers = [...codeOf(file).matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)];
   return specifiers.map(([, specifier]) => path.posix.join(path.posix.dirname(file), `${specifier}.ts`)).filter((target) => known.has(target));
 }
 
