@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sourceFiles } from '../testing/source-files';
+import { codeOf, sourceFiles } from '../testing/source-files';
 import { readOnce } from './read-once';
 
 describe('readOnce', () => {
@@ -17,7 +16,7 @@ describe('readOnce', () => {
   // (`| null`, reset in a `finally`) are a different job and pass.
   it('is the only promise kept once and for all in src/main', () => {
     const memo = /let \w+: Promise<.*> \| undefined/;
-    const copies = sourceFiles('src/main').filter((file) => file !== 'src/main/app/read-once.ts' && memo.test(readFileSync(file, 'utf8')));
+    const copies = sourceFiles('src/main').filter((file) => file !== 'src/main/app/read-once.ts' && memo.test(codeOf(file)));
     expect(copies).toEqual([]);
   });
 });

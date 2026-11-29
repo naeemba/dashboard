@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { codeOf, sourceFiles } from './source-files';
 
 // A test that runs real git gets its environment and its time from useGitTestEnvironment
 // (create-task-git-fixture.ts). Without it, a dozen git processes run against vitest's 5 s default,
@@ -8,13 +9,13 @@ const RUNS_GIT = /execFile(Sync)?\(\s*'git'|spawn(Sync)?\(\s*'git'|from '[./]*(b
 
 const testFiles = (): string[] => [
   ...readdirSync('.').filter((file) => file.endsWith('.test.ts')),
-  ...readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.test.ts')).map((file) => `src/${file.split('\\').join('/')}`),
+  ...sourceFiles('src', '.ts', { tests: true }).filter((file) => file.endsWith('.test.ts')),
 ];
 
 describe('tests that run git', () => {
   it('all call useGitTestEnvironment', () => {
     const skipping = testFiles().filter((file) => {
-      const source = readFileSync(file, 'utf8');
+      const source = codeOf(file);
       return RUNS_GIT.test(source) && !source.includes('useGitTestEnvironment()');
     });
     expect(skipping).toEqual([]);
