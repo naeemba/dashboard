@@ -9,10 +9,6 @@ import type { WorktreeEntry } from '../app/bridge';
 // every project is doing; this says what to do next, so it is the first thing on the page and the
 // thing the next-item key walks.
 
-// An agent's pane that has printed nothing for this long is taken to have stopped. Long enough that
-// a slow test run is not flagged, short enough to be caught before lunch is over.
-export const STALL_MS = 30 * 60_000;
-
 export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover';
 
 // Where Enter on the item takes you: a pane, or a card on its project's board.
@@ -64,15 +60,14 @@ function paneNeeds(row: ManagerRow, base: Base): Need[] {
   }));
 }
 
-// A quiet pane an agent is working a card in. An alerting pane is already on the list as asking or
-// died, and a pane that has printed nothing yet has no age to judge.
-function isStalled(pane: PaneSummary | undefined, now: number): pane is PaneSummary {
-  return pane !== undefined && !isAlerting(pane) && pane.lastPrintedAt > 0
-    && now - pane.lastPrintedAt >= STALL_MS;
+// A pane main calls stalled (PaneSummary's silentSince). An alerting pane is already on the list as
+// asking or died.
+function isStalled(pane: PaneSummary | undefined): pane is PaneSummary & { silentSince: number } {
+  return pane !== undefined && !isAlerting(pane) && pane.silentSince !== null;
 }
 
 function worktreeNeeds(
-  row: ManagerRow, base: Base, board: Board | undefined, dirty: ReadonlySet<string>, now: number,
+  row: ManagerRow, base: Base, board: Board | undefined, dirty: ReadonlySet<string>,
 ): Need[] {
   // Asked of the worktree record, not the card's column: the agent moves its card on the worktree's
   // own board, and the project's board still has it wherever the ship put it back. A Review card is
@@ -84,8 +79,8 @@ function worktreeNeeds(
   return row.worktrees.flatMap((entry): Need[] => {
     const pane = entry.pane === null ? undefined : row.panes.find((candidate) => candidate.index === entry.pane);
     const working = !entry.reviewing && !review.has(entry.cardId) && !finished.has(entry.cardId);
-    if (working && isStalled(pane, now)) {
-      return [{ ...base, subject: entry.title, kind: 'stalled', since: pane.lastPrintedAt, target: { kind: 'pane', index: pane.index } }];
+    if (working && isStalled(pane)) {
+      return [{ ...base, subject: entry.title, kind: 'stalled', since: pane.silentSince, target: { kind: 'pane', index: pane.index } }];
     }
     // The app removes a Done or Cancelled card's worktree on its own once no shell stands in it. One
     // still here and dirty is one git refused to remove, and it stays until you commit or throw the
@@ -120,12 +115,11 @@ export function needsYou(
   rows: readonly ManagerRow[],
   boardOf: (projectPath: string) => Board | undefined,
   dirty: ReadonlySet<string>,
-  now: number = Date.now(),
 ): Need[] {
   return rows.flatMap((row) => {
     const board = boardOf(row.path);
     const base = { slot: row.slot, project: row.name, projectPath: row.path };
-    return [...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty, now), ...reviewNeeds(row, base, board)];
+    return [...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(row, base, board)];
   }).sort((first, second) => first.since - second.since);
 }
 

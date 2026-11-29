@@ -29,3 +29,5 @@ One line per merged change: date and why.
 - 2026-11-16 #302 — A Claude screen's question answered from its row by a digit, main's included
 - 2026-11-16 #301 — The manager's workers come back after a restart, listed
   under main-manager (manager-decision-2)
+- 2026-11-29 — Needs you calls an agent gone quiet off main's stall, not its own
+  30 minutes of pane output: a hung worker's spinner kept the old rule from ever firing
