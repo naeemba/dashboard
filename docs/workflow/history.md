@@ -93,3 +93,7 @@ One line per merged change: date and why.
 - 2026-11-29 — Tests that failed only under load wait on what they wait for: `electron` is a stub
   under vitest, so no worker downloads it at import; sleeps are `until`; a real-git test gets its
   time from `useGitTestEnvironment` (workflow-decision-15)
+- 2026-11-29 — Three branches left in `main.ts` move into tested modules (workflow-rule-2):
+  `capMoved` in shared settings, whose test fails on a new `workers` field it skips;
+  `projectsToFollow` beside the pull-request sweep, so a manager report still reaches every project;
+  and `paneAttacher` in `ship/attach-pane.ts`, refusing a project closed mid-ship

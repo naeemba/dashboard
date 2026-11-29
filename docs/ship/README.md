@@ -12,7 +12,7 @@ then its pull request moves it (board-decision-6).
 
 Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
 
-- Ship: `ship.ts`, `ship-flow.ts`, `ships-away.ts`
+- Ship: `ship.ts`, `ship-flow.ts`, `ships-away.ts`, `attach-pane.ts`
 - Review: `review.ts`, `review-flow.ts`, `review-finished.ts`, `review-loop-install.ts`;
   the forge, GitHub or GitLab: `src/main/app/forge.ts`
 - Worktrees: `worktree-store.ts`, `worktree-keeper.ts`, `worktree-channels.ts`, `git-worktrees.ts`,

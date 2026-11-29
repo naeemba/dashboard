@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { Refused } from '../../shared/app/bridge';
-import type { Settings } from '../../shared/settings/settings';
+import { workerCaps, type Settings } from '../../shared/settings/settings';
 import type { PaneQueuePorts, PaneStartInput } from '../actions/pane/queue';
 import { readText } from '../app/missing-file';
 import { peekBoard } from '../board/board-store';
@@ -41,7 +41,7 @@ export function poolPorts(userData: string, settings: () => Settings, cards: Car
       }
       changed();
     },
-    cap: () => ({ project: settings().workers.cap, total: settings().workers.totalCap }),
+    cap: () => workerCaps(settings()),
     budget: () => budgetHold(settings().budget, () => budgetVerdict(() => readText(WEEKLY_USAGE_FILE), settings().budget, Date.now())),
     // Off the disk, not the move log's last read: a `board move` into Ship is written plainly and read
     // back by the watcher later, and the drain right after it would see the card where it was before.
