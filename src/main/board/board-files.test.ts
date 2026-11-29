@@ -56,7 +56,7 @@ function startingBoard(): Board {
 }
 
 // Two hundred files, each flushed before its rename: past the 5s default on the Windows runner.
-describe('the move off board.json', { timeout: 60_000 }, () => {
+describe('the move off board.json', () => {
   // This repository's own board, whichever way it is kept today, written out as the board.json every
   // project the app has opened still holds: about a hundred and seventy cards, with comments,
   // subtasks, pull requests and hand-written fields.
@@ -104,7 +104,7 @@ describe('the move off board.json', { timeout: 60_000 }, () => {
 });
 
 // A Windows runner's disk can stall for seconds, and whichever test runs then goes past the 5s default.
-describe('the folder', { timeout: 60_000 }, () => {
+describe('the folder', () => {
   it('rewrites only the file of the card that moved', () => {
     const path = project();
     const board = startingBoard();
@@ -229,7 +229,7 @@ describe('the folder', { timeout: 60_000 }, () => {
 
 // The reason for the folder: two branches each working their own card, merged, with nobody asked
 // to settle a conflict. Real git, real merges.
-describe('merging two branches', { timeout: 60_000 }, () => {
+describe('merging two branches', () => {
   function repository(board: Board): string {
     const path = project();
     git(path, 'init', '--quiet', '-b', 'main');

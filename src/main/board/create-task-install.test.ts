@@ -59,7 +59,7 @@ describe('installCreateTask', () => {
 
   // The real program, built the way the app builds it, run the way claude-pr-loop runs it: as the
   // command itself, through its `#!` line. Windows has no `#!`, so there it runs under node.
-  it('installs a program that runs as a command and answers a branch with no board', { timeout: 60_000 }, async () => {
+  it('installs a program that runs as a command and answers a branch with no board', async () => {
     // Imported here, not at the top, so the other tests in this file do not load vite.
     const { build } = await import('vite');
     const out = folder();

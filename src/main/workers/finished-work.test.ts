@@ -50,7 +50,7 @@ describe('unfinishedWork', () => {
 // origin by a relative path, so a copy fetches from and pushes to its own copy of origin. A runner
 // whose disk stalls still takes a test past 5 s now and then (5005 ms on main, 2026-11-27), so the block
 // has the 60 s the board-files blocks have.
-describe('unfinishedWork, with the board a stale copy of origin\'s', { timeout: 60_000 }, () => {
+describe('unfinishedWork, with the board a stale copy of origin\'s', () => {
   useGitTestEnvironment();
   const gitOnly: typeof runProgram = (program, programArguments, cwd, options) =>
     program === 'git' ? runProgram(program, programArguments, cwd, options) : Promise.reject(new Error(`${program} failed`));

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { afterAll, beforeAll } from 'vitest';
+import { afterAll, beforeAll, vi } from 'vitest';
 import { emptyBoard, type Board } from '../../shared/board/board';
 import { BOARD_FILE_PATH, peekBoard } from './board-store';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -17,13 +17,20 @@ const testEnvironment = {
   GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null',
 };
 
-// Called at the top of a test file: the environment above for every test in it, then put back.
+// What a test that runs real git may take. Its work is a dozen git processes, not code: on the
+// Windows runner, or at a load of 100, vitest's 5 s default timed out a test that had not hung.
+export const GIT_TEST_TIMEOUT_MS = 60_000;
+
+// Called at the top of a test file, before its tests: the environment above and GIT_TEST_TIMEOUT_MS
+// for every test in it, then both put back. The one place a real-git test gets its time.
 export function useGitTestEnvironment(): void {
+  vi.setConfig({ testTimeout: GIT_TEST_TIMEOUT_MS });
   const savedEnvironment = Object.fromEntries(Object.keys(testEnvironment).map((name) => [name, process.env[name]]));
   beforeAll(() => {
     Object.assign(process.env, testEnvironment);
   });
   afterAll(() => {
+    vi.resetConfig();
     for (const [name, value] of Object.entries(savedEnvironment)) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;

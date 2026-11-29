@@ -35,7 +35,7 @@ describe('the board command over a card file that does not parse', () => {
   });
 });
 
-describe('the board command on a board git tracks', { timeout: 60_000 }, () => {
+describe('the board command on a board git tracks', () => {
   useGitTestEnvironment();
 
   // Doing, not Review or Ship: a move into those asks the running app, and no test may.

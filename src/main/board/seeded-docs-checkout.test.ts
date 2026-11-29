@@ -1,7 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { git, useGitTestEnvironment } from './create-task-git-fixture';
 import { rewritesStaleSeededDocs, rewritesStaleSeededDocsAt } from './seeded-docs-checkout';
+
+useGitTestEnvironment();
 
 const onMain = { insideWorkTree: true as const, branch: 'main', defaultBranch: 'main' };
 
@@ -38,10 +40,9 @@ describe('rewritesStaleSeededDocsAt', () => {
   it('keeps the answer a minute', () => {
     const folder = temporaryFolder('seeded-docs-');
     expect(rewritesStaleSeededDocsAt(folder, 0)).toBe(true);
-    const run = (...gitArguments: string[]) => execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...gitArguments], { cwd: folder });
-    run('init', '--quiet', '--initial-branch', 'feature');
-    run('commit', '--quiet', '--allow-empty', '-m', 'start');
-    run('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git(folder, 'init', '--quiet', '--initial-branch', 'feature');
+    git(folder, 'commit', '--quiet', '--allow-empty', '-m', 'start');
+    git(folder, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     expect(rewritesStaleSeededDocsAt(folder, 59_999)).toBe(true);
     expect(rewritesStaleSeededDocsAt(folder, 60_000)).toBe(false);
   });
