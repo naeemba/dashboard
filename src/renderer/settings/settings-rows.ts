@@ -1,6 +1,6 @@
 import { ACTIONS, type ActionGroup } from '../../shared/keys/actions';
 import {
-  BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_WEATHER_PLACE, defaultSettings, isFontSize, isHexColor, isOn, isPort,
+  BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, isFontSize, isHexColor, isOn, isPort,
   TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 
@@ -39,7 +39,7 @@ export type EditableRow = Extract<SettingsRow, { kind: EditableKind }>;
 
 // What the text typed into a row's box makes of the settings, or the sentence the screen refuses it
 // with.
-export function editedSettings(settings: Settings, row: EditableRow, typed: string, isMac: boolean): { settings: Settings } | { refused: string } {
+export function editedSettings(settings: Settings, row: EditableRow, typed: string): { settings: Settings } | { refused: string } {
   const text = typed.trim();
   switch (row.kind) {
     case 'color':
@@ -51,7 +51,7 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
     case 'font-name':
       // A font the machine does not have is not something this can check: the browser reports no
       // error and xterm falls back to Menlo. An empty name means the one it shipped with.
-      return { settings: { ...settings, font: { ...settings.font, name: text === '' ? defaultSettings(isMac).font.name : text } } };
+      return { settings: { ...settings, font: { ...settings.font, name: text === '' ? DEFAULT_FONT.name : text } } };
     case 'weather-place':
       // Blank is not a place the geocoder can find, so it means the one the app ships with.
       return { settings: { ...settings, weatherPlace: text === '' ? DEFAULT_WEATHER_PLACE : text } };

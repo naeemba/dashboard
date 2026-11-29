@@ -73,7 +73,7 @@ export function isOn(settings: Settings, name: ToggleName): boolean {
 // from the same look at the stored value; see toBinding.
 type Binding = { binding: string | null; written: boolean };
 
-const DEFAULT_FONT = { name: 'JetBrains Mono', size: 13 };
+export const DEFAULT_FONT = { name: 'JetBrains Mono', size: 13 };
 
 export const DEFAULT_WEATHER_PLACE = 'Tehran';
 

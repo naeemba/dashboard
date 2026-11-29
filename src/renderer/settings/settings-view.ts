@@ -162,7 +162,7 @@ export function openSettings(
       function finish(): void {
         refresh();
         editor = null;
-        const answer = editedSettings(settings, row, input.value, isMac);
+        const answer = editedSettings(settings, row, input.value);
         if ('refused' in answer) say(answer.refused);
         else commit(answer.settings);
         dialog.focus();

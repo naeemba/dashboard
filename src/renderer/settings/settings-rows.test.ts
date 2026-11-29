@@ -3,7 +3,7 @@ import {
   editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
 } from './settings-rows';
 import { ACTIONS } from '../../shared/keys/actions';
-import { bindKey, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
+import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
 
 const settings = defaultSettings(true);
 const rows = settingsRows(settings);
@@ -151,10 +151,10 @@ describe('editedSettings', () => {
   const storedRows = settingsRows(stored);
   const rowOf = <Kind extends EditableRow['kind']>(kind: Kind, field?: string): Extract<EditableRow, { kind: Kind }> =>
     storedRows.find((row): row is Extract<EditableRow, { kind: Kind }> => row.kind === kind && (field === undefined || ('field' in row && row.field === field)))!;
-  const edited = (row: EditableRow, text: string) => editedSettings(stored, row, text, true);
+  const edited = (row: EditableRow, text: string) => editedSettings(stored, row, text);
 
   it('reads an empty box as the shipped font, the shipped place, no port and no figure', () => {
-    expect(edited(rowOf('font-name'), '')).toMatchObject({ settings: { font: { name: defaultSettings(true).font.name } } });
+    expect(edited(rowOf('font-name'), '')).toMatchObject({ settings: { font: { name: DEFAULT_FONT.name } } });
     expect(edited(rowOf('weather-place'), '')).toMatchObject({ settings: { weatherPlace: DEFAULT_WEATHER_PLACE } });
     expect(edited(rowOf('host-port'), '')).toMatchObject({ settings: { host: { port: null } } });
     expect(edited(rowOf('budget-percentage', 'weeklyCap'), '')).toMatchObject({ settings: { budget: { limit: 'cap', weeklyCap: null } } });
