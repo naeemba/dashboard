@@ -1,0 +1,11 @@
+{
+  "id": "058a82c0-0a75-4270-90aa-174220fb1bf8",
+  "title": "Main is told when a review starts, and what holds one that has not",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). kamandsystem: main spent about six wakeups polling for a 'Review loop started.' comment (10:17, 10:29, 19:13, 19:18). PR #91's review was held because the worker left the dev server it started for a browser check running, so its pane stayed 'paused, waiting on 1 background task' and agentWorksIn (src/main/ship/review-flow.ts) counts that as working; board_review answered only 'the agent on \"Pricing configurator...\" is still working' and main had to pane_send the worker to kill it. Ask: (1) the app tells the card's main when it starts a review, and when it holds one, why; (2) the refusal and pane status/list name the background task a paused pane waits on (e.g. 'waiting on: pnpm dev'); (3) work-card and dashboard-browser skills say to stop any server you started before you report. Then drop the system prompt's instruction to main to poll for a review start, in the same change. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-11-29T20:47:37.322Z",
+  "updatedAt": "2026-11-29T20:47:37.322Z",
+  "column": "Backlog",
+  "order": 7
+}
