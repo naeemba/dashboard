@@ -8,6 +8,7 @@ import { acceptApps } from './host-socket';
 import { paneHostServer } from './pane-host-server';
 import type { PaneShell } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { until } from '../testing/until';
 
 // A shell that does what the test tells it, in place of node-pty.
 function fakeShell(pid: number) {
@@ -286,7 +287,7 @@ describe('paneHost over a socket', () => {
     expect(heard).toContain('before the restart');
     expect(shell.kept).toBe(true);
     shell.write('ls\r');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => spawned[0].written.length > 0);
     expect(spawned[0].written).toEqual(['ls\r']);
     expect(client.adopt('/project')).toEqual([]);
     listener.close();
@@ -338,7 +339,7 @@ describe('paneHost over a socket', () => {
     const silent = net.connect(socketPath);
     let overheard = '';
     silent.on('data', (data) => { overheard += String(data); });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => silent.once('connect', resolve));
     const lost: string[] = [];
     const client = paneHost({ socket: socketPath, launch: () => undefined, lost: (message) => lost.push(message) });
     await client.ready;
@@ -504,7 +505,7 @@ describe('paneHost over a socket', () => {
     const socketPath = hostSocket();
     let launched = 0;
     const lost: string[] = [];
-    const client = paneHost({ socket: socketPath, launch: () => { launched += 1; }, lost: (message) => lost.push(message) });
+    const client = paneHost({ socket: socketPath, launch: () => { launched += 1; }, connectTries: 0, lost: (message) => lost.push(message) });
     await client.ready;
     expect(launched).toBe(1);
     expect(lost).toHaveLength(1);
@@ -512,7 +513,7 @@ describe('paneHost over a socket', () => {
     expect(shell.kept).toBeUndefined();
     const code = await new Promise<number>((resolve) => shell.onExit(({ exitCode }) => resolve(exitCode)));
     expect(code).toBe(3);
-  }, 10_000);
+  });
 
   // The launch itself: node started detached, the way launchPaneHost does on this platform, binding the
   // socket the app names. A stand-in entry, since the real one is built by vite: it answers the app

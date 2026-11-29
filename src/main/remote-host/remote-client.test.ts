@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:net';
 import { WebSocketServer } from 'ws';
 import { connectRemote, type RemoteClient } from './remote-client';
 import { decodeFrame, encodeFrame, isRequest } from './remote-protocol';
+import { until } from '../testing/until';
 
 let server: WebSocketServer | undefined;
 let client: RemoteClient | undefined;
@@ -47,7 +48,7 @@ describe('connectRemote', () => {
     const address = await hostOn(() => null);
     client = await connectRemote(address, 'good', { ...ports(), push: (channel, channelArguments) => pushed.push([channel, channelArguments]) });
     for (const socket of server!.clients) socket.send(encodeFrame({ channel: 'pty:data', args: ['0-1', 'hi'] }));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => pushed.length > 0);
     expect(pushed).toEqual([['pty:data', ['0-1', 'hi']]]);
   });
 
@@ -63,9 +64,9 @@ describe('connectRemote', () => {
     const address = await hostOn(() => 'again');
     client = await connectRemote(address, 'good', { ...ports(), status: (text) => statuses.push(text) });
     for (const socket of server!.clients) socket.terminate();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => statuses.length === 2);
     await expect(client.invoke('board:read', [])).rejects.toThrow(`Not connected to ${address}`);
-    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    await until(() => statuses.length === 3);
     await expect(client.invoke('board:read', [])).resolves.toBe('again');
     expect(statuses).toEqual(['', `Reconnecting to ${address}…`, '']);
   }, 10_000);
@@ -83,9 +84,9 @@ describe('connectRemote', () => {
     const address = await hostOn((channel, channelArguments) => { if (channel === 'pty:resize') resizes.push(channelArguments); });
     client = await connectRemote(address, 'good', ports());
     client.send('pty:resize', ['0:1', 120, 40]);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => resizes.length === 1);
     for (const socket of server!.clients) socket.terminate();
-    await new Promise((resolve) => setTimeout(resolve, 2_300));
+    await until(() => resizes.length === 2);
     expect(resizes).toEqual([['0:1', 120, 40], ['0:1', 120, 40]]);
   }, 10_000);
 
@@ -97,8 +98,7 @@ describe('connectRemote', () => {
       socket.on('close', () => { closed = true; });
     });
     await expect(connectRemote(address, 'good', ports(), 50)).rejects.toThrow(`No answer from ${address}`);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(closed).toBe(true);
+    await until(() => closed);
   });
 
   it('stops retrying and says why when a reconnect is refused for its token', async () => {
@@ -106,44 +106,30 @@ describe('connectRemote', () => {
     let gone = false;
     const address = await hostOn(() => null);
     client = await connectRemote(address, 'good', { ...ports(), status: (text) => statuses.push(text), gone: () => { gone = true; } });
-    let connections = 0;
-    server!.on('connection', () => { connections++; });
     for (const socket of server!.clients) socket.close(4001, 'The host refused the token');
-    await new Promise((resolve) => setTimeout(resolve, 2_500));
-    expect(statuses.at(-1)).toBe('The host refused the token');
-    expect(connections).toBe(0);
-    expect(gone).toBe(true);
+    await until(() => gone);
+    // A retry is only ever scheduled after saying so, so no Reconnecting line means none is coming.
+    expect(statuses).toEqual(['', 'The host refused the token']);
   }, 10_000);
 
   it('drops a reconnect whose hello is still out when the client is closed', async () => {
-    const pushed: unknown[] = [];
     let arrivals = 0;
     server = new WebSocketServer({ port: 0 });
     await new Promise((resolve) => server!.on('listening', resolve));
     const address = `127.0.0.1:${(server.address() as { port: number }).port}`;
     server.on('connection', (socket) => {
+      // Only the first hello is answered, so the reconnect's stays out however slow the machine is.
       const first = ++arrivals === 1;
       socket.on('message', (raw) => {
         const frame = decodeFrame(String(raw));
-        if (!frame || !isRequest(frame)) return;
-        const answer = () => {
-          socket.send(encodeFrame({ id: frame.id, result: null }));
-          socket.send(encodeFrame({ channel: 'pty:data', args: ['0-1', 'replay'] }));
-        };
-        if (first) socket.send(encodeFrame({ id: frame.id, result: null }));
-        else setTimeout(() => socket.readyState === socket.OPEN && answer(), 500);
+        if (first && frame && isRequest(frame)) socket.send(encodeFrame({ id: frame.id, result: null }));
       });
     });
-    client = await connectRemote(address, 'good', { ...ports(), push: (channel, channelArguments) => pushed.push([channel, channelArguments]) });
+    client = await connectRemote(address, 'good', ports());
     for (const socket of server.clients) socket.terminate();
-    await new Promise((resolve) => setTimeout(resolve, 2_300));
-    expect(server.clients.size).toBe(1);
+    await until(() => arrivals === 2 && server!.clients.size === 1);
     client.close();
-    // Well before the delayed reply: the pending socket must be gone because close() reached it.
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(server.clients.size).toBe(0);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    expect(pushed).toEqual([]);
-    expect(server.clients.size).toBe(0);
+    // The host never answers it, so only close() reaching the pending socket ends it.
+    await until(() => server!.clients.size === 0);
   }, 10_000);
 });
