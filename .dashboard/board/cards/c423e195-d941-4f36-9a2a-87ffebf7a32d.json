@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:38.789Z",
-  "updatedAt": "2026-11-29T01:19:07.840Z",
+  "updatedAt": "2026-11-29T01:55:41.881Z",
   "branch": "host-connect-answers-refused-or-joined",
   "pullRequest": 465,
   "comments": [
     {
       "at": "2026-11-29T01:19:07.807Z",
       "body": "Pull request #465 opened: host:connect answers { refused } or { joined } https://github.com/naeemba/dashboard/pull/465"
+    },
+    {
+      "at": "2026-11-29T01:55:41.881Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 2 findings in 9bae9e12: an overtaken connect that fails answers { joined: false }, and a test pins that the launch join holds nothing when overtaken. Round 2 re-review: 0 open. CI passed on the head commit."
     }
   ],
   "column": "Review",
