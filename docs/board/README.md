@@ -372,7 +372,8 @@ The program's path is fixed: `claude-pr-loop` runs it as an executable through `
 with `--title`, `--notes` and `--priority`, and `--remote <name>` on a repo whose board lives on a
 remote other than the project's own (`chosenRemote`).
 Its refusals and default come from `board.ts`, as the `board` command's do: `isTitle`,
-`noSuchPriority` and `DEFAULT_PRIORITY`, and the skill text lists `PRIORITIES`.
+`noSuchPriority` and `DEFAULT_PRIORITY`, and the skill text lists `PRIORITIES`. A title starting
+with a dash is refused by `isFlagWhereTitleGoes` from `board-cli.ts`, before any git work.
 `--column <name>` picks the column (Backlog otherwise), `--seed` creates
 a board missing from the default branch, from this checkout's copy when it has one, and `--dry-run`
 prints the files it would commit instead of pushing them.

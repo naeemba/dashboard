@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRIORITY, noSuchPriority } from '../../shared/board/board';
 import { boardAddArguments, parseCreateTaskArguments } from './create-task';
+import { TITLE_BEFORE_FLAGS } from './board-cli';
 
 function options(argv: string[]) {
   const parsed = parseCreateTaskArguments(argv);
@@ -34,6 +35,8 @@ describe('parseCreateTaskArguments', () => {
       message: noSuchPriority('later'),
     });
     expect(parseCreateTaskArguments(['--title', 'x', '--nope'])).toHaveProperty('message');
+    expect(parseCreateTaskArguments(['--title', ' -v is ignored'])).toEqual({ message: TITLE_BEFORE_FLAGS });
+    expect(parseCreateTaskArguments(['--title=-v is ignored'])).toEqual({ message: TITLE_BEFORE_FLAGS });
   });
 });
 

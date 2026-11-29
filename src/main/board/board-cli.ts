@@ -227,6 +227,12 @@ function formatCard(board: Board, column: string, card: Card): string {
   ].join('\n');
 }
 
+// Exported so create-task refuses the same titles before it makes a worktree to run `add` in.
+export const TITLE_BEFORE_FLAGS = 'add needs a title before its flags';
+export function isFlagWhereTitleGoes(title: string): boolean {
+  return title.startsWith('-');
+}
+
 export function runBoardCommand(
   board: Board,
   commandArguments: readonly string[],
@@ -249,7 +255,7 @@ export function runBoardCommand(
     // card called `--help` into a file the team commits, and answers as if you had meant it. One dash
     // counts: `-h` is the other spelling this program takes for help, and the only title this refuses
     // that `--` would not is one starting with a dash, which nobody writes.
-    if (title !== undefined && title.startsWith('-')) return { ok: false, message: 'add needs a title before its flags' };
+    if (title !== undefined && isFlagWhereTitleGoes(title)) return { ok: false, message: TITLE_BEFORE_FLAGS };
     // The same rule parseCard holds a hand-written card to: a card with no title is not a card, and
     // one written here would be dropped the next time the app read the file.
     if (!isTitle(title)) return { ok: false, message: 'add needs a title' };
