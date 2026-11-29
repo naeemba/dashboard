@@ -10,14 +10,14 @@ import { isFilledTextOrNull, isSlot } from './pane-input';
 // release settles it: a claimed pane closed by hand and reopened by the new-terminal key stays the
 // claimer's, as a project's own panes already are its main's.
 
-export type PaneClaimInput = {
+type PaneClaimInput = {
   // The asking page, or -1 from a folder outside every project.
   slot: number;
   // The --project word, or null for the asker's own page.
   project: string | null;
 };
 
-export type PaneClaimPorts = {
+type PaneClaimPorts = {
   findProject(word: string): ProjectNamed;
   // project.open: the project at the path opened unless it is open already, and its slot either way,
   // or why not (its folder is not there).

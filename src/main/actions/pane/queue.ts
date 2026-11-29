@@ -15,7 +15,7 @@ import { isFilledText, isFilledTextOrNull } from './pane-input';
 // reading. `pane run` into a pane main holds never queues, but holds its slot the same way (`hold`).
 // Restore, `pane send` and New Claude never come here: they carry on work already begun.
 
-export type PanePool = SavedQueue & {
+type PanePool = SavedQueue & {
   // The entries a start is under way for, each holding its slot until the start settles: a ship's
   // worktree takes minutes before its agent is in a pane to count.
   starting: Map<string, QueueEntry>;
@@ -136,7 +136,7 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
 
 const reasonsKey = ({ all, each }: QueueWaits) => JSON.stringify([all, [...each]]);
 
-export type Drained = { own?: Promise<{ output: string } | Refused>; waits: QueueWaits };
+type Drained = { own?: Promise<{ output: string } | Refused>; waits: QueueWaits };
 
 // Every entry the free slots allow started, and every dropped one taken out with its main told, then
 // the queue saved once if anything changed, `changed` saying the caller changed it first. `own` is the
@@ -187,7 +187,7 @@ function keepWaits(ports: PaneQueuePorts, id: string, pids: number[]): void {
 
 // Queued, then drained: a start with a free slot and nothing ahead of it starts at once, and answers
 // what its start answers. Anything else answers where it waits.
-export const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pane.start', {
+const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pane.start', {
   words: [],
   cardIds: ['cardId', 'after'],
   input: startInput,
@@ -222,7 +222,7 @@ function nestedReview(ports: PaneQueuePorts, entry: QueueEntry): boolean {
   return [...ports.pool.starting.values()].some((each) => each.cardId === entry.cardId && each.work.kind === 'review');
 }
 
-export const paneQueue = action<PaneQueuePorts, Record<string, never>, { output: string }>('pane.queue', {
+const paneQueue = action<PaneQueuePorts, Record<string, never>, { output: string }>('pane.queue', {
   words: [],
   input: () => ({}),
   run: async (ports) => {
@@ -232,7 +232,7 @@ export const paneQueue = action<PaneQueuePorts, Record<string, never>, { output:
 
 // Only by the main it would tell: another project's entry is its main's to withdraw. A card a move
 // queued goes back to the column it came from, through card.move (withdrawnColumn).
-export const paneUnqueue = action<PaneQueuePorts, { id: string; dispatcherPath: string }, { output: string }>('pane.unqueue', {
+const paneUnqueue = action<PaneQueuePorts, { id: string; dispatcherPath: string }, { output: string }>('pane.unqueue', {
   words: [],
   input: ({ id, dispatcherPath }) => (isFilledText(id) && isFilledText(dispatcherPath) ? { id, dispatcherPath } : { refused: 'pane unqueue needs the id pane queue prints' }),
   async run(ports, { id, dispatcherPath }) {
@@ -251,7 +251,7 @@ export const paneUnqueue = action<PaneQueuePorts, { id: string; dispatcherPath: 
 });
 
 // How often the queue is looked at for what frees no slot.
-export const DRAIN_EVERY_MS = 30_000;
+const DRAIN_EVERY_MS = 30_000;
 
 export type PanePoolActions = {
   start: BoundAction;

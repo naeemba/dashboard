@@ -19,7 +19,7 @@ import { isFilledText, isSlot } from './pane-input';
 // Every pane is set before the first await, as dispatch's are: the page's open goes on to start the
 // mains its workers report to and to send the page list, and both read what is here.
 
-export type PaneRestoreInput = {
+type PaneRestoreInput = {
   slot: number;
   projectPath: string;
   // The conversation saved for the page's first pane that was not main's (mainResume), which comes back

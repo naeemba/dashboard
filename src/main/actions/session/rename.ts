@@ -8,7 +8,7 @@ import { isFilledText, isSlot } from '../pane/pane-input';
 // which the drawer lists it by, and both doors write both. Before, each wrote only its own, so a
 // conversation renamed in the drawer kept its old name in /resume.
 
-export type SessionRenameInput = { slot: number; title: string } | { id: string; label: string };
+type SessionRenameInput = { slot: number; title: string } | { id: string; label: string };
 
 export type SessionRenamePorts = {
   // The conversation /resume marks as the page's, or null with none yet or a rewind waiting.

@@ -12,7 +12,7 @@ import { paneIdInput } from './pane-input';
 // goes by whether a shell runs now, not by whether the unit changed.
 
 // `scopeOf` reads the old shell's scope before the spawn and the new one's after it.
-export type PaneRestartPorts = Pick<PaneClosePorts, 'scopeOf' | 'stopScope'> & {
+type PaneRestartPorts = Pick<PaneClosePorts, 'scopeOf' | 'stopScope'> & {
   // Whether the pane has a shell now: one that runs is never started a second time over it.
   running(id: string): boolean;
   spawn(id: string): void;

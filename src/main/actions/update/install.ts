@@ -8,7 +8,7 @@ import { action } from '../action';
 // confirms is only a quit (updates-rule-1). A swap that fails leaves the install as it was (swapInto),
 // and the app quits as asked, unrestarted. Called by the window, never by a channel or the command.
 
-export type UpdateInstallPorts = {
+type UpdateInstallPorts = {
   armed(): Release | null;
   disarm(): void;
   swap(release: Release): Promise<void>;

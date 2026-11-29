@@ -20,7 +20,7 @@ import { sessionStart, type SessionStartPorts } from './start';
 export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionRewindPorts & SessionConfigurePorts
   & Pick<SessionRenamePorts, 'onScreen'> & Pick<SessionStartPorts, 'start'>;
 
-export type SessionActionsMain = {
+type SessionActionsMain = {
   chat: ChatActionPorts;
   sessions: Pick<SessionIndexStore, 'row' | 'rename'>;
 } & Omit<SessionStartPorts, 'start'>;
@@ -54,7 +54,7 @@ export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) 
   };
 }
 
-export type SessionActions = ReturnType<typeof sessionActions>;
+type SessionActions = ReturnType<typeof sessionActions>;
 
 const refusedOrNull = (result: object): Refused | null => (isRefused(result) ? result : null);
 

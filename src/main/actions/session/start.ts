@@ -12,7 +12,7 @@ import { isSlot } from '../pane/pane-input';
 
 const FROMS = ['restart', 'kept', 'command'] as const;
 
-export type SessionStartFrom = typeof FROMS[number];
+type SessionStartFrom = typeof FROMS[number];
 
 export type SessionStartPorts = {
   // The project open in the slot, or undefined.

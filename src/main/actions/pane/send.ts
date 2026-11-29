@@ -13,7 +13,7 @@ import { isFilledText, NO_PANE } from './pane-input';
 // REPL would run the line, and an agent without the worker hooks would be listed at work forever,
 // its stop never told and the app never closing it.
 
-export type PaneSendInput = {
+type PaneSendInput = {
   id: string;
   text: string;
   // The page whose main is sending.
@@ -41,7 +41,7 @@ export type PaneSendPorts = {
 // Whether the pane's agent says when its turn ends: a Claude screen always does, through its own
 // hooks; Claude Code in the terminal only when it was started as a worker. One you resumed from the
 // drawer or a Claude opened in a terminal by hand has no hooks.
-export function reportsTurns(ports: Pick<PaneSendPorts, 'agentIn' | 'screenIn' | 'mainsWorkerIn'>, id: string): boolean {
+function reportsTurns(ports: Pick<PaneSendPorts, 'agentIn' | 'screenIn' | 'mainsWorkerIn'>, id: string): boolean {
   return ports.screenIn(id) || (ports.agentIn(id) && ports.mainsWorkerIn(id));
 }
 

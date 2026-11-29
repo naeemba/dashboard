@@ -28,7 +28,7 @@ Description=Dashboard panes: each shell and editor, in a scope of its own
 
 export const SLICE_UNITS: Readonly<Record<string, string>> = { 'agents.slice': AGENTS_SLICE, 'panes.slice': PANES_SLICE };
 
-export type InstallSlicesPorts = {
+type InstallSlicesPorts = {
   // The file written with `text` when there is none, making its folder; false when one was already
   // there, which is left as it is.
   writeNew(file: string, text: string): boolean;

@@ -7,7 +7,7 @@ import { isFilledTextOrNull } from '../pane/pane-input';
 import { columnsBack, type ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
 
-export type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null };
+type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null };
 
 export type CardShipPorts = {
   // The project's board, which the card is found on and a short id made whole against.

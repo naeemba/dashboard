@@ -158,7 +158,9 @@ Everything else that changes state still does it from its door. Every one of
 them, the action it moves behind and the order the nouns move in are in
 [`inventory.md`](inventory.md); `bypasses.test.ts` pins the calls and wrappers
 that still do the work themselves; the rows it does not pin are held by the
-rule alone (actions-rule-1, actions-decision-4).
+rule alone (actions-rule-1, actions-decision-4). An action's parser or run is
+not exported unless another file names it, so a new door reaches it only bound,
+through the registry (`exports.test.ts`).
 
 Only card.move and settings.write have a channel of their own name (`card:move`,
 `settings:write`); settings.write's is the one that was there, answering with
@@ -211,6 +213,7 @@ Folder: `src/main/actions/`.
 
 - `action.ts` — the action shape and the registry
 - `bypasses.test.ts` — the calls and wrappers that change state outside an action, and where
+- `exports.test.ts` — every export here is named by another file
 - `card/card-actions.ts` — main's wiring: shipFlow, reviewSweep and the three
   card actions with their ports
 - `card/move.ts`, `card/ship.ts`, `card/review.ts`, `card/card-input.ts`
@@ -259,6 +262,8 @@ Folder: `src/main/actions/`.
   where it was put and the answer says why (`move.test.ts`).
 - Given a new IPC handler that calls `worktrees.remove` itself, when the tests
   run, then `bypasses.test.ts` fails naming the file.
+- Given an action's parser exported with no other file naming it, when the
+  tests run, then `exports.test.ts` fails naming the file and the export.
 - Given a removal from the worktree dialog while a ship of the same project is
   running git, when you press `d`, then the removal waits for the ship rather
   than racing it onto git's lock (`remove.test.ts`).

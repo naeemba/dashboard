@@ -15,7 +15,7 @@ import { isFilledText, isSlot } from '../pane/pane-input';
 
 // The close key's request (`ProjectClose`), or the command's: `name` is the word projects.yaml has, and
 // `names` null, so its panes are named the way the close key names them by default.
-export type ProjectCloseInput = Omit<ProjectClose, 'names'> & { names: PaneName[] | null };
+type ProjectCloseInput = Omit<ProjectClose, 'names'> & { names: PaneName[] | null };
 
 export type ProjectClosePorts = {
   isOpen(slot: number): boolean;

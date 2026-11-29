@@ -17,7 +17,7 @@ export type UpdateStatePorts = {
   set(next: UpdateState): void;
 };
 
-export type UpdateCheckPorts = UpdateStatePorts & {
+type UpdateCheckPorts = UpdateStatePorts & {
   // GitHub's answer, parsed JSON. Throws when GitHub cannot be reached or answers an error.
   latest(): Promise<unknown>;
   // This build's stamp, `<version>+<commit>`.

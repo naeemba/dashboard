@@ -7,7 +7,7 @@ import type { UpdateStatePorts } from './check';
 // "Restart to update". A failure is said on the dialog and thrown, so the screen logs it; the release
 // stays available for another try.
 
-export type UpdateDownloadPorts = UpdateStatePorts & {
+type UpdateDownloadPorts = UpdateStatePorts & {
   // Downloaded, verified and staged. A machine that cannot install the release was refused by the check.
   stage(release: Release): Promise<void>;
 };

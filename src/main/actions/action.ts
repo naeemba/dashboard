@@ -15,7 +15,7 @@ import { answered, refused, type SessionReply, type SessionRequest } from '../wo
 // `dashboard board <verb> <id> ...`, the words after the verb named in `words`, in order.
 
 // A board verb's flags, after its words: a switch reads as true, a value as its word (readFlagList).
-export type ActionFlags = Readonly<Record<string, 'switch' | 'value'>>;
+type ActionFlags = Readonly<Record<string, 'switch' | 'value'>>;
 
 // What an action that takes a card id reads the project's board through, to make a short id whole.
 export type CardIdPorts = { board(projectPath: string): Board | null };
