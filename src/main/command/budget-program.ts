@@ -10,7 +10,7 @@ import { WEEKLY_USAGE_FILE } from '../usage/weekly-usage-file';
 // The whole of `dashboard budget` outside budget-cli.ts: the two files and the answer printed. 2 for a
 // refusal as well as an unknown reading, since 1 means over the limit.
 export async function runBudgetProgram(commandArguments: readonly string[]): Promise<number> {
-  const settingsFile = settingsFilePath(homedir(), process.env.XDG_CONFIG_HOME);
+  const settingsFile = settingsFilePath(process.env, homedir());
   const command = parseBudgetCommand(commandArguments);
   if (command.kind === 'refused') {
     process.stderr.write(`${command.message}\n`);

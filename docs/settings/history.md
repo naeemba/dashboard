@@ -19,3 +19,6 @@ One line per merged change: date and why.
   no longer leaves a file the next launch reads as the defaults
 - 2026-11-29 — What a typed box means, empty or refused, decided in `settings-rows.ts` under a
   test, not in the view that cannot be tested
+- 2026-11-29 — settings.json and the packaged `.env` share one `configFolder`, and every
+  XDG config path in main reads one `configHome`, so moving the folder can no longer leave the
+  `.env` and its API keys behind

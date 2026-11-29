@@ -72,7 +72,7 @@ import { sessionStore } from './app/session-store';
 import { mainResume, type PaneConversation } from './workers/claude-resume';
 import { workingPanes, WORKING_REPORT_MS } from '../shared/panes/working-panes';
 import { keepHostToken } from './remote-host/host-token';
-import { readSettings, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
+import { configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
 import { settingsActions } from './actions/settings/settings-actions';
 import { browserActions } from './actions/browser/browser-actions';
 import { capMoved, isSeeThrough, windowBackground, type Settings } from '../shared/settings/settings';
@@ -91,7 +91,7 @@ import { sessionRequestPorts } from './workers/session-request-ports';
 
 // Packaged apps cannot ship a per-user .env inside the bundle, so read it from the home config directory.
 const environmentFile = app.isPackaged
-  ? path.join(process.env.XDG_CONFIG_HOME || path.join(app.getPath('home'), '.config'), 'dashboard', '.env')
+  ? path.join(configFolder(process.env, app.getPath('home')), '.env')
   : path.join(app.getAppPath(), '.env');
 // Declared here, ahead of the reporter below, because failures.say reads it and the .env read a few
 // lines down can hold a message before a window exists — hold now reaches for the bar straight away
@@ -142,7 +142,7 @@ readProjectNames(path.join(app.getPath('userData'), 'project-names.json'));
 // The record as this launch starts it, every pane cleared; worktree-record-at-launch.ts says why, and
 // stops the launch on a record it cannot read.
 const { entries: recordAtLaunch, panes: agentPanesBeforeLaunch } = worktreeRecordAtLaunch(worktreesFile);
-const settingsFile = settingsFilePath(app.getPath('home'), process.env.XDG_CONFIG_HOME);
+const settingsFile = settingsFilePath(process.env, app.getPath('home'));
 // Read before the window exists: the background colour paints the first frame, the opacity is how the
 // window is made, and the shell command spawns the first pane. All are needed before the renderer has
 // run a line.

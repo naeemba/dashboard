@@ -21,7 +21,9 @@ Shift on its own does not open it — Shift is how you write a capital.
 
 Every key the settings screen lists can be changed, and so can the colours, the
 font, the shell and the place the manager's weather is for. They are kept in
-~/.config/dashboard/settings.json, which you can also edit by hand, or keep as a
+~/.config/dashboard/settings.json (`$XDG_CONFIG_HOME` when set, read only in
+`src/main/app/config-home.ts`), beside the installed app's `.env`: one folder,
+`configFolder`, names both. You can also edit the file by hand, or keep it as a
 symlink into a dotfiles repo: every write replaces the link's target whole, so a
 crash mid-save leaves the old file, not half of one. A link whose end is in a
 folder not there yet (dotfiles not cloned) is not written, rather than the folder
@@ -129,7 +131,7 @@ the pull request it came from may still be open.
 
 Folders: `src/main/settings/`, `src/shared/settings/`, `src/renderer/settings/`.
 
-- `settings.ts`, `settings-store.ts`, `settings-rows.ts`, `settings-view.ts`;
+- `settings.ts`, `settings-store.ts`, `app/config-home.ts`, `settings-rows.ts`, `settings-view.ts`;
   what a row's typed box makes of the settings, or the sentence refusing it, is
   `editedSettings` in `settings-rows.ts`
 - the app's writes go through settings.write and `budget --cap`'s and `--pace`'s
