@@ -6,7 +6,7 @@ import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, workerAbout, type StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
-import type { Settings } from '../../shared/settings/settings';
+import type { Settings, WorkerCaps } from '../../shared/settings/settings';
 import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
 import { finishedColumnOf } from './auto-release';
@@ -153,8 +153,8 @@ function cardGone(board: Board, cardId: string, returnTo: ReturnTo | null): stri
   return null;
 }
 
-// The caps from settings: workers.cap for each project, workers.totalCap across them, null for none.
-export type Caps = { project: number | null; total: number | null };
+// The caps from settings (workerCaps).
+export type Caps = WorkerCaps;
 
 // The slots held in each project, keyed by its path: a pane by the page it is on, a start under way by
 // its entry's project.

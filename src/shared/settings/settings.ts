@@ -108,6 +108,21 @@ export function workerCap(stored: unknown): number | null | undefined {
   return typeof stored === 'number' && Number.isInteger(stored) && stored >= 1 ? stored : undefined;
 }
 
+// The worker caps the pane pool holds starts to: workers.cap for each project, workers.totalCap
+// across them, null for none. Every field of `workers` is a cap but stallMinutes; settings.test.ts
+// fails on a new field this skips.
+export type WorkerCaps = { project: number | null; total: number | null };
+export function workerCaps(settings: Settings): WorkerCaps {
+  return { project: settings.workers.cap, total: settings.workers.totalCap };
+}
+
+// Whether a save moved a worker cap, so the pane pool drains what waits under the new one at once.
+export function capMoved(previous: Settings, next: Settings): boolean {
+  const before = workerCaps(previous);
+  const after = workerCaps(next);
+  return before.project !== after.project || before.total !== after.total;
+}
+
 export const BUDGET_LIMITS = ['cap', 'pace', 'none'] as const;
 export type BudgetLimit = typeof BUDGET_LIMITS[number];
 
