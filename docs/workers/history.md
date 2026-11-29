@@ -155,4 +155,5 @@ One line per merged change: date and why.
   one right after a restart started a fifth worker under a cap of 4 (workers-decision-11)
 - 2026-11-29 — `session-requests.ts`'s worktree matching (`pane finish`, `landed`, `conflicted`)
   moved to `session-worktrees.ts` and its read-only lines (`pane list`, `status`, `report`, the
-  roster) to `session-lines.ts`: at 596 code lines, the next `pane` verb would have met max-lines
+  roster) to `session-lines.ts`, and `--in` is resolved once for `run` and `start`: at 596 code
+  lines, the next `pane` verb would have met max-lines

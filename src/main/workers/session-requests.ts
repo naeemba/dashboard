@@ -415,12 +415,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats} ${paneLink(id)}`);
   }
 
-  // `pane start`: its --project and --in read here, where the asker is known, then the pool's.
-  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, directory: string): Promise<{ output: string } | Refused> | Refused {
+  // `pane start`: its --project read here, where the asker is known, then the pool's.
+  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null): Promise<{ output: string } | Refused> | Refused {
     const found = command.project === null ? null : ports.findProject(command.project);
     if (found !== null && !found.ok) return { refused: found.message };
     const { project, first, after, prompt, card, worktree, as } = command;
-    const folder = command.folder === null ? null : path.resolve(directory, command.folder);
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: found?.path ?? projectPath, cardId: card, after, first, returnTo: null,
       work: { kind: 'run', project, prompt, card, worktree, folder, as },
@@ -600,12 +599,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
     // Empty only for a command that names its target from outside every project.
     const projectPath = isRefused(found) ? '' : found;
+    // --in is typed relative to where the command ran, main's own folder most often: resolved once
+    // here, before `run` and `start` part.
+    const folder = 'folder' in command && command.folder !== null ? path.resolve(request.directory, command.folder) : null;
     try {
       switch (command.kind) {
         case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
         case 'list': return lines.list(slot, command.all, command.reports);
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
-        case 'start': return sessionReply(await start(command, projectPath, request.directory));
+        case 'start': return sessionReply(await start(command, projectPath, folder));
         case 'queue': return sessionReply(await pool.queue.call({}));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ id: command.id, dispatcherPath: projectPath }));
         case 'run': {
@@ -613,8 +615,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           // already holds as well; pane start queues past them. The pane counts against its page's
           // project, which a claim --project makes another than main's, and holds its slot from here:
           // a --worktree run takes minutes before its agent is in the pane.
-          // --in is typed relative to where the command ran, main's own folder most often.
-          const folder = command.folder === null ? null : path.resolve(request.directory, command.folder);
           const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, command.prompt, command.card, command.worktree, folder, command.as));
           return typeof held === 'string' ? refused(held) : await held;
         }
