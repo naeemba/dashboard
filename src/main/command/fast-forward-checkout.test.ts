@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { fastForwardCheckout } from './fast-forward-checkout';
-import { sourceFiles } from '../testing/source-files';
+import { codeOf, sourceFiles } from '../testing/source-files';
 import type { ProgramAnswer } from './gh-answer';
 
 const WORKTREES = [
@@ -89,7 +88,7 @@ describe('fastForwardCheckout', () => {
 // each refusal names what git names. A door that runs its own `merge --ff-only` is silent again.
 describe('the fast-forward of a checkout', () => {
   it('is written in one file of src/main, outside the tests', () => {
-    const writers = sourceFiles('src/main').filter((file) => readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, '').includes('--ff-only'));
+    const writers = sourceFiles('src/main').filter((file) => codeOf(file).includes('--ff-only'));
     expect(writers).toEqual(['src/main/command/fast-forward-checkout.ts']);
   });
 });

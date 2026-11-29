@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sourceFiles } from '../testing/source-files';
+import { callsOf, codeOf, sourceFiles } from '../testing/source-files';
 
 // An action that takes a card id names its fields in `cardIds`, so bind makes a short one whole
 // before the action reads it (wholeCardIds). pane.start took `cardId` without it, and `pane start
@@ -14,11 +13,9 @@ const WHOLE_ALREADY: Record<string, string> = {
   'src/main/actions/worktree/make.ts': 'the card a ship makes a worktree for',
 };
 
-const withoutComments = (text: string): string => text.replace(/^\s*\/\/.*$/gm, '');
-
 function takingCardIds(): { file: string; declares: boolean }[] {
   return sourceFiles('src/main/actions')
-    .map((file) => ({ file, code: withoutComments(readFileSync(file, 'utf8')) }))
+    .map((file) => ({ file, code: codeOf(file) }))
     .filter(({ code }) => code.includes('= action<') && /cardInput\(|\bcardId\b/.test(code))
     .map(({ file, code }) => ({ file, declares: code.includes('cardIds:') }));
 }
@@ -47,15 +44,6 @@ const CARD_FLAG_DOORS: { call: string; allowed: Record<string, number> }[] = [
   { call: "'--after'", allowed: { 'src/main/workers/session-cli.ts': 1 } },
   { call: 'wholeCardId(', allowed: { 'src/main/actions/action.ts': 1, 'src/main/workers/session-requests.ts': 2 } },
 ];
-
-function callsOf(call: string): Record<string, number> {
-  const found: Record<string, number> = {};
-  for (const file of sourceFiles('src/main')) {
-    const count = withoutComments(readFileSync(file, 'utf8')).split(call).length - 1;
-    if (count > 0) found[file] = count;
-  }
-  return found;
-}
 
 describe('card ids at the doors that are no action\'s', () => {
   it.each(CARD_FLAG_DOORS)('$call is made only where it is today', ({ call, allowed }) => {

@@ -69,7 +69,8 @@ Caps Lock sends a dialog's letter as a capital without Shift, so a handler
 matching `event.key` against `'d'` did nothing with it on: `d` removed nothing
 and said nothing. Every handler reads a letter through `caselessKey` in
 `shortcuts.ts`. `letter-keys.test.ts` counts the raw reads of `event.key` left,
-per file, and fails a letter matched against one in any file.
+per file, whatever the keystroke is called (a handler's `(e) => e.key`, a `KeyboardEvent`
+parameter, `const { key } = event`), and fails a letter matched against one in any file.
 
 A new project view is a row in `PROJECT_MODES`, a row in `ACTIONS`, a view built
 in `page.ts`, a branch in `focusMode`, a branch in `modeLabel`, and a name and

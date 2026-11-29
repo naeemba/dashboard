@@ -15,7 +15,10 @@ test run's temporary-folder guard and its eslint rule (`vitest.config.mts`,
 `vitest.temporary-folder-guard.ts`, tested beside it, its count in
 `vitest.temporary-folder-leftovers.ts`, tested beside it, and
 `src/main/testing/temporary-folder.ts`), `src/main/testing/source-files.ts` (every non-test `.ts`
-file under a folder, for the tests that read the source), the running-app guard
+file under a folder, for the tests that read the source, and `codeOf`, the file without its
+whole-line `//` comments, which `callsOf` counts in and every text scan reads through; tested
+beside it, which fails a new scan reading raw text), `src/main/testing/key-handlers.ts` (the key
+handlers and key reads the two key tests share), the running-app guard
 (`src/main/workflow/running-app-guard.ts`, tested beside it, run by `board guard`;
 workflow-decision-7), the package-manager guard (`src/main/workflow/package-manager-guard.ts`,
 tested beside it, run by `board guard`; workflow-decision-9), the worktree guard

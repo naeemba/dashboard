@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { isInline, keyHandlers, readsKey } from './src/main/testing/key-handlers';
 import { sourceFiles } from './src/main/testing/source-files';
 
 // keys-rule-1: a renderer key handler that reads `event.key` asks isModified (or isBareCharacter)
@@ -39,15 +40,8 @@ function guarded(handler: ts.ArrowFunction | ts.FunctionExpression): boolean | u
   const isParameter = (node: ts.Node): boolean => ts.isIdentifier(node) && node.text === name;
   let firstRead = Infinity;
   let firstGuard = Infinity;
-  const readsKey = (node: ts.Node): boolean =>
-    (ts.isPropertyAccessExpression(node) && node.name.text === 'key' && isParameter(node.expression))
-    || (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
-      && node.argumentExpression.text === 'key' && isParameter(node.expression))
-    || (ts.isVariableDeclaration(node) && node.initializer !== undefined && isParameter(node.initializer)
-      && ts.isObjectBindingPattern(node.name)
-      && node.name.elements.some((element) => (element.propertyName ?? element.name).getText() === 'key'));
   const visit = (node: ts.Node): void => {
-    if (readsKey(node)) firstRead = Math.min(firstRead, node.getStart());
+    if (readsKey(node, isParameter)) firstRead = Math.min(firstRead, node.getStart());
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && GUARDS.has(node.expression.text)
       && node.arguments.some(isParameter)) {
       firstGuard = Math.min(firstGuard, node.getStart());
@@ -58,43 +52,19 @@ function guarded(handler: ts.ArrowFunction | ts.FunctionExpression): boolean | u
   return firstRead === Infinity || firstGuard < firstRead;
 }
 
-// Whether a `keys` value sits in an object literal passed straight to viewerOverlay.
-function isViewerOption(value: ts.Expression): boolean {
-  const object = value.parent.parent;
-  const call = object?.parent;
-  return ts.isObjectLiteralExpression(object) && call !== undefined && ts.isCallExpression(call)
-    && ts.isIdentifier(call.expression) && call.expression.text === 'viewerOverlay';
-}
-
-// Every keydown listener, `onkeydown` and viewer `keys` option in one file.
+// Each key handler in one file (keyHandlers), unguarded or unreadable.
 function handlersIn(file: string, source: string): Found {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const found: Found = { seen: 0, unguarded: [], unreadable: [] };
-  const check = (handler: ts.Expression, viewerOption = false): void => {
-    const inline = ts.isArrowFunction(handler) || ts.isFunctionExpression(handler);
-    // A `keys:` that is not a function is some other object's field, not a handler, unless the
-    // object is the option passed to viewerOverlay.
-    if (viewerOption && !inline && !isViewerOption(handler)) return;
+  for (const handler of keyHandlers(tree)) {
     found.seen++;
-    const answer = inline ? guarded(handler) : undefined;
-    if (answer === true) return;
+    const answer = isInline(handler) ? guarded(handler) : undefined;
+    if (answer === true) continue;
     const forwarded = file === FORWARDS_KEYS && ts.isIdentifier(handler) && handler.text === 'keys';
-    if (forwarded) return;
+    if (forwarded) continue;
     const line = tree.getLineAndCharacterOfPosition(handler.getStart()).line + 1;
     found[answer === false ? 'unguarded' : 'unreadable'].push({ file, line });
-  };
-  const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'addEventListener') {
-      const [event, handler] = node.arguments;
-      if (event !== undefined && ts.isStringLiteralLike(event) && event.text === 'keydown' && handler !== undefined) check(handler);
-    }
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
-      && ts.isPropertyAccessExpression(node.left) && node.left.name.text === 'onkeydown') check(node.right);
-    if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === 'keys') check(node.initializer, true);
-    if (ts.isShorthandPropertyAssignment(node) && node.name.text === 'keys') check(node.name, true);
-    ts.forEachChild(node, visit);
-  };
-  visit(tree);
+  }
   return found;
 }
 

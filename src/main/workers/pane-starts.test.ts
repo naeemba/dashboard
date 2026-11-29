@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { callsOf } from '../testing/source-files';
+import { callsOf, codeOf } from '../testing/source-files';
 
 // workers-decision-11: every start of a main's worker holds a slot of the pane pool, whose one cap
 // check is capReached over `taken` (queue.ts): a queued start through `begin`, and `pane run` into a
@@ -30,7 +29,7 @@ describe('starts of a worker', () => {
   });
 
   it('runs a worker only from startRun and the run command', () => {
-    const source = readFileSync('src/main/workers/session-requests.ts', 'utf8');
+    const source = codeOf('src/main/workers/session-requests.ts');
     expect(source.match(/[^\w.]run\(/g)).toHaveLength(RUNS_IN_SESSION_REQUESTS);
   });
 });

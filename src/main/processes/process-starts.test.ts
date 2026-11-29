@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sourceFiles } from '../testing/source-files';
+import { codeOf, sourceFiles } from '../testing/source-files';
 
 // processes-rule-1: a process that runs as long as a pane or an agent starts in its systemd scope
 // (scope-support.ts). The files that can start a process at all, by naming what starts one, each
@@ -52,12 +51,12 @@ const IMPORTS_SPAWN_SCOPED = /from ['"][./]*(processes\/)?spawn-scoped['"]/;
 
 describe('what starts a process', () => {
   it('is only the files allowed to, each for its reason', () => {
-    const starting = sourceFiles('src').filter((file) => STARTS.test(readFileSync(file, 'utf8')));
+    const starting = sourceFiles('src').filter((file) => STARTS.test(codeOf(file)));
     expect(starting.sort()).toEqual(STARTS_PROCESSES.sort());
   });
 
   it('through spawn-scoped is only the files allowed to', () => {
-    const starting = sourceFiles('src').filter((file) => IMPORTS_SPAWN_SCOPED.test(readFileSync(file, 'utf8')));
+    const starting = sourceFiles('src').filter((file) => IMPORTS_SPAWN_SCOPED.test(codeOf(file)));
     expect(starting.sort()).toEqual(STARTS_THROUGH_SCOPE.sort());
   });
 });
