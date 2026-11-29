@@ -10,15 +10,15 @@ const DECLARED = /^export (?:async )?(?:function\*? |const |let |class |type |in
 
 describe('exports under src/main/actions', () => {
   it('are each named by another file', () => {
-    const texts = new Map(sourceFiles('src', '.ts', { tests: true }).map((file) => [file, readFileSync(file, 'utf8')]));
-    const unnamed: string[] = [];
-    for (const file of sourceFiles('src/main/actions')) {
-      for (const [, name] of texts.get(file)!.matchAll(DECLARED)) {
-        const word = new RegExp(`(?<![\\w$])${name.replace(/\$/g, '\\$')}(?![\\w$])`);
-        const named = [...texts].some(([other, text]) => other !== file && word.test(text));
-        if (!named) unnamed.push(`${file}: ${name}`);
-      }
+    // How many files name each word: an export's own file always does, so a second one is a reader.
+    const filesNaming = new Map<string, number>();
+    for (const file of sourceFiles('src', '.ts', { tests: true })) {
+      for (const word of new Set(readFileSync(file, 'utf8').match(/[\w$]+/g))) filesNaming.set(word, (filesNaming.get(word) ?? 0) + 1);
     }
+    const unnamed = sourceFiles('src/main/actions')
+      .flatMap((file) => [...readFileSync(file, 'utf8').matchAll(DECLARED)].map(([, name]) => ({ file, name })))
+      .filter(({ name }) => (filesNaming.get(name) ?? 0) < 2)
+      .map(({ file, name }) => `${file}: ${name}`);
     expect(unnamed).toEqual([]);
   });
 });
