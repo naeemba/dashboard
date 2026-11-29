@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:11.486Z",
-  "updatedAt": "2026-11-28T21:36:11.487Z",
-  "column": "Backlog",
-  "order": 28
+  "updatedAt": "2026-11-29T03:05:45.097Z",
+  "branch": "interpolate-the-default-worker-caps-into-th",
+  "column": "Doing",
+  "order": 0
 }
