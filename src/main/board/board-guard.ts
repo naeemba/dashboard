@@ -3,12 +3,12 @@
 // with the command to use instead. What a hand edit costs is board-rule-1's: a card missing a field the
 // app expects, repaired silently on the next read.
 //
-// One decision, run as `board guard` (board-program.ts) from every settings file that names the hook,
+// One decision, run as `board guard` (guard-program.ts) from every settings file that names the hook,
 // beside the running-app guard (workflow/running-app-guard.ts), which rides the same command and doors:
 // a terminal worker's, a Claude screen's, and the user's own ~/.claude/settings.json
 // (board-guard-install.ts).
 
-import { FILE_FIELDS, hookRefusal, SHELL_REDIRECT, textField } from './hook-answer';
+import { FILE_FIELDS, hookRefusal, SHELL_REDIRECT, textField } from '../workflow/hook-answer';
 
 // What a hook's matcher has to let through for this to see every call it refuses.
 const GUARDED_TOOLS = [...Object.keys(FILE_FIELDS), 'Bash'].join('|');

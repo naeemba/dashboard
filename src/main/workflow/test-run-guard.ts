@@ -1,12 +1,12 @@
 // The PreToolUse hook that keeps a worktree to one test run at a time: a test command is refused while
 // another runs in the same worktree, naming it (workflow-decision-12 says what counts and why). It
-// runs inside `board guard` (board-program.ts), so it reaches every project the user's
+// runs inside `board guard` (guard-program.ts), so it reaches every project the user's
 // ~/.claude/settings.json does.
 // ponytail: it reads /proc, so on a mac (no /proc) nothing is refused; `ps` and `lsof -d cwd` would
 // cover it if parallel runs show up there.
 
 import { basename } from 'node:path';
-import { hookRefusal, partsWithFolders, repositoryTop, shellBody, textField, wordsOf } from '../board/hook-answer';
+import { hookRefusal, partsWithFolders, repositoryTop, shellBody, textField, wordsOf } from './hook-answer';
 import { isInside } from '../panes/shell-directory';
 import type { ProcessList, RunningProcess } from './running-app-guard';
 

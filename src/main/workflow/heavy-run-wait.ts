@@ -1,7 +1,7 @@
 // The wait that keeps the machine to one full test, build or typecheck run at a time
 // (workflow-decision-14): a pane's Bash call that starts one is held in its PreToolUse hook while
 // another runs anywhere on the machine, then let through. It runs inside `board guard`
-// (board-program.ts) as `board guard --wait`, the entry only the app's sessions carry (board-guard.ts),
+// (guard-program.ts) as `board guard --wait`, the entry only the app's sessions carry (board-guard.ts),
 // after every refusal, so it reaches a worker in any project with no change there.
 //
 // The lock is the running process itself, read off /proc, so a run nothing claimed (a terminal of your
@@ -14,7 +14,7 @@
 import { linkSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { readText } from '../app/missing-file';
 import { dirname } from 'node:path';
-import { shellBody, simpleCommands, textField, wordsOf } from '../board/hook-answer';
+import { shellBody, simpleCommands, textField, wordsOf } from './hook-answer';
 import { commandProgram, shownCommand } from './test-run-guard';
 import type { RunningProcess } from './running-app-guard';
 import { GUARD_TIMEOUT } from '../board/board-guard';

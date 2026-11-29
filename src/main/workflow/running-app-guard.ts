@@ -2,7 +2,7 @@
 // running on this machine (workflow-rule-1, workflow-decision-7). A quit stops every Claude screen
 // mid-turn and, with no pane host, every worker's shell with it.
 //
-// It runs inside `board guard` (board-program.ts), so it reaches every door the board guard does:
+// It runs inside `board guard` (guard-program.ts), so it reaches every door the board guard does:
 // a terminal worker's --settings, a Claude screen's, and the user's ~/.claude/settings.json.
 //
 // A `pkill`, `killall` or a `kill` fed by `pgrep`/`pidof` is checked against the processes it would
@@ -18,7 +18,7 @@
 // with a verb is refused, and a lone `'` in a heredoc body (`Don't`) hides every command after it;
 // matching those means running the shell, and this is a guard rail.
 
-import { anyCase, hookRefusal, invocation, pipelines, SHELL_REDIRECT, shellBody, simpleCommands, textField, wordsOf } from '../board/hook-answer';
+import { anyCase, hookRefusal, invocation, pipelines, SHELL_REDIRECT, shellBody, simpleCommands, textField, wordsOf } from './hook-answer';
 
 // A process as /proc shows it: its names (comm, argv[0] and argv[0]'s basename), its argv and its
 // command line.
