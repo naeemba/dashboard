@@ -746,9 +746,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         case 'queue': return sessionReply(await pool.queue.call({}));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ id: command.id, dispatcherPath: projectPath }));
         case 'run': {
-          // The cap holds for a pane main already holds as well; pane start queues past it. The pane
-          // counts against its page's project, which a claim --project makes another than main's, and
-          // holds its slot from here: a --worktree run takes minutes before its agent is in the pane.
+          // The queue's gates (startHeld: a restart not done, the caps, the budget) hold for a pane main
+          // already holds as well; pane start queues past them. The pane counts against its page's
+          // project, which a claim --project makes another than main's, and holds its slot from here:
+          // a --worktree run takes minutes before its agent is in the pane.
           // --in is typed relative to where the command ran, main's own folder most often.
           const folder = command.folder === null ? null : path.resolve(request.directory, command.folder);
           const held = pool.hold(paneProject(command.id) ?? projectPath ?? '', () => run(command.id, slot, projectPath ?? '', command.prompt, command.card, command.worktree, folder, command.as));
