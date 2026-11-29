@@ -5,8 +5,14 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:17.139Z",
-  "updatedAt": "2026-11-29T03:55:46.908Z",
+  "updatedAt": "2026-11-29T03:56:46.418Z",
   "branch": "one-configfolder-for-settings-json-and-the",
+  "comments": [
+    {
+      "at": "2026-11-29T03:56:46.418Z",
+      "body": "Overlap check: PR #464 (New-conversation key reuses refusedWhileWorking) also touches src/main/main.ts, one hunk at line ~501 (registerDrawer). This card changes main.ts:93-95 (environmentFile) and settings-store.ts. No shared lines; a merge should resolve on its own."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
