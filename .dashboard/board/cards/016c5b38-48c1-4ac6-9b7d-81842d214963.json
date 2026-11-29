@@ -5,7 +5,13 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T10:35:58.728Z",
-  "updatedAt": "2026-11-28T10:35:58.728Z",
+  "updatedAt": "2026-11-29T04:15:52.244Z",
+  "comments": [
+    {
+      "at": "2026-11-29T04:15:52.243Z",
+      "body": "Fixed by #455: every session request now carries DASHBOARD_PANE_PROJECT (session-socket.ts), and own-pane.ts maps a notify's id through livePane, so a kept worker's stop marks its own project's pane."
+    }
+  ],
   "column": "Backlog",
   "order": 5
 }
