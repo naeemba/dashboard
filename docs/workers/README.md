@@ -21,8 +21,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   branch `pane landed` finds a worker by)
 - The `session` command: `session-cli.ts`, `session-cli-entry.ts`,
   `session-program.ts`, `session-socket.ts`, `session-requests.ts` (also
-  `dashboard pane`, see [command](../command/README.md)), and
-  `session-request-ports.ts`, its ports built from what main holds
+  `dashboard pane`, see [command](../command/README.md)), its read-only
+  `pane list`, `status` and `report` and the workers roster in
+  `session-lines.ts`, and `session-request-ports.ts`, its ports built from
+  what main holds
 - The folder `pane run --in` may start a worker in: `run-folder.ts`
 - Throwaway worktrees: `throwaway-marker.ts`, `finished-work.ts`, and
   `../actions/worktree/throwaway.ts` and `sweep.ts`
@@ -35,12 +37,14 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Work sent into a pane reported to the main that sent it:
   `../actions/pane/send.ts`, `../actions/pane/dispatch.ts` (workers-decision-1)
 - Finished workers closed by main's own commands: `auto-release.ts`,
-  `pane landed` in `session-requests.ts` (tested in `session-landed.test.ts`),
+  `pane landed` and `pane finish` in `session-worktrees.ts`, which matches a
+  pane to its worktree, branch or card (tested in `session-landed.test.ts` and
+  `session-finish.test.ts`),
   asked by `pr land` (`../command/pull-request-cli.ts`) and a board move into
   Done or Cancelled (`../board/board-cli.ts`), the keyboard's pane from
   `../app/session-store.ts` (workers-decision-1)
 - A conflicting pull request's `/pr-conflicts` sent to the agent on its branch:
-  `pane conflicted` in `session-requests.ts` (tested in `session-landed.test.ts`),
+  `pane conflicted` in `session-worktrees.ts` (tested in `session-landed.test.ts`),
   asked by `pr land`
 - Resume: `pane-sessions.ts`, `claude-resume.ts`, `resume-ledger.ts`
 - What each main dispatched, as its status line and workers popup read it:

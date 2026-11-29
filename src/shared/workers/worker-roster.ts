@@ -6,7 +6,7 @@ import { PAUSE_CEILING_MS } from './done-report';
 
 // The workers a main session dispatched, as the Claude screen's status line counts them and its
 // workers popup lists them. Main builds the list from what `pane list` already reads
-// (session-requests.ts); the decisions about it are here so both ends agree.
+// (session-lines.ts); the decisions about it are here so both ends agree.
 
 export type WorkerStatus = 'working' | 'stalled' | 'paused' | 'blocked' | 'done' | 'idle';
 
