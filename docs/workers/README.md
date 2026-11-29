@@ -260,6 +260,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   when a worker's Stop hook sends its last message, then the old app's refusal
   is answered by sending the notify again without it, and the pane still goes
   green.
+- Given main is mid-turn when a worker's report arrives and is folded into that
+  turn, when the worker stops seconds later, then main is told nothing: the
+  report is heard from main's prompt hook, not the stream.
 - Given main is mid-turn when a worker reports and stops, when the notice was
   queued before main reads the report, then the notice is taken back out of
   main's queue.
