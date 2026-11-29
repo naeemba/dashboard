@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CANCELLED_COLUMN, columnNamed, emptyBoard, moveCardById, type Board } from '../../shared/board/board';
+import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board } from '../../shared/board/board';
+import { boardWith } from '../../shared/board/test-board';
 import { awaitsReview, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
 
 const CARD = '7bd176c4-65d3-45b6-8237-58625797ea93';
 
-function boardWithCard(): Board {
-  const board = emptyBoard();
-  return {
-    columns: board.columns.map((column, at) => (at === 0
-      ? { ...column, cards: [{ id: CARD, title: 'Ship it', notes: '', priority: 'medium' as const, parent: null }] }
-      : column)),
-  };
-}
+const boardWithCard = (): Board => boardWith(BACKLOG_COLUMN, CARD);
 
 describe('awaitsReview', () => {
   it('is true for a card still waiting to be worked', () => {

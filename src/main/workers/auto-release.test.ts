@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorktreeEntry } from '../../shared/app/bridge';
-import { emptyBoard, type Board } from '../../shared/board/board';
+import { boardWith } from '../../shared/board/test-board';
 import { finishedCardIn, finishedColumnOf, releaseVerdict, type WorkerLook } from './auto-release';
 
 // A worker main handed work, whose turn ended with nothing running, the last prompt in it main's.
@@ -33,11 +33,7 @@ describe('releaseVerdict', () => {
   });
 });
 
-// A board with card-1 in the column.
-const board = (column: string): Board => ({
-  columns: emptyBoard().columns.map((each) => (each.name === column
-    ? { ...each, cards: [{ id: 'card-1', title: 'Fix it', notes: '', priority: 'medium', parent: null }] } : each)),
-});
+const board = (column: string) => boardWith(column, 'card-1');
 
 describe('finishedColumnOf', () => {
   it('names Done and Cancelled, and nothing else', () => {

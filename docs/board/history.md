@@ -77,3 +77,7 @@ One line per merged change: date and why.
   refused. It now asks `isTitle`, `noSuchPriority` (moved into `board.ts` from `board-cli.ts`)
   and `DEFAULT_PRIORITY`; the installed skill text reads `PRIORITIES` and the default, and the
   board's title editor asks `isTitle` before saying a card with subtasks was kept
+- 2026-11-29 — `test-board.ts` gained `boardWith(column, ...ids)`, the default columns with
+  cards in one of them, refusing a column that is not one. Four boards in four pane, ship and
+  workers tests spliced a card into `emptyBoard()` by hand, each a copy of the card literal to
+  edit when `Card` changes. They call it now

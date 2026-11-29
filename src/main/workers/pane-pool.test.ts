@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyBoard, moveCardById, type Board } from '../../shared/board/board';
+import { BACKLOG_COLUMN, moveCardById, type Board } from '../../shared/board/board';
+import { boardWith } from '../../shared/board/test-board';
 import type { Settings } from '../../shared/settings/settings';
 import { budgetHold, capReached, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
 
@@ -10,12 +11,7 @@ const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
 
 // A board with cards a and b in Backlog, each moved to the column given.
 function board(columns: Record<string, number> = {}): Board {
-  const empty = emptyBoard();
-  let made: Board = {
-    columns: empty.columns.map((column, at) => (at === 0
-      ? { ...column, cards: ['a', 'b'].map((id) => ({ id, title: id, notes: '', priority: 'medium' as const, parent: null })) }
-      : column)),
-  };
+  let made = boardWith(BACKLOG_COLUMN, 'a', 'b');
   for (const [id, column] of Object.entries(columns)) made = moveCardById(made, id, column) ?? made;
   return made;
 }
