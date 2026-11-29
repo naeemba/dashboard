@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:37.601Z",
-  "updatedAt": "2026-11-29T01:17:07.488Z",
+  "updatedAt": "2026-11-29T01:29:34.898Z",
   "branch": "new-conversation-key-reuses-refusedwhilewor",
   "pullRequest": 464,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-11-29T01:17:07.466Z",
       "body": "Pull request #464 opened: Refuse the new-conversation key through refusedWhileWorking https://github.com/naeemba/dashboard/pull/464"
+    },
+    {
+      "at": "2026-11-29T01:29:34.898Z",
+      "body": "Main's note for the review: the mid-turn bookkeeping added in registerChatSessions (marked on prompt send and on session_state_changed, cleared on idle/end) has no test. Under workflow-rule-2 that branch belongs in a small decision module beside a .test.ts, with the closure only wiring it. Known gap, accepted: a hosted session taken back after a restart reads as idle until its next state event."
     }
   ],
   "column": "Review",

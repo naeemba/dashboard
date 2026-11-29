@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { terminalId } from '../../../shared/panes/terminals';
 import type { ProjectNamed } from '../../projects/project-named';
 import { action, isRefused } from '../action';
-import { isFilledTextOrNull, isSlot } from './pane-input';
+import { isFilledTextOrNull, isSlot } from '../input';
 
 // `pane claim`: a fresh worker on the asker's own page, or with --project on the page of the project
 // projects.yaml names, which is opened first if it is closed. Every claim settles who claimed the id,

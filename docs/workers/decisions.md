@@ -798,6 +798,16 @@ session-minutes, one pull request sitting with green CI.
   as this run numbers it, as the browser door does (`livePane`). Reading
   main's stream for the error was the other choice: it covers main only, and a terminal worker has
   no stream.
+- **Every command that names its asker's own pane is read the same way**, once, in the session
+  dispatcher (`src/main/workers/own-pane.ts`): a hook's notify, failed, `pr wait`'s ci, and the
+  pane `pr land` or a board move ran in. The command sends its pane's `DASHBOARD_PANE_PROJECT`
+  with every request, beside its words, so an app from before it reads past it and no hook's
+  words change. Before it, a Stop hook from a worker kept through a restart that moved its page
+  marked another project's pane done, or was refused as not open, and its main never heard. An
+  id typed off `pane list` is this run's already and is never read again. The project is found
+  by its exact path (`slotOfProject`), as the browser door finds it, never by the folder lookup a
+  request's directory goes through: a project opened inside another, or a worktree opened as its
+  own project, is inside both, and the folder lookup answered the outer one's pane.
 - **Only `server_error` and `overloaded` are resumed.** Claude Code calls a dropped connection, a
   stalled stream, a timeout and an API at capacity `server_error`. An auth, billing, request,
   model or rate limit error fails the same way after any wait, so it is logged and left.

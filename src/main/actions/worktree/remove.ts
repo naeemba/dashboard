@@ -4,7 +4,7 @@ import { removalEntry } from '../../../shared/app/log-entry';
 import { BOARD_DISCARD_STEPS } from '../../ship/board-on-origin';
 import type { KeptCheck } from '../../ship/worktree-keeper';
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 
 // Every worktree the app removes: the worktree dialog's and the manager's `d`, a throwaway (throwaway.ts),
 // a reviewed card's, both the swap's and the merged one's, and the leftover sweep's

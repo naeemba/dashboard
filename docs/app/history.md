@@ -46,3 +46,6 @@ One line per merged change: date and why.
   and only @electron/asar still holds the minimatch override
 - 2026-11-29 — eight modules only one process used left `src/shared/` for the folder beside their
   importer, and `shared-sides.test.ts` now fails one that only one side reaches
+- 2026-11-29 — The login shell's PATH is read once for the whole app (`loginShellPathOnce`):
+  a Claude session and a worktree's install each kept a cache and their own fallback, two shells
+  a launch

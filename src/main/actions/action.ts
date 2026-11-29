@@ -94,7 +94,7 @@ function madeWhole(board: Board, id: string): string | Refused {
 // action reads it. A prefix more than one card's id starts with is refused here; one naming no card
 // goes on as typed, for the action's own lookup to refuse in its own words. `pane start --card
 // 6392d997` was told its card was not on the board while `board show 6392d997` found it.
-export function wholeCardIds(
+function wholeCardIds(
   raw: Record<string, unknown>,
   fields: readonly string[],
   board: (projectPath: string) => Board | null,

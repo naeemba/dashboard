@@ -5,7 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:31.136Z",
-  "updatedAt": "2026-11-28T21:37:31.136Z",
-  "column": "Backlog",
-  "order": 40
+  "updatedAt": "2026-11-29T01:41:33.022Z",
+  "branch": "drop-unused-action-exports-and-correct-acti",
+  "pullRequest": 468,
+  "comments": [
+    {
+      "at": "2026-11-29T01:26:45.482Z",
+      "body": "Overlap: PR #467 (Move pane-input.ts to actions/input.ts) touches dispatch.ts, open.ts, queue.ts and send.ts too, but only their import line from './pane-input'. This card changes the `export` keywords on lines 33-254, so the two should merge cleanly. No other card or PR touches docs/actions/decisions.md or reap.ts."
+    },
+    {
+      "at": "2026-11-29T01:41:32.993Z",
+      "body": "Pull request #468 opened: Unexport the action symbols nothing else names, and guard against new ones https://github.com/naeemba/dashboard/pull/468"
+    }
+  ],
+  "column": "Review",
+  "order": 22
 }

@@ -4,7 +4,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import { action } from '../action';
 import { branchNameFor, worktreePathFor } from '../../ship/ship';
 import { nearestLockfile } from '../../workflow/package-manager-guard';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 import type { BaseBranch } from '../../app/base-branch';
 import type { GitOptions } from '../../app/git';
 

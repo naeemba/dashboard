@@ -4,7 +4,7 @@ import { terminalId } from '../../../shared/panes/terminals';
 import { action, isRefused } from '../action';
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { NOT_A_PANE_KIND, type PaneDispatchInput } from './dispatch';
-import { isFilledTextOrNull, isSlot } from './pane-input';
+import { isFilledTextOrNull, isSlot } from '../input';
 
 // A new worker pane on a page, at the lowest number going: a plain shell, a Claude screen waiting for
 // its first prompt (New Claude), or a conversation carried on (the drawer's resume). Every agent in it

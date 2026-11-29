@@ -3,6 +3,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { stringOrEmpty } from '../../../shared/app/is-record';
 import type { ViewportSize } from '../../../shared/browser/browser';
 import { isRefused, action } from '../action';
+import { isFilledText } from '../input';
 import { KEY_NAMES, keyEventOf, type KeyEvent } from '../../browser/page-keys';
 import { wholeNumber } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
@@ -73,7 +74,7 @@ export const browserType = action<BrowserPorts, AgentTarget & { ref: string; tex
   input(raw) {
     const target = refTarget(raw);
     if (isRefused(target)) return target;
-    return typeof raw.text === 'string' && raw.text !== '' ? { ...target, text: raw.text } : { refused: 'no text was given to type' };
+    return isFilledText(raw.text) ? { ...target, text: raw.text } : { refused: 'no text was given to type' };
   },
   async run(ports, input) {
     const node = heldNode(ports, input, input.ref);

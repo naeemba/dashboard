@@ -8,7 +8,7 @@ import { isRecord } from '../../shared/app/is-record';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
-import { isProcessId } from '../actions/pane/pane-input';
+import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
 
 export type SessionCommand =
@@ -69,7 +69,10 @@ export type ToolCall = { id: string; name: string; about: string };
 // What goes over the socket and what comes back. The folder is where the command was run, which is how
 // main tells which project is asking; a worker's hook runs in its worktree and is found the same way.
 // version is the command's build stamp, which the app refuses unless it is its own: app-handshake.ts.
-export type SessionRequest = { directory: string; args: readonly string[]; version?: string };
+// paneProject is the path of the project the pane the command runs in belongs to, its
+// DASHBOARD_PANE_PROJECT (set by withPaneId), never the folder its shell runs in; left out outside a
+// pane, and an app from before it reads past it (own-pane.ts).
+export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string };
 export type SessionReply = { ok: boolean; output: string };
 
 export const answered = (output: string): SessionReply => ({ ok: true, output });
@@ -305,7 +308,7 @@ export function stopInputArguments(input: string): string[] {
 // The error type a StopFailure hook's input names, or `unknown` for an input that names none.
 function failureError(input: string | undefined): string {
   const parsed = input === undefined ? undefined : parsedInput(input);
-  return isRecord(parsed) && typeof parsed.error === 'string' && parsed.error !== '' ? parsed.error : 'unknown';
+  return isRecord(parsed) && isFilledText(parsed.error) ? parsed.error : 'unknown';
 }
 
 // A prompt hook's input: the arguments the app is sent in place of --prompt-input.
@@ -349,11 +352,11 @@ export function stopWaiting(input: unknown): StopWaiting | undefined {
 export function hookTold(input: unknown): HookTold {
   if (!isRecord(input)) return {};
   const { last_assistant_message: lastMessage, source: promptSource, prompt, hook_event_name: event, tool_use_id: call, tool_name: tool } = input;
-  const isCall = typeof call === 'string' && call !== '';
+  const isCall = isFilledText(call);
   return {
     ...(isCall && event === 'PreToolUse' && typeof tool === 'string' && { toolStarted: { id: call, name: tool, about: toolAbout(input.tool_input) } }),
     ...(isCall && event !== 'PreToolUse' && { toolEnded: call }),
-    ...(typeof lastMessage === 'string' && lastMessage !== '' && { lastMessage }),
+    ...(isFilledText(lastMessage) && { lastMessage }),
     ...(typeof promptSource === 'string' && { promptSource }),
     ...(typeof prompt === 'string' && asksForReport(prompt) && { handed: true }),
     ...(typeof prompt === 'string' && isAppQuestion(prompt) && { appAsks: true }),
