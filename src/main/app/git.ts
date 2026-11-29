@@ -34,6 +34,12 @@ export function gitMessage(error: unknown): string {
   return typeof stderr === 'string' && stderr.trim() !== '' ? stderr.trim() : failureText(error);
 }
 
+// The same, or that git was stopped for taking longer than `timeout`, the timeout it was run with: a git
+// killed on its timeout says nothing of its own.
+export function gitFailure(error: unknown, timeout: number): string {
+  return (error as { killed?: unknown } | null)?.killed === true ? `stopped after ${timeout / 1000} seconds` : gitMessage(error);
+}
+
 // The same, blocking: for the few local calls whose caller must not be interleaved with another write
 // in this process (the board sync's fast-forward). Never for anything that touches the network.
 export function gitNow(gitArguments: string[], cwd: string): string {

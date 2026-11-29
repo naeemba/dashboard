@@ -16,10 +16,14 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   { call: 'panes.spawn', allowed: { 'src/main/main.ts': 1 } },
   // A pane dropped: the definition and its call in closeProjectSlot, project.close's `close`.
   { call: 'dropPane(', allowed: { 'src/main/main.ts': 2 } },
-  // worktree.remove and worktree.make: only the actions and the remove's port. /create-task's make runs
-  // outside the app and stays its program's.
+  // worktree.remove and worktree.make: only the actions and the remove's port. /create-task makes none:
+  // its card goes up through publishBoard's scratch index (board-decision-5).
   { call: 'worktrees.remove', allowed: { 'src/main/main.ts': 1 } },
-  { call: "'worktree', 'add'", allowed: { 'src/main/actions/worktree/make.ts': 2, 'src/main/board/create-task-program.ts': 1 } },
+  { call: "'worktree', 'add'", allowed: { 'src/main/actions/worktree/make.ts': 2 } },
+  // A push: a board edit onto the default branch only through publishBoard, which the `board` command,
+  // the app's sync and /create-task share; the others are `pr wait` and `pr land`'s clean merge and the
+  // create-task tests' remote.
+  { call: "'push'", allowed: { 'src/main/board/board-publish-git.ts': 1, 'src/main/board/create-task-git-fixture.ts': 1, 'src/main/command/pull-request-cli.ts': 1 } },
   // settings.json: its definition, and settings.write's `writeFile` port.
   { call: 'writeSettings(', allowed: { 'src/main/main.ts': 1, 'src/main/settings/settings-store.ts': 1 } },
   // The channel behind Enter on an exited pane, pane.restart's door.
