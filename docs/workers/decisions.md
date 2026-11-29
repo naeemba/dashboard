@@ -688,6 +688,10 @@ review sweep's own starts could push past a main that counted perfectly.
   review asked for again inside its own start through `begin` too, its review counted twice while
   it runs rather than a second, separate start's swap counted nowhere. `pane-starts.test.ts` pins
   every call that puts an agent in a pane; a new one fails there.
+  `hold` reads the queue's own gates, in the drain's order (`startHeld`, 2026-11-29): a restart
+  not done, the caps, the budget. Before it, it read only the cap: a `pane run` before a restart's
+  panes were back started a fifth worker under a cap of 4, `taken` not counting them yet, and one
+  with the weekly limit reached started while `pane start` answered `held: 7-day usage`.
 - **The pane and worktree are picked when the entry starts, never when it is queued.** Six queued
   runs holding claimed panes would be six empty shells, and a ship takes any free shell pane.
 - **Restore, `pane send` and New Claude never queue**: they carry on work already begun or a

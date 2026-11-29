@@ -143,7 +143,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (workers-decision-11).
 - Given fewer than 4 running and nothing queued, when main runs `pane start`,
   then it claims a pane and answers as `pane run` does; `pane run <id>` at the
-  cap is refused, saying `pane start` queues it. Under the cap, `pane run <id>`
+  cap, with the budget's limit reached, or before a restart's panes are all back
+  is refused with the reason the queue gives, saying `pane start` queues it.
+  Under the cap, `pane run <id>`
   holds its slot from the moment it is asked, so a queued start does not take
   it while a `--worktree` run installs packages.
 - Given a worker whose background task finishes just as its turn ends, when the
