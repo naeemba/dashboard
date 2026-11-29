@@ -34,23 +34,36 @@ export function droppedConnection(gitMessage: string): boolean {
   return /Connection (closed|reset)|early EOF|unexpected disconnect|kex_exchange_identification/i.test(gitMessage);
 }
 
+// Whether a push was killed on PUSH_TIMEOUT, in gitFailure's words. Unlike a fetch that ran out of
+// time, it is a dropped connection: origin may have updated the branch and only the answer was lost
+// (a link that stalls after the ref moved, a slow hook on origin).
+export function stoppedPush(gitMessage: string): boolean {
+  return /^stopped after \d+ seconds$/.test(gitMessage);
+}
+
 export const RETRY_PAUSE = 1_000;
 
-// Why a sync gave up when the connection dropped under its last push. The push may have landed, so
-// the change is checked for on origin before it is made again: a `comment` or an `add` run twice is two.
-const MAY_HAVE_LANDED = 'may have landed before the connection dropped';
+// Why a sync gave up when its last push dropped its connection or was stopped on its timeout. The push
+// may have landed, so the change is checked for on origin before it is made again: a `comment` or an
+// `add` run twice is two.
+const MAY_HAVE_LANDED = 'may have landed before git lost track of it';
 export function droppedPushReason(target: string, gitMessage: string): string {
   return `the push to ${target} ${MAY_HAVE_LANDED} (${gitMessage})`;
 }
 
+// Whether a reason droppedPushReason worded: the change is looked for before it is made again.
+export function mayHaveLanded(reason: string): boolean {
+  return reason.includes(MAY_HAVE_LANDED);
+}
+
 // How long to wait before the sync is fetched and tried again after git failed with `gitMessage`, or
 // null when it is not: a lost race at once, since origin has already moved; a dropped connection a
-// pause later, on the fetch or the push. A push the connection dropped under may have landed: when the
-// fresh fetch holds the commit pushed, the sync is done and the edit is not run a second time.
+// pause later, on the fetch or the push, and a push stopped on its timeout. Such a push may have
+// landed: when the fresh fetch holds a commit pushed, the sync is done and the edit is not run again.
 export function retryAfter(attempt: number, gitMessage: string, pushing: boolean): number | null {
   if (attempt >= SYNC_ATTEMPTS) return null;
   if (pushing && lostRace(gitMessage)) return 0;
-  return droppedConnection(gitMessage) ? RETRY_PAUSE : null;
+  return droppedConnection(gitMessage) || (pushing && stoppedPush(gitMessage)) ? RETRY_PAUSE : null;
 }
 
 // What a project's checkout is, as git says it, when the sync is done: the branch it stands on (null
@@ -89,11 +102,12 @@ export function publishesCheckout(branch: string | null, defaultBranch: string):
   return branch === defaultBranch;
 }
 
-// Why the checkout's board is not published: a file there that does not parse, in place or set aside
-// as `.broken`, is a card missing from what was read, and publishing that is publishing its deletion.
-// The `board` command refuses the same files (brokenFilesRefusal). Null when there are none.
-export function damagedBoardRefusal(files: readonly string[]): string | null {
-  return files.length === 0 ? null : `the project's checkout has board files that do not parse (${files.join(', ')}); fix them there first`;
+// Why a board is not published: a file in `where` (the project's checkout, or origin's branch) that
+// does not parse, in place or set aside as `.broken`, is a card missing from what was read, and
+// publishing that is publishing its deletion. The `board` command refuses the same files
+// (brokenFilesRefusal).
+export function damagedBoardRefusal(where: string, files: readonly string[]): string {
+  return `${where} has board files that do not parse (${files.join(', ')}); fix them there first`;
 }
 
 // The commit's message: the moves when there are any, as the log says them, otherwise the cards whose
@@ -128,6 +142,6 @@ export function notSyncedWarning(reason: string): string {
 // checkout refuses the same way every time.
 export function notSyncedRefusal(inWorktree: boolean, changes: boolean, reason: string): string | null {
   if (!inWorktree || !changes) return null;
-  const again = !droppedConnection(reason) ? '' : reason.includes(MAY_HAVE_LANDED) ? '; check the card (`board show <id>`) before running the command again' : '; run the command again once origin answers';
+  const again = mayHaveLanded(reason) ? '; check the card (`board show <id>`) before running the command again' : droppedConnection(reason) ? '; run the command again once origin answers' : '';
   return `board not changed: ${reason.replace(/\.$/, '')}. Nothing was written here, since a card written in a worktree rides its branch onto main${again}.`;
 }

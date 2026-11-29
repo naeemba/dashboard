@@ -1,8 +1,8 @@
 import type { Refused } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
-import { paneFromId, terminalId } from '../../shared/panes/terminals';
+import { isCommandPaneId, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { isRefused } from '../actions/action';
-import { PANE_ID, type SessionCommand } from './session-cli';
+import type { SessionCommand } from './session-cli';
 
 // Why a request names no pane this app has open.
 export const notOpen = (pane: string): Refused => ({ refused: `pane ${pane} is not open in this app` });
@@ -13,7 +13,7 @@ export const notOpen = (pane: string): Refused => ({ refused: `pane ${pane} is n
 // after it. The manager's page never moves. Called here and by the browser door, whose words are
 // not a session command; own-pane.test.ts fails on a call anywhere else.
 export function livePane(ports: { slotOfProject(projectPath: string): number }, sent: string, paneProject: string): string | Refused {
-  if (!PANE_ID.test(sent)) return notOpen(sent);
+  if (!isCommandPaneId(sent)) return notOpen(sent);
   const { slot, index } = paneFromId(sent);
   if (slot === MANAGER_SLOT) return sent;
   const live = ports.slotOfProject(paneProject);

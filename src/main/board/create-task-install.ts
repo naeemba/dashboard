@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { DEFAULT_PRIORITY, PRIORITIES } from '../../shared/board/board';
 import { failureLine } from '../command/failure-line';
 import { markCommonJs, replaceFileIfChanged } from '../app/replace-file';
 import { skillFile, skillFolder } from '../skills/skill-folder';
@@ -51,8 +52,8 @@ Run exactly one command:
   paste my words in verbatim if they do not read as a title.
 - \`--notes\` is the detail I gave, tidied up. If I gave none, pass \`--notes ''\`.
   Do not invent detail.
-- \`--priority\` is \`urgent\`, \`high\`, \`medium\` or \`low\`. Judge it from how I said
-  it; \`medium\` when I gave no signal. It colours the card and sorts the column.
+- \`--priority\` is one of ${PRIORITIES.map((priority) => `\`${priority}\``).join(', ')}. Judge it from how I said
+  it; \`${DEFAULT_PRIORITY}\` when I gave no signal. It colours the card and sorts the column.
 - Add \`--column '<name>'\` only if I named a column. The default is Backlog.
 - Add \`--remote <name>\` only where the board lives on a remote other than the
   project's own (\`origin\`, else its only remote, else the one its local
@@ -69,7 +70,7 @@ This is quick capture while I am busy on something else. It must cost me nothing
 - Do NOT read the codebase, grep, or research the task to enrich the notes.
   A thin card I can flesh out later beats five minutes of your time.
 - Do NOT switch branches, stash, commit, add, or edit any file. The script commits
-  to main in a throwaway worktree of its own and never touches my worktree, HEAD,
+  to main from a scratch folder of its own and never touches my worktree, HEAD,
   or index. Nothing else you do should either.
 - Do NOT run \`/simplify\` or any follow-up. Nothing in the project changed.
 

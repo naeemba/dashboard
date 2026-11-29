@@ -210,16 +210,19 @@ the card file is the branch's: it is committed with the work and merged onto
 main with whatever column it had that day. On 2026-11-17, 2 of about 8 board
 writes from one checkout failed with `cannot fetch origin/main`
 (`Connection closed by <host> port 22`) and went through when run again, so the fallback is hit, not
-hypothetical. A fetch or push whose connection dropped is now tried again a second later, three
-tries in all, before anything falls back. A failure that would fail the same way again (no such
-repository, a refused key, an unknown host, a fetch that ran out of time) is not, or a `board`
-command offline would take seconds more for nothing. Keeping a fallback write out of the branch's
-commits instead (`skip-worktree`, a path the commit leaves out) was not taken: the agent would read
-back a move origin never got, and the refusal says to run it again when the connection dropped,
-which the retries above say usually works. A push whose connection dropped after origin took it is
-not pushed twice: the next try finds the commit on origin and stops, so a `comment` or an `add` is
-not made a second time. When the last try's push drops, nothing is left to look, so the refusal says
-the push may have landed and to check the card before running it again, not to run it again.
+hypothetical. A fetch or push whose connection dropped, and a push stopped on its timeout, is now
+tried again a second later, three tries in all, before anything falls back. A failure that would
+fail the same way again (no such repository, a refused key, an unknown host, a fetch that ran out of
+time) is not, or a `board` command offline would take seconds more for nothing. Keeping a fallback
+write out of the branch's commits instead (`skip-worktree`, a path the commit leaves out) was not
+taken: the agent would read back a move origin never got, and the refusal says to run it again when
+the connection dropped, which the retries above say usually works. A push whose connection dropped
+or that ran out of time after origin took it is not pushed twice: each try looks on origin for every
+commit an earlier try pushed and stops at one it finds, so a `comment` or an `add` is not made a
+second time. Every one, not only the last: a push stopped on its timeout can move the ref after the
+next try fetched. When the last try's push drops or runs out of time, nothing is left to look, so
+the refusal says the push may have landed and to check the card before running it again, not to run
+it again.
 A throwaway worktree's base fetch does try a refused key again, for its own reason
 (workers-decision-10).
 

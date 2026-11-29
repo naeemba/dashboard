@@ -62,7 +62,18 @@ One line per merged change: date and why.
   whole and pane.start's card was missed. `bind` now makes every field an action names in `cardIds`
   whole, a test fails an action that takes a card id without it, and the per-action copies and the
   command's own are gone
+- 2026-11-29 — `/create-task` publishes through `publishBoard`, the fetch, commit and push the
+  board's sync now takes from `syncBoard`: offline it sat on `git fetch` until ssh gave up, minutes
+  where `board add` gave up in 10 seconds, and a run killed half way left a `create-task-*` worktree
+  registered. Its own git wrapper, worktree and retry loop are gone, and the broken-file refusal is
+  one sentence for both
 - 2026-11-29 — One pull request reader for every door: `board set --pull-request abc` said
   "not a pull request number: abc" while the board's box said `"abc" is not a pull request number
   — write 14 or #14`, and the empty-clears rule was written out at each door. `pullRequestFrom`
   now owns the empty rule and the one refusal; the command, the box and its notice all ask it
+- 2026-11-29 — create-task kept its own default priority, its own empty-title test and its own
+  `--priority must be one of` sentence, so a change to `DEFAULT_PRIORITY` or `isTitle` in
+  `board.ts` left `/create-task` filing the old default or passing a title `board add` then
+  refused. It now asks `isTitle`, `noSuchPriority` (moved into `board.ts` from `board-cli.ts`)
+  and `DEFAULT_PRIORITY`; the installed skill text reads `PRIORITIES` and the default, and the
+  board's title editor asks `isTitle` before saying a card with subtasks was kept

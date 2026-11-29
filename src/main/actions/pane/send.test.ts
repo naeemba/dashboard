@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
+import { NO_PANE } from './pane-input';
 import { paneSend, startsClaude, STARTS_CLAUDE_REFUSAL, type PaneSendPorts } from './send';
 
 // Pane 2:1 is a screen, 2:2 a shell, 2:3 Claude Code started as a worker, 2:4 Claude Code with no
@@ -42,7 +43,8 @@ describe('pane.send', () => {
 
   it('refuses text from no main', async () => {
     const { send } = panes();
-    expect(await send.call({ id: '2:1', text: 'fix it' })).toEqual({ refused: 'no pane, text or sending main was given' });
+    expect(await send.call({ id: '2:1', text: 'fix it' })).toEqual({ refused: 'no text or sending main was given' });
+    expect(await send.call({ id: '', text: 'fix it', dispatcherPath: '/work/api' })).toEqual(NO_PANE);
   });
 
   it('refuses to type claude into a shell, and types the same text to an agent as a prompt', async () => {

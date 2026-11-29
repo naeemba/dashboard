@@ -1,5 +1,5 @@
-import { lstatSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { installBoardGuard, withBoardGuard } from './board-guard-install';
 import { GUARD_COMMAND } from './board-guard';
@@ -72,13 +72,27 @@ describe('installBoardGuard', () => {
     if (process.platform !== 'win32') expect(statSync(join(dotfiles, 'settings.json')).mode & 0o777).toBe(0o600);
   });
 
-  it('leaves a link to a settings file that is not there a link, and writes nothing', () => {
+  it('refuses a chain whose end folder is not there, naming the end, and writes nothing', () => {
     const home = temporaryFolder('board-guard-home-');
-    const missing = join(temporaryFolder('board-guard-dotfiles-'), 'settings.json');
+    const missing = join(temporaryFolder('board-guard-dotfiles-'), 'gone', 'settings.json');
     mkdirSync(join(home, '.claude'));
-    symlinkSync(missing, join(home, '.claude', 'settings.json'));
-    expect(installBoardGuard(home, build())).toBe(`board guard not added to ${join(home, '.claude', 'settings.json')}: it links to ${missing}, which is not there`);
+    symlinkSync(missing, join(home, 'middle.json'));
+    symlinkSync(join(home, 'middle.json'), join(home, '.claude', 'settings.json'));
+    expect(installBoardGuard(home, build())).toBe(`board guard not added to ${join(home, '.claude', 'settings.json')}: it links to ${missing}, whose folder is not there`);
     expect(lstatSync(join(home, '.claude', 'settings.json')).isSymbolicLink()).toBe(true);
+    expect(existsSync(dirname(missing))).toBe(false);
+  });
+
+  it('makes the end file of a chain whose folder is there, every link left a link', () => {
+    const home = temporaryFolder('board-guard-home-');
+    const end = join(temporaryFolder('board-guard-dotfiles-'), 'settings.json');
+    mkdirSync(join(home, '.claude'));
+    symlinkSync(end, join(home, 'middle.json'));
+    symlinkSync(join(home, 'middle.json'), join(home, '.claude', 'settings.json'));
+    expect(installBoardGuard(home, build())).toBeNull();
+    expect(lstatSync(join(home, '.claude', 'settings.json')).isSymbolicLink()).toBe(true);
+    expect(lstatSync(join(home, 'middle.json')).isSymbolicLink()).toBe(true);
+    expect(guardEntries(readFileSync(end, 'utf8'))).toHaveLength(1);
   });
 
   it('leaves a settings file it refuses exactly as it was', () => {

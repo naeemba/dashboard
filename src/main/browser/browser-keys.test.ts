@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings } from '../settings/settings';
+import { defaultSettings } from '../../shared/settings/settings';
 import { leavingKey, type PageKey } from './browser-keys';
 
 const keys = defaultSettings(false).keys;

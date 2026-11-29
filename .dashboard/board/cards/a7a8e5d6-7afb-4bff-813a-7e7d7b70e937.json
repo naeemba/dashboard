@@ -5,7 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:31.354Z",
-  "updatedAt": "2026-11-28T21:36:31.354Z",
-  "column": "Backlog",
-  "order": 31
+  "updatedAt": "2026-11-29T01:16:38.838Z",
+  "branch": "one-pane-id-input-and-shared-refusal-texts",
+  "pullRequest": 460,
+  "comments": [
+    {
+      "at": "2026-11-29T00:52:25.681Z",
+      "body": "Pull request #460 opened: One pane-id check and one sentence each for a missing pane, a missing tab and an unknown card https://github.com/naeemba/dashboard/pull/460"
+    },
+    {
+      "at": "2026-11-29T01:15:40.338Z",
+      "body": "Converged, ready to merge. The review loop ran 1 round (floor-addressed) and its 2 threads were fixed: c9d5eaa4 makes the pane-id guard test scan for the pattern itself and narrows what its comment claims; 16c1c74b renames isTerminalPaneId to isCommandPaneId. The final check accepted both. No conflict with main, nothing left open, and CI passed on the head commit. The card's scope and design are unchanged."
+    },
+    {
+      "at": "2026-11-29T01:16:38.810Z",
+      "body": "Pull request #460 merged: One pane-id check and one sentence each for a missing pane, a missing tab and an unknown card https://github.com/naeemba/dashboard/pull/460"
+    }
+  ],
+  "column": "Done",
+  "order": 380
 }

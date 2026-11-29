@@ -126,6 +126,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   that queued it is told `q7 started: …` (workers-decision-11). An entry for
   another project behind q7 starts meanwhile, unless 8 run in all: then the
   answer is `8 running, the total cap is 8` and nothing starts.
+- Given ships and runs queued, when a review is queued (`board review`, a move
+  into Review, the review sweep), then it goes behind
+  the reviews already queued and ahead of every ship and run, answering
+  `queued q9, 1st: …` when it is the only review, and starts at the next free
+  slot under the same caps; a `--first` ship goes ahead of the other ships only
+  (workers-decision-11).
 - Given a worker whose only background work is `pr wait` or `pr land` waiting on
   CI, when its turn ends, then its slot is free and a queued start may take it;
   when CI is done, the command asks for the slot back before it prints its

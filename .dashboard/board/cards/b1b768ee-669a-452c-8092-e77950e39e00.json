@@ -5,14 +5,27 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:50.740Z",
-  "updatedAt": "2026-11-28T23:58:22.821Z",
+  "updatedAt": "2026-11-29T01:02:18.924Z",
   "branch": "create-task-reuses-default-priority-istitle",
+  "pullRequest": 454,
   "comments": [
     {
       "at": "2026-11-28T23:58:22.821Z",
       "body": "Overlap: PR #449 (create-task publishes through the board sync core) also edits src/main/board/create-task.ts, but only its header comment at line 7. This card changes lines 2, 24 and 46-49 of that file plus board.ts and board-cli.ts, which #449 does not touch; expect no conflict."
+    },
+    {
+      "at": "2026-11-29T00:26:49.673Z",
+      "body": "Pull request #454 opened: create-task asks board.ts for its default priority, title check and priority refusal https://github.com/naeemba/dashboard/pull/454"
+    },
+    {
+      "at": "2026-11-29T01:01:36.229Z",
+      "body": "Review loop: floor-addressed after 1 round, ready to merge. The round's only finding was low: create-task did not yet refuse a title starting with a dash before making its worktree. Fixed in 3cea4c78, which exports board-cli.ts's dash-title refusal as a predicate that create-task calls, with a test and a docs line. The final check accepted it; it had no re-review. No conflicts, CI green on 3cea4c78. Step 1 printed 'was ready', so the PR is marked ready again."
+    },
+    {
+      "at": "2026-11-29T01:02:18.895Z",
+      "body": "Pull request #454 merged: create-task asks board.ts for its default priority, title check and priority refusal https://github.com/naeemba/dashboard/pull/454"
     }
   ],
-  "column": "Doing",
-  "order": 1
+  "column": "Done",
+  "order": 377
 }

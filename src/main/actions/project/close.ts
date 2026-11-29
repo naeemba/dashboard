@@ -5,7 +5,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import type { PaneUse } from '../../../shared/panes/pane-reading';
 import { paneLabel } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { notStoppedText } from '../pane/close';
+import { stopOrWarn } from '../pane/close';
 import { isFilledText, isSlot } from '../pane/pane-input';
 
 // A project closed: by the close key, which asks this once before its question and again with the
@@ -25,7 +25,8 @@ export type ProjectClosePorts = {
   scopesOf(slot: number): string[];
   // Shells, editor, main's session and page gone, and every record naming one of its panes let go.
   close(slot: number): void;
-  // pane.close's stop: every process left in the scope ended. A scope already gone is not a failure.
+  // pane.close's stop, through its stopOrWarn: every process left in the scope ended. A scope already gone
+  // is not a failure.
   stopScope(unit: string): Promise<void>;
   // A scope left running is a warning here too: the close key reads only a refusal, never the output.
   log(draft: LogDraft): void;
@@ -59,9 +60,8 @@ export const projectClose = action<ProjectClosePorts, ProjectCloseInput, { outpu
     // left running is said in the answer and the log, not hidden.
     const units = ports.scopesOf(slot);
     ports.close(slot);
-    const stops = await Promise.allSettled(units.map((unit) => ports.stopScope(unit)));
-    const notStopped = stops.flatMap((stop, at) => (stop.status === 'rejected' ? [notStoppedText(units[at], stop.reason)] : []));
-    for (const message of notStopped) ports.log({ level: 'warn', kind: 'project', action: 'project.close', message, context: { slot } });
+    const stops = await Promise.all(units.map((unit) => stopOrWarn(ports, unit, 'project.close', { kind: 'project', context: { slot } })));
+    const notStopped = stops.filter((message) => message !== null);
     return { output: [`closed ${name}`, ...notStopped].join('; ') };
   },
 });

@@ -15,3 +15,7 @@ One line per merged change: date and why.
 - 2026-11-27 — `browser.proxy`, the hosts the project browser sends through a proxy
 - 2026-11-27 — `workers.stallMinutes`, how long a silent worker waits before it is called stalled,
   default 20
+- 2026-11-29 — Every write of settings.json replaces it whole, so a crash or a full disk mid-save
+  no longer leaves a file the next launch reads as the defaults
+- 2026-11-29 — What a typed box means, empty or refused, decided in `settings-rows.ts` under a
+  test, not in the view that cannot be tested

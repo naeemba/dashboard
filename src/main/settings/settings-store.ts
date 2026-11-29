@@ -1,7 +1,9 @@
-import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { parseSettings, withoutShipped, type Settings } from '../../shared/settings/settings';
+import { linkWriteTarget } from '../app/link-chain';
+import type { Refused } from '../../shared/app/bridge';
 import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { ExpectedFailure } from '../command/failure-line';
@@ -33,14 +35,19 @@ function serialize(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-// isMac is here rather than at the call site because withoutShipped is not optional: a caller that
-// forgot it would write this build's defaults into the file and freeze them, with nothing failing.
-// Readable by this account only: the file holds the host's token and the one this screen joins with,
-// and either is enough to type into a shell. The mode on the write covers a new file; the chmod covers
-// one an older build left readable by every account on the machine.
-function writePrivately(file: string, text: string): void {
-  writeFileSync(file, text, { mode: 0o600 });
-  chmodSync(file, 0o600);
+// The one way settings.json is written, by the app and the `budget` command alike. Whole or not at
+// all: each reads the file while the other writes it, and a save cut off by a crash or a full disk would
+// otherwise leave a file the next launch reads as the defaults, host token and all. Readable by this
+// account only: the file holds the host's token and the one this screen joins with, and either is
+// enough to type into a shell; the mode is set before the rename, so it also tightens a file an older
+// build left readable by every account on the machine. Through the link chain, as linkWriteTarget
+// says; one it refuses is answered, never written, so every writer can say so: the settings screen,
+// the launch's warning, the budget command.
+function writePrivately(file: string, text: string): Refused | undefined {
+  const target = linkWriteTarget(file);
+  if ('refused' in target) return { refused: `${file} not written: ${target.refused}` };
+  replaceFile(target.path, text, 0o600);
+  return undefined;
 }
 
 // browser.proxy is written by hand only, so a save puts back the file's own block as it was typed, not
@@ -60,13 +67,15 @@ function withFileProxy(written: unknown, file: string): unknown {
   return { ...written, browser };
 }
 
-export function writeSettings(file: string, settings: Settings, isMac: boolean): void {
+// isMac is here rather than at the call site because withoutShipped is not optional: a caller that
+// forgot it would write this build's defaults into the file and freeze them, with nothing failing.
+// Answers a refusal (linkWriteTarget's), which the caller shows; a write that fails is swallowed.
+export function writeSettings(file: string, settings: Settings, isMac: boolean): Refused | undefined {
   try {
-    // The directory may not exist yet the first time anything is written.
-    mkdirSync(path.dirname(file), { recursive: true });
-    writePrivately(file, serialize(withFileProxy(withoutShipped(settings, isMac), file)));
+    return writePrivately(file, serialize(withFileProxy(withoutShipped(settings, isMac), file)));
   } catch {
     // The change is live in this run; it just will not survive a restart.
+    return undefined;
   }
 }
 
@@ -77,6 +86,8 @@ export function writeSettings(file: string, settings: Settings, isMac: boolean):
 // rewriting it would throw away the text whoever is fixing it is looking at. A file with nothing to
 // take out is left alone too, down to its bytes: keep settings.json in a dotfiles repo and a launch
 // must not show up there as a change.
+// Never refused: it writes only a file it has just read, and a link chain whose end folder is not
+// there (the one refusal, linkWriteTarget) has no file to read.
 export function tidySettingsFile(file: string, isMac: boolean): void {
   try {
     const stored = JSON.parse(readFileSync(file, 'utf8'));
@@ -102,19 +113,8 @@ export function writeBudget(file: string, fields: Partial<Settings['budget']>): 
   }
   if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set the budget again`);
   const budget = isRecord(stored.budget) ? stored.budget : {};
-  // Whole or not at all: the app reads this file while the command writes it.
-  replaceFile(linkTarget(file), serialize({ ...stored, budget: { ...budget, ...fields } }), 0o600);
-}
-
-// Renamed over the link's target, not the link, so a settings.json symlinked from a dotfiles repo
-// stays a link, even one whose target does not exist yet.
-function linkTarget(file: string): string {
-  try {
-    if (lstatSync(file).isSymbolicLink()) return path.resolve(path.dirname(file), readlinkSync(file));
-  } catch {
-    return file;
-  }
-  return realpathSync(file);
+  const refusal = writePrivately(file, serialize({ ...stored, budget: { ...budget, ...fields } }));
+  if (refusal !== undefined) throw new ExpectedFailure(refusal.refused);
 }
 
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null

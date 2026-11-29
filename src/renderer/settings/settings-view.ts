@@ -4,10 +4,10 @@ import { labelled } from '../app/icons';
 import { keycaps } from '../keys/keycaps';
 import { confirmOverlay, openOverlay } from '../app/overlay';
 import {
-  bindKey, DEFAULT_WEATHER_PLACE, defaultSettings, holderOfBinding, isFontSize, isHexColor, BUDGET_PERCENTAGE_RANGE, isBudgetPercentage, isPort, resetAll, resetKeys,
+  bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
 } from '../../shared/settings/settings';
-import { nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type SettingsRow } from './settings-rows';
+import { editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
 // Modifier keys pressed on their own are not a binding — you are still on your way to one. Without
@@ -18,7 +18,8 @@ export function openSettings(
   // The window's live copy, which a change to settings.json made while the screen is open replaces.
   current: () => Settings,
   isMac: boolean,
-  onChange: (next: Settings) => void,
+  // Answers the save's refusal, shown on the screen, or null once it is saved.
+  onChange: (next: Settings) => Promise<string | null>,
 ): Promise<void> {
   return new Promise<void>((resolve) => {
     let settings = current();
@@ -45,7 +46,7 @@ export function openSettings(
 
     function commit(next: Settings): void {
       settings = next;
-      onChange(settings);
+      void onChange(settings).then((refusal) => { if (refusal !== null) say(refusal); });
       rows = settingsRows(settings);
       render();
     }
@@ -143,10 +144,7 @@ export function openSettings(
 
     // Enter opens a box in the row, Escape commits — the same gesture the board uses for a card title.
     // Enter commits too: unlike a card description there is never a newline to type here.
-    function startEditing(row: SettingsRow): void {
-      if (row.kind === 'heading' || row.kind === 'key'
-        || row.kind === 'reset-keys' || row.kind === 'reset-all' || row.kind === 'host-token'
-        || row.kind === 'toggle' || row.kind === 'budget-limit') return;
+    function startEditing(row: EditableRow): void {
       const input = document.createElement('input');
       input.className = 'settings-edit';
       input.value = row.value;
@@ -165,41 +163,9 @@ export function openSettings(
       function finish(): void {
         refresh();
         editor = null;
-        const text = input.value.trim();
-        if (row.kind === 'color') {
-          if (!isHexColor(text)) say(`"${text}" is not a colour. Write it as #cc6666.`);
-          else commit({ ...settings, theme: { ...settings.theme, [row.name]: text } });
-        } else if (row.kind === 'font-size') {
-          if (!isFontSize(text)) say(`"${text}" is not a font size. Anything from 6 to 72.`);
-          else commit({ ...settings, font: { ...settings.font, size: Number(text) } });
-        } else if (row.kind === 'font-name') {
-          // A font the machine does not have is not something this can check: the browser reports no
-          // error and xterm falls back to Menlo. An empty name means the one it shipped with.
-          const name = text === '' ? defaultSettings(isMac).font.name : text;
-          commit({ ...settings, font: { ...settings.font, name } });
-        } else if (row.kind === 'weather-place') {
-          // Blank is not a place the geocoder can find, so it means the one the app ships with.
-          commit({ ...settings, weatherPlace: text === '' ? DEFAULT_WEATHER_PLACE : text });
-        } else if (row.kind === 'host-port') {
-          // Empty means do not listen. The laptop must also be told not to sleep on lid close; that is
-          // the operating system's setting, not this one.
-          if (text !== '' && !isPort(text)) say(`"${text}" is not a port. Anything from 1 to 65535, or empty to stop listening.`);
-          else commit({ ...settings, host: { ...settings.host, port: text === '' ? null : Number(text) } });
-        } else if (row.kind === 'budget-percentage') {
-          // Empty means no cap, and `dashboard budget` then says it cannot tell; or, for the pace, a
-          // seventh of the week a day, 5/7 of 100 on the fifth day since the reset.
-          if (text !== '' && !isBudgetPercentage(text)) say(`"${text}" is not a ${row.noun}: ${BUDGET_PERCENTAGE_RANGE}, or empty for ${row.empty}.`);
-          else commit(withBudgetPercentage(settings, row.field, text === '' ? null : Number(text)));
-        } else if (row.kind === 'worker-cap') {
-          // A lower cap stops nothing running: starts wait until fewer run (workers-decision-11).
-          const next = withWorkerCap(settings, row.field, text);
-          if (next === null) say(`"${text}" is not a number of workers: a whole number from 1, or empty for no cap.`);
-          else commit(next);
-        } else {
-          // The shell. Empty is the file saying "work it out from the environment", which is a real
-          // answer rather than a blank, so there is nothing to refuse.
-          commit({ ...settings, shellCommand: text });
-        }
+        const answer = editedSettings(settings, row, input.value);
+        if ('refused' in answer) say(answer.refused);
+        else commit(answer.settings);
         dialog.focus();
       }
 
@@ -236,7 +202,7 @@ export function openSettings(
         void navigator.clipboard.writeText(row.value);
         return say('Token copied');
       }
-      return startEditing(row);
+      startEditing(row);
     }
 
     dialog.addEventListener('keydown', (event) => {

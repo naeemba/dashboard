@@ -657,10 +657,16 @@ review sweep's own starts could push past a main that counted perfectly.
   another repository is on that project's own page. An entry whose project is at its cap waits as
   one for a closed project does, letting later entries for other projects go ahead; the total
   holds every entry.
-- **First in, first out**, with `--first` for the head and `pane unqueue` to withdraw; reordering is
-  unqueue and queue again. `--after <card>` holds an entry until that card is Done or Cancelled,
-  letting later ones go ahead, for a card main knows would conflict with an open pull request: the
-  app cannot see file overlap before the work exists.
+- **Reviews first, then first in, first out** (`inStartOrder`, 2026-11-29), with `--first` for the
+  head of its kind and `pane unqueue` to withdraw; reordering is unqueue and queue again. A review
+  carries an open pull request to its merge, and a merge is what an `--after` chain waits on; behind
+  25 queued ships, finished workers sat an hour with their pull requests unreviewed while new cards
+  started, and 8 pull requests stood open at once. `placed` keeps the queue in this order and the
+  file is read in it, so the order it starts in is the order every place prints. The cost: a run or
+  ship queued before a steady stream of reviews waits until they stop coming. `--after <card>`
+  holds an entry until that card is Done or Cancelled, letting later ones go ahead, for a card main
+  knows would conflict with an open pull request: the app cannot see file overlap before the work
+  exists.
 - **A withdrawn card goes back to the column its move took it from**, through card.move
   (`withdrawnColumn`): main unqueues a card it moved from Todo into Ship, and the card is in Todo
   again rather than sitting in Ship with nothing coming. Only a card still where the move put it

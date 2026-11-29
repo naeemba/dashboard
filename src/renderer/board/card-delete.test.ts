@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, CANCELLED_COLUMN, columnNamed, DONE_COLUMN, emptyBoard } from './board';
+import { addCard, CANCELLED_COLUMN, columnNamed, DONE_COLUMN, emptyBoard } from '../../shared/board/board';
 import { deleteKeyOutcome } from './card-delete';
 
 const empty = emptyBoard();

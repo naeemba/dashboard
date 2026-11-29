@@ -1,5 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
-import { isActionOf } from '../../shared/keys/action-of';
+import { isActionOf } from '../keys/action-of';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';

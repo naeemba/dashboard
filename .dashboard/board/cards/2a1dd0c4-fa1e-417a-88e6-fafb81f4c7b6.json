@@ -5,7 +5,7 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:51.422Z",
-  "updatedAt": "2026-11-28T23:47:06.615Z",
+  "updatedAt": "2026-11-29T00:46:32.781Z",
   "branch": "write-settings-json-atomically-through-repl",
   "pullRequest": 444,
   "comments": [
@@ -16,8 +16,20 @@
     {
       "at": "2026-11-28T23:47:06.615Z",
       "body": "Review loop: converged, ready to merge. 2 rounds (floor-addressed). Round 1 fixed settings.json writes following only one symlink hop, so a two-link chain lost its middle link (43c27d93). Round 2 fixed the same for a chain whose end file does not exist yet, walking it hop by hop (044d4266). Nothing rejected or left open, no conflicts, CI green on the head commit."
+    },
+    {
+      "at": "2026-11-29T00:16:16.903Z",
+      "body": "Follow-up from main: one link rule (src/main/app/link-chain.ts linkWriteTarget) shared by settings.json and the board guard. A chain whose end folder is missing is refused, naming the end; a missing end file in a folder that is there is made (17fb0c85). The guard now makes that end file too, where it used to refuse any dangling link. One pr-rereview round: 2 test findings fixed (ea808819). Still open: the refusal is swallowed by writeSettings, so with dotfiles not cloned a settings change, and the host token, is lost each restart. CI green on ea808819."
+    },
+    {
+      "at": "2026-11-29T00:44:45.299Z",
+      "body": "Follow-up (a) from main: a refused settings write is no longer reported as saved. settings.write answers { refused } (the shared link-chain message, plus 'the change holds until the app restarts'), the settings screen shows it, and the launch host-token save and a joined screen's address save log a warning (c7a62705). The budget command prints it. tidySettingsFile cannot be refused: it writes only a file it just read. One pr-rereview round: thread resolved, 1 nit fixed (e6acdae9). No threads open. CI green on e6acdae9. Converged, ready to merge."
+    },
+    {
+      "at": "2026-11-29T00:46:32.752Z",
+      "body": "Pull request #444 merged: Write settings.json whole, through replaceFile, from every writer https://github.com/naeemba/dashboard/pull/444"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 372
 }

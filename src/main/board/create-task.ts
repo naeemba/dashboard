@@ -1,10 +1,11 @@
 import { parseArgs } from 'node:util';
-import { PRIORITIES, isPriority, type Priority } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, isPriority, isTitle, noSuchPriority, type Priority } from '../../shared/board/board';
+import { TITLE_BEFORE_FLAGS, isFlagWhereTitleGoes } from './board-cli';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH } from './board-store';
 
 // Every decision the create-task program makes. It files one card on a project's board on the
 // default branch of a remote and pushes it, without touching the branch it is run from: the card is
-// written by the `board` command's own `add`, in a throwaway worktree of the remote's default branch.
+// written by the `board` command's own `add`, onto the remote's default branch through publishBoard.
 // Nothing here runs git or touches a file; create-task-program.ts does, and has no decision in it.
 //
 // Run as `node <path> --title ... --notes ... --priority ...`, from the /create-task skill and from
@@ -20,8 +21,6 @@ export type CreateTaskOptions = {
   seed: boolean;
   dryRun: boolean;
 };
-
-const DEFAULT_PRIORITY: Priority = 'medium';
 
 export function parseCreateTaskArguments(argv: readonly string[]): { options: CreateTaskOptions } | { message: string } {
   let values;
@@ -43,10 +42,11 @@ export function parseCreateTaskArguments(argv: readonly string[]): { options: Cr
   } catch (error: unknown) {
     return { message: (error as Error).message };
   }
-  const title = values.title?.trim() ?? '';
-  if (title === '') return { message: 'a --title is required' };
+  if (!isTitle(values.title)) return { message: 'a --title is required' };
+  const title = values.title.trim();
+  if (isFlagWhereTitleGoes(title)) return { message: TITLE_BEFORE_FLAGS };
   const priority = values.priority ?? DEFAULT_PRIORITY;
-  if (!isPriority(priority)) return { message: `--priority must be one of: ${PRIORITIES.join(', ')}` };
+  if (!isPriority(priority)) return { message: noSuchPriority(priority) };
   // Left out, the project's own remote, as the app's board sync uses. Some repos keep GitHub on `origin` and GitLab on a second remote; there,
   // `origin` files the card against a mirror nobody reads. An empty value means the caller's
   // `$GITLAB_REMOTE` never got set: refused, rather than filed on that mirror and answered as filed.

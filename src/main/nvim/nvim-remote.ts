@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { locateCommand, taskArguments } from '../../shared/panes/shell';
 import type { Handover } from '../../shared/app/bridge';
+import { failureText } from '../../shared/errors/failure';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { canConnect } from '../app/can-connect';
 import { paneHostFolder } from '../panes/pane-host-protocol';
@@ -210,8 +211,8 @@ export type EditorTarget = { temporaryDirectory: string; shellCommand: string; s
 
 // The hand-over the scrollback key, Ctrl+G's prompt and a path in a pane all go through: find nvim, get
 // ready, wait for the editor to answer, run each set of arguments. `what` names the thing in every message. Answers
-// ok-or-why-not rather than throwing, because every one of these has something to put in the status bar
-// and nothing to put in the editor. `prepare` answers a message when it could not get ready.
+// a refusal or a failure rather than throwing, because every one of these has something to put in the
+// status bar and nothing to put in the editor. `prepare` answers a message when it could not get ready.
 async function handToEditor(
   editor: EditorTarget,
   what: string,
@@ -221,25 +222,25 @@ async function handToEditor(
   // The manager's terminals have no editor pane, so its socket never comes; refused on the spot rather
   // than after the fifteen-second wait below. One check here covers the scrollback key, Ctrl+G and a
   // path in a pane alike.
-  if (editor.slot === MANAGER_SLOT) return { ok: false, message: `the manager has no nvim, so there is nowhere to open ${what}` };
+  if (editor.slot === MANAGER_SLOT) return { refused: `the manager has no nvim, so there is nowhere to open ${what}` };
   // Asked before the wait, not after. A machine with no nvim has an editor pane that exits on the spot
   // and a socket that is never coming, so without this the answer is fifteen seconds of nothing
   // followed by a message about a start that was never going to happen.
   const nvim = await findNvim(editor.shellCommand);
-  if (nvim === null) return { ok: false, message: `nvim is not on your PATH, so there is nowhere to open ${what}` };
+  if (nvim === null) return { refused: `nvim is not on your PATH, so there is nowhere to open ${what}` };
   const unready = await prepare();
-  if (unready !== null) return { ok: false, message: unready };
+  if (unready !== null) return { failed: unready };
   const { socket } = editor;
   // Said rather than swallowed. Every other outcome puts a file in front of you; this one leaves the
   // editor showing whatever it was showing, and without a message that reads as the key doing nothing.
-  if (!await waitForSocket(socket)) return { ok: false, message: `nvim did not start, so there was nowhere to open ${what}` };
+  if (!await waitForSocket(socket)) return { failed: `nvim did not start, so there was nowhere to open ${what}` };
   try {
     // No shell: nvim's own path, and the arguments handed over as words. Nothing here has to be quoted,
     // which is the whole reason the path is resolved once rather than run through a shell each time.
     for (const commandArguments of argumentLists(socket)) await runCommand(nvim, commandArguments);
-    return { ok: true, message: '' };
+    return { ok: true };
   } catch (error) {
-    return { ok: false, message: `nvim would not open ${what}: ${(error as Error).message}` };
+    return { failed: `nvim would not open ${what}: ${failureText(error)}` };
   }
 }
 
@@ -251,7 +252,7 @@ export function openScrollback(editor: EditorTarget, index: number, text: string
       await writeOwnFile(file, text);
       return null;
     } catch (error) {
-      return `could not write the scrollback: ${(error as Error).message}`;
+      return `could not write the scrollback: ${failureText(error)}`;
     }
   }, (socket) => [wipeArguments(socket, file), tabArguments(socket, file)]);
 }
@@ -277,7 +278,7 @@ export function openPrompt(editor: EditorTarget, text: string): Promise<Handover
       await writePrompt(editor.temporaryDirectory, editor.slot, text);
       return null;
     } catch (error) {
-      return `could not write the prompt: ${(error as Error).message}`;
+      return `could not write the prompt: ${failureText(error)}`;
     }
   }, (socket) => [wipeArguments(socket, file), tabArguments(socket, file)]);
 }

@@ -148,3 +148,6 @@ One line per merged change: date and why.
 - 2026-11-29 — a hook, `pr wait` and `pr land` from a shell kept through a restart name their own
   pane as this run numbers it: a Stop hook sent the id the worker was spawned with, which marked
   another project's pane done, or was refused, and its main never heard
+- 2026-11-29 — a queued review starts ahead of every queued ship and run: behind 25 ships, finished
+  workers' pull requests went unreviewed for an hour while new cards started, and the merges the
+  `--after` chains wait on came last (workers-decision-11)
