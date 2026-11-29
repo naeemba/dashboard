@@ -257,7 +257,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-elicitation.ts`, `chat-transcript.ts`, `chat-pdf.ts`, `chat-notices.ts`,
   `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session
   gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
-  the page's remembered one with its cut, or a worker screen's own)
+  the page's remembered one with its cut, or a worker screen's own),
+  `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
   `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
@@ -268,7 +269,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-agents-view.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
   `chat-rewind-view.ts`, `chat-screen-commands.ts`, `chat-screen-dispatch.ts`,
   `chat-attachments.ts`, `chat-attachment-keys.ts`, `chat-line-editing.ts`,
-  `chat-mcp.ts`, `chat-mcp-view.ts`, `src/main/actions/session/chat-rename.ts`, `chat-queue.ts`,
+  `chat-mcp.ts`, `chat-mcp-view.ts`, `chat-queue.ts`,
   `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`,
   `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`,
   `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`,
