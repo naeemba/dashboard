@@ -158,5 +158,6 @@ One line per merged change: date and why.
   roster) to `session-lines.ts`, and `--in` is resolved once for `run` and `start`: at 596 code
   lines, the next `pane` verb would have met max-lines
 - 2026-11-29 — `pane unqueue`'s queue id is `queueId` in the session command, pane.unqueue's
-  input, the `pane_unqueue` tool and the popup's IPC, so `id` names a pane wherever a command
-  carries one: from outside every project, `pane unqueue q7` was refused as though q7 were a pane
+  input and the popup's IPC, and `queue-id` in the `pane_unqueue` tool, so `id` names a pane
+  wherever a command carries one: from outside every project, `pane unqueue q7` was refused as
+  though q7 were a pane
