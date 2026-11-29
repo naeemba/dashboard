@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:37.601Z",
-  "updatedAt": "2026-11-29T02:26:00.331Z",
+  "updatedAt": "2026-11-29T08:25:32.123Z",
   "branch": "new-conversation-key-reuses-refusedwhilewor",
   "pullRequest": 464,
   "comments": [
@@ -24,8 +24,12 @@
     {
       "at": "2026-11-29T02:26:00.330Z",
       "body": "Review loop: converged, ready to merge (floor-addressed after 2 rounds). Round 1 fixed 3 findings (ff71606b). Round 2's 2 low/nit findings were fixed too (5d0ae69c: the chat-sessions:read and chat-prompts:read mid-turn refusals now share the guard from resume.ts/rewind.ts, with a test; 3980bc23: mid-turns.ts added to the docs/chat README Files list). The final check accepted both. Merged main in (d951fdf5) to fix an import conflict in chat-screen-dispatch.ts. CI passed on the head commit. Locally src/main/testing/source-files.test.ts fails, but it fails the same way on origin/main (READS_RAW_TEXT is missing input.test.ts and read-once.test.ts), so it needs a fix on main. Scope: the PR goes past the card's renderer-only fix and also refuses resume/rewind/reset mid-turn in main's session actions (mid-turns.ts)."
+    },
+    {
+      "at": "2026-11-29T08:25:32.089Z",
+      "body": "Pull request #464 merged: Refuse a change of conversation mid-turn in main's session actions https://github.com/naeemba/dashboard/pull/464"
     }
   ],
-  "column": "Review",
-  "order": 18
+  "column": "Done",
+  "order": 404
 }
