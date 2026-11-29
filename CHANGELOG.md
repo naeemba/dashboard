@@ -1,5 +1,105 @@
 # Changelog
 
+## v2.62.0 (2026-11-29)
+
+### What's new
+
+- pr wait and pr land name the commit whose checks they actually watched
+- One card-id reader for every door: short ids work everywhere
+- pane queue says why each entry waits, not only the first
+- Browser: short eval answers inline, and full-page screenshots that capture the whole page
+- Ship refusal names the uncommitted files, and research that writes files never runs in the main checkout
+- Queue cap held: no fifth pane past workers.cap, and pane finish right after a Done move
+- Route command-run-in-panes (Ctrl+Enter) to the command screen
+- One pull request number parser with its refusal in board.ts
+- Dialog letter keys ignore Caps Lock through one shared helper
+- One worktree-busy predicate for pane run and ship, comparing real paths
+- create-task publishes through the board sync core, not its own worktree loop
+- Write settings.json atomically through replaceFile in every writer
+- project.close stops scopes through stopOrWarn
+- docs:read refusal built from the roots it checks
+- Split editor hand-over answers into refused and failed
+- Move settings-view finish() parsing into settings-rows with tests
+- create-task reuses DEFAULT_PRIORITY, isTitle and noSuchPriority
+- The queue starts reviews of open pull requests before new ships
+- Move single-process modules out of src/shared
+- One pane-id input and shared refusal texts across pane, browser and card actions
+- Notify hooks send the project and resolve through livePane
+- One memoised login-shell PATH
+- One comment-blind callsOf for the call-pinning tests
+- Move pane-input.ts to actions/input.ts
+- host:connect answers { refused } or { joined }
+- Main's CI fails the source scan test on input.test.ts and read-once.test.ts
+- Drop unused action exports and correct actions-decision-3
+- Tests that still fail only under load, despite the heavy-check lock
+- Keep the pane failed hook from starting the app
+- Hold pane run to the restart and budget gates like the queue
+- Split chat-sessions.ts into preferences, channels and lifecycle
+- Move the guard runner and hook-answer to src/main/workflow
+- Needs-you reads main's stall state instead of its own 30-minute output rule
+- One project-folder check for the doors that need a project's folder
+- One flag reader for --name=value across pane, pr and board --project
+- Split session-requests.ts along worktree matching and read-only lines
+- Move wholePath to src/main/app/whole-path.ts
+- Interpolate the default worker caps into the usage texts
+- unqueue's field becomes queueId so 'id' means a pane
+- Move main.ts inline decisions into tested modules
+- One configFolder for settings.json and the packaged .env
+- Build PANE_ADDRESS and DONE_REPORT from terminals.ts's pane-id pattern
+- One restartPane for the Enter path and startEditor
+- New-conversation key reuses refusedWhileWorking
+- queue.test.ts hand-builds a board that test-board.ts already builds
+
+### What's Changed
+* pr wait and pr land name the commit whose checks they watched by @naeemba in https://github.com/naeemba/dashboard/pull/437
+* One card-id reader for every door: short ids work everywhere by @naeemba in https://github.com/naeemba/dashboard/pull/438
+* Browser: short eval answers inline, and full screenshots of a page still loading by @naeemba in https://github.com/naeemba/dashboard/pull/442
+* pane queue says why each entry waits, not only the first by @naeemba in https://github.com/naeemba/dashboard/pull/439
+* An untracked file stops no ship, and a dirty-checkout refusal names its files by @naeemba in https://github.com/naeemba/dashboard/pull/441
+* Hold the worker cap: no fifth pane past workers.cap, and pane finish right after a Done move by @naeemba in https://github.com/naeemba/dashboard/pull/443
+* One pull request reader owns the empty-clears rule and its refusal by @naeemba in https://github.com/naeemba/dashboard/pull/446
+* Route Ctrl+Enter to the command screen by @naeemba in https://github.com/naeemba/dashboard/pull/445
+* Dialog letter keys work with Caps Lock on, through one caselessKey by @naeemba in https://github.com/naeemba/dashboard/pull/448
+* One worktree-busy predicate for pane run and ship, comparing real paths by @naeemba in https://github.com/naeemba/dashboard/pull/447
+* create-task publishes through the board's sync core, not its own worktree loop by @naeemba in https://github.com/naeemba/dashboard/pull/449
+* Write settings.json whole, through replaceFile, from every writer by @naeemba in https://github.com/naeemba/dashboard/pull/444
+* Stop a closed project's scopes through stopOrWarn by @naeemba in https://github.com/naeemba/dashboard/pull/450
+* Build the docs:read refusal from the roots and kinds it checks by @naeemba in https://github.com/naeemba/dashboard/pull/451
+* Decide what a settings box's text means in settings-rows, under a test by @naeemba in https://github.com/naeemba/dashboard/pull/453
+* Split the nvim hand-over answer into refused and failed by @naeemba in https://github.com/naeemba/dashboard/pull/452
+* create-task asks board.ts for its default priority, title check and priority refusal by @naeemba in https://github.com/naeemba/dashboard/pull/454
+* Start queued reviews ahead of queued ships and runs by @naeemba in https://github.com/naeemba/dashboard/pull/456
+* Move single-process modules out of src/shared, and fail the next one by @naeemba in https://github.com/naeemba/dashboard/pull/457
+* One pane-id check and one sentence each for a missing pane, a missing tab and an unknown card by @naeemba in https://github.com/naeemba/dashboard/pull/460
+* Read a pane's own id as this run numbers it, for every command it sends by @naeemba in https://github.com/naeemba/dashboard/pull/455
+* Read the login shell's PATH once for the whole app by @naeemba in https://github.com/naeemba/dashboard/pull/459
+* Source scans read code through one comment-blind codeOf; key tests share readsKey by @naeemba in https://github.com/naeemba/dashboard/pull/458
+* Move the actions' shared input checks to actions/input.ts by @naeemba in https://github.com/naeemba/dashboard/pull/467
+* host:connect answers { refused } or { joined } by @naeemba in https://github.com/naeemba/dashboard/pull/465
+* Read the isFilledText and readOnce scans through codeOf by @naeemba in https://github.com/naeemba/dashboard/pull/473
+* Unexport the action symbols nothing else names, and guard against new ones by @naeemba in https://github.com/naeemba/dashboard/pull/468
+* Tests wait on what they wait for, not on the machine's load by @naeemba in https://github.com/naeemba/dashboard/pull/461
+* Hold pane run to the restart and budget gates the queue reads by @naeemba in https://github.com/naeemba/dashboard/pull/472
+* Keep the pane failed hook from starting the app by @naeemba in https://github.com/naeemba/dashboard/pull/469
+* Split chat-sessions.ts into preferences, channels and lifecycle by @naeemba in https://github.com/naeemba/dashboard/pull/471
+* Move the board guard runner and hook-answer to src/main/workflow by @naeemba in https://github.com/naeemba/dashboard/pull/474
+* Needs you reads main's stall state instead of its own 30-minute output rule by @naeemba in https://github.com/naeemba/dashboard/pull/475
+* One project-folder check for the doors that need a page's folder by @naeemba in https://github.com/naeemba/dashboard/pull/477
+* Read every typed flag as --name value or --name=value, through one reader by @naeemba in https://github.com/naeemba/dashboard/pull/476
+* Split session-requests.ts along worktree matching and read-only lines by @naeemba in https://github.com/naeemba/dashboard/pull/478
+* Move wholePath to src/main/app/whole-path.ts by @naeemba in https://github.com/naeemba/dashboard/pull/480
+* Read the default worker caps from settings in the usage texts by @naeemba in https://github.com/naeemba/dashboard/pull/479
+* Call unqueue's queue id queueId, so a command's id always names a pane by @naeemba in https://github.com/naeemba/dashboard/pull/481
+* Move main.ts's inline decisions into tested modules by @naeemba in https://github.com/naeemba/dashboard/pull/482
+* One configFolder for settings.json and the packaged .env by @naeemba in https://github.com/naeemba/dashboard/pull/483
+* Build PANE_ADDRESS and DONE_REPORT from terminals.ts's pane-id pattern by @naeemba in https://github.com/naeemba/dashboard/pull/484
+* Clear a dead pane when main says its new shell started by @naeemba in https://github.com/naeemba/dashboard/pull/466
+* Refuse a change of conversation mid-turn in main's session actions by @naeemba in https://github.com/naeemba/dashboard/pull/464
+* Build the default-column test boards with one shared boardWith by @naeemba in https://github.com/naeemba/dashboard/pull/485
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.61.0...v2.62.0
+
 ## v2.61.0 (2026-11-28)
 
 ### What's new
