@@ -1,12 +1,12 @@
-import type { PermissionResult, Query } from '@anthropic-ai/claude-agent-sdk';
+import type { ModelInfo, PermissionResult, Query, SlashCommand } from '@anthropic-ai/claude-agent-sdk';
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import type { ChatContent, ChatPreferences, ChatState } from '../../shared/app/bridge';
-import { measureOf } from '../../shared/chat/chat-status';
+import type { ChatContent, ChatPreferences, ChatSessions, ChatState, ExportWrite } from '../../shared/app/bridge';
+import { measureOf, type ChatMeasure } from '../../shared/chat/chat-status';
 import { EMPTY_TRANSCRIPT, withEarlier } from '../../shared/chat/chat-transcript';
 import { HISTORY_CONVERSATIONS, sentPrompts, staleConversations, type PromptsRead } from '../../shared/chat/chat-history';
-import { changeMcpServer, mcpServers, type McpAction } from '../../shared/chat/chat-mcp';
+import { changeMcpServer, mcpServers, type McpAction, type McpServer } from '../../shared/chat/chat-mcp';
 import { pdfRefusal, type PdfRead } from '../../shared/chat/chat-pdf';
 import { taskOutputRefusal, type TaskOutputRead } from '../../shared/chat/chat-agents';
 import { rewindPoints, rewoundTo, type RewindPoint } from '../../shared/chat/chat-rewind';
@@ -22,12 +22,11 @@ import { onScreen, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatHost } from './chat-sessions';
 
-// The Claude screen's channels: what a screen reads of the page's session and the few sends that are
-// not actions (a prompt, an interrupt, an answer). chat-sessions.ts holds the sessions and hands this
-// what it needs of them.
+// The Claude screen's channels: what a screen reads of the page's session and the sends that are not
+// actions. chat-sessions.ts holds the sessions and hands this what it needs of them.
 
 export type ChatChannelPorts = {
-  host: Pick<ChatHost, 'projectPath' | 'send'>;
+  host: Pick<ChatHost, 'projectPath'>;
   send(slot: number, content: ChatContent): string;
   withdraw(slot: number, id: string): Promise<boolean>;
   // The slot's session, started if it is not running.
@@ -66,26 +65,26 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
 
   // The slash commands the session would run, for the menu. The list is the CLI's, and only a running
   // session has it; one that has ended is started again by the asking, as a prompt would.
-  handle('chat-commands:read', [], async (slot, projectPath) => (await running(slot, projectPath)).supportedCommands());
+  handle('chat-commands:read', [], async (slot, projectPath): Promise<SlashCommand[]> => (await running(slot, projectPath)).supportedCommands());
 
   // The project's files for the @ list.
-  handle('chat-files:read', [], (_slot, projectPath) => projectFiles(projectPath));
+  handle('chat-files:read', [], (_slot, projectPath): Promise<string[]> => projectFiles(projectPath));
 
   // /export saving the conversation: the file goes in the project's folder, a name typed with a folder
   // in it relative to there, never outside it and never over a file (exportTarget). Answers where it
   // went, or the refusal as a value; it throws only when the write fails.
-  handle('chat-export:write', { refused: 'This page has no project folder to save into.' }, (_slot, projectPath, name: string, text: string) => {
+  handle('chat-export:write', { refused: 'This page has no project folder to save into.' }, (_slot, projectPath, name: string, text: string): ExportWrite => {
     const target = exportTarget(projectPath, name, existsSync);
     if ('path' in target) replaceFile(target.path, text);
     return target;
   });
 
   // The models /model lists, as the session offers them; asking starts it, as the command list does.
-  handle('chat-models:read', [], async (slot, projectPath) => (await running(slot, projectPath)).supportedModels());
+  handle('chat-models:read', [], async (slot, projectPath): Promise<ModelInfo[]> => (await running(slot, projectPath)).supportedModels());
 
   // The project's earlier conversations, as Claude Code's own /resume lists them for the folder:
   // a worktree's are its own, so a worker's conversations do not crowd the project's.
-  handle('chat-sessions:read', { current: null, sessions: [] }, async (slot, projectPath) => {
+  handle('chat-sessions:read', { current: null, sessions: [] }, async (slot, projectPath): Promise<ChatSessions> => {
     const { listSessions } = await import('@anthropic-ai/claude-agent-sdk');
     const found = await listSessions({ dir: projectPath, includeWorktrees: false, limit: 50 });
     return {
@@ -98,7 +97,7 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
 
   // /btw: a question answered from the conversation so far and never added to it (chat-decision-8).
   // Null for no answer.
-  handle('chat-side-question:ask', null, async (slot, projectPath, question: string) => {
+  handle('chat-side-question:ask', null, async (slot, projectPath, question: string): Promise<string | null> => {
     const query = await running(slot, projectPath);
     return (await (query as unknown as SideQuestions).askSideQuestion(question))?.response ?? null;
   });
@@ -109,7 +108,7 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
   // every message, so it would be read whole on every Ctrl+R, and the screen already holds it. Any
   // other is read again only once it has changed, and only what this call listed is kept, per project.
   const promptsRead = new Map<string, Map<string, PromptsRead>>();
-  handle('chat-history:read', [], async (slot, projectPath) => {
+  handle('chat-history:read', [], async (slot, projectPath): Promise<string[][]> => {
     const { getSessionMessages, listSessions } = await import('@anthropic-ai/claude-agent-sdk');
     const { live } = ports.conversation(slot, projectPath);
     const found = (await listSessions({ dir: projectPath, includeWorktrees: false, limit: HISTORY_CONVERSATIONS }))
@@ -159,7 +158,7 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
   // measure, a model picked after the session ended say, reads null rather than starting a CLI. Null
   // means no session to measure and nothing else: the renderer prints it as NOT_RUNNING
   // (chat-measure-refresh.ts).
-  handle('chat:measure', null, async (slot, projectPath, start: boolean) => {
+  handle('chat:measure', null, async (slot, projectPath, start: boolean): Promise<ChatMeasure | null> => {
     const measured = await sessionToMeasure(start, () => running(slot, projectPath), session(slot));
     if (!measured) return null;
     const [context, models, usage] = await Promise.all([
@@ -213,9 +212,9 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
 
   // The session's MCP servers for /mcp, and the one picked reconnected, disabled or enabled. Both start
   // a session that has ended, as the slash list does, since only a running one has servers.
-  handle('chat-mcp:read', [], async (slot, projectPath) => mcpServers(await (await running(slot, projectPath)).mcpServerStatus()));
+  handle('chat-mcp:read', [], async (slot, projectPath): Promise<McpServer[]> => mcpServers(await (await running(slot, projectPath)).mcpServerStatus()));
 
-  handle('chat-mcp:change', undefined, async (slot, projectPath, name: string, action: McpAction) => {
+  handle('chat-mcp:change', undefined, async (slot, projectPath, name: string, action: McpAction): Promise<void> => {
     await changeMcpServer(await running(slot, projectPath), name, action);
   });
 }

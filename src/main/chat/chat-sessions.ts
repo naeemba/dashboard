@@ -319,10 +319,17 @@ export function registerChatSessions(
     );
     return id;
   }
+  // The slot's query if a session is running or starting. Its start failing is running()'s to report,
+  // so a caller that drops this promise does not raise it again as an unhandled rejection.
+  function query(slot: number): Promise<Query> | undefined {
+    const query = sessions.get(slot)?.then((session) => session.query);
+    query?.catch(() => undefined);
+    return query;
+  }
   registerChatChannels(table, {
     host, send, withdraw, conversation,
     running: (slot, projectPath) => running(slot, projectPath).then((session) => session.query),
-    session: (slot) => sessions.get(slot)?.then((session) => session.query),
+    session: query,
     asks: async (slot) => [...(await sessions.get(slot)?.catch(() => undefined))?.asks.values() ?? []].map((pending) => pending.ask),
     // Every screen is told the question is gone, so the one it was not answered on stops showing it.
     answer(slot, id, result) {
@@ -424,7 +431,7 @@ export function registerChatSessions(
         if (change.fast !== undefined) reportedFast.delete(slot);
         host.send(slot, { kind: 'configured', change });
       },
-      session: (slot) => sessions.get(slot)?.then((session) => session.query),
+      session: query,
     },
     // A closed project's choices go with it: a project opened later into the same slot starts on
     // the defaults.
