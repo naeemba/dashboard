@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:38.789Z",
-  "updatedAt": "2026-11-29T01:14:59.101Z",
+  "updatedAt": "2026-11-29T01:19:07.840Z",
   "branch": "host-connect-answers-refused-or-joined",
-  "column": "Doing",
-  "order": 2
+  "pullRequest": 465,
+  "comments": [
+    {
+      "at": "2026-11-29T01:19:07.807Z",
+      "body": "Pull request #465 opened: host:connect answers { refused } or { joined } https://github.com/naeemba/dashboard/pull/465"
+    }
+  ],
+  "column": "Review",
+  "order": 19
 }
