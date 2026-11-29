@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:04.274Z",
-  "updatedAt": "2026-11-29T01:42:02.992Z",
+  "updatedAt": "2026-11-29T01:58:33.234Z",
   "branch": "hold-pane-run-to-the-restart-and-budget-gat",
-  "column": "Doing",
-  "order": 7
+  "pullRequest": 472,
+  "comments": [
+    {
+      "at": "2026-11-29T01:58:33.202Z",
+      "body": "Pull request #472 opened: Hold pane run to the restart and budget gates the queue reads https://github.com/naeemba/dashboard/pull/472"
+    }
+  ],
+  "column": "Review",
+  "order": 25
 }
