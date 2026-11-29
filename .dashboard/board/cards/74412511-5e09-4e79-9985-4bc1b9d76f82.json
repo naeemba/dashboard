@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:10.774Z",
-  "updatedAt": "2026-11-29T03:00:47.846Z",
+  "updatedAt": "2026-11-29T03:05:35.308Z",
   "branch": "one-flag-reader-for-name-value-across-pane",
   "pullRequest": 476,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T03:00:47.846Z",
       "body": "Review loop converged in 3 rounds, ready to merge. Fixes: 7f79b9b1 (a quoted prompt starting with dashes stays a prompt; pane claim takes its name after --project; readFlagMap shared by session, browser and board cli; guard counts _FLAG constants and case labels; command-decision-13), bc780667 (a mistyped flag name is refused; the not-a-flag refusal stays in flags.ts; FlagMap named). Main's note checked: a flag must be one argv word matching ^--[^\\s=-]..., so a quoted prompt such as 'fix the --verbose flag', or one starting with '--', is never refused; only a separate unquoted --word is. No conflicts, none open, CI passed on the head commit. Step 1 printed: was ready."
+    },
+    {
+      "at": "2026-11-29T03:05:35.241Z",
+      "body": "Pull request #476 merged: Read every typed flag as --name value or --name=value, through one reader https://github.com/naeemba/dashboard/pull/476"
     }
   ],
-  "column": "Review",
-  "order": 27
+  "column": "Done",
+  "order": 395
 }
