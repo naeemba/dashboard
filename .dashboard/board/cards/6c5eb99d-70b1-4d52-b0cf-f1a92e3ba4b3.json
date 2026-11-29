@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:24.495Z",
-  "updatedAt": "2026-11-29T01:17:10.208Z",
+  "updatedAt": "2026-11-29T01:25:56.471Z",
   "branch": "move-pane-input-ts-to-actions-input-ts",
-  "column": "Doing",
-  "order": 3
+  "pullRequest": 467,
+  "comments": [
+    {
+      "at": "2026-11-29T01:25:56.436Z",
+      "body": "Pull request #467 opened: Move the actions' shared input checks to actions/input.ts https://github.com/naeemba/dashboard/pull/467"
+    }
+  ],
+  "column": "Review",
+  "order": 21
 }
