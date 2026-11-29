@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:44.580Z",
-  "updatedAt": "2026-11-29T20:47:44.581Z",
-  "column": "Backlog",
-  "order": 8
+  "updatedAt": "2026-11-29T20:49:17.578Z",
+  "branch": "false-stopped-without-sending-you-a-report",
+  "column": "Doing",
+  "order": 2
 }
