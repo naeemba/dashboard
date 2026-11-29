@@ -5,13 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:24.926Z",
-  "updatedAt": "2026-11-28T23:57:26.498Z",
+  "updatedAt": "2026-11-29T00:26:18.059Z",
+  "branch": "one-comment-blind-callsof-for-the-call-pinn",
   "comments": [
     {
       "at": "2026-11-28T23:57:26.498Z",
       "body": "Also from #448: letter-keys.test.ts and key-modifiers.test.ts each recognise a key read by the names event/input only, so (e) => e.key or a destructured key goes uncounted. Share one readsKey with the shared call counter so every source-scan guard reads code the same way."
     }
   ],
-  "column": "Backlog",
-  "order": 30
+  "column": "Doing",
+  "order": 5
 }
