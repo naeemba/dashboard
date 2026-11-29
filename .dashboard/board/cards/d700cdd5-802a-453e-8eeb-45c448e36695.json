@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:23.029Z",
-  "updatedAt": "2026-11-29T20:47:23.029Z",
-  "column": "Backlog",
-  "order": 5
+  "updatedAt": "2026-11-29T20:49:07.224Z",
+  "branch": "pr-land-and-pr-wait-a-pull-request-no-workf",
+  "column": "Doing",
+  "order": 0
 }
