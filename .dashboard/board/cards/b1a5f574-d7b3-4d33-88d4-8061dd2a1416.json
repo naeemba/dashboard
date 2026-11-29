@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:38:04.289Z",
-  "updatedAt": "2026-11-28T21:38:04.289Z",
-  "column": "Backlog",
-  "order": 45
+  "updatedAt": "2026-11-29T03:05:49.661Z",
+  "branch": "move-wholepath-to-src-main-app-whole-path-t",
+  "column": "Doing",
+  "order": 1
 }
