@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:34:57.740Z",
-  "updatedAt": "2026-11-28T21:34:57.740Z",
-  "column": "Backlog",
-  "order": 17
+  "updatedAt": "2026-11-29T01:36:44.738Z",
+  "branch": "keep-the-pane-failed-hook-from-starting-the",
+  "column": "Doing",
+  "order": 6
 }
