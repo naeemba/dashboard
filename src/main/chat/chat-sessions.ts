@@ -1,44 +1,32 @@
-import type { EffortLevel, ModelInfo, Options, PermissionResult, Query, SDKUserMessage, SlashCommand } from '@anthropic-ai/claude-agent-sdk';
+import type { Options, PermissionResult, Query, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { appSessionSettings, BOARD_INSTRUCTIONS, mainPrompt, mainSessionName } from '../workers/dispatch';
-import { measureOf, type ChatMeasure } from '../../shared/chat/chat-status';
-import { rateLimitNotice } from '../../shared/chat/chat-notices';
 import { peerSender, turnUnderWay } from '../../shared/chat/chat-events';
 import { loginShellPathOnce } from '../app/shell-path';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
 import { replaceFile } from '../app/replace-file';
-import { recordWeeklyUsage } from '../usage/weekly-usage-file';
 import path from 'node:path';
-import type { ChatContent, ExportWrite, ChatPreferences, ChatState, ChatSessions } from '../../shared/app/bridge';
+import type { ChatContent, ChatPreferences } from '../../shared/app/bridge';
 import type { Channels } from '../app/channels';
-import { conversationChange, EMPTY_TRANSCRIPT, reportedPreferences, withEarlier, type ChatEvent } from '../../shared/chat/chat-transcript';
-import { HISTORY_CONVERSATIONS, sentPrompts, staleConversations, type PromptsRead } from '../../shared/chat/chat-history';
-import { exportTarget } from './chat-export-target';
+import { conversationChange, reportedPreferences, type ChatEvent } from '../../shared/chat/chat-transcript';
 import { chromeArgumentsFor } from './chat-chrome';
-import { closedAtQuit, sessionToMeasure } from './chat-start';
+import { closedAtQuit } from './chat-start';
 import { elicitationAsk, elicitationResult, type PermissionAsk } from '../../shared/chat/chat-elicitation';
-import { changeMcpServer, mcpServers, type McpAction, type McpServer } from '../../shared/chat/chat-mcp';
-import { pdfRefusal, type PdfRead } from '../../shared/chat/chat-pdf';
-import { taskOutputRefusal, type TaskOutputRead } from '../../shared/chat/chat-agents';
-import { forkFrom, rewindPoints, rewoundTo, type RewindPoint } from '../../shared/chat/chat-rewind';
-import { fileCandidates } from '../nvim/file-open';
+import { forkFrom } from '../../shared/chat/chat-rewind';
 import { homedir } from 'node:os';
 import { failureText } from '../../shared/errors/failure';
 import { runningUnits } from '../processes/memory-sweep';
-import { projectFiles } from '../app/git';
-import { isRecord } from '../../shared/app/is-record';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import { withPaneId } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
 import { readStringRecord } from '../app/string-record-file';
 import { claudeExecutable, scopedQuery } from './claude-process';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
-import { nameMemoryFiles } from '../drawer/measured-memory';
 import { inputQueue, type InputQueue } from './input-queue';
 import type { HostedParams, HostedSession } from '../workers/screen-host-protocol';
 import type { ScreenOwner } from '../workers/screen-owner';
-import { onScreen, slotConversation, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from './slot-conversation';
+import { onScreen, slotConversation, type SlotConversation } from './slot-conversation';
+import { afterReport, conversationReporter, mainSessionStart, nextConversation, relayed, replayedFlagSettings, runningConversation, shownPreferences } from './chat-preferences';
+import { registerChatChannels } from './chat-channels';
 import type { ChatActionPorts } from '../actions/session/session-actions';
 
 // The Claude screen's half in main: one Agent SDK session per project page, the project's main
@@ -99,9 +87,6 @@ export type ChatHost = {
   mainTurn(slot: number, midTurn: boolean): void;
 };
 
-// The call /btw makes. The pinned SDK has it on every query but does not declare it yet.
-type SideQuestions = { askSideQuestion(question: string): Promise<{ response: string } | null> };
-
 // `stopped` is a close the app asked for — a project closed, a new conversation — which ends the
 // stream like a crash does and must not be reported as one.
 type Session = {
@@ -115,100 +100,6 @@ type Session = {
   // The scope its Claude runs in, for the memory readout; the host's answer for a hosted one.
   unit: string | null;
 };
-
-// The messages the pane reads. The rest — a hook's progress lines (it is named when it starts), task
-// updates, and of the streamed events everything but a block starting, text, thinking or tool input
-// arriving and a message's closing usage — are left on this side of the wire rather than sent to every
-// screen on every token. Tool input and the usage are the working line's count. A prompt's lifecycle
-// says when one sent while Claude was busy is taken or withdrawn. A subagent's stream is left out too:
-// the pane draws its steps once each arrives whole. A rate limit event goes only when it says a limit
-// is near or hit: most say the plan is fine, one each time its percentage moves.
-const RELAYED = new Set(['assistant', 'user', 'result', 'system', 'prompt_suggestion', 'command_lifecycle']);
-const RELAYED_STREAM = new Set(['content_block_start', 'message_delta', 'text_delta', 'thinking_delta', 'input_json_delta']);
-
-export function relayed(message: Record<string, unknown>): boolean {
-  if (message.type === 'rate_limit_event') return rateLimitNotice(message) !== null;
-  if (message.type !== 'stream_event') return RELAYED.has(String(message.type)) && message.subtype !== 'hook_progress';
-  if (typeof message.parent_tool_use_id === 'string') return false;
-  const event = isRecord(message.event) ? message.event : {};
-  const delta = isRecord(event.delta) ? event.delta.type : undefined;
-  return RELAYED_STREAM.has(String(event.type)) || RELAYED_STREAM.has(String(delta));
-}
-
-// The part of a change that goes through the session's flag layer, only the keys it names. An effort
-// of null goes back to the model's default.
-export function flagSettingsOf(change: ChatPreferences): { effortLevel?: EffortLevel | null; fastMode?: boolean } {
-  return { ...('effort' in change && { effortLevel: change.effort ?? null }), ...(change.fast !== undefined && { fastMode: change.fast }) };
-}
-
-// What a restarted session is told through the flag layer about what was chosen before the restart.
-// Auto effort: the effort option cannot say null, and a session started without it runs at the
-// settings file's level. Fast mode, whenever chosen: it has no query option at all. Any other effort
-// rides the query option already. A fast mode the session only reported is not in `chosen`, so a
-// restart leaves it to the settings file rather than pinning it over them.
-export function replayedFlagSettings(chosen: ChatPreferences | undefined): ReturnType<typeof flagSettingsOf> {
-  return flagSettingsOf({ ...(chosen?.effort === null && { effort: null }), fast: chosen?.fast });
-}
-
-// What a report from the session changes. Its permission mode becomes the choice, since the session
-// is on it now and a restart should stay there. Its fast mode is kept apart, so a restart does not
-// replay it over the settings file as if it had been chosen.
-export function afterReport(chosen: ChatPreferences | undefined, reported: ChatPreferences): { chosen: ChatPreferences; reportedFast?: boolean } {
-  return { chosen: { ...chosen, ...(reported.permissionMode && { permissionMode: reported.permissionMode }) }, ...(reported.fast !== undefined && { reportedFast: reported.fast }) };
-}
-
-// What a screen opening the page starts from: the choices made, with the fast mode the session last
-// reported over them, since that is what it is on now.
-export function shownPreferences(chosen: ChatPreferences | undefined, reportedFast: boolean | undefined): ChatPreferences {
-  return { ...chosen, ...(reportedFast !== undefined && { fast: reportedFast }) };
-}
-
-// The conversation a session message says the session is running now: an init's id, whether or not
-// it is the one remembered (a resume keeps the same id), null after a /clear, undefined for any other.
-export function runningConversation(message: Record<string, unknown>): string | null | undefined {
-  return conversationChange(message, undefined).remember;
-}
-
-// Per project, the session that last reported its conversation running. Only that one reports the end,
-// so a session closed by a new conversation does not clear the one that replaced it.
-export function conversationReporter<S>(): { report(projectPath: string, session: S): void; ended(projectPath: string, session: S): boolean } {
-  const reporters = new Map<string, S>();
-  return {
-    report: (projectPath, session) => void reporters.set(projectPath, session),
-    ended(projectPath, session) {
-      if (reporters.get(projectPath) !== session) return false;
-      reporters.delete(projectPath);
-      return true;
-    },
-  };
-}
-
-// What a project's main session opens on. The conversation the terminal main left wins over one the
-// old Claude view remembered: it was the project's main, the one its workers report to, and `adopt`
-// only arrives on the first launch after main became the screen. Auto mode, as the terminal main ran
-// in, unless the screen has already chosen another.
-export function mainSessionStart(
-  remembered: string | undefined, adopt: string | undefined, kept: ChatPreferences | undefined,
-): { resume: string | undefined; preferences: ChatPreferences } {
-  return { resume: adopt ?? remembered, preferences: { ...kept, permissionMode: kept?.permissionMode ?? 'auto' } };
-}
-
-// What a change of conversation does: the id to go on in, undefined for a new conversation, or a cut a
-// /rewind left. `from` is the slot's conversation read before any await, `now` the screen read at the
-// change: a screen closed since does nothing, rather than be read again as main's page. A screen opened by hand
-// never touches main's state, which is kept per project and so shared with the screen: it saves the id
-// as its own (null for a new one), or goes on in a copy cut there now. The page's main remembers the
-// id, or forgets it, or holds the cut until its next prompt.
-export type NextConversation =
-  | { nothing: true } | { carryOnIn: string | null } | { fork: string } | { remember: string | undefined } | { cut: string };
-
-export function nextConversation(
-  from: SlotConversation, now: ScreenSession | undefined, next: string | undefined | { cutAt: string },
-): NextConversation {
-  if (from.screen !== now) return { nothing: true };
-  if (typeof next === 'object') return from.remembers ? { cut: next.cutAt } : { fork: next.cutAt };
-  return from.remembers ? { remember: next } : { carryOnIn: next ?? null };
-}
 
 export function registerChatSessions(
   table: Channels,
@@ -428,52 +319,29 @@ export function registerChatSessions(
     );
     return id;
   }
-  table.on('chat:send', (_screen, slot: number, content: ChatContent) => { send(slot, content); });
-
-  // The slash commands the session would run, for the menu. The list is the CLI's, and only a running
-  // session has it; one that has ended is started again by the asking, as a prompt would.
-  table.handle('chat-commands:read', async (_screen, slot: number): Promise<SlashCommand[]> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return [];
-    return (await running(slot, projectPath)).query.supportedCommands();
-  });
-
-  // The project's files for the @ list.
-  table.handle('chat-files:read', async (_screen, slot: number): Promise<string[]> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return [];
-    return projectFiles(projectPath);
-  });
-
-  // /export saving the conversation: the file goes in the project's folder, a name typed with a folder
-  // in it relative to there, never outside it and never over a file (exportTarget). Answers where it
-  // went, or the refusal as a value; it throws only when the write fails.
-  table.handle('chat-export:write', async (_screen, slot: number, name: string, text: string): Promise<ExportWrite> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return { refused: 'This page has no project folder to save into.' };
-    const target = exportTarget(projectPath, name, existsSync);
-    if ('path' in target) replaceFile(target.path, text);
-    return target;
-  });
-
-  // The models /model lists, as the session offers them; asking starts it, as the command list does.
-  table.handle('chat-models:read', async (_screen, slot: number): Promise<ModelInfo[]> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return [];
-    return (await running(slot, projectPath)).query.supportedModels();
-  });
-
-  // The project's earlier conversations, as Claude Code's own /resume lists them for the folder:
-  // a worktree's are its own, so a worker's conversations do not crowd the project's.
-  table.handle('chat-sessions:read', async (_screen, slot: number): Promise<ChatSessions> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return { current: null, sessions: [] };
-    const { listSessions } = await import('@anthropic-ai/claude-agent-sdk');
-    const found = await listSessions({ dir: projectPath, includeWorktrees: false, limit: 50 });
-    return {
-      current: onScreen(conversation(slot, projectPath)),
-      sessions: found.map(({ sessionId, summary, lastModified, gitBranch }) => ({ sessionId, summary, lastModified, gitBranch })),
-    };
+  // The slot's query if a session is running or starting. Its start failing is running()'s to report,
+  // so a caller that drops this promise does not raise it again as an unhandled rejection.
+  function query(slot: number): Promise<Query> | undefined {
+    const query = sessions.get(slot)?.then((session) => session.query);
+    query?.catch(() => undefined);
+    return query;
+  }
+  registerChatChannels(table, {
+    host, send, withdraw, conversation,
+    running: (slot, projectPath) => running(slot, projectPath).then((session) => session.query),
+    session: query,
+    asks: async (slot) => [...(await sessions.get(slot)?.catch(() => undefined))?.asks.values() ?? []].map((pending) => pending.ask),
+    // Every screen is told the question is gone, so the one it was not answered on stops showing it.
+    answer(slot, id, result) {
+      void sessions.get(slot)?.then((session) => {
+        const pending = session.asks.get(id);
+        if (!pending) return;
+        session.asks.delete(id);
+        pending.resolve(result);
+        host.send(slot, { kind: 'ask-gone', id });
+      }, () => undefined);
+    },
+    preferences: (slot) => shownPreferences(preferences.get(slot), reportedFast.get(slot)),
   });
 
   // A prompt still waiting in the session's queue, taken back; false once the session has taken it.
@@ -483,133 +351,6 @@ export function registerChatSessions(
     if (!session) return false;
     return (session.query as Query & { cancelAsyncMessage(uuid: string): Promise<boolean> }).cancelAsyncMessage(id);
   }
-  table.handle('chat:withdraw', (_screen, slot: number, id: string): Promise<boolean> => withdraw(slot, id));
-
-  // /btw: a question answered from the conversation so far and never added to it (chat-decision-8).
-  // Null for no answer.
-  table.handle('chat-side-question:ask', async (_screen, slot: number, question: string): Promise<string | null> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return null;
-    const { query } = await running(slot, projectPath);
-    return (await (query as unknown as SideQuestions).askSideQuestion(question))?.response ?? null;
-  });
-
-  // The prompts sent in the project's recent conversations, newest conversation first, for the history
-  // search. Read from their transcripts as the screen reads its own back, so the terminal's
-  // conversations in the folder count too. The page's own conversation is left out: it moves with
-  // every message, so it would be read whole on every Ctrl+R, and the screen already holds it. Any
-  // other is read again only once it has changed, and only what this call listed is kept, per project.
-  const promptsRead = new Map<string, Map<string, PromptsRead>>();
-  table.handle('chat-history:read', async (_screen, slot: number): Promise<string[][]> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return [];
-    const { getSessionMessages, listSessions } = await import('@anthropic-ai/claude-agent-sdk');
-    const { live } = conversation(slot, projectPath);
-    const found = (await listSessions({ dir: projectPath, includeWorktrees: false, limit: HISTORY_CONVERSATIONS }))
-      .filter(({ sessionId }) => sessionId !== live);
-    const kept = promptsRead.get(projectPath) ?? new Map<string, PromptsRead>();
-    const stale = new Set(staleConversations(found, kept));
-    const read = new Map(await Promise.all(found.map(async ({ sessionId, lastModified }): Promise<[string, PromptsRead]> => {
-      const prompts = stale.has(sessionId)
-        ? sentPrompts(withEarlier(EMPTY_TRANSCRIPT, await getSessionMessages(sessionId, { dir: projectPath })).entries)
-        : kept.get(sessionId)?.prompts ?? [];
-      return [sessionId, { lastModified, prompts }];
-    })));
-    promptsRead.set(projectPath, read);
-    return [...read.values()].map(({ prompts }) => prompts);
-  });
-
-  table.on('chat:interrupt', (_screen, slot: number) => {
-    sessions.get(slot)?.then((session) => session.query.interrupt()).catch(() => undefined);
-  });
-
-  // Only a running session has tasks, so neither starts one. The session reports the change itself,
-  // as a task_notification or task_updated, and the strip follows that.
-  table.handle('chat-task:stop', async (_screen, slot: number, taskId: string) => {
-    await (await sessions.get(slot))?.query.stopTask(taskId);
-  });
-
-  table.handle('chat-task:background', async (_screen, slot: number, toolUseId?: string): Promise<boolean> => {
-    return (await sessions.get(slot))?.query.backgroundTasks(toolUseId) ?? false;
-  });
-
-  // A shell or Monitor task's output for the agents list's viewer, which asks again while it is open.
-  // Reading changes nothing, so this is a channel, not an action. Claude Code answers get_task_output
-  // for a running task and once more after it ends; the SDK's Query has the call but not its type.
-  type OutputQuery = Query & { getTaskOutput?: (id: string) => Promise<TaskOutputRead> };
-  table.handle('chat-task:output', async (_screen, slot: number, taskId: string): Promise<TaskOutputRead> => {
-    const query: OutputQuery | undefined = (await sessions.get(slot))?.query;
-    if (!query?.getTaskOutput) return { refused: taskOutputRefusal(query) };
-    return query.getTaskOutput(taskId);
-  });
-
-  // Every screen is told the question is gone, so the one it was not answered on stops showing it.
-  table.on('chat:answer', (_screen, slot: number, id: string, result: PermissionResult) => {
-    void sessions.get(slot)?.then((session) => {
-      const pending = session.asks.get(id);
-      if (!pending) return;
-      session.asks.delete(id);
-      pending.resolve(result);
-      host.send(slot, { kind: 'ask-gone', id });
-    }, () => undefined);
-  });
-
-  // What the status line shows: how full the context window is, read from the last response rather
-  // than counted again, the model by its shown name, and the plan's limits. The limits come from an
-  // experimental call; a release that drops it leaves the line without them and nothing else. A screen
-  // shown for the first time asks with `start`, which is what starts a page's session; any other
-  // measure, a model picked after the session ended say, reads null rather than starting a CLI. Null
-  // means no session to measure and nothing else: the renderer prints it as NOT_RUNNING
-  // (chat-measure-refresh.ts).
-  table.handle('chat:measure', async (_screen, slot: number, start: boolean): Promise<ChatMeasure | null> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return null;
-    const session = await sessionToMeasure(start, () => running(slot, projectPath), sessions.get(slot));
-    if (!session) return null;
-    const [context, models, usage] = await Promise.all([
-      session.query.getContextUsage({ detail: 'summary' }),
-      session.query.supportedModels(),
-      session.query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }).catch(() => null),
-    ]);
-    nameMemoryFiles(projectPath, context.memoryFiles);
-    const measure = measureOf(context, models, usage, Date.now());
-    recordWeeklyUsage(measure.sevenDay, measure.at);
-    return measure;
-  });
-
-  // The conversation this page would resume, read back from its transcript, as far as a /rewind left it.
-  // A worker screen's, once it has one on disk.
-  async function transcript(slot: number): Promise<Record<string, unknown>[]> {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return [];
-    const { live, cut } = conversation(slot, projectPath);
-    if (live === undefined) return [];
-    const { getSessionMessages } = await import('@anthropic-ai/claude-agent-sdk');
-    return rewoundTo(await getSessionMessages(live, { dir: projectPath }), cut);
-  }
-
-  // What a screen opening this page needs to catch up: the conversation it would resume, the
-  // questions the session is waiting on, and the choices made so far.
-  table.handle('chat:read', async (_screen, slot: number): Promise<ChatState> => {
-    const messages = await transcript(slot);
-    // Taken after the read, so a question answered on another screen while it ran is not handed back
-    // as still waiting.
-    const running = await sessions.get(slot)?.catch(() => undefined);
-    const asks = running ? [...running.asks.values()].map((pending) => pending.ask) : [];
-    return { messages, asks, preferences: shownPreferences(preferences.get(slot), reportedFast.get(slot)) };
-  });
-
-  // A PDF the conversation names, for the tile that opens it. A mention is relative to the session's
-  // folder, as Claude Code reads it; a Read call's path is whole. A page with no folder has nowhere a
-  // mention could be.
-  table.handle('pdf:read', async (_screen, slot: number, file: string): Promise<PdfRead> => {
-    const [absolute] = fileCandidates(file, [host.projectPath(slot)], homedir());
-    if (absolute === undefined) return { refused: pdfRefusal(file, null) };
-    const size = await stat(absolute).then((info) => (info.isFile() ? info.size : null), () => null);
-    const refused = pdfRefusal(file, size);
-    if (refused !== null) return { refused };
-    return { data: (await readFile(absolute)).toString('base64') };
-  });
 
   function stop(slot: number): void {
     const session = sessions.get(slot);
@@ -652,25 +393,6 @@ export function registerChatSessions(
     await changeConversation(slot, projectPath, from, sessionId);
   }
 
-  // The prompts /rewind lists. Refused on main's worker screen before either sheet opens.
-  table.handle('chat-prompts:read', async (_screen, slot: number): Promise<RewindPoint[] | { refused: string }> => (
-    conversation(slot).keeps ? { refused: WORKER_KEEPS_ITS_CONVERSATION } : rewindPoints(await transcript(slot))
-  ));
-
-  // The session's MCP servers for /mcp, and the one picked reconnected, disabled or enabled. Both start
-  // a session that has ended, as the slash list does, since only a running one has servers.
-  table.handle('chat-mcp:read', async (_screen, slot: number): Promise<McpServer[]> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return [];
-    return mcpServers(await (await running(slot, projectPath)).query.mcpServerStatus());
-  });
-
-  table.handle('chat-mcp:change', async (_screen, slot: number, name: string, action: McpAction): Promise<void> => {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return;
-    await changeMcpServer((await running(slot, projectPath)).query, name, action);
-  });
-
   // session.start's `start`: the page's session started if it is not running, answered with its name
   // once it has initialised.
   async function startMain(slot: number): Promise<string> {
@@ -709,7 +431,7 @@ export function registerChatSessions(
         if (change.fast !== undefined) reportedFast.delete(slot);
         host.send(slot, { kind: 'configured', change });
       },
-      session: (slot) => sessions.get(slot)?.then((session) => session.query),
+      session: query,
     },
     // A closed project's choices go with it: a project opened later into the same slot starts on
     // the defaults.

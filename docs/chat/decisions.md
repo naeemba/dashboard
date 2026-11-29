@@ -262,8 +262,8 @@ So `chat-transcript.ts` counts `input_json_delta` characters with text and think
 streams, four characters to a token, and when that message's `message_delta` carries
 `usage.output_tokens` it drops the estimate for that number (`turnTokens`). A message may send more
 than one, each cumulative, so a later one replaces the earlier; the last joins the turn's total when
-the next message's first block starts. Main
-relays both events (`relayed` in `chat-sessions.ts`); before, it kept tool input back and the count
+the next message's first block starts. Main relays both events (`relayed` in
+`chat-preferences.ts`); before, it kept tool input back and the count
 left it out, so a turn whose Write held a 40-line poem read `↓ 1 tokens` where Claude Code said 735.
 
 What it gets wrong, on purpose: the assistant message's own usage is not read, only the stream's, so
@@ -348,7 +348,7 @@ by each phase's index from the stream, not its title, since a script may name tw
 
 Opening a background shell command or a Monitor in the agents list, or from its strip row, shows the
 end of its output (`taskOpening` and `taskOutputShown` in `chat-agents.ts`). It is read through the
-SDK's `get_task_output` control request (`chat-task:output` in `chat-sessions.ts`), asked again each
+SDK's `get_task_output` control request (`chat-task:output` in `chat-channels.ts`), asked again each
 second while the viewer is open and the task runs, and once more after it ends. Checked against the
 Agent SDK 0.3.316 and the CLI bundled with it on 2026-11-09:
 

@@ -1,7 +1,7 @@
 import type { Query } from '@anthropic-ai/claude-agent-sdk';
 import { isRecord } from '../../../shared/app/is-record';
 import type { ChatPreferences } from '../../../shared/app/bridge';
-import { flagSettingsOf } from '../../chat/chat-sessions';
+import { flagSettingsOf } from '../../chat/chat-preferences';
 import { action } from '../action';
 import { isSlot } from '../input';
 
