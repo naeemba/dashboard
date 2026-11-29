@@ -5,14 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:57.708Z",
-  "updatedAt": "2026-11-29T01:43:11.766Z",
+  "updatedAt": "2026-11-29T01:55:34.118Z",
   "branch": "split-chat-sessions-ts-into-preferences-cha",
+  "pullRequest": 471,
   "comments": [
     {
       "at": "2026-11-29T01:43:11.766Z",
       "body": "Overlap: PR #464 (card c59c806e) edits src/main/chat/chat-sessions.ts too. Its hunks are all in the lifecycle part this split leaves in place: the midTurns set beside the state maps (~221), start's environment and stream loop (~281, ~383, ~398), running's catch (~418), send (~435), stop (~616) and actionPorts.working (~698). None are in the pure rules (126-212) or the IPC handlers (431-612) this card moves. The only spot that can collide is send's hunk sitting right above table.on('chat:send'), which would move to chat-channels.ts: at most one small conflict where they meet. Held until main says go."
+    },
+    {
+      "at": "2026-11-29T01:55:34.097Z",
+      "body": "Pull request #471 opened: Split chat-sessions.ts into preferences, channels and lifecycle https://github.com/naeemba/dashboard/pull/471"
     }
   ],
-  "column": "Doing",
-  "order": 8
+  "column": "Review",
+  "order": 24
 }
