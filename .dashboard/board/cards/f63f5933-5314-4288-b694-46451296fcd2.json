@@ -5,13 +5,14 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T19:54:44.709Z",
-  "updatedAt": "2026-11-29T04:16:27.533Z",
+  "updatedAt": "2026-11-29T04:16:35.984Z",
+  "branch": "queue-test-ts-hand-builds-a-board-that-test",
   "comments": [
     {
       "at": "2026-11-29T04:16:27.533Z",
       "body": "ROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done."
     }
   ],
-  "column": "Backlog",
-  "order": 12
+  "column": "Doing",
+  "order": 0
 }
