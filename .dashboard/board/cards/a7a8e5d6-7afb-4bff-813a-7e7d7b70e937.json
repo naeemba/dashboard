@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:31.354Z",
-  "updatedAt": "2026-11-29T00:46:51.444Z",
+  "updatedAt": "2026-11-29T00:52:25.702Z",
   "branch": "one-pane-id-input-and-shared-refusal-texts",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 460,
+  "comments": [
+    {
+      "at": "2026-11-29T00:52:25.681Z",
+      "body": "Pull request #460 opened: One pane-id check and one sentence each for a missing pane, a missing tab and an unknown card https://github.com/naeemba/dashboard/pull/460"
+    }
+  ],
+  "column": "Review",
+  "order": 16
 }
