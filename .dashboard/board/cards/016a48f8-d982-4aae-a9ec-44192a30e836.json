@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:57.708Z",
-  "updatedAt": "2026-11-29T02:30:24.829Z",
+  "updatedAt": "2026-11-29T02:30:49.787Z",
   "branch": "split-chat-sessions-ts-into-preferences-cha",
   "pullRequest": 471,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T02:30:24.829Z",
       "body": "Review loop converged in 2 rounds, ready to merge. Step 1 printed 'was ready'. Round 1 found 4 issues and fixed all 4 in aa4f58af: chat:measure dropped the derived session promise, so a failed start surfaced as an unhandled rejection; each channel answer now names its bridge type; the stale header list of sends is gone; the host pick no longer takes the unused send. Round 2 verified all 4 and left 0 open. CI first failed on aa4f58af in source-files.test.ts because the branch predated main's 4d91095d (read-once.test.ts read through codeOf). I merged main in as 6e49983e and CI passed. No change to the card's scope or design."
+    },
+    {
+      "at": "2026-11-29T02:30:49.747Z",
+      "body": "Pull request #471 merged: Split chat-sessions.ts into preferences, channels and lifecycle https://github.com/naeemba/dashboard/pull/471"
     }
   ],
-  "column": "Review",
-  "order": 24
+  "column": "Done",
+  "order": 391
 }
