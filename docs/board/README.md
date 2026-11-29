@@ -492,9 +492,12 @@ board there does not parse, and when it cannot tell which branch on the remote i
   installed app launches, then one board guard entry is added to the file the link points at, the
   link, the mode and every other entry are as they were, and a second launch writes nothing
   (`board-guard-install.test.ts`).
-- Given a `~/.claude/settings.json` that links to a file not there yet, when the installed app
-  launches, then it stays a link, nothing is written, and the log says what it links to
-  (`board-guard-install.test.ts`).
+- Given a `~/.claude/settings.json` whose link chain ends in a folder not there yet, when the
+  installed app launches, then it stays a link, nothing is written, and the log names the end of
+  the chain (`board-guard-install.test.ts`).
+- Given a `~/.claude/settings.json` whose link chain ends at a file not there yet in a folder that
+  is, when the installed app launches, then that file is made with the entry and every link stays a
+  link (`board-guard-install.test.ts`).
 - Given an agent that opened its pull request and recorded nothing, when card.follow has moved its
   card into Review and the agent goes quiet, then the review starts on that pull request, and on
   that one rather than an earlier pull request's number left on its worktree's board
