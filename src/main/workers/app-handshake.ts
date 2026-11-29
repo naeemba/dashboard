@@ -32,8 +32,8 @@ export function unacceptedLine(milliseconds: number): string {
 // refusal there goes to a hook log nobody reads, and the worker would stay running for good with its
 // main never told, or a failed turn never sent on. notify's words have only grown words after the
 // state, which the command drops and sends again when an older app refuses them (session-program.ts),
-// and an app from before failed, or a state the app does not know, is refused by parseSessionCommand
-// all the same.
+// and a state the app does not know is refused by parseSessionCommand. An app from before failed
+// refuses it as another build, since its exception names only notify.
 //
 // A read, and release, are let through from a stamped build of the same major version: after an
 // install main runs `pane list` and `pane release` before anyone restarts, and refusing them lost it
