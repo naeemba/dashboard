@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T01:56:19.095Z",
-  "updatedAt": "2026-11-29T02:58:28.154Z",
+  "updatedAt": "2026-11-29T02:59:37.180Z",
   "branch": "one-project-folder-check-for-the-doors-that",
   "pullRequest": 477,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T02:58:28.153Z",
       "body": "Review loop: converged, ready to merge. 1 round, 2 low findings both fixed (f332b022: the guard now pins the paneProject alias in session-requests.ts and the ownWorktree fallback; 9e583d3c: the errors-rule-1 grep in docs/errors/hard-rules.md now finds pageFolder). Final check accepted both. No conflicts, CI green on the head commit."
+    },
+    {
+      "at": "2026-11-29T02:59:37.116Z",
+      "body": "Pull request #477 merged: One project-folder check for the doors that need a page's folder https://github.com/naeemba/dashboard/pull/477"
     }
   ],
-  "column": "Review",
-  "order": 28
+  "column": "Done",
+  "order": 394
 }
