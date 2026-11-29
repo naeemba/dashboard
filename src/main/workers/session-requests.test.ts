@@ -247,7 +247,8 @@ describe('sessionRequests', () => {
   });
 
   // The kamandsystem retro: main read the report mid-turn, the worker's turn ended seconds later, and
-  // main's turn ended before the settle did. Heard through the prompt hook (reports-heard.ts).
+  // main's turn ended before the settle did: the held stop notice, with the report heard mid-turn.
+  // That the prompt hook calls heard at all is reports-heard.test.ts's.
   it('tells nothing of a stop that came 15 s after main read the report mid-turn', async () => {
     const { ports, told } = project();
     const answer = readyRequests(ports);
