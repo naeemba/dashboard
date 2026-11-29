@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { contextBreakdown, LIST_CAP, type ContextUsageParts } from './chat-context';
+import { contextBreakdown, LIST_CAP, type ContextUsageParts } from '../../shared/chat/chat-context';
 import { contextLevel, largestTurns, nextStep, TURN_CAP, type Conversation } from './chat-context-levels';
-import type { ChatEntry } from './chat-transcript';
+import type { ChatEntry } from '../../shared/chat/chat-transcript';
 
 const SIZE = 100_000;
 

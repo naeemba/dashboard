@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { failureText } from '../../shared/errors/failure';
-import { SCOPE_RUNNER } from '../../shared/processes/scope-runner';
+import { SCOPE_RUNNER } from './scope-runner';
 import { heldRefusal, mainHolder } from './main-scopes';
 import { scopedCommand, type ScopedCommand, type ScopeRequest, type ScopeSupport } from './scope';
 

@@ -268,7 +268,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-agents-view.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
   `chat-rewind-view.ts`, `chat-screen-commands.ts`, `chat-screen-dispatch.ts`,
   `chat-attachments.ts`, `chat-attachment-keys.ts`, `chat-line-editing.ts`,
-  `chat-mcp.ts`, `chat-mcp-view.ts`, `chat-rename.ts`, `chat-queue.ts`,
+  `chat-mcp.ts`, `chat-mcp-view.ts`, `src/main/actions/session/chat-rename.ts`, `chat-queue.ts`,
   `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`,
   `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`,
   `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`,

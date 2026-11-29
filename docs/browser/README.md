@@ -227,7 +227,7 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
   words, its process, and its door in the app
 
 The keys are in `src/shared/keys/browser-actions.ts` and
-`src/shared/keys/browser-keys.ts` ([keys](../keys/README.md)); the frame rule is
+`src/main/browser/browser-keys.ts` ([keys](../keys/README.md)); the frame rule is
 `frameNavigation` in `window-navigation.ts` ([app](../app/README.md)).
 
 ## Scenarios
