@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isTerminalPaneId, isWorker, modeOfPane, paneFromId,
+  DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
   paneLabel, paneName, sizeOfPane, startsEditor, terminalId, workersOfSlot,
 } from './terminals';
 
@@ -179,11 +179,11 @@ describe('closeQuestion', () => {
   });
 });
 
-describe('isPaneId and isTerminalPaneId', () => {
+describe('isPaneId and isCommandPaneId', () => {
   it('reads the ids terminalId writes, and leaves the editor\'s out of the commands\' ones', () => {
     for (const id of [terminalId(2, 1), terminalId(-2, 0), terminalId(2, EDITOR_INDEX)]) expect(isPaneId(id)).toBe(true);
     for (const id of ['', 'two', '2', '2:', ':1', '2:1:3', 3]) expect(isPaneId(id)).toBe(false);
-    expect(isTerminalPaneId(terminalId(-2, MAIN_INDEX))).toBe(true);
-    expect(isTerminalPaneId(terminalId(2, EDITOR_INDEX))).toBe(false);
+    expect(isCommandPaneId(terminalId(-2, MAIN_INDEX))).toBe(true);
+    expect(isCommandPaneId(terminalId(2, EDITOR_INDEX))).toBe(false);
   });
 });

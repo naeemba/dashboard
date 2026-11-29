@@ -96,7 +96,7 @@ export function isPaneId(value: unknown): value is string {
 
 // A pane id the session and browser commands act on: main's or a worker's. The commands never act on
 // the editor, so `pane close 2:-1` is refused as no pane id rather than closing nvim.
-export function isTerminalPaneId(value: unknown): value is string {
+export function isCommandPaneId(value: unknown): value is string {
   return isPaneId(value) && paneFromId(value).index !== EDITOR_INDEX;
 }
 

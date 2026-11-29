@@ -18,5 +18,5 @@ One line per merged change: date and why.
   `no tab was named`, and card.follow its own `no card with id`, so a change to one left the other
   doors saying the old sentence; `PANE_ID` in session-cli.ts was a second test of a pane id beside
   the actions' own. They now read `NO_PANE` and `paneIdInput` (pane-input.ts), `isPaneId` and
-  `isTerminalPaneId` (terminals.ts), `NO_TAB_NAMED` (target.ts) and `findCard`, and a test fails a
+  `isCommandPaneId` (terminals.ts), `NO_TAB_NAMED` (target.ts) and `findCard`, and a test fails a
   second copy of either sentence or of the pane-id pattern

@@ -9,7 +9,7 @@ import type { PaneKind } from '../../shared/panes/pane-kind';
 import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { isProcessId } from '../actions/pane/pane-input';
-import { isTerminalPaneId } from '../../shared/panes/terminals';
+import { isCommandPaneId } from '../../shared/panes/terminals';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
@@ -147,7 +147,7 @@ function refuse(message: string): Parsed {
 
 function paneId(word: string | undefined, command: string): string | Parsed {
   if (word === undefined) return refuse(`pane ${command} needs a pane id, the one claim printed`);
-  return isTerminalPaneId(word) ? word : refuse(`${word} is not a pane id — claim prints one, like 2:3`);
+  return isCommandPaneId(word) ? word : refuse(`${word} is not a pane id — claim prints one, like 2:3`);
 }
 
 // run's words after its id, which start takes too.
@@ -462,7 +462,7 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
 }
 
 // `--from <id>`, the pane `landed` and `conflicted` are asked from: its id, or null for none or a bad one.
-const fromFlag = (words: readonly string[]): string | null => (words.length === 2 && words[0] === '--from' && isTerminalPaneId(words[1]) ? words[1] : null);
+const fromFlag = (words: readonly string[]): string | null => (words.length === 2 && words[0] === '--from' && isCommandPaneId(words[1]) ? words[1] : null);
 const fromWords = (from: string | undefined): string[] => (from === undefined ? [] : ['--from', from]);
 
 // The words `pr land` and a board move ask `pane landed` in, from the pane they ran in when there is one.
@@ -473,7 +473,7 @@ export function landedWords(by: 'branch' | 'card', name: string, from: string | 
 // The words `pr wait` and `pr land` ask pane.ci-wait or pane.ci-resume in, from the pane they run in
 // and with their own process id, or null outside a pane: a plain terminal holds no slot.
 export function ciWords(phase: 'wait' | 'resume', from: string | undefined, pid: number): string[] | null {
-  return from === undefined || !isTerminalPaneId(from) ? null : ['ci', from, phase, String(pid)];
+  return from === undefined || !isCommandPaneId(from) ? null : ['ci', from, phase, String(pid)];
 }
 
 // The words `pr land` asks `pane conflicted` in, as landedWords.
