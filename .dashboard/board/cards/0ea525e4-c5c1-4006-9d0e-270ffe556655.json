@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:31.014Z",
-  "updatedAt": "2026-11-28T23:59:51.113Z",
+  "updatedAt": "2026-11-29T01:01:24.907Z",
   "branch": "split-editor-hand-over-answers-into-refused",
   "pullRequest": 452,
   "comments": [
     {
       "at": "2026-11-28T23:59:51.091Z",
       "body": "Pull request #452 opened: Split the nvim hand-over answer into refused and failed https://github.com/naeemba/dashboard/pull/452"
+    },
+    {
+      "at": "2026-11-29T01:01:24.907Z",
+      "body": "Review loop: converged, ready to merge. 1 round (floor-addressed at low): 3 low/nit fixes, all accepted by the final check, none rejected: the reason failures answer { failed } rather than throwing is written down against errors-rule-2; nvim-remote failure messages go through failureText; handover.ts added to the docs/nvim Files list. Commits 7f705189, 5fc4fc84, 36957129. No conflicts with main. CI green on the head commit. Nothing open."
     }
   ],
   "column": "Review",
