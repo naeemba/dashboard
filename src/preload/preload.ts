@@ -47,6 +47,7 @@ const bridge: DashboardBridge = {
   onPaneReleased: (listener) => ipcRenderer.on('pane:released', (_event, text) => listener(text)),
   onReviewLoopNotice: (listener) => ipcRenderer.on('review-loop:notice', (_event, text) => listener(text)),
   onData: (listener) => ipcRenderer.on('pty:data', (_event, id, data) => listener(id, data)),
+  onStart: (listener) => ipcRenderer.on('pty:start', (_event, id) => listener(id)),
   onExit: (listener) => ipcRenderer.on('pty:exit', (_event, id, exitCode) => listener(id, exitCode)),
   getSession: () => ipcRenderer.invoke('session:read'),
   saveSession: (session) => ipcRenderer.send('session:write', session),

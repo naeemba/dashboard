@@ -3,7 +3,7 @@ import { paneScreenCopy } from '../panes/pane-screen-copy';
 import { replaySession } from './session-replay';
 
 describe('replaySession', () => {
-  it('replays the output of every pane that has any, then the panes whose shell has ended', () => {
+  it('starts every pane whose shell runs before its output, then names the panes whose shell has ended', () => {
     const live = paneScreenCopy(() => ({ cols: 80, rows: 24 }));
     live.push('prompt');
     const ended = paneScreenCopy(() => ({ cols: 80, rows: 24 }));
@@ -19,8 +19,10 @@ describe('replaySession', () => {
     }, (channel, channelArguments) => sent.push([channel, ...channelArguments]));
     expect(sent).toEqual([
       ['projects:change', { projects: [], panes: [] }],
+      ['pty:start', '0:0'],
       ['pty:data', '0:0', '\x1bcprompt'],
       ['pty:data', '0:1', '\x1bcbye'],
+      ['pty:start', '0:2'],
       ['pty:exit', '0:1', 1],
       ['worktree:change', { entries: [], paneDirectories: {} }],
       ['usage:change', 'usage'],

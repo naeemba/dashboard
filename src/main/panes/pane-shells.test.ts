@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { callsOf } from '../testing/source-files';
 import { terminalId, EDITOR_INDEX } from '../../shared/panes/terminals';
 import { screens } from '../../shared/remote-host/screens';
 import type { PaneHost } from './pane-host-client';
@@ -27,6 +28,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
   const told: string[] = [];
   const requests: SpawnRequest[] = [];
   const ended: [string, number][] = [];
+  const sent: unknown[][] = [];
   const host = {
     spawn: (request: SpawnRequest) => {
       hostSpawned += 1; requests.push(request);
@@ -43,10 +45,10 @@ function shells({ holds = true, spawnFails = false } = {}) {
     ]),
     screens: screens(), environment: {}, temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
-    projectPath: () => '/home/me/dashboard', send: () => undefined, keepsScreens: () => false, ended: (id, exitCode) => { ended.push([id, exitCode]); },
+    projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode) => { ended.push([id, exitCode]); },
     workerState: (id, state) => { told.push(`${id} ${state}`); },
   });
-  return { ...made, hostSpawned: () => hostSpawned, requests, ended, told };
+  return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent };
 }
 
 describe('paneShells', () => {
@@ -55,6 +57,23 @@ describe('paneShells', () => {
     const made = shells({ spawnFails: true });
     made.spawn(AGENT);
     expect(made.ended).toEqual([[AGENT, 127]]);
+  });
+
+  // The renderer clears a dead pane on pty:start (page.ts's restartPane), so a failed spawn sends only
+  // its exit and the old run's lines stay above it.
+  it('tells the renderer a pane\'s shell started, and not when it failed to', () => {
+    const started = shells();
+    started.spawn(WORKER);
+    expect(started.sent).toEqual([['pty:start', WORKER]]);
+    const failed = shells({ spawnFails: true });
+    failed.spawn(WORKER);
+    expect(failed.sent).toEqual([['pty:exit', WORKER, 127]]);
+  });
+
+  // Every door into a dead pane reaches the renderer's reset because spawn is the one place a shell is
+  // started: a second host.spawn would start shells the renderer is never told about.
+  it('starts a shell in one place only', () => {
+    expect(callsOf('host.spawn(')).toEqual({ 'src/main/panes/pane-shells.ts': 1 });
   });
 
   // A screen's plain shell is spawned after main claims the worker: ending it would let the worker go.

@@ -43,6 +43,8 @@ Folders: `src/main/remote-host/`, `src/shared/remote-host/`, `src/renderer/remot
   host reads nothing else from it.
 - Given a screen joins mid-run, when it arrives, then it is shown the projects and every pane's
   recent output.
+- Given a pane died and was started again while a screen was off the wire, when the screen
+  reconnects, then the replay's `pty:start` clears its exited mark and it takes keys again.
 - Given two screens draw one pane, when they report sizes, then the shell gets the smallest columns
   and rows, the way tmux does.
 - Given a screen opens a project, when the host pushes `projects:change`, then every screen's pages

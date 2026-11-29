@@ -50,6 +50,7 @@ function wired() {
 const localReplay = [
   ['host:change', 'local'],
   ['projects:change', { projects: [], panes: [] }],
+  ['pty:start', '0:1'],
   ['pty:data', '0:1', 'copy'],
   ['worktree:change', { entries: [], paneDirectories: {} }],
   ['usage:change', 'usage'],

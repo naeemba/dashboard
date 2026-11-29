@@ -123,12 +123,11 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
-  `pane-output-wiring.ts` (output, exit and the working report), `terminals.ts` (with the one test
-  of a pane id, `isPaneId`, its pattern `PANE_ID_SOURCE` that pane links and worker notices are
-  built from, `paneFromId`, the one reader of an id's slot and index (`pane-id-splits.test.ts`
-  fails a hand split of an id), and `isCommandPaneId`, the commands' ids, which leave the editor
-  out),
-  `jumps.ts`,
+  `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
+  one test of a pane id, `isPaneId`, its pattern `PANE_ID_SOURCE` that pane links and worker
+  notices are built from, `paneFromId`, the one reader of an id's slot and index
+  (`pane-id-splits.test.ts` fails a hand split of an id), and `isCommandPaneId`, the commands' ids,
+  which leave the editor out), `jumps.ts`,
   `slot-panes.ts` (main's reading of each project's panes: its slot, its open workers, which has an
   agent and which is still working), `agent-in-worktree.ts` (the worker at work in a worktree, which
   a ship, a review's start and `pane run --card`/`--in` refuse on)
@@ -157,6 +156,9 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   Claude says in the pty whether it is working, blocked, done, idle or failed.
   The format has no document: it is read from the bytes Claude Code 2.1.332
   writes, and a sequence it does not read changes nothing.
+- Given a pane whose shell exited, when a new shell starts there (Enter, the nvim key, a
+  ship or a dispatch), then the pane is cleared first: main's one spawn sends `pty:start`
+  and the renderer's `restartPane` resets the terminal and its print widths.
 - Given a pane you are not looking at, when it rings its bell, then the pane is
   marked and a notification click takes you to it.
 - Given a link wrapped onto the next row, when you click it, then the whole link

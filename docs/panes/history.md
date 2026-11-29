@@ -40,3 +40,6 @@ One line per merged change: date and why.
   shell, so its worker is released instead of counted as working under exit 127
 - 2026-11-27 — Main answers Claude Code's OSC 7501 probe in every pane and reads its status off
   the pty, so a terminal worker stopped on a question reads as blocked
+- 2026-11-29 — A dead pane is cleared when main says its new shell started, whichever door started
+  it: nvim brought back by its key kept stale print widths, and a ship into a dead pane left it
+  reading as exited
