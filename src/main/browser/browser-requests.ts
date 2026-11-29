@@ -4,6 +4,7 @@ import { failureText } from '../../shared/errors/failure';
 import { MANAGER_BROWSER_PATH, MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
 import { livePane, notOpen } from '../workers/own-pane';
+import { pageFolder } from '../projects/page-folder';
 import { isRefused, sessionReply, type BoundAction } from '../actions/action';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import type { BrowserReads } from './browser-page';
@@ -31,7 +32,7 @@ const UNREADABLE = 'the browser request was not one the app could read';
 // by any other id would be held by nobody who could let go.
 export function paneIsOpen(ports: Pick<BrowserRequestPorts, 'hasCommand' | 'projectPath'>, pane: string): boolean {
   const { slot, index } = paneFromId(pane);
-  return ports.hasCommand(pane) || (index === MAIN_INDEX && ports.projectPath(slot) !== undefined);
+  return ports.hasCommand(pane) || (index === MAIN_INDEX && !isRefused(pageFolder(ports, slot)));
 }
 
 // The project whose browser a pane's open and tabs mean: the one named with --project, else the
@@ -40,7 +41,7 @@ export function browserProject(ports: Pick<BrowserRequestPorts, 'projectPath' | 
   if (named !== null) return ports.slotOfProject(named) === -1 ? { refused: `${named} is not open in the app; \`dashboard project open\` it first` } : named;
   const { slot } = paneFromId(pane);
   if (slot === MANAGER_SLOT) return MANAGER_BROWSER_PATH;
-  return ports.projectPath(slot) ?? { refused: `pane ${pane} is in no open project` };
+  return pageFolder(ports, slot);
 }
 
 async function answer(ports: BrowserRequestPorts, pane: string, command: BrowserRequest): Promise<SessionReply> {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
+import { NO_PROJECT_FOLDER } from '../../projects/page-folder';
 import { paneOpen, type PaneOpenPorts } from './open';
 import type { PaneDispatchInput } from './dispatch';
 
@@ -40,7 +41,7 @@ describe('pane.open', () => {
   });
 
   it('refuses a closed page, and a shell in a project folder that is not there', async () => {
-    expect(await opener(undefined).open.call({ slot: 2 })).toEqual({ refused: 'That project is closed' });
+    expect(await opener(undefined).open.call({ slot: 2 })).toEqual({ refused: NO_PROJECT_FOLDER });
     const missing = opener({ path: '/work/gone', missing: true });
     expect(await missing.open.call({ slot: 2 })).toEqual({ refused: '/work/gone is not there' });
     expect(await missing.open.call({ slot: 2, directory: '/work/kept', claude: true, resume: 'session-1' })).toMatchObject({ index: 2 });

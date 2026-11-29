@@ -27,6 +27,8 @@ import type { ScreenOwner } from '../workers/screen-owner';
 import { onScreen, slotConversation, type SlotConversation } from './slot-conversation';
 import { afterReport, conversationReporter, mainSessionStart, nextConversation, relayed, replayedFlagSettings, runningConversation, shownPreferences } from './chat-preferences';
 import { registerChatChannels } from './chat-channels';
+import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
+import { isRefused } from '../actions/action';
 import type { ChatActionPorts } from '../actions/session/session-actions';
 
 // The Claude screen's half in main: one Agent SDK session per project page, the project's main
@@ -135,8 +137,9 @@ export function registerChatSessions(
 
   // The slot's conversation as it stands now (slot-conversation.ts), in the folder the caller already
   // has: looked up again after an await, a page closed meanwhile would read as having none.
-  function conversation(slot: number, projectPath = host.projectPath(slot)): SlotConversation {
-    if (projectPath === undefined) return slotConversation(host.worker(slot), undefined, undefined);
+  function conversation(slot: number, known?: string): SlotConversation {
+    const projectPath = known ?? pageFolder(host, slot);
+    if (isRefused(projectPath)) return slotConversation(host.worker(slot), undefined, undefined);
     return slotConversation(host.worker(slot), remembered[projectPath], rewound.get(projectPath));
   }
 
@@ -310,8 +313,8 @@ export function registerChatSessions(
   // mid-turn waits in that queue (chat-decision-7), so it never cuts into what the session is doing.
   function send(slot: number, content: ChatContent): string {
     const id = randomUUID();
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return id;
+    const projectPath = pageFolder(host, slot);
+    if (isRefused(projectPath)) return id;
     host.send(slot, { kind: 'prompt', content, id });
     running(slot, projectPath).then(
       (session) => session.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid: id }),
@@ -396,8 +399,8 @@ export function registerChatSessions(
   // session.start's `start`: the page's session started if it is not running, answered with its name
   // once it has initialised.
   async function startMain(slot: number): Promise<string> {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) throw new Error('the page has no project folder');
+    const projectPath = pageFolder(host, slot);
+    if (isRefused(projectPath)) throw new Error(NO_PROJECT_FOLDER);
     await (await running(slot, projectPath)).query.initializationResult();
     return mainSessionName(projectPath);
   }
@@ -407,8 +410,8 @@ export function registerChatSessions(
     // for the screen, a prompt or session.start. `adopt` is the conversation the terminal main left;
     // mainSessionStart says what wins.
     open(slot, adopt) {
-      const projectPath = host.projectPath(slot);
-      if (projectPath === undefined) return;
+      const projectPath = pageFolder(host, slot);
+      if (isRefused(projectPath)) return;
       const opening = mainSessionStart(remembered[projectPath], adopt, preferences.get(slot));
       if (opening.resume !== remembered[projectPath]) remember(projectPath, opening.resume);
       preferences.set(slot, opening.preferences);

@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:24.365Z",
-  "updatedAt": "2026-11-29T02:44:52.519Z",
+  "updatedAt": "2026-11-29T02:45:17.245Z",
   "branch": "needs-you-reads-main-s-stall-state-instead",
   "pullRequest": 475,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T02:44:52.519Z",
       "body": "Review loop: converged, ready to merge (floor-addressed after 1 round). The one finding, a low docs gap, is fixed in 4538c3af: docs/manager/README.md now says a worker inside a tool call counts as stalled only after 30 minutes (TOOL_CEILING_MINUTES). Nothing rejected, no conflicts, CI passed on the head commit. Still open for the user: the review raised nothing on main's note that agents main never dispatched, and workers resumed after a restart, are no longer listed stalled in Needs-you, so that tradeoff is unjudged."
+    },
+    {
+      "at": "2026-11-29T02:45:17.182Z",
+      "body": "Pull request #475 merged: Needs you reads main's stall state instead of its own 30-minute output rule https://github.com/naeemba/dashboard/pull/475"
     }
   ],
-  "column": "Review",
-  "order": 26
+  "column": "Done",
+  "order": 393
 }

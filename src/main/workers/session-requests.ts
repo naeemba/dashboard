@@ -21,6 +21,7 @@ import { stalledState, stallWatch, type Stall } from './stall';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
+import { pageFolder } from '../projects/page-folder';
 import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
 import type { WorkerLook } from './auto-release';
@@ -359,8 +360,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   async function run(id: string, slot: number, dispatcherPath: string, prompt: string, typedCard: string | null, worktree: boolean, folder: string | null, as: PaneKind | null): Promise<SessionReply> {
     const refusal = worker(id, slot);
     if (refusal !== null) return refused(refusal);
-    const projectPath = paneProject(id);
-    if (projectPath === undefined) return refused(`${id} is not in a project open in Dashboard`);
+    const projectPath = pageFolder(ports, paneFromId(id).slot);
+    if (isRefused(projectPath)) return refused(`${id} is not in a project open in Dashboard`);
     if (ports.agentIn(id)) return refused(`${id} already has a worker running — release it or claim another`);
     const program = ports.busyWith(id);
     if (program !== null) return refused(`${id} is running ${program} — claim another`);
@@ -592,17 +593,19 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // From outside every project only words that name their target are answered: a claim --project
     // opens its worker in the named project, which is then its asker, and list --all lists every one.
     // There a pane id whose page is not open is the id's fault, not the folder's.
-    const projectPath = ports.projectPath(slot);
-    if (slot === -1 ? !namesItsTarget(command) : projectPath === undefined) {
+    const found = pageFolder(ports, slot);
+    if (slot === -1 ? !namesItsTarget(command) : isRefused(found)) {
       const blamed = folderSlot === -1 && 'id' in command ? command.id : request.directory;
       return refused(`${blamed} is not in a project open in Dashboard`);
     }
+    // Empty only for a command that names its target from outside every project.
+    const projectPath = isRefused(found) ? '' : found;
     try {
       switch (command.kind) {
         case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
         case 'list': return lines.list(slot, command.all, command.reports);
-        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath ?? '', command.text));
-        case 'start': return sessionReply(await start(command, projectPath ?? '', request.directory));
+        case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
+        case 'start': return sessionReply(await start(command, projectPath, request.directory));
         case 'queue': return sessionReply(await pool.queue.call({}));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ id: command.id, dispatcherPath: projectPath }));
         case 'run': {
@@ -612,15 +615,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           // a --worktree run takes minutes before its agent is in the pane.
           // --in is typed relative to where the command ran, main's own folder most often.
           const folder = command.folder === null ? null : path.resolve(request.directory, command.folder);
-          const held = pool.hold(paneProject(command.id) ?? projectPath ?? '', () => run(command.id, slot, projectPath ?? '', command.prompt, command.card, command.worktree, folder, command.as));
+          const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, command.prompt, command.card, command.worktree, folder, command.as));
           return typeof held === 'string' ? refused(held) : await held;
         }
         case 'release': return await onWorker(command.id, slot, () => release.call({ id: command.id }));
         case 'finish': return await onWorker(command.id, slot, () => worktrees.finish(command.id));
         case 'report': return lines.report(command.id, slot);
-        case 'status': return await lines.status(slot, projectPath ?? '');
-        case 'landed': return await worktrees.landed(slot, projectPath ?? '', command.by, command.name, command.from);
-        case 'conflicted': return await worktrees.conflicted(slot, projectPath ?? '', command.branch, command.pullRequest, command.from);
+        case 'status': return await lines.status(slot, projectPath);
+        case 'landed': return await worktrees.landed(slot, projectPath, command.by, command.name, command.from);
+        case 'conflicted': return await worktrees.conflicted(slot, projectPath, command.branch, command.pullRequest, command.from);
         case 'ci-wait': return sessionReply(await pool.ciWait.call({ id: command.id, pid: command.pid }));
         case 'ci-resume': return sessionReply(await pool.ciResume.call({ id: command.id, pid: command.pid }));
       }
@@ -638,8 +641,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       place: ordinal(at + 1), about: entryAbout(entry), waits,
     })),
     unqueue(slot: number, id: string) {
-      const dispatcherPath = ports.projectPath(slot);
-      return dispatcherPath === undefined ? Promise.resolve({ refused: 'that page is not open' }) : pool.unqueue.call({ id, dispatcherPath });
+      const dispatcherPath = pageFolder(ports, slot);
+      return isRefused(dispatcherPath) ? Promise.resolve(dispatcherPath) : pool.unqueue.call({ id, dispatcherPath });
     },
     notify,
     pausedAtWork(id: string, now: number) {
