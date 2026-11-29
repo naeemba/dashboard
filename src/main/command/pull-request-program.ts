@@ -3,6 +3,7 @@ import { isManagerHomeDirectory, projectRoot } from '../board/board-store';
 import { boardTarget } from '../board/board-target';
 import { projectNamedInFile } from '../projects/project-named';
 import { projectRemote } from '../app/base-branch';
+import { readOnce } from '../app/read-once';
 import { fastForwardCheckout } from './fast-forward-checkout';
 import { failureLine } from './failure-line';
 import { answering } from './gh-answer';
@@ -28,8 +29,7 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
     }
     const git = answering('git');
     // Asked once, and only by a conflict or a merge.
-    let asked: Promise<string> | undefined;
-    const remote = () => (asked ??= projectRemote(project.project));
+    const remote = readOnce(() => projectRemote(project.project));
     // What resolves a conflict is said at once, since the wait then goes on for the new head.
     const said = ({ handed, line }: { handed: boolean; line: string }) => {
       if (line !== '') process.stdout.write(`${line}\n`);
