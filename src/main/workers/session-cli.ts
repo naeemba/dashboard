@@ -16,7 +16,8 @@ export type SessionCommand =
   // `folder` is --in's, as typed: the app resolves it from the folder the command ran in.
   | { kind: 'run'; id: string } & RunWords
   // run's words with no pane: the pool claims one when the start comes (actions/pane/queue.ts). `first`
-  // puts it at the head of the queue, `after` holds it until that card is Done or Cancelled.
+  // puts it at the head of the queue, behind any queued review, `after` holds it until that card is
+  // Done or Cancelled.
   | { kind: 'start'; project: string | null; first: boolean; after: string | null } & RunWords
   | { kind: 'queue' }
   | { kind: 'unqueue'; id: string }
@@ -97,10 +98,10 @@ start starts a worker now when fewer than the cap run in its project (settings w
 across the app (workers.totalCap, 8) and nothing is queued, answering as run does, or queues it and
 answers \`queued <queue id>, <position>: <why it waits>\`; its main is told when a queued one
 starts. Its pane is claimed, as claim --project would, when it starts, and its other words are
-run's. --first puts it at the head of the queue; --after holds it, letting later ones go ahead,
-until that card is Done or Cancelled. The queue also holds while the 7-day usage is at or over the
-budget limit. queue lists what is queued, in order, each line with why that entry waits, and a
-held: line for what holds every one; unqueue withdraws one. A worker running, blocked on a question
+run's. --first puts it at the head of the queue, behind any queued review; --after holds it,
+letting later ones go ahead, until that card is Done or Cancelled. The queue also holds while the
+7-day usage is at or over the budget limit. queue lists what is queued, in order, each line with
+why that entry waits, and a held: line for what holds every one; unqueue withdraws one. A worker running, blocked on a question
 or paused on its own background work holds its place; done frees it.
 claim opens a worker pane and prints its id: --project opens it on the page of the project
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed. run starts Claude
