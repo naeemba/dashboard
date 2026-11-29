@@ -20,7 +20,7 @@ The predicates live in `board.ts`, `settings.ts`, `ship.ts`, `pane-reading.ts`,
 `pageFolder`'s, in `page-folder.ts`. A refusal worth a message reuses one or
 adds another — never a second copy of the condition. This lists them:
 
-    grep -rhn "^export function \(has\|is\|may\|blocking\|changed\|work\|removal\)[A-Za-z]*(" src/shared/board/board.ts src/shared/settings/settings.ts src/main/ship/ship.ts src/shared/panes/pane-reading.ts src/renderer/notes/notes-state.ts src/renderer/board/board-state.ts
+    grep -rhn "^export function \(has\|is\|may\|blocking\|changed\|work\|removal\|page\)[A-Za-z]*(" src/shared/board/board.ts src/shared/settings/settings.ts src/main/ship/ship.ts src/shared/panes/pane-reading.ts src/renderer/notes/notes-state.ts src/renderer/board/board-state.ts src/main/projects/page-folder.ts
 
 A predicate is only worth anything if it asks the same question as the thing
 doing the refusing. `blockingChanges` skips `.dashboard/` on purpose, so a ship
