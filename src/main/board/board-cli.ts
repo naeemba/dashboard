@@ -11,6 +11,7 @@ import {
   isFinishedColumn,
   isPriority,
   isTitle,
+  noSuchPriority,
   moveCardToColumn,
   pullRequestFrom,
   selectionOf,
@@ -77,10 +78,6 @@ function readFlags(
 
 function noSuchColumn(board: Board, name: string): string {
   return `no column called ${name}; this board has ${board.columns.map((column) => column.name).join(', ')}`;
-}
-
-function noSuchPriority(level: string): string {
-  return `not a priority: ${level}; one of ${PRIORITIES.join(', ')}`;
 }
 
 // The fields `add` and `set` share. Each is applied through the same function the board's own keys

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PRIORITY, noSuchPriority } from '../../shared/board/board';
 import { boardAddArguments, parseCreateTaskArguments } from './create-task';
 
 function options(argv: string[]) {
@@ -15,7 +16,7 @@ describe('parseCreateTaskArguments', () => {
   });
 
   it('defaults to medium, no notes and no remote', () => {
-    expect(options(['--title', 'x'])).toMatchObject({ priority: 'medium', notes: '', remote: undefined });
+    expect(options(['--title', 'x'])).toMatchObject({ priority: DEFAULT_PRIORITY, notes: '', remote: undefined });
   });
 
   it('takes --remote for a board on a second remote', () => {
@@ -28,8 +29,9 @@ describe('parseCreateTaskArguments', () => {
 
   it('refuses no title, a priority it does not know and a flag it does not know', () => {
     expect(parseCreateTaskArguments(['--notes', 'x'])).toEqual({ message: 'a --title is required' });
+    expect(parseCreateTaskArguments(['--title', '   '])).toEqual({ message: 'a --title is required' });
     expect(parseCreateTaskArguments(['--title', 'x', '--priority', 'later'])).toEqual({
-      message: '--priority must be one of: urgent, high, medium, low',
+      message: noSuchPriority('later'),
     });
     expect(parseCreateTaskArguments(['--title', 'x', '--nope'])).toHaveProperty('message');
   });
