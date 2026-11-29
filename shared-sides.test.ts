@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { sourceFiles } from './src/main/testing/source-files';
 
 // app-rule-2: src/shared is for code more than one side needs. A module only main or only the renderer
 // reaches belongs beside its importer, where someone looking for it looks, and off shared's import rules.
@@ -11,11 +12,6 @@ const PROCESSES = ['main', 'renderer', 'preload'];
 // it: binding.test.ts builds its keys with test-key.ts. A new one is an edit to this list, not a pass.
 const SHARED_TEST_HELPERS = ['src/shared/keys/test-key.ts'];
 
-const sourceFiles = (): string[] =>
-  readdirSync('src', { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.ts'))
-    .map((file) => path.join('src', file).split(path.sep).join('/'));
-
 const sideOf = (file: string): string => file.split('/')[1];
 const isTest = (file: string): boolean => file.endsWith('.test.ts');
 
@@ -25,7 +21,7 @@ function importsOf(file: string, known: Set<string>): string[] {
 }
 
 function sidesOfSharedModules(): Map<string, Set<string>> {
-  const files = sourceFiles();
+  const files = sourceFiles('src', '.ts', { tests: true });
   const known = new Set(files);
   const imports = new Map(files.map((file) => [file, importsOf(file, known)]));
   const sides = new Map(files.filter((file) => sideOf(file) === 'shared' && !isTest(file)).map((file) => [file, new Set<string>()]));
