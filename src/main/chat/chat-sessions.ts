@@ -1,6 +1,7 @@
 import type { Options, PermissionResult, Query, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { appSessionSettings, BOARD_INSTRUCTIONS, mainPrompt, mainSessionName } from '../workers/dispatch';
-import { peerSender, turnUnderWay } from '../../shared/chat/chat-events';
+import { turnUnderWay } from '../../shared/chat/chat-events';
+import { withReportsHeard } from './reports-heard';
 import { loginShellPathOnce } from '../app/shell-path';
 import { randomUUID } from 'node:crypto';
 import { replaceFile } from '../app/replace-file';
@@ -202,7 +203,7 @@ export function registerChatSessions(
         // Every settings file loads, on main's screen and a worker's, as in the terminal, so the
         // user's allow rules apply before auto mode decides (workers-decision-5).
         settingSources: ['user', 'project', 'local'],
-        hooks: worker?.hooks,
+        hooks: withReportsHeard(worker?.hooks, (sender) => host.heard(slot, sender)),
         // The board guard as a command hook, so a hosted worker's session runs it too, the app's
         // commands allowed, and a worker's prompts denied and idle compaction off (appSessionSettings).
         settings: appSessionSettings(host.userData, worker ? 'worker' : 'main'),
@@ -271,8 +272,6 @@ export function registerChatSessions(
             preferences.set(slot, after.chosen);
             if (after.reportedFast !== undefined) reportedFast.set(slot, after.reportedFast);
           }
-          const sender = peerSender(record.origin);
-          if (sender !== undefined) host.heard(slot, sender);
           const midTurn = turnUnderWay(record);
           if (record.type === 'result') turns.resulted(slot);
           if (midTurn !== undefined) {
