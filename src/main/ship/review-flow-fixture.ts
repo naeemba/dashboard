@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readBoard, writeBoard } from '../board/board-store';
 import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
-import { emptyBoard, moveCardById, setPullRequest, type Board } from '../../shared/board/board';
+import { DEFAULT_PRIORITY, emptyBoard, moveCardById, setPullRequest, type Board } from '../../shared/board/board';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from './review-flow';
 import type { CardMoveAnswer, Refused, WorktreeEntry } from '../../shared/app/bridge';
 import { isRefused } from '../actions/action';
@@ -25,7 +25,7 @@ export function boardWithCard(pullRequest: number | null, id = CARD): Board {
   const board = emptyBoard();
   const withCard = {
     columns: board.columns.map((column, at) => (at === 0
-      ? { ...column, cards: [{ id, title: 'Ship it', notes: '', priority: 'medium' as const, parent: null }] }
+      ? { ...column, cards: [{ id, title: 'Ship it', notes: '', priority: DEFAULT_PRIORITY, parent: null }] }
       : column)),
   };
   return pullRequest === null ? withCard : setPullRequest(withCard, { column: 0, card: 0 }, pullRequest).board;
