@@ -6,10 +6,8 @@ import { directoriesOf } from '../panes/shell-directory-lookup';
 // Where a path printed in a pane points. A relative path is relative to whatever printed it, which is
 // the folder the pane's shell is standing in now — a `cd` since the pane opened included, and the card's
 // worktree for an agent shipped into one. So the live folder is asked first, then the folder the pane
-// was started in, then the project; the first that holds a file wins.
-
-// fileCandidates and findPaneFile ask wholePath (app/whole-path.ts) first, so the pane's folder is
-// looked up exactly when it is used.
+// was started in, then the project; the first that holds a file wins. A whole path (app/whole-path.ts)
+// skips the lookup.
 
 // Every place the path could be, in the order they are tried.
 export function fileCandidates(filePath: string, directories: readonly (string | undefined)[], home: string): string[] {

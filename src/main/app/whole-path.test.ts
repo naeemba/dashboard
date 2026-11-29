@@ -23,9 +23,12 @@ describe('wholePath', () => {
 });
 
 // A door that reads `~/` itself drifts from the others: a pane's path and a projects.yaml path stop
-// meaning the same folder.
+// meaning the same folder. hook-answer.ts reads a shell word, `~` beside `$PWD` and Git Bash's `/c/`,
+// which is the shell's rule and not a path a person gave a door.
+const ownReadings = new Set(['src/main/app/whole-path.ts', 'src/main/workflow/hook-answer.ts']);
+
 it('is the only reading of ~/ in src/main', () => {
-  const tilde = /startsWith\(['"`]~\/['"`]\)|=== ['"`]~['"`]/;
-  const copies = sourceFiles('src/main').filter((file) => file !== 'src/main/app/whole-path.ts' && tilde.test(codeOf(file)));
+  const tilde = /startsWith\(['"`]~\/['"`]\)|=== ['"`]~['"`]|\/\^~/;
+  const copies = sourceFiles('src/main').filter((file) => !ownReadings.has(file) && tilde.test(codeOf(file)));
   expect(copies).toEqual([]);
 });
