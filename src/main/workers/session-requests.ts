@@ -166,7 +166,7 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // Every start waiting in the pane pool, in the order they start, each naming the slot of the main
   // that queued it, for the same popup; and its withdrawal by that slot's main, as `pane unqueue`.
   queued(): QueuedWorker[];
-  unqueue(slot: number, id: string): Promise<{ output: string } | Refused>;
+  unqueue(slot: number, queueId: string): Promise<{ output: string } | Refused>;
   // The pane stopped being that worker's for good: it closed, or something else started in it. Pane
   // numbers are reused, so without this the next pane at the number is listed as main's worker. Not
   // called when only the agent exits: that worker stays listed, idle, until it is released.
@@ -609,7 +609,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
         case 'start': return sessionReply(await start(command, projectPath, folder));
         case 'queue': return sessionReply(await pool.queue.call({}));
-        case 'unqueue': return sessionReply(await pool.unqueue.call({ id: command.id, dispatcherPath: projectPath }));
+        case 'unqueue': return sessionReply(await pool.unqueue.call({ queueId: command.queueId, dispatcherPath: projectPath }));
         case 'run': {
           // The queue's gates (startHeld: a restart not done, the caps, the budget) hold for a pane main
           // already holds as well; pane start queues past them. The pane counts against its page's
@@ -640,9 +640,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
       place: ordinal(at + 1), about: entryAbout(entry), waits,
     })),
-    unqueue(slot: number, id: string) {
+    unqueue(slot: number, queueId: string) {
       const dispatcherPath = pageFolder(ports, slot);
-      return isRefused(dispatcherPath) ? Promise.resolve(dispatcherPath) : pool.unqueue.call({ id, dispatcherPath });
+      return isRefused(dispatcherPath) ? Promise.resolve(dispatcherPath) : pool.unqueue.call({ queueId, dispatcherPath });
     },
     notify,
     pausedAtWork(id: string, now: number) {

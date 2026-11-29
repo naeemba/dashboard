@@ -381,7 +381,7 @@ export type DashboardBridge = {
   // The pane pool's queue, each entry naming the slot that queued it, and its withdrawal by that slot's
   // main, as `pane unqueue`; a refusal is the action's.
   workerQueue(): Promise<QueuedWorker[]>;
-  unqueueWorker(slot: number, id: string): Promise<{ output: string } | Refused>;
+  unqueueWorker(slot: number, queueId: string): Promise<{ output: string } | Refused>;
   // A PDF the conversation names, read by main for the viewer, or why it was not.
   readPdf(slot: number, file: string): Promise<PdfRead>;
   // Escape pressed while the PDF viewer has the keyboard, which only main hears (app-window.ts).

@@ -365,7 +365,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   agent; there is no pane verb for it.
 - Given a plain terminal outside every project, when
   `dashboard pane claim --project crm` runs, then a worker opens on crm's page and reports to crm's
-  main; `pane run`, `send` and `release` there act on the project their pane id names.
+  main; `pane run`, `send` and `release` there act on the project their pane id names, and
+  `pane unqueue q7`, whose queue id names no pane, is refused for the folder.
 - Given several open projects, when `pane list --all` runs, then every open
   page's panes are listed, the manager's first, each line led by its project's
   name.

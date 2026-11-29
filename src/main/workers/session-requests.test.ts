@@ -46,6 +46,13 @@ describe('sessionRequests', () => {
     expect(await outside(['send', '9:1', 'hi'])).toEqual({ ok: false, output: '9:1 is not in a project open in Dashboard' });
   });
 
+  // A queue id names no pane, so it says nothing of the project: the folder is what is refused.
+  it('refuses an unqueue from outside every project for its folder, not its queue id', async () => {
+    const answer = readyRequests(project().ports);
+    expect(await answer({ directory: '/home/ann', args: ['unqueue', 'q7'] }))
+      .toEqual({ ok: false, output: '/home/ann is not in a project open in Dashboard' });
+  });
+
   it('runs a worker in the project on its prompt, as asked for', async () => {
     const { ports, started } = project();
     const answer = readyRequests(ports);

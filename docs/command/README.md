@@ -169,7 +169,8 @@ A pane knows its project; a plain terminal does not, and the command never
 guesses one. `board` uses the project of the folder you are in (the nearest
 `.dashboard` or git repository above it), else `--project`, else refuses.
 `pane claim` needs `--project`. `run`, `send` and `release` act on the project
-the pane id names; `list` needs `--all` unless the folder is in an open project.
+the pane id names; `list` needs `--all` unless the folder is in an open project,
+and `unqueue`, whose queue id names no pane, is refused there for the folder.
 `browser` refuses outright: a tab is held by a pane, named by the
 `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT` the app gives each one.
 

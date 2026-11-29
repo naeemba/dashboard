@@ -160,3 +160,7 @@ One line per merged change: date and why.
 - 2026-11-29 — The `pane` and `board` usage and main's prompt read the default worker caps from
   settings.ts, not a typed 4 and 8: a raised default left all three telling main 4, and a fifth
   start queued read as a bug
+- 2026-11-29 — `pane unqueue`'s queue id is `queueId` in the session command, pane.unqueue's
+  input and the popup's IPC, and `queue-id` in the `pane_unqueue` tool, so `id` names a pane
+  wherever a command carries one: from outside every project, `pane unqueue q7` was refused as
+  though q7 were a pane

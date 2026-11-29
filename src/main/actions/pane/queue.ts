@@ -244,21 +244,21 @@ const paneQueue = action<PaneQueuePorts, Record<string, never>, { output: string
 
 // Only by the main it would tell: another project's entry is its main's to withdraw. A card a move
 // queued goes back to the column it came from, through card.move (withdrawnColumn).
-const paneUnqueue = action<PaneQueuePorts, { id: string; dispatcherPath: string }, { output: string }>('pane.unqueue', {
+const paneUnqueue = action<PaneQueuePorts, { queueId: string; dispatcherPath: string }, { output: string }>('pane.unqueue', {
   words: [],
-  input: ({ id, dispatcherPath }) => (isFilledText(id) && isFilledText(dispatcherPath) ? { id, dispatcherPath } : { refused: 'pane unqueue needs the id pane queue prints' }),
-  async run(ports, { id, dispatcherPath }) {
-    const entry = ports.pool.entries.find((each) => each.id === id);
-    if (entry === undefined) return { refused: ports.pool.starting.has(id) ? `${id} is already starting` : `nothing queued as ${id}` };
-    if (entry.dispatcherPath !== dispatcherPath) return { refused: `${id} was queued by another project's main` };
+  input: ({ queueId, dispatcherPath }) => (isFilledText(queueId) && isFilledText(dispatcherPath) ? { queueId, dispatcherPath } : { refused: 'pane unqueue needs the id pane queue prints' }),
+  async run(ports, { queueId, dispatcherPath }) {
+    const entry = ports.pool.entries.find((each) => each.id === queueId);
+    if (entry === undefined) return { refused: ports.pool.starting.has(queueId) ? `${queueId} is already starting` : `nothing queued as ${queueId}` };
+    if (entry.dispatcherPath !== dispatcherPath) return { refused: `${queueId} was queued by another project's main` };
     ports.pool.entries = ports.pool.entries.filter((each) => each !== entry);
     save(ports);
     ports.gone(entry);
     const column = withdrawnColumn(entry, ports.board(entry.projectPath));
-    if (column === null || entry.cardId === null) return { output: `withdrew ${id}` };
-    if ('stays' in column) return { output: `withdrew ${id}; ${column.stays}` };
+    if (column === null || entry.cardId === null) return { output: `withdrew ${queueId}` };
+    if ('stays' in column) return { output: `withdrew ${queueId}; ${column.stays}` };
     const moved = await ports.move(entry.projectPath, entry.cardId, column.back);
-    return { output: isRefused(moved) ? `withdrew ${id}; card ${entry.cardId} stays: ${moved.refused}` : `withdrew ${id}; card ${entry.cardId} back in ${column.back}` };
+    return { output: isRefused(moved) ? `withdrew ${queueId}; card ${entry.cardId} stays: ${moved.refused}` : `withdrew ${queueId}; card ${entry.cardId} back in ${column.back}` };
   },
 });
 

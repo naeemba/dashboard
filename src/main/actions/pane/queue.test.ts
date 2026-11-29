@@ -192,7 +192,7 @@ describe('pane.start', () => {
     counts.unreadable = true;
     board.columns[2].cards.push(board.columns[0].cards.splice(0, 1)[0]);
     await start({ cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'review' } });
-    await expect(actions.unqueue.call({ id: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a stays: board files do not parse, nothing was written' });
+    await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a stays: board files do not parse, nothing was written' });
     expect(moves).toEqual([]);
   });
 
@@ -201,7 +201,7 @@ describe('pane.start', () => {
     await expect(actions.start.call({ dispatcherPath: '', projectPath: '/work/api' })).resolves.toEqual({ refused: 'no project was given' });
     await expect(actions.start.call({ dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 3, after: null, first: false, work: { kind: 'review' } }))
       .resolves.toEqual({ refused: 'the start was not one the app could read' });
-    await expect(actions.unqueue.call({ id: '' })).resolves.toEqual({ refused: 'pane unqueue needs the id pane queue prints' });
+    await expect(actions.unqueue.call({ queueId: '' })).resolves.toEqual({ refused: 'pane unqueue needs the id pane queue prints' });
     await expect(actions.start.call({ dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, first: false, work: { kind: 'sing' } }))
       .resolves.toEqual({ refused: 'the start was not one the app could read' });
   });
@@ -213,7 +213,7 @@ describe('the pool\'s other doors', () => {
     actions.ready();
     board.columns[2].cards.push(board.columns[0].cards.splice(0, 1)[0]);
     await start({ cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'ship', title: 'A' } });
-    await expect(actions.unqueue.call({ id: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a back in Todo' });
+    await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a back in Todo' });
     expect(moves).toEqual(['a Todo']);
     expect(gone).toEqual(['q1']);
   });
@@ -223,9 +223,9 @@ describe('the pool\'s other doors', () => {
     actions.ready();
     board.columns[2].cards.push(board.columns[0].cards.splice(0, 1)[0]);
     await start({ cardId: 'a', returnTo: { from: 'Todo', into: 'Ship' }, work: { kind: 'ship', title: 'A' } });
-    await expect(actions.unqueue.call({ id: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a stays: board files do not parse' });
+    await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q1; card a stays: board files do not parse' });
     await start({ cardId: 'a', work: { kind: 'ship', title: 'A' } });
-    await expect(actions.unqueue.call({ id: 'q2', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q2' });
+    await expect(actions.unqueue.call({ queueId: 'q2', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q2' });
     expect(moves).toEqual([]);
   });
 
@@ -277,7 +277,7 @@ describe('the pool\'s other doors', () => {
     const { actions, start } = pool();
     actions.ready();
     void start();
-    await expect(actions.unqueue.call({ id: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ refused: 'q1 is already starting' });
+    await expect(actions.unqueue.call({ queueId: 'q1', dispatcherPath: '/work/api' })).resolves.toEqual({ refused: 'q1 is already starting' });
   });
 
   it('holds a project at its own cap while another project\'s entry goes ahead, under the total', async () => {
@@ -359,9 +359,9 @@ describe('the pool\'s other doors', () => {
       work: { kind: 'review' as const }, returnTo: null,
     }] };
     const { actions, saves } = pool({}, queued);
-    await expect(actions.unqueue.call({ id: 'q7', dispatcherPath: '/work/crm' })).resolves.toEqual({ refused: 'q7 was queued by another project\'s main' });
-    await expect(actions.unqueue.call({ id: 'q9', dispatcherPath: '/work/api' })).resolves.toEqual({ refused: 'nothing queued as q9' });
-    await expect(actions.unqueue.call({ id: 'q7', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q7' });
+    await expect(actions.unqueue.call({ queueId: 'q7', dispatcherPath: '/work/crm' })).resolves.toEqual({ refused: 'q7 was queued by another project\'s main' });
+    await expect(actions.unqueue.call({ queueId: 'q9', dispatcherPath: '/work/api' })).resolves.toEqual({ refused: 'nothing queued as q9' });
+    await expect(actions.unqueue.call({ queueId: 'q7', dispatcherPath: '/work/api' })).resolves.toEqual({ output: 'withdrew q7' });
     expect(saves).toEqual([{ next: 8, entries: [] }]);
     await expect(actions.queue.call({})).resolves.toEqual({ output: 'nothing queued' });
   });
