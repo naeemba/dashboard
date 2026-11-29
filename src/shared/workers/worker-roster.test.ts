@@ -64,9 +64,11 @@ describe('worker roster', () => {
 });
 
 describe('pane links', () => {
-  it('cuts the text at every pane address, the manager\'s negative slot included, and at nothing bare', () => {
-    const text = `started api-terminal-2 in 2:1 ${paneLink('2:1')}, then ${paneLink('-2:3')}.`;
-    expect(splitAtPaneLinks(text)).toEqual(['started api-terminal-2 in 2:1 ', '2:1', ', then ', '-2:3', '.']);
+  // PANE_ADDRESS is built from terminals.ts's pane-id source, so every id isPaneId takes is linked,
+  // the editor's negative index too; a copy of the spelling there had dropped it.
+  it('cuts the text at every pane address, negative slot and index included, and at nothing bare', () => {
+    const text = `started api-terminal-2 in 2:1 ${paneLink('2:1')}, then ${paneLink('-2:3')} and ${paneLink('2:-1')}.`;
+    expect(splitAtPaneLinks(text)).toEqual(['started api-terminal-2 in 2:1 ', '2:1', ', then ', '-2:3', ' and ', '2:-1', '.']);
     expect(splitAtPaneLinks('meet at 2:1')).toEqual(['meet at 2:1']);
   });
 

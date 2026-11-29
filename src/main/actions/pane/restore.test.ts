@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorktreeEntry } from '../../../shared/app/bridge';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
+import { workersOfSlot } from '../../../shared/panes/terminals';
 import { paneKey, type Survivor } from '../../panes/pane-host-protocol';
 import type { PaneShell } from '../../panes/pane-shell';
 import type { PaneConversation } from '../../workers/claude-resume';
@@ -43,7 +44,7 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
     setPaneCommand: (id, command) => { commands.set(id, command); },
     reserve: (id, directory) => { commands.set(id, { args: [], directory }); },
     spawn: () => undefined,
-    openPanes: (slot) => [...commands.keys()].filter((id) => id.startsWith(`${slot}:`)).map((id) => Number(id.split(':')[1])),
+    openPanes: (slot) => workersOfSlot(commands.keys(), slot),
     dispatch: async (input) => {
       dispatched.push(input);
       if (input.id === failing) throw new Error(`${input.id} would not start`);

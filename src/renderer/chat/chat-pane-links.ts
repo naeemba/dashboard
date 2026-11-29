@@ -1,4 +1,4 @@
-import { splitAtPaneLinks } from '../../shared/workers/pane-link';
+import { PANE_LINK_PREFIX, splitAtPaneLinks } from '../../shared/workers/pane-link';
 
 // Every pane address in an element's text, `pane run`'s output and main's replies alike, made a link
 // that names the pane. Only text nodes are read, so an address inside an attribute stays as it is.
@@ -7,11 +7,11 @@ export const PANE_LINK = 'chat-pane-link';
 
 export function linkPanes(element: HTMLElement): void {
   // Nearly every entry has none, and this runs on each streamed redraw.
-  if (!element.textContent?.includes('dashboard://pane/')) return;
+  if (!element.textContent?.includes(PANE_LINK_PREFIX)) return;
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   const found: Text[] = [];
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    if (node.textContent?.includes('dashboard://pane/')) found.push(node as Text);
+    if (node.textContent?.includes(PANE_LINK_PREFIX)) found.push(node as Text);
   }
   for (const node of found) {
     node.replaceWith(...splitAtPaneLinks(node.textContent ?? '').map((part, place) => {
