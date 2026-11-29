@@ -4,7 +4,7 @@ import type { Refused } from '../../shared/app/bridge';
 import type { Board } from '../../shared/board/board';
 import type { MoveSource } from '../../shared/board/column-entry';
 import { BOARD_REQUEST, wholeId } from '../board/board-cli';
-import { readFlagList } from '../command/flags';
+import { readFlagWords } from '../command/flags';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 
 // What an action is, and the one place each is bound to its two doors: an IPC channel for the screen
@@ -14,8 +14,8 @@ import { answered, refused, type SessionReply, type SessionRequest } from '../wo
 // An action is named `<noun>.<verb>`. Its channel is `<noun>:<verb>` (app-rule-1) and its command is
 // `dashboard board <verb> <id> ...`, the words after the verb named in `words`, in order.
 
-// A board verb's flags, after its words: a switch reads as true, a value as its word (readFlagList).
-export type ActionFlags = Readonly<Record<string, 'switch' | 'value'>>;
+// A board verb's flags, after its words: a switch reads as true, a value as its word (readFlagWords).
+type ActionFlags = Readonly<Record<string, 'switch' | 'value'>>;
 
 // What an action that takes a card id reads the project's board through, to make a short id whole.
 export type CardIdPorts = { board(projectPath: string): Board | null };
@@ -94,7 +94,7 @@ function madeWhole(board: Board, id: string): string | Refused {
 // action reads it. A prefix more than one card's id starts with is refused here; one naming no card
 // goes on as typed, for the action's own lookup to refuse in its own words. `pane start --card
 // 6392d997` was told its card was not on the board while `board show 6392d997` found it.
-export function wholeCardIds(
+function wholeCardIds(
   raw: Record<string, unknown>,
   fields: readonly string[],
   board: (projectPath: string) => Board | null,
@@ -144,16 +144,13 @@ function usage(verb: string, bound: BoundAction): string {
   return `usage: board ${verb} ${bound.words.map((name) => `<${name}>`).join(' ')}${flags.join('')}`;
 }
 
-// The words before the first flag, then the action's flags as readFlagList reads them (--name value
-// or --name=value), or why they do not read.
+// The words that are no flag, then the action's flags anywhere among them as readFlagWords reads them
+// (--name value or --name=value), or why they do not read.
 function readFlags(words: readonly string[], flags: ActionFlags): { positional: string[]; flagged: Record<string, unknown> } | { message: string } {
-  const first = words.findIndex((word) => word.startsWith('--'));
-  const positional = first === -1 ? [...words] : words.slice(0, first);
-  if (first === -1) return { positional, flagged: {} };
   const names = Object.keys(flags);
-  const read = readFlagList(words.slice(first), names.filter((name) => flags[name] === 'value'), names.filter((name) => flags[name] === 'switch'));
+  const read = readFlagWords(words, names.filter((name) => flags[name] === 'value'), names.filter((name) => flags[name] === 'switch'));
   if ('message' in read) return read;
-  return { positional, flagged: Object.fromEntries(read.flags.map(([name, value]) => [name, flags[name] === 'switch' ? true : value])) };
+  return { positional: read.positional, flagged: Object.fromEntries(read.flags.map(([name, value]) => [name, flags[name] === 'switch' ? true : value])) };
 }
 
 // The command's door, on the session socket: [BOARD_REQUEST, verb, folder, ...words], the folder

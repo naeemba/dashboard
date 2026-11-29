@@ -122,7 +122,7 @@ const bridge: DashboardBridge = {
   chatSideQuestion: (slot, question) => ipcRenderer.invoke('chat-side-question:ask', slot, question),
   workers: () => ipcRenderer.invoke('workers:read'),
   workerQueue: () => ipcRenderer.invoke('workers:queue'),
-  unqueueWorker: (slot, id) => ipcRenderer.invoke('workers:unqueue', slot, id),
+  unqueueWorker: (slot, queueId) => ipcRenderer.invoke('workers:unqueue', slot, queueId),
   onChat: (listener) => ipcRenderer.on('chat:receive', (_event, slot, chatEvent) => listener(slot, chatEvent)),
   browser: (verb, request) => ipcRenderer.invoke(`browser:${verb}`, request),
   readBrowser: (projectPath) => ipcRenderer.invoke('browser:read', projectPath),

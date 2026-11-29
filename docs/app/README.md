@@ -113,10 +113,17 @@ its own side. `eslint.config.test.ts` pins each of those.
 - What `process.env` holds before main builds on it: `launch-environment.ts` (the `.env`, then the
   SSH agent), `ssh-agent.ts` and its test (on Linux, an `SSH_AUTH_SOCK` missing or naming a gone
   socket is taken from `systemctl --user show-environment`, else a login shell started without the
-  app's own), `shell-path.ts` (what the login shell sets)
+  app's own), `shell-path.ts` (what the login shell sets; its PATH read once for the whole app)
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`
 - A JSON file of string values read as empty when broken: `string-record-file.ts`
 - A read that answers null for a missing file and throws every other failure: `missing-file.ts`
+- Whether a path names one place (`~`, `~/…`, absolute on this machine): `whole-path.ts`, asked by a
+  pane's printed path, projects.yaml, the picker and a browser upload; its test fails a second `~/`
+  reading anywhere else in src/main
+- A read run on the first ask and shared by every caller after, a failure included: `read-once.ts`;
+  its test fails a `let x: Promise<…> | undefined` memo anywhere else in src/main
+- The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from:
+  `config-home.ts`; its test fails a second reading anywhere else in src/main
 - Whether a socket is listening (the nvim server, the `dashboard` command
   finding the app): `can-connect.ts`
 - Project files: `dashboard-folder.ts` (the `.dashboard` name and which folder holds it),

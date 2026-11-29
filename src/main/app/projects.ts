@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { basename, resolve } from 'node:path';
 import { replaceFile } from './replace-file';
 import type { Project } from '../../shared/app/bridge';
-import { wholePath } from '../nvim/file-open';
+import { wholePath } from './whole-path';
 
 export function isDirectory(path: string): boolean {
   return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;

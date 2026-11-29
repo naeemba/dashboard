@@ -5,7 +5,7 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-11-28T21:34:44.527Z",
-  "updatedAt": "2026-11-29T01:20:28.999Z",
+  "updatedAt": "2026-11-29T01:32:34.642Z",
   "branch": "notify-hooks-send-the-project-and-resolve-t",
   "pullRequest": 455,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-29T01:20:28.999Z",
       "body": "Review loop finished: floor-addressed after 2 rounds. Round 1 fixed 2 threads (1 commit); round 2's fix pass took the 2 floor threads: reworded the paneProject comments, renamed the slotOf port to slotOfProject (2 commits). Nothing rejected, final check passed. Commits faefa4ba, a5a83f53, b78299b6. Still open: main moved and the PR now conflicts on src/main/panes/live-pane.ts, so CI never ran. Needs main merged in (/pr-conflicts) before it can merge. The card's ask and design did not change."
+    },
+    {
+      "at": "2026-11-29T01:32:34.605Z",
+      "body": "Pull request #455 merged: Read a pane's own id as this run numbers it, for every command it sends https://github.com/naeemba/dashboard/pull/455"
     }
   ],
-  "column": "Review",
-  "order": 11
+  "column": "Done",
+  "order": 381
 }

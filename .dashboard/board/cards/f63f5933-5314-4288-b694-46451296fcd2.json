@@ -5,7 +5,23 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T19:54:44.709Z",
-  "updatedAt": "2026-11-28T19:54:44.710Z",
-  "column": "Backlog",
-  "order": 12
+  "updatedAt": "2026-11-29T04:35:50.606Z",
+  "branch": "queue-test-ts-hand-builds-a-board-that-test",
+  "pullRequest": 485,
+  "comments": [
+    {
+      "at": "2026-11-29T04:16:27.533Z",
+      "body": "ROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done."
+    },
+    {
+      "at": "2026-11-29T04:23:26.592Z",
+      "body": "Pull request #485 opened: Build the default-column test boards with one shared boardWith https://github.com/naeemba/dashboard/pull/485"
+    },
+    {
+      "at": "2026-11-29T04:35:50.606Z",
+      "body": "Review loop: converged, ready to merge. 1 round, floor-addressed, 4 findings fixed (33126ec5, 4f93d10e, a388d610, 45753f06), none rejected, final check accepted all 4, no conflicts, CI green on the head commit. Note: 33126ec5 restores the hand-built addCard board at queue.test.ts:78, the line this card named, because the --after test needs titles distinct from ids; boardWith now throws on an unknown column, and start.test.ts's local helper was renamed."
+    }
+  ],
+  "column": "Review",
+  "order": 22
 }

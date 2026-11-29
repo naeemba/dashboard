@@ -5,7 +5,27 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:04.977Z",
-  "updatedAt": "2026-11-28T21:37:04.978Z",
-  "column": "Backlog",
-  "order": 36
+  "updatedAt": "2026-11-29T03:38:35.268Z",
+  "branch": "unqueue-s-field-becomes-queueid-so-id-means",
+  "pullRequest": 481,
+  "comments": [
+    {
+      "at": "2026-11-29T03:20:26.995Z",
+      "body": "Overlap check: PR #479 (Interpolate the default worker caps) also edits src/main/workers/session-cli.ts, but only SESSION_USAGE's text (~line 106-117); this card changes the SessionCommand type, the unqueue parse and namesItsTarget's reader in session-requests.ts. No shared lines expected."
+    },
+    {
+      "at": "2026-11-29T03:23:20.727Z",
+      "body": "Pull request #481 opened: Call unqueue's queue id queueId, so a command's id always names a pane https://github.com/naeemba/dashboard/pull/481"
+    },
+    {
+      "at": "2026-11-29T03:37:40.702Z",
+      "body": "Review loop: converged, ready to merge. 1 round, floor-addressed. Fixed one nit in 344c4cc1: the pane_unqueue MCP parameter is now kebab-case queue-id, matching the other tool parameters, and the history.md line is updated. TypeScript fields stay queueId. Nothing rejected, nothing open, no conflicts. CI green on the head commit."
+    },
+    {
+      "at": "2026-11-29T03:38:35.214Z",
+      "body": "Pull request #481 merged: Call unqueue's queue id queueId, so a command's id always names a pane https://github.com/naeemba/dashboard/pull/481"
+    }
+  ],
+  "column": "Done",
+  "order": 399
 }

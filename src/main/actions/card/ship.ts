@@ -3,11 +3,11 @@ import type { Refused } from '../../../shared/app/bridge';
 import { notOpenRefusal } from '../../ship/ship';
 import { findCard } from '../../board/board-cli';
 import { action, isRefused } from '../action';
-import { isFilledTextOrNull } from '../pane/pane-input';
+import { isFilledTextOrNull } from '../input';
 import { columnsBack, type ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
 
-export type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null };
+type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null };
 
 export type CardShipPorts = {
   // The project's board, which the card is found on and a short id made whole against.

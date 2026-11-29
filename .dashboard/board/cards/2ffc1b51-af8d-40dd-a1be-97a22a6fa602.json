@@ -5,7 +5,27 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:24.365Z",
-  "updatedAt": "2026-11-28T21:35:24.365Z",
-  "column": "Backlog",
-  "order": 21
+  "updatedAt": "2026-11-29T02:45:17.245Z",
+  "branch": "needs-you-reads-main-s-stall-state-instead",
+  "pullRequest": 475,
+  "comments": [
+    {
+      "at": "2026-11-29T02:31:21.600Z",
+      "body": "Pull request #475 opened: Needs you reads main's stall state instead of its own 30-minute output rule https://github.com/naeemba/dashboard/pull/475"
+    },
+    {
+      "at": "2026-11-29T02:31:28.932Z",
+      "body": "Main's note for the review: #475 drops the 30-minute output rule, so an agent no main dispatched, and a worker resumed after a restart, are now never listed stalled in Needs-you. Before, they were. Weigh whether that's a lost signal or a correct narrowing; if lost, say what would bring those agents onto main's stall watch rather than keeping a second rule."
+    },
+    {
+      "at": "2026-11-29T02:44:52.519Z",
+      "body": "Review loop: converged, ready to merge (floor-addressed after 1 round). The one finding, a low docs gap, is fixed in 4538c3af: docs/manager/README.md now says a worker inside a tool call counts as stalled only after 30 minutes (TOOL_CEILING_MINUTES). Nothing rejected, no conflicts, CI passed on the head commit. Still open for the user: the review raised nothing on main's note that agents main never dispatched, and workers resumed after a restart, are no longer listed stalled in Needs-you, so that tradeoff is unjudged."
+    },
+    {
+      "at": "2026-11-29T02:45:17.182Z",
+      "body": "Pull request #475 merged: Needs you reads main's stall state instead of its own 30-minute output rule https://github.com/naeemba/dashboard/pull/475"
+    }
+  ],
+  "column": "Done",
+  "order": 393
 }

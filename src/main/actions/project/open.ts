@@ -1,17 +1,17 @@
 import { failureText } from '../../../shared/errors/failure';
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 
 // A project opened from its path: by the picker (its folder dialog and path check are the picker's
 // door's, in project-actions.ts), by `pane claim --project`, and by `dashboard project open`. Every one
 // comes here, so every way in waits for the hosts, refuses a folder that is not there, opens over a
 // dead page and starts its shells, watches its board and remembers it alike (main's `place`).
 
-export type ProjectOpenFrom = 'picker' | 'claim' | 'command';
+type ProjectOpenFrom = 'picker' | 'claim' | 'command';
 
 const FROMS: readonly ProjectOpenFrom[] = ['picker', 'claim', 'command'];
 
-export type ProjectOpenInput = { projectPath: string; name: string; from: ProjectOpenFrom };
+type ProjectOpenInput = { projectPath: string; name: string; from: ProjectOpenFrom };
 
 export type ProjectOpenPorts = {
   // The pane host and the screen host have said what they kept. One opened before would start fresh

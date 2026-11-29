@@ -9,6 +9,7 @@ import type { Need } from './needs-you';
 import { NO_DAYS, NO_TOTALS } from '../usage/usage';
 import type { Bell } from '../panes/waiting';
 import type { WorktreeEntry } from '../app/bridge';
+import type { DispatchedWorker } from '../workers/worker-roster';
 
 // The rows carry `tail` and `lastPrinted` as functions, so both are called before a row is compared
 // with one written out.
@@ -22,6 +23,7 @@ const summary = (state: PaneSummary['state'], tail: string[] = []): PaneSummary 
   state,
   answers: 'character',
   lastPrintedAt: 0,
+  silentSince: null,
   tokens: 0,
   memory: undefined,
   tail: () => tail,
@@ -105,8 +107,8 @@ describe('managerRows', () => {
     const rows = managerRows([page('api', 3, [pane('terminal 1'), pane('terminal 2')])]);
     expect(rows.map((row) => ({ slot: row.slot, name: row.name }))).toEqual([{ slot: 3, name: 'api' }]);
     expect(drawn(rows[0].panes)).toEqual([
-      { index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', tail: [], lastPrinted: '', lastPrintedAt: 0, tokens: 0 },
-      { index: 1, name: 'terminal 2', state: 'quiet', answers: 'character', tail: [], lastPrinted: '', lastPrintedAt: 0, tokens: 0 },
+      { index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', tail: [], lastPrinted: '', lastPrintedAt: 0, silentSince: null, tokens: 0 },
+      { index: 1, name: 'terminal 2', state: 'quiet', answers: 'character', tail: [], lastPrinted: '', lastPrintedAt: 0, silentSince: null, tokens: 0 },
     ]);
   });
 
@@ -138,6 +140,15 @@ describe('managerRows', () => {
     expect(rows[0].panes.map((entry) => entry.memory)).toEqual([undefined, { bytes: 2048, high: null }]);
   });
 
+  it('marks a pane stalled only when main\'s roster calls its worker stalled, from when it went silent', () => {
+    const worker = (id: string, status: DispatchedWorker['status'], silentSince?: number): DispatchedWorker => ({
+      id, dispatcher: 3, project: 'api', name: id, about: '', status, ...(silentSince !== undefined && { silentSince }),
+    });
+    const panes = [pane('main'), pane('terminal 2'), pane('terminal 3')];
+    const rows = managerRows([page('api', 3, panes)], undefined, [], {}, [worker('3:1', 'stalled', 5_000), worker('3:2', 'working')]);
+    expect(rows[0].panes.map((entry) => entry.silentSince)).toEqual([null, 5_000, null]);
+  });
+
   it('gives a project the sweep has not reached yet nought rather than nothing at all', () => {
     const rows = managerRows([page('api', 3, [pane('terminal 1')])]);
     expect(rows[0].tokens).toEqual(NO_TOTALS);
@@ -149,7 +160,7 @@ describe('managerRows', () => {
     expect(drawn(rows[0].panes)).toEqual([
       {
         index: 0, name: 'terminal 1', state: 'quiet', answers: 'character', tail: ['ok'], lastPrinted: 'ok',
-        lastPrintedAt: 1_000, tokens: 0,
+        lastPrintedAt: 1_000, silentSince: null, tokens: 0,
       },
     ]);
   });

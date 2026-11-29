@@ -8,7 +8,7 @@ import type { PaneShell } from '../../panes/pane-shell';
 import { agentToResume, isPaneConversation, workerDispatcher, type PaneConversation } from '../../workers/claude-resume';
 import { action, isRefused } from '../action';
 import type { PaneDispatchInput } from './dispatch';
-import { isFilledText, isSlot } from './pane-input';
+import { isFilledText, isSlot } from '../input';
 
 // What each pane a page had when the app last quit comes back as, once the page opens again: a shell
 // the pane host kept, adopted as it was; a conversation saved for a pane, carried on through
@@ -19,7 +19,7 @@ import { isFilledText, isSlot } from './pane-input';
 // Every pane is set before the first await, as dispatch's are: the page's open goes on to start the
 // mains its workers report to and to send the page list, and both read what is here.
 
-export type PaneRestoreInput = {
+type PaneRestoreInput = {
   slot: number;
   projectPath: string;
   // The conversation saved for the page's first pane that was not main's (mainResume), which comes back

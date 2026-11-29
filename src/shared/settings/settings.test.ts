@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bindingName, bindKey, defaultSettings, holderOfBinding, isFontSize, isHexColor, isPort, isSeeThrough, resetAll, parseSettings, resetKeys,
+  bindingName, bindKey, capMoved, defaultSettings, holderOfBinding, isFontSize, isHexColor, isPort, isSeeThrough, resetAll, parseSettings, resetKeys,
   terminalTheme, windowBackground, withoutShipped,
 } from './settings';
 import { ACTIONS, scopesOverlap } from '../keys/actions';
@@ -391,5 +391,23 @@ describe('resetAll', () => {
     const settings = defaultSettings(true);
     expect(bindingName(settings, 'project-picker')).toBe(settings.keys['project-picker']);
     expect(bindingName(bindKey(settings, 'project-picker', null), 'project-picker')).toBe('Nothing');
+  });
+});
+
+describe('capMoved', () => {
+  const settings = defaultSettings(true);
+  const moved = (field: string, value: unknown) => capMoved(settings, { ...settings, workers: { ...settings.workers, [field]: value } });
+
+  // Every field of workers but stallMinutes is a cap: a new one this list does not name fails here
+  // until capMoved compares it, or it is named as no cap.
+  const NOT_CAPS = ['stallMinutes'];
+  it.each(Object.keys(settings.workers).filter((field) => !NOT_CAPS.includes(field)))('says a move of %s, and to no cap', (field) => {
+    expect(moved(field, 99)).toBe(true);
+    expect(moved(field, null)).toBe(true);
+  });
+
+  it('says nothing moved for an unchanged cap or a stall time', () => {
+    expect(capMoved(settings, { ...settings, workers: { ...settings.workers } })).toBe(false);
+    expect(moved('stallMinutes', 5)).toBe(false);
   });
 });

@@ -87,8 +87,11 @@ export function paneFromId(id: string): { slot: number; index: number } {
 }
 
 // The one test of a pane id, `<slot>:<index>`, the spelling terminalId writes: the slot negative for
-// the manager's page (MANAGER_SLOT), the index negative for the editor (EDITOR_INDEX).
-const PANE_ID = /^-?\d+:-?\d+$/;
+// the manager's page (MANAGER_SLOT), the index negative for the editor (EDITOR_INDEX). The source is
+// unanchored so a pattern that finds a pane id inside longer text (pane-link.ts, done-report.ts) is
+// built from it rather than spelling the id again.
+export const PANE_ID_SOURCE = '-?\\d+:-?\\d+';
+const PANE_ID = new RegExp(`^${PANE_ID_SOURCE}$`);
 
 export function isPaneId(value: unknown): value is string {
   return typeof value === 'string' && PANE_ID.test(value);

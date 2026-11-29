@@ -1,10 +1,11 @@
 import type { RewindFilesResult } from '@anthropic-ai/claude-agent-sdk';
 import { isRecord } from '../../../shared/app/is-record';
 import { conversationAfterRewind, type RewindChoice, type RewindPoint } from '../../../shared/chat/chat-rewind';
-import { action } from '../action';
-import { isFilledText, isSlot } from '../pane/pane-input';
+import { action, isRefused } from '../action';
+import { isFilledText, isSlot } from '../input';
 import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
+import { pageFolder } from '../../projects/page-folder';
 
 // A prompt picked in /rewind. The code goes back first, counted by a dry run, and a rewind that cannot
 // put it back leaves the conversation alone too. The conversation goes back by closing the session and
@@ -31,10 +32,10 @@ export const sessionRewind = action<SessionRewindPorts, SessionRewindInput, { ou
   words: [],
   input: (raw) => read(raw) ?? { refused: 'the prompt to rewind to was not one the app could read' },
   async run(ports, { slot, point, choice }) {
-    const projectPath = ports.projectPath(slot);
+    const projectPath = pageFolder(ports, slot);
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
-    if (projectPath === undefined) return { refused: 'the page has no project to rewind' };
+    if (isRefused(projectPath)) return projectPath;
     let restored: RewindFilesResult | null = null;
     if (choice.code) {
       const preview = await ports.rewindFiles(slot, projectPath, point.id, true);

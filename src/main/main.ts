@@ -4,13 +4,13 @@ import { whenLaunchedAgain } from './app/launch-gate';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { existingProjects, projectFromPath, readRecentPaths, RECENTS_FILE, rememberRecentPath, replacesProject } from './app/projects';
-import { baseName } from '../shared/app/base-name';
 import { proxyMoved } from '../shared/browser/proxy';
 import { holdProjectName, readProjectNames } from './workers/project-names';
 import { runProgram } from './app/git';
 import { branchPullRequest } from './board/merge-request';
 import { pullRequestStatus, pullRequestStatuses } from './board/pull-request-status';
-import { FOLLOW_TIMER_MS } from './board/pull-request-sweep';
+import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
+import { paneAttacher } from './ship/attach-pane';
 import { realPath } from './app/real-path';
 import { checkReviewLoop } from './ship/review-loop-install';
 import { registerWorktreeChannels } from './ship/worktree-channels';
@@ -72,17 +72,17 @@ import { sessionStore } from './app/session-store';
 import { mainResume, type PaneConversation } from './workers/claude-resume';
 import { workingPanes, WORKING_REPORT_MS } from '../shared/panes/working-panes';
 import { keepHostToken } from './remote-host/host-token';
-import { readSettings, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
+import { configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings } from './settings/settings-store';
 import { settingsActions } from './actions/settings/settings-actions';
 import { browserActions } from './actions/browser/browser-actions';
-import { isSeeThrough, windowBackground, type Settings } from '../shared/settings/settings';
+import { capMoved, isSeeThrough, windowBackground, type Settings } from '../shared/settings/settings';
 import { oneAtATime } from './ship/ship';
 import { runsAProgram, runsAnAgent, type PaneCommand, type PaneUse } from '../shared/panes/pane-reading';
 import { usageSweep } from './usage/usage-sweep';
 import { withoutPanes } from './ship/worktree-store';
 import { cardActions } from './actions/card/card-actions';
 import { worktreeKeeper } from './ship/worktree-keeper';
-import type { ShipResult, Project, WorktreeEntry } from '../shared/app/bridge';
+import type { Project, WorktreeEntry } from '../shared/app/bridge';
 import { unpacked } from './app/unpacked';
 import { readLaunchEnvironment } from './app/launch-environment';
 import { worktreeRecordAtLaunch } from './ship/worktree-record-at-launch';
@@ -91,7 +91,7 @@ import { sessionRequestPorts } from './workers/session-request-ports';
 
 // Packaged apps cannot ship a per-user .env inside the bundle, so read it from the home config directory.
 const environmentFile = app.isPackaged
-  ? path.join(process.env.XDG_CONFIG_HOME || path.join(app.getPath('home'), '.config'), 'dashboard', '.env')
+  ? path.join(configFolder(process.env, app.getPath('home')), '.env')
   : path.join(app.getAppPath(), '.env');
 // Declared here, ahead of the reporter below, because failures.say reads it and the .env read a few
 // lines down can hold a message before a window exists — hold now reaches for the bar straight away
@@ -142,7 +142,7 @@ readProjectNames(path.join(app.getPath('userData'), 'project-names.json'));
 // The record as this launch starts it, every pane cleared; worktree-record-at-launch.ts says why, and
 // stops the launch on a record it cannot read.
 const { entries: recordAtLaunch, panes: agentPanesBeforeLaunch } = worktreeRecordAtLaunch(worktreesFile);
-const settingsFile = settingsFilePath(app.getPath('home'), process.env.XDG_CONFIG_HOME);
+const settingsFile = settingsFilePath(process.env, app.getPath('home'));
 // Read before the window exists: the background colour paints the first frame, the opacity is how the
 // window is made, and the shell command spawns the first pane. All are needed before the renderer has
 // run a line.
@@ -157,7 +157,7 @@ const settingsDoors = settingsActions(table, {
   // A raised cap starts what waits at once, and a new proxy is every project browser's at once; compared
   // first, since the launch's own write runs before workerAnswers and browser exist and changes neither.
   keep(next, shell) {
-    const capChanged = next.workers.cap !== settings.workers.cap || next.workers.totalCap !== settings.workers.totalCap;
+    const capChanged = capMoved(settings, next);
     const proxyChanged = proxyMoved(settings.browser.proxy, next.browser.proxy);
     settings = next; shellCommand = shell;
     if (capChanged) workerAnswers.pool.drain();
@@ -214,9 +214,9 @@ const boards = boardWatchers((projectPath) => {
 // the shell afterwards and a project already open would still launch nvim through the old one.
 const terminalCommands = new Map<string, PaneCommand>();
 const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreens.send(id, text));
-// Each project's browser tabs, beside the window: browser-actions.ts. slotOf is an arrow because
-// slotOfProject is made further down, with the other pane readings.
-const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOf: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes });
+// Each project's browser tabs, beside the window: browser-actions.ts. Its slotOfProject port is an arrow
+// because slotOfProject is made further down, with the other pane readings.
+const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes });
 // Every pane's shell, pane-shells.ts's to spawn and listen to.
 const panes = paneShells({
   host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment,
@@ -577,28 +577,9 @@ function giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry {
   return given;
 }
 
-// Give the worktree a pane: a free worker, or a new one. Split out because it is also the whole of a
-// second ship of a card whose worktree exists but never got one.
-async function attachPane(entry: WorktreeEntry, slot: number, prompt: string): Promise<ShipResult> {
-  // The agent reports to the project's main, which then closes its pane once its card is done
-  // (workers-decision-1).
-  // The project can be closed while the git half of a ship is still running, and its slot is empty from
-  // then on. Without this the agent would start in a pane of a page nobody has — running, unreadable
-  // and unreachable until the app quits. The worktree is already made and recorded, so shipping the
-  // card again is what gives it a pane, in whatever project is open then.
-  if (projects[slot] === undefined) {
-    return {
-      ok: false,
-      message: `${baseName(entry.projectPath)} was closed mid-ship — the worktree is made, ship it again for a pane`,
-    };
-  }
-  const index = freePaneIn(slot);
-  const given = giveCardPane(entry, index);
-  const projectPath = projectIn(slot)?.path ?? entry.projectPath;
-  const started = await pane.dispatch.call({ id: terminalId(slot, index), projectPath, directory: entry.worktreePath, prompt, resume: null, cardId: entry.cardId, dispatcherPath: projectPath, as: null });
-  if (isRefused(started)) return { ok: false, message: started.refused };
-  return { ok: true, entry: given };
-}
+// attach-pane.ts; its own function because it is also the whole of a second ship of a card whose
+// worktree exists but never got one.
+const attachPane = paneAttacher({ openProject: (slot) => projects[slot], freePane: freePaneIn, givePane: giveCardPane, dispatch: pane.dispatch });
 
 // Ships in one project run one after another, never together; ship.ts says why. A review of a card in
 // that project is queued behind them too: it runs `git worktree` twice in the same repository.
@@ -645,8 +626,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
 // project of the main it reaches, the manager's for every project, and the board on screen for its own
 // (pull-request-sweep.ts).
 function followPullRequests(slot?: number): void {
-  const project = slot === undefined || slot === MANAGER_SLOT ? undefined : projectIn(slot);
-  for (const open of project === undefined ? projects : [project]) if (open !== undefined) void pullRequests.check(open.path);
+  for (const projectPath of projectsToFollow(slot, projects)) void pullRequests.check(projectPath);
 }
 setInterval(() => followPullRequests(), FOLLOW_TIMER_MS).unref();
 registerWorktreeChannels(table, { worktrees, remove: worktree.remove });
@@ -695,7 +675,7 @@ setInterval(() => {
 // The workers each main ran, for its status line and workers popup (worker-roster.ts).
 table.handle('workers:read', () => workerAnswers.workers());
 table.handle('workers:queue', () => workerAnswers.queued());
-table.handle('workers:unqueue', (_screen, slot: number, id: string) => workerAnswers.unqueue(slot, id));
+table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
 const answerSession = browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers)));
 // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
 // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),

@@ -45,7 +45,8 @@ function readQueue(bridge: DashboardBridge): void {
   }, () => undefined);
 }
 
-function watch(bridge: DashboardBridge, changed: () => void): () => void {
+// Follows main's roster, queue and usage from the first ask on, for every page and the manager.
+function listen(bridge: DashboardBridge): void {
   if (!listening) {
     listening = true;
     bridge.onPaneMark(() => read(bridge));
@@ -62,6 +63,10 @@ function watch(bridge: DashboardBridge, changed: () => void): () => void {
     bridge.onUsageChange(takeCaches);
     bridge.readUsage().then(takeCaches, () => undefined);
   }
+}
+
+function watch(bridge: DashboardBridge, changed: () => void): () => void {
+  listen(bridge);
   watchers.add(changed);
   return () => watchers.delete(changed);
 }
@@ -74,6 +79,14 @@ export function followWorkers(bridge: DashboardBridge, slot: number, drawn: (cou
   watch(bridge, () => drawn(workerCount(ofSlot(slot), queuedOf(slot).length)));
   read(bridge);
   readQueue(bridge);
+}
+
+// Every main's workers, as main last sent them, for the manager's Needs you (manager.ts's
+// managerRows); the first ask starts following them when no page has yet.
+export function allWorkers(bridge: DashboardBridge): readonly DispatchedWorker[] {
+  if (!listening) read(bridge);
+  listen(bridge);
+  return roster;
 }
 
 export type WorkersPopup = {

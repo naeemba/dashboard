@@ -13,3 +13,6 @@ One line per merged change: date and why.
   on the host (errors-rule-2)
 - 2026-11-02 #173 — The host listens on 127.0.0.1 unless host.bind says
   otherwise, and compares tokens in constant time (remote-host-decision-3)
+- 2026-11-29 — host:connect answers `{ refused }` or `{ joined }`, not '' for both
+  a join and an overtaken connect, so an overtaken one no longer saves its host
+  over the newer one's (errors-rule-2)

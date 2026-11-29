@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { baseName } from '../../shared/app/base-name';
 import { readFlagList } from '../command/flags';
-import { wholePath } from '../nvim/file-open';
+import { wholePath } from '../app/whole-path';
 import { projectNamed } from './project-named';
 import { firstProjectsFile } from './projects-first';
 import { findProjects, projectsListed, type Project } from './projects-file';

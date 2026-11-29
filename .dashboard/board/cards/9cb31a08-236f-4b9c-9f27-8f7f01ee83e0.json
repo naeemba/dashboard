@@ -5,7 +5,13 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-29T01:04:26.723Z",
-  "updatedAt": "2026-11-29T01:04:26.723Z",
-  "column": "Backlog",
-  "order": 46
+  "updatedAt": "2026-11-29T04:16:13.267Z",
+  "comments": [
+    {
+      "at": "2026-11-29T04:16:06.819Z",
+      "body": "Fixed by #459's follow-up: pull-request-program.ts reads its remote through readOnce, and read-once.test.ts fails a new hand-rolled memo."
+    }
+  ],
+  "column": "Cancelled",
+  "order": 37
 }

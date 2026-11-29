@@ -47,7 +47,7 @@ describe('stallWatch', () => {
     const sweep = sweeper(watched, ['2:1'], said);
     stalls.sign('2:1');
     expect(sweep(21)).toBe(true);
-    expect(stalls.silentFor('2:1')).toEqual({ minutes: 21 });
+    expect(stalls.silentFor('2:1')).toEqual({ minutes: 21, since: 0 });
     sweep(40);
     expect(said).toEqual(['2:1 21']);
     stalls.sign('2:1');
@@ -88,7 +88,7 @@ describe('stallWatch', () => {
     at(29);
     expect(stalls.silentFor('2:1')).toBeNull();
     at(31);
-    expect(stalls.silentFor('2:1')).toEqual({ minutes: 31, tool: { name: 'Bash', about: 'pnpm check', minutes: 31 } });
+    expect(stalls.silentFor('2:1')).toEqual({ minutes: 31, since: 0, tool: { name: 'Bash', about: 'pnpm check', minutes: 31 } });
   });
 
   it('keeps each call run side by side until its own end, naming the oldest, and drops them all when a turn ends', () => {
@@ -103,14 +103,14 @@ describe('stallWatch', () => {
     at(50);
     expect(stalls.silentFor('2:1')).toBeNull();
     at(55);
-    expect(stalls.silentFor('2:1')).toEqual({ minutes: 31, tool: { name: 'Bash', about: 'pnpm test', minutes: 55 } });
+    expect(stalls.silentFor('2:1')).toEqual({ minutes: 31, since: 24 * MINUTE, tool: { name: 'Bash', about: 'pnpm test', minutes: 55 } });
     stalls.sign('2:1', { toolEnded: 'call-1' });
     at(80);
-    expect(stalls.silentFor('2:1')).toEqual({ minutes: 25 });
+    expect(stalls.silentFor('2:1')).toEqual({ minutes: 25, since: 55 * MINUTE });
     stalls.sign('2:1', test);
     stalls.sign('2:1');
     at(105);
-    expect(stalls.silentFor('2:1')).toEqual({ minutes: 25 });
+    expect(stalls.silentFor('2:1')).toEqual({ minutes: 25, since: 80 * MINUTE });
   });
 
   it('counts only the minutes the machine was awake, after a gap between sweeps', () => {
@@ -131,7 +131,7 @@ describe('stallWatch', () => {
     sweep(65);
     sweep(70);
     expect(said).toEqual(['2:1 21', '2:3 21', '2:2 32 Bash']);
-    expect(stalls.silentFor('2:2')).toEqual({ minutes: 32, tool: { name: 'Bash', about: 'pnpm test', minutes: 32 } });
+    expect(stalls.silentFor('2:2')).toEqual({ minutes: 32, since: 38 * MINUTE, tool: { name: 'Bash', about: 'pnpm test', minutes: 32 } });
   });
 
   it('counts only the awake minutes for a read after waking, before any sweep', () => {
@@ -142,7 +142,7 @@ describe('stallWatch', () => {
     clock.now = 44 * MINUTE;
     expect(stalls.silentFor('2:1')).toBeNull();
     awake(watched)(75);
-    expect(stalls.silentFor('2:1')).toEqual({ minutes: 34, tool: { name: 'Bash', about: 'pnpm test', minutes: 34 } });
+    expect(stalls.silentFor('2:1')).toEqual({ minutes: 34, since: 41 * MINUTE, tool: { name: 'Bash', about: 'pnpm test', minutes: 34 } });
   });
 
   it('tells every stall on sweeps a minute apart, however many workers are silent at once', () => {
@@ -157,8 +157,8 @@ describe('stallWatch', () => {
 
 describe('stalledState', () => {
   it('says the silence, and the call still running when there is one', () => {
-    expect(stalledState({ minutes: 20 })).toBe('stalled, silent 20 minutes');
-    expect(stalledState({ minutes: 31, tool: { name: 'Bash', about: 'pnpm check', minutes: 33 } })).toBe('stalled, silent 31 minutes, Bash running 33 minutes');
+    expect(stalledState({ minutes: 20, since: 0 })).toBe('stalled, silent 20 minutes');
+    expect(stalledState({ minutes: 31, since: 0, tool: { name: 'Bash', about: 'pnpm check', minutes: 33 } })).toBe('stalled, silent 31 minutes, Bash running 33 minutes');
   });
 });
 

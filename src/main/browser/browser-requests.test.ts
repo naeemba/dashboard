@@ -21,7 +21,7 @@ function fakeDoor() {
   const ports: BrowserRequestPorts = {
     hasCommand: (pane) => ['2:1', `${MANAGER_SLOT}:0`].includes(pane),
     projectPath: (slot) => (slot === 2 ? '/work/api' : undefined),
-    slotOf: (folder) => ({ '/work/api': 2, '/work/web': 3 } as Record<string, number>)[folder] ?? -1,
+    slotOfProject: (folder) => ({ '/work/api': 2, '/work/web': 3 } as Record<string, number>)[folder] ?? -1,
     actions: Object.fromEntries(['open', 'claim', 'release', 'close', 'navigate', 'step', 'resize', 'click', 'type', 'press', 'upload', 'eval']
       .map((name) => [name, bound(name)])) as BrowserRequestPorts['actions'],
     reads: {
@@ -103,7 +103,7 @@ describe('browserRequests', () => {
   it('says a read that failed, rather than failing the socket', async () => {
     const door = fakeDoor();
     const failing = browserRequests({
-      ...({} as BrowserRequestPorts), hasCommand: () => true, slotOf: () => 2, used: () => undefined,
+      ...({} as BrowserRequestPorts), hasCommand: () => true, slotOfProject: () => 2, used: () => undefined,
       reads: { snapshot: async () => { throw new Error('tab 4 is closed'); } } as unknown as BrowserRequestPorts['reads'],
     }, async () => answered('otherwise'));
     await expect(failing({ directory: '/', args: [BROWSER_REQUEST, '2:1', '{"verb":"snapshot","tab":4}', '/work/api'] }))
@@ -118,7 +118,7 @@ describe('browserRequests', () => {
 });
 
 describe('browserProject', () => {
-  const ports = { projectPath: (slot: number) => (slot === 2 ? '/work/api' : undefined), slotOf: (folder: string) => (folder === '/work/web' ? 3 : -1) };
+  const ports = { projectPath: (slot: number) => (slot === 2 ? '/work/api' : undefined), slotOfProject: (folder: string) => (folder === '/work/web' ? 3 : -1) };
 
   it('gives the manager its own browser, the named project for --project, and refuses one not open', () => {
     expect(browserProject(ports, `${MANAGER_SLOT}:0`, null)).toBe(MANAGER_BROWSER_PATH);

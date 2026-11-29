@@ -5,7 +5,27 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:04.274Z",
-  "updatedAt": "2026-11-28T21:35:04.274Z",
-  "column": "Backlog",
-  "order": 18
+  "updatedAt": "2026-11-29T02:21:37.115Z",
+  "branch": "hold-pane-run-to-the-restart-and-budget-gat",
+  "pullRequest": 472,
+  "comments": [
+    {
+      "at": "2026-11-29T01:58:33.202Z",
+      "body": "Pull request #472 opened: Hold pane run to the restart and budget gates the queue reads https://github.com/naeemba/dashboard/pull/472"
+    },
+    {
+      "at": "2026-11-29T02:14:25.185Z",
+      "body": "Review loop: floor-addressed after 1 round, 3 low/nit threads all fixed (5f43f60a, 4e8ad620, afb773ef), final check accepted all 3, no conflict, nothing blocked on a person. CI red on afb773ef: only source-files.test.ts fails, flagging src/main/actions/input.test.ts and src/main/app/read-once.test.ts, neither in this PR. Main has the same failure, and #473 (merged into main) is aimed at it. Re-run CI once main is green; otherwise ready to merge."
+    },
+    {
+      "at": "2026-11-29T02:20:15.288Z",
+      "body": "Merged origin/main (with #473's fix) as 02e7dc97, no rebase. source-files, queue and workers tests pass locally (501/501). CI green on 02e7dc97. Converged, ready to merge."
+    },
+    {
+      "at": "2026-11-29T02:21:37.064Z",
+      "body": "Pull request #472 merged: Hold pane run to the restart and budget gates the queue reads https://github.com/naeemba/dashboard/pull/472"
+    }
+  ],
+  "column": "Done",
+  "order": 390
 }

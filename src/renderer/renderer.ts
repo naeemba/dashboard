@@ -65,6 +65,7 @@ import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
 import { editFocusedBox } from './chat/chat-line-editing';
+import { allWorkers } from './chat/chat-workers-view';
 
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
 // is the seam it had named for itself. What is left is plumbing: which page is in front, what the
@@ -243,7 +244,7 @@ function currentManagerRows(): ManagerRow[] {
         lastPrintedAt: pane.lastPrintedAt, tail: () => paneTail(pane.terminal), lastLine: () => paneLastLine(pane.terminal),
       }),
     }))],
-  })), usage, worktrees, memory);
+  })), usage, worktrees, memory, allWorkers(bridge));
 }
 
 // The manager page is pushed before the first call, so there is always a page to draw.

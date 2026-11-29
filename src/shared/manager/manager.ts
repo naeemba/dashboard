@@ -8,6 +8,7 @@ import { isRinging, type Bell } from '../panes/waiting';
 import { orderedWorktrees } from '../ship/worktree-rows';
 import type { MemorySnapshot, PaneMemory } from '../processes/scope-memory';
 import type { OpenProjects, Project, WorktreeEntry } from '../app/bridge';
+import type { DispatchedWorker } from '../workers/worker-roster';
 
 // What a removal needs to know: what to call the worktree in the question, and where it is. A record
 // has all four; a worktree the manager found through git is named by its folder.
@@ -107,6 +108,9 @@ export type PaneSummary = {
   state: PaneState;
   answers: PaneAnswers;
   lastPrintedAt: number;
+  // When main's stall watch says its worker went silent, or null when it is not stalled: main's
+  // roster, never the pane's output, which a spinner keeps fresh (workers-decision-13).
+  silentSince: number | null;
   // What the agent in this pane has cost so far, or nought for a pane running no agent at all — which
   // is most of them, and which the row prints nothing for.
   tokens: number;
@@ -200,7 +204,11 @@ export function managerRows(
   usage: UsageSnapshot = NO_USAGE,
   worktrees: readonly WorktreeEntry[] = [],
   memory: MemorySnapshot = {},
+  workers: readonly DispatchedWorker[] = [],
 ): ManagerRow[] {
+  const stalled = new Map(workers.flatMap((worker) => (
+    worker.silentSince === undefined ? [] : [[worker.id, worker.silentSince] as const]
+  )));
   return pages.map((page) => ({
     slot: page.slot,
     name: page.project.name,
@@ -208,17 +216,21 @@ export function managerRows(
     tokens: usage.projects[page.project.path] ?? NO_TOTALS,
     days: usage.days[page.project.path] ?? NO_DAYS,
     worktrees: orderedWorktrees(worktrees.filter((entry) => entry.projectPath === page.project.path)),
-    panes: page.panes.map((pane) => ({
-      index: pane.index,
-      name: pane.name,
-      state: paneState(pane),
-      answers: pane.answers,
-      lastPrintedAt: pane.lastPrintedAt,
-      tokens: usage.panes[terminalId(page.slot, pane.index)] ?? 0,
-      memory: memory[terminalId(page.slot, pane.index)],
-      tail: () => pane.tail(),
-      lastPrinted: () => pane.lastPrinted(),
-    })),
+    panes: page.panes.map((pane) => {
+      const id = terminalId(page.slot, pane.index);
+      return {
+        index: pane.index,
+        name: pane.name,
+        state: paneState(pane),
+        answers: pane.answers,
+        lastPrintedAt: pane.lastPrintedAt,
+        silentSince: stalled.get(id) ?? null,
+        tokens: usage.panes[id] ?? 0,
+        memory: memory[id],
+        tail: () => pane.tail(),
+        lastPrinted: () => pane.lastPrinted(),
+      };
+    }),
   }));
 }
 

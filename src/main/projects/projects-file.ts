@@ -3,7 +3,7 @@ import { ranked } from '../../shared/app/fuzzy';
 import { dashboardPath } from '../app/dashboard-folder';
 import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import { readText } from '../app/missing-file';
-import { wholePath } from '../nvim/file-open';
+import { wholePath } from '../app/whole-path';
 
 // ~/.dashboard/projects.yaml: every project the manager can be asked about, one entry each, written
 // by hand. Read here, and only here, into Project values; the `project` command and whatever opens a

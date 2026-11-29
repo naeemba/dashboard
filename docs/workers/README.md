@@ -21,8 +21,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   branch `pane landed` finds a worker by)
 - The `session` command: `session-cli.ts`, `session-cli-entry.ts`,
   `session-program.ts`, `session-socket.ts`, `session-requests.ts` (also
-  `dashboard pane`, see [command](../command/README.md)), and
-  `session-request-ports.ts`, its ports built from what main holds
+  `dashboard pane`, see [command](../command/README.md)), its read-only
+  `pane list`, `status` and `report` and the workers roster in
+  `session-lines.ts`, and `session-request-ports.ts`, its ports built from
+  what main holds
 - The folder `pane run --in` may start a worker in: `run-folder.ts`
 - Throwaway worktrees: `throwaway-marker.ts`, `finished-work.ts`, and
   `../actions/worktree/throwaway.ts` and `sweep.ts`
@@ -35,12 +37,14 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Work sent into a pane reported to the main that sent it:
   `../actions/pane/send.ts`, `../actions/pane/dispatch.ts` (workers-decision-1)
 - Finished workers closed by main's own commands: `auto-release.ts`,
-  `pane landed` in `session-requests.ts` (tested in `session-landed.test.ts`),
+  `pane landed` and `pane finish` in `session-worktrees.ts`, which matches a
+  pane to its worktree, branch or card (tested in `session-landed.test.ts` and
+  `session-finish.test.ts`),
   asked by `pr land` (`../command/pull-request-cli.ts`) and a board move into
   Done or Cancelled (`../board/board-cli.ts`), the keyboard's pane from
   `../app/session-store.ts` (workers-decision-1)
 - A conflicting pull request's `/pr-conflicts` sent to the agent on its branch:
-  `pane conflicted` in `session-requests.ts` (tested in `session-landed.test.ts`),
+  `pane conflicted` in `session-worktrees.ts` (tested in `session-landed.test.ts`),
   asked by `pr land`
 - Resume: `pane-sessions.ts`, `claude-resume.ts`, `resume-ledger.ts`
 - What each main dispatched, as its status line and workers popup read it:
@@ -88,8 +92,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   in `dispatch.ts`'s `appSessionSettings`, the `failed` verb in
   `session-cli.ts`, the schedule in `turn-failures.ts`, wired in
   `session-requests.ts` (tested in `session-requests-turn-failed.test.ts`),
-  a kept shell's id mapped by `../panes/live-pane.ts`, which the browser door
-  shares (workers-decision-14)
+  a kept shell's id mapped once by `own-pane.ts`, for every command naming its
+  asker's own pane and for the browser door (workers-decision-14)
 
 ## Scenarios
 
@@ -143,7 +147,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (workers-decision-11).
 - Given fewer than 4 running and nothing queued, when main runs `pane start`,
   then it claims a pane and answers as `pane run` does; `pane run <id>` at the
-  cap is refused, saying `pane start` queues it. Under the cap, `pane run <id>`
+  cap, with the budget's limit reached, or before a restart's panes are all back
+  is refused with the reason the queue gives, saying `pane start` queues it.
+  Under the cap, `pane run <id>`
   holds its slot from the moment it is asked, so a queued start does not take
   it while a `--worktree` run installs packages.
 - Given a worker whose background task finishes just as its turn ends, when the
@@ -211,7 +217,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   its has run for `workers.stallMinutes` (20), then `pane list` and
   `pane status` say `stalled, silent 20 minutes` in place of `running`, the
   workers popup the same on its row (redrawn every minute, its count saying
-  `1 stalled`), and its main is told once, within a minute, naming it and its pane, which the Claude
+  `1 stalled`), the manager's Needs you lists it as `agent gone quiet` when it
+  works a card, and its main is told once, within a minute, naming it and its pane, which the Claude
   screen draws as a status line. It keeps its pane
   and its slot; the next prompt or tool it finishes makes it `running` again,
   takes back the notice if main has not read it yet, and a later stall is told
@@ -358,7 +365,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   agent; there is no pane verb for it.
 - Given a plain terminal outside every project, when
   `dashboard pane claim --project crm` runs, then a worker opens on crm's page and reports to crm's
-  main; `pane run`, `send` and `release` there act on the project their pane id names.
+  main; `pane run`, `send` and `release` there act on the project their pane id names, and
+  `pane unqueue q7`, whose queue id names no pane, is refused for the folder.
 - Given several open projects, when `pane list --all` runs, then every open
   page's panes are listed, the manager's first, each line led by its project's
   name.
@@ -564,9 +572,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `continue` carries no report line and hands the pane to no main
   (workers-decision-14).
 - Given a shell kept through a restart that moved its project's page, when its
-  StopFailure hook sends the id it was spawned with, then the app resumes the
-  pane that id is now, read off the project the hook also names
-  (workers-decision-14).
+  Stop or StopFailure hook sends the id it was spawned with, then the app marks
+  or resumes the pane that id is now, read off the project the pane was spawned
+  in (workers-decision-14).
 
 ## Open questions
 

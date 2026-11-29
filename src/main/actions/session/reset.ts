@@ -1,7 +1,8 @@
-import { action } from '../action';
-import { isSlot } from '../pane/pane-input';
+import { action, isRefused } from '../action';
+import { isSlot } from '../input';
 import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
+import { pageFolder } from '../../projects/page-folder';
 
 // /clear: a new conversation. The running one is closed, the page forgets its id (a screen opened by
 // hand saves a new one of its own), and a fresh session starts at once, so a worker's report still has
@@ -13,8 +14,8 @@ export const sessionReset = action<ConversationPorts, { slot: number }, { output
   async run(ports, { slot }) {
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
-    const projectPath = ports.projectPath(slot);
-    if (projectPath === undefined) ports.stop(slot);
+    const projectPath = pageFolder(ports, slot);
+    if (isRefused(projectPath)) ports.stop(slot);
     else await ports.change(slot, projectPath, conversation, undefined);
     return { output: 'a new conversation' };
   },

@@ -5,7 +5,27 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:44.425Z",
-  "updatedAt": "2026-11-28T21:37:44.425Z",
-  "column": "Backlog",
-  "order": 42
+  "updatedAt": "2026-11-29T02:34:12.575Z",
+  "branch": "move-the-guard-runner-and-hook-answer-to-sr",
+  "pullRequest": 474,
+  "comments": [
+    {
+      "at": "2026-11-29T02:17:38.674Z",
+      "body": "Overlap check: #461 (tests-that-still-fail-only-under-load) edits src/main/board/board-program.test.ts (drops the 60s timeout on the git describe, line 38) and docs/workflow/README.md, decisions.md, history.md. This card moves the 'board guard' describe (lines 176+) of that test file to src/main/workflow/guard-program.test.ts and edits docs/workflow file lists. Different hunks, expected to merge cleanly. No other open PR touches board-program.ts, hook-answer.ts or the workflow guards."
+    },
+    {
+      "at": "2026-11-29T02:22:15.736Z",
+      "body": "Pull request #474 opened: Move the board guard runner and hook-answer to src/main/workflow https://github.com/naeemba/dashboard/pull/474"
+    },
+    {
+      "at": "2026-11-29T02:33:52.989Z",
+      "body": "Review loop: converged, ready to merge (floor-addressed, 1 round). Merged origin/main to clear GitHub's conflict flag (clean, daffa8cf). One low finding fixed in 06937965: docs/board/README.md's board guard sentence now names the test-run guard. Final check accepted it. CI passed on the head commit. Nothing open."
+    },
+    {
+      "at": "2026-11-29T02:34:12.551Z",
+      "body": "Pull request #474 merged: Move the board guard runner and hook-answer to src/main/workflow https://github.com/naeemba/dashboard/pull/474"
+    }
+  ],
+  "column": "Done",
+  "order": 392
 }

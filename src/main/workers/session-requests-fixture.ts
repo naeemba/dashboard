@@ -8,6 +8,14 @@ import { agentAtWorkIn } from '../panes/agent-in-worktree';
 // The `pane status` line a notice of the worker in `id` carries, in the state it was told in.
 export const rowOf = (id: string, state = 'done') => `${id}\t${paneLabel(paneFromId(id).index)}\t${state}\t/work/api`;
 
+// The session command over these ports, its pool past a restart: before it, every `pane run` waits
+// for the restored panes to be counted (workers-decision-11).
+export function readyRequests(ports: SessionPorts) {
+  const answer = sessionRequests(ports);
+  answer.pool.ready();
+  return answer;
+}
+
 // One project, api, in slot 2, with main open and nothing else until a test opens a worker.
 export function project(overrides: Partial<SessionPorts> = {}) {
   const open = [0];
@@ -32,6 +40,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
   const finishedCards = new Map<string, string>();
   const ports: SessionPorts = {
     slotOf: (directory) => (directory.startsWith('/work/api') ? 2 : -1),
+    slotOfProject: (projectPath) => (projectPath === '/work/api' ? 2 : -1),
     projectPath: (slot) => (slot === 2 ? '/work/api' : undefined),
     openSlots: () => [{ slot: 2, name: 'api' }],
     findProject: (word) => ({ ok: false, message: `no project is called ${word}` }),
@@ -56,7 +65,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       closed.push(id);
       agents.delete(id);
       workers.delete(id);
-      open.splice(open.indexOf(Number(id.split(':')[1])), 1);
+      open.splice(open.indexOf(paneFromId(id).index), 1);
       return { output: '' };
     },
     mark: (id, state) => { marked.push(`${id} ${state}`); },
@@ -113,6 +122,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     stallMinutes: () => 20,
     ...overrides,
   };
-  const ask = (commandArguments: string[], directory = '/work/api') => sessionRequests(ports)({ directory, args: commandArguments });
+  const answer = readyRequests(ports);
+  const ask = (commandArguments: string[], directory = '/work/api') => answer({ directory, args: commandArguments });
   return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, typed, prompted, released, keyboard, finishedCards };
 }

@@ -30,7 +30,7 @@ type PaneLookups = Omit<BrowserRequestPorts, 'actions' | 'reads' | 'used'>;
 // tab goes unused; a worker as its next prompt, a Claude screen's or typed into its terminal, once its
 // turn ends (tab-idle.ts). `idleMinutes` is the setting, null never asking. `mainOf` is the main a
 // worker reports to, told of the tabs it still held when let go of.
-export type TabAsking = {
+type TabAsking = {
   tellMain(slot: number, text: string): void;
   tellWorker(pane: string, text: string): void;
   mainOf(pane: string): number;

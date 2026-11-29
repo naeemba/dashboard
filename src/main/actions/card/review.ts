@@ -5,7 +5,7 @@ import { askedFromInput, cardInput, type CardInput } from './card-input';
 
 export type CardReviewInput = CardInput & { returnTo: ReturnTo | null; askedFrom: string | null };
 
-export type CardReviewPorts = CardIdPorts & {
+type CardReviewPorts = CardIdPorts & {
   // pane.start: review-flow.ts's review start (the worktree swapped for a review one and /pr-loop
   // started in it) now when a worker slot is free, or queued until one frees.
   review(input: CardReviewInput): Promise<{ output: string } | Refused>;
