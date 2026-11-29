@@ -58,10 +58,10 @@ describe('pane.close', () => {
 });
 
 describe('stopOrWarn', () => {
-  // Every door that stops a scope goes through stopOrWarn, so a change to how one that will not stop is
+  // Every door that stops a pane's scope goes through stopOrWarn, so a change to how one that will not stop is
   // handled reaches them all: the stop is called in it and nowhere else, its definition and the ports
   // that declare it aside.
-  it('is the one place a scope is stopped', () => {
+  it('is the one place a pane\'s scope is stopped', () => {
     expect(callsOf('stopScope(')).toEqual({
       'src/main/actions/pane/close.ts': 2,
       'src/main/actions/project/close.ts': 1,

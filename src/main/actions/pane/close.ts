@@ -31,7 +31,7 @@ function notStoppedText(unit: string, error: unknown): string {
   return `${unit} was not stopped: ${failureText(error)}`;
 }
 
-// Every scope stop goes through here, where the answer may not be read (pane.close behind the close
+// Every pane scope stop goes through here, where the answer may not be read (pane.close behind the close
 // key, pane.restart, pane.reap, project.close, the pane host's older shells): one left running is a
 // warning in the log, and its text is answered too, or null when it stopped. It never throws. `where`
 // is the pane's place in the log (paneWhere), the project of a kept shell no page holds, or a closed
