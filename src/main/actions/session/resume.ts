@@ -2,6 +2,7 @@ import { stillRunning } from '../../workers/session-index';
 import { action } from '../action';
 import { isFilledText, isSlot } from '../pane/pane-input';
 import { WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
+import { stillWorking } from '../../../shared/chat/chat-transcript';
 import type { ConversationPorts } from './conversation-ports';
 
 // An earlier conversation picked in /resume: the running one is closed, the page (or a screen opened
@@ -31,6 +32,7 @@ export const sessionResume = action<SessionResumePorts, { slot: number; sessionI
     if (projectPath === undefined) return { output: 'the page has no project to resume in' };
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    if (ports.working(slot)) return { refused: stillWorking('pick the conversation') };
     const elsewhere = runningElsewhere(sessionId, ports.runningInPane(sessionId), conversation);
     const refused = stillRunning(undefined, elsewhere);
     if (refused !== null) return { refused };

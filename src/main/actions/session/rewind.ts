@@ -4,6 +4,7 @@ import { conversationAfterRewind, type RewindChoice, type RewindPoint } from '..
 import { action } from '../action';
 import { isFilledText, isSlot } from '../pane/pane-input';
 import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
+import { stillWorking } from '../../../shared/chat/chat-transcript';
 import type { ConversationPorts } from './conversation-ports';
 
 // A prompt picked in /rewind. The code goes back first, counted by a dry run, and a rewind that cannot
@@ -34,6 +35,7 @@ export const sessionRewind = action<SessionRewindPorts, SessionRewindInput, { ou
     const projectPath = ports.projectPath(slot);
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    if (ports.working(slot)) return { refused: stillWorking('rewind') };
     if (projectPath === undefined) return { refused: 'the page has no project to rewind' };
     let restored: RewindFilesResult | null = null;
     if (choice.code) {

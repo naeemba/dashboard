@@ -118,8 +118,9 @@ and `idle` 3 ms after its result. chat-sessions.ts reads the result's sender fir
 after it, so the report is heard before the held notice is decided. A session that ends counts as
 idle, so nothing is held for a main that is gone. The sweep that closes finished workers skips a
 worker whose main is mid-turn for the same reason: a close told then, "closed without a report
-read", would reach main after the very turn that read the report. A worker screen runs without the
-variable; nothing waits on its turns.
+read", would reach main after the very turn that read the report. A worker screen runs with the
+variable too, since 2026-11-29, but only for the session actions' refusal under a running turn: its
+states never reach the held notices or the close sweep, which wait on main's turns alone.
 
 Watch for: `idle` comes only once main has nothing left to do, so a main that goes from one queued
 prompt straight into the next holds the notice through all of them. Main is told late, never twice.

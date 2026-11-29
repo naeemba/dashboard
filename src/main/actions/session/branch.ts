@@ -1,6 +1,7 @@
 import { action } from '../action';
 import { isSlot } from '../pane/pane-input';
 import { WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
+import { stillWorking } from '../../../shared/chat/chat-transcript';
 import type { ConversationPorts } from './conversation-ports';
 
 // /branch: the conversation is copied into a new one and the page goes on in the copy the way /resume
@@ -23,6 +24,7 @@ export const sessionBranch = action<SessionBranchPorts, { slot: number; title: s
   async run(ports, { slot, title }) {
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    if (ports.working(slot)) return { refused: stillWorking('branch') };
     const projectPath = ports.projectPath(slot);
     if (projectPath === undefined || conversation.live === undefined) return { refused: NOTHING_TO_BRANCH };
     await ports.fork(slot, projectPath, conversation, conversation.cut, title);

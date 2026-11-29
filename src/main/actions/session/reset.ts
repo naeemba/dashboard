@@ -1,6 +1,7 @@
 import { action } from '../action';
 import { isSlot } from '../pane/pane-input';
 import { WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
+import { stillWorking } from '../../../shared/chat/chat-transcript';
 import type { ConversationPorts } from './conversation-ports';
 
 // /clear: a new conversation. The running one is closed, the page forgets its id (a screen opened by
@@ -13,6 +14,7 @@ export const sessionReset = action<ConversationPorts, { slot: number }, { output
   async run(ports, { slot }) {
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
+    if (ports.working(slot)) return { refused: stillWorking('start the new conversation') };
     const projectPath = ports.projectPath(slot);
     if (projectPath === undefined) ports.stop(slot);
     else await ports.change(slot, projectPath, conversation, undefined);

@@ -9,6 +9,9 @@ export type ConversationPorts = {
   projectPath(slot: number): string | undefined;
   // The slot's conversation as it stands now.
   conversation(slot: number): SlotConversation;
+  // Whether the slot's session is mid-turn or waiting on a question: each change of conversation is
+  // refused then, since closing the session would stop Claude half-way with nothing saying so.
+  working(slot: number): boolean;
   // The page's session closed, for a page with no folder to start one in again.
   stop(slot: number): void;
   // The page, or the screen `from` was read for, goes on in another conversation: the id, undefined

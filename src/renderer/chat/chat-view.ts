@@ -15,7 +15,7 @@ import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
-import { refusedWhileWorking, runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
+import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from '../../shared/chat/foot-choices';
 import { FOOT_CONTEXT, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
 import { createMeasures } from './chat-context-view';
@@ -725,10 +725,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });
       if (command === 'fast') configure({ fast: !fast });
-      // Not under a running turn: the reset closes the session, and what Claude was half-way through
-      // doing would stop with nothing on screen saying so.
-      if (command === 'new' && !refusedWhileWorking(commandScreen, 'start the new conversation')) {
-        // The screen clears when main's reset event comes back, as every other screen does.
+      // Refused under a running turn by main's session.reset, whose answer is the notice. The screen
+      // clears when main's reset event comes back, as every other screen does.
+      if (command === 'new') {
         bridge.chatReset(slot).then((reply) => {
           if (reply !== null) options.onNotice(reply.refused);
         }, (error: unknown) => options.onError(`No new conversation: ${failureText(error)}`));

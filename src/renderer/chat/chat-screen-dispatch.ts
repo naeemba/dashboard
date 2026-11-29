@@ -8,7 +8,7 @@ import { rewind } from './chat-rewind-view';
 import { branch, chooseModel, copyReply, renameConversation, resume, showEdits } from './chat-screen-commands';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { footModeRows, type FootSetting } from '../../shared/chat/foot-choices';
-import { working, type Transcript } from '../../shared/chat/chat-transcript';
+import { stillWorking, working, type Transcript } from '../../shared/chat/chat-transcript';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay } from '../app/overlay';
 
@@ -63,12 +63,14 @@ export function runScreenCommand(command: ScreenCommand, screen: CommandScreen):
   return null;
 }
 
-// The screen's own commands, and the new-conversation key in chat-view.ts, refused under a running
-// turn but /model: a conversation changed then would end wherever the turn had got to. A conversation put back by /rewind holds its prompt in the
-// box again, ready to edit and send, unless something was typed there meanwhile.
+// /resume and /rewind refused under a running turn before their picker opens, so nothing is picked
+// only to be refused: main's session actions refuse all four changes of conversation then, with the
+// same text, and /branch and the new-conversation key show that answer. A conversation put back by
+// /rewind holds its prompt in the box again, ready to edit and send, unless something was typed there
+// meanwhile.
 export function refusedWhileWorking(screen: CommandScreen, then: string): boolean {
   const busy = working(screen.transcript(), screen.askCount());
-  if (busy) screen.options.onNotice(`Claude is still working. Escape stops it; then ${then}.`);
+  if (busy) screen.options.onNotice(stillWorking(then));
   return busy;
 }
 
@@ -77,7 +79,7 @@ function showResume(screen: CommandScreen): void {
 }
 
 function showBranch(screen: CommandScreen, title: string): void {
-  if (!refusedWhileWorking(screen, 'branch')) void branch(screen.bridge, screen.slot, title, screen.options).then(screen.focus);
+  void branch(screen.bridge, screen.slot, title, screen.options).then(screen.focus);
 }
 
 function showRewind(screen: CommandScreen): void {

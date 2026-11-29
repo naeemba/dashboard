@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ScreenSession } from '../../chat/chat-sessions';
 import { slotConversation, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
+import { stillWorking } from '../../../shared/chat/chat-transcript';
 import { bind } from '../action';
 import { sessionBranch } from './branch';
 import { sessionReset } from './reset';
@@ -14,18 +15,20 @@ const screen = (owner: 'main' | 'you'): ScreenSession => ({
 // Slot 1 is the page's main, with a cut pending; 2 a screen opened by hand with nothing written yet;
 // 3 main's worker screen; 9 a page with no folder.
 function setUp() {
+  const midTurn = new Set<number>();
   const workers: Record<number, ScreenSession> = { 2: { ...screen('you'), resume: false }, 3: screen('main') };
   const conversations = Object.fromEntries([1, 2, 3, 9].map((slot) => [slot, slotConversation(workers[slot], 'mains', 'm3')]));
   const ports = {
     projectPath: (slot: number) => (slot === 9 ? undefined : '/api'),
     conversation: (slot: number) => conversations[slot],
+    working: (slot: number) => midTurn.has(slot),
     stop: vi.fn(),
     change: vi.fn(async () => undefined),
     runningInPane: (sessionId: string) => (sessionId === 'busy' ? 'terminal 3' : null),
     fork: vi.fn(async () => undefined),
     rewindFiles: vi.fn<SessionRewindPorts['rewindFiles']>(async () => ({ canRewind: true, filesChanged: ['a.ts'] })),
   };
-  return { ports, conversations };
+  return { ports, conversations, midTurn };
 }
 
 describe('the conversation changes on main\'s worker screen', () => {
@@ -40,6 +43,26 @@ describe('the conversation changes on main\'s worker screen', () => {
     ]);
     expect(answers).toEqual(Array(4).fill({ refused: WORKER_KEEPS_ITS_CONVERSATION }));
     expect(ports.change).not.toHaveBeenCalled();
+    expect(ports.rewindFiles).not.toHaveBeenCalled();
+  });
+});
+
+describe('the conversation changes under a running turn', () => {
+  it('refuses /clear, /resume, /branch and /rewind on main and on a screen opened by hand, and changes nothing', async () => {
+    const { ports, midTurn } = setUp();
+    midTurn.add(1).add(2);
+    const point = { id: 'p1', before: 'm0', text: 'hi' };
+    for (const slot of [1, 2]) {
+      const answers = await Promise.all([
+        bind(sessionReset, ports).call({ slot }),
+        bind(sessionResume, ports).call({ slot, sessionId: 'old' }),
+        bind(sessionBranch, ports).call({ slot, title: '' }),
+        bind(sessionRewind, ports).call({ slot, point, choice: { code: true, conversation: true } }),
+      ]);
+      expect(answers).toEqual(['start the new conversation', 'pick the conversation', 'branch', 'rewind'].map((then) => ({ refused: stillWorking(then) })));
+    }
+    expect(ports.change).not.toHaveBeenCalled();
+    expect(ports.fork).not.toHaveBeenCalled();
     expect(ports.rewindFiles).not.toHaveBeenCalled();
   });
 });

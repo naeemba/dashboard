@@ -221,6 +221,10 @@ export function registerChatSessions(
   // Per slot, the fast mode the session last reported, kept apart from the choices so a restart does
   // not replay it. A choice clears it until the next report.
   const reportedFast = new Map<number, boolean>();
+  // The slots whose session is mid-turn: from a prompt sent until its session state says idle, or the
+  // session ends. A `requires_action` (a question waiting) counts. The session actions refuse a change
+  // of conversation under one (ConversationPorts.working).
+  const midTurns = new Set<number>();
   const file = path.join(host.userData, 'chat-sessions.json');
   const remembered = readStringRecord(file);
   // Per project, the message a /rewind of the conversation resumes up to, until the next prompt's
@@ -277,9 +281,9 @@ export function registerChatSessions(
       { ...host.environment, PATH: await shellPath }, worker?.id ?? terminalId(slot, MAIN_INDEX), worker?.projectPath ?? projectPath,
     );
     const executable = claudeExecutable();
-    // Main's turns begin and end on its stream, so a worker's stop notice can wait for the end
-    // (workers-decision-1).
-    if (!worker) environment.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS = '1';
+    // Every session's turns begin and end on its stream: main's, so a worker's stop notice can wait
+    // for the end (workers-decision-1), and a screen's, so a change of conversation is refused mid-turn.
+    environment.CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS = '1';
     const name = worker?.name ?? mainSessionName(projectPath);
     // Asked here rather than inside the SDK's spawn, so the screen host gets the same answer and the
     // unit is known before the process starts. The SDK's own command takes the executable's place.
@@ -379,7 +383,9 @@ export function registerChatSessions(
           if (sender !== undefined) host.heard(slot, sender);
           const midTurn = turnUnderWay(record);
           if (midTurn !== undefined) {
-            host.mainTurn(slot, midTurn);
+            if (midTurn) midTurns.add(slot);
+            else midTurns.delete(slot);
+            if (!worker) host.mainTurn(slot, midTurn);
             continue;
           }
           if (relayed(record)) host.send(slot, { kind: 'message', message: record });
@@ -392,6 +398,8 @@ export function registerChatSessions(
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
+      // One the app stopped was cleared by stop(), and the slot may be mid-turn in the next session.
+      if (!session.stopped) midTurns.delete(slot);
       for (const { resolve } of session.asks.values()) resolve({ behavior: 'deny', message: 'The session ended.' });
       // An end nobody asked for is not restarted here: a session that dies on start would die again
       // in a loop. The screen says it ended, and the next prompt starts it.
@@ -410,7 +418,10 @@ export function registerChatSessions(
       session = start(slot, projectPath);
       sessions.set(slot, session);
       session.catch((error: unknown) => {
-        if (sessions.get(slot) === session) sessions.delete(slot);
+        if (sessions.get(slot) === session) {
+          sessions.delete(slot);
+          midTurns.delete(slot);
+        }
         host.send(slot, { kind: 'ended', error: failureText(error) });
       });
     }
@@ -424,6 +435,7 @@ export function registerChatSessions(
     const projectPath = host.projectPath(slot);
     if (projectPath === undefined) return id;
     host.send(slot, { kind: 'prompt', content, id });
+    midTurns.add(slot);
     running(slot, projectPath).then(
       (session) => session.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid: id }),
       () => undefined,
@@ -616,6 +628,7 @@ export function registerChatSessions(
   function stop(slot: number): void {
     const session = sessions.get(slot);
     sessions.delete(slot);
+    midTurns.delete(slot);
     void session?.then((running) => {
       running.stopped = true;
       running.input.close();
@@ -698,6 +711,7 @@ export function registerChatSessions(
       start: startMain,
       projectPath: host.projectPath,
       conversation,
+      working: (slot) => midTurns.has(slot),
       stop,
       change: changeConversation,
       runningInPane: host.runningInPane,

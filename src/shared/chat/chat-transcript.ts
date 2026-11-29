@@ -565,3 +565,9 @@ export function withEarlier(transcript: Transcript, messages: Record<string, unk
 export function working(transcript: Transcript, waitingAsks: number): boolean {
   return transcript.busy || waitingAsks > 0;
 }
+
+// What a change of conversation refused under a running turn says, in main's session actions and in
+// the screen's check before a picker opens: how to end the turn, and what to do once it has.
+export function stillWorking(then: string): string {
+  return `Claude is still working. Escape stops it; then ${then}.`;
+}

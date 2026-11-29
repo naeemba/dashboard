@@ -12,6 +12,7 @@ function wired(start: (slot: number) => Promise<string> = async () => 'api-1') {
     onScreen: () => 'abc',
     projectPath: (slot: number) => (slot === 1 ? '/api' : undefined),
     conversation: () => slotConversation(undefined, 'abc', undefined),
+    working: () => false,
     stop: () => undefined,
     change: async () => undefined,
     rewindFiles: async () => ({ canRewind: false, error: 'nothing to restore' }),
