@@ -109,8 +109,9 @@ editor's) is killed and its scope stopped after. A failure in any of these
 three is a warning in the log, since nobody reads the answer. Every pane
 scope stop goes through `stopOrWarn` in `pane/close.ts`, a closed project's
 included, so a change to how a scope that will not stop is handled reaches all
-of them; its test fails when `stopScope` is called anywhere else. Main sessions'
-scopes are stopped apart from these, at quit and at launch.
+of them; its test fails when `stopScope` is called directly anywhere else, but
+not when the function is passed along. Main sessions' scopes are stopped apart
+from these, at quit and at launch.
 
 At launch the app checks once that `systemd-run` is installed and that
 `systemctl --user is-system-running` answers that the manager is up (`degraded`
