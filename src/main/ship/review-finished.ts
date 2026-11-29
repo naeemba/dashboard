@@ -12,13 +12,16 @@
 // comment and pushed after it reads as seen. On GitLab (forge.ts) /mr-loop leaves the same comment as
 // a note on the merge request, read through glab's API in gh's shape.
 //
-// A clean merge of the base after the loop finished is not work the loop has not seen: a worker that
-// merges main into a converged branch would otherwise get a whole second loop. Clean is a merge commit
-// whose combined diff (`git diff-tree --cc`) is empty, git having merged every file by itself; a merge
-// that resolved a conflict by hand is new work and is reviewed again (new-crm #1353's merge-from-main
-// resolved two docs files, so it still counts). A commit git cannot read in the project's folder counts
-// as new work.
+// A merge of the base after the loop finished is not work the loop has not seen: a worker that merges
+// main into a converged branch would otherwise get a whole second loop. Seen is read off what the pull
+// request adds, not off the merge's own diff: the second parent is on the base branch (baseBranch),
+// and the branch's diff against it is the one the loop reviewed, the diff from the two parents' merge
+// base to the first parent, line numbers left out since main's changes move hunks. A conflict resolved
+// by taking one side, a resolution that keeps both, or a merge of a branch that is not the base changes
+// that diff or fails that check, and is reviewed again (`git diff-tree --cc` was empty for a one-sided
+// resolution, so it read as clean). A commit git cannot read in the project's folder counts as new work.
 
+import { baseBranch } from '../app/base-branch';
 import { projectForge } from '../app/forge';
 import type { runProgram } from '../app/git';
 
@@ -72,12 +75,19 @@ function mergeRequestView(notes: string, commits: string): View {
   }
 }
 
-// Whether this commit is a merge git made with nothing resolved by hand: a second parent, and an empty
-// combined diff. False when git cannot say.
-async function cleanMerge(ask: (program: string, words: string[]) => Promise<string>, oid: string): Promise<boolean> {
+// A diff with what moves when the base changes under it left out: blob ids and hunk positions.
+function addedLines(diff: string): string {
+  return diff.split('\n').filter((line) => !line.startsWith('index ')).map((line) => (line.startsWith('@@') ? '@@' : line)).join('\n');
+}
+
+// Whether this commit merges the base into the branch and leaves what the branch adds as it was. False
+// when git cannot say.
+async function cleanMerge(ask: (program: string, words: string[]) => Promise<string>, oid: string, base: string): Promise<boolean> {
   try {
-    await ask('git', ['rev-parse', '--verify', '--quiet', `${oid}^2`]);
-    return (await ask('git', ['diff-tree', '--cc', '--no-commit-id', '-p', oid])).trim() === '';
+    await ask('git', ['merge-base', '--is-ancestor', `${oid}^2`, base]);
+    const fork = await ask('git', ['merge-base', `${oid}^1`, `${oid}^2`]);
+    const [after, before] = await Promise.all([ask('git', ['diff', `${oid}^2`, oid]), ask('git', ['diff', fork, `${oid}^1`])]);
+    return addedLines(after) === addedLines(before);
   } catch {
     return false;
   }
@@ -97,7 +107,9 @@ export async function reviewFinished(run: typeof runProgram, folder: string, pul
     }
     const after = commitsAfterFinish(view);
     if (after === null) return false;
-    const clean = await Promise.all(after.map((oid) => cleanMerge(ask, oid)));
+    if (after.length === 0) return true;
+    const { remote, branch } = await baseBranch(folder, run);
+    const clean = await Promise.all(after.map((oid) => cleanMerge(ask, oid, `${remote}/${branch}`)));
     return clean.every(Boolean);
   } catch {
     return false;

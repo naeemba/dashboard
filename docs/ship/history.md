@@ -89,4 +89,6 @@ One line per merged change: date and why.
   merge-from-main commit after the loop's finish comment let a second review loop start at it
 - 2026-11-30 — A clean merge of the base after a review loop finished no longer reads as unseen
   work: every converged pull request whose worker merged main got a second full loop. A merge that
-  resolved a conflict by hand still does
+  changes what the branch adds (a conflict resolved by taking either side, or both) or merges a
+  branch that is not the base still does: an empty `git diff-tree --cc` read a one-sided resolution
+  as clean
