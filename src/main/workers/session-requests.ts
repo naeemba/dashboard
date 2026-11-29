@@ -666,7 +666,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       const row = { id, dispatcher, project: page.name, name: nameOfPane(id), about };
       // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
       const silent = silentAtWork(id);
-      if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent) }];
+      if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent), silentSince: silent.since }];
       const waiting = said?.waiting;
       const status = workerStatus(mainsWorker(id), said?.state, isPaused(waiting));
       return [{ ...row, status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) }];
