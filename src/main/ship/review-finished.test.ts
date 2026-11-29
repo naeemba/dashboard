@@ -62,3 +62,68 @@ describe('reviewFinished', () => {
     expect(await reviewFinished(run('git@github.com:me/app.git'), '/w', 12, 1000)).toBe(false);
   });
 });
+
+// A worker merging main into a converged branch: the merge commit is dated after the loop's finish.
+describe('reviewFinished after a merge of the base', () => {
+  const ghView = JSON.stringify({
+    comments: [finished],
+    commits: [{ committedDate: '2026-11-16T15:00:00Z', oid: 'work' }, { committedDate: '2026-11-16T16:00:00Z', oid: 'merge' }],
+  });
+  // The branch added `work` to line 2, before and after main came in; main's own change moved the hunk.
+  const branchDiff = (at: string) => `diff --git a/app.ts b/app.ts\nindex ${at}\n--- a/app.ts\n+++ b/app.ts\n@@ -${at} +${at} @@\n-old\n+work`;
+  const onBase = { 'git symbolic-ref --short refs/remotes/origin/HEAD': 'origin/main' };
+  // `second` is whether the second parent is on the base: git's --is-ancestor fails when it is not.
+  const mergeOf = (second: 'base' | 'other', after: string): Record<string, string> => ({
+    ...onBase,
+    ...(second === 'base' ? { 'git merge-base --is-ancestor merge^2 origin/main': '' } : {}),
+    'git merge-base merge^1 merge^2': 'fork',
+    'git diff -U0 merge^2 merge': after,
+    'git diff -U0 fork merge^1': branchDiff('1,1'),
+  });
+  const run = (merge: Record<string, string>) => answeringPrograms({ ...remoteAt('git@github.com:me/app.git'), 'gh pr view 12': ghView, ...merge });
+
+  it('reads a clean merge of the base as seen', async () => {
+    expect(await reviewFinished(run(mergeOf('base', branchDiff('9,1'))), '/w', 12, 1000)).toBe(true);
+  });
+
+  // The worker took main's side of a conflict: the merge's combined diff is empty, the branch's change is gone.
+  it('reads a conflict resolved by taking the base\'s side as new work', async () => {
+    expect(await reviewFinished(run(mergeOf('base', '')), '/w', 12, 1000)).toBe(false);
+  });
+
+  it('reads a resolution that keeps both sides as new work', async () => {
+    expect(await reviewFinished(run(mergeOf('base', `${branchDiff('9,1')}\n+main`)), '/w', 12, 1000)).toBe(false);
+  });
+
+  // Another card's branch merged in cleanly: its code is in the pull request and was never reviewed.
+  it('reads a merge of a branch that is not the base as new work', async () => {
+    expect(await reviewFinished(run(mergeOf('other', branchDiff('9,1'))), '/w', 12, 1000)).toBe(false);
+  });
+
+  // No second parent: an ordinary commit, which git refuses to read as on the base.
+  it('reads a commit that is not a merge as new work', async () => {
+    expect(await reviewFinished(run(onBase), '/w', 12, 1000)).toBe(false);
+  });
+
+  // One with no id cannot be asked about, so it is new work; one with no date is left out.
+  it('reads a commit with no id as new work and leaves an undated one out', async () => {
+    const view = (commits: object[]) => JSON.stringify({ comments: [finished], commits: [{ committedDate: '2026-11-16T15:00:00Z', oid: 'work' }, ...commits] });
+    const asked = (commits: object[]) => reviewFinished(answeringPrograms({ ...remoteAt('git@github.com:me/app.git'), 'gh pr view 12': view(commits) }), '/w', 12, 1000);
+    expect(await asked([{ committedDate: '2026-11-16T16:00:00Z' }])).toBe(false);
+    expect(await asked([{ oid: 'undated' }])).toBe(true);
+  });
+
+  it('reads a clean merge on GitLab by its id', async () => {
+    const gitlab = answeringPrograms({
+      ...remoteAt('git@git.arr.lan:fe/app.git'),
+      'glab api projects/:id/merge_requests/12/notes': notes(finished),
+      'glab api projects/:id/merge_requests/12/commits': JSON.stringify([{ committed_date: '2026-11-16T16:00:00Z', id: 'merge' }]),
+      'git symbolic-ref --short refs/remotes/origin/HEAD': 'origin/main',
+      'git merge-base --is-ancestor merge^2 origin/main': '',
+      'git merge-base merge^1 merge^2': 'fork',
+      'git diff -U0 merge^2 merge': 'diff --git a/app.ts b/app.ts\n@@ -9,1 +9,1 @@\n+work',
+      'git diff -U0 fork merge^1': 'diff --git a/app.ts b/app.ts\n@@ -1,1 +1,1 @@\n+work',
+    });
+    expect(await reviewFinished(gitlab, '/w', 12, 1000)).toBe(true);
+  });
+});

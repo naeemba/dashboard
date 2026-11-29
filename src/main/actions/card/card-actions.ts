@@ -14,6 +14,7 @@ import { isLinkedWorktree } from '../../board/linked-worktree';
 import { runProgram } from '../../app/git';
 import { projectForge } from '../../app/forge';
 import { reviewFinished } from '../../ship/review-finished';
+import { pullRequestEnded } from '../../ship/pull-request-ended';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from '../../ship/review-flow';
 import { CLAUDE_FOLDER, loopWorkflow, reviewLoopMissing } from '../../ship/review-loop-install';
 import { entryForCard } from '../../ship/worktree-store';
@@ -34,7 +35,7 @@ import { cardStart } from './start';
 // What only main.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
 // decision is in the actions, ship-flow.ts and review-flow.ts.
 export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion'>
-  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'forgeOf' | 'loopMissing' | 'workflow' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
+  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'pullRequestEnded' | 'forgeOf' | 'loopMissing' | 'workflow' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
     table: Channels;
     boardLog: BoardChanges;
     // Every board write here goes to origin behind it (board-sync-queue.ts).
@@ -88,6 +89,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     arrived: (entry: WorktreeEntry) => move.call({ projectPath: entry.projectPath, id: entry.cardId, column: REVIEW_COLUMN, source: 'automatic' }),
     landsPullRequest: (projectPath) => landsPullRequest(() => readProjectsFile().text, projectPath, homedir(), realPath, main.autoMerge()),
     reviewFinished: (projectPath, pullRequest) => reviewFinished(runProgram, projectPath, pullRequest, 20_000),
+    pullRequestEnded: (projectPath, pullRequest) => pullRequestEnded(runProgram, projectPath, pullRequest, 20_000),
     forgeOf: (projectPath) => projectForge(projectPath, runProgram),
     loopMissing: () => reviewLoopMissing(CLAUDE_FOLDER),
     setAsideUntracked,

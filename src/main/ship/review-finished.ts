@@ -11,7 +11,18 @@
 // is the commit's own committer date, not when it reached the pull request: a commit made before the
 // comment and pushed after it reads as seen. On GitLab (forge.ts) /mr-loop leaves the same comment as
 // a note on the merge request, read through glab's API in gh's shape.
+//
+// A merge of the base after the loop finished is not work the loop has not seen: a worker that merges
+// main into a converged branch would otherwise get a whole second loop. Seen is read off what the pull
+// request adds, not off the merge's own diff: the second parent is on the base branch (baseBranch),
+// and the branch's diff against it is the one the loop reviewed, the diff from the two parents' merge
+// base to the first parent, with context lines (-U0) and line numbers left out, since main's changes
+// move hunks and the lines around them. A conflict resolved by taking one side, a resolution that
+// keeps both, or a merge of a branch that is not the base changes that diff or fails that check, and
+// is reviewed again (`git diff-tree --cc` was empty for a one-sided resolution, so it read as clean).
+// A commit git cannot read in the project's folder counts as new work.
 
+import { baseBranch } from '../app/base-branch';
 import { projectForge } from '../app/forge';
 import type { runProgram } from '../app/git';
 
@@ -24,15 +35,20 @@ export const FINISHED = 'Review loop finished:';
 // The pull request comment a GitHub review posts as it starts, which main looks for to confirm one did.
 export const STARTED = 'Review loop started.';
 
-type View = { comments?: { body?: unknown; createdAt?: unknown }[]; commits?: { committedDate?: unknown }[] };
+type View = { comments?: { body?: unknown; createdAt?: unknown }[]; commits?: { committedDate?: unknown; oid?: unknown }[] };
 
 // `view` is gh's JSON. Anything it cannot read answers false: not knowing is the review going ahead,
 // as it did before this was asked.
 export function reviewFinishedAtHead(view: string): boolean {
+  return commitsAfterFinish(viewOf(view))?.length === 0;
+}
+
+// gh's JSON, or nothing for what does not parse.
+function viewOf(view: string): View {
   try {
-    return finishedAtHead((JSON.parse(view) ?? {}) as View);
+    return (JSON.parse(view) ?? {}) as View;
   } catch {
-    return false;
+    return {};
   }
 }
 
@@ -44,12 +60,35 @@ function mergeRequestReviewArguments(mergeRequest: number): [string[], string[]]
 }
 
 type Note = { body?: unknown; created_at?: unknown };
-type Commit = { committed_date?: unknown };
+type Commit = { committed_date?: unknown; id?: unknown };
 
 export function mergeRequestFinishedAtHead(notes: string, commits: string): boolean {
+  return commitsAfterFinish(mergeRequestView(notes, commits))?.length === 0;
+}
+
+// GitLab's notes and commits in gh's shape.
+function mergeRequestView(notes: string, commits: string): View {
   try {
     const comments = listOf(JSON.parse(notes) as Note[]).map((note) => ({ body: note.body, createdAt: note.created_at }));
-    return finishedAtHead({ comments, commits: listOf(JSON.parse(commits) as Commit[]).map((commit) => ({ committedDate: commit.committed_date })) });
+    return { comments, commits: listOf(JSON.parse(commits) as Commit[]).map((commit) => ({ committedDate: commit.committed_date, oid: commit.id })) };
+  } catch {
+    return {};
+  }
+}
+
+// A diff with what moves when the base changes under it left out: blob ids and hunk positions.
+function withoutPositions(diff: string): string {
+  return diff.split('\n').filter((line) => !line.startsWith('index ')).map((line) => (line.startsWith('@@') ? '@@' : line)).join('\n');
+}
+
+// Whether this commit merges the base into the branch and leaves what the branch adds as it was. False
+// when git cannot say.
+async function cleanMerge(ask: (program: string, words: string[]) => Promise<string>, oid: string, base: string): Promise<boolean> {
+  try {
+    await ask('git', ['merge-base', '--is-ancestor', `${oid}^2`, base]);
+    const fork = await ask('git', ['merge-base', `${oid}^1`, `${oid}^2`]);
+    const [after, before] = await Promise.all([ask('git', ['diff', '-U0', `${oid}^2`, oid]), ask('git', ['diff', '-U0', fork, `${oid}^1`])]);
+    return withoutPositions(after) === withoutPositions(before);
   } catch {
     return false;
   }
@@ -60,22 +99,35 @@ export function mergeRequestFinishedAtHead(notes: string, commits: string): bool
 export async function reviewFinished(run: typeof runProgram, folder: string, pullRequest: number, timeout: number): Promise<boolean> {
   const ask = (program: string, words: string[]) => run(program, words, folder, { timeout });
   try {
+    let view: View;
     if ((await projectForge(folder, run)) === 'gitlab') {
       const [notes, commits] = await Promise.all(mergeRequestReviewArguments(pullRequest).map((words) => ask('glab', words)));
-      return mergeRequestFinishedAtHead(notes, commits);
+      view = mergeRequestView(notes, commits);
+    } else {
+      view = viewOf(await ask('gh', reviewViewArguments(pullRequest)));
     }
-    return reviewFinishedAtHead(await ask('gh', reviewViewArguments(pullRequest)));
+    const after = commitsAfterFinish(view);
+    if (after === null) return false;
+    if (after.length === 0) return true;
+    const { remote, branch } = await baseBranch(folder, run);
+    const clean = await Promise.all(after.map((oid) => cleanMerge(ask, oid, `${remote}/${branch}`)));
+    return clean.every(Boolean);
   } catch {
     return false;
   }
 }
 
-function finishedAtHead(parsed: View): boolean {
+// The commits dated after the loop's last finish comment, by id ('' for one with none), or null when
+// the loop has not finished or no commit has a date: the review goes ahead. An undated one is left out.
+function commitsAfterFinish(parsed: View): string[] | null {
   const finished = latest(listOf(parsed.comments)
     .filter((comment) => typeof comment.body === 'string' && comment.body.trimStart().startsWith(FINISHED))
     .map((comment) => comment.createdAt));
-  const head = latest(listOf(parsed.commits).map((commit) => commit.committedDate));
-  return finished !== null && head !== null && head <= finished;
+  const commits = listOf(parsed.commits);
+  if (finished === null || latest(commits.map((commit) => commit.committedDate)) === null) return null;
+  return commits
+    .filter((commit) => (latest([commit.committedDate]) ?? finished) > finished)
+    .map((commit) => (typeof commit.oid === 'string' ? commit.oid : ''));
 }
 
 // Only the elements that are objects: gh's JSON is read, not trusted, and a null element would throw.

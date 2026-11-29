@@ -84,3 +84,11 @@ One line per merged change: date and why.
 - 2026-11-29 — A ship of a card already shipped, and a review's start, are refused when any pane's
   agent stands in its worktree, not only the recorded pane's: a worker `pane run --in` put there
   had a second agent started beside it once the recorded pane exited
+- 2026-11-30 — A review start asks the forge whether the pull request merged or closed and starts
+  nothing if so: new-crm #1353 merged, and 24 seconds later, the card still in Review, a
+  merge-from-main commit after the loop's finish comment let a second review loop start at it
+- 2026-11-30 — A clean merge of the base after a review loop finished no longer reads as unseen
+  work: every converged pull request whose worker merged main got a second full loop. A merge that
+  changes what the branch adds (a conflict resolved by taking either side, or both) or merges a
+  branch that is not the base still does: an empty `git diff-tree --cc` read a one-sided resolution
+  as clean
