@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:35:37.601Z",
-  "updatedAt": "2026-11-29T01:08:16.413Z",
+  "updatedAt": "2026-11-29T01:09:20.793Z",
   "branch": "new-conversation-key-reuses-refusedwhilewor",
+  "comments": [
+    {
+      "at": "2026-11-29T01:09:20.793Z",
+      "body": "Overlap: PR #457 (Move single-process modules out of src/shared) also edits src/renderer/chat/chat-view.ts and src/renderer/chat/chat-screen-dispatch.ts, but only their foot-choices import lines (chat-view.ts:19, chat-screen-dispatch.ts:10). This card changes the chat-screen-dispatch import beside it in chat-view.ts (line 18) and the refusal at chat-view.ts:728-731, so at worst a one-line import conflict for whichever lands second."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
