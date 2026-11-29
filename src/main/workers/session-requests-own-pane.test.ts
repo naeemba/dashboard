@@ -14,3 +14,19 @@ describe('a hook from a shell kept through a restart that moved its page', () =>
     expect(marked).toEqual(['2:1 done']);
   });
 });
+
+// web is open in slot 0 and api, inside it, in slot 2: a folder in api is in both, its pane is api's.
+describe('a hook from a pane of a project nested in another', () => {
+  it('marks the pane of the project it was spawned in, not of the one around it', async () => {
+    const { ports, marked } = project({
+      slotOf: (directory) => (directory.startsWith('/work/web') ? 0 : -1),
+      slotOfProject: (projectPath) => ({ '/work/web': 0, '/work/web/packages/api': 2 })[projectPath] ?? -1,
+      projectPath: (slot) => (slot === 2 ? '/work/web/packages/api' : slot === 0 ? '/work/web' : undefined),
+    });
+    const answer = sessionRequests(ports);
+    await answer({ directory: '/work/web/packages/api', args: ['claim'] });
+    const reply = await answer({ directory: '/work/web/packages/api', args: ['notify', '2:1', 'done'], paneProject: '/work/web/packages/api' });
+    expect(reply.ok).toBe(true);
+    expect(marked).toEqual(['2:1 done']);
+  });
+});

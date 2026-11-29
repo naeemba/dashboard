@@ -32,6 +32,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
   const finishedCards = new Map<string, string>();
   const ports: SessionPorts = {
     slotOf: (directory) => (directory.startsWith('/work/api') ? 2 : -1),
+    slotOfProject: (projectPath) => (projectPath === '/work/api' ? 2 : -1),
     projectPath: (slot) => (slot === 2 ? '/work/api' : undefined),
     openSlots: () => [{ slot: 2, name: 'api' }],
     findProject: (word) => ({ ok: false, message: `no project is called ${word}` }),

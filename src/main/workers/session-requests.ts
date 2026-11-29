@@ -43,6 +43,8 @@ export type WorkerStart = { directory: string; prompt: string; as: PaneKind | nu
 export type SessionPorts = {
   // The open project a folder is in — its checkout or one of its worktrees — or -1.
   slotOf(directory: string): number;
+  // The open project with exactly this path, or -1: a pane's project, which a folder inside it is not.
+  slotOfProject(projectPath: string): number;
   projectPath(slot: number): string | undefined;
   // Every open project's slot and name, the manager's included, in page order.
   openSlots(): readonly { slot: number; name: string }[];
@@ -721,7 +723,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   return Object.assign(async (request: SessionRequest): Promise<SessionReply> => {
     const parsed = parseSessionCommand(request.args);
     if (!parsed.ok) return refused(parsed.message);
-    const command = liveOwnPane(ports, parsed.command, request.paneProject);
+    const command = liveOwnPane({ slotOf: ports.slotOfProject }, parsed.command, request.paneProject);
     if (isRefused(command)) return refused(command.refused);
     if (command.kind === 'notify') return notify(command.id, command.state, command.waiting, command.told);
     if (command.kind === 'failed') return turnFailed(command.id, command.error);
