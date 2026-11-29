@@ -1,0 +1,11 @@
+{
+  "id": "d700cdd5-802a-453e-8eeb-45c448e36695",
+  "title": "pr land and pr wait: a pull request no workflow runs on is merged, not refused",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). new-crm #1351 (docs only) failed pr land with 'no checks reported on <sha> a minute on, in a repository whose pull requests run CI; 1351 is not merged' and was merged by hand with gh pr merge; #1352 (docs only) is still open because auto mode refused the raw gh pr merge and pr land gave up the same way. Ask: when no workflow's on.pull_request paths/paths-ignore (and branches) filters match the PR's changed files, pr land merges it pinned to its head commit and pr wait answers it passes with that reason; when a workflow should run and none reported, the refusal stays. Also: pr wait must not count a head whose only runs are skipped as passing (new-crm #1328: the draft-push runs were all skipped and an older wait script called that green) - skipped-only is 'no run yet'. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-11-29T20:47:23.029Z",
+  "updatedAt": "2026-11-29T20:47:23.029Z",
+  "column": "Backlog",
+  "order": 5
+}
