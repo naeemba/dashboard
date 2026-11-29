@@ -82,7 +82,7 @@ export type BoardShown = BoardRead & { pullRequestStatuses: Record<string, PullR
 
 // What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
 // says as a notice (the manager has no nvim); or something broke, which it says as an error. A failure
-// is answered rather than thrown, because a throw reaches the renderer behind Electron's wrapper.
+// is answered rather than thrown (nvim-decision-2).
 export type Handover = { ok: true } | Refused | { failed: string };
 
 // What `chat-export:write` answers: where the file went, or why it was not written.
