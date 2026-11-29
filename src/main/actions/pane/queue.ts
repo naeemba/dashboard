@@ -1,7 +1,8 @@
 import type { Refused } from '../../../shared/app/bridge';
 import type { Board } from '../../../shared/board/board';
 import { failureText } from '../../../shared/errors/failure';
-import { capReached, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type Caps, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
+import type { WorkerCaps } from '../../../shared/settings/settings';
+import { capReached, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
@@ -40,7 +41,7 @@ export type PaneQueuePorts = {
   // The panes holding a slot now (holdsSlot), counted by the project of the page each is on.
   running(): Running;
   // settings.workers.cap and totalCap, read at each drain.
-  cap(): Caps;
+  cap(): WorkerCaps;
   // The project of the page a main's worker is on, null for a pane that is no main's worker: main
   // itself, a Claude opened by hand, a pane gone.
   worker(id: string): string | null;
