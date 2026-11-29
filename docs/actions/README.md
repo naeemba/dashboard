@@ -211,8 +211,8 @@ Folder: `src/main/actions/`.
 
 - `action.ts` — the action shape and the registry
 - `bypasses.test.ts` — the calls and wrappers that change state outside an action, and where
-- `input.ts` — the input checks every action and the workers that parse a door's words
-  share: filled text, a slot, a process id, a project folder, `paneIdInput` and the one
+- `input.ts` — the input checks every action and the workers that parse a door's words or a
+  stored file share: filled text, a slot, a process id, a project folder, `paneIdInput` and the one
   `NO_PANE` refusal every action reading a pane id gives
 - `card/card-actions.ts` — main's wiring: shipFlow, reviewSweep and the three
   card actions with their ports
