@@ -33,6 +33,8 @@ export type DocKind = 'markdown' | 'yaml' | 'json';
 // The kinds the data viewer draws, highlighted and foldable.
 export type DataKind = Exclude<DocKind, 'markdown'>;
 const DOC_KINDS: Record<string, DocKind> = { '.md': 'markdown', '.yaml': 'yaml', '.yml': 'yaml', '.json': 'json' };
+// Each kind as a sentence names it, so a refusal lists the kinds docKind reads rather than a copy.
+export const DOC_KIND_NAMES: Record<DocKind, string> = { markdown: 'markdown', yaml: 'YAML', json: 'JSON' };
 
 export function docKind(file: string): DocKind | null {
   const extension = /\.[^./\\]+$/.exec(file.toLowerCase())?.[0];

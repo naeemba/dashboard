@@ -1,0 +1,11 @@
+{
+  "id": "c3fff4e4-ad2c-4ba7-aec8-c06f45de14e8",
+  "title": "Build PANE_ADDRESS and DONE_REPORT from terminals.ts's pane-id pattern",
+  "notes": "src/shared/workers/pane-link.ts:5 (PANE_ADDRESS) and src/shared/workers/done-report.ts:66 (DONE_REPORT) each spell the <slot>:<index> pane id out themselves instead of building it from the pattern in src/shared/panes/terminals.ts. Cost: if the id's spelling changes there, pane links and done-report parsing keep the old one and no test fails. Fix: export the pattern source from terminals.ts and build both from it. Issue: https://github.com/naeemba/dashboard/issues/463 Review: https://github.com/naeemba/dashboard/pull/460#discussion_r4729510491",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-29T01:06:08.742Z",
+  "updatedAt": "2026-11-29T01:06:08.742Z",
+  "column": "Backlog",
+  "order": 47
+}

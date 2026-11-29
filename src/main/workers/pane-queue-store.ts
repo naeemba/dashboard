@@ -7,7 +7,7 @@ import { columnsBack, queuedWork, type QueueEntry } from './pane-pool';
 // pane-queue.json in the app's user data, next to session.json: the pane pool's queue, written on every
 // change, so an app restart never loses work a main was told is queued. Read once at launch.
 
-export type SavedQueue = { next: number; entries: QueueEntry[] };
+export type SavedQueue = { next: number; entries: readonly QueueEntry[] };
 
 function entry(stored: unknown): QueueEntry[] {
   if (!isRecord(stored)) return [];

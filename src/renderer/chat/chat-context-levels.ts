@@ -1,5 +1,5 @@
-import { biggestFirst, breakdownRow, moreKey, toneOf, type BreakdownRow, type ContextBreakdown } from './chat-context';
-import type { ChatEntry, Reading } from './chat-transcript';
+import { biggestFirst, breakdownRow, moreKey, toneOf, type BreakdownRow, type ContextBreakdown } from '../../shared/chat/chat-context';
+import type { ChatEntry, Reading } from '../../shared/chat/chat-transcript';
 
 // What is behind each row of the Claude screen's context popup. The popup opens on the session's
 // categories, its biggest memory files and MCP tools; Enter on a row opens what it holds, a level down:

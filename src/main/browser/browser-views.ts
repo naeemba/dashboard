@@ -1,6 +1,6 @@
 import { session, WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import { NO_TABS, type BrowserBounds, type BrowserPlacement, type BrowserState, type BrowserTab, type ViewportSize } from '../../shared/browser/browser';
-import { leavingKey } from '../../shared/keys/browser-keys';
+import { leavingKey } from './browser-keys';
 import type { Settings } from '../../shared/settings/settings';
 import type { BrowserPorts } from '../actions/browser/browser-ports';
 import type { BrowserPagePorts } from './browser-page';

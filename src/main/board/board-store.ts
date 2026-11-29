@@ -169,7 +169,7 @@ function parseCard(value: unknown, makeId: () => string): Card | null {
     id: typeof value.id === 'string' ? value.id : makeId(),
     title: value.title,
     notes: typeof value.notes === 'string' ? value.notes : '',
-    // A card written without one, or with a word that is not a priority, is medium. Only the title is
+    // A card written without one, or with a word that is not a priority, gets DEFAULT_PRIORITY. Only the title is
     // worth dropping a card over.
     priority: isPriority(value.priority) ? value.priority : DEFAULT_PRIORITY,
     // Repaired after the whole board is read, not here: whether an id names a real card cannot be

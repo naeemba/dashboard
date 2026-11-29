@@ -129,6 +129,26 @@ describe('pane.start', () => {
     expect('output' in listed && listed.output.split('\n').map((line) => line.split('\t')[0])).toEqual(['q2', 'q1', 'held: 0 running, the total cap is 0']);
   });
 
+  it('starts a review queued behind other work before it, and says it is next', async () => {
+    const { actions, start, finish, begun } = pool({ cap: total(1) });
+    actions.ready();
+    void start();
+    await start();
+    await start();
+    await expect(start({ cardId: 'a', work: { kind: 'review' } })).resolves.toEqual({ output: 'queued q4, 1st: 1 running, the total cap is 1' });
+    await finish('q1');
+    expect(begun).toEqual(['q1', 'q4']);
+  });
+
+  // A file written while reviews queued behind ships, as 25 ships did on 2026-11-29.
+  it('starts a saved queue\'s reviews ahead of its ships and runs', async () => {
+    const run = { id: 'q1', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'run' as const, project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null } };
+    const { actions, begun } = pool({ cap: total(1) }, { next: 3, entries: [run, { ...run, id: 'q2', cardId: 'a', work: { kind: 'review' } }] });
+    actions.ready();
+    actions.drain();
+    expect(begun).toEqual(['q2']);
+  });
+
   it('tells a queued start\'s main when it did not start, and refuses a card queued twice', async () => {
     const { actions, start, finish, told } = pool({ cap: total(1) });
     actions.ready();

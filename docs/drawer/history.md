@@ -10,3 +10,5 @@
 - 2026-11-05 #210 — YAML and JSON docs in the drawer, highlighted and foldable (drawer-decision-5)
 - 2026-11-09 #284 — A session row resumes as the screen or terminal it last ran on, not always a
   terminal (workers-decision-8)
+- 2026-11-29 — A refused doc read names the folders and kinds it checked, built from the roots
+  and `DOC_KIND_NAMES` rather than a copy (errors-rule-1)

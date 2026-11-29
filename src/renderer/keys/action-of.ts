@@ -1,4 +1,4 @@
-import type { Action } from './actions';
+import type { Action } from '../../shared/keys/actions';
 
 // One screen's own keys: the actions whose kind starts with its prefix. A screen view narrows to these
 // and switches over them with a `never` default, so a new `command-*` kind its view forgets fails the

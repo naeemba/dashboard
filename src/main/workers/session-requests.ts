@@ -14,7 +14,7 @@ import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, LAST_MESSAGE_KEPT, oneLineTail, PAUSE_CEILING_MS, stallNotice, tail } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
-import { livePane } from '../panes/live-pane';
+import { liveOwnPane } from './own-pane';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
@@ -43,6 +43,8 @@ export type WorkerStart = { directory: string; prompt: string; as: PaneKind | nu
 export type SessionPorts = {
   // The open project a folder is in — its checkout or one of its worktrees — or -1.
   slotOf(directory: string): number;
+  // The open project with exactly this path, or -1: a pane's project, which a folder inside it is not.
+  slotOfProject(projectPath: string): number;
   projectPath(slot: number): string | undefined;
   // Every open project's slot and name, the manager's included, in page order.
   openSlots(): readonly { slot: number; name: string }[];
@@ -681,8 +683,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return appTurns.has(id);
   }
 
-  // The hooks report from wherever their worker stands, so a pane id is all a notify needs.
-  // Why a hook about the pane is not heard: it is not open.
+  // Why a hook about the pane is not heard: it is not open. Its id is already this run's (liveOwnPane).
   function notOpen(id: string): SessionReply | null {
     const { slot, index } = paneFromId(id);
     return ports.openPanes(slot).includes(index) ? null : refused(`${id} is not open`);
@@ -709,11 +710,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return answered('');
   }
 
-  // A StopFailure hook's, from any session the app starts, main's included. The id is the one the
-  // session was spawned with, read as this run numbers it (livePane).
-  function turnFailed(sent: string, paneProject: string, error: string): SessionReply {
-    const id = livePane(ports, sent, paneProject);
-    if (isRefused(id)) return refused(id.refused);
+  // A StopFailure hook's, from any session the app starts, main's included.
+  function turnFailed(id: string, error: string): SessionReply {
     const closed = notOpen(id);
     if (closed) return closed;
     // Not counted as a try: the app's question gets no `continue` (failures, above).
@@ -725,9 +723,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   return Object.assign(async (request: SessionRequest): Promise<SessionReply> => {
     const parsed = parseSessionCommand(request.args);
     if (!parsed.ok) return refused(parsed.message);
-    const { command } = parsed;
+    const command = liveOwnPane(ports, parsed.command, request.paneProject);
+    if (isRefused(command)) return refused(command.refused);
     if (command.kind === 'notify') return notify(command.id, command.state, command.waiting, command.told);
-    if (command.kind === 'failed') return turnFailed(command.id, command.project, command.error);
+    if (command.kind === 'failed') return turnFailed(command.id, command.error);
     const folderSlot = ports.slotOf(request.directory);
     const slot = askingSlot(command, folderSlot);
     // From outside every project only words that name their target are answered: a claim --project

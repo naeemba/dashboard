@@ -191,6 +191,14 @@ describe('queueing', () => {
     expect(placed([entry('q1')], entry('q2'), true).map((each) => each.id)).toEqual(['q2', 'q1']);
   });
 
+  it('puts a review behind the reviews and ahead of every ship and run, --first or not', () => {
+    const review = (id: string) => entry(id, { cardId: id, work: { kind: 'review' } });
+    const queued = [review('q1'), entry('q2', { cardId: 'a', work: { kind: 'ship', title: 'A' } }), entry('q3')];
+    expect(placed(queued, review('q4'), false).map((each) => each.id)).toEqual(['q1', 'q4', 'q2', 'q3']);
+    expect(placed(queued, review('q4'), true).map((each) => each.id)).toEqual(['q4', 'q1', 'q2', 'q3']);
+    expect(placed(queued, entry('q5'), true).map((each) => each.id)).toEqual(['q1', 'q5', 'q2', 'q3']);
+  });
+
   it('names positions', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '111th']);
   });

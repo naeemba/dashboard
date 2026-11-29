@@ -152,14 +152,35 @@ describe('readPrompt', () => {
   });
 });
 
-// The manager's terminals have no nvim: each hand-over is refused at once, not after the socket wait.
-describe('the manager\'s slot', () => {
-  it('refuses the scrollback, the prompt and a file without waiting for an editor', async () => {
-    const temporaryDirectory = os.tmpdir();
-    const editor = { temporaryDirectory, shellCommand: '/bin/sh', slot: MANAGER_SLOT, socket: '/nowhere.sock' };
-    expect(await openScrollback(editor, 1, 'text'))
-      .toEqual({ ok: false, message: 'the manager has no nvim, so there is nowhere to open the scrollback' });
-    expect(await openPrompt(editor, 'text')).toMatchObject({ ok: false });
-    expect(await openFileInEditor(editor, '/etc/hosts')).toMatchObject({ ok: false });
+// A refusal is a notice on the status bar and a failure an error, so which one each early return answers
+// is the point. A fake shell stands in for yours: one that finds no nvim, then one that does.
+describe('a hand-over that does not reach nvim', () => {
+  const editor = (shellCommand: string, slot = 1, temporaryDirectory = os.tmpdir()) => (
+    { temporaryDirectory, shellCommand, slot, socket: '/nowhere.sock' }
+  );
+  const shell = (name: string, body: string): string => {
+    const file = path.join(temporaryFolder('dashboard-handover-test-'), name);
+    writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o700 });
+    return file;
+  };
+
+  // The manager's terminals have no nvim: each hand-over is refused at once, not after the socket wait.
+  it('refuses the manager\'s scrollback, prompt and file without waiting for an editor', async () => {
+    const manager = editor('/bin/sh', MANAGER_SLOT);
+    expect(await openScrollback(manager, 1, 'text'))
+      .toEqual({ refused: 'the manager has no nvim, so there is nowhere to open the scrollback' });
+    expect(await openPrompt(manager, 'text')).toHaveProperty('refused');
+    expect(await openFileInEditor(manager, '/etc/hosts')).toHaveProperty('refused');
+  });
+
+  // Before the next: a shell that finds nvim is remembered for the rest of the file, one that finds none is not.
+  it.skipIf(process.platform === 'win32')('refuses when nvim is not on your PATH', async () => {
+    expect(await openFileInEditor(editor(shell('no-nvim', 'exit 0')), '/etc/hosts'))
+      .toEqual({ refused: 'nvim is not on your PATH, so there is nowhere to open hosts' });
+  });
+
+  it.skipIf(process.platform === 'win32')('fails when the file it hands over cannot be written', async () => {
+    const answer = await openScrollback(editor(shell('has-nvim', 'echo /bin/true'), 1, '/nowhere/at/all'), 1, 'text');
+    expect(answer).toMatchObject({ failed: expect.stringMatching(/^could not write the scrollback: /) });
   });
 });

@@ -33,7 +33,7 @@ export function registerPaneOpeners(table: Channels, main: {
   // A path a pane printed, looked for where that pane's shell is standing now; file-open.ts says why.
   table.handle('file:open', async (_screen, slot: number, index: number, link: FileLink) => {
     const file = await findPaneFile(link.path, main.paneFolders(slot, index), app.getPath('home'));
-    if (file === undefined) return { ok: false, message: noSuchFile(link.path) };
+    if (file === undefined) return { refused: noSuchFile(link.path) };
     return openFileInEditor(editorOf(slot), file, link.line, link.column);
   });
 }

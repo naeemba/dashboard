@@ -1,7 +1,7 @@
 import type { Refused } from '../../../shared/app/bridge';
 import type { Board } from '../../../shared/board/board';
 import { failureText } from '../../../shared/errors/failure';
-import { capReached, columnsBack, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type Caps, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
+import { capReached, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type Caps, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
@@ -277,9 +277,10 @@ export type PanePoolActions = {
   ready(): void;
 };
 
-// Main's wiring for the pool: the saved queue read once, its actions bound on it.
+// Main's wiring for the pool: the saved queue read once, in the order it starts (a file written
+// before reviews went first starts its reviews first all the same), its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS) } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS) } };
   const drain = () => { drainQueue(ports); };
   return {
     start: bind(paneStart, ports),

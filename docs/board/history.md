@@ -71,3 +71,9 @@ One line per merged change: date and why.
   "not a pull request number: abc" while the board's box said `"abc" is not a pull request number
   — write 14 or #14`, and the empty-clears rule was written out at each door. `pullRequestFrom`
   now owns the empty rule and the one refusal; the command, the box and its notice all ask it
+- 2026-11-29 — create-task kept its own default priority, its own empty-title test and its own
+  `--priority must be one of` sentence, so a change to `DEFAULT_PRIORITY` or `isTitle` in
+  `board.ts` left `/create-task` filing the old default or passing a title `board add` then
+  refused. It now asks `isTitle`, `noSuchPriority` (moved into `board.ts` from `board-cli.ts`)
+  and `DEFAULT_PRIORITY`; the installed skill text reads `PRIORITIES` and the default, and the
+  board's title editor asks `isTitle` before saying a card with subtasks was kept

@@ -7,7 +7,7 @@ import { manageMcp } from './chat-mcp-view';
 import { rewind } from './chat-rewind-view';
 import { branch, chooseModel, copyReply, renameConversation, resume, showEdits } from './chat-screen-commands';
 import type { SearchRow } from '../../shared/app/fuzzy';
-import { footModeRows, type FootSetting } from '../../shared/chat/foot-choices';
+import { footModeRows, type FootSetting } from './foot-choices';
 import { working, type Transcript } from '../../shared/chat/chat-transcript';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay } from '../app/overlay';

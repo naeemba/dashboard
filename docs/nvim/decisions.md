@@ -24,3 +24,16 @@ file and/or here". The file is only looked for when you open one.
 The file opens with `:drop`, in the window you were editing in, not a new tab.
 The scrollback gets a tab because it is a copy you read beside your work; a
 path is a file you went to.
+
+## nvim-decision-2: A hand-over answers its failures instead of throwing them
+
+errors-rule-2 has a handler throw a failure. A hand-over to nvim (the
+scrollback key, Ctrl+G, a path in a pane) does not: it answers
+`{ failed: string }` beside `{ refused }`. A throw reaches the renderer behind
+Electron's wrapper, so the scrollback key would print `Could not open the
+scrollback: Error invoking remote method 'scrollback:open': Error: nvim did
+not start…`.
+Answered, the sentence reaches the status bar as written, and `sayHandover`
+(`src/renderer/nvim/handover.ts`) says it as an error rather than a notice.
+Only the hand-over answers this way; any other handler still throws its
+failures.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueEntry } from '../../workers/pane-pool';
+import { NO_PANE } from './pane-input';
 import { panePool } from './queue';
 
 // One project, api, under a cap of 1 per project. 2:1 is a main's worker paused on its background work,
@@ -51,7 +52,7 @@ describe('pane.ci-wait and pane.ci-resume', () => {
     await expect(actions.ciWait.call({ id: '2:0', pid: 41 })).resolves.toEqual({ output: '' });
     expect(actions.ciWaits('2:0')).toBe(0);
     expect(await settled(actions.ciResume.call({ id: '2:0', pid: 41 }))).toBe(true);
-    await expect(actions.ciWait.call({})).resolves.toEqual({ refused: 'the CI wait needs the pane it runs in' });
+    await expect(actions.ciWait.call({})).resolves.toEqual(NO_PANE);
     await expect(actions.ciWait.call({ id: '2:1' })).resolves.toEqual({ refused: 'the CI wait needs the process id of the run waiting' });
   });
 

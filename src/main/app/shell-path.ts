@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
+import { readOnce } from './read-once';
 
 // The PATH a pane's shell builds from its startup files, which the app itself never read when it was
 // started from a launcher: without it a hook running `node`, an MCP server started with `npx` or a
@@ -23,7 +24,8 @@ function printArguments(variable: string): string[] {
   return ['-ilc', `printf %s "$${variable}"`];
 }
 
-export function loginShellPath(fallback: string): Promise<string> {
+function loginShellPath(): Promise<string> {
+  const fallback = process.env.PATH ?? '';
   const shell = loginShell();
   if (shell === undefined) return Promise.resolve(fallback);
   return new Promise((resolve) => {
@@ -32,6 +34,11 @@ export function loginShellPath(fallback: string): Promise<string> {
     });
   });
 }
+
+// The login shell's PATH for the whole app, read the first time anything needs it rather than at launch
+// for a screen that may never be used: a Claude session and a worktree's install share one shell and
+// one fallback, so a tool one of them finds the other finds too.
+export const loginShellPathOnce = readOnce(loginShellPath);
 
 // One variable as the login shell sets it, waited for: for a value every spawn needs that is read once
 // at launch, before anything is spawned (ssh-agent.ts), by a shell started with `environment`. Nothing

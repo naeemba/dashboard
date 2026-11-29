@@ -88,8 +88,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   in `dispatch.ts`'s `appSessionSettings`, the `failed` verb in
   `session-cli.ts`, the schedule in `turn-failures.ts`, wired in
   `session-requests.ts` (tested in `session-requests-turn-failed.test.ts`),
-  a kept shell's id mapped by `../panes/live-pane.ts`, which the browser door
-  shares (workers-decision-14)
+  a kept shell's id mapped once by `own-pane.ts`, for every command naming its
+  asker's own pane and for the browser door (workers-decision-14)
 
 ## Scenarios
 
@@ -126,6 +126,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   that queued it is told `q7 started: …` (workers-decision-11). An entry for
   another project behind q7 starts meanwhile, unless 8 run in all: then the
   answer is `8 running, the total cap is 8` and nothing starts.
+- Given ships and runs queued, when a review is queued (`board review`, a move
+  into Review, the review sweep), then it goes behind
+  the reviews already queued and ahead of every ship and run, answering
+  `queued q9, 1st: …` when it is the only review, and starts at the next free
+  slot under the same caps; a `--first` ship goes ahead of the other ships only
+  (workers-decision-11).
 - Given a worker whose only background work is `pr wait` or `pr land` waiting on
   CI, when its turn ends, then its slot is free and a queued start may take it;
   when CI is done, the command asks for the slot back before it prints its
@@ -558,9 +564,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `continue` carries no report line and hands the pane to no main
   (workers-decision-14).
 - Given a shell kept through a restart that moved its project's page, when its
-  StopFailure hook sends the id it was spawned with, then the app resumes the
-  pane that id is now, read off the project the hook also names
-  (workers-decision-14).
+  Stop or StopFailure hook sends the id it was spawned with, then the app marks
+  or resumes the pane that id is now, read off the project the pane was spawned
+  in (workers-decision-14).
 
 ## Open questions
 

@@ -16,7 +16,7 @@ import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
-import { footSetting, MODE_LABELS, MODELS, MODES } from '../../shared/chat/foot-choices';
+import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { FOOT_CONTEXT, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
 import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
@@ -37,6 +37,7 @@ import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { imageOverlay, pdfOverlay, searchOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
+import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
@@ -600,9 +601,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // file the moment it listens.
   function editPrompt(): void {
     edited = true;
-    bridge.openPrompt(slot, prompt.value).then((answer) => {
-      options.onError(answer.ok ? '' : answer.message);
-    }, (error: unknown) => options.onError(`The prompt was not opened: ${failureText(error)}`));
+    bridge.openPrompt(slot, prompt.value).then(
+      (answer) => sayHandover(answer, options),
+      (error: unknown) => options.onError(`The prompt was not opened: ${failureText(error)}`),
+    );
     options.showEditor();
   }
 

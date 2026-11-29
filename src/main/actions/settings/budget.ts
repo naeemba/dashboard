@@ -1,4 +1,4 @@
-import { BUDGET_PERCENTAGE_RANGE, budgetPercentage, type Settings } from '../../../shared/settings/settings';
+import { budgetPercentage, budgetPercentageRefusal, type Settings } from '../../../shared/settings/settings';
 import { action } from '../action';
 
 // `dashboard budget --cap` and `--pace`: the budget limit set in settings.json, with no app needed. A
@@ -16,7 +16,7 @@ export const settingsCap = action<SettingsBudgetPorts, { cap: number | 'none' },
   input: ({ cap }) => {
     if (cap === 'none') return { cap };
     const percentage = budgetPercentage(cap);
-    return percentage === null ? { refused: `"${String(cap)}" is not a cap: ${BUDGET_PERCENTAGE_RANGE}, or none` } : { cap: percentage };
+    return percentage === null ? { refused: budgetPercentageRefusal(cap, 'cap', 'none') } : { cap: percentage };
   },
   async run(ports, { cap }) {
     if (cap === 'none') {
@@ -34,7 +34,7 @@ export const settingsPace = action<SettingsBudgetPorts, { share: number | null }
   input: ({ share }) => {
     if (share === 'even') return { share: null };
     const percentage = budgetPercentage(share);
-    return percentage === null ? { refused: `"${String(share)}" is not a daily share: ${BUDGET_PERCENTAGE_RANGE}, or even` } : { share: percentage };
+    return percentage === null ? { refused: budgetPercentageRefusal(share, 'daily share', 'even') } : { share: percentage };
   },
   async run(ports, { share }) {
     ports.writeFile({ limit: 'pace', dailyShare: share });

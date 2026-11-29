@@ -1,7 +1,8 @@
 import { invocation, shellBody, simpleCommands } from '../../board/hook-answer';
 import { workerPrompt } from '../../workers/dispatch';
 import { action } from '../action';
-import { isFilledText } from './pane-input';
+import { isPaneId } from '../../../shared/panes/terminals';
+import { isFilledText, NO_PANE } from './pane-input';
 
 // Text into a pane, from `pane send`: whatever is in it is the asker's to know, an agent, a prompt, a
 // REPL. A worker screen takes it as a prompt; its hidden shell would only swallow it.
@@ -63,8 +64,10 @@ export const STARTS_CLAUDE_REFUSAL = 'typing claude starts a worker with none of
 // `handed`: the pane's agent is the sending main's worker now.
 export const paneSend = action<PaneSendPorts, PaneSendInput, { output: string; handed: boolean }>('pane.send', {
   words: [],
-  input: ({ id, text, dispatcherPath }) => (isFilledText(id) && typeof text === 'string' && isFilledText(dispatcherPath)
-    ? { id, text, dispatcherPath } : { refused: 'no pane, text or sending main was given' }),
+  input({ id, text, dispatcherPath }) {
+    if (!isPaneId(id)) return NO_PANE;
+    return typeof text === 'string' && isFilledText(dispatcherPath) ? { id, text, dispatcherPath } : { refused: 'no text or sending main was given' };
+  },
   async run(ports, { id, text, dispatcherPath }) {
     if (!ports.agentIn(id) && !ports.programRunsIn(id) && startsClaude(text)) return { refused: STARTS_CLAUDE_REFUSAL };
     const handed = reportsTurns(ports, id);

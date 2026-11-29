@@ -1,8 +1,10 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { imageDataUrl, type ImageType } from '../../shared/chat/chat-transcript';
-import { docKind, type DocEntry, type DocReply } from '../../shared/drawer/drawer';
+import { DOC_KIND_NAMES, docKind, type DocEntry, type DocReply } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
+import { writtenPath } from '../projects/projects-first';
 import { isInside } from '../panes/shell-directory';
 
 // The doc files the drawer lists, markdown, YAML and JSON (docKind says which), and one of them read
@@ -134,6 +136,15 @@ export function imageUrls(text: string, file: string, imageRoot: string, images:
   }));
 }
 
+// `a, b or c`, the way a refusal lists what would have been let through.
+const OR_LIST = new Intl.ListFormat('en-GB', { type: 'disjunction' });
+
+// Why docScope refused a read, from what it checks: the kinds docKind reads and the folders scopes() lets in.
+function readRefusal(projectPath: string, roots: readonly string[]): string {
+  const where = OR_LIST.format(scopes(projectPath, roots).map(({ root }) => writtenPath(root, homedir())));
+  return `Only a ${OR_LIST.format(Object.values(DOC_KIND_NAMES))} file under ${where}, or a memory file the context measure named, opens here`;
+}
+
 // A memory file the session's measure named (measured-memory.ts) is read too, wherever it is, as text
 // with no images: only the file itself was named, not its folder.
 export async function readDoc(
@@ -142,10 +153,7 @@ export async function readDoc(
   const scope = docScope(projectPath, file, roots);
   // A memory file inside the roots is a doc like any other and keeps its images.
   if (scope === null && memory.has(file)) return { text: await readFile(file, 'utf8'), images: {} };
-  if (scope === null) {
-    const where = isManagerPath(projectPath) ? '~/.dashboard or ~/.claude' : 'the project\'s docs/ folder';
-    return { refused: `Only a markdown, YAML or JSON file under ${where}, or a memory file the context measure named, opens here` };
-  }
+  if (scope === null) return { refused: readRefusal(projectPath, roots) };
   const text = await readFile(file, 'utf8');
   // Only markdown shows images; a YAML or JSON file is drawn as text.
   if (docKind(file) !== 'markdown') return { text, images: {} };

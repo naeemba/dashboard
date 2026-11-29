@@ -1,6 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
 import { fileLinksIn } from './file-links';
+import { sayHandover, type HandoverVoices } from './handover';
 import type { Page } from '../app/page';
 import { bufferLine, cellColumn } from '../panes/pane';
 import type { WidthAt } from '../panes/print-widths';
@@ -35,10 +36,9 @@ export function visibleLinks(buffer: ScreenBuffer, rows: number, widthAt: WidthA
 
 export type OpenFileLink = (page: Page, index: number, link: FileLink) => void;
 
-export type FileLinkEditor = {
+export type FileLinkEditor = HandoverVoices & {
   startEditor(page: Page): void;
   showEditor(page: Page): void;
-  report(message: string): void;
 };
 
 // Opening a path, by click or by letter: nvim is started if it is not running, and the page moves to it
@@ -48,10 +48,10 @@ export function fileLinkOpener(bridge: Pick<DashboardBridge, 'openFile'>, editor
     editor.startEditor(page);
     bridge.openFile(page.slot, index, link).then(
       (answer) => {
-        if (answer.ok) editor.showEditor(page);
-        editor.report(answer.message);
+        if ('ok' in answer) editor.showEditor(page);
+        sayHandover(answer, editor);
       },
-      (error: unknown) => editor.report(`Could not open ${link.path}: ${failureText(error)}`),
+      (error: unknown) => editor.onError(`Could not open ${link.path}: ${failureText(error)}`),
     );
   };
 }
