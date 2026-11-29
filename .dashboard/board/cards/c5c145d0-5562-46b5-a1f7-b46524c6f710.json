@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:58.649Z",
-  "updatedAt": "2026-11-28T21:36:58.649Z",
-  "column": "Backlog",
-  "order": 35
+  "updatedAt": "2026-11-29T03:28:45.361Z",
+  "branch": "move-main-ts-inline-decisions-into-tested-m",
+  "column": "Doing",
+  "order": 0
 }
