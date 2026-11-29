@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-29T01:06:08.742Z",
-  "updatedAt": "2026-11-29T04:21:25.266Z",
+  "updatedAt": "2026-11-29T04:26:34.652Z",
   "branch": "build-pane-address-and-done-report-from-ter",
   "pullRequest": 484,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-11-29T04:21:25.205Z",
       "body": "Pull request #484 opened: Build PANE_ADDRESS and DONE_REPORT from terminals.ts's pane-id pattern https://github.com/naeemba/dashboard/pull/484"
+    },
+    {
+      "at": "2026-11-29T04:26:34.652Z",
+      "body": "Review loop on #484: converged, ready to merge. 1 round, no fix commits, CI green on the head commit. One nit was rejected as out of scope: three test files outside this PR (session-requests.test.ts:455/:464, restore.test.ts:46) split pane ids by hand instead of calling paneFromId. It is tracked in issue #486. Step 1 printed: was ready."
     }
   ],
   "column": "Review",
