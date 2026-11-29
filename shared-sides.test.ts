@@ -50,6 +50,13 @@ describe('src/shared', () => {
     expect(lonely).toEqual([]);
   });
 
+  it('exempts only helpers a shared test still imports', () => {
+    const files = sourceFiles('src', '.ts', { tests: true });
+    const known = new Set(files);
+    const imported = new Set(files.filter((file) => sideOf(file) === 'shared' && isTest(file)).flatMap((file) => importsOf(file, known)));
+    expect(SHARED_TEST_HELPERS.filter((helper) => !imported.has(helper))).toEqual([]);
+  });
+
   it('finds modules both processes reach, so an empty scan cannot pass', () => {
     const both = [...sides].filter(([, reaching]) => reaching.has('main') && reaching.has('renderer'));
     expect(both.length).toBeGreaterThan(10);
