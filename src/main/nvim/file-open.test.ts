@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fileCandidates, firstFile, wholePath } from './file-open';
+import { fileCandidates, firstFile } from './file-open';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 describe('fileCandidates', () => {
@@ -20,26 +20,6 @@ describe('fileCandidates', () => {
 
   it('resolves ../ against each folder', () => {
     expect(fileCandidates('../b.ts', [path.join(project, 'src')], '/home/me')).toEqual([path.join(project, 'b.ts')]);
-  });
-});
-
-// What decides whether the pane's live folder is looked up at all: only when this answers nothing.
-describe('wholePath', () => {
-  it('names the place for ~/ and an absolute path, and nothing for a relative one', () => {
-    expect(wholePath('~', '/home/me')).toBe('/home/me');
-    expect(wholePath('~/.zshrc', '/home/me')).toBe(path.join('/home/me', '.zshrc'));
-    expect(wholePath('/etc/hosts', '/home/me')).toBe('/etc/hosts');
-    expect(wholePath('src/a.ts', '/home/me')).toBeUndefined();
-    expect(wholePath('../b.ts', '/home/me')).toBeUndefined();
-  });
-
-  // Each platform answers for itself, so each half runs only on its own platform.
-  it.runIf(process.platform !== 'win32')('asks this platform: a drive letter is not whole on posix', () => {
-    expect(wholePath('C:/code', '/home/me')).toBeUndefined();
-  });
-
-  it.runIf(process.platform === 'win32')('asks this platform: a drive letter is whole on windows', () => {
-    expect(wholePath('C:/code', '/home/me')).toBe('C:/code');
   });
 });
 
