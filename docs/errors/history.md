@@ -20,3 +20,10 @@ One line per merged change: date and why.
   the actions' own. They now read `NO_PANE` and `paneIdInput` (actions/input.ts), `isPaneId` and
   `isCommandPaneId` (terminals.ts), `NO_TAB_NAMED` (target.ts) and `findCard`, and a test fails a
   second copy of either sentence or of the pane-id pattern
+- 2026-11-29 — The drawer's resume, the browser and `session` commands, the session
+  actions, main's session and channels and a pane's editor socket each checked a page's
+  project folder by hand and refused it in its own words (`That project is closed`, `the
+  page has no project to rewind`, `that page is not open`), and /resume answered an
+  output, not a refusal. They now ask `pageFolder` and say `NO_PROJECT_FOLDER`
+  (projects/page-folder.ts), each keeping its own fallback, and a test fails a new reader
+  of the folder that decides by it (errors-rule-1)

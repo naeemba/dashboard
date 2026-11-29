@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import { board as boardOf } from '../../shared/board/test-board';
 import { STOP_SETTLE_MS } from './pane-pool';
+import { NO_PROJECT_FOLDER } from '../projects/page-folder';
 import { project, readyRequests } from './session-requests-fixture';
 
 // The pane pool as the session command reaches it: `pane start`, `queue`, `unqueue`, the cap on
@@ -166,7 +167,7 @@ describe('pane start', () => {
     const { ask, answer } = capped(0);
     await ask(['start', 'task']);
     expect(answer.queued()).toEqual([{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', waits: '0 running, the total cap is 0' }]);
-    expect(await answer.unqueue(9, 'q1')).toEqual({ refused: 'that page is not open' });
+    expect(await answer.unqueue(9, 'q1')).toEqual({ refused: NO_PROJECT_FOLDER });
     expect(await answer.unqueue(2, 'q1')).toEqual({ output: 'withdrew q1' });
     expect(answer.queued()).toEqual([]);
   });

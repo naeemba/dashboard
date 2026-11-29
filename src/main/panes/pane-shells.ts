@@ -11,6 +11,8 @@ import { projectName } from '../workers/project-names';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import type { Screens } from '../../shared/remote-host/screens';
 import { withPaneId } from '../command/pane-environment';
+import { pageFolder } from '../projects/page-folder';
+import { isRefused } from '../actions/action';
 import type { WorkerState } from '../../shared/app/bridge';
 
 // Every pane's shell as main holds it, the editor's included: spawned through the pane host or taken
@@ -57,8 +59,8 @@ export function paneShells(main: {
   // restart; for this process and the page otherwise, when it dies with the app. A host lost mid-run
   // takes the editor with it, and the next one is spawned here under the other name.
   function editorSocketOf(slot: number): string {
-    const projectPath = main.projectPath(slot);
-    return main.host.holds() && projectPath !== undefined
+    const projectPath = pageFolder(main, slot);
+    return main.host.holds() && !isRefused(projectPath)
       ? keptEditorSocket(process.platform, main.userData, projectPath)
       : editorSocket(main.temporary, slot);
   }
