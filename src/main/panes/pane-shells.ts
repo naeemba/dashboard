@@ -104,6 +104,10 @@ export function paneShells(main: {
       main.send('pty:exit', id, 127);
       return;
     }
+    // Before the shell can print: the renderer clears a pane whose last shell exited (page.ts's
+    // restartPane) and only then writes what this one says. Every spawn comes through here, whoever
+    // asked for it — Enter on a dead pane, the editor's mode key, a ship or dispatch into a dead pane.
+    main.send('pty:start', id);
     listenTo(id, shell, shellCommand, scoped.unit ?? undefined);
   }
 

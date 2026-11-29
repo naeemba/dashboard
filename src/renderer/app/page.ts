@@ -195,6 +195,16 @@ export function setPaneTitle(pane: Pane, title: string | undefined): boolean {
   return paneName(pane) !== before;
 }
 
+// A pane whose shell exited, made ready for the next one. xterm's reset leaves its markers standing, so
+// the print widths go too, or the file-hint key measures nvim's rows against the last run's widths.
+// Without the reset the `[exited 0] press Enter to restart` line stays in the scrollback and comes back
+// the next time nvim drops the alt screen.
+export function restartPane(pane: Pane): void {
+  pane.exited = false;
+  pane.terminal.reset();
+  pane.printWidths.reset();
+}
+
 // The keyboard back on whichever of main and the workers last had it. A folded worker is opened on the
 // way in: its terminal is hidden, and a hidden textarea cannot take the keyboard, so focusing it alone
 // would leave the keys going wherever they went before while the status bar names this pane.
@@ -431,12 +441,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
         options.bridge.sendInput(id, data);
         return;
       }
-      if (data === '\r') {
-        pane.exited = false;
-        terminal.reset();
-        widths.reset();
-        options.bridge.restart(id);
-      }
+      // The reset waits for main's pty:start (restartPane), which every door into a dead pane sends.
+      if (data === '\r') options.bridge.restart(id);
     });
     // Dropping files types their absolute paths at the prompt, quoted, the way a terminal is expected to
     // take them. It goes through terminal.input so a dead pane ignores the drop like any other keystroke.

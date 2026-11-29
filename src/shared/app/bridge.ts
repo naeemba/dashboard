@@ -229,6 +229,8 @@ export type DashboardBridge = {
   // (review-loop-install.ts): said at launch and at each review start, and kept on the bar.
   onReviewLoopNotice(listener: (text: string) => void): void;
   onData(listener: (id: string, data: string) => void): void;
+  // A shell spawned in the pane: every start after its first is a restart (pane-shells.ts's spawn).
+  onStart(listener: (id: string) => void): void;
   onExit(listener: (id: string, exitCode: number) => void): void;
   getSession(): Promise<Session>;
   saveSession(session: Session): void;

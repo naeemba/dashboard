@@ -365,10 +365,7 @@ function startEditor(page: Page): void {
   if (!page.editor) return;
   if (!startsEditor({ started: page.editorStarted, exited: page.editor.exited })) return;
   page.editorStarted = true;
-  page.editor.exited = false;
-  // The same reset the Enter path in page.ts does. Without it the `[exited 0] press Enter to restart`
-  // line stays in the pane's scrollback and reappears the next time nvim drops the alt screen.
-  page.editor.terminal.reset();
+  // The pane is cleared when main says the new nvim has started (page.ts's restartPane).
   bridge.restart(terminalId(page.slot, EDITOR_INDEX));
 }
 

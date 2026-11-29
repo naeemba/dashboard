@@ -86,8 +86,8 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
       // manager's too, since the list does not say which changed; one that already matches is left as it is.
       for (const page of pages) ports.syncPanes(page, openPanesOf(open, page.slot));
       // An nvim already running is one the pane host kept through a restart. Marked started, so arriving
-      // on the editor shows it: startEditor's terminal reset would otherwise wipe its screen before
-      // pane.restart refuses to start a second over it.
+      // on the editor shows it, rather than startEditor asking main for a second nvim that pane.restart
+      // refuses because this one runs.
       for (const page of pages) if (open.editors?.includes(page.slot)) page.editorStarted = true;
       const landing = landingAfterMoves(standingSlot, moves, positionOfSlot, ports.activeIndex(), pages.length);
       if (landing.takeFocus) ports.landOn(landing.position);

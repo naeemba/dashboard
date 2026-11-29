@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
-import { panesById, setPaneTitle } from '../app/page';
+import { panesById, restartPane, setPaneTitle } from '../app/page';
 import { paneLooksBusy } from './pane';
 
 // What a pane's process sends back: its output, its exit, and whether an agent is still working in it.
@@ -8,7 +8,7 @@ import { paneLooksBusy } from './pane';
 // needs to know which page is in front.
 
 export type PaneOutputPorts = {
-  bridge: Pick<DashboardBridge, 'onData' | 'onExit' | 'reportWorkingPanes'>;
+  bridge: Pick<DashboardBridge, 'onData' | 'onStart' | 'onExit' | 'reportWorkingPanes'>;
   renderStatus(): void;
 };
 
@@ -42,6 +42,14 @@ export function createPaneOutputWiring({ bridge, renderStatus }: PaneOutputPorts
     for (const [id, pane] of panesById) if (paneLooksBusy(pane)) working.push(id);
     bridge.reportWorkingPanes(working);
   }, WORKING_REPORT_MS);
+
+  // A new shell in a pane whose last one exited, from whichever door started it. A pane that never
+  // exited keeps its scrollback: a first start has none, and a ship that kills a live shell first
+  // never told this side it died.
+  bridge.onStart((id) => {
+    const pane = panesById.get(id);
+    if (pane?.exited) restartPane(pane);
+  });
 
   bridge.onExit((id, exitCode) => {
     const pane = panesById.get(id);
