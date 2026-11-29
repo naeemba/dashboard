@@ -11,3 +11,8 @@ export const NO_PROJECT_FOLDER = 'the page has no project folder';
 export function pageFolder(ports: { projectPath(slot: number): string | undefined }, slot: number): string | Refused {
   return ports.projectPath(slot) ?? { refused: NO_PROJECT_FOLDER };
 }
+
+// The same check for a door that needs the whole Project, its `missing` as well as its folder.
+export function pageProject<P extends { path: string }>(ports: { project(slot: number): P | undefined }, slot: number): P | Refused {
+  return ports.project(slot) ?? { refused: NO_PROJECT_FOLDER };
+}

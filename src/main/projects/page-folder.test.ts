@@ -17,7 +17,12 @@ describe('pageFolder', () => {
   // count here, and fails. These read it only to pass the folder on, empty or undefined as it is, and
   // decide nothing by it: a pane's key and name, a mention's base folder, a resume nudge's sender, a
   // pane's own project, a card's asker, a transcript's folder.
+  // pane.open reads the whole Project through pageProject; pane.close only passes its folder on.
   it('is the only reader of the folder that decides by it', () => {
+    expect(callsOf('.project(')).toEqual({
+      'src/main/projects/page-folder.ts': 1,
+      'src/main/actions/pane/close.ts': 1,
+    });
     expect(callsOf('.projectPath(')).toEqual({
       'src/main/projects/page-folder.ts': 1,
       'src/main/panes/pane-shells.ts': 1,

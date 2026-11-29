@@ -5,7 +5,7 @@ import { action, isRefused } from '../action';
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { NOT_A_PANE_KIND, type PaneDispatchInput } from './dispatch';
 import { isFilledTextOrNull, isSlot } from '../input';
-import { NO_PROJECT_FOLDER } from '../../projects/page-folder';
+import { pageProject } from '../../projects/page-folder';
 
 // A new worker pane on a page, at the lowest number going: a plain shell, a Claude screen waiting for
 // its first prompt (New Claude), or a conversation carried on (the drawer's resume). Every agent in it
@@ -45,9 +45,8 @@ export const paneOpen = action<PaneOpenPorts, PaneOpenInput, { output: string; i
   words: [],
   input: paneOpenInput,
   async run(ports, { slot, directory, claude, resume, as }) {
-    const project = ports.project(slot);
-    // A Project, not only its folder, for `missing`: the same lookup pageFolder makes, and its words.
-    if (project === undefined) return { refused: NO_PROJECT_FOLDER };
+    const project = pageProject(ports, slot);
+    if (isRefused(project)) return project;
     // Its own folder is not there to stand in. A folder handed over (a resume's) is checked by its door.
     if (project.missing && directory === null) return { refused: `${project.path} is not there` };
     const index = nextPaneIndex(ports.openPanes(slot));
