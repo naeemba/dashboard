@@ -9,9 +9,9 @@ import { callsOf, codeOf } from '../testing/source-files';
 // work already begun or are a person's own.
 const STARTS: { call: string; allowed: Record<string, number> }[] = [
   // attachPane's (a ship's and a review's), startWorker's (a run's), and pane.open's and pane.restore's.
-  { call: 'dispatch.call', allowed: { 'src/main/main.ts': 1, 'src/main/workers/session-request-ports.ts': 1, 'src/main/actions/pane/pane-actions.ts': 2 } },
-  // Its definition and the review's start in main, and the ship's port and its two calls in shipCard.
-  { call: 'attachPane(', allowed: { 'src/main/main.ts': 2, 'src/main/ship/ship-flow.ts': 3 } },
+  { call: 'dispatch.call', allowed: { 'src/main/ship/attach-pane.ts': 1, 'src/main/workers/session-request-ports.ts': 1, 'src/main/actions/pane/pane-actions.ts': 2 } },
+  // Its definition, the review's start in main, and the ship's port and its two calls in shipCard.
+  { call: 'attachPane(', allowed: { 'src/main/ship/attach-pane.ts': 1, 'src/main/main.ts': 1, 'src/main/ship/ship-flow.ts': 3 } },
   // Called only by the card pool's `begin`, which pane.start's begin calls.
   { call: 'shipCard(', allowed: { 'src/main/ship/ship-flow.ts': 1, 'src/main/actions/card/card-actions.ts': 1 } },
   { call: 'reviews.review(', allowed: { 'src/main/actions/card/card-actions.ts': 1 } },
