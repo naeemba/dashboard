@@ -10,6 +10,7 @@ import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/wo
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
+import { readFlagWords } from '../command/flags';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
@@ -160,62 +161,56 @@ function paneId(word: string | undefined, command: string): string | Parsed {
   return isCommandPaneId(word) ? word : refuse(`${word} is not a pane id — claim prints one, like 2:3`);
 }
 
-// run's words after its id, which start takes too.
-function parseRunWords(words: readonly string[], verb: 'run' | 'start'): RunWords | Parsed {
-  let card: string | null = null;
-  let worktree = false;
-  let folder: string | null = null;
-  let as: PaneKind | null = null;
-  const prompt: string[] = [];
-  for (let at = 0; at < words.length; at++) {
-    const word = words[at];
-    if (word === '--worktree') worktree = true;
-    else if (word === '--screen' || word === '--terminal') {
-      const asked = word === '--screen' ? 'screen' : 'terminal';
-      if (as !== null && as !== asked) return refuse('a worker runs as a Claude screen or in the terminal, not both');
-      as = asked;
-    }
-    else if (word === '--card') {
-      card = words[++at] ?? '';
-      if (card === '') return refuse('--card needs the card id, the one `board list` prints');
-    } else if (word === '--in') {
-      folder = words[++at] ?? '';
-      if (folder.trim() === '') return refuse('--in needs the folder the worker runs in');
-    } else prompt.push(word);
-  }
+// run's flags, which start takes too, and start's own.
+const RUN_FLAGS = ['card', 'in'];
+const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
+const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
+const START_SWITCHES = [...RUN_SWITCHES, 'first'];
+
+// run's words after its id, which start takes too: the flags anywhere, the words that are none the
+// prompt. A flag is read the same in either spelling, `--card x` or `--card=x` (readFlagWords).
+function parseRunWords(read: { flags: Map<string, string>; positional: string[] }, verb: 'run' | 'start'): RunWords | Parsed {
+  const { flags } = read;
+  const card = flags.get('card') ?? null;
+  const folder = flags.get('in') ?? null;
+  const worktree = flags.has('worktree');
+  if (flags.has('screen') && flags.has('terminal')) return refuse('a worker runs as a Claude screen or in the terminal, not both');
+  const as: PaneKind | null = flags.has('screen') ? 'screen' : flags.has('terminal') ? 'terminal' : null;
+  if (card === '') return refuse('--card needs the card id, the one `board list` prints');
+  if (folder !== null && folder.trim() === '') return refuse('--in needs the folder the worker runs in');
   if ([card !== null, worktree, folder !== null].filter(Boolean).length > 1) {
     return refuse('a task runs in its card\'s worktree, a throwaway one or a folder you name with --in, only one of them');
   }
-  if (prompt.join(' ').trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
-  return { prompt: prompt.join(' '), card, worktree, folder, as };
+  const prompt = read.positional.join(' ');
+  if (prompt.trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
+  return { prompt, card, worktree, folder, as };
+}
+
+// The words read as flags and prompt, a repeated flag keeping its last value.
+function flagWords(words: readonly string[], allowed: readonly string[], switches: readonly string[]): { flags: Map<string, string>; positional: string[] } | Parsed {
+  const read = readFlagWords(words, allowed, switches);
+  return 'message' in read ? refuse(read.message) : { flags: new Map(read.flags), positional: read.positional };
 }
 
 function parseRun(words: readonly string[]): Parsed {
   const id = paneId(words[0], 'run');
   if (typeof id !== 'string') return id;
-  const read = parseRunWords(words.slice(1), 'run');
-  return 'ok' in read ? read : { ok: true, command: { kind: 'run', id, ...read } };
+  const read = flagWords(words.slice(1), RUN_FLAGS, RUN_SWITCHES);
+  if ('ok' in read) return read;
+  const run = parseRunWords(read, 'run');
+  return 'ok' in run ? run : { ok: true, command: { kind: 'run', id, ...run } };
 }
 
-// start's own --project, --first and --after taken out, the rest read as run's.
+// start's own --project, --first and --after, the rest read as run's.
 function parseStart(words: readonly string[]): Parsed {
-  let project: string | null = null;
-  let first = false;
-  let after: string | null = null;
-  const rest: string[] = [];
-  for (let at = 0; at < words.length; at++) {
-    const word = words[at];
-    if (word === '--first') first = true;
-    else if (word === '--project') {
-      project = (words[++at] ?? '').trim();
-      if (project === '') return refuse('--project needs a project\'s name or aka');
-    } else if (word === '--after') {
-      after = words[++at] ?? '';
-      if (after === '') return refuse('--after needs the card id, the one `board list` prints');
-    } else rest.push(word);
-  }
-  const run = parseRunWords(rest, 'start');
-  return 'ok' in run ? run : { ok: true, command: { kind: 'start', ...run, project, first, after } };
+  const read = flagWords(words, START_FLAGS, START_SWITCHES);
+  if ('ok' in read) return read;
+  const project = read.flags.has('project') ? (read.flags.get('project') ?? '').trim() : null;
+  if (project === '') return refuse('--project needs a project\'s name or aka');
+  const after = read.flags.get('after') ?? null;
+  if (after === '') return refuse('--after needs the card id, the one `board list` prints');
+  const run = parseRunWords(read, 'start');
+  return 'ok' in run ? run : { ok: true, command: { kind: 'start', ...run, project, first: read.flags.has('first'), after } };
 }
 
 const COUNT = /^\d+$/;
@@ -397,8 +392,10 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
   switch (verb) {
     case 'claim': {
       if (rest.length === 0) return { ok: true, command: { kind: 'claim', project: null } };
-      const project = rest.slice(1).join(' ').trim();
-      if (rest[0] !== '--project' || project === '') return refuse('pane claim takes nothing, or --project and a project\'s name or aka');
+      // A name of several words may come unquoted: `--project new crm` is the project `new crm`.
+      const read = readFlagWords(rest, ['project']);
+      const project = 'message' in read || read.flags.length === 0 ? '' : [read.flags[read.flags.length - 1][1], ...read.positional].join(' ').trim();
+      if (project === '') return refuse('pane claim takes nothing, or --project and a project\'s name or aka');
       return { ok: true, command: { kind: 'claim', project } };
     }
     case 'list': {

@@ -23,10 +23,12 @@ describe('boardTarget', () => {
     expect(boardTarget(['list', '--project', 'crm'], '/home/ann', ports)).toEqual({ ok: true, project: '/work/crm', commandArguments: ['list'] });
     expect(boardTarget(['--project', 'crm', 'set', 'abc', '--priority', 'high'], '/tmp', ports))
       .toEqual({ ok: true, project: '/work/crm', commandArguments: ['set', 'abc', '--priority', 'high'] });
+    expect(boardTarget(['list', '--project=crm', '--all'], '/tmp', ports)).toEqual({ ok: true, project: '/work/crm', commandArguments: ['list', '--all'] });
   });
 
   it('refuses --project with no word, or a word that is not a project', () => {
     expect(boardTarget(['list', '--project'], '/work/api', ports)).toMatchObject({ ok: false });
+    expect(boardTarget(['list', '--project='], '/work/api', ports)).toMatchObject({ ok: false });
     expect(boardTarget(['--project', '--notes', 'x'], '/work/api', ports)).toMatchObject({ ok: false });
     expect(boardTarget(['list', '--project', 'cr'], '/work/api', ports)).toEqual({ ok: false, message: 'no project is called cr' });
   });

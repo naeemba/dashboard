@@ -6,6 +6,7 @@
 
 import { NO_HOOKS } from '../app/git';
 import { failureLine } from './failure-line';
+import { readFlagWords } from './flags';
 import { isWriteVerb, parseWriteCommand, type WriteCommand, WRITE_HELP, WRITE_LINES } from './pull-request-write-cli';
 import { type GitHubPorts, isNetworkError, type ProgramAnswer, retried, RETRY_MINUTES, RETRY_WAITS_MS } from './gh-answer';
 
@@ -62,15 +63,14 @@ type Parsed =
 // The words after `pr`, with --project already taken out by boardTarget, as `board` takes it.
 export function parsePullRequestCommand(commandArguments: readonly string[]): Parsed {
   const [verb, ...words] = commandArguments;
-  const keep = verb === 'land' && words.includes('--keep');
-  const targets = words.filter((word) => !keep || word !== '--keep');
   if (verb === undefined) return { ok: false, message: PULL_REQUEST_USAGE };
   if (isWriteVerb(verb)) return parseWriteCommand(verb, words);
   if (verb !== 'land' && verb !== 'wait') return { ok: false, message: `no such command: ${verb}\n\n${PULL_REQUEST_USAGE}` };
+  const read = readFlagWords(words, [], verb === 'land' ? ['keep'] : []);
   // `pr land --help`, or any flag where the pull request goes, would reach gh as the pull request.
-  if (targets.some((target) => target.startsWith('-'))) return { ok: false, message: PULL_REQUEST_USAGE };
-  if (targets.length !== 1) return { ok: false, message: `pr ${verb} takes one pull request: its number, url or branch` };
-  return { ok: true, verb, target: targets[0], keep };
+  if ('message' in read || read.positional.some((target) => target.startsWith('-'))) return { ok: false, message: PULL_REQUEST_USAGE };
+  if (read.positional.length !== 1) return { ok: false, message: `pr ${verb} takes one pull request: its number, url or branch` };
+  return { ok: true, verb, target: read.positional[0], keep: read.flags.length > 0 };
 }
 
 // A landed pull request says the branch it merged into, for the fast-forward after (fast-forward-checkout.ts).

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readFlagList } from '../command/flags';
+import { readFlagWords } from '../command/flags';
 import { wholePath } from '../nvim/file-open';
 import { wholeNumber } from './browser-tabs';
 import { DEFAULT_READ_TOKENS } from './page-reader';
@@ -97,17 +97,15 @@ const FLAGS: Record<string, [string[], string[]]> = {
   eval: [['wait-for'], []],
 };
 
-// The words before the first flag, then the flags as readFlagList reads them (--name value or
-// --name=value), keyed with their dashes.
+// The words that are no flag, then the flags anywhere among them as readFlagWords reads them
+// (--name value or --name=value), keyed with their dashes.
 function flagsOf(verb: string, words: readonly string[]): { flags: Map<string, string>; rest: string[] } | string {
-  const first = words.findIndex((word) => word.startsWith('--'));
-  const rest = first === -1 ? [...words] : words.slice(0, first);
-  if (first === -1) return { flags: new Map(), rest };
   const [allowed, switches] = FLAGS[verb] ?? [[], []];
-  if (allowed.length + switches.length === 0) return `browser ${verb} takes no ${words[first]}`;
-  const read = readFlagList(words.slice(first), allowed, switches);
+  const flag = words.find((word) => word.startsWith('--'));
+  if (flag !== undefined && allowed.length + switches.length === 0) return `browser ${verb} takes no ${flag}`;
+  const read = readFlagWords(words, allowed, switches);
   if ('message' in read) return read.message;
-  return { flags: new Map(read.flags.map(([name, value]) => [`--${name}`, value])), rest };
+  return { flags: new Map(read.flags.map(([name, value]) => [`--${name}`, value])), rest: read.positional };
 }
 
 function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, string>): Parsed {

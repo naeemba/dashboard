@@ -47,7 +47,23 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['start', '--after'])).toMatchObject({ ok: false });
     expect(parseSessionCommand(['start', '--first'])).toEqual({ ok: false, message: 'pane start needs a prompt for the worker' });
     // run takes neither: its pane is the one given.
-    expect(parseSessionCommand(['run', '2:3', '--first', 'go'])).toMatchObject({ ok: true, command: { prompt: '--first go' } });
+    expect(parseSessionCommand(['run', '2:3', '--first', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('no --first here') });
+  });
+
+  // `pane start "fix the login" --card=6392d997` once ran in the project's main checkout, with the
+  // flag in its prompt. Either spelling, anywhere among the words, and an unknown one is refused.
+  it('reads every flag of run, start and claim as --name=value too', () => {
+    expect(parseSessionCommand(['run', '2:3', 'fix the login', '--card=6392d997'])).toMatchObject({
+      ok: true, command: { kind: 'run', card: '6392d997', prompt: 'fix the login' },
+    });
+    expect(parseSessionCommand(['run', '2:3', '--in=../api', 'review it'])).toMatchObject({ ok: true, command: { folder: '../api' } });
+    expect(parseSessionCommand(['start', 'fix the login', '--project=crm', '--after=abc', '--card=def'])).toMatchObject({
+      ok: true, command: { kind: 'start', project: 'crm', after: 'abc', card: 'def', prompt: 'fix the login' },
+    });
+    expect(parseSessionCommand(['start', '--card=', 'work it'])).toMatchObject({ ok: false, message: expect.stringContaining('--card needs the card id') });
+    expect(parseSessionCommand(['claim', '--project=crm'])).toEqual({ ok: true, command: { kind: 'claim', project: 'crm' } });
+    expect(parseSessionCommand(['run', '2:3', 'fix', '--crad', 'abc'])).toMatchObject({ ok: false, message: expect.stringContaining('no --crad here') });
+    expect(parseSessionCommand(['start', '--screen', '--terminal', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('not both') });
   });
 
   it('reads queue and unqueue', () => {
