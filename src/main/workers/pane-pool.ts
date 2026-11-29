@@ -7,7 +7,7 @@ import { isPaused, workerAbout, type StopWaiting } from '../../shared/workers/wo
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
 import type { Settings } from '../../shared/settings/settings';
-import { isFilledText, isFilledTextOrNull } from '../actions/pane/pane-input';
+import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
 import { finishedColumnOf } from './auto-release';
 import type { RunWords } from './session-cli';

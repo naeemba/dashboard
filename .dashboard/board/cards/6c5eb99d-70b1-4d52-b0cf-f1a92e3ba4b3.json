@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:24.495Z",
-  "updatedAt": "2026-11-29T01:41:55.036Z",
+  "updatedAt": "2026-11-29T01:43:46.795Z",
   "branch": "move-pane-input-ts-to-actions-input-ts",
   "pullRequest": 467,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-29T01:41:55.036Z",
       "body": "Review loop: converged, ready to merge. 1 round (floor-addressed at low); 3 low/nit findings fixed, none rejected: the two remaining negated isFilledText copies (app/session.ts, ship/worktree-store.ts) now use !isFilledText and the input.test.ts guard catches the negated form; docs/errors/history.md points at actions/input.ts and a new docs/actions/history.md has its first entry; the input.ts header and the README line now name stored-file parsers. Commits 37782891, aae0fb42, 35af7961. CI green on the head commit, no conflicts."
+    },
+    {
+      "at": "2026-11-29T01:43:46.733Z",
+      "body": "Pull request #467 merged: Move the actions' shared input checks to actions/input.ts https://github.com/naeemba/dashboard/pull/467"
     }
   ],
-  "column": "Review",
-  "order": 21
+  "column": "Done",
+  "order": 384
 }

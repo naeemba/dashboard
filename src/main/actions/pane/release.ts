@@ -1,6 +1,6 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { action, isRefused } from '../action';
-import { paneIdInput } from './pane-input';
+import { paneIdInput } from '../input';
 import { letGoOf, letGoText, type Throwaway, type ThrowawayPorts } from '../worktree/throwaway';
 
 // `pane release`: the worker closed, unless what runs in it is somebody else's, and the throwaway

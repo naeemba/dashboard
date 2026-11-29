@@ -3,7 +3,7 @@ import type { LogDraft } from '../../../shared/app/log-entry';
 import { failureText } from '../../../shared/errors/failure';
 import { paneFromId } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { paneIdInput } from './pane-input';
+import { paneIdInput } from '../input';
 
 // A worker pane closed for good: by its close key or button, or by `pane release`. Only a worker that is
 // open: main is the Claude screen and the editor is not in the list.
