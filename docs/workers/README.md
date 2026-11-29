@@ -377,8 +377,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given workers on cards and open pull requests, when `pane status` (the
   `pane_status` tool) runs, then each pane's line is `pane list --reports`'s
   with its card's id, column and title, its branch, and its open pull request
-  with its CI state (`passed` when every check passed but the glyph has
-  nothing to say: waiting on a review, or it cannot merge) before the
+  with its CI state (`passed` when every check passed or skipped, one at
+  least passing, but the glyph has nothing to say: waiting on a review, or
+  it cannot merge; command-decision-14) before the
   report, then the open pull requests no pane holds follow, all from one
   `gh pr list` (or `glab mr list`); a forge that cannot answer leaves the
   panes printed, a card pane's pull request `pr unknown`, and says why. It is

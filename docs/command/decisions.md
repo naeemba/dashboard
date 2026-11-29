@@ -249,3 +249,24 @@ each one a word no person types a value for: the app's own `pane landed` and the
 `--help` and `--version`. A flag name holds no whitespace and starts with no dash, so a quoted
 prompt (`"--- review the login page"`) is a prompt, not a flag, and a mistyped `--Worktree` is
 refused.
+
+## command-decision-14: No checks pass a change no workflow's filters take, and skipped checks are no run
+
+command-decision-7 left a workflow filtered by `paths` that skips the change to a merge by hand. In
+the 2.62.0 retro that was new-crm #1351 and #1352, docs only, in a repository whose CI ignores
+docs: one merged with `gh pr merge` by hand, the other left open when auto mode refused the raw
+merge. So a pull request with no checks a minute on, in a repository whose merged pull requests'
+checks all came from GitHub Actions (each has a `workflowName`), reads the workflow files at its
+head commit and its changed files through `gh api`, and merges when no `pull_request`,
+`pull_request_target` or `push` trigger's `branches` and `paths` filters take the change. A
+repository with any check from an outside service or a commit status is refused as before: what
+starts those is in no file here. A workflow file that does not parse, a glob that is no regular
+expression, a trigger in a shape not read, or more than 300 changed files (past which GitHub stops
+reading paths) counts as a workflow that runs: it is only ever the reason to refuse. A `push`
+trigger's paths are read against the pull request's files, not the push's own diff.
+
+The other half: a head whose checks are all `SKIPPED` or `NEUTRAL` is no run yet, never a pass
+(`onlySkipped` in `pull-request-status.ts`). new-crm #1328's draft pushes ran only skipped jobs,
+and an older wait called that green; `gh pr checks --watch` passes it too. The wait asks again a
+minute on, then takes it as no checks. The same rule is pane status's `passed`, which had counted a
+skipped check as one that passed.

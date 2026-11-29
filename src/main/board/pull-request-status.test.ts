@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { columnNamed, emptyBoard, type Board, type Card } from '../../shared/board/board';
 import { flightLine } from '../../shared/board/pull-request-status';
 import { pullRequestComment, type PullRequest } from './pull-request-column';
-import { pullRequestStatus, pullRequestStatuses } from './pull-request-status';
+import { checksPassed, onlySkipped, pullRequestStatus, pullRequestStatuses } from './pull-request-status';
 
 function pull(fields: Record<string, unknown> = {}, state: PullRequest['state'] = 'OPEN'): PullRequest {
   return { number: 12, state, title: 'Fix login', url: 'https://github.com/o/r/pull/12', ...fields } as PullRequest;
@@ -11,6 +11,21 @@ function pull(fields: Record<string, unknown> = {}, state: PullRequest['state'] 
 const passed = { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' };
 const running = { __typename: 'CheckRun', status: 'IN_PROGRESS', conclusion: null };
 const failed = { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'FAILURE' };
+const skipped = { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED' };
+
+// Seen: a draft's pushes whose runs all skipped, called green by a wait (new-crm #1328).
+describe('skipped checks', () => {
+  it('are no pass on their own, and no failure beside one that passed', () => {
+    expect(onlySkipped([skipped, { ...skipped, conclusion: 'NEUTRAL' }])).toBe(true);
+    expect(onlySkipped([skipped, passed])).toBe(false);
+    expect(onlySkipped([])).toBe(false);
+    expect(onlySkipped(undefined)).toBe(false);
+    expect(onlySkipped([null])).toBe(false);
+    expect(checksPassed(pull({ statusCheckRollup: [skipped] }))).toBe(false);
+    expect(checksPassed(pull({ statusCheckRollup: [skipped, passed] }))).toBe(true);
+    expect(checksPassed(pull({ statusCheckRollup: [skipped, running] }))).toBe(false);
+  });
+});
 
 describe('pullRequestStatus', () => {
   it('says merged, then a failed check, a running one, the approval, whether it can merge', () => {

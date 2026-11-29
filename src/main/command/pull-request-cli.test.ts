@@ -5,7 +5,7 @@ import { conflictedFiles, conflictLine, HAND_OFFS, landPullRequest, NEW_HEAD_POL
 
 const open = { ok: true, output: 'OPEN abc123 main MERGEABLE https://github.com/acme/api/pull/12 fix-it' };
 const conflicting = { ok: true, output: 'OPEN abc123 main CONFLICTING https://github.com/acme/api/pull/12' };
-const RECENT_CHECKS = 'pr list --repo github.com/acme/api --state merged --limit 20 --json statusCheckRollup -q [.[].statusCheckRollup | length] | add // 0';
+const RECENT_CHECKS = 'pr list --repo github.com/acme/api --state merged --limit 20 --json statusCheckRollup -q [.[].statusCheckRollup[]] | "\\(length) \\(map(select((.workflowName // "") == "")) | length)"';
 const none = { ok: false, output: 'no checks reported on the \'fix\' branch' };
 const lostAnswer = 'Post https://api.github.com/graphql: unexpected EOF';
 // Every try a patient gh call makes, each answer lost.
@@ -71,8 +71,9 @@ describe('landPullRequest', () => {
   // Seen: CI that never started on the head commit, and the land merged it unchecked. CI on a push
   // trigger runs no pull_request event, and still reports its checks on the merged pull requests.
   it('merges nothing when no checks start in a repository whose pull requests run CI, whatever triggers it', async () => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '2' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '2 2' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'no checks reported on abc123 a minute on, in a repository whose pull requests run CI; 12 is not merged' });
+    expect(github.asked.some((each) => each.startsWith('api'))).toBe(false);
     expect(merges(github)).toBe(0);
   });
 
@@ -80,7 +81,7 @@ describe('landPullRequest', () => {
   it('asks the pull request\'s own repository, on its own host, whether it runs CI', async () => {
     const url = 'https://git.example.com/other/web/pull/5';
     const view = { ok: true, output: `OPEN abc123 main MERGEABLE ${url}` };
-    const github = fakeGitHub({ 'pr view': [view, view], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '7' }] });
+    const github = fakeGitHub({ 'pr view': [view, view], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '7 7' }] });
     expect(await landPullRequest(github.ports, url)).toMatchObject({ ok: false });
     expect(github.asked).toContain(RECENT_CHECKS.replace('github.com/acme/api', 'git.example.com/other/web'));
     expect(github.asked.some((each) => each.startsWith('pr merge'))).toBe(false);
@@ -288,6 +289,63 @@ describe('waitOnPullRequest', () => {
   it('passes a repository with no CI', async () => {
     const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '0' }] });
     expect(await waitOnPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'no checks to wait on at abc123, a repository with no CI' });
+  });
+});
+
+// Every door that waits on CI goes through the one wait: `pr wait`, and `pr land` before it merges.
+describe.each([
+  ['pr wait', waitOnPullRequest, 'no checks to wait on at abc123, no workflow runs on its changed files'],
+  ['pr land', landPullRequest, 'merged 12 at abc123, no workflow runs on its changed files'],
+] as const)('%s on a head no check ran on', (_door, run, passes) => {
+  const skippedChecks = JSON.stringify([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED', workflowName: 'CI' }]);
+  const skippedHead = { ok: true, output: `${open.output} false ${skippedChecks}` };
+  const files = { ok: true, output: 'docs/board/history.md\nREADME.md' };
+  const listed = { ok: true, output: '.github/workflows/ci.yml\n.github/workflows/release.yml' };
+  const docsIgnored = { ok: true, output: 'on:\n  pull_request:\n    paths-ignore: [\'docs/**\', \'**.md\']\n  push:\n    branches: [main]\n' };
+  const release = { ok: true, output: 'on:\n  push:\n    tags: [\'v*\']\n' };
+  const everyChange = { ok: true, output: 'on: [pull_request]\n' };
+
+  // Seen: new-crm #1351 and #1352, docs only, refused in a repository whose CI ignores docs.
+  it('passes it when no workflow\'s filters take its changed files, reading them at the head commit', async () => {
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': [files, listed, docsIgnored, release], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: passes });
+    expect(github.asked).toContain('api --hostname github.com repos/acme/api/pulls/12/files --paginate -q .[].filename');
+    expect(github.asked).toContain('api --hostname github.com repos/acme/api/contents/.github/workflows/ci.yml?ref=abc123 -H Accept: application/vnd.github.raw');
+    if (_door === 'pr land') expect(github.asked.at(-1)).toBe(MERGE);
+  });
+
+  it('refuses it, naming the workflow, when one should have run', async () => {
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': [files, listed, everyChange] });
+    expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'no checks reported on abc123 a minute on, and .github/workflows/ci.yml should run on it; 12 is not merged' });
+    expect(merges(github)).toBe(0);
+  });
+
+  it.each([
+    ['its changed files', [{ ok: false, output: 'HTTP 404' }]],
+    ['the workflow list', [files, { ok: false, output: 'HTTP 404' }]],
+    ['a workflow file', [files, listed, { ok: false, output: 'HTTP 404' }]],
+  ])('refuses it when gh cannot read %s', async (_what, answers) => {
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': answers });
+    expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'HTTP 404\n\nno checks reported on abc123, and gh could not read the workflows that would run on it; 12 is not merged' });
+  });
+
+  it('says the answer was lost when reading the workflows lost it every try', async () => {
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': lostEveryTry() });
+    expect(await run(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('reading the workflows of 12; nothing is merged') });
+  });
+
+  // Seen: new-crm #1328, a draft whose pushes' runs all skipped, called green.
+  it('waits a minute on a head whose checks all skipped, then refuses it as no run', async () => {
+    const draftSkipped = { ok: true, output: `${open.output} true ${skippedChecks}` };
+    const github = fakeGitHub({ 'pr view': [open, draftSkipped, draftSkipped], 'pr checks': [{ ok: true, output: 'all green' }, { ok: true, output: 'all green' }] });
+    expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'only skipped checks on abc123, and 12 is a draft, which CI may skip; mark it ready (pr ready 12) and run it again if it should run' });
+    expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
+  });
+
+  it('waits on the run that starts after the skipped ones', async () => {
+    const ran = JSON.stringify([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED' }, { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' }]);
+    const github = fakeGitHub({ 'pr view': [open, skippedHead, { ok: true, output: `${open.output} false ${ran}` }], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: expect.not.stringContaining('no workflow') });
   });
 });
 
