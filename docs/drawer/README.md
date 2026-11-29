@@ -108,9 +108,12 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   nvim.
 - Given the manager page, then its sessions are the manager's own conversations,
   or none with a line saying so.
-- Given a read asked from the manager page for a file that is not markdown, YAML
-  or JSON under `~/.dashboard` or `~/.claude`, then it is refused, answered as a
-  value.
+- Given a read for a file that is not markdown, YAML or JSON under the page's
+  doc folders (a project's `docs/`, such as `~/Workspace/crm/docs`, or on the
+  manager page `~/.dashboard` and `~/.claude`), then it is refused, answered as
+  a value, and the refusal names the kinds and folders built from what was
+  checked (`DOC_KIND_NAMES`, the roots, home shown as `~`), so a new root
+  appears in it.
 
 ## Open questions
 

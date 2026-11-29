@@ -1,5 +1,5 @@
 import type { CacheWarmth } from '../../shared/usage/cache-warmth';
-import { FOOT_EFFORT, FOOT_MODE, FOOT_MODEL } from '../../shared/chat/foot-choices';
+import { FOOT_EFFORT, FOOT_MODE, FOOT_MODEL } from './foot-choices';
 import { modelTone, statusMeters, type ChatMeasure, type StatusTone, type FootState } from '../../shared/chat/chat-status';
 
 // The row under the Claude screen's box as DOM: on the left the model, the mode, the effort, what

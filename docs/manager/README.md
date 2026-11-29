@@ -169,7 +169,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   and reports to `main-manager`.
 - Given the manager's terminals, when you press a key that opens something in
   nvim (the scrollback, Ctrl+G, a path a pane printed), then the status bar says
-  at once that the manager has no nvim.
+  at once, as a notice and with no desktop banner, that the manager has no nvim.
 - Given the manager page, when you press the browser key or click `browser` on
   its strip, then its own browser is on screen, signed in apart from every
   project's, and `dashboard browser open` from its main or a worker opens a tab

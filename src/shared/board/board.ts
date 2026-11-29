@@ -340,6 +340,12 @@ export function isPriority(value: unknown): value is Priority {
   return PRIORITIES.some((priority) => priority === value);
 }
 
+// Said by every door that refuses a level isPriority does not know, so the board command and
+// create-task cannot disagree on what to type instead.
+export function noSuchPriority(level: string): string {
+  return `not a priority: ${level}; one of ${PRIORITIES.join(', ')}`;
+}
+
 // What counts as a pull request number. parseCard asks it of whatever was in the file, and the board
 // view asks it of what you typed before refusing and saying why — one condition, so a number the
 // settings box accepts cannot be the one the file quietly drops.

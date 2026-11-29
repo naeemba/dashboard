@@ -72,25 +72,26 @@ describe('fileLinkOpener', () => {
     const open = fileLinkOpener({ openFile: (slot, index) => { calls.push(`open ${slot} ${index}`); return answer; } }, {
       startEditor: () => calls.push('start'),
       showEditor: () => calls.push('show'),
-      report: (message) => calls.push(`report ${message}`),
+      onNotice: (message) => calls.push(`notice ${message}`),
+      onError: (message) => calls.push(`error ${message}`),
     });
     open(page, 1, link);
     return answer.catch(() => undefined).then(() => new Promise((resolve) => setTimeout(resolve))).then(() => calls);
   };
 
   it('starts nvim, then moves to it once the file is open', async () => {
-    expect(await run(Promise.resolve({ ok: true, message: '' }))).toEqual(['start', 'open 2 1', 'show', 'report ']);
+    expect(await run(Promise.resolve({ ok: true }))).toEqual(['start', 'open 2 1', 'show', 'error ']);
   });
 
   // A false underline such as `and/or` names no file, and the page stays where you were.
   it('stays put and says why when there is no such file', async () => {
-    expect(await run(Promise.resolve({ ok: false, message: 'there is no file src/a.ts here' })))
-      .toEqual(['start', 'open 2 1', 'report there is no file src/a.ts here']);
+    expect(await run(Promise.resolve({ refused: 'there is no file src/a.ts here' })))
+      .toEqual(['start', 'open 2 1', 'notice there is no file src/a.ts here']);
   });
 
   it('reports a call that failed outright', async () => {
     const calls = await run(Promise.reject(new Error('gone')));
     expect(calls.slice(0, 2)).toEqual(['start', 'open 2 1']);
-    expect(calls[2]).toMatch(/^report Could not open src\/a\.ts: /);
+    expect(calls[2]).toMatch(/^error Could not open src\/a\.ts: /);
   });
 });

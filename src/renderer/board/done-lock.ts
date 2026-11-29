@@ -1,4 +1,4 @@
-import { DONE_COLUMN, columnNamed, type Board, type Selection } from './board';
+import { DONE_COLUMN, columnNamed, type Board, type Selection } from '../../shared/board/board';
 
 // Why a keyboard move of the selected card is refused, or null when it is allowed. A card in Done is
 // finished and merged: Shift with an arrow on it is more likely the highlight sitting on the wrong card

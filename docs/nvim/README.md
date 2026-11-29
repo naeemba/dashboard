@@ -23,12 +23,17 @@ and all, and it is a copy: editing it changes nothing in the pane it came from,
 and pressing the key again on that pane throws your edits away for a fresh copy.
 Each pane gets a tab of its own, so two of them can be read side by side.
 
+A hand-over that is turned down (the manager has no nvim, nvim is not on your
+PATH, a path that names no file) is a notice on the status bar. One that broke
+(nvim did not start, the file could not be written) is an error: it logs as
+one, and with the window in the background it raises a desktop banner.
+
 ## Files
 
 Folders: `src/main/nvim/`, `src/renderer/nvim/`.
 
 - `nvim-remote.ts`, `file-links.ts`, `file-hints.ts`, `file-link-open.ts`,
-  `file-open.ts`
+  `handover.ts`, `file-open.ts`
 
 ## Scenarios
 

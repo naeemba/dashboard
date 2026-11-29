@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, columnNamed, DONE_COLUMN, emptyBoard } from './board';
+import { addCard, columnNamed, DONE_COLUMN, emptyBoard } from '../../shared/board/board';
 import { keyboardMoveRefusal } from './done-lock';
 
 const empty = emptyBoard();

@@ -12,6 +12,7 @@ import {
   hasSubtasks,
   isFinishedColumn,
   isWaitingColumn,
+  isTitle,
   moveCard,
   moveCardToColumn,
   moveSelection,
@@ -26,7 +27,7 @@ import {
   type ShipHome,
 } from '../../shared/board/board';
 import type { Action } from '../../shared/keys/actions';
-import { isActionOf } from '../../shared/keys/action-of';
+import { isActionOf } from '../keys/action-of';
 import { openCardDetail, type CardDetail } from './board-detail';
 import {
   actsOnHiddenCard,
@@ -52,8 +53,8 @@ import { putEditBack, takeEdit } from '../app/carried-edit';
 import { bringHome, shipsAway } from '../ship/ships-away';
 import { failureText } from '../../shared/errors/failure';
 import { screenMoveEntry } from '../../shared/board/column-entry';
-import { deleteKeyOutcome } from '../../shared/board/card-delete';
-import { keyboardMoveRefusal } from '../../shared/board/done-lock';
+import { deleteKeyOutcome } from './card-delete';
+import { keyboardMoveRefusal } from './done-lock';
 import {
   addBlankCard,
   applyAutomaticChange,
@@ -381,7 +382,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     // confirmation must not strand a family. Without a word here the card simply springs back to its
     // old title and nothing says why, which reads as the keyboard having missed the keystroke.
     const card = cardAt(state.board, state.selection);
-    if (field === 'title' && value.trim() === '' && card && hasSubtasks(state.board, state.selection)) {
+    if (field === 'title' && !isTitle(value) && card && hasSubtasks(state.board, state.selection)) {
       options.onNotice(`"${card.title}" has subtasks — delete it with d`);
     }
     // The other refusal worth a word: the card keeps the number it had, and nothing on screen would

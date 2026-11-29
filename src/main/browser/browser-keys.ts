@@ -1,6 +1,6 @@
-import type { KeyInput } from './binding';
-import { mapShortcut } from './lookup';
-import type { Settings } from '../settings/settings';
+import type { KeyInput } from '../../shared/keys/binding';
+import { mapShortcut } from '../../shared/keys/lookup';
+import type { Settings } from '../../shared/settings/settings';
 
 // A key as Electron reports one pressed inside a web contents (its before-input-event).
 export type PageKey = {

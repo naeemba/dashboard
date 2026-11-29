@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:37.922Z",
-  "updatedAt": "2026-11-29T00:35:39.235Z",
+  "updatedAt": "2026-11-29T01:10:07.770Z",
   "branch": "move-single-process-modules-out-of-src-shar",
   "pullRequest": 457,
   "comments": [
@@ -16,8 +16,16 @@
     {
       "at": "2026-11-29T00:35:39.207Z",
       "body": "Pull request #457 opened: Move single-process modules out of src/shared, and fail the next one https://github.com/naeemba/dashboard/pull/457"
+    },
+    {
+      "at": "2026-11-29T01:09:49.476Z",
+      "body": "Review loop: converged, ready to merge. 1 round, 3 findings fixed (c202a399, 9a7aabc0, 6ee82b31): chat-rename.ts listed under docs/actions/README.md and dropped from the chat README's renderer list; shared-sides.test.ts reuses sourceFiles; a stale SHARED_TEST_HELPERS exemption now fails. 0 rejected, nothing open, no conflicts. CI green on the head commit. Step 1 printed: was ready."
+    },
+    {
+      "at": "2026-11-29T01:10:07.713Z",
+      "body": "Pull request #457 merged: Move single-process modules out of src/shared, and fail the next one https://github.com/naeemba/dashboard/pull/457"
     }
   ],
-  "column": "Review",
-  "order": 13
+  "column": "Done",
+  "order": 379
 }
