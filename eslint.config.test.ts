@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 // Pins the process boundaries in eslint.config.mjs (app-rule-2). A rule that stops matching and a
 // clean tree look the same to `pnpm exec eslint .`, so each case here is one crossing that must fail.
 const eslint = new ESLint();
+// Loads eslint.config.mjs and its plugins while the file is collected, which no test timeout counts:
+// left to the first lintText, that one test paid 0.4 s of loading alone and over 5 s under load.
+await eslint.calculateConfigForFile('src/main/probe.ts');
 
 const boundaryErrors = async (filePath: string, source: string): Promise<string[]> => {
   const [result] = await eslint.lintText(source, { filePath });
