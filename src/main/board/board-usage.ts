@@ -22,15 +22,15 @@ Levels: ${PRIORITIES.join(', ')}. An empty --branch or --pull-request clears the
 takes --project <name|aka> to work on that project's board, from ~/.dashboard/projects.yaml, instead
 of the board of the folder you are in.
 
-ship, review and a move into Ship or Review ask the running app, starting it when none answers: a move
-into Ship ships the card to an agent in a worktree, and one into Review starts its review loop. ship
-and review start them without a move; review is how to start a loop with the review.autoLoop setting
-off. Each answers only once the project's packages are installed in the card's worktree, which can
-take minutes: give those Bash calls a ten-minute timeout (600000 ms). With the worker cap full
-(settings workers.cap, ${DEFAULT_WORKER_CAP} in a project, or workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all) each is queued instead,
-answering \`queued <queue id>, <position>: <why it waits>\` at once, and the project's main is
-told when it starts. ship --first puts it at the head of the queue, behind any queued review;
---after holds it, letting later ones go ahead, until that card is Done or Cancelled. On a
+ship, review and a move into Ship or Review ask the running app, starting it when none answers: a
+move into Ship ships the card to an agent in a worktree, and one into Review starts its review loop.
+ship and review start them without a move; review is how to start a loop with the review.autoLoop
+setting off. Each answers only once the project's packages are installed in the card's worktree,
+which can take minutes: give those Bash calls a ten-minute timeout (600000 ms). With the worker cap
+full (settings workers.cap, ${DEFAULT_WORKER_CAP} in a project, or workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) each is
+queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at once, and the project's
+main is told when it starts. ship --first puts it at the head of the queue, behind any queued
+review; --after holds it, letting later ones go ahead, until that card is Done or Cancelled. On a
 worktree's board a move is only a move.
 Everything else edits the board's files alone.
 
