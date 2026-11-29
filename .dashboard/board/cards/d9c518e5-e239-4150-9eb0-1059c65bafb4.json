@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:51.812Z",
-  "updatedAt": "2026-11-28T23:59:02.388Z",
+  "updatedAt": "2026-11-29T00:25:53.491Z",
   "branch": "move-settings-view-finish-parsing-into-sett",
+  "comments": [
+    {
+      "at": "2026-11-29T00:25:53.491Z",
+      "body": "PR #453. Siblings: budget --cap/--pace (src/main/actions/settings/budget.ts) built the same refusal sentence; both doors now use budgetPercentageRefusal in shared/settings. No other door parses these boxes' text. PR #444 also touches docs/settings/history.md (append-only, trivial conflict at most)."
+    }
+  ],
   "column": "Doing",
   "order": 2
 }
