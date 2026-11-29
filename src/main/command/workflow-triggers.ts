@@ -42,8 +42,7 @@ function triggers(on: unknown): Record<string, unknown> | undefined {
 }
 
 function filterRuns(filter: unknown, ref: string, files: readonly string[], push: boolean): boolean {
-  if (filter === null || filter === undefined) return true;
-  if (typeof filter !== 'object' || Array.isArray(filter)) return true;
+  if (typeof filter !== 'object' || filter === null || Array.isArray(filter)) return true;
   const { branches, 'branches-ignore': branchesIgnore, tags, 'tags-ignore': tagsIgnore, paths, 'paths-ignore': pathsIgnore } = filter as Record<string, unknown>;
   // A push filter naming only tags runs on no branch push.
   if (push && branches === undefined && branchesIgnore === undefined && (tags !== undefined || tagsIgnore !== undefined)) return false;

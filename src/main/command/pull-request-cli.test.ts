@@ -342,6 +342,12 @@ describe.each([
     expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
   });
 
+  it('takes checks it cannot read as no run, never as passed', async () => {
+    const garbled = { ok: true, output: `${open.output} true [{"conclusion":` };
+    const github = fakeGitHub({ 'pr view': [open, garbled, garbled], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }] });
+    expect(await run(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('only skipped checks on abc123, and 12 is a draft') });
+  });
+
   it('waits on the run that starts after the skipped ones', async () => {
     const ran = JSON.stringify([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED' }, { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' }]);
     const github = fakeGitHub({ 'pr view': [open, skippedHead, { ok: true, output: `${open.output} false ${ran}` }], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });

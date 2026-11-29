@@ -103,12 +103,15 @@ const readHead = (answer: ProgramAnswer) => {
   const [state = '', sha = '', base = '', mergeable = '', url = '', branch = '', draft = '', ...checks] = answer.output.trim().split(' ');
   return { state, sha, base, mergeable, url, branch, draft: draft === 'true', checks: checks.join(' ') };
 };
-// gh pr checks --watch passes a head whose checks all skipped; that is no run yet (onlySkipped).
+// gh pr checks --watch passes a head whose checks all skipped; that is no run yet (onlySkipped). Checks
+// gh printed that do not parse are no run either, so a misread never passes as green.
 const skippedOnly = (answer: ProgramAnswer) => {
+  const { checks } = readHead(answer);
+  if (!answer.ok || checks === '') return false;
   try {
-    return answer.ok && onlySkipped(JSON.parse(readHead(answer).checks));
+    return onlySkipped(JSON.parse(checks));
   } catch {
-    return false;
+    return true;
   }
 };
 const conflicting = (answer: ProgramAnswer) => answer.ok && readHead(answer).mergeable === 'CONFLICTING';
@@ -123,12 +126,12 @@ const conflictAnswer = (target: string, base: string, sha: string, branch: strin
 // or a commit status, whose triggers no workflow file says.
 const recentCheckCount = (repository: string) => ['pr', 'list', '--repo', repository, '--state', 'merged', '--limit', '20', '--json', 'statusCheckRollup', '-q', '[.[].statusCheckRollup[]] | "\\(length) \\(map(select((.workflowName // "") == "")) | length)"'];
 
-type PullRequestPlace = { repository: string; host: string; name: string; number: string };
+type PullRequestPlace = { host: string; name: string; number: string };
 
-// `host/owner/name`, its host and its number, from a pull request's url.
+// The host, `owner/name` and number of a pull request, from its url.
 function pullRequestOf(url: string): PullRequestPlace | undefined {
   const [, host, name, number] = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url) ?? [];
-  return host === undefined ? undefined : { repository: `${host}/${name}`, host, name, number };
+  return host === undefined ? undefined : { host, name, number };
 }
 
 // The first workflow at the head commit that would start on the pull request's changes, or none:
@@ -203,6 +206,7 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
     return watch();
   });
   if (isNetworkError(checks)) return lost(checks, `waiting on the checks of ${target}`);
+  const none = reportsNoChecks(checks);
   // gh pr checks --watch follows the pull request's head, not the commit noted: after a push during the
   // wait it ends on the new commit's checks. Seen: a wait printed "checks passed" on a commit whose check
   // had failed. So the head is read again, and a moved one is waited on from the start.
@@ -213,11 +217,11 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   if (now !== sha) return movedFrom(sha, now, await checksPassed(ports, target, after));
   const skipped = checks.ok && skippedOnly(after);
   if (skipped && !waitedOnSkipped) {
-    await ports.wait(NO_CHECKS_WAIT_MS);
+    await slotGivenBack(ports, () => ports.wait(NO_CHECKS_WAIT_MS));
     return checksPassed(ports, target, after, true);
   }
-  if (!checks.ok && !reportsNoChecks(checks)) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
-  if (!skipped && !reportsNoChecks(checks)) return { ok: true, sha, base, branch };
+  if (!checks.ok && !none) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
+  if (!skipped && !none) return { ok: true, sha, base, branch };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, a change no workflow's filters take, or a pull request that came to conflict after the first look.
   if (conflicting(after)) return conflictAnswer(target, base, sha, branch);
@@ -234,7 +238,7 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
 async function whyNoneRan(ports: CheckPorts, target: string, { sha, base, branch, url }: { sha: string; base: string; branch: string; url: string }, nothing: string): Promise<string | LandAnswer> {
   const pull = pullRequestOf(url);
   if (pull === undefined) return { ok: false, output: `${nothing}, and gh gave no repository for ${target} to ask whether it has CI; ${target} is not merged` };
-  const checksBefore = await patiently(ports, recentCheckCount(pull.repository));
+  const checksBefore = await patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`));
   if (isNetworkError(checksBefore)) return lost(checksBefore, `asking whether ${target}'s repository has CI`);
   if (!checksBefore.ok) return { ok: false, output: `${checksBefore.output}\n\n${nothing}, and gh could not say whether the repository has CI; ${target} is not merged` };
   const [total, outside] = checksBefore.output.trim().split(' ');
