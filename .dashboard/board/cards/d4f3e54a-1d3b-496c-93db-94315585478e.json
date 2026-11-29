@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:11.486Z",
-  "updatedAt": "2026-11-29T03:05:45.097Z",
+  "updatedAt": "2026-11-29T03:10:03.046Z",
   "branch": "interpolate-the-default-worker-caps-into-th",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 479,
+  "comments": [
+    {
+      "at": "2026-11-29T03:10:03.020Z",
+      "body": "Pull request #479 opened: Read the default worker caps from settings in the usage texts https://github.com/naeemba/dashboard/pull/479"
+    }
+  ],
+  "column": "Review",
+  "order": 29
 }
