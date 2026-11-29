@@ -224,6 +224,15 @@ describe('writeBudget', () => {
     expect(readSettings(target, false).budget).toEqual({ limit: 'cap', weeklyCap: 40, dailyShare: null });
   });
 
+  posixModesOnly('answers the refusal from writeSettings, making no folder', () => {
+    const end = join(temporaryFolder('dashboard-settings-'), 'gone', 'settings.json');
+    const link = file();
+    symlinkSync(end, link);
+    const refused = { refused: `${link} not written: it links to ${end}, whose folder is not there` };
+    expect(writeSettings(link, { ...defaultSettings(false), shellCommand: '/bin/fish' }, false)).toEqual(refused);
+    expect(existsSync(dirname(end))).toBe(false);
+  });
+
   posixModesOnly('refuses a link whose end folder is not there, naming the end, and makes no folder', () => {
     const end = join(temporaryFolder('dashboard-settings-'), 'gone', 'settings.json');
     const link = file();

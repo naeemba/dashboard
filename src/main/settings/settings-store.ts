@@ -3,6 +3,7 @@ import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { parseSettings, withoutShipped, type Settings } from '../../shared/settings/settings';
 import { linkWriteTarget } from '../app/link-chain';
+import type { Refused } from '../../shared/app/bridge';
 import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { ExpectedFailure } from '../command/failure-line';
@@ -40,11 +41,13 @@ function serialize(value: unknown): string {
 // account only: the file holds the host's token and the one this screen joins with, and either is
 // enough to type into a shell; the mode is set before the rename, so it also tightens a file an older
 // build left readable by every account on the machine. Through the link chain, as linkWriteTarget
-// says; one it refuses throws, which the budget command prints and the app's own writes swallow.
-function writePrivately(file: string, text: string): void {
+// says; one it refuses is answered, never written, so every writer can say so: the settings screen,
+// the launch's warning, the budget command.
+function writePrivately(file: string, text: string): Refused | undefined {
   const target = linkWriteTarget(file);
-  if ('refused' in target) throw new ExpectedFailure(`${file} not written: ${target.refused}`);
+  if ('refused' in target) return { refused: `${file} not written: ${target.refused}` };
   replaceFile(target.path, text, 0o600);
+  return undefined;
 }
 
 // browser.proxy is written by hand only, so a save puts back the file's own block as it was typed, not
@@ -66,11 +69,13 @@ function withFileProxy(written: unknown, file: string): unknown {
 
 // isMac is here rather than at the call site because withoutShipped is not optional: a caller that
 // forgot it would write this build's defaults into the file and freeze them, with nothing failing.
-export function writeSettings(file: string, settings: Settings, isMac: boolean): void {
+// Answers a refusal (linkWriteTarget's), which the caller shows; a write that fails is swallowed.
+export function writeSettings(file: string, settings: Settings, isMac: boolean): Refused | undefined {
   try {
-    writePrivately(file, serialize(withFileProxy(withoutShipped(settings, isMac), file)));
+    return writePrivately(file, serialize(withFileProxy(withoutShipped(settings, isMac), file)));
   } catch {
     // The change is live in this run; it just will not survive a restart.
+    return undefined;
   }
 }
 
@@ -81,6 +86,8 @@ export function writeSettings(file: string, settings: Settings, isMac: boolean):
 // rewriting it would throw away the text whoever is fixing it is looking at. A file with nothing to
 // take out is left alone too, down to its bytes: keep settings.json in a dotfiles repo and a launch
 // must not show up there as a change.
+// Never refused: it writes only a file it has just read, and a link chain whose end folder is not
+// there (the one refusal, linkWriteTarget) has no file to read.
 export function tidySettingsFile(file: string, isMac: boolean): void {
   try {
     const stored = JSON.parse(readFileSync(file, 'utf8'));
@@ -106,7 +113,8 @@ export function writeBudget(file: string, fields: Partial<Settings['budget']>): 
   }
   if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set the budget again`);
   const budget = isRecord(stored.budget) ? stored.budget : {};
-  writePrivately(file, serialize({ ...stored, budget: { ...budget, ...fields } }));
+  const refusal = writePrivately(file, serialize({ ...stored, budget: { ...budget, ...fields } }));
+  if (refusal !== undefined) throw new ExpectedFailure(refusal.refused);
 }
 
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null

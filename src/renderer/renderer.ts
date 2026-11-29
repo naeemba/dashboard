@@ -639,10 +639,13 @@ function showHelp(): void {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, isMac, (next) => {
+  openSettings(() => settings, isMac, async (next) => {
     settings = next;
-    void bridge.saveSettings(next).then((shell) => { if (typeof shell === 'string') shellCommand = shell; });
     applyAppearance();
+    const shell = await bridge.saveSettings(next);
+    if (typeof shell !== 'string') return shell.refused;
+    shellCommand = shell;
+    return null;
   }).then(() => {
     showPage(activeIndex);
     // A rebinding changes what two lines of text say: the command screen's hint and the status bar's

@@ -18,7 +18,8 @@ export function openSettings(
   // The window's live copy, which a change to settings.json made while the screen is open replaces.
   current: () => Settings,
   isMac: boolean,
-  onChange: (next: Settings) => void,
+  // Answers the save's refusal, shown on the screen, or null once it is saved.
+  onChange: (next: Settings) => Promise<string | null>,
 ): Promise<void> {
   return new Promise<void>((resolve) => {
     let settings = current();
@@ -45,7 +46,7 @@ export function openSettings(
 
     function commit(next: Settings): void {
       settings = next;
-      onChange(settings);
+      void onChange(settings).then((refusal) => { if (refusal !== null) say(refusal); });
       rows = settingsRows(settings);
       render();
     }
