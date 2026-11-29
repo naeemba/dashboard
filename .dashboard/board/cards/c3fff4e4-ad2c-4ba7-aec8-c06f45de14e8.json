@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-29T01:06:08.742Z",
-  "updatedAt": "2026-11-29T04:38:33.111Z",
+  "updatedAt": "2026-11-29T04:39:36.279Z",
   "branch": "build-pane-address-and-done-report-from-ter",
   "pullRequest": 484,
   "comments": [
@@ -24,8 +24,12 @@
     {
       "at": "2026-11-29T04:38:33.110Z",
       "body": "Folded issue #486 into #484 (commit 2f18576e). session-requests.test.ts:455/:464 and restore.test.ts:46 now read pane ids through paneFromId; restore's openPanes fake is workersOfSlot, which production returns. A search of src found no other hand split (program-status.ts:95 splits a status body, not an id). The new pane-id-splits.test.ts fails a hand split anywhere under src. #486 is closed. CI is green on 2f18576e: converged, ready to merge."
+    },
+    {
+      "at": "2026-11-29T04:39:36.215Z",
+      "body": "Pull request #484 merged: Build PANE_ADDRESS and DONE_REPORT from terminals.ts's pane-id pattern https://github.com/naeemba/dashboard/pull/484"
     }
   ],
-  "column": "Review",
-  "order": 21
+  "column": "Done",
+  "order": 402
 }
