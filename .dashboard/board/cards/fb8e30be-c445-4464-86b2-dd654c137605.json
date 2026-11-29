@@ -5,8 +5,14 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:31.136Z",
-  "updatedAt": "2026-11-29T01:26:00.797Z",
+  "updatedAt": "2026-11-29T01:26:45.482Z",
   "branch": "drop-unused-action-exports-and-correct-acti",
+  "comments": [
+    {
+      "at": "2026-11-29T01:26:45.482Z",
+      "body": "Overlap: PR #467 (Move pane-input.ts to actions/input.ts) touches dispatch.ts, open.ts, queue.ts and send.ts too, but only their import line from './pane-input'. This card changes the `export` keywords on lines 33-254, so the two should merge cleanly. No other card or PR touches docs/actions/decisions.md or reap.ts."
+    }
+  ],
   "column": "Doing",
   "order": 5
 }
