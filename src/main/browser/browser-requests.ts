@@ -19,7 +19,7 @@ export type BrowserRequestPorts = {
   hasCommand(pane: string): boolean;
   projectPath(slot: number): string | undefined;
   // The page a project folder is open on, or -1.
-  slotOf(projectPath: string): number;
+  slotOfProject(projectPath: string): number;
   actions: Record<'open' | 'claim' | 'release' | 'close' | 'navigate' | 'step' | 'resize' | 'click' | 'type' | 'press' | 'upload' | 'eval', BoundAction>;
   reads: BrowserReads;
   // The pane's browser call named the tab: its idle clock starts over if the pane holds it (tab-idle.ts).
@@ -36,8 +36,8 @@ export function paneIsOpen(ports: Pick<BrowserRequestPorts, 'hasCommand' | 'proj
 
 // The project whose browser a pane's open and tabs mean: the one named with --project, else the
 // pane's own. The manager's panes and its main have the manager's browser.
-export function browserProject(ports: Pick<BrowserRequestPorts, 'projectPath' | 'slotOf'>, pane: string, named: string | null): string | Refused {
-  if (named !== null) return ports.slotOf(named) === -1 ? { refused: `${named} is not open in the app; \`dashboard project open\` it first` } : named;
+export function browserProject(ports: Pick<BrowserRequestPorts, 'projectPath' | 'slotOfProject'>, pane: string, named: string | null): string | Refused {
+  if (named !== null) return ports.slotOfProject(named) === -1 ? { refused: `${named} is not open in the app; \`dashboard project open\` it first` } : named;
   const { slot } = paneFromId(pane);
   if (slot === MANAGER_SLOT) return MANAGER_BROWSER_PATH;
   return ports.projectPath(slot) ?? { refused: `pane ${pane} is in no open project` };

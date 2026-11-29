@@ -6,7 +6,7 @@ import { liveOwnPane, livePane } from './own-pane';
 import { parseSessionCommand, type SessionCommand } from './session-cli';
 
 // web was slot 3 when its shells were spawned; a project before it closed, and it is slot 2 now.
-const ports = { slotOf: (folder: string) => (folder === '/work/web' ? 2 : -1) };
+const ports = { slotOfProject: (folder: string) => (folder === '/work/web' ? 2 : -1) };
 
 function command(words: string[]): SessionCommand {
   const parsed = parseSessionCommand(words);

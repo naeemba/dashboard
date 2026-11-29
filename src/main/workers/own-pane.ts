@@ -12,11 +12,11 @@ export const notOpen = (pane: string): Refused => ({ refused: `pane ${pane} is n
 // which names another project's pane once a project closed before the restart has moved the ones
 // after it. The manager's page never moves. Called here and by the browser door, whose words are
 // not a session command; own-pane.test.ts fails on a call anywhere else.
-export function livePane(ports: { slotOf(projectPath: string): number }, sent: string, paneProject: string): string | Refused {
+export function livePane(ports: { slotOfProject(projectPath: string): number }, sent: string, paneProject: string): string | Refused {
   if (!PANE_ID.test(sent)) return notOpen(sent);
   const { slot, index } = paneFromId(sent);
   if (slot === MANAGER_SLOT) return sent;
-  const live = ports.slotOf(paneProject);
+  const live = ports.slotOfProject(paneProject);
   return live === -1 ? { refused: `pane ${sent} is of ${paneProject}, which is not open in this app` } : terminalId(live, index);
 }
 
@@ -28,7 +28,7 @@ export function livePane(ports: { slotOf(projectPath: string): number }, sent: s
 // worker's is its worktree); it is sent with every request from a pane (session-socket.ts), and failed
 // names its own. Every other id is one typed off `pane list`, already this run's. The switch has no
 // default, so a new command does not typecheck until it says whether it names its own pane.
-export function liveOwnPane(ports: { slotOf(projectPath: string): number }, command: SessionCommand, paneProject: string | undefined): SessionCommand | Refused {
+export function liveOwnPane(ports: { slotOfProject(projectPath: string): number }, command: SessionCommand, paneProject: string | undefined): SessionCommand | Refused {
   const project = command.kind === 'failed' ? command.project : paneProject;
   if (project === undefined) return command;
   switch (command.kind) {

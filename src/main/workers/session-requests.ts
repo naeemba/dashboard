@@ -723,7 +723,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   return Object.assign(async (request: SessionRequest): Promise<SessionReply> => {
     const parsed = parseSessionCommand(request.args);
     if (!parsed.ok) return refused(parsed.message);
-    const command = liveOwnPane({ slotOf: ports.slotOfProject }, parsed.command, request.paneProject);
+    const command = liveOwnPane(ports, parsed.command, request.paneProject);
     if (isRefused(command)) return refused(command.refused);
     if (command.kind === 'notify') return notify(command.id, command.state, command.waiting, command.told);
     if (command.kind === 'failed') return turnFailed(command.id, command.error);
