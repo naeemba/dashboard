@@ -14,3 +14,7 @@ One line per merged change: date and why.
   an error notifies while away (errors-decision-5)
 - 2026-11-09 #274 — eslint refuses `String(error)` outside the failure files;
   the board view prints through `failureText` (errors-rule-1)
+- 2026-11-29 — Seven pane and browser actions each wrote `no pane was given` out, two wrote
+  `no tab was named`, and card.follow its own `no card with id`, so a change to one left the other
+  doors saying the old sentence. They now read `NO_PANE` and `paneIdInput` (pane-input.ts),
+  `NO_TAB_NAMED` (target.ts) and `findCard`, and a test fails a second copy of either sentence

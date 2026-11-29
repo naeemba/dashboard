@@ -4,8 +4,8 @@ import { isRefused, action } from '../action';
 import { addressUrl } from '../../browser/address';
 import { activeTab, namedTab, steppedTab, wholeNumber, withoutTab, withTab } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
-import { isFilledText, projectInput } from '../pane/pane-input';
-import { agentInput, targetTab, type AgentTarget } from './target';
+import { isPaneId, NO_PANE, projectInput } from '../pane/pane-input';
+import { agentInput, NO_TAB_NAMED, targetTab, type AgentTarget } from './target';
 
 // browser.open, browser.close and browser.switch: a project's tab list. A tab opens for you, or for
 // the agent in the pane the browser command names, which then holds it (browser-holds.ts).
@@ -24,7 +24,7 @@ export const browserOpen = action<BrowserPorts, OpenInput, Opened>('browser.open
   input(raw) {
     const project = projectInput(raw);
     if (isRefused(project)) return project;
-    if (raw.pane !== undefined && !isFilledText(raw.pane)) return { refused: 'no pane was given' };
+    if (raw.pane !== undefined && !isPaneId(raw.pane)) return NO_PANE;
     const typed = stringOrEmpty(raw.url);
     const url = typed.trim() === '' ? 'about:blank' : addressUrl(typed);
     return isRefused(url) ? url : { ...project, url, pane: raw.pane ?? null, opener: wholeNumber(raw.opener) };
@@ -38,8 +38,6 @@ export const browserOpen = action<BrowserPorts, OpenInput, Opened>('browser.open
     return { output: `opened tab ${id}`, tab: id };
   },
 });
-
-const NO_TAB_NAMED = { refused: 'no tab was named' };
 
 // `opener` is the tab a popup that closed itself came from, which gets the screen back (withoutTab).
 // A pane named is the browser command's agent, closing a tab it holds: its answer to the idle question

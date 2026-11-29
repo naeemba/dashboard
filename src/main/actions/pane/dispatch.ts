@@ -6,7 +6,7 @@ import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
 import { action } from '../action';
-import { isFilledText, isFilledTextOrNull } from './pane-input';
+import { isFilledText, isFilledTextOrNull, isPaneId, NO_PANE } from './pane-input';
 
 // Every agent the app starts in a pane goes through here: `pane run`, a ship, the review loop, a resume
 // after a restart or from the drawer, and New Claude (workers-decision-8). It decides once whether
@@ -75,7 +75,7 @@ export const NOT_A_PANE_KIND: Refused = { refused: 'a pane runs a screen or a te
 
 export function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Refused {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as } = raw;
-  if (!isFilledText(id)) return { refused: 'no pane was given' };
+  if (!isPaneId(id)) return NO_PANE;
   if (!isFilledText(projectPath) || !isFilledText(directory)) return { refused: 'no folder was given' };
   if (!isFilledTextOrNull(prompt) || !isFilledTextOrNull(resume) || !isFilledTextOrNull(cardId) || !isFilledTextOrNull(dispatcherPath)) {
     return { refused: 'the pane request was not one the app could read' };

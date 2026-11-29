@@ -3,7 +3,7 @@ import { isRefused } from '../action';
 import { heldTab } from '../../browser/browser-holds';
 import { activeTab, wholeNumber } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
-import { isFilledText, projectInput } from '../pane/pane-input';
+import { isPaneId, NO_PANE, projectInput } from '../pane/pane-input';
 
 // Which tab an action acts on, by who asked. The screen acts on its project's tab on screen; an agent,
 // through the browser command, on a tab it names by id and must hold (browser-holds.ts).
@@ -11,10 +11,10 @@ import { isFilledText, projectInput } from '../pane/pane-input';
 export type AgentTarget = { pane: string; tab: number };
 export type Target = { projectPath: string } | AgentTarget;
 
-const NO_TAB_NAMED: Refused = { refused: 'no tab was named' };
+export const NO_TAB_NAMED: Refused = { refused: 'no tab was named' };
 
 export function agentInput(raw: Record<string, unknown>): AgentTarget | Refused {
-  if (!isFilledText(raw.pane)) return { refused: 'no pane was given' };
+  if (!isPaneId(raw.pane)) return NO_PANE;
   const tab = wholeNumber(raw.tab);
   return tab === null ? NO_TAB_NAMED : { pane: raw.pane, tab };
 }

@@ -3,7 +3,7 @@ import { claimFound, revokeRefusal, takenBack, withoutPane } from '../../browser
 import { NO_TAB_OPEN, withTabChange } from '../../browser/browser-tabs';
 import { leftOpenNotice } from '../../browser/tab-idle';
 import type { BrowserPorts } from './browser-ports';
-import { isFilledText, projectInput } from '../pane/pane-input';
+import { isPaneId, NO_PANE, projectInput } from '../pane/pane-input';
 import { agentInput, targetTab, type AgentTarget } from './target';
 
 // browser.claim, browser.release and browser.revoke: who a tab answers to. An agent claims a tab and
@@ -33,7 +33,7 @@ async function unsize(ports: BrowserPorts, tabs: number[]): Promise<void> {
 export const browserRelease = action<BrowserPorts, { pane: string; tab: number | null }, { output: string }>('browser.release', {
   words: ['tab'],
   input(raw) {
-    if (raw.tab === undefined) return isFilledText(raw.pane) ? { pane: raw.pane, tab: null } : { refused: 'no pane was given' };
+    if (raw.tab === undefined) return isPaneId(raw.pane) ? { pane: raw.pane, tab: null } : NO_PANE;
     return agentInput(raw);
   },
   async run(ports, { pane, tab }) {

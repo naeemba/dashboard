@@ -1,6 +1,6 @@
 import { action } from '../action';
 import { liveWaits } from '../../workers/pane-pool';
-import { isFilledText, isProcessId } from './pane-input';
+import { isPaneId, isProcessId } from './pane-input';
 import { drainQueue, type PaneQueuePorts } from './queue';
 
 // A worker waiting only on CI gives its slot back (workers-decision-11): `pr wait` and `pr land`,
@@ -15,7 +15,7 @@ import { drainQueue, type PaneQueuePorts } from './queue';
 type CiInput = { id: string; pid: number };
 
 function paneInput({ id, pid }: Record<string, unknown>): CiInput | { refused: string } {
-  if (!isFilledText(id)) return { refused: 'the CI wait needs the pane it runs in' };
+  if (!isPaneId(id)) return { refused: 'the CI wait needs the pane it runs in' };
   if (!isProcessId(pid)) return { refused: 'the CI wait needs the process id of the run waiting' };
   return { id, pid };
 }
