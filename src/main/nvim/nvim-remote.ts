@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { locateCommand, taskArguments } from '../../shared/panes/shell';
 import type { Handover } from '../../shared/app/bridge';
+import { failureText } from '../../shared/errors/failure';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { canConnect } from '../app/can-connect';
 import { paneHostFolder } from '../panes/pane-host-protocol';
@@ -239,7 +240,7 @@ async function handToEditor(
     for (const commandArguments of argumentLists(socket)) await runCommand(nvim, commandArguments);
     return { ok: true };
   } catch (error) {
-    return { failed: `nvim would not open ${what}: ${(error as Error).message}` };
+    return { failed: `nvim would not open ${what}: ${failureText(error)}` };
   }
 }
 
@@ -251,7 +252,7 @@ export function openScrollback(editor: EditorTarget, index: number, text: string
       await writeOwnFile(file, text);
       return null;
     } catch (error) {
-      return `could not write the scrollback: ${(error as Error).message}`;
+      return `could not write the scrollback: ${failureText(error)}`;
     }
   }, (socket) => [wipeArguments(socket, file), tabArguments(socket, file)]);
 }
@@ -277,7 +278,7 @@ export function openPrompt(editor: EditorTarget, text: string): Promise<Handover
       await writePrompt(editor.temporaryDirectory, editor.slot, text);
       return null;
     } catch (error) {
-      return `could not write the prompt: ${(error as Error).message}`;
+      return `could not write the prompt: ${failureText(error)}`;
     }
   }, (socket) => [wipeArguments(socket, file), tabArguments(socket, file)]);
 }
