@@ -5,7 +5,13 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:47:50.758Z",
-  "updatedAt": "2026-11-29T20:47:50.758Z",
+  "updatedAt": "2026-11-29T22:45:42.054Z",
+  "comments": [
+    {
+      "at": "2026-11-29T22:45:42.053Z",
+      "body": "Another case, 2026-11-30 ~22:40 UTC: pane 2:2 (#487) reported 'stalled, silent 59 minutes, Bash running 84 minutes' while its review loop's subagents were live (a pnpm check had started 16 s before I looked). A pane whose background review workflow is still running agents is not stalled either."
+    }
+  ],
   "column": "Backlog",
   "order": 9
 }
