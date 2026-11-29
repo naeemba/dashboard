@@ -1,5 +1,5 @@
-import { codeOf } from './src/main/testing/source-files';
 import { describe, expect, it } from 'vitest';
+import { codeOf } from './src/main/testing/source-files';
 
 // The renderer sends a screen's keys to its view through screenView (src/renderer/keys/screen-view.ts)
 // and names none of their kinds, in a case or an if: a hand list that misses one sends it to the board.
