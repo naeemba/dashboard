@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T01:51:56.833Z",
-  "updatedAt": "2026-11-29T02:05:33.068Z",
+  "updatedAt": "2026-11-29T02:09:43.353Z",
   "branch": "main-s-ci-fails-the-source-scan-test-on-inp",
   "pullRequest": 473,
   "comments": [
@@ -20,8 +20,16 @@
     {
       "at": "2026-11-29T02:05:33.039Z",
       "body": "Pull request #473 opened: Read the isFilledText and readOnce scans through codeOf https://github.com/naeemba/dashboard/pull/473"
+    },
+    {
+      "at": "2026-11-29T02:09:40.780Z",
+      "body": "Pull request #473 merged: Read the isFilledText and readOnce scans through codeOf https://github.com/naeemba/dashboard/pull/473"
+    },
+    {
+      "at": "2026-11-29T02:09:43.353Z",
+      "body": "Review loop on #473: converged, ready to merge. 1 round, 0 findings, no fix commits, no conflicts with main; CI green on the head commit."
     }
   ],
-  "column": "Review",
-  "order": 26
+  "column": "Done",
+  "order": 386
 }
