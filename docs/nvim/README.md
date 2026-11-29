@@ -33,7 +33,7 @@ one, and with the window in the background it raises a desktop banner.
 Folders: `src/main/nvim/`, `src/renderer/nvim/`.
 
 - `nvim-remote.ts`, `file-links.ts`, `file-hints.ts`, `file-link-open.ts`,
-  `file-open.ts`
+  `handover.ts`, `file-open.ts`
 
 ## Scenarios
 
