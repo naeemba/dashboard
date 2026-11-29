@@ -5,8 +5,14 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:04.977Z",
-  "updatedAt": "2026-11-29T03:19:14.261Z",
+  "updatedAt": "2026-11-29T03:20:26.995Z",
   "branch": "unqueue-s-field-becomes-queueid-so-id-means",
+  "comments": [
+    {
+      "at": "2026-11-29T03:20:26.995Z",
+      "body": "Overlap check: PR #479 (Interpolate the default worker caps) also edits src/main/workers/session-cli.ts, but only SESSION_USAGE's text (~line 106-117); this card changes the SessionCommand type, the unqueue parse and namesItsTarget's reader in session-requests.ts. No shared lines expected."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
