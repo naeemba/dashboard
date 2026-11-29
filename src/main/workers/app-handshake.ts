@@ -1,4 +1,5 @@
 import type net from 'node:net';
+import { HOOK_VERBS } from './session-cli';
 
 // What a command and the app it asks agree on before any answer: that they are the same build, and
 // that the app took the request at all.
@@ -27,11 +28,12 @@ export function unacceptedLine(milliseconds: number): string {
 }
 
 // Why the app will not answer a command of another build, or undefined when it will. A command older
-// than the version stamp sends none. notify is let through whatever its stamp: it is what a worker's
-// hooks send, a refusal there goes to a hook log nobody reads, and the worker would stay running for
-// good with its main never told. Its words have only grown words after the state, which the command
-// drops and sends again when an older app refuses them (session-program.ts), and a state the app does
-// not know is refused by parseSessionCommand all the same.
+// than the version stamp sends none. A hook's verb (HOOK_VERBS) is let through whatever its stamp: a
+// refusal there goes to a hook log nobody reads, and the worker would stay running for good with its
+// main never told, or a failed turn never sent on. notify's words have only grown words after the
+// state, which the command drops and sends again when an older app refuses them (session-program.ts),
+// and a state the app does not know is refused by parseSessionCommand. An app from before failed
+// refuses it as another build, since its exception names only notify.
 //
 // A read, and release, are let through from a stamped build of the same major version: after an
 // install main runs `pane list` and `pane release` before anyone restarts, and refusing them lost it
@@ -42,7 +44,7 @@ const ACROSS_BUILDS = ['list', 'report', 'status', 'release'];
 const major = (version: string) => version.split('.')[0];
 
 export function versionRefusal(appVersion: string, commandVersion: unknown, commandArguments: readonly string[]): string | undefined {
-  if (commandVersion === appVersion || commandArguments[0] === 'notify') return undefined;
+  if (commandVersion === appVersion || HOOK_VERBS.includes(commandArguments[0])) return undefined;
   if (typeof commandVersion === 'string' && major(commandVersion) === major(appVersion) && ACROSS_BUILDS.includes(commandArguments[0])) return undefined;
   const command = typeof commandVersion === 'string' ? `v${commandVersion}` : 'an older build';
   return `this command is ${command} and the running Dashboard is v${appVersion} — restart the app`;

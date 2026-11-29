@@ -15,8 +15,9 @@ program per noun (`board-program.ts`, `session-program.ts`), so they cannot disa
 `pane ...` and `project open`, `close` and `focus` start the app when none
 answers; `board` and `project list`, `find` and `init` never do. Otherwise a
 Claude session in another repo running `dashboard board list` pops a window up.
-`pane notify` never starts it either: it is a worker's hook, and an app it
-started would be one nobody asked for. Starting it is the user's ask in the
+`pane notify` and `pane failed` never start it either: they are a session's
+hooks (`HOOK_VERBS` in session-cli.ts), and an app one started would be one
+nobody asked for. Starting it is the user's ask in the
 moment, so workflow-rule-1 holds; quitting, restarting or replacing stays out
 of the command. One name, `dashboard`, for the launcher and the command: no
 words opens the app as the old launcher did.
