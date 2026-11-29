@@ -228,6 +228,8 @@ Folder: `src/main/actions/`.
 - `session/start.ts`, `session/reset.ts`, `session/resume.ts`,
   `session/branch.ts`, `session/rewind.ts`, `session/rename.ts`,
   `session/configure.ts`
+- `session/chat-rename.ts` — what `/rename x` on the Claude screen renames, and
+  when it is refused
 - `session/conversation-ports.ts` — what reset, resume, branch and rewind ask of
   the session: the slot's conversation, never which kind of slot it is
 - `settings/settings-actions.ts` — main's wiring: settings.write and the screen's `settings:write`

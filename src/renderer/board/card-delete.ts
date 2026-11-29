@@ -1,4 +1,4 @@
-import { CANCELLED_COLUMN, cardAt, columnNamed, type Board, type Selection } from './board';
+import { CANCELLED_COLUMN, cardAt, columnNamed, type Board, type Selection } from '../../shared/board/board';
 import { keyboardMoveRefusal } from './done-lock';
 
 // What the delete key does to the selected card. A card that will not be done is kept, so the key

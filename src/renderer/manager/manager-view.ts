@@ -1,5 +1,5 @@
 import type { Action } from '../../shared/keys/actions';
-import { isActionOf } from '../../shared/keys/action-of';
+import { isActionOf } from '../keys/action-of';
 import { relativeAge } from '../../shared/app/age';
 import { icon } from '../app/icons';
 import { columnCounts, recentActivity } from './board-summary';

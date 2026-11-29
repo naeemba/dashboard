@@ -136,7 +136,7 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
   `scope-support.ts` (whether scopes work here, every name handed out, and a
   main held until an earlier launch's are stopped), `main-scopes.ts` (a main's
   and an agent's description, the binding, and which earlier mains to stop)
-- The runner's name: `src/shared/processes/scope-runner.ts`, which
+- The runner's name: `scope-runner.ts`, which
   `pane-shell.ts` also reads (docs/panes)
 - The edge: `launch-scopes.ts` (the probes, the slice files, daemon-reload,
   stopping a pane's scope, listing and stopping an earlier launch's mains for

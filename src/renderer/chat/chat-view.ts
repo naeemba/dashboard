@@ -16,7 +16,7 @@ import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
-import { footSetting, MODE_LABELS, MODELS, MODES } from '../../shared/chat/foot-choices';
+import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { FOOT_CONTEXT, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
 import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';

@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import type { DocReply } from '../../shared/drawer/drawer';
-import { contextLevel, levelTitle, nextStep, type ContextLevel, type ContextList, type Conversation, type LevelRow, type Opened, type Picked } from '../../shared/chat/chat-context-levels';
+import { contextLevel, levelTitle, nextStep, type ContextLevel, type ContextList, type Conversation, type LevelRow, type Opened, type Picked } from './chat-context-levels';
 import { clockTime, statusMeters, type ChatMeasure } from '../../shared/chat/chat-status';
 import { formatTokens } from '../../shared/usage/usage';
 import { failureText } from '../../shared/errors/failure';
