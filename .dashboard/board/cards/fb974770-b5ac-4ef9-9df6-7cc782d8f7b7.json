@@ -1,0 +1,11 @@
+{
+  "id": "fb974770-b5ac-4ef9-9df6-7cc782d8f7b7",
+  "title": "pr ready refuses a pull request GitHub reports as conflicting",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). new-crm #1353: the review loop's check said MERGEABLE at 19:18, the worker waited 17 minutes on its gate, #1350 merged meanwhile, and at 19:36 it marked #1353 ready; pr wait then answered 'conflicts with main: docs/...'. The merge-from-main push was then refused by auto mode because the PR was already ready, and main had to approve it. Ask: pr ready checks mergeable at the moment it runs and refuses CONFLICTING with the files, so the merge happens while the PR is still a draft; the review prompt's mark-ready step says so too. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-29T20:47:57.630Z",
+  "updatedAt": "2026-11-29T20:47:57.631Z",
+  "column": "Backlog",
+  "order": 10
+}
