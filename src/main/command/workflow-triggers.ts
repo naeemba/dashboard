@@ -82,7 +82,7 @@ export function globMatches(pattern: string, value: string): boolean {
       index += 1;
     } else if (character === '*') source += '[^/]*';
     else if ('?+[]'.includes(character)) source += character;
-    else source += character.replace(/[.^$(){}|\\]/, '\\$&');
+    else source += '.^$(){}|\\'.includes(character) ? `\\${character}` : character;
   }
   return new RegExp(`^${source}$`).test(value);
 }

@@ -30,14 +30,15 @@ wait notes the pull request's head commit and waits for every check on it (gh pr
 merging nothing. A head that moved during the watch, which follows the head, is waited on from
 the start, after a line \`the head moved from <old> to <new> during the wait; waiting on <new>\`.
 land waits the same, then merges that commit: gh pr merge --merge --match-head-commit <sha>, so a
-push after the wait is refused rather than merged unchecked. No
-checks reported a minute after asking, or only skipped ones, is refused on a draft, since a
-repository's CI may skip one. Otherwise it passes in a repository whose recently merged pull requests
-reported no check, or whose checks all came from GitHub Actions when no workflow's pull_request or
-push filters (branches, paths) match the pull request's changed files; anywhere else it is refused,
-since its CI did not start on that commit (a push, or gh pr merge by hand, if it never will). A pull request GitHub says conflicts with its base is refused at once,
-naming the files, since CI does not run on it. A merge call that fails is checked against the pull
-request: merged at that commit is merged. A conflict git merges cleanly (GitHub ignores a merge
+push after the wait is refused rather than merged unchecked. No checks reported a minute after
+asking, or only skipped ones, is refused on a draft, since a repository's CI may skip one. Only
+skipped checks on a ready pull request are waited on a minute more, then passed. No checks passes
+in a repository whose recently merged pull requests reported no check, or whose checks all came
+from GitHub Actions when the pull request changes no workflow and no workflow's pull_request or
+push filters (branches, paths) match its changed files; anywhere else it is refused, since its CI
+did not start on that commit (a push, or gh pr merge by hand, if it never will). A pull request
+GitHub says conflicts with its base is refused at once, naming the files, since CI does not run on
+it. A merge call that fails is checked against the pull request: merged at that commit is merged. A conflict git merges cleanly (GitHub ignores a merge
 driver in .gitattributes) is merged and pushed to the branch by wait and land themselves, printing
 \`merged <remote>/<base> into <branch> cleanly at <sha>\`. A land that finds a real conflict sends
 /pr-conflicts to the agent working its branch (pane conflicted), prints \`sent /pr-conflicts <n> to
@@ -135,14 +136,17 @@ function pullRequestOf(url: string): PullRequestPlace | undefined {
 }
 
 // The first workflow at the head commit that would start on the pull request's changes, or none:
-// a failed gh answer is returned as it is.
+// a failed gh answer is returned as it is. A workflow the pull request itself changes is taken to run,
+// unread: pull_request_target runs the base branch's copy, which the head's says nothing of.
 async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: string, base: string, branch: string): Promise<ProgramAnswer & { workflow?: string }> {
   const api = (path: string, ...words: string[]) => patiently(ports, ['api', '--hostname', pull.host, `repos/${pull.name}/${path}`, ...words]);
   const files = await api(`pulls/${pull.number}/files`, '--paginate', '-q', '.[].filename');
   if (!files.ok) return files;
+  const change = { base, branch, files: lines(files.output) };
+  const edited = change.files.find((file) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file));
+  if (edited !== undefined) return { ok: true, output: '', workflow: edited };
   const listed = await api(`contents/.github/workflows?ref=${sha}`, '-q', '.[] | select(.type == "file") | .path | select(test("\\\\.ya?ml$"))');
   if (!listed.ok) return listed;
-  const change = { base, branch, files: lines(files.output) };
   for (const workflow of lines(listed.output)) {
     const text = await api(`contents/${workflow}?ref=${sha}`, '-H', 'Accept: application/vnd.github.raw');
     if (!text.ok) return text;
@@ -221,7 +225,9 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
     return checksPassed(ports, target, after, true);
   }
   if (!checks.ok && !none) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
-  if (!skipped && !none) return { ok: true, sha, base, branch };
+  // Still skipped a minute on, a ready pull request passes: a skipped check is a workflow whose trigger
+  // took the change and whose jobs' `if:` left them out, which no trigger read here can say otherwise.
+  if (!none && (!skipped || !draft)) return { ok: true, sha, base, branch };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, a change no workflow's filters take, or a pull request that came to conflict after the first look.
   if (conflicting(after)) return conflictAnswer(target, base, sha, branch);
