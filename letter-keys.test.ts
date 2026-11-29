@@ -85,14 +85,24 @@ function rawReads(file: string, source: string): { reads: number; letters: numbe
   const isKeystroke = isKeystrokeIn(new Set(keyHandlers(tree)));
   // A read of a keystroke's key other than straight into caselessKey.
   const isRawRead = (node: ts.Node): boolean => readsKey(node, isKeystroke) && !isCaseless(node);
+  // The local names `const { key } = event` binds, matched against a letter as the read itself.
+  const boundKeys = new Set<string>();
+  const isMatchedRead = (node: ts.Node): boolean => isRawRead(node) || (ts.isIdentifier(node) && boundKeys.has(node.text));
   const found = { reads: 0, letters: 0 };
   const visit = (node: ts.Node): void => {
-    if (isRawRead(node)) found.reads++;
-    if (ts.isSwitchStatement(node) && isRawRead(node.expression)) {
+    if (isRawRead(node)) {
+      found.reads++;
+      if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
+        for (const element of node.name.elements) {
+          if ((element.propertyName ?? element.name).getText() === 'key' && ts.isIdentifier(element.name)) boundKeys.add(element.name.text);
+        }
+      }
+    }
+    if (ts.isSwitchStatement(node) && isMatchedRead(node.expression)) {
       found.letters += node.caseBlock.clauses.filter((clause) => ts.isCaseClause(clause) && isLetter(clause.expression)).length;
     }
     if (ts.isBinaryExpression(node) && EQUALITY.has(node.operatorToken.kind)
-      && ((isRawRead(node.left) && isLetter(node.right)) || (isRawRead(node.right) && isLetter(node.left)))) {
+      && ((isMatchedRead(node.left) && isLetter(node.right)) || (isMatchedRead(node.right) && isLetter(node.left)))) {
       found.letters++;
     }
     ts.forEachChild(node, visit);
@@ -127,6 +137,8 @@ describe('renderer key reads', () => {
     expect(rawReads('probe.ts', "a.addEventListener('keydown', (e) => { if (e.key === 'd') go(); });")).toEqual({ reads: 1, letters: 1 });
     expect(rawReads('probe.ts', 'function on(k: KeyboardEvent) { go(k.key); }')).toEqual({ reads: 1, letters: 0 });
     expect(rawReads('probe.ts', 'const { key } = event; go(key);')).toEqual({ reads: 1, letters: 0 });
+    expect(rawReads('probe.ts', "const { key } = event; if (key === 'd') go();")).toEqual({ reads: 1, letters: 1 });
+    expect(rawReads('probe.ts', "const { key: pressed } = event; switch (pressed) { case 'd': }")).toEqual({ reads: 1, letters: 1 });
     expect(rawReads('probe.ts', 'rows.map((e) => e.key);')).toEqual({ reads: 0, letters: 0 });
   });
 
