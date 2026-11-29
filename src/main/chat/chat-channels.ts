@@ -21,6 +21,8 @@ import { sessionToMeasure } from './chat-start';
 import { onScreen, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from './slot-conversation';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
 import type { ChatHost } from './chat-sessions';
+import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
+import { isRefused } from '../actions/action';
 
 // The Claude screen's channels: what a screen reads of the page's session and the sends that are not
 // actions. chat-sessions.ts holds the sessions and hands this what it needs of them.
@@ -42,13 +44,13 @@ export type ChatChannelPorts = {
 
 // A channel only a slot with a folder answers: the rest answer `none`.
 export function inProject<A extends unknown[], T>(
-  projectPath: (slot: number) => string | undefined,
+  host: Pick<ChatHost, 'projectPath'>,
   none: NoInfer<T>,
   answer: (slot: number, projectPath: string, ...rest: A) => T | Promise<T>,
 ): ChannelHandler {
   return async (_screen: string, slot: number, ...rest: A) => {
-    const folder = projectPath(slot);
-    return folder === undefined ? none : answer(slot, folder, ...rest);
+    const folder = pageFolder(host, slot);
+    return isRefused(folder) ? none : answer(slot, folder, ...rest);
   };
 }
 
@@ -58,7 +60,7 @@ type SideQuestions = { askSideQuestion(question: string): Promise<{ response: st
 export function registerChatChannels(table: Channels, ports: ChatChannelPorts): void {
   const { host, running, session } = ports;
   const handle = <A extends unknown[], T>(channel: string, none: NoInfer<T>, answer: (slot: number, projectPath: string, ...rest: A) => T | Promise<T>): void => {
-    table.handle(channel, inProject(host.projectPath, none, answer));
+    table.handle(channel, inProject(host, none, answer));
   };
 
   table.on('chat:send', (_screen, slot: number, content: ChatContent) => { ports.send(slot, content); });
@@ -73,7 +75,7 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
   // /export saving the conversation: the file goes in the project's folder, a name typed with a folder
   // in it relative to there, never outside it and never over a file (exportTarget). Answers where it
   // went, or the refusal as a value; it throws only when the write fails.
-  handle('chat-export:write', { refused: 'This page has no project folder to save into.' }, (_slot, projectPath, name: string, text: string): ExportWrite => {
+  handle('chat-export:write', { refused: NO_PROJECT_FOLDER }, (_slot, projectPath, name: string, text: string): ExportWrite => {
     const target = exportTarget(projectPath, name, existsSync);
     if ('path' in target) replaceFile(target.path, text);
     return target;
@@ -175,8 +177,8 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
   // The conversation this page would resume, read back from its transcript, as far as a /rewind left it.
   // A worker screen's, once it has one on disk.
   async function transcript(slot: number): Promise<Record<string, unknown>[]> {
-    const projectPath = host.projectPath(slot);
-    if (projectPath === undefined) return [];
+    const projectPath = pageFolder(host, slot);
+    if (isRefused(projectPath)) return [];
     const { live, cut } = ports.conversation(slot, projectPath);
     if (live === undefined) return [];
     const { getSessionMessages } = await import('@anthropic-ai/claude-agent-sdk');

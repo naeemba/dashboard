@@ -11,6 +11,7 @@ import type { OpenProjects } from '../../shared/app/bridge';
 import type { PaneActions } from '../actions/pane/pane-actions';
 import { isRefused } from '../actions/action';
 import { MANAGER_FOLDER, sessionsFolder } from '../manager/manager-terminals';
+import { pageFolder } from '../projects/page-folder';
 
 // The folders the manager's page lists the docs of: its own and Claude's.
 const MANAGER_DOC_ROOTS = [MANAGER_FOLDER, path.join(homedir(), '.claude')];
@@ -29,8 +30,8 @@ export function registerDrawer(table: Channels, main: Pick<PaneActions, 'open'> 
   table.handle('sessions:list', (_screen, projectPath: string, count: number) => main.sessions.page(sessionsFolder(projectPath), count));
   // Always a new worker, never a pane already open: one that is busy would have its program replaced.
   table.handle('sessions:resume', async (_screen, slot: number, id: string): Promise<ResumeReply> => {
-    const projectPath = main.projectPath(slot);
-    if (projectPath === undefined) return { refused: 'That project is closed' };
+    const projectPath = pageFolder(main, slot);
+    if (isRefused(projectPath)) return projectPath;
     const choice = resumeChoice(main.sessions.find(projectPath, id), existsSync, main.sessions.runningIn(id));
     if ('refused' in choice) return choice;
     main.sessions.used(projectPath, id);
