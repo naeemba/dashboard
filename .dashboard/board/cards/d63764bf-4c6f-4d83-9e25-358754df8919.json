@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T01:56:19.095Z",
-  "updatedAt": "2026-11-29T01:56:19.095Z",
-  "column": "Backlog",
-  "order": 49
+  "updatedAt": "2026-11-29T02:30:54.288Z",
+  "branch": "one-project-folder-check-for-the-doors-that",
+  "column": "Doing",
+  "order": 8
 }
