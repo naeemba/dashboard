@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T19:54:44.709Z",
-  "updatedAt": "2026-11-29T04:35:50.606Z",
+  "updatedAt": "2026-11-29T08:33:39.874Z",
   "branch": "queue-test-ts-hand-builds-a-board-that-test",
   "pullRequest": 485,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T04:35:50.606Z",
       "body": "Review loop: converged, ready to merge. 1 round, floor-addressed, 4 findings fixed (33126ec5, 4f93d10e, a388d610, 45753f06), none rejected, final check accepted all 4, no conflicts, CI green on the head commit. Note: 33126ec5 restores the hand-built addCard board at queue.test.ts:78, the line this card named, because the --after test needs titles distinct from ids; boardWith now throws on an unknown column, and start.test.ts's local helper was renamed."
+    },
+    {
+      "at": "2026-11-29T08:33:39.838Z",
+      "body": "Pull request #485 merged: Build the default-column test boards with one shared boardWith https://github.com/naeemba/dashboard/pull/485"
     }
   ],
-  "column": "Review",
-  "order": 22
+  "column": "Done",
+  "order": 405
 }
