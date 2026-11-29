@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T00:00:07.738Z",
-  "updatedAt": "2026-11-29T00:20:44.990Z",
+  "updatedAt": "2026-11-29T00:34:31.749Z",
   "branch": "the-queue-starts-reviews-of-open-pull-reque",
-  "column": "Doing",
-  "order": 4
+  "pullRequest": 456,
+  "comments": [
+    {
+      "at": "2026-11-29T00:34:31.727Z",
+      "body": "Pull request #456 opened: Start queued reviews ahead of queued ships and runs https://github.com/naeemba/dashboard/pull/456"
+    }
+  ],
+  "column": "Review",
+  "order": 12
 }
