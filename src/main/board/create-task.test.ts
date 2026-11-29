@@ -15,7 +15,7 @@ describe('parseCreateTaskArguments', () => {
     });
   });
 
-  it('defaults to medium, no notes and no remote', () => {
+  it('defaults to DEFAULT_PRIORITY, no notes and no remote', () => {
     expect(options(['--title', 'x'])).toMatchObject({ priority: DEFAULT_PRIORITY, notes: '', remote: undefined });
   });
 
