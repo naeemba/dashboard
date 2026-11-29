@@ -1,0 +1,11 @@
+{
+  "id": "5b9dcf29-5258-4dbb-b469-623299c251b0",
+  "title": "False 'stopped without sending you a report' after a report read seconds before (third time)",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). kamandsystem: main got 'kamandsystem-terminal-2 in pane 1:1 ... has stopped without sending you a report' at 10:37:39, after reading that worker's SendMessage ('PR #89 ... ready for you to merge') at 10:37:21; again 11:14:12 for pane 1:2 whose report came 11:13:53. Both after a review-loop or conflict-fix run in the pane. Earlier fixes: #241 (b49472d3) and #265 (dd3723b7) - read them first; this is the same notice failing a third way. Unverified guess: a report sent from a review run's session in the pane is not matched by heard() in src/main/workers/session-requests.ts. Ask: find why, fix it where every report is recorded, and a test for a report read about 15 s before the Stop. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-11-29T20:47:44.580Z",
+  "updatedAt": "2026-11-29T20:47:44.581Z",
+  "column": "Backlog",
+  "order": 8
+}
