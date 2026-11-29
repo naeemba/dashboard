@@ -5,14 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:04.977Z",
-  "updatedAt": "2026-11-29T03:20:26.995Z",
+  "updatedAt": "2026-11-29T03:23:20.758Z",
   "branch": "unqueue-s-field-becomes-queueid-so-id-means",
+  "pullRequest": 481,
   "comments": [
     {
       "at": "2026-11-29T03:20:26.995Z",
       "body": "Overlap check: PR #479 (Interpolate the default worker caps) also edits src/main/workers/session-cli.ts, but only SESSION_USAGE's text (~line 106-117); this card changes the SessionCommand type, the unqueue parse and namesItsTarget's reader in session-requests.ts. No shared lines expected."
+    },
+    {
+      "at": "2026-11-29T03:23:20.727Z",
+      "body": "Pull request #481 opened: Call unqueue's queue id queueId, so a command's id always names a pane https://github.com/naeemba/dashboard/pull/481"
     }
   ],
-  "column": "Doing",
-  "order": 0
+  "column": "Review",
+  "order": 30
 }
