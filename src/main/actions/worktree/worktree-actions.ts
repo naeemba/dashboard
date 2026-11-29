@@ -4,7 +4,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { Refused, WorktreeEntry, WorktreeRemoval } from '../../../shared/app/bridge';
 import { git, runProgram } from '../../app/git';
 import { baseBranch } from '../../app/base-branch';
-import { loginShellPath } from '../../app/shell-path';
+import { loginShellPathOnce } from '../../app/shell-path';
 import { boardNotOnOrigin } from '../../ship/board-on-origin';
 import { startLeftoverSweep } from '../../ship/leftover-sweep';
 import { bind, isRefused, type BoundAction } from '../action';
@@ -30,12 +30,9 @@ async function removed(result: Promise<WorktreeRemoval | Refused>): Promise<Work
 }
 
 // The app's own PATH lacks what the shell's startup files add (pnpm under PNPM_HOME, Homebrew's npm) when
-// it was started from a launcher, so the install runs on the shell's, read once.
-let shellPath: Promise<string> | undefined;
-
+// it was started from a launcher, so the install runs on the shell's.
 async function install(program: string, programArguments: string[], cwd: string): Promise<string> {
-  shellPath ??= loginShellPath(process.env.PATH ?? '');
-  const environment = { PATH: await shellPath };
+  const environment = { PATH: await loginShellPathOnce() };
   return runProgram(program, programArguments, cwd, { timeout: INSTALL_TIMEOUT_MS, environment });
 }
 
