@@ -14,8 +14,10 @@ export function board(...columns: string[][]): Board {
 
 // The default columns, with these cards in the one named. Each id is also its card's title.
 export function boardWith(column: string, ...ids: string[]): Board {
+  const board = emptyBoard();
+  if (!board.columns.some((each) => each.name === column)) throw new Error(`${column} is not a default column`);
   return {
-    columns: emptyBoard().columns.map((each) => (each.name === column
+    columns: board.columns.map((each) => (each.name === column
       ? { ...each, cards: ids.map(card) }
       : each)),
   };
