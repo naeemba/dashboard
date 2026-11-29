@@ -38,7 +38,9 @@ import { nameMemoryFiles } from '../drawer/measured-memory';
 import { inputQueue, type InputQueue } from './input-queue';
 import type { HostedParams, HostedSession } from '../workers/screen-host-protocol';
 import type { ScreenOwner } from '../workers/screen-owner';
-import { onScreen, slotConversation, stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from './slot-conversation';
+import { onScreen, slotConversation, type SlotConversation } from './slot-conversation';
+import { resumeRefusal } from '../actions/session/resume';
+import { rewindRefusal } from '../actions/session/rewind';
 import { midTurns } from './mid-turns';
 import type { ChatActionPorts } from '../actions/session/session-actions';
 
@@ -483,7 +485,8 @@ export function registerChatSessions(
   table.handle('chat-sessions:read', async (_screen, slot: number): Promise<ChatSessions | { refused: string }> => {
     const projectPath = host.projectPath(slot);
     if (projectPath === undefined) return { current: null, sessions: [] };
-    if (turns.has(slot)) return { refused: stillWorking('pick the conversation') };
+    const working = resumeRefusal({ working: turns.has }, slot);
+    if (working !== undefined) return { refused: working };
     const { listSessions } = await import('@anthropic-ai/claude-agent-sdk');
     const found = await listSessions({ dir: projectPath, includeWorktrees: false, limit: 50 });
     return {
@@ -672,8 +675,8 @@ export function registerChatSessions(
   // The prompts /rewind lists. Refused on main's worker screen, and under a running turn, before
   // either sheet opens, as session.rewind would refuse after them.
   table.handle('chat-prompts:read', async (_screen, slot: number): Promise<RewindPoint[] | { refused: string }> => {
-    if (conversation(slot).keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
-    if (turns.has(slot)) return { refused: stillWorking('rewind') };
+    const refused = rewindRefusal({ conversation, working: turns.has }, slot);
+    if (refused !== undefined) return { refused };
     return rewindPoints(await transcript(slot));
   });
 

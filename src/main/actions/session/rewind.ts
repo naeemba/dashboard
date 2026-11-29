@@ -27,15 +27,22 @@ function read(raw: Record<string, unknown>): SessionRewindInput | null {
   return { slot, point: point as RewindPoint, choice: choice as RewindChoice };
 }
 
+// The refusal of a rewind on main's worker screen or under a running turn, which /rewind asks too
+// before its sheets open.
+export const rewindRefusal = (ports: Pick<ConversationPorts, 'conversation' | 'working'>, slot: number): string | undefined => {
+  if (ports.conversation(slot).keeps) return WORKER_KEEPS_ITS_CONVERSATION;
+  return ports.working(slot) ? stillWorking('rewind') : undefined;
+};
+
 export const sessionRewind = action<SessionRewindPorts, SessionRewindInput, { output: string; restored: RewindFilesResult | null }>('session.rewind', {
   words: [],
   input: (raw) => read(raw) ?? { refused: 'the prompt to rewind to was not one the app could read' },
   async run(ports, { slot, point, choice }) {
     const projectPath = ports.projectPath(slot);
-    const conversation = ports.conversation(slot);
-    if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
-    if (ports.working(slot)) return { refused: stillWorking('rewind') };
+    const refused = rewindRefusal(ports, slot);
+    if (refused !== undefined) return { refused };
     if (projectPath === undefined) return { refused: 'the page has no project to rewind' };
+    const conversation = ports.conversation(slot);
     let restored: RewindFilesResult | null = null;
     if (choice.code) {
       const preview = await ports.rewindFiles(slot, projectPath, point.id, true);
