@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:31.354Z",
-  "updatedAt": "2026-11-28T21:36:31.354Z",
-  "column": "Backlog",
-  "order": 31
+  "updatedAt": "2026-11-29T00:46:51.444Z",
+  "branch": "one-pane-id-input-and-shared-refusal-texts",
+  "column": "Doing",
+  "order": 1
 }
