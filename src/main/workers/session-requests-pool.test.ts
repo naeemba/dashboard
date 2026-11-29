@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import { board as boardOf } from '../../shared/board/test-board';
 import { STOP_SETTLE_MS } from './pane-pool';
-import { sessionRequests } from './session-requests';
-import { project } from './session-requests-fixture';
+import { project, readyRequests } from './session-requests-fixture';
 
 // The pane pool as the session command reaches it: `pane start`, `queue`, `unqueue`, the cap on
 // `run`, and the slots its workers hold and free. The pool's own decisions are pane-pool.test.ts's
@@ -21,8 +20,7 @@ afterEach(() => { vi.useRealTimers(); });
 function capped(cap: number) {
   const fake = project();
   fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: null, total: cap }) };
-  const answer = sessionRequests(fake.ports);
-  answer.pool.ready();
+  const answer = readyRequests(fake.ports);
   const ask = (args: string[]) => answer({ directory: '/work/api', args });
   return { ...fake, answer, ask };
 }
@@ -37,8 +35,7 @@ function cappedWithCards(cap: number, ...ids: string[]) {
   let board: Board = boardOf(ids);
   const holding = (...cards: string[]) => { board = boardOf(cards); };
   fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: null, total: cap }), board: () => board };
-  const answer = sessionRequests(fake.ports);
-  answer.pool.ready();
+  const answer = readyRequests(fake.ports);
   return { ...fake, answer, holding, ask: (args: string[]) => answer({ directory: '/work/api', args }) };
 }
 
@@ -137,8 +134,7 @@ describe('pane start', () => {
       openProject: async () => 3,
     });
     fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: 1, total: 8 }) };
-    const answer = sessionRequests(fake.ports);
-    answer.pool.ready();
+    const answer = readyRequests(fake.ports);
     const ask = (args: string[]) => answer({ directory: '/work/api', args });
     await ask(['start', '--project', 'crm', 'first task']);
     const claimed = (await ask(['claim', '--project', 'crm'])).output;

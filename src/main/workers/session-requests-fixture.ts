@@ -10,7 +10,7 @@ export const rowOf = (id: string, state = 'done') => `${id}\t${paneLabel(paneFro
 
 // The session command over these ports, its pool past a restart: before it, every `pane run` waits
 // for the restored panes to be counted (workers-decision-11).
-export function readyRequests(ports: SessionPorts): ReturnType<typeof sessionRequests> {
+export function readyRequests(ports: SessionPorts) {
   const answer = sessionRequests(ports);
   answer.pool.ready();
   return answer;

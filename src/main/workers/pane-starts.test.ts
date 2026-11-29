@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { callsOf, codeOf } from '../testing/source-files';
 
-// workers-decision-11: every start of a main's worker holds a slot of the pane pool, whose one cap
-// check is capReached over `taken` (queue.ts): a queued start through `begin`, and `pane run` into a
-// pane main holds through `hold`. These are the calls that put an agent in a pane, and every place
+// workers-decision-11: every start of a main's worker holds a slot of the pane pool and waits on its
+// gates (queue.ts): a queued start through `begin` and the drain, and `pane run` into a pane main
+// holds through `hold`, which reads the same gates (startHeld). These are the calls that put an agent in a pane, and every place
 // each is made today. A new caller fails here: route it through pane.start or the pool's `hold`, then
 // add it. Restore and New Claude (pane-actions.ts) carry on work already begun or are a person's own.
 const STARTS: { call: string; allowed: Record<string, number> }[] = [
