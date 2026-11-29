@@ -1,0 +1,11 @@
+{
+  "id": "7d555cce-03be-46e4-92c0-8852d368b4da",
+  "title": "Panes on one machine: test runs wait instead of refusing, and each pane gets its own port",
+  "notes": "Found in the 2.62.0 retro (2026-11-30). Parallel panes collided about 12 times: the one-test-run-per-worktree hook (#340) refused 3 chained commands ('A test run is already going in this worktree ...'), dropping the edit and push chained with the test; tsc ran out of memory twice; frontend tests timed out under load twice; a Lighthouse worker found port 3000 taken by another worktree's server and nearly pkill'd it; one worker idled 19 minutes on another's E2E stack; timings were taken at load 38 on 16 cores. Ask: (1) the refusal says plainly that nothing in the command ran; (2) a test run in one pane waits its turn behind runs in other panes of the machine (or of the project) instead of failing - say which and why; (3) each pane gets a PORT (or port range) in its environment, documented for workers. This changes a design (#340): report what was chosen. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-29T20:48:18.005Z",
+  "updatedAt": "2026-11-29T20:48:18.005Z",
+  "column": "Backlog",
+  "order": 13
+}
