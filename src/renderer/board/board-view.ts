@@ -12,6 +12,7 @@ import {
   hasSubtasks,
   isFinishedColumn,
   isWaitingColumn,
+  isTitle,
   moveCard,
   moveCardToColumn,
   moveSelection,
@@ -381,7 +382,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     // confirmation must not strand a family. Without a word here the card simply springs back to its
     // old title and nothing says why, which reads as the keyboard having missed the keystroke.
     const card = cardAt(state.board, state.selection);
-    if (field === 'title' && value.trim() === '' && card && hasSubtasks(state.board, state.selection)) {
+    if (field === 'title' && !isTitle(value) && card && hasSubtasks(state.board, state.selection)) {
       options.onNotice(`"${card.title}" has subtasks — delete it with d`);
     }
     // The other refusal worth a word: the card keeps the number it had, and nothing on screen would
