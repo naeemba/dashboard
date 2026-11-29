@@ -5,8 +5,9 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T01:51:56.833Z",
-  "updatedAt": "2026-11-29T01:59:49.625Z",
+  "updatedAt": "2026-11-29T02:05:33.068Z",
   "branch": "main-s-ci-fails-the-source-scan-test-on-inp",
+  "pullRequest": 473,
   "comments": [
     {
       "at": "2026-11-29T01:55:56.861Z",
@@ -15,8 +16,12 @@
     {
       "at": "2026-11-29T01:59:49.625Z",
       "body": "Overlap: #461 (Tests wait on what they wait for) changes src/main/app/read-once.test.ts with the same codeOf swap, line for line, so the two merge clean. No other open PR touches input.test.ts, read-once.test.ts or source-files.ts. Fix committed locally (both files through codeOf; source-files, input and read-once tests pass), not pushed yet."
+    },
+    {
+      "at": "2026-11-29T02:05:33.039Z",
+      "body": "Pull request #473 opened: Read the isFilledText and readOnce scans through codeOf https://github.com/naeemba/dashboard/pull/473"
     }
   ],
-  "column": "Doing",
-  "order": 5
+  "column": "Review",
+  "order": 26
 }
