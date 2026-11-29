@@ -122,6 +122,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     stallMinutes: () => 20,
     ...overrides,
   };
-  const ask = (commandArguments: string[], directory = '/work/api') => sessionRequests(ports)({ directory, args: commandArguments });
+  const answer = readyRequests(ports);
+  const ask = (commandArguments: string[], directory = '/work/api') => answer({ directory, args: commandArguments });
   return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, typed, prompted, released, keyboard, finishedCards };
 }
