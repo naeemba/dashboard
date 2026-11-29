@@ -23,10 +23,11 @@ export function livePane(ports: { slotOf(projectPath: string): number }, sent: s
 // The command with the pane it names as its asker's own read as this run numbers it (livePane): a
 // hook's notify, a StopFailure's failed, `pr wait`'s ci, and the pane `pr land` or a board move ran in.
 // Each is sent by the pane's own shell as the id it was spawned with, which a restart that moved its
-// project's page has made another project's pane. `paneProject` is the folder that shell was spawned
-// in, sent with every request from a pane (session-socket.ts); failed names its own. Every other id
-// is one typed off `pane list`, already this run's. The switch has no default, so a new command does
-// not typecheck until it says whether it names its own pane.
+// project's page has made another project's pane. `paneProject` is the path of the project the pane
+// belongs to, its DASHBOARD_PANE_PROJECT (set by withPaneId), never the folder its shell runs in (a
+// worker's is its worktree); it is sent with every request from a pane (session-socket.ts), and failed
+// names its own. Every other id is one typed off `pane list`, already this run's. The switch has no
+// default, so a new command does not typecheck until it says whether it names its own pane.
 export function liveOwnPane(ports: { slotOf(projectPath: string): number }, command: SessionCommand, paneProject: string | undefined): SessionCommand | Refused {
   const project = command.kind === 'failed' ? command.project : paneProject;
   if (project === undefined) return command;
