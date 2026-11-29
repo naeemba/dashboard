@@ -12,6 +12,7 @@ import type { Forge } from '../app/forge';
 import { dirtyWaitNotice, dirtyWaits } from './dirty-wait';
 import { namedFiles } from '../../shared/ship/named-files';
 import { terminalId } from '../../shared/panes/terminals';
+import type { Ended } from './pull-request-ended';
 
 // The second half of a ship, in the order it happens. An agent that has put a pull request number on
 // its card is finished, so the card lands in Review, the worktree the work was written in is thrown
@@ -72,6 +73,9 @@ export type ReviewPorts = {
   // Whether this pull request's review loop already finished at its head commit, asked of the project's
   // forge (forge.ts) before the sweep's own start. False when the forge's CLI cannot say.
   reviewFinished: (projectPath: string, pullRequest: number) => Promise<boolean>;
+  // Whether the pull request already merged or closed (pull-request-ended.ts), asked at every start in
+  // `review` below, which every door reaches. Null when open, or when the forge cannot say.
+  pullRequestEnded: (projectPath: string, pullRequest: number) => Promise<Ended | null>;
   // GitHub or GitLab (forge.ts), for which loop the prompt runs and how it waits and lands.
   forgeOf: (projectPath: string) => Promise<Forge>;
   // Why the review loop (pr-loop.js on GitHub, /mr-loop on GitLab) cannot run, or null when it is
@@ -453,6 +457,11 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     reviewed.add(id);
     starting.add(id);
     try {
+      // pull-request-ended.ts says why the forge is asked and not the card. Marked, as a card past Review
+      // is, and not said on the card: the sweep moves it on next tick, and a line there is one more for
+      // main to clear.
+      const ended = await ports.pullRequestEnded(entry.projectPath, pullRequest);
+      if (ended !== null) return { refused: `"${entry.title}": pull request #${pullRequest} is ${ended}; there is nothing to review` };
       // Before the swap, and whether or not the swap works: the card is finished and nothing has
       // checked it, which is the whole of what the column says. Already there when card.move ran this.
       editProjectBoard(ports, entry.projectPath, (board) => intoReview(board, id));

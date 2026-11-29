@@ -13,7 +13,8 @@ then its pull request moves it (board-decision-6).
 Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
 
 - Ship: `ship.ts`, `ship-flow.ts`, `ships-away.ts`, `attach-pane.ts`
-- Review: `review.ts`, `review-flow.ts`, `review-finished.ts`, `review-loop-install.ts`;
+- Review: `review.ts`, `review-flow.ts`, `review-finished.ts`, `pull-request-ended.ts`,
+  `review-loop-install.ts`;
   the forge, GitHub or GitLab: `src/main/app/forge.ts`
 - Worktrees: `worktree-store.ts`, `worktree-keeper.ts`, `worktree-channels.ts`, `git-worktrees.ts`,
   `worktree-scan.ts`, `worktree-sizes.ts`, `worktree-rows.ts`, `worktree-view.ts`,
@@ -153,6 +154,10 @@ Whether its loop already finished is read off the merge request's notes through 
   the pull request, when the app restarts, then no second review starts unless the pull request
   carries a commit dated after that comment (its committer date, not when it was pushed)
   (`review-finished.ts`, `review-flow.test.ts`).
+- Given a card still in Review whose pull request merged or closed seconds ago, when any door
+  starts its review (the sweep, `board review`, the MCP tool, a key), then the forge is asked at
+  start time and nothing starts: `review-flow.ts`'s `review` is where every door lands, and a test
+  pins the swap behind that check (`pull-request-ended.ts`, `review-flow-ended.test.ts`).
 - Given merging is off (the default), when the review loop and CI finish, then the review merges
   nothing, the card stays in Review with the ending in a comment on it, and the project's main hears
   the rounds, the fixes, what is open, the CI state, and whether a round changed what the card

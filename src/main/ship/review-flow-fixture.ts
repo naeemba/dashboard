@@ -89,6 +89,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       arrived: async () => MOVED,
       landsPullRequest: () => false,
       reviewFinished: async () => false,
+      pullRequestEnded: async () => null,
       forgeOf: async () => 'github',
       loopMissing: () => null,
       workflow: '/home/u/.claude/workflows/pr-loop.js',
