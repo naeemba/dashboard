@@ -38,8 +38,9 @@ type EditableKind = 'color' | 'font-name' | 'font-size' | 'shell' | 'weather-pla
 export type EditableRow = Extract<SettingsRow, { kind: EditableKind }>;
 
 // What the text typed into a row's box makes of the settings, or the sentence the screen refuses it
-// with. The text arrives trimmed.
-export function editedSettings(settings: Settings, row: EditableRow, text: string, isMac: boolean): { settings: Settings } | { refused: string } {
+// with.
+export function editedSettings(settings: Settings, row: EditableRow, typed: string, isMac: boolean): { settings: Settings } | { refused: string } {
+  const text = typed.trim();
   switch (row.kind) {
     case 'color':
       return isHexColor(text) ? { settings: { ...settings, theme: { ...settings.theme, [row.name]: text } } }

@@ -173,6 +173,12 @@ describe('editedSettings', () => {
     expect(edited(rowOf('shell'), '/bin/zsh -l')).toMatchObject({ settings: { shellCommand: '/bin/zsh -l' } });
   });
 
+  it('trims the box before reading it', () => {
+    expect(edited(rowOf('font-name'), '  Iosevka ')).toMatchObject({ settings: { font: { name: 'Iosevka' } } });
+    const colour = rowOf('color');
+    expect(edited(colour, ' #123456')).toMatchObject({ settings: { theme: { [colour.name]: '#123456' } } });
+  });
+
   it('refuses a value out of range with the sentence the screen shows', () => {
     expect([
       edited(rowOf('color'), 'red'),
