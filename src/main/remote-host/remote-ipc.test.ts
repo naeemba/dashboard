@@ -4,6 +4,7 @@ import type { Channels } from '../app/channels';
 import type { PaneScreenCopy } from '../panes/pane-screen-copy';
 import { connectAtLaunch, registerRemote, type HeldForRemote } from './remote-ipc';
 import { decodeFrame, encodeFrame, isRequest } from './remote-protocol';
+import type { HostConnectAnswer } from '../../shared/app/bridge';
 import type { Settings } from '../../shared/settings/settings';
 
 let server: WebSocketServer | undefined;
@@ -40,7 +41,7 @@ function wired() {
     usage: () => 'usage' as never,
   };
   const remote = registerRemote(held, { send: (...message) => { sent.push(message); }, saveSettings: () => undefined });
-  const connect = (address: string, token: string) => handlers.get('host:connect')!('screen', address, token) as Promise<string>;
+  const connect = (address: string, token: string) => handlers.get('host:connect')!('screen', address, token) as Promise<HostConnectAnswer>;
   const disconnect = () => handlers.get('host:disconnect')!('screen');
   return { remote, sent, connect, disconnect };
 }
@@ -58,7 +59,8 @@ describe('registerRemote', () => {
   it('keeps only the newest of two overlapping connects', async () => {
     const address = await host();
     const { remote, connect } = wired();
-    await Promise.all([connect(address, 'good'), connect(address, 'good')]);
+    // The overtaken one answers joined false, so nothing saves its target over the newer one's.
+    expect(await Promise.all([connect(address, 'good'), connect(address, 'good')])).toEqual([{ joined: false }, { joined: true }]);
     await settle();
     expect(server!.clients.size).toBe(1);
     expect(remote.current()).not.toBeNull();
@@ -68,7 +70,7 @@ describe('registerRemote', () => {
   it('names the joined address before the host list, and relays the reply to an open as it is', async () => {
     const address = await host();
     const { remote, sent, connect } = wired();
-    expect(await connect(address, 'good')).toBe('');
+    expect(await connect(address, 'good')).toEqual({ joined: true });
     await settle();
     expect(sent.filter(([channel]) => channel !== 'host:report')).toEqual([['host:change', address], ['projects:change', hostList]]);
     await expect(remote.current()!.invoke('projects:open', [null])).resolves.toEqual({ index: 0, open: hostList });
@@ -89,7 +91,7 @@ describe('registerRemote', () => {
   it('leaves the window alone when the first connect is refused before the host said anything', async () => {
     const address = await host();
     const { remote, sent, connect } = wired();
-    expect(await connect(address, 'bad')).toBe('The host refused the token');
+    expect(await connect(address, 'bad')).toEqual({ refused: 'The host refused the token' });
     expect(remote.reachesWindow()).toBe(true);
     expect(sent).toEqual([]);
   });
@@ -109,9 +111,9 @@ describe('registerRemote', () => {
   it('puts the local session back when a connect fails after a join', async () => {
     const address = await host();
     const { remote, sent, connect } = wired();
-    expect(await connect(address, 'good')).toBe('');
+    expect(await connect(address, 'good')).toEqual({ joined: true });
     sent.length = 0;
-    expect(await connect(address, 'bad')).toBe('The host refused the token');
+    expect(await connect(address, 'bad')).toEqual({ refused: 'The host refused the token' });
     expect(remote.current()).toBeNull();
     expect(remote.reachesWindow()).toBe(true);
     // The old client's close clears the status line first.
@@ -149,7 +151,7 @@ describe('connectAtLaunch', () => {
     const held: string[] = [];
     const table = {
       on: (channel: string, listener: () => void) => listeners.set(channel, listener),
-      invoke: async (_screen: string, channel: string, channelArguments: unknown[]) => { connects.push([channel, ...channelArguments]); return 'refused'; },
+      invoke: async (_screen: string, channel: string, channelArguments: unknown[]) => { connects.push([channel, ...channelArguments]); return { refused: 'refused' }; },
     } as unknown as Channels;
     const settings = () => ({ remote: { address: '10.0.0.2:7777', token: 't' } }) as Settings;
     const launchedAgain = connectAtLaunch(argv, settings, table, (message) => held.push(message), () => joinedTo);
@@ -173,7 +175,7 @@ describe('connectAtLaunch', () => {
     let address = '';
     const table = {
       on: (channel: string, listener: () => void) => listeners.set(channel, listener),
-      invoke: async (...invokeArguments: unknown[]) => { connects.push(invokeArguments); return ''; },
+      invoke: async (...invokeArguments: unknown[]) => { connects.push(invokeArguments); return { joined: true }; },
     } as unknown as Channels;
     connectAtLaunch(['--remote'], () => ({ remote: { address, token: 't' } }) as Settings, table, (message) => held.push(message), () => null);
     listeners.get('session:restored')!();

@@ -104,6 +104,8 @@ export type ShipResult = { ok: true; entry: WorktreeEntry } | { ok: false; messa
 // An action's refusal, answered as a value (errors-rule-2). docs/actions/README.md says what an action is.
 export type Refused = { refused: string };
 
+export type HostConnectAnswer = Refused | { joined: boolean };
+
 // A card moved on the board, asked of main's card.move action: the move written, then whatever
 // entering that column starts. `ran` is which one ran, so the board can walk a shipped card home.
 // `started` is what the entry's action answered, empty when it ran none. CardInput is what every
@@ -141,8 +143,9 @@ export type DashboardBridge = {
   getRecentProjects(): Promise<Project[]>;
   openProject(projectPath: string | null): Promise<ProjectOpen>;
   onProjectsChange(listener: (open: OpenProjects) => void): void;
-  // Join another Dashboard's session, or go back to this one. Resolves '' or the host's refusal.
-  connectHost(address: string, token: string): Promise<string>;
+  // Join another Dashboard's session, or go back to this one. A join overtaken by a newer connect or a
+  // disconnect answers joined false: it was closed, so its target is not the host the window is on.
+  connectHost(address: string, token: string): Promise<HostConnectAnswer>;
   disconnectHost(): Promise<void>;
   onHostReport(listener: (text: string) => void): void;
   // Which session the window shows: the joined host's address, or LOCAL_SCREEN for this machine's own.

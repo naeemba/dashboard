@@ -57,6 +57,9 @@ Folders: `src/main/remote-host/`, `src/shared/remote-host/`, `src/renderer/remot
   the remembered host, once its window has restored.
 - Given the window is already joined to the remembered host, when the app is launched again with
   `--remote`, then it stays joined: no second connect, no replay.
+- Given a connect overtaken by a newer one, when it settles, then `host:connect` answers
+  `{ joined: false }` and the settings keep the newer one's host; a refused join answers
+  `{ refused }` (errors-rule-2).
 
 ## Open questions
 

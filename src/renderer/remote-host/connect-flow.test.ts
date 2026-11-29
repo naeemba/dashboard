@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { showPicker, typedHostFolder, type ConnectFlowPorts } from './connect-flow';
 import type { PickerChoice } from '../app/picker';
 import { defaultSettings } from '../../shared/settings/settings';
+import type { HostConnectAnswer } from '../../shared/app/bridge';
 
 // Everything the flow touches is a fake: the answers are queued up front, the calls are recorded.
 function setup(choice: PickerChoice, answers: (string | null)[] = [], saved = { address: '', token: '' }, host = 'local') {
@@ -9,7 +10,7 @@ function setup(choice: PickerChoice, answers: (string | null)[] = [], saved = { 
   const queue = [...answers];
   const bridge = {
     getRecentProjects: vi.fn(async () => []),
-    connectHost: vi.fn<(address: string, token: string) => Promise<string>>(async () => ''),
+    connectHost: vi.fn<(address: string, token: string) => Promise<HostConnectAnswer>>(async () => ({ joined: true })),
     disconnectHost: vi.fn(async () => undefined),
   };
   const ports: ConnectFlowPorts = {
@@ -71,6 +72,14 @@ describe('showPicker', () => {
     expect(ports.restore).toHaveBeenCalledOnce();
   });
 
+  it('keeps the settings when a newer connect overtook this one', async () => {
+    const { ports, bridge, remote } = setup({ kind: 'connect' }, ['10.0.0.2:7777', 'secret'], { address: '10.0.0.3:7777', token: 'newer' });
+    bridge.connectHost.mockResolvedValue({ joined: false });
+    await showPicker(ports);
+    expect(remote()).toEqual({ address: '10.0.0.3:7777', token: 'newer' });
+    expect(ports.showNotice).toHaveBeenLastCalledWith('host', '');
+  });
+
   it('reuses the saved token to reconnect', async () => {
     const { ports, bridge } = setup({ kind: 'reconnect', address: '10.0.0.2:7777' }, [], { address: '10.0.0.2:7777', token: 'saved' });
     await showPicker(ports);
@@ -87,7 +96,7 @@ describe('showPicker', () => {
 
   it('shows a refusal, keeps the settings and restores', async () => {
     const { ports, bridge, remote } = setup({ kind: 'connect' }, ['10.0.0.2:7777', 'bad']);
-    bridge.connectHost.mockResolvedValue('Wrong token');
+    bridge.connectHost.mockResolvedValue({ refused: 'Wrong token' });
     await showPicker(ports);
     expect(ports.showNotice).toHaveBeenLastCalledWith('host', 'Wrong token');
     expect(remote()).toEqual({ address: '', token: '' });

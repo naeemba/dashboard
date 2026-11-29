@@ -5,6 +5,8 @@ import type { LogDraft } from '../../shared/app/log-entry';
 import { connectRemote, type RemoteClient } from './remote-client';
 import { replaySession, type SessionState } from './session-replay';
 import type { Settings } from '../../shared/settings/settings';
+import type { HostConnectAnswer } from '../../shared/app/bridge';
+import { isRefused } from '../actions/action';
 
 // What main holds that the client side reads: the channel table, and this machine's own session for
 // the local window to come back to.
@@ -39,7 +41,7 @@ export function registerRemote(held: HeldForRemote, window: {
     replaySession(held, (channel, channelArguments) => window.send(channel, ...channelArguments));
   }
 
-  held.table.handle('host:connect', async (_screen, address: string, token: string): Promise<string> => {
+  held.table.handle('host:connect', async (_screen, address: string, token: string): Promise<HostConnectAnswer> => {
     // Closed before the number moves on, so the old client's clearing of the status line still lands.
     client?.close();
     client = null;
@@ -73,17 +75,17 @@ export function registerRemote(held: HeldForRemote, window: {
       });
       if (mine !== generation) {
         joined.close();
-        return '';
+        return { joined: false };
       }
       client = joined;
     } catch (error: unknown) {
       // An old host's projects, or the start of this one's replay, may be on the window.
       if (mine === generation && handedOver) backToLocal();
-      return failureText(error);
+      return { refused: failureText(error) };
     }
     window.saveSettings({ ...held.settings(), remote: { address, token } });
     held.log({ level: 'info', kind: 'screen', message: `connected to ${address}` });
-    return '';
+    return { joined: true };
   });
 
   held.table.handle('host:disconnect', () => {
@@ -128,7 +130,7 @@ export function connectAtLaunch(argv: string[], settings: () => Settings, table:
     const { address, token } = settings().remote;
     if (address === '') return hold('No host remembered for --remote: connect to one from the project list once');
     void table.invoke(LOCAL_SCREEN, 'host:connect', [address, token])
-      .then((refusal) => { if (refusal) hold(String(refusal)); });
+      .then((answer) => { if (isRefused(answer)) hold(answer.refused); });
   };
   table.on('session:restored', () => {
     restored = true;
