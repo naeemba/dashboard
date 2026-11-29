@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:38.789Z",
-  "updatedAt": "2026-11-28T21:36:38.789Z",
-  "column": "Backlog",
-  "order": 32
+  "updatedAt": "2026-11-29T01:14:59.101Z",
+  "branch": "host-connect-answers-refused-or-joined",
+  "column": "Doing",
+  "order": 2
 }
