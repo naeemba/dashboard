@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-28T21:35:24.365Z",
-  "updatedAt": "2026-11-29T02:21:47.289Z",
+  "updatedAt": "2026-11-29T02:31:21.621Z",
   "branch": "needs-you-reads-main-s-stall-state-instead",
-  "column": "Doing",
-  "order": 7
+  "pullRequest": 475,
+  "comments": [
+    {
+      "at": "2026-11-29T02:31:21.600Z",
+      "body": "Pull request #475 opened: Needs you reads main's stall state instead of its own 30-minute output rule https://github.com/naeemba/dashboard/pull/475"
+    }
+  ],
+  "column": "Review",
+  "order": 26
 }
