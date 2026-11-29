@@ -101,8 +101,6 @@ const FLAGS: Record<string, [string[], string[]]> = {
 // (--name value or --name=value), keyed with their dashes.
 function flagsOf(verb: string, words: readonly string[]): { flags: Map<string, string>; rest: string[] } | string {
   const [allowed, switches] = FLAGS[verb] ?? [[], []];
-  const flag = words.find((word) => word.startsWith('--'));
-  if (flag !== undefined && allowed.length + switches.length === 0) return `browser ${verb} takes no ${flag}`;
   const read = readFlagWords(words, allowed, switches);
   if ('message' in read) return read.message;
   return { flags: new Map(read.flags.map(([name, value]) => [`--${name}`, value])), rest: read.positional };

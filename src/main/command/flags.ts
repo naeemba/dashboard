@@ -4,6 +4,9 @@
 // flag many times (`project set --deploy`) reads them all and one that takes it once keeps the last.
 // A switch (`board list --all`) takes no value and comes back with ''.
 
+const takes = (allowed: readonly string[], switches: readonly string[]): string =>
+  (allowed.length + switches.length === 0 ? 'no flags' : [...switches, ...allowed].map((each) => `--${each}`).join(', '));
+
 type FlagWords = { flags: [string, string][]; positional: string[] };
 
 // A word's flag name and, for `--name=value`, its value; null for a word that is no flag.
@@ -35,7 +38,7 @@ export function readFlagWords(
       flags.push([name, '']);
       continue;
     }
-    if (!allowed.includes(name)) return { message: `no --${name} here; this command takes ${[...switches, ...allowed].map((each) => `--${each}`).join(', ')}` };
+    if (!allowed.includes(name)) return { message: `no --${name} here; this command takes ${takes(allowed, switches)}` };
     if (value !== undefined) {
       flags.push([name, value]);
       continue;

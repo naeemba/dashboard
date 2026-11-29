@@ -17,15 +17,16 @@ export type BoardTargetPorts = {
 };
 
 export function boardTarget(commandArguments: readonly string[], directory: string, ports: BoardTargetPorts): BoardTarget {
-  const at = commandArguments.findIndex((word) => flagOf(word)?.name === 'project');
+  const flags = commandArguments.map(flagOf);
+  const at = flags.findIndex((flag) => flag?.name === 'project');
   if (at !== -1) {
-    const joined = flagOf(commandArguments[at])?.value;
+    const joined = flags[at]?.value;
     const word = joined ?? commandArguments[at + 1];
     if (word === undefined || word === '' || word.startsWith('--')) return { ok: false, message: '--project needs a project\'s name or aka from ~/.dashboard/projects.yaml' };
     const found = ports.named(word);
     if (!found.ok) return found;
-    const taken = joined === undefined ? [at, at + 1] : [at];
-    return { ok: true, project: found.path, commandArguments: commandArguments.filter((_, index) => !taken.includes(index)) };
+    const skip = joined === undefined ? 2 : 1;
+    return { ok: true, project: found.path, commandArguments: [...commandArguments.slice(0, at), ...commandArguments.slice(at + skip)] };
   }
   if (ports.isHome(directory)) return { ok: false, message: homeDirectoryRefusal() };
   const project = ports.projectRoot(directory);

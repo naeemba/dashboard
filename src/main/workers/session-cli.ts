@@ -10,7 +10,7 @@ import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/wo
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
-import { readFlagWords } from '../command/flags';
+import { readFlagList, readFlagWords } from '../command/flags';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
@@ -167,9 +167,11 @@ const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
 const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
 const START_SWITCHES = [...RUN_SWITCHES, 'first'];
 
+type RunFlags = { flags: Map<string, string>; positional: string[] };
+
 // run's words after its id, which start takes too: the flags anywhere, the words that are none the
 // prompt. A flag is read the same in either spelling, `--card x` or `--card=x` (readFlagWords).
-function parseRunWords(read: { flags: Map<string, string>; positional: string[] }, verb: 'run' | 'start'): RunWords | Parsed {
+function parseRunWords(read: RunFlags, verb: 'run' | 'start'): RunWords | Parsed {
   const { flags } = read;
   const card = flags.get('card') ?? null;
   const folder = flags.get('in') ?? null;
@@ -187,7 +189,7 @@ function parseRunWords(read: { flags: Map<string, string>; positional: string[] 
 }
 
 // The words read as flags and prompt, a repeated flag keeping its last value.
-function flagWords(words: readonly string[], allowed: readonly string[], switches: readonly string[]): { flags: Map<string, string>; positional: string[] } | Parsed {
+function flagWords(words: readonly string[], allowed: readonly string[], switches: readonly string[]): RunFlags | Parsed {
   const read = readFlagWords(words, allowed, switches);
   return 'message' in read ? refuse(read.message) : { flags: new Map(read.flags), positional: read.positional };
 }
@@ -205,7 +207,7 @@ function parseRun(words: readonly string[]): Parsed {
 function parseStart(words: readonly string[]): Parsed {
   const read = flagWords(words, START_FLAGS, START_SWITCHES);
   if ('ok' in read) return read;
-  const project = read.flags.has('project') ? (read.flags.get('project') ?? '').trim() : null;
+  const project = read.flags.get('project')?.trim() ?? null;
   if (project === '') return refuse('--project needs a project\'s name or aka');
   const after = read.flags.get('after') ?? null;
   if (after === '') return refuse('--after needs the card id, the one `board list` prints');
@@ -394,14 +396,15 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
       if (rest.length === 0) return { ok: true, command: { kind: 'claim', project: null } };
       // A name of several words may come unquoted: `--project new crm` is the project `new crm`.
       const read = readFlagWords(rest, ['project']);
-      const project = 'message' in read || read.flags.length === 0 ? '' : [read.flags[read.flags.length - 1][1], ...read.positional].join(' ').trim();
+      const project = 'message' in read || read.flags.length === 0 ? '' : [read.flags.at(-1)?.[1], ...read.positional].join(' ').trim();
       if (project === '') return refuse('pane claim takes nothing, or --project and a project\'s name or aka');
       return { ok: true, command: { kind: 'claim', project } };
     }
     case 'list': {
-      const flags = new Set(rest);
-      if (flags.size !== rest.length || rest.some((flag) => flag !== '--all' && flag !== '--reports')) return refuse('pane list takes nothing, --all, --reports or both');
-      return { ok: true, command: { kind: 'list', all: flags.has('--all'), reports: flags.has('--reports') } };
+      const read = readFlagList(rest, [], ['all', 'reports']);
+      const flags = new Set('message' in read ? [] : read.flags.map(([name]) => name));
+      if ('message' in read || flags.size !== read.flags.length) return refuse('pane list takes nothing, --all, --reports or both');
+      return { ok: true, command: { kind: 'list', all: flags.has('all'), reports: flags.has('reports') } };
     }
     case 'status': return rest.length === 0 ? { ok: true, command: { kind: 'status' } } : refuse('pane status takes nothing');
     case 'run': return parseRun(rest);

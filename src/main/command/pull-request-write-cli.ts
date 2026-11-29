@@ -26,6 +26,13 @@ export type WriteCommand =
   | { verb: 'comment'; target: string; body: string };
 type Parsed = { ok: true; write: WriteCommand } | { ok: false; message: string };
 
+// The one pull request a verb's words name, or null: a flag where it goes (`pr land --help`) would
+// reach gh as the pull request.
+export function onePullRequest(read: ReturnType<typeof readFlagWords>): string | null {
+  if ('message' in read || read.positional.length !== 1 || read.positional[0].startsWith('-')) return null;
+  return read.positional[0];
+}
+
 export function parseWriteCommand(verb: WriteVerb, words: readonly string[]): Parsed {
   if (verb === 'create') {
     // gh pr view refuses --repo without a target, so the look could never find the pull request.
@@ -34,14 +41,16 @@ export function parseWriteCommand(verb: WriteVerb, words: readonly string[]): Pa
   }
   if (verb === 'ready') {
     const read = readFlagWords(words, [], ['undo']);
-    if ('message' in read || read.positional.length !== 1 || read.positional[0].startsWith('-')) return { ok: false, message: 'pr ready takes one pull request, and --undo to make it a draft' };
-    return { ok: true, write: { verb, target: read.positional[0], undo: read.flags.length > 0 } };
+    const target = onePullRequest(read);
+    if (target === null || 'message' in read) return { ok: false, message: 'pr ready takes one pull request, and --undo to make it a draft' };
+    return { ok: true, write: { verb, target, undo: read.flags.length > 0 } };
   }
   // gh's own short -b is read as --body.
   const read = readFlagWords(words.map((word) => (word === '-b' ? '--body' : word)), ['body']);
+  const target = onePullRequest(read);
   const body = 'message' in read ? undefined : read.flags.at(-1)?.[1];
-  if (body === undefined || 'message' in read || read.positional.length !== 1 || read.positional[0].startsWith('-')) return { ok: false, message: 'pr comment takes one pull request and --body <text>' };
-  return { ok: true, write: { verb, target: read.positional[0], body } };
+  if (target === null || body === undefined) return { ok: false, message: 'pr comment takes one pull request and --body <text>' };
+  return { ok: true, write: { verb, target, body } };
 }
 
 // `words` once, and again after a network error only when `look` finds the lost try did not go through.

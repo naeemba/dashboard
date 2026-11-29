@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callsOf } from '../testing/source-files';
+import { codeOf, sourceFiles } from '../testing/source-files';
 import { flagOf, readFlagList, readFlagWords } from './flags';
 
 describe('readFlagWords', () => {
@@ -38,17 +38,17 @@ describe('flagOf', () => {
 // by their word, each one no person types a value for: lower a count, never raise it.
 const HAND_MATCHED: Record<string, number> = {
   'src/main/command/dashboard-cli.ts': 1, // --version, alone
-  'src/main/workers/session-cli.ts': 6, // list's two switches; landed's and --from, written by the app
+  'src/main/workers/session-cli.ts': 4, // landed's and --from, written by the app
   'src/main/board/board-cli.ts': 2, // --help
 };
 
 describe('flags read by their exact word', () => {
   it('are only the ones no person types a value for', () => {
     const found: Record<string, number> = {};
-    for (const match of ["=== '--", "!== '--", "includes('--", "indexOf('--"]) {
-      for (const [file, count] of Object.entries(callsOf(match))) {
-        if (file.endsWith('-cli.ts')) found[file] = (found[file] ?? 0) + count;
-      }
+    for (const file of sourceFiles('src/main').filter((each) => each.endsWith('-cli.ts'))) {
+      const code = codeOf(file);
+      const count = ["=== '--", "!== '--", "includes('--", "indexOf('--"].reduce((sum, match) => sum + code.split(match).length - 1, 0);
+      if (count > 0) found[file] = count;
     }
     expect(found).toEqual(HAND_MATCHED);
   });
