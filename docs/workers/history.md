@@ -145,3 +145,6 @@ One line per merged change: date and why.
 - 2026-11-29 — `pane run --card` and `--in` refuse on the ship's one worktree question, on real
   paths: a worker opened at a symlinked spelling of a worktree was not seen in it, and a second
   `--in` there went ahead
+- 2026-11-29 — a hook, `pr wait` and `pr land` from a shell kept through a restart name their own
+  pane as this run numbers it: a Stop hook sent the id the worker was spawned with, which marked
+  another project's pane done, or was refused, and its main never heard

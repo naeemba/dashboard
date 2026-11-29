@@ -67,7 +67,9 @@ export type ToolCall = { id: string; name: string; about: string };
 // What goes over the socket and what comes back. The folder is where the command was run, which is how
 // main tells which project is asking; a worker's hook runs in its worktree and is found the same way.
 // version is the command's build stamp, which the app refuses unless it is its own: app-handshake.ts.
-export type SessionRequest = { directory: string; args: readonly string[]; version?: string };
+// paneProject is the folder the pane the command runs in was spawned in, its DASHBOARD_PANE_PROJECT,
+// left out outside a pane; an app from before it reads past it (own-pane.ts).
+export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string };
 export type SessionReply = { ok: boolean; output: string };
 
 export const answered = (output: string): SessionReply => ({ ok: true, output });

@@ -558,9 +558,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `continue` carries no report line and hands the pane to no main
   (workers-decision-14).
 - Given a shell kept through a restart that moved its project's page, when its
-  StopFailure hook sends the id it was spawned with, then the app resumes the
-  pane that id is now, read off the project the hook also names
-  (workers-decision-14).
+  Stop or StopFailure hook sends the id it was spawned with, then the app marks
+  or resumes the pane that id is now, read off the project the pane was spawned
+  in (workers-decision-14).
 
 ## Open questions
 

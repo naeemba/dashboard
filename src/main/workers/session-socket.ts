@@ -75,7 +75,7 @@ export function listenForSessions(
       } catch {
         request = undefined;
       }
-      if (!Array.isArray(request?.args) || typeof request.directory !== 'string') {
+      if (!Array.isArray(request?.args) || typeof request.directory !== 'string' || !['string', 'undefined'].includes(typeof request.paneProject)) {
         refuse('the request was not one the app could read');
         return;
       }
@@ -137,7 +137,7 @@ async function runningAppReply(commandArguments: readonly string[], directory: s
     now: Date.now,
   }, mayStart);
   if (!reached.ok) return { ok: false, output: reached.message };
-  const ask = (args: readonly string[]) => askApp(reached.socket, { directory, args, version: __BUILD_VERSION__ });
+  const ask = (args: readonly string[]) => askApp(reached.socket, { directory, args, version: __BUILD_VERSION__, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined });
   const reply = await ask(commandArguments);
   return retriesInOlderWords(reply, commandArguments, older) ? ask(older) : reply;
 }
