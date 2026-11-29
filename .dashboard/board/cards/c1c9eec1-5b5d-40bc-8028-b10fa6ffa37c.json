@@ -5,7 +5,13 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-29T04:25:13.609Z",
-  "updatedAt": "2026-11-29T04:25:13.609Z",
+  "updatedAt": "2026-11-29T08:33:38.141Z",
+  "comments": [
+    {
+      "at": "2026-11-29T08:33:38.140Z",
+      "body": "Fixed by #484: session-requests.test.ts and restore.test.ts read pane ids through paneFromId and workersOfSlot, and pane-id-splits.test.ts fails a new hand split. Issue #486 is closed."
+    }
+  ],
   "column": "Backlog",
   "order": 5
 }
