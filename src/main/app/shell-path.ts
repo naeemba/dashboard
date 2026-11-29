@@ -23,7 +23,8 @@ function printArguments(variable: string): string[] {
   return ['-ilc', `printf %s "$${variable}"`];
 }
 
-export function loginShellPath(fallback: string): Promise<string> {
+function loginShellPath(): Promise<string> {
+  const fallback = process.env.PATH ?? '';
   const shell = loginShell();
   if (shell === undefined) return Promise.resolve(fallback);
   return new Promise((resolve) => {
@@ -32,6 +33,17 @@ export function loginShellPath(fallback: string): Promise<string> {
     });
   });
 }
+
+// A read run the first time it is asked for and shared by every caller after.
+export function readOnce<T>(read: () => Promise<T>): () => Promise<T> {
+  let value: Promise<T> | undefined;
+  return () => value ??= read();
+}
+
+// The login shell's PATH for the whole app, read the first time anything needs it rather than at launch
+// for a screen that may never be used: a Claude session and a worktree's install share one shell and
+// one fallback, so a tool one of them finds the other finds too.
+export const loginShellPathOnce = readOnce(loginShellPath);
 
 // One variable as the login shell sets it, waited for: for a value every spawn needs that is read once
 // at launch, before anything is spawned (ssh-agent.ts), by a shell started with `environment`. Nothing

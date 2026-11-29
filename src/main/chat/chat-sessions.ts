@@ -3,7 +3,7 @@ import { appSessionSettings, BOARD_INSTRUCTIONS, mainPrompt, mainSessionName } f
 import { measureOf, type ChatMeasure } from '../../shared/chat/chat-status';
 import { rateLimitNotice } from '../../shared/chat/chat-notices';
 import { peerSender, turnUnderWay } from '../../shared/chat/chat-events';
-import { loginShellPath } from '../app/shell-path';
+import { loginShellPathOnce } from '../app/shell-path';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -227,8 +227,6 @@ export function registerChatSessions(
   // turn names the forked conversation. Any change of conversation drops it.
   // ponytail: kept in memory, so an app restart before that prompt resumes the whole conversation.
   const rewound = new Map<string, string>();
-  // Read once, the first time a session starts, rather than at launch for a screen that may never be used.
-  let shellPath: Promise<string> | undefined;
   const reporters = conversationReporter<Session>();
   for (const [projectPath, id] of Object.entries(remembered)) host.remembered(projectPath, id);
 
@@ -269,7 +267,7 @@ export function registerChatSessions(
     const { query } = await import('@anthropic-ai/claude-agent-sdk');
     // Read while the shell's PATH and the scope are awaited; it never rejects.
     const chrome = chromeArgumentsFor(host.environment, homedir());
-    shellPath ??= loginShellPath(host.environment.PATH ?? '');
+    const shellPath = loginShellPathOnce();
     const opened = conversation(slot, projectPath);
     const worker = opened.screen;
     // The pane the session is, as every terminal pane is told: a page's main is its place 0.

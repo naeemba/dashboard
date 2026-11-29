@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loginShellValue, pathFromShell } from './shell-path';
+import { loginShellValue, pathFromShell, readOnce } from './shell-path';
 import { posixCommandsSuite } from '../testing/windows-skips';
 
 describe('pathFromShell', () => {
@@ -7,6 +7,17 @@ describe('pathFromShell', () => {
     expect(pathFromShell('Welcome back\n/home/me/.nvm/bin:/usr/bin', '/usr/bin')).toBe('/home/me/.nvm/bin:/usr/bin');
   });
   it('keeps the app\'s own when the shell said nothing', () => expect(pathFromShell('', '/usr/bin')).toBe('/usr/bin'));
+});
+
+describe('readOnce', () => {
+  it('runs the shell once for every caller, the first time one asks', async () => {
+    let runs = 0;
+    const read = readOnce(() => Promise.resolve(`/bin:${++runs}`));
+    expect(runs).toBe(0);
+    expect(await Promise.all([read(), read()])).toEqual(['/bin:1', '/bin:1']);
+    expect(await read()).toBe('/bin:1');
+    expect(runs).toBe(1);
+  });
 });
 
 posixCommandsSuite('loginShellValue', () => {

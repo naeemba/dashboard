@@ -44,3 +44,6 @@ One line per merged change: date and why.
   after reading its notes (electron 45.5, vite 8.4, vitest 5.1, eslint 10.15, typescript-eslint
   8.74, marked 18.3, ws 8.23, lucide 1.82); `@types/node` 26 stays out under the Node 24 hold,
   and only @electron/asar still holds the minimatch override
+- 2026-11-29 — The login shell's PATH is read once for the whole app (`loginShellPathOnce`):
+  a Claude session and a worktree's install each kept a cache and their own fallback, two shells
+  a launch
