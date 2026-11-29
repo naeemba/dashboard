@@ -1,4 +1,4 @@
-import { invocation, shellBody, simpleCommands } from '../../board/hook-answer';
+import { invocation, shellBody, simpleCommands } from '../../workflow/hook-answer';
 import { workerPrompt } from '../../workers/dispatch';
 import { action } from '../action';
 import { isPaneId } from '../../../shared/panes/terminals';
