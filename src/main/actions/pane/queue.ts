@@ -101,13 +101,25 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
   ];
 }
 
-const RESTARTING: QueueWaits = { ...NO_WAITS, all: 'the panes a restart brings back are not all back yet' };
+// Why no start may go ahead until a restart is done, or null: until the panes it brings back are
+// back, `taken` does not count them.
+function restarting(ports: PaneQueuePorts): string | null {
+  return ports.pool.ready ? null : 'the panes a restart brings back are not all back yet';
+}
+
+// Why a start into this project must wait, the first of the gates the drain reads, in its order: a
+// restart not done (unlooked), the caps over `taken`, the budget last (nextToStart). `hold` reads it
+// for the starts that never queue, so a gate added here holds `pane run` too.
+function startHeld(ports: PaneQueuePorts, projectPath: string): string | null {
+  return restarting(ports) ?? capReached(taken(ports), ports.cap(), projectPath) ?? ports.budget();
+}
 
 // What the queue says without being looked at, or null. An empty queue asks nothing: a drain runs on
 // every hook's notify, and counting the slots walks every open pane.
 function unlooked(ports: PaneQueuePorts): QueueWaits | null {
   if (ports.pool.entries.length === 0) return NO_WAITS;
-  return ports.pool.ready ? null : RESTARTING;
+  const all = restarting(ports);
+  return all === null ? null : { ...NO_WAITS, all };
 }
 
 // What would start next, as it stands.
@@ -260,8 +272,8 @@ export type PanePoolActions = {
   // What waits, in the order it starts, each with why it waits (waitOf), for the workers popup.
   entries(): readonly { entry: QueueEntry; waits: string | null }[];
   drain(): void;
-  // A start that never queues (`pane run` into a pane main holds, on that project's page): why the cap
-  // refuses it, or the start run with its slot held until it settles.
+  // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
+  // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
   hold<T>(projectPath: string, start: () => Promise<T>): Promise<T> | string;
   // A worker's CI wait begun and over (ci-wait.ts), and how many it has now, for holdsSlot.
   ciWait: BoundAction;
@@ -300,8 +312,8 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     },
     forget: (id) => { ports.pool.ciWaits.delete(id); },
     hold(projectPath, start) {
-      const full = capReached(taken(ports), ports.cap(), projectPath);
-      if (full !== null) return `${full}: pane start queues the work until a worker frees`;
+      const why = startHeld(ports, projectPath);
+      if (why !== null) return `${why}: pane start queues the work until it can start`;
       const { held } = ports.pool;
       held.push(projectPath);
       return start().finally(() => {

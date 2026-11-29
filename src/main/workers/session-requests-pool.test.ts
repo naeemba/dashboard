@@ -91,7 +91,7 @@ describe('pane start', () => {
     const { ask, answer, started, told } = capped(1);
     await ask(['start', 'first task']);
     expect(await ask(['start', 'second task'])).toEqual({ ok: true, output: 'queued q2, 1st: 1 running, the total cap is 1' });
-    expect(await ask(['run', '2:1', 'more'])).toEqual({ ok: false, output: '1 running, the total cap is 1: pane start queues the work until a worker frees' });
+    expect(await ask(['run', '2:1', 'more'])).toEqual({ ok: false, output: '1 running, the total cap is 1: pane start queues the work until it can start' });
     expect((await ask(['queue'])).output).toMatch(/^q2\t1st\tapi\trun second task\t/);
     // Blocked on a question, it still holds its slot.
     answer.notify('2:1', 'blocked');
