@@ -127,7 +127,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   another project behind q7 starts meanwhile, unless 8 run in all: then the
   answer is `8 running, the total cap is 8` and nothing starts.
 - Given ships and runs queued, when a review is queued (`board review`, a move
-  into Review, the review sweep, `pane start` of a review), then it goes behind
+  into Review, the review sweep), then it goes behind
   the reviews already queued and ahead of every ship and run, answering
   `queued q9, 1st: …` when it is the only review, and starts at the next free
   slot under the same caps; a `--first` ship goes ahead of the other ships only
