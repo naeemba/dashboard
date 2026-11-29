@@ -22,7 +22,7 @@ export type SessionCommand =
   // Done or Cancelled.
   | { kind: 'start'; project: string | null; first: boolean; after: string | null } & RunWords
   | { kind: 'queue' }
-  | { kind: 'unqueue'; id: string }
+  | { kind: 'unqueue'; queueId: string }
   // `reports` adds the end of each worker's last message to its line, so main reads them all in one call.
   | { kind: 'list'; all: boolean; reports: boolean }
   | { kind: 'send'; id: string; text: string }
@@ -410,7 +410,7 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
     case 'run': return parseRun(rest);
     case 'start': return parseStart(rest);
     case 'queue': return rest.length === 0 ? { ok: true, command: { kind: 'queue' } } : refuse('pane queue takes nothing');
-    case 'unqueue': return rest.length === 1 && rest[0].trim() !== '' ? { ok: true, command: { kind: 'unqueue', id: rest[0] } } : refuse('pane unqueue takes the queue id pane queue prints, like q7');
+    case 'unqueue': return rest.length === 1 && rest[0].trim() !== '' ? { ok: true, command: { kind: 'unqueue', queueId: rest[0] } } : refuse('pane unqueue takes the queue id pane queue prints, like q7');
     case 'send': {
       const id = paneId(rest[0], 'send');
       if (typeof id !== 'string') return id;
