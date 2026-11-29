@@ -225,7 +225,7 @@ export type DashboardBridge = {
   onWorkerQueueChange(listener: () => void): void;
   // Main's minute sweep: a worker may have stalled, or a stalled one gone a minute more, with no hook.
   onWorkersChange(listener: () => void): void;
-  // A finished worker `pane landed` closed (session-requests.ts), or the kept shells pane.reap ended or
+  // A finished worker `pane landed` closed (session-worktrees.ts), or the kept shells pane.reap ended or
   // kept back: said as a passing notice main has already logged.
   onPaneReleased(listener: (text: string) => void): void;
   // The installed /pr-loop is behind its checkout's origin, or install.sh has not been rerun since a pull
