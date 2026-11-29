@@ -3,7 +3,7 @@ import type { LogDraft } from '../../../shared/app/log-entry';
 import { failureText } from '../../../shared/errors/failure';
 import { paneFromId } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { isFilledText } from './pane-input';
+import { paneIdInput } from './pane-input';
 
 // A worker pane closed for good: by its close key or button, or by `pane release`. Only a worker that is
 // open: main is the Claude screen and the editor is not in the list.
@@ -56,7 +56,7 @@ export function paneWhere(id: string): Pick<LogDraft, 'context'> {
 
 export const paneClose = action<PaneClosePorts, { id: string }, { output: string }>('pane.close', {
   words: [],
-  input: ({ id }) => (isFilledText(id) ? { id } : { refused: 'no pane was given' }),
+  input: paneIdInput,
   async run(ports, { id }): Promise<{ output: string } | Refused> {
     const { slot, index } = paneFromId(id);
     if (!ports.openPanes(slot).includes(index)) return { refused: `${id} is not open` };

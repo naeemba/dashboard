@@ -123,7 +123,9 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
-  `pane-output-wiring.ts` (output, exit and the working report), `terminals.ts`, `jumps.ts`,
+  `pane-output-wiring.ts` (output, exit and the working report), `terminals.ts` (with the one test
+  of a pane id, `isPaneId`, and `isCommandPaneId`, the commands' ids, which leave the editor out),
+  `jumps.ts`,
   `slot-panes.ts` (main's reading of each project's panes: its slot, its open workers, which has an
   agent and which is still working), `agent-in-worktree.ts` (the worker at work in a worktree, which
   a ship, a review's start and `pane run --card`/`--in` refuse on)

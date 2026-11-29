@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { action } from '../action';
 import { paneWhere, stopOrWarn, type PaneClosePorts } from './close';
-import { isFilledText } from './pane-input';
+import { paneIdInput } from './pane-input';
 
 // A pane's shell started again where it ran: Enter on a pane whose shell exited (`pty:restart`), and a
 // dispatch starting a pane's shell over once it has killed the old one. The old shell's scope is
@@ -22,7 +22,7 @@ export type PaneRestartPorts = Pick<PaneClosePorts, 'scopeOf' | 'stopScope'> & {
 
 export const paneRestart = action<PaneRestartPorts, { id: string }, { output: string }>('pane.restart', {
   words: [],
-  input: ({ id }) => (isFilledText(id) ? { id } : { refused: 'no pane was given' }),
+  input: paneIdInput,
   async run(ports, { id }): Promise<{ output: string } | Refused> {
     if (ports.running(id)) return { refused: `${id} has a shell running` };
     const replaced = ports.scopeOf(id);
