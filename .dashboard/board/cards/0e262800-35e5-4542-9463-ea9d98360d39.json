@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:24.926Z",
-  "updatedAt": "2026-11-29T00:39:31.899Z",
+  "updatedAt": "2026-11-29T01:36:19.570Z",
   "branch": "one-comment-blind-callsof-for-the-call-pinn",
   "pullRequest": 458,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-11-29T00:39:31.876Z",
       "body": "Pull request #458 opened: Source scans read code through one comment-blind codeOf; key tests share readsKey https://github.com/naeemba/dashboard/pull/458"
+    },
+    {
+      "at": "2026-11-29T01:36:19.570Z",
+      "body": "Review loop: floor-addressed after 1 round. It fixed both threads (destructured-key letter probe in letter-keys.test.ts; import order in screen-key-routing.test.ts) in 74f9e346 and be5497bd, and the final check accepted both. CI then failed on the merge with main: main's new shared-sides.test.ts read src raw and tripped this PR's codeOf guard. I merged main and routed it through codeOf. pnpm check passes and CI is green on the head commit. Converged, ready to merge. Step 1 printed: was ready."
     }
   ],
   "column": "Review",
