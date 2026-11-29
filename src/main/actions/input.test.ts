@@ -27,12 +27,16 @@ describe('paneIdInput', () => {
   });
 });
 
-// browser.type and four worker parsers each wrote isFilledText out again, so a change to what counts as
+// browser.type, four worker parsers, session.ts and worktree-store.ts each wrote isFilledText out again, so a change to what counts as
 // filled text reached some doors and not others. Every src/main file reads the one here.
 describe('isFilledText', () => {
   it('is the one test of a filled string in src/main', () => {
-    const copy = /typeof ([\w.]+) === 'string' && \1 !== ''/;
-    const copies = sourceFiles('src/main').filter((file) => copy.test(readFileSync(file, 'utf8')));
+    const copy = /typeof ([\w.[\]]+) === 'string' && \1 !== ''/;
+    const negatedCopy = /typeof ([\w.[\]]+) !== 'string' \|\| \1 === ''/;
+    const copies = sourceFiles('src/main').filter((file) => {
+      const source = readFileSync(file, 'utf8');
+      return copy.test(source) || negatedCopy.test(source);
+    });
     expect(copies).toEqual(['src/main/actions/input.ts']);
   });
 });

@@ -2,6 +2,7 @@ import { renameSync } from 'node:fs';
 import { readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { setAsidePath } from '../app/set-aside';
+import { isFilledText } from '../actions/input';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 
 // What is in flight right now: one entry per worktree the app has made. Kept beside session.json and
@@ -23,7 +24,7 @@ function isPane(value: unknown): value is number {
 // entry goes rather than sitting there doing nothing.
 function toEntry(stored: unknown): WorktreeEntry | null {
   const record = (stored ?? {}) as Record<string, unknown>;
-  if (TEXT_FIELDS.some((field) => typeof record[field] !== 'string' || record[field] === '')) return null;
+  if (TEXT_FIELDS.some((field) => !isFilledText(record[field]))) return null;
   return {
     cardId: record.cardId as string,
     title: record.title as string,
