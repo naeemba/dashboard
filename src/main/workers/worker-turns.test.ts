@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionRequests } from './session-requests';
-import { project, rowOf } from './session-requests-fixture';
+import { readyRequests, project, rowOf } from './session-requests-fixture';
 import { doneReport } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS } from './stop-notices';
 
@@ -13,7 +12,7 @@ const NOTHING_WAITING = { background: 0, scheduled: 0 };
 
 async function running(...args: Parameters<typeof project>) {
   const fake = project(...args);
-  const answer = sessionRequests(fake.ports);
+  const answer = readyRequests(fake.ports);
   await answer({ directory: '/work/api', args: ['claim'] });
   await answer({ directory: '/work/api', args: ['run', '2:1', 'fix the tests'] });
   // The prompt it was started on.
@@ -21,7 +20,7 @@ async function running(...args: Parameters<typeof project>) {
   return { ...fake, answer };
 }
 
-const stop = (answer: ReturnType<typeof sessionRequests>, lastMessage?: string) => {
+const stop = (answer: ReturnType<typeof readyRequests>, lastMessage?: string) => {
   answer.notify('2:1', 'done', NOTHING_WAITING, lastMessage === undefined ? {} : { lastMessage });
   vi.advanceTimersByTime(REPORT_SETTLE_MS);
 };

@@ -109,10 +109,10 @@ why that entry waits, and a held: line for what holds every one; unqueue withdra
 running, blocked on a question or paused on its own background work holds its place; done frees it.
 claim opens a worker pane and prints its id: --project opens it on the page of the project
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed. run starts Claude
-in it with the prompt as its argument, refused at the cap: --card runs it in the worktree the card
-was shipped into, --worktree in a throwaway one removed when its pane goes, unless it holds work not
-on a remote (run answers once the project's packages are installed there, which can take minutes:
-give it a ten-minute timeout, 600000 ms),
+in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
+budget): --card runs it in the worktree the card was shipped into, --worktree in a throwaway one
+removed when its pane goes, unless it holds work not on a remote (run answers once the project's
+packages are installed there, which can take minutes: give it a ten-minute timeout, 600000 ms),
 --in in a folder that is already there, inside the project or a worktree of its repository (one on
 a branch you keep yourself), which nothing makes or removes, and none of them in the project itself.
 The worker is a Claude screen; --terminal runs Claude Code in the

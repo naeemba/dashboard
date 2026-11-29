@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionRequests } from './session-requests';
-import { project, rowOf } from './session-requests-fixture';
+import { readyRequests, project, rowOf } from './session-requests-fixture';
 import { isDoneReport, stallNotice } from '../../shared/workers/done-report';
 
 // stall.test.ts holds the clock; this is what a stall does to `pane list`, `pane status` and main.
@@ -16,7 +15,7 @@ const minutes = (count: number, sweep: () => unknown) => {
 
 async function silentWorker() {
   const fake = project();
-  const answer = sessionRequests(fake.ports);
+  const answer = readyRequests(fake.ports);
   await answer({ directory: '/work/api', args: ['claim'] });
   await answer({ directory: '/work/api', args: ['run', '2:1', 'run the tests'] });
   answer.notify('2:1', 'running', undefined, { handed: true });
@@ -109,7 +108,7 @@ describe('a worker gone silent', () => {
 
   it('is never a worker resumed after a restart that no hook has spoken for', async () => {
     const fake = project();
-    const answer = sessionRequests(fake.ports);
+    const answer = readyRequests(fake.ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     // Resumed with no prompt: main's worker, and no hook has run for it.
     fake.agents.add('2:1');

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionRequests } from './session-requests';
-import { project } from './session-requests-fixture';
+import { readyRequests, project } from './session-requests-fixture';
 import { gaveUpText } from './turn-failures';
 import { workerSessionName } from './dispatch';
 
@@ -16,7 +15,7 @@ const failure = (id: string, error = 'server_error', paneProject = '/work/api') 
 // `prompted` is what went in bare, handing the pane to no main; `typed` what went through pane.send.
 async function worker(run = true) {
   const fake = project();
-  const answer = sessionRequests(fake.ports);
+  const answer = readyRequests(fake.ports);
   await answer({ directory: '/work/api', args: ['claim'] });
   if (run) await answer({ directory: '/work/api', args: ['run', '2:1', 'run the tests'] });
   const failed = (id: string, error?: string) => answer(failure(id, error));
@@ -54,7 +53,7 @@ describe('a turn that ends on an API error', () => {
     const fake = project();
     const logged: string[] = [];
     fake.ports.log = (id, message) => { logged.push(`${id} ${message}`); };
-    const answer = sessionRequests(fake.ports);
+    const answer = readyRequests(fake.ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['claim'] });
     fake.ports.send = (id) => (id === '2:1' ? Promise.resolve({ refused: 'gone' }) : Promise.reject(new Error('no pty')));

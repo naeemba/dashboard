@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { projectOfFolder, sessionRequests, type WorkerStart } from './session-requests';
-import { project, rowOf } from './session-requests-fixture';
+import { projectOfFolder, type WorkerStart } from './session-requests';
+import { readyRequests, project, rowOf } from './session-requests-fixture';
 import { doneReport, PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS, STOP_GRACE_MS } from './stop-notices';
 
@@ -34,7 +34,7 @@ describe('sessionRequests', () => {
   // A plain terminal stands in no project: the pane id, or --project, names the target instead.
   it('from outside every project, acts on the project the pane id or --project names', async () => {
     const { ports, started, typed } = project({ findProject: () => ({ ok: true, name: 'api', path: '/work/api' }) });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     const outside = (args: string[]) => answer({ directory: '/home/ann', args });
     expect(await outside(['claim', '--project', 'api'])).toEqual({ ok: true, output: '2:1' });
     expect(await outside(['run', '2:1', 'look around'])).toMatchObject({ ok: true });
@@ -48,7 +48,7 @@ describe('sessionRequests', () => {
 
   it('runs a worker in the project on its prompt, as asked for', async () => {
     const { ports, started } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', '--terminal', 'research the cache'] }))
       .toEqual({ ok: true, output: 'started api-terminal-2 in 2:1, in /work/api dashboard://pane/2:1' });
@@ -57,7 +57,7 @@ describe('sessionRequests', () => {
 
   it('answers a run pane.dispatch refused with the refusal, and records no worker', async () => {
     const { ports, marked } = project({ startWorker: async () => ({ refused: '/work/api is not there' }) });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] })).toEqual({ ok: false, output: '/work/api is not there' });
     expect(marked).toEqual([]);
@@ -65,7 +65,7 @@ describe('sessionRequests', () => {
 
   it('hears a worker screen\'s hooks through notify', async () => {
     const { ports, marked } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--screen', 'research the cache'] });
     expect(answer.notify('2:1', 'blocked')).toEqual({ ok: true, output: '' });
@@ -77,7 +77,7 @@ describe('sessionRequests', () => {
   // the pane on the card's record.
   it('runs a card task in the card\'s worktree, and refuses a card with none or one being worked', async () => {
     const { ports, started } = project({ directoryOf: (id) => (id === '2:1' ? '/work/api.worktrees/card-one' : '/work/api') });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', '--card', 'card-1', 'work it'] });
     expect(started[0]).toMatchObject({ directory: '/work/api.worktrees/card-one', cardId: 'card-1' });
@@ -92,7 +92,7 @@ describe('sessionRequests', () => {
   // Main is where the asking happens; a worker already running is somebody's.
   it('never runs a worker in main, a closed pane or a pane already working', async () => {
     const { ports } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     const run = (id: string) => answer({ directory: '/work/api', args: ['run', id, 'go'] });
     expect(await run('2:0')).toMatchObject({ ok: false, output: expect.stringContaining('main session') });
     expect(await run('2:4')).toMatchObject({ ok: false, output: expect.stringContaining('not open') });
@@ -105,7 +105,7 @@ describe('sessionRequests', () => {
   // A hook reports from its worker's worktree, wherever that is; the id is all it needs.
   it('marks a worker from its hook and lists what it said', async () => {
     const { ports, marked } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
@@ -118,7 +118,7 @@ describe('sessionRequests', () => {
 
   it('lists the workers main ran, with what each was asked and how it stands, until released', async () => {
     const { ports, agents, workers } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(answer.workers()).toEqual([]);
@@ -140,7 +140,7 @@ describe('sessionRequests', () => {
   // forgotten when main closes it or starts something else there, the number is nobody's worker.
   it('drops a worker from the list once its pane is claimed again or forgotten', async () => {
     const { ports, workers } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'research the cache'] });
     await ports.close('2:1');
@@ -160,7 +160,7 @@ describe('sessionRequests', () => {
     open.push(1);
     agents.add('2:1');
     workers.set('2:1', '/work/api');
-    expect(sessionRequests(ports).workers()).toEqual([
+    expect(readyRequests(ports).workers()).toEqual([
       { id: '2:1', dispatcher: 2, project: 'api', name: 'api-terminal-2', about: '', status: 'working' },
     ]);
   });
@@ -171,7 +171,7 @@ describe('sessionRequests', () => {
     open.push(1);
     agents.add('2:1');
     workers.set('2:1', '/work/gone');
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done'] });
     stayStopped();
     expect(told).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'))}`]);
@@ -179,7 +179,7 @@ describe('sessionRequests', () => {
 
   it('tells main when a worker it started is done, and not when anything else in a pane is', async () => {
     const { ports, agents, told } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
@@ -198,7 +198,7 @@ describe('sessionRequests', () => {
 
   it('tells main nothing for a stop the worker already reported to it', async () => {
     const { ports, told } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     answer.heard(2, 'api-terminal-2');
@@ -209,7 +209,7 @@ describe('sessionRequests', () => {
 
   it('takes back a notice already queued when main reads the report only after it', async () => {
     const { ports, told, withdrawn } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'] });
@@ -221,7 +221,7 @@ describe('sessionRequests', () => {
 
   it('holds a notice due while main is mid-turn and drops it when that turn read the report', async () => {
     const { ports, told } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
@@ -242,7 +242,7 @@ describe('sessionRequests', () => {
   // due late in it is told at the turn's ceiling with every other one held, not a ceiling later.
   it('tells every held notice once main has been mid-turn for the ceiling, in the order they came due', async () => {
     const { ports, told } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
@@ -263,7 +263,7 @@ describe('sessionRequests', () => {
   // Main hears a report only when the turn that read it ends, and that turn merges and releases.
   it('takes back a notice still queued when main releases the worker, and tells nothing of it after', async () => {
     const { ports, told, withdrawn } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'] });
@@ -278,7 +278,7 @@ describe('sessionRequests', () => {
 
   it('takes no report signed by another session, or read by another main, for the worker\'s', async () => {
     const { ports, told } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     answer.heard(2, 'somebody-else');
@@ -290,7 +290,7 @@ describe('sessionRequests', () => {
 
   it('lists a worker that waits on its own background work as paused and tells main once it waits on nothing', async () => {
     const { ports, told } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '2', '--scheduled', '0'] });
@@ -311,7 +311,7 @@ describe('sessionRequests', () => {
   // A follow-up typed into a finished worker, or a permission answered, puts it back to work.
   it('lists a worker as running again once its hooks say so', async () => {
     const { ports } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     const stateOfWorker = async () => (await answer({ directory: '/work/api', args: ['list'] })).output.split('\n')[1].split('\t')[2];
@@ -325,7 +325,7 @@ describe('sessionRequests', () => {
   it('runs in and releases only a pane nobody else is using', async () => {
     const programs = new Map([['2:1', 'npm'], ['2:2', 'an agent']]);
     const { ports, closed, started } = project({ busyWith: (id) => programs.get(id) ?? null });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] }))
@@ -340,7 +340,7 @@ describe('sessionRequests', () => {
   // Main's worker finished and its Claude Code exited; a dev server you then started in that shell is yours.
   it('refuses to release a pane whose worker has gone and that now runs something else', async () => {
     const { ports, closed } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     ports.agentIn = () => false;
@@ -354,7 +354,7 @@ describe('sessionRequests', () => {
   // the worker, so the agent is Y's and release leaves it alone.
   it('refuses to release a pane whose worker has gone and that now holds another agent', async () => {
     const { ports, workers, closed } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     workers.delete('2:1');
@@ -372,7 +372,7 @@ describe('sessionRequests', () => {
     agents.add('2:2');
     agents.add('2:3');
     workers.set('2:2', '/work/api');
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     expect(await answer({ directory: '/work/api', args: ['release', '2:1'] })).toMatchObject({ ok: false });
     expect(await answer({ directory: '/work/api', args: ['release', '2:2'] })).toEqual({ ok: true, output: 'released 2:2' });
     expect(await answer({ directory: '/work/api', args: ['release', '2:3'] })).toMatchObject({ ok: false });
@@ -382,7 +382,7 @@ describe('sessionRequests', () => {
   it('starts a throwaway on a base it could not fetch, and says it may be stale', async () => {
     const warning = 'fetching origin main failed twice, so the worktree is cut from origin/main as last fetched and may be stale';
     const { ports } = project({ makeWorktree: async () => ({ worktreePath: '/work/api.worktrees/go', warning }) });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'go'] }))
       .toMatchObject({ ok: true, output: expect.stringContaining(`in /work/api.worktrees/go (${warning})`) });
@@ -390,7 +390,7 @@ describe('sessionRequests', () => {
 
   it('says a step failed rather than throwing', async () => {
     const { ports } = project({ makeWorktree: async () => { throw new Error('git said no'); } });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', 'go'] }))
       .toEqual({ ok: false, output: 'session run failed: git said no' });
@@ -402,7 +402,7 @@ describe('sessionRequests', () => {
       slotOf: (directory) => (directory === '/home/me/.dashboard' ? -2 : -1),
       projectPath: (slot) => (slot === -2 ? '/home/me/.dashboard' : undefined),
     });
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     const ask = (words: string[]) => answer({ directory: '/home/me/.dashboard', args: words });
     expect(await ask(['claim'])).toEqual({ ok: true, output: '-2:1' });
     expect(await ask(['run', '-2:1', 'review it'])).toMatchObject({ ok: true });
@@ -460,7 +460,7 @@ function pages() {
       return { output: '' };
     },
   });
-  const answer = sessionRequests(ports);
+  const answer = readyRequests(ports);
   const ask = (words: string[], directory = '/work/desk') => answer({ directory, args: words });
   return { ask, answer, ports, started, opened, told, panes, working };
 }
@@ -576,7 +576,7 @@ describe('sessionRequests across projects', () => {
   // Main read each worker's report one call at a time.
   it('ends each line with the end of its worker\'s last message on one line with --reports', async () => {
     const { ports } = project();
-    const answer = sessionRequests(ports);
+    const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
     answer.notify('2:1', 'done', undefined, { lastMessage: `${'x'.repeat(300)}\n\tOpened #12.` });
