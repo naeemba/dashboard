@@ -42,6 +42,8 @@ export function paneHost(options: {
   impostor?(): void;
   // In place of ANSWER_WAIT_MS, for a test.
   answerWaitMs?: number;
+  // How long a launched host is waited for (reachHost); a test passes 0.
+  connectTries?: number;
   // Where hosts of older protocol versions listen, whose shells are ended (olderHostSockets).
   older?: readonly string[];
   // The scope of a shell an older host kept, stopped once the shell is killed, so what it detached
@@ -67,7 +69,7 @@ export function paneHost(options: {
       options.lost('The pane host\'s pipe token could not be read or made; shells die with the app this run');
       return;
     }
-    const open = await reachHost(socketPath, options.launch);
+    const open = await reachHost(socketPath, options.launch, options.connectTries);
     if (open === null) {
       options.lost(`No pane host answered at ${socketPath}; shells die with the app this run`);
       return;
