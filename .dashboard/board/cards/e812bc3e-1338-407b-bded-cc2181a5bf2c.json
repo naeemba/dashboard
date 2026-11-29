@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:51.302Z",
-  "updatedAt": "2026-11-28T21:37:51.303Z",
-  "column": "Backlog",
-  "order": 43
+  "updatedAt": "2026-11-29T00:47:30.829Z",
+  "branch": "one-memoised-login-shell-path",
+  "column": "Doing",
+  "order": 2
 }
