@@ -1,0 +1,11 @@
+{
+  "id": "d63764bf-4c6f-4d83-9e25-358754df8919",
+  "title": "One project-folder check for the doors that need a project's folder",
+  "notes": "Found while splitting chat-sessions.ts (#471): the same 'is there a project folder' check is written out by hand in drawer-ipc, browser-requests, the session actions, session-requests and pane-shells (chat-channels.ts now has one inProject guard). Each then does its own thing when the folder is missing, so the shared part is the check and its refusal text, not the fallback. Make one exported predicate and refusal (errors-rule-1), have every door call it, and keep each door's own fallback. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-29T01:56:19.095Z",
+  "updatedAt": "2026-11-29T01:56:19.095Z",
+  "column": "Backlog",
+  "order": 49
+}

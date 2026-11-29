@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { action } from '../action';
 import { paneWhere, stopOrWarn, type PaneClosePorts } from './close';
-import { paneIdInput } from './pane-input';
+import { paneIdInput } from '../input';
 
 // A pane's shell started again where it ran: Enter on a pane whose shell exited (`pty:restart`), and a
 // dispatch starting a pane's shell over once it has killed the old one. The old shell's scope is

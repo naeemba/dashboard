@@ -3,7 +3,7 @@ import { isRecord } from '../../../shared/app/is-record';
 import type { ChatPreferences } from '../../../shared/app/bridge';
 import { flagSettingsOf } from '../../chat/chat-sessions';
 import { action } from '../action';
-import { isSlot } from '../pane/pane-input';
+import { isSlot } from '../input';
 
 // A model, permission mode, effort or fast mode picked on the Claude screen. The choice is kept for the
 // page, so a session started later starts on it, and the running session, if there is one, is moved
