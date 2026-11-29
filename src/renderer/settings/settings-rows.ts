@@ -33,13 +33,9 @@ export function withWorkerCap(settings: Settings, field: WorkerCapField, text: s
 export type WorkerCapField = 'cap' | 'totalCap';
 
 // A row Enter opens a box in. The rest are walked past, armed for a key, turned over or reset.
-const EDITABLE_KINDS = ['color', 'font-name', 'font-size', 'shell', 'weather-place', 'host-port', 'budget-percentage', 'worker-cap'] as const;
+type EditableKind = 'color' | 'font-name' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap';
 
-export type EditableRow = Extract<SettingsRow, { kind: typeof EDITABLE_KINDS[number] }>;
-
-export function isEditable(row: SettingsRow): row is EditableRow {
-  return (EDITABLE_KINDS as readonly string[]).includes(row.kind);
-}
+export type EditableRow = Extract<SettingsRow, { kind: EditableKind }>;
 
 // What the text typed into a row's box makes of the settings, or the sentence the screen refuses it
 // with. The text arrives trimmed.

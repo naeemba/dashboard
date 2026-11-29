@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  editedSettings, isEditable, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
+  editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, withBudgetPercentage, withWorkerCap, type EditableRow,
 } from './settings-rows';
 import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
@@ -148,16 +148,10 @@ describe('toggled', () => {
 
 describe('editedSettings', () => {
   const stored = parseSettings({ font: { name: 'Fira Code' }, weatherPlace: 'Oslo', host: { port: 7777 }, budget: { limit: 'cap', weeklyCap: 74 } }, true);
-  const editable = settingsRows(stored).filter(isEditable);
+  const storedRows = settingsRows(stored);
   const rowOf = <Kind extends EditableRow['kind']>(kind: Kind, field?: string): Extract<EditableRow, { kind: Kind }> =>
-    editable.find((row): row is Extract<EditableRow, { kind: Kind }> => row.kind === kind && (field === undefined || ('field' in row && row.field === field)))!;
+    storedRows.find((row): row is Extract<EditableRow, { kind: Kind }> => row.kind === kind && (field === undefined || ('field' in row && row.field === field)))!;
   const edited = (row: EditableRow, text: string) => editedSettings(stored, row, text, true);
-
-  it('opens a box in every row with a value to type, and in no other', () => {
-    expect(new Set(editable.map((row) => row.kind))).toEqual(
-      new Set(['color', 'font-name', 'font-size', 'shell', 'weather-place', 'host-port', 'budget-percentage', 'worker-cap']),
-    );
-  });
 
   it('reads an empty box as the shipped font, the shipped place, no port and no figure', () => {
     expect(edited(rowOf('font-name'), '')).toMatchObject({ settings: { font: { name: defaultSettings(true).font.name } } });

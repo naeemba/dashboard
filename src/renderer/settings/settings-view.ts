@@ -7,7 +7,7 @@ import {
   bindKey, holderOfBinding, resetAll, resetKeys,
   type Settings,
 } from '../../shared/settings/settings';
-import { editedSettings, isEditable, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
+import { editedSettings, nextBudgetLimit, settingsRows, stepSelection, toggled, type EditableRow, type SettingsRow } from './settings-rows';
 import { caselessKey, chatShadowPartner, isModified } from '../keys/shortcuts';
 
 // Modifier keys pressed on their own are not a binding — you are still on your way to one. Without
@@ -201,7 +201,7 @@ export function openSettings(
         void navigator.clipboard.writeText(row.value);
         return say('Token copied');
       }
-      if (isEditable(row)) startEditing(row);
+      startEditing(row);
     }
 
     dialog.addEventListener('keydown', (event) => {
