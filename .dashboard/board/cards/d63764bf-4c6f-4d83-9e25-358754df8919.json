@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T01:56:19.095Z",
-  "updatedAt": "2026-11-29T02:42:07.667Z",
+  "updatedAt": "2026-11-29T02:42:32.210Z",
   "branch": "one-project-folder-check-for-the-doors-that",
+  "pullRequest": 477,
   "comments": [
     {
       "at": "2026-11-29T02:42:07.667Z",
       "body": "PR #477. Doors routed through pageFolder/pageProject (projects/page-folder.ts): drawer sessions:resume, browser browserProject+paneIsOpen, session.branch/resume/rewind/reset, session command dispatch+run+unqueue, chat channels (inProject, chat:read, /export), chat sessions (send/start/open/conversation), pane editor socket, pane.open. Guard: page-folder.test.ts pins every .projectPath( and .project( call. Not scanned: main.ts/session-request-ports projectIn wiring. /resume now refuses instead of answering an output."
+    },
+    {
+      "at": "2026-11-29T02:42:32.148Z",
+      "body": "Pull request #477 opened: One project-folder check for the doors that need a page's folder https://github.com/naeemba/dashboard/pull/477"
     }
   ],
-  "column": "Doing",
-  "order": 8
+  "column": "Review",
+  "order": 28
 }
