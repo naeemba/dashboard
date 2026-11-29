@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:44.924Z",
-  "updatedAt": "2026-11-28T21:36:44.924Z",
-  "column": "Backlog",
-  "order": 33
+  "updatedAt": "2026-11-29T02:45:22.204Z",
+  "branch": "split-session-requests-ts-along-worktree-ma",
+  "column": "Doing",
+  "order": 0
 }
