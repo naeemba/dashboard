@@ -26,9 +26,14 @@ keeps its last numbers and says why underneath.
 
 At the top, Needs you is everything across the open projects that is waiting on
 you, the longest-waiting first: a pane asking a question, a pane that has died,
-an agent working a card whose pane has printed nothing for half an hour, a card
-in Review that no pane here is reviewing, and a Done or Cancelled card whose worktree git
-would not remove because it holds uncommitted work. Enter on one goes there —
+an agent working a card that main calls stalled, a card in Review that no pane
+here is reviewing, and a Done or Cancelled card whose worktree git would not
+remove because it holds uncommitted work. Stalled is main's own word for its
+worker, the one `pane list` and the workers popup say (workers-decision-13): no
+hook for `workers.stallMinutes`, aged from its last hook, whatever its pane
+still prints. An agent no main dispatched runs none of the app's hooks, so it
+is never listed stalled, nor is a worker resumed after a restart until a hook
+of its runs. Enter on one goes there —
 the pane, or the card on its project's board — and the remove key works on the
 last kind. Typing a character on a question answers it, as it does on the pane's
 own row. The next-thing key goes to the oldest of them from any page, and each
@@ -42,7 +47,7 @@ can be read from here; the rest carry the one line they last printed. Every pane
 says how long ago it printed, which is how you spot the one that has been quiet
 since this morning. For main and a worker drawn as a Claude screen that is when
 its session last sent anything, not its hidden shell, and it is the same clock
-Needs you reads to call a worker quiet and to order its question among the rest.
+Needs you reads to order its question among the rest.
 A pane that wants nothing shows no status at all; a project none of whose panes
 wants anything says nothing waiting. The terminals and the worktrees under a
 project each have their column names above them.

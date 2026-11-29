@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../board/board';
 import type { ManagerRow, PaneSummary } from './manager';
-import { STALL_MS, needKey, needsInTurn, needsYou, nextLanding } from './needs-you';
+import { needKey, needsInTurn, needsYou, nextLanding } from './needs-you';
 import { NO_DAYS, NO_TOTALS } from '../usage/usage';
 import type { WorktreeEntry } from '../app/bridge';
 
 const NOW = Date.parse('2026-10-01T12:00:00Z');
 const minutesAgo = (minutes: number) => NOW - minutes * 60_000;
 
-const pane = (index: number, state: PaneSummary['state'], lastPrintedAt: number): PaneSummary => ({
-  index, name: `terminal ${index + 1}`, state, answers: 'character', lastPrintedAt, tokens: 0, memory: undefined, tail: () => [], lastPrinted: () => '',
+const pane = (index: number, state: PaneSummary['state'], lastPrintedAt: number, silentSince: number | null = null): PaneSummary => ({
+  index, name: `terminal ${index + 1}`, state, answers: 'character', lastPrintedAt, silentSince, tokens: 0, memory: undefined,
+  tail: () => [], lastPrinted: () => '',
 });
+// A pane main's roster calls stalled, silent since an hour and a half ago, whatever it last printed.
+const stalledPane = (index: number, lastPrintedAt = NOW) => pane(index, 'quiet', lastPrintedAt, minutesAgo(90));
 
 const card = (id: string, updatedAt?: string, pullRequest?: number): Card => ({
   id, title: `Card ${id}`, notes: '', priority: 'medium', parent: null, updatedAt, pullRequest,
@@ -30,7 +33,7 @@ const board = (columns: Record<string, Card[]>): Board => ({
 });
 
 const kinds = (rows: ManagerRow[], boardOf: Board | undefined, dirty: string[] = []) =>
-  needsYou(rows, () => boardOf, new Set(dirty), NOW).map((need) => need.kind);
+  needsYou(rows, () => boardOf, new Set(dirty)).map((need) => need.kind);
 
 describe('needsYou', () => {
   it('lists a pane asking and a pane that died, and leaves a working pane off', () => {
@@ -43,19 +46,20 @@ describe('needsYou', () => {
       row([pane(0, 'waiting', minutesAgo(2))]),
       { ...row([pane(0, 'waiting', minutesAgo(40))]), slot: 1, name: 'web', path: '/web' },
     ];
-    expect(needsYou(rows, () => undefined, new Set(), NOW).map((need) => need.project)).toEqual(['web', 'api']);
+    expect(needsYou(rows, () => undefined, new Set()).map((need) => need.project)).toEqual(['web', 'api']);
   });
 
   // A ship puts the card back in Todo on the project's board; the agent moves it on its worktree's.
-  it('flags an agent\'s pane once it has been quiet for the stall time, wherever its card sits', () => {
+  it('flags an agent\'s pane exactly when main calls it stalled, from when it went silent, wherever its card sits', () => {
     const shipped = board({ Todo: [card('a')] });
-    const quietFor = (ms: number) => [row([pane(0, 'quiet', 0), pane(1, 'quiet', NOW - ms)], [worktree('a', 1)])];
-    expect(kinds(quietFor(STALL_MS), shipped)).toEqual(['stalled']);
-    expect(kinds(quietFor(STALL_MS - 1), shipped)).toEqual([]);
+    const [stalled] = needsYou([row([pane(0, 'quiet', 0), stalledPane(1)], [worktree('a', 1)])], () => shipped, new Set());
+    expect(stalled).toMatchObject({ kind: 'stalled', since: minutesAgo(90), target: { kind: 'pane', index: 1 } });
+    // Output hours old is not a stall: a hung worker's spinner and a resumed one's silence both lie.
+    expect(kinds([row([pane(0, 'quiet', 0), pane(1, 'quiet', minutesAgo(600))], [worktree('a', 1)])], shipped)).toEqual([]);
   });
 
   it('does not call a quiet pane stalled while it reviews, or once its card is in Review, Done or Cancelled', () => {
-    const quiet = [pane(0, 'quiet', minutesAgo(90))];
+    const quiet = [stalledPane(0)];
     expect(kinds([row(quiet, [worktree('a', 0, { reviewing: true })])], board({ Review: [card('a')] }))).toEqual([]);
     expect(kinds([row(quiet, [worktree('a', 0)])], board({ Review: [card('a')] }))).toEqual(['review']);
     expect(kinds([row(quiet, [worktree('a', 0)])], board({ Done: [card('a')] }))).toEqual([]);
@@ -63,13 +67,13 @@ describe('needsYou', () => {
   });
 
   it('does not list an asking pane twice when an agent is working a card in it', () => {
-    const rows = [row([pane(0, 'waiting', minutesAgo(90))], [worktree('a', 0)])];
+    const rows = [row([{ ...stalledPane(0), state: 'waiting' }], [worktree('a', 0)])];
     expect(kinds(rows, board({ Todo: [card('a')] }))).toEqual(['asking']);
   });
 
   it('lists a Review card only while no review is running on it', () => {
     const review = board({ Review: [card('a', '2026-10-01T09:00:00Z', 31)] });
-    expect(needsYou([row([])], () => review, new Set(), NOW)[0]).toMatchObject({
+    expect(needsYou([row([])], () => review, new Set())[0]).toMatchObject({
       kind: 'review', subject: '#31 Card a', target: { kind: 'card', cardId: 'a' },
     });
     expect(kinds([row([], [worktree('a', 0, { reviewing: true })])], review)).toEqual([]);
@@ -89,7 +93,7 @@ describe('needsYou', () => {
 
   it('sends Enter on a leftover to its card, which lands with or without a pane', () => {
     const done = board({ Done: [card('a', '2026-10-01T10:00:00Z')] });
-    const [leftover] = needsYou([row([], [worktree('a', null)])], () => done, new Set(['/api-a']), NOW);
+    const [leftover] = needsYou([row([], [worktree('a', null)])], () => done, new Set(['/api-a']));
     expect(leftover.target).toEqual({ kind: 'card', cardId: 'a' });
     expect(leftover.worktree?.worktreePath).toBe('/api-a');
   });
@@ -102,8 +106,8 @@ describe('needsYou', () => {
 
 describe('needKey', () => {
   it('names two items on the same pane apart by what they are', () => {
-    const [asking] = needsYou([row([pane(0, 'waiting', minutesAgo(1))])], () => undefined, new Set(), NOW);
-    const [stalled] = needsYou([row([pane(0, 'quiet', minutesAgo(90))], [worktree('a', 0)])], () => undefined, new Set(), NOW);
+    const [asking] = needsYou([row([pane(0, 'waiting', minutesAgo(1))])], () => undefined, new Set());
+    const [stalled] = needsYou([row([stalledPane(0)], [worktree('a', 0)])], () => undefined, new Set());
     expect(asking.target).toEqual(stalled.target);
     expect(needKey(asking)).not.toBe(needKey(stalled));
   });
@@ -112,7 +116,7 @@ describe('needKey', () => {
 describe('needsInTurn', () => {
   const needs = needsYou(
     [row([pane(0, 'waiting', minutesAgo(30)), pane(1, 'waiting', minutesAgo(20)), pane(2, 'waiting', minutesAgo(10))])],
-    () => undefined, new Set(), NOW,
+    () => undefined, new Set(),
   );
   const order = (lastKey: string | null) => needsInTurn(needs, lastKey).map((need) => need.subject);
 
@@ -133,7 +137,7 @@ describe('needsInTurn', () => {
 describe('nextLanding', () => {
   const needs = needsYou(
     [row([pane(0, 'waiting', minutesAgo(30)), pane(1, 'waiting', minutesAgo(20)), pane(2, 'waiting', minutesAgo(10))])],
-    () => undefined, new Set(), NOW,
+    () => undefined, new Set(),
   );
   const landAll = () => '';
 
