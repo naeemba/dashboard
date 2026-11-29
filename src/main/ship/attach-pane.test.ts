@@ -10,14 +10,15 @@ const ENTRY: WorktreeEntry = {
 
 function attach(over: Partial<AttachPanePorts> = {}) {
   const dispatched: Record<string, unknown>[] = [];
+  const given: number[] = [];
   const attachPane = paneAttacher({
     openProject: (slot) => (slot === 0 ? { path: '/code/api' } : undefined),
     freePane: () => 3,
-    givePane: (entry, index) => ({ ...entry, pane: index }),
+    givePane: (entry, index) => { given.push(index); return { ...entry, pane: index }; },
     dispatch: { call: (raw) => { dispatched.push(raw); return Promise.resolve({ output: 'started' }); } },
     ...over,
   });
-  return { attachPane, dispatched };
+  return { attachPane, dispatched, given };
 }
 
 describe('attachPane', () => {
@@ -28,9 +29,10 @@ describe('attachPane', () => {
   });
 
   it('refuses a project closed mid-ship, starting nothing', async () => {
-    const { attachPane, dispatched } = attach();
+    const { attachPane, dispatched, given } = attach();
     expect(await attachPane(ENTRY, 1, 'work it')).toEqual({ ok: false, message: 'api was closed mid-ship — the worktree is made, ship it again for a pane' });
     expect(dispatched).toEqual([]);
+    expect(given).toEqual([]);
   });
 
   it('answers a refused dispatch as not ok, with its reason', async () => {
