@@ -3,14 +3,14 @@
 // leaves its pane in a folder that is gone, and an Edit, Write or NotebookEdit of a file in another
 // worktree of the same repository, which writes over the work of whoever is in that one.
 //
-// It runs inside `board guard` (board-program.ts), beside the board guard and the running-app guard,
+// It runs inside `board guard` (guard-program.ts), beside the board guard and the running-app guard,
 // so it reaches every door they do.
 // ponytail: it reads the command's text. A `cd` is followed when it comes earlier in the same command
 // or carried over into the hook's `cwd`, `$PWD` and `~` are the only expansions read, and a link to a worktree is not resolved;
 // matching more means running the shell, and this is a guard rail.
 
 import path from 'node:path';
-import { FILE_FIELDS, hookRefusal, invocation, partsWithFolders, resolveWord, textField } from '../board/hook-answer';
+import { FILE_FIELDS, hookRefusal, invocation, partsWithFolders, resolveWord, textField } from './hook-answer';
 import { isInside } from '../panes/shell-directory';
 
 // Every worktree of the repository `folder` is in, the main checkout included, or null outside one.

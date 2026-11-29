@@ -8,7 +8,7 @@ import type { UpdateStatePorts } from './check';
 // for the quit question's Quit (update.install), so a Cancel leaves the install and the next quit as
 // they were, and Restart can be picked again.
 
-export type UpdateRestartPorts = UpdateStatePorts & {
+type UpdateRestartPorts = UpdateStatePorts & {
   // Throws when the staged app is not the release, before anything is asked.
   verify(release: Release): Promise<void>;
   // The update armed for a confirmed quit, and the quit asked for.

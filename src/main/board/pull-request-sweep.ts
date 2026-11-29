@@ -1,4 +1,5 @@
 import { failureText } from '../../shared/errors/failure';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
 
 // When the app asks the project's forge (forge.ts) about its cards (board-decision-6): when a worker
 // reports, when the board is shown, and on a slow timer, all through `check`. pull-request-column.ts
@@ -55,4 +56,13 @@ export function pullRequestSweep(ports: PullRequestSweepPorts): PullRequestSweep
   }
 
   return { check };
+}
+
+// The projects a check reaches: a report from a project's main asks for that project, and the
+// manager's report, the slow timer's (no slot) and one from a slot since closed ask for every open
+// project. Not projectInSlot: it answers the manager's own folder for its slot, and a manager report
+// would then leave every project's glyphs to the slow timer.
+export function projectsToFollow(slot: number | undefined, projects: readonly ({ path: string } | undefined)[]): string[] {
+  const own = slot === undefined || slot === MANAGER_SLOT ? undefined : projects[slot];
+  return (own === undefined ? projects : [own]).flatMap((open) => (open === undefined ? [] : [open.path]));
 }

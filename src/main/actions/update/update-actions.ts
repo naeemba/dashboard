@@ -17,7 +17,7 @@ import { updateRestart } from './restart';
 // Every decision is in release.ts and the actions. update.install runs the restart's swap and relaunch
 // from the window's beforeQuit, once the quit question has been answered Quit, and forgets it otherwise.
 
-export type UpdateMain = {
+type UpdateMain = {
   table: Channels;
   // The local window only: a joined screen has its own app, and its own update (remote-protocol.ts).
   send(channel: string, state: UpdateState): void;
@@ -39,7 +39,7 @@ type Installer = {
 };
 
 // For the window: what a confirmed quit runs, and what a cancelled one forgets.
-export type UpdateQuit = { beforeQuit(): Promise<void>; quitCancelled(): void };
+type UpdateQuit = { beforeQuit(): Promise<void>; quitCancelled(): void };
 
 async function latest(): Promise<unknown> {
   const response = await fetch(LATEST_RELEASE_URL, {

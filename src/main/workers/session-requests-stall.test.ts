@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionRequests } from './session-requests';
-import { project, rowOf } from './session-requests-fixture';
+import { readyRequests, project, rowOf } from './session-requests-fixture';
 import { isDoneReport, stallNotice } from '../../shared/workers/done-report';
 
 // stall.test.ts holds the clock; this is what a stall does to `pane list`, `pane status` and main.
@@ -16,7 +15,7 @@ const minutes = (count: number, sweep: () => unknown) => {
 
 async function silentWorker() {
   const fake = project();
-  const answer = sessionRequests(fake.ports);
+  const answer = readyRequests(fake.ports);
   await answer({ directory: '/work/api', args: ['claim'] });
   await answer({ directory: '/work/api', args: ['run', '2:1', 'run the tests'] });
   answer.notify('2:1', 'running', undefined, { handed: true });
@@ -27,6 +26,7 @@ async function silentWorker() {
 describe('a worker gone silent', () => {
   it('is listed stalled once no hook has spoken for the setting\'s minutes, and running again after one does', async () => {
     const { answer, list } = await silentWorker();
+    const lastHook = Date.now();
     minutes(19, answer.tellStalls);
     expect(await list()).toContain('2:1\tterminal 2\trunning');
     // What says the sweep redraws the workers popup.
@@ -35,11 +35,12 @@ describe('a worker gone silent', () => {
     expect(answer.tellStalls()).toBe(true);
     expect(await list()).toContain('2:1\tterminal 2\tstalled, silent 25 minutes');
     expect((await answer({ directory: '/work/api', args: ['status'] })).output).toContain('stalled, silent 25 minutes');
-    expect(answer.workers()[0]).toMatchObject({ status: 'stalled', detail: 'stalled, silent 25 minutes' });
+    expect(answer.workers()[0]).toMatchObject({ status: 'stalled', detail: 'stalled, silent 25 minutes', silentSince: lastHook });
     answer.notify('2:1', 'running');
     expect(await list()).toContain('2:1\tterminal 2\trunning');
     expect(answer.workers()[0]).toMatchObject({ status: 'working' });
     expect(answer.workers()[0]).not.toHaveProperty('detail');
+    expect(answer.workers()[0]).not.toHaveProperty('silentSince');
   });
 
   it('tells main once per stall, and keeps the pane', async () => {
@@ -109,7 +110,7 @@ describe('a worker gone silent', () => {
 
   it('is never a worker resumed after a restart that no hook has spoken for', async () => {
     const fake = project();
-    const answer = sessionRequests(fake.ports);
+    const answer = readyRequests(fake.ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     // Resumed with no prompt: main's worker, and no hook has run for it.
     fake.agents.add('2:1');

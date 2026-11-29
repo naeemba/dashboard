@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ScreenSession } from '../../chat/chat-sessions';
 import { slotConversation, stillWorking, WORKER_KEEPS_ITS_CONVERSATION } from '../../chat/slot-conversation';
 import { bind } from '../action';
+import { NO_PROJECT_FOLDER } from '../../projects/page-folder';
 import { sessionBranch } from './branch';
 import { sessionReset } from './reset';
 import { runningElsewhere, sessionResume } from './resume';
@@ -140,8 +141,9 @@ describe('the conversation changes on a slot the app cannot read', () => {
       bind(sessionRewind, ports).call({ slot: 1, point, choice: { code: 'yes', conversation: true } }),
     ]);
     expect(answers.every((answer) => 'refused' in answer)).toBe(true);
-    await expect(bind(sessionBranch, ports).call({ slot: 9, title: '' })).resolves.toEqual({ refused: 'Nothing to branch yet: send a prompt first.' });
-    await expect(bind(sessionRewind, ports).call({ slot: 9, point, choice: both })).resolves.toEqual({ refused: 'the page has no project to rewind' });
+    await expect(bind(sessionBranch, ports).call({ slot: 9, title: '' })).resolves.toEqual({ refused: NO_PROJECT_FOLDER });
+    await expect(bind(sessionRewind, ports).call({ slot: 9, point, choice: both })).resolves.toEqual({ refused: NO_PROJECT_FOLDER });
+    await expect(bind(sessionResume, ports).call({ slot: 9, sessionId: 's1' })).resolves.toEqual({ refused: NO_PROJECT_FOLDER });
     expect(ports.change).not.toHaveBeenCalled();
   });
 });

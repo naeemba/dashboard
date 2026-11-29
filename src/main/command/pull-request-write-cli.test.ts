@@ -13,6 +13,8 @@ describe('parseWriteCommand', () => {
     expect(parseWriteCommand('create', ['--title', 'x'])).toEqual({ ok: true, write: { verb: 'create', words: ['--title', 'x'] } });
     expect(parseWriteCommand('ready', ['12'])).toEqual({ ok: true, write: { verb: 'ready', target: '12', undo: false } });
     expect(parseWriteCommand('comment', ['--body', 'hi', '12'])).toEqual({ ok: true, write: { verb: 'comment', target: '12', body: 'hi' } });
+    expect(parseWriteCommand('comment', ['12', '-b', 'hi'])).toEqual({ ok: true, write: { verb: 'comment', target: '12', body: 'hi' } });
+    expect(parseWriteCommand('comment', ['12', '--body=hi'])).toEqual({ ok: true, write: { verb: 'comment', target: '12', body: 'hi' } });
     expect(parseWriteCommand('ready', [])).toMatchObject({ ok: false });
     expect(parseWriteCommand('ready', ['--help'])).toMatchObject({ ok: false });
     expect(parseWriteCommand('comment', ['12'])).toMatchObject({ ok: false });

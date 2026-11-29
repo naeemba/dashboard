@@ -120,6 +120,10 @@ in every session the app starts. Any other first word that is a flag (`--remote`
 which starts or comes to the front. `dashboard <noun> --help` prints a noun's usage, its verbs under
 the noun's own name (`pane claim`, never `session claim`), written for someone who has never seen
 the app: that is how a Claude session learns it.
+Every flag a noun takes reads as `--name value` or `--name=value`, and a `--word` the verb does not
+take is refused, an unquoted `--word` in a pane prompt included. `board add`/`set` and `project
+add`/`set` take their own words before their flags; the other verbs read a flag anywhere
+(command-decision-13).
 
 ## Which files a pane runs
 
@@ -140,8 +144,9 @@ rebuild changes; the app refuses it with "restart the app" as before
 ask the app the pane belongs to (`DASHBOARD_SOCKET`), else the one whose socket
 path is in `session-socket` in the app's userData folder. When neither answers
 they start the app detached and wait up to 30 seconds for it to write that file
-and answer, then ask; past that they say so and exit 1. `pane notify`, which a
-worker's hook sends, never starts it (command-decision-2).
+and answer, then ask; past that they say so and exit 1. `pane notify` and
+`pane failed`, which a session's hooks send (`HOOK_VERBS`), never start it
+(command-decision-2).
 
 The app starts in the home folder, with the caller's environment minus its
 Claude session (`CLAUDECODE`, `CLAUDE_PID`, every `CLAUDE_CODE_*`) and the pane
@@ -164,7 +169,8 @@ A pane knows its project; a plain terminal does not, and the command never
 guesses one. `board` uses the project of the folder you are in (the nearest
 `.dashboard` or git repository above it), else `--project`, else refuses.
 `pane claim` needs `--project`. `run`, `send` and `release` act on the project
-the pane id names; `list` needs `--all` unless the folder is in an open project.
+the pane id names; `list` needs `--all` unless the folder is in an open project,
+and `unqueue`, whose queue id names no pane, is refused there for the folder.
 `browser` refuses outright: a tab is held by a pane, named by the
 `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT` the app gives each one.
 
@@ -298,7 +304,8 @@ Folders: `src/main/command/`.
   `dashboard board list --project crm` prints crm's board.
 - Given a plain terminal, when `dashboard pane claim` runs, then it is refused naming `--project`.
 - Given a worker's hook whose app has quit, when it runs
-  `pane notify <id> done`, then it says no Dashboard is running and nothing starts.
+  `pane notify <id> done`, or StopFailure runs `pane failed`, then it says no
+  Dashboard is running and nothing starts.
 - Given a projects.yaml with a broken entry and a project open, when
   `dashboard project list` runs, then the file's error prints and it exits 1.
 - Given a plain terminal, when `dashboard pane send 9:1 hi` runs and page 9 is

@@ -1,7 +1,8 @@
-import { action } from '../action';
 import { isSlot } from '../input';
 import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
+import { pageFolder } from '../../projects/page-folder';
+import { action, isRefused } from '../action';
 
 // /branch: the conversation is copied into a new one and the page goes on in the copy the way /resume
 // goes on in a picked one, so the original is left as it was and stays in /resume's list. A rewind not
@@ -24,8 +25,9 @@ export const sessionBranch = action<SessionBranchPorts, { slot: number; title: s
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
     if (ports.working(slot)) return { refused: stillWorking('branch') };
-    const projectPath = ports.projectPath(slot);
-    if (projectPath === undefined || conversation.live === undefined) return { refused: NOTHING_TO_BRANCH };
+    const projectPath = pageFolder(ports, slot);
+    if (isRefused(projectPath)) return projectPath;
+    if (conversation.live === undefined) return { refused: NOTHING_TO_BRANCH };
     await ports.fork(slot, projectPath, conversation, conversation.cut, title);
     return { output: `branched ${conversation.live}` };
   },

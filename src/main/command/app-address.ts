@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
 import { replaceFile } from '../app/replace-file';
+import { configHome } from '../app/config-home';
 
 // How a command run outside the app's panes finds the app. A pane is handed DASHBOARD_SOCKET; a plain
 // terminal is handed nothing, and the socket is made fresh in a random folder each launch
@@ -21,7 +22,7 @@ export function userDataFolder(platform: string, environment: NodeJS.ProcessEnv,
   if (environment.DASHBOARD_USER_DATA) return environment.DASHBOARD_USER_DATA;
   if (platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'Dashboard');
   if (platform === 'win32') return path.join(environment.APPDATA ?? path.join(home, 'AppData', 'Roaming'), 'Dashboard');
-  return path.join(environment.XDG_CONFIG_HOME || path.join(home, '.config'), 'Dashboard');
+  return path.join(configHome(environment, home), 'Dashboard');
 }
 
 // This process's own userData folder, for the command.

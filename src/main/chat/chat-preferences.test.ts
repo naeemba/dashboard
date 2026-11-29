@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterReport, conversationReporter, flagSettingsOf, nextConversation, replayedFlagSettings, mainSessionStart, relayed, runningConversation, shownPreferences } from './chat-sessions';
+import { afterReport, conversationReporter, flagSettingsOf, nextConversation, replayedFlagSettings, mainSessionStart, relayed, runningConversation, shownPreferences } from './chat-preferences';
 import { slotConversation } from './slot-conversation';
 
 describe('relayed', () => {

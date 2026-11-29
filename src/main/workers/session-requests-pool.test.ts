@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import { board as boardOf } from '../../shared/board/test-board';
 import { STOP_SETTLE_MS } from './pane-pool';
-import { sessionRequests } from './session-requests';
-import { project } from './session-requests-fixture';
+import { NO_PROJECT_FOLDER } from '../projects/page-folder';
+import { project, readyRequests } from './session-requests-fixture';
 
 // The pane pool as the session command reaches it: `pane start`, `queue`, `unqueue`, the cap on
 // `run`, and the slots its workers hold and free. The pool's own decisions are pane-pool.test.ts's
@@ -21,8 +21,7 @@ afterEach(() => { vi.useRealTimers(); });
 function capped(cap: number) {
   const fake = project();
   fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: null, total: cap }) };
-  const answer = sessionRequests(fake.ports);
-  answer.pool.ready();
+  const answer = readyRequests(fake.ports);
   const ask = (args: string[]) => answer({ directory: '/work/api', args });
   return { ...fake, answer, ask };
 }
@@ -37,8 +36,7 @@ function cappedWithCards(cap: number, ...ids: string[]) {
   let board: Board = boardOf(ids);
   const holding = (...cards: string[]) => { board = boardOf(cards); };
   fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: null, total: cap }), board: () => board };
-  const answer = sessionRequests(fake.ports);
-  answer.pool.ready();
+  const answer = readyRequests(fake.ports);
   return { ...fake, answer, holding, ask: (args: string[]) => answer({ directory: '/work/api', args }) };
 }
 
@@ -91,7 +89,7 @@ describe('pane start', () => {
     const { ask, answer, started, told } = capped(1);
     await ask(['start', 'first task']);
     expect(await ask(['start', 'second task'])).toEqual({ ok: true, output: 'queued q2, 1st: 1 running, the total cap is 1' });
-    expect(await ask(['run', '2:1', 'more'])).toEqual({ ok: false, output: '1 running, the total cap is 1: pane start queues the work until a worker frees' });
+    expect(await ask(['run', '2:1', 'more'])).toEqual({ ok: false, output: '1 running, the total cap is 1: pane start queues the work until it can start' });
     expect((await ask(['queue'])).output).toMatch(/^q2\t1st\tapi\trun second task\t/);
     // Blocked on a question, it still holds its slot.
     answer.notify('2:1', 'blocked');
@@ -137,8 +135,7 @@ describe('pane start', () => {
       openProject: async () => 3,
     });
     fake.ports.pool = { ...fake.ports.pool, cap: () => ({ project: 1, total: 8 }) };
-    const answer = sessionRequests(fake.ports);
-    answer.pool.ready();
+    const answer = readyRequests(fake.ports);
     const ask = (args: string[]) => answer({ directory: '/work/api', args });
     await ask(['start', '--project', 'crm', 'first task']);
     const claimed = (await ask(['claim', '--project', 'crm'])).output;
@@ -170,7 +167,7 @@ describe('pane start', () => {
     const { ask, answer } = capped(0);
     await ask(['start', 'task']);
     expect(answer.queued()).toEqual([{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', waits: '0 running, the total cap is 0' }]);
-    expect(await answer.unqueue(9, 'q1')).toEqual({ refused: 'that page is not open' });
+    expect(await answer.unqueue(9, 'q1')).toEqual({ refused: NO_PROJECT_FOLDER });
     expect(await answer.unqueue(2, 'q1')).toEqual({ output: 'withdrew q1' });
     expect(answer.queued()).toEqual([]);
   });

@@ -1,8 +1,9 @@
 import { stillRunning } from '../../workers/session-index';
-import { action } from '../action';
+import { action, isRefused } from '../action';
 import { isFilledText, isSlot } from '../input';
 import { stillWorking, WORKER_KEEPS_ITS_CONVERSATION, type SlotConversation } from '../../chat/slot-conversation';
 import type { ConversationPorts } from './conversation-ports';
+import { pageFolder } from '../../projects/page-folder';
 
 // An earlier conversation picked in /resume: the running one is closed, the page (or a screen opened
 // by hand) goes on in the picked one, and a session resuming it starts at once. One a worker pane runs
@@ -33,8 +34,8 @@ export const sessionResume = action<SessionResumePorts, { slot: number; sessionI
     isSlot(slot) && isFilledText(sessionId) ? { slot, sessionId } : { refused: 'the conversation to resume was not one the app could read' }
   ),
   async run(ports, { slot, sessionId }) {
-    const projectPath = ports.projectPath(slot);
-    if (projectPath === undefined) return { output: 'the page has no project to resume in' };
+    const projectPath = pageFolder(ports, slot);
+    if (isRefused(projectPath)) return projectPath;
     const conversation = ports.conversation(slot);
     if (conversation.keeps) return { refused: WORKER_KEEPS_ITS_CONVERSATION };
     const working = resumeRefusal(ports, slot);

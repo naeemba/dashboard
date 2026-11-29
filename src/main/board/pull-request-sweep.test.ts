@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MANAGER_PROJECT } from '../../shared/manager/manager';
-import { FOLLOW_GAP_MS, pullRequestSweep, type PullRequestSweepPorts } from './pull-request-sweep';
+import { MANAGER_PROJECT, MANAGER_SLOT } from '../../shared/manager/manager';
+import { FOLLOW_GAP_MS, projectsToFollow, pullRequestSweep, type PullRequestSweepPorts } from './pull-request-sweep';
 
 function sweepWith(over: Partial<PullRequestSweepPorts> = {}) {
   const seen = { followed: [] as string[], warnings: [] as string[] };
@@ -56,5 +56,19 @@ describe('pullRequestSweep', () => {
     later(FOLLOW_GAP_MS);
     await sweep.check('/work/api');
     expect(seen.warnings).toHaveLength(2);
+  });
+});
+
+describe('projectsToFollow', () => {
+  const projects = [{ path: 'a' }, undefined, { path: 'c' }];
+
+  it('asks for every open project from the manager, the timer and a closed slot', () => {
+    expect(projectsToFollow(MANAGER_SLOT, projects)).toEqual(['a', 'c']);
+    expect(projectsToFollow(undefined, projects)).toEqual(['a', 'c']);
+    expect(projectsToFollow(1, projects)).toEqual(['a', 'c']);
+  });
+
+  it('asks a project main only for its own project', () => {
+    expect(projectsToFollow(2, projects)).toEqual(['c']);
   });
 });

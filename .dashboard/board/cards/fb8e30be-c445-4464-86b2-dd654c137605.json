@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:31.136Z",
-  "updatedAt": "2026-11-29T01:41:33.022Z",
+  "updatedAt": "2026-11-29T02:16:33.996Z",
   "branch": "drop-unused-action-exports-and-correct-acti",
   "pullRequest": 468,
   "comments": [
@@ -16,8 +16,20 @@
     {
       "at": "2026-11-29T01:41:32.993Z",
       "body": "Pull request #468 opened: Unexport the action symbols nothing else names, and guard against new ones https://github.com/naeemba/dashboard/pull/468"
+    },
+    {
+      "at": "2026-11-29T02:07:18.067Z",
+      "body": "Review loop: 1 round, floor-addressed. It fixed one low thread with ed759596, a 2026-11-29 docs/actions/history.md line about the unexported action symbols and the exports.test.ts guard. Merging main conflicted in docs/actions/README.md, resolved as dca2d95e by keeping both entries. In that merge exports.test.ts moved to codeOf, and action.ts no longer exports wholeCardIds, which that stricter read showed nothing else names. Nothing is left open on the PR. CI on the head ed759596 is red on checks and windows from one test inherited from main: source-files.test.ts flags main's input.test.ts and read-once.test.ts, and main is red the same way at 60f6c9cd. The merge is ready once main's source-files failure is fixed; the PR itself has nothing to fix."
+    },
+    {
+      "at": "2026-11-29T02:16:13.966Z",
+      "body": "Merged origin/main, which now includes #473's source-scan fix, into the branch with no rebase, as 5e292d79. source-files.test.ts, exports, bypasses and the pane action tests pass (16 files, 115 tests), and so does the typecheck. CI is green on 5e292d79. Converged, ready to merge."
+    },
+    {
+      "at": "2026-11-29T02:16:33.928Z",
+      "body": "Pull request #468 merged: Unexport the action symbols nothing else names, and guard against new ones https://github.com/naeemba/dashboard/pull/468"
     }
   ],
-  "column": "Review",
-  "order": 22
+  "column": "Done",
+  "order": 387
 }

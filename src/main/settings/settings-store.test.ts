@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { adoptedSettings, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeBudget } from './settings-store';
+import { adoptedSettings, configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeBudget } from './settings-store';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
@@ -11,11 +11,10 @@ function file(): string {
 }
 
 describe('settingsFilePath', () => {
-  it('sits beside the .env file, under XDG_CONFIG_HOME when there is one', () => {
-    expect(settingsFilePath('/home/me', '/elsewhere/config'))
+  it('sits in configFolder, the dashboard folder the packaged .env is read from', () => {
+    expect(configFolder({ XDG_CONFIG_HOME: '/elsewhere/config' }, '/home/me')).toBe(join('/elsewhere/config', 'dashboard'));
+    expect(settingsFilePath({ XDG_CONFIG_HOME: '/elsewhere/config' }, '/home/me'))
       .toBe(join('/elsewhere/config', 'dashboard', 'settings.json'));
-    expect(settingsFilePath('/home/me', undefined))
-      .toBe(join('/home/me', '.config', 'dashboard', 'settings.json'));
   });
 });
 

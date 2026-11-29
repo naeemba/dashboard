@@ -104,6 +104,8 @@ export type ShipResult = { ok: true; entry: WorktreeEntry } | { ok: false; messa
 // An action's refusal, answered as a value (errors-rule-2). docs/actions/README.md says what an action is.
 export type Refused = { refused: string };
 
+export type HostConnectAnswer = Refused | { joined: boolean };
+
 // A card moved on the board, asked of main's card.move action: the move written, then whatever
 // entering that column starts. `ran` is which one ran, so the board can walk a shipped card home.
 // `started` is what the entry's action answered, empty when it ran none. CardInput is what every
@@ -141,8 +143,9 @@ export type DashboardBridge = {
   getRecentProjects(): Promise<Project[]>;
   openProject(projectPath: string | null): Promise<ProjectOpen>;
   onProjectsChange(listener: (open: OpenProjects) => void): void;
-  // Join another Dashboard's session, or go back to this one. Resolves '' or the host's refusal.
-  connectHost(address: string, token: string): Promise<string>;
+  // Join another Dashboard's session, or go back to this one. A join overtaken by a newer connect or a
+  // disconnect answers joined false: it was closed, so its target is not the host the window is on.
+  connectHost(address: string, token: string): Promise<HostConnectAnswer>;
   disconnectHost(): Promise<void>;
   onHostReport(listener: (text: string) => void): void;
   // Which session the window shows: the joined host's address, or LOCAL_SCREEN for this machine's own.
@@ -222,7 +225,7 @@ export type DashboardBridge = {
   onWorkerQueueChange(listener: () => void): void;
   // Main's minute sweep: a worker may have stalled, or a stalled one gone a minute more, with no hook.
   onWorkersChange(listener: () => void): void;
-  // A finished worker `pane landed` closed (session-requests.ts), or the kept shells pane.reap ended or
+  // A finished worker `pane landed` closed (session-worktrees.ts), or the kept shells pane.reap ended or
   // kept back: said as a passing notice main has already logged.
   onPaneReleased(listener: (text: string) => void): void;
   // The installed /pr-loop is behind its checkout's origin, or install.sh has not been rerun since a pull
@@ -378,7 +381,7 @@ export type DashboardBridge = {
   // The pane pool's queue, each entry naming the slot that queued it, and its withdrawal by that slot's
   // main, as `pane unqueue`; a refusal is the action's.
   workerQueue(): Promise<QueuedWorker[]>;
-  unqueueWorker(slot: number, id: string): Promise<{ output: string } | Refused>;
+  unqueueWorker(slot: number, queueId: string): Promise<{ output: string } | Refused>;
   // A PDF the conversation names, read by main for the viewer, or why it was not.
   readPdf(slot: number, file: string): Promise<PdfRead>;
   // Escape pressed while the PDF viewer has the keyboard, which only main hears (app-window.ts).

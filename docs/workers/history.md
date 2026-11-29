@@ -151,3 +151,20 @@ One line per merged change: date and why.
 - 2026-11-29 — a queued review starts ahead of every queued ship and run: behind 25 ships, finished
   workers' pull requests went unreviewed for an hour while new cards started, and the merges the
   `--after` chains wait on came last (workers-decision-11)
+- 2026-11-29 — `pane run` waits on the restart and the budget as the queue does, not only the cap:
+  one right after a restart started a fifth worker under a cap of 4 (workers-decision-11)
+- 2026-11-29 — `session-requests.ts`'s worktree matching (`pane finish`, `landed`, `conflicted`)
+  moved to `session-worktrees.ts` and its read-only lines (`pane list`, `status`, `report`, the
+  roster) to `session-lines.ts`, and `--in` is resolved once for `run` and `start`: at 596 code
+  lines, the next `pane` verb would have met max-lines
+- 2026-11-29 — The `pane` and `board` usage and main's prompt read the default worker caps from
+  settings.ts, not a typed 4 and 8: a raised default left all three telling main 4, and a fifth
+  start queued read as a bug
+- 2026-11-29 — `pane unqueue`'s queue id is `queueId` in the session command, pane.unqueue's
+  input and the popup's IPC, and `queue-id` in the `pane_unqueue` tool, so `id` names a pane
+  wherever a command carries one: from outside every project, `pane unqueue q7` was refused as
+  though q7 were a pane
+- 2026-11-29 — the pane link (`PANE_ADDRESS`) and the notice check (`isDoneReport`) are built from
+  terminals.ts's `PANE_ID_SOURCE` instead of spelling the pane id again: their copies already
+  dropped the editor's negative index, and a change to the id's spelling would have left links and
+  notices unread with no test failing

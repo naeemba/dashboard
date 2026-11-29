@@ -26,9 +26,12 @@ tested beside it, run by `board guard`; workflow-decision-9), the worktree guard
 workflow-decision-10), the test-run guard (`src/main/workflow/test-run-guard.ts`, tested beside it,
 run by `board guard`; workflow-decision-12), the heavy-run wait
 (`src/main/workflow/heavy-run-wait.ts`, tested beside it, run by `board guard --wait` in a pane;
-workflow-decision-14), `scripts/node-pty-built.mjs` and
-`scripts/no-running-app.mjs` (its rule in `scripts/running-app.mjs`, tested beside it), written in
-Node so the same hook runs on a mac, Linux and Windows; `pnpm check` (its summary and reasons in
+workflow-decision-14), `src/main/workflow/guard-program.ts` (`board guard` itself: the guards in
+order and what they read of the machine, `/proc` and `git worktree list`, tested beside it),
+`src/main/workflow/hook-answer.ts` (what the guards share, tested beside it),
+`scripts/node-pty-built.mjs` and `scripts/no-running-app.mjs` (its rule in
+`scripts/running-app.mjs`, tested beside it), written in Node so the same hook runs on a mac,
+Linux and Windows; `pnpm check` (its summary and reasons in
 `scripts/check.mjs` and its coverage line in `scripts/coverage.mjs`, each tested beside it, run by
 `scripts/check-step.mjs`; workflow-decision-13) and the markdown half of `pnpm lint`, run by
 `scripts/markdown-step.mjs`: the width (`scripts/markdown-width.mjs`, tested beside it;
@@ -89,6 +92,11 @@ file (workflow-rule-4). A leftover the code under test made is that code's bug, 
 would stay in a user's `/tmp` too, so fix the code rather than wrapping it. Node's own compile
 caches are not counted. Before the guard, a test run left about 200 folders in `/tmp`, and on
 2026-11-08 they filled its 16G and stopped every worker.
+
+A test never sleeps to wait: it waits with `until(condition)` from `src/main/testing/until.ts`, and
+a test that runs real git calls `useGitTestEnvironment()`, which gives it 60 s, not vitest's 5.
+Under vitest `electron` is a stub that does nothing, so no test starts the Electron download
+(workflow-decision-15).
 
 ## How to release
 

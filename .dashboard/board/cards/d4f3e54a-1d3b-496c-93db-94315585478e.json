@@ -5,7 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:11.486Z",
-  "updatedAt": "2026-11-28T21:36:11.487Z",
-  "column": "Backlog",
-  "order": 28
+  "updatedAt": "2026-11-29T03:28:35.601Z",
+  "branch": "interpolate-the-default-worker-caps-into-th",
+  "pullRequest": 479,
+  "comments": [
+    {
+      "at": "2026-11-29T03:10:03.020Z",
+      "body": "Pull request #479 opened: Read the default worker caps from settings in the usage texts https://github.com/naeemba/dashboard/pull/479"
+    },
+    {
+      "at": "2026-11-29T03:21:29.391Z",
+      "body": "Review loop: converged, ready to merge. 1 round (floor-addressed). Its one low finding was fixed in b46cc495: 'by default' added after the interpolated caps in SESSION_USAGE and board-usage, rewrapped to the same width. The final check accepted it. CI green on the head commit, no conflicts, nothing open."
+    },
+    {
+      "at": "2026-11-29T03:28:35.541Z",
+      "body": "Pull request #479 merged: Read the default worker caps from settings in the usage texts https://github.com/naeemba/dashboard/pull/479"
+    }
+  ],
+  "column": "Done",
+  "order": 398
 }

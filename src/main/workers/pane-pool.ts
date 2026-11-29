@@ -6,7 +6,7 @@ import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, workerAbout, type StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
-import type { Settings } from '../../shared/settings/settings';
+import type { Settings, WorkerCaps } from '../../shared/settings/settings';
 import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
 import { finishedColumnOf } from './auto-release';
@@ -153,27 +153,24 @@ function cardGone(board: Board, cardId: string, returnTo: ReturnTo | null): stri
   return null;
 }
 
-// The caps from settings: workers.cap for each project, workers.totalCap across them, null for none.
-export type Caps = { project: number | null; total: number | null };
-
 // The slots held in each project, keyed by its path: a pane by the page it is on, a start under way by
 // its entry's project.
 export type Running = ReadonlyMap<string, number>;
 
 // Why nothing more may start anywhere, the total cap reached, or null.
-export function totalReached(running: Running, caps: Caps): string | null {
+export function totalReached(running: Running, caps: WorkerCaps): string | null {
   const total = [...running.values()].reduce((sum, count) => sum + count, 0);
   return caps.total !== null && total >= caps.total ? `${total} running, the total cap is ${caps.total}` : null;
 }
 
 // Why nothing more may start in this project by its own cap, or null.
-function projectReached(running: Running, caps: Caps, projectPath: string): string | null {
+function projectReached(running: Running, caps: WorkerCaps, projectPath: string): string | null {
   const here = running.get(projectPath) ?? 0;
   return caps.project !== null && here >= caps.project ? `${here} running in ${baseName(projectPath)}, the cap per project is ${caps.project}` : null;
 }
 
 // Why nothing more may start in this project, either cap reached, or null.
-export function capReached(running: Running, caps: Caps, projectPath: string): string | null {
+export function capReached(running: Running, caps: WorkerCaps, projectPath: string): string | null {
   return totalReached(running, caps) ?? projectReached(running, caps, projectPath);
 }
 
@@ -190,7 +187,7 @@ type ReadEntry = { entry: QueueEntry } & Readiness;
 
 // The budget is read only when some entry has no reason of its own, as nextToStart reads it only when
 // something would start.
-function waitsOf(read: readonly ReadEntry[], running: Running, caps: Caps, budget: () => string | null): QueueWaits {
+function waitsOf(read: readonly ReadEntry[], running: Running, caps: WorkerCaps, budget: () => string | null): QueueWaits {
   const each = new Map(read.flatMap(({ entry, state, why }): [string, string][] => {
     if (state !== 'ready') return [[entry.id, why]];
     const slot = projectReached(running, caps, entry.projectPath);
@@ -201,7 +198,7 @@ function waitsOf(read: readonly ReadEntry[], running: Running, caps: Caps, budge
 }
 
 export function queueWaits(
-  entries: readonly QueueEntry[], running: Running, caps: Caps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
+  entries: readonly QueueEntry[], running: Running, caps: WorkerCaps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
 ): QueueWaits {
   return waitsOf(entries.map((entry) => ({ entry, ...readinessOf(entry) })), running, caps, budget);
 }
@@ -218,7 +215,7 @@ export type NextStart = { start: QueueEntry } | { drop: QueueEntry; why: string 
 // letting later entries for other projects go ahead. The budget is read last, and only when
 // something would start.
 export function nextToStart(
-  entries: readonly QueueEntry[], running: Running, caps: Caps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
+  entries: readonly QueueEntry[], running: Running, caps: WorkerCaps, budget: () => string | null, readinessOf: (entry: QueueEntry) => Readiness,
 ): NextStart {
   if (entries.length === 0) return { held: NO_WAITS };
   const read = entries.map((entry) => ({ entry, ...readinessOf(entry) }));
@@ -237,7 +234,7 @@ export type Resumer = { projectPath: string | null; holds: boolean };
 // worker, or holds a slot already (running again, or other background work), takes none; any other
 // needs room under both caps.
 // Each resumer is looked up only when it is reached.
-export function nextResume<T>(resumers: readonly T[], look: (resumer: T) => Resumer, running: Running, caps: Caps): number {
+export function nextResume<T>(resumers: readonly T[], look: (resumer: T) => Resumer, running: Running, caps: WorkerCaps): number {
   return resumers.findIndex((resumer) => {
     const { projectPath, holds } = look(resumer);
     return projectPath === null || holds || capReached(running, caps, projectPath) === null;

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { action } from '../action';
 import { isFilledText } from '../input';
+import { configHome } from '../../app/config-home';
 
 // The two slices every scope the app starts goes under (processes/scope.ts), written into the user's
 // systemd folder at launch where missing and never over one that is there: the user tunes them with a
@@ -28,7 +29,7 @@ Description=Dashboard panes: each shell and editor, in a scope of its own
 
 export const SLICE_UNITS: Readonly<Record<string, string>> = { 'agents.slice': AGENTS_SLICE, 'panes.slice': PANES_SLICE };
 
-export type InstallSlicesPorts = {
+type InstallSlicesPorts = {
   // The file written with `text` when there is none, making its folder; false when one was already
   // there, which is left as it is.
   writeNew(file: string, text: string): boolean;
@@ -51,5 +52,5 @@ export const processesInstallSlices = action<InstallSlicesPorts, { folder: strin
 
 // Where systemd looks for the user's own units. A systemd path is POSIX on every host, so the joins are too.
 export function systemdUserFolder(environment: Readonly<Record<string, string | undefined>>, home: string): string {
-  return path.posix.join(environment.XDG_CONFIG_HOME || path.posix.join(home, '.config'), 'systemd', 'user');
+  return path.posix.join(configHome(environment, home, path.posix.join), 'systemd', 'user');
 }

@@ -15,8 +15,9 @@ program per noun (`board-program.ts`, `session-program.ts`), so they cannot disa
 `pane ...` and `project open`, `close` and `focus` start the app when none
 answers; `board` and `project list`, `find` and `init` never do. Otherwise a
 Claude session in another repo running `dashboard board list` pops a window up.
-`pane notify` never starts it either: it is a worker's hook, and an app it
-started would be one nobody asked for. Starting it is the user's ask in the
+`pane notify` and `pane failed` never start it either: they are a session's
+hooks (`HOOK_VERBS` in session-cli.ts), and an app one started would be one
+nobody asked for. Starting it is the user's ask in the
 moment, so workflow-rule-1 holds; quitting, restarting or replacing stays out
 of the command. One name, `dashboard`, for the launcher and the command: no
 words opens the app as the old launcher did.
@@ -228,3 +229,23 @@ through `replaceFileIfChanged`, so a command started mid-copy reads the old file
 
 The version refusal stays (workers-decision-4): the `dashboard` launcher in a terminal runs the
 installed build, and a shell from before this change still points into it.
+
+## command-decision-13: Every flag a person or an agent types is read by flags.ts, either spelling, anywhere
+
+**Each noun's flags go through `readFlagWords`: `--name value` and `--name=value` both, and a
+`--word` the verb does not take is refused** (2026-11-29). `pane run`/`start`, `pr`, `browser` and
+the board's actions read a flag in any position among the other words; `board add`/`set` and
+`project add`/`set` take their own words first and read only the words after them as flags.
+`pane claim` takes `--project` first, the name being every word after it.
+`pane run`, `pane start`, `pane claim`, `board --project` and `pr land`/`ready`/`comment` once
+matched their flags by the exact word, so `pane start "fix the login" --card=6392d997` ran the
+worker in the project's main checkout with the flag in its prompt, and `board list --project=crm`
+was refused. An agent writes either spelling, and nothing tells it which one a verb takes.
+
+The cost: an unquoted prompt word starting with `--` is refused instead of joining the prompt.
+Quoting the prompt keeps it whole, and a flag the verb does not know is a typo far more often than
+a word of the task. `flags.test.ts` counts the exact-word matches left in the `*-cli.ts` parsers,
+each one a word no person types a value for: the app's own `pane landed` and the hooks' flags,
+`--help` and `--version`. A flag name holds no whitespace and starts with no dash, so a quoted
+prompt (`"--- review the login page"`) is a prompt, not a flag, and a mistyped `--Worktree` is
+refused.

@@ -5,11 +5,13 @@
 import type { WorkerState } from '../../shared/app/bridge';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
+import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
+import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
@@ -21,7 +23,7 @@ export type SessionCommand =
   // Done or Cancelled.
   | { kind: 'start'; project: string | null; first: boolean; after: string | null } & RunWords
   | { kind: 'queue' }
-  | { kind: 'unqueue'; id: string }
+  | { kind: 'unqueue'; queueId: string }
   // `reports` adds the end of each worker's last message to its line, so main reads them all in one call.
   | { kind: 'list'; all: boolean; reports: boolean }
   | { kind: 'send'; id: string; text: string }
@@ -51,6 +53,12 @@ export type SessionCommand =
   // `project` is the folder of the project the session's pane was spawned in, which maps an id kept
   // through a restart to the pane as this run numbers it.
   | { kind: 'failed'; id: string; project: string; error: string };
+
+// The verbs a session's hooks call, from wherever the session stands: notify (a worker's settings) and
+// failed (StopFailure, every session the app starts). Neither starts an app that has quit (reach-app.ts)
+// nor is refused for being another build (app-handshake.ts): nobody reads a hook's output, and a window
+// it opened would be one nobody asked for. A new hook verb is a row here (dispatch.test.ts holds it).
+export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
 
 export type RunWords = { prompt: string; card: string | null; worktree: boolean; folder: string | null; as: PaneKind | null };
 
@@ -98,21 +106,22 @@ export const SESSION_USAGE = `pane — the Dashboard panes of the project you ar
   pane notify <id> running|blocked|done [--prompt-input | --stop-input]
   pane failed <id> --project <folder> --failure-input
 
-start starts a worker now when fewer than the cap run in its project (settings workers.cap, 4) and
-across the app (workers.totalCap, 8) and nothing is queued, answering as run does, or queues it and
-answers \`queued <queue id>, <position>: <why it waits>\`; its main is told when a queued one
-starts. Its pane is claimed, as claim --project would, when it starts, and its other words are
-run's. --first puts it at the head of the queue, behind any queued review; --after holds it,
-letting later ones go ahead, until that card is Done or Cancelled. The queue also holds while the
-7-day usage is at or over the budget limit. queue lists what is queued, in order, each line with
-why that entry waits, and a held: line for what holds every one; unqueue withdraws one. A worker
-running, blocked on a question or paused on its own background work holds its place; done frees it.
+start starts a worker now when fewer than the cap run in its project (settings workers.cap, ${DEFAULT_WORKER_CAP} by
+default) and across the app (workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} by default) and nothing is queued, answering as run
+does, or queues it and answers \`queued <queue id>, <position>: <why it waits>\`; its main is told
+when a queued one starts. Its pane is claimed, as claim --project would, when it starts, and its
+other words are run's. --first puts it at the head of the queue, behind any queued review; --after
+holds it, letting later ones go ahead, until that card is Done or Cancelled. The queue also holds
+while the 7-day usage is at or over the budget limit. queue lists what is queued, in order, each
+line with why that entry waits, and a held: line for what holds every one; unqueue withdraws one. A
+worker running, blocked on a question or paused on its own background work holds its place; done
+frees it.
 claim opens a worker pane and prints its id: --project opens it on the page of the project
 ~/.dashboard/projects.yaml calls that, opening the project first if it is closed. run starts Claude
-in it with the prompt as its argument, refused at the cap: --card runs it in the worktree the card
-was shipped into, --worktree in a throwaway one removed when its pane goes, unless it holds work not
-on a remote (run answers once the project's packages are installed there, which can take minutes:
-give it a ten-minute timeout, 600000 ms),
+in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
+budget): --card runs it in the worktree the card was shipped into, --worktree in a throwaway one
+removed when its pane goes, unless it holds work not on a remote (run answers once the project's
+packages are installed there, which can take minutes: give it a ten-minute timeout, 600000 ms),
 --in in a folder that is already there, inside the project or a worktree of its repository (one on
 a branch you keep yourself), which nothing makes or removes, and none of them in the project itself.
 The worker is a Claude screen; --terminal runs Claude Code in the
@@ -154,62 +163,56 @@ function paneId(word: string | undefined, command: string): string | Parsed {
   return isCommandPaneId(word) ? word : refuse(`${word} is not a pane id — claim prints one, like 2:3`);
 }
 
-// run's words after its id, which start takes too.
-function parseRunWords(words: readonly string[], verb: 'run' | 'start'): RunWords | Parsed {
-  let card: string | null = null;
-  let worktree = false;
-  let folder: string | null = null;
-  let as: PaneKind | null = null;
-  const prompt: string[] = [];
-  for (let at = 0; at < words.length; at++) {
-    const word = words[at];
-    if (word === '--worktree') worktree = true;
-    else if (word === '--screen' || word === '--terminal') {
-      const asked = word === '--screen' ? 'screen' : 'terminal';
-      if (as !== null && as !== asked) return refuse('a worker runs as a Claude screen or in the terminal, not both');
-      as = asked;
-    }
-    else if (word === '--card') {
-      card = words[++at] ?? '';
-      if (card === '') return refuse('--card needs the card id, the one `board list` prints');
-    } else if (word === '--in') {
-      folder = words[++at] ?? '';
-      if (folder.trim() === '') return refuse('--in needs the folder the worker runs in');
-    } else prompt.push(word);
-  }
+// run's flags, which start takes too, and start's own.
+const RUN_FLAGS = ['card', 'in'];
+const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
+const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
+const START_SWITCHES = [...RUN_SWITCHES, 'first'];
+
+// run's words after its id, which start takes too: the flags anywhere, the words that are none the
+// prompt. A flag is read the same in either spelling, `--card x` or `--card=x` (readFlagWords).
+function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed {
+  const { flags } = read;
+  const card = flags.get('card') ?? null;
+  const folder = flags.get('in') ?? null;
+  const worktree = flags.has('worktree');
+  if (flags.has('screen') && flags.has('terminal')) return refuse('a worker runs as a Claude screen or in the terminal, not both');
+  const as: PaneKind | null = flags.has('screen') ? 'screen' : flags.has('terminal') ? 'terminal' : null;
+  if (card === '') return refuse('--card needs the card id, the one `board list` prints');
+  if (folder !== null && folder.trim() === '') return refuse('--in needs the folder the worker runs in');
   if ([card !== null, worktree, folder !== null].filter(Boolean).length > 1) {
     return refuse('a task runs in its card\'s worktree, a throwaway one or a folder you name with --in, only one of them');
   }
-  if (prompt.join(' ').trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
-  return { prompt: prompt.join(' '), card, worktree, folder, as };
+  const prompt = read.positional.join(' ');
+  if (prompt.trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
+  return { prompt, card, worktree, folder, as };
+}
+
+// The words read as flags and prompt, a repeated flag keeping its last value.
+function flagWords(words: readonly string[], allowed: readonly string[], switches: readonly string[]): FlagMap | Parsed {
+  const read = readFlagMap(words, allowed, switches);
+  return 'message' in read ? refuse(read.message) : read;
 }
 
 function parseRun(words: readonly string[]): Parsed {
   const id = paneId(words[0], 'run');
   if (typeof id !== 'string') return id;
-  const read = parseRunWords(words.slice(1), 'run');
-  return 'ok' in read ? read : { ok: true, command: { kind: 'run', id, ...read } };
+  const read = flagWords(words.slice(1), RUN_FLAGS, RUN_SWITCHES);
+  if ('ok' in read) return read;
+  const run = parseRunWords(read, 'run');
+  return 'ok' in run ? run : { ok: true, command: { kind: 'run', id, ...run } };
 }
 
-// start's own --project, --first and --after taken out, the rest read as run's.
+// start's own --project, --first and --after, the rest read as run's.
 function parseStart(words: readonly string[]): Parsed {
-  let project: string | null = null;
-  let first = false;
-  let after: string | null = null;
-  const rest: string[] = [];
-  for (let at = 0; at < words.length; at++) {
-    const word = words[at];
-    if (word === '--first') first = true;
-    else if (word === '--project') {
-      project = (words[++at] ?? '').trim();
-      if (project === '') return refuse('--project needs a project\'s name or aka');
-    } else if (word === '--after') {
-      after = words[++at] ?? '';
-      if (after === '') return refuse('--after needs the card id, the one `board list` prints');
-    } else rest.push(word);
-  }
-  const run = parseRunWords(rest, 'start');
-  return 'ok' in run ? run : { ok: true, command: { kind: 'start', ...run, project, first, after } };
+  const read = flagWords(words, START_FLAGS, START_SWITCHES);
+  if ('ok' in read) return read;
+  const project = read.flags.get('project')?.trim() ?? null;
+  if (project === '') return refuse('--project needs a project\'s name or aka');
+  const after = read.flags.get('after') ?? null;
+  if (after === '') return refuse('--after needs the card id, the one `board list` prints');
+  const run = parseRunWords(read, 'start');
+  return 'ok' in run ? run : { ok: true, command: { kind: 'start', ...run, project, first: read.flags.has('first'), after } };
 }
 
 const COUNT = /^\d+$/;
@@ -391,20 +394,25 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
   switch (verb) {
     case 'claim': {
       if (rest.length === 0) return { ok: true, command: { kind: 'claim', project: null } };
-      const project = rest.slice(1).join(' ').trim();
-      if (rest[0] !== '--project' || project === '') return refuse('pane claim takes nothing, or --project and a project\'s name or aka');
+      // A name of several words may come unquoted: `--project new crm` is the project `new crm`. Only
+      // the words after the one --project make the name, so `crm --project new` is refused.
+      const read = readFlagWords(rest, ['project']);
+      const named = !('message' in read) && read.flags.length === 1 && flagOf(rest[0])?.name === 'project';
+      const project = named ? [read.flags[0][1], ...read.positional].join(' ').trim() : '';
+      if (project === '') return refuse('pane claim takes nothing, or --project and a project\'s name or aka');
       return { ok: true, command: { kind: 'claim', project } };
     }
     case 'list': {
-      const flags = new Set(rest);
-      if (flags.size !== rest.length || rest.some((flag) => flag !== '--all' && flag !== '--reports')) return refuse('pane list takes nothing, --all, --reports or both');
-      return { ok: true, command: { kind: 'list', all: flags.has('--all'), reports: flags.has('--reports') } };
+      const read = readFlagList(rest, [], ['all', 'reports']);
+      const flags = new Set('message' in read ? [] : read.flags.map(([name]) => name));
+      if ('message' in read || flags.size !== read.flags.length) return refuse('pane list takes nothing, --all, --reports or both');
+      return { ok: true, command: { kind: 'list', all: flags.has('all'), reports: flags.has('reports') } };
     }
     case 'status': return rest.length === 0 ? { ok: true, command: { kind: 'status' } } : refuse('pane status takes nothing');
     case 'run': return parseRun(rest);
     case 'start': return parseStart(rest);
     case 'queue': return rest.length === 0 ? { ok: true, command: { kind: 'queue' } } : refuse('pane queue takes nothing');
-    case 'unqueue': return rest.length === 1 && rest[0].trim() !== '' ? { ok: true, command: { kind: 'unqueue', id: rest[0] } } : refuse('pane unqueue takes the queue id pane queue prints, like q7');
+    case 'unqueue': return rest.length === 1 && rest[0].trim() !== '' ? { ok: true, command: { kind: 'unqueue', queueId: rest[0] } } : refuse('pane unqueue takes the queue id pane queue prints, like q7');
     case 'send': {
       const id = paneId(rest[0], 'send');
       if (typeof id !== 'string') return id;

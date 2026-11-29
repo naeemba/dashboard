@@ -86,3 +86,14 @@ One line per merged change: date and why.
 - 2026-11-29 — The tests that pin calls and scan the source read it through one `codeOf`, without
   its whole-line comments: a comment in main.ts naming `dropPane(` failed bypasses.test.ts as a new
   caller, and a real call swapped for a comment naming it kept the count (actions-rule-1)
+- 2026-11-29 — `board guard`'s runner and `hook-answer.ts` moved from `src/main/board/` to
+  `src/main/workflow/guard-program.ts` and `hook-answer.ts`, beside the guards they run: a sixth
+  guard or a mac's process reader meant editing the board program, and nobody looking for the
+  guard wiring in `src/main/workflow/` found it
+- 2026-11-29 — Tests that failed only under load wait on what they wait for: `electron` is a stub
+  under vitest, so no worker downloads it at import; sleeps are `until`; a real-git test gets its
+  time from `useGitTestEnvironment` (workflow-decision-15)
+- 2026-11-29 — Three branches left in `main.ts` move into tested modules (workflow-rule-2):
+  `capMoved` in shared settings, whose test fails on a new `workers` field it skips;
+  `projectsToFollow` beside the pull-request sweep, so a manager report still reaches every project;
+  and `paneAttacher` in `ship/attach-pane.ts`, refusing a project closed mid-ship

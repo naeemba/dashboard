@@ -1,10 +1,10 @@
 // The PreToolUse hook that keeps a project on the package manager its lockfile names: an install
 // through another one is refused (workflow-decision-9 says what is refused, what goes
-// through, and what it cannot see). It runs inside `board guard` (board-program.ts), so it reaches
+// through, and what it cannot see). It runs inside `board guard` (guard-program.ts), so it reaches
 // every project the user's ~/.claude/settings.json does.
 
 import { dirname, join } from 'node:path';
-import { hookRefusal, invocation, partsWithFolders, repositoryTop, textField } from '../board/hook-answer';
+import { hookRefusal, invocation, partsWithFolders, repositoryTop, textField } from './hook-answer';
 
 const LOCKFILES: Record<string, string> = {
   'pnpm-lock.yaml': 'pnpm',

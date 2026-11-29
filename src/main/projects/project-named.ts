@@ -1,5 +1,5 @@
 import { homedir } from 'node:os';
-import { wholePath } from '../nvim/file-open';
+import { wholePath } from '../app/whole-path';
 import { findProjects, projectsListed, readProjectsFile, type Project } from './projects-file';
 
 // The one project a word names in ~/.dashboard/projects.yaml, for whatever opens or dispatches into a

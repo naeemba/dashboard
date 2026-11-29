@@ -3,6 +3,7 @@
 // `gh pr create` by hand after a 502 met `a pull request already exists`, since the 502 had opened it.
 
 import { type GitHubPorts, isNetworkError, type Look, type ProgramAnswer, retried, RETRY_MINUTES } from './gh-answer';
+import { readFlagWords } from './flags';
 
 export const WRITE_LINES = `  pr create <gh pr create's flags>
   pr ready <number|url|branch> [--undo] [--project <name|aka>]
@@ -25,6 +26,13 @@ export type WriteCommand =
   | { verb: 'comment'; target: string; body: string };
 type Parsed = { ok: true; write: WriteCommand } | { ok: false; message: string };
 
+// The one pull request a verb's words name, or null: a flag where it goes (`pr land --help`) would
+// reach gh as the pull request.
+export function onePullRequest(read: ReturnType<typeof readFlagWords>): string | null {
+  if ('message' in read || read.positional.length !== 1 || read.positional[0].startsWith('-')) return null;
+  return read.positional[0];
+}
+
 export function parseWriteCommand(verb: WriteVerb, words: readonly string[]): Parsed {
   if (verb === 'create') {
     // gh pr view refuses --repo without a target, so the look could never find the pull request.
@@ -32,16 +40,17 @@ export function parseWriteCommand(verb: WriteVerb, words: readonly string[]): Pa
     return { ok: true, write: { verb, words: [...words] } };
   }
   if (verb === 'ready') {
-    const undo = words.includes('--undo');
-    const targets = words.filter((word) => word !== '--undo');
-    if (targets.length !== 1 || targets[0].startsWith('-')) return { ok: false, message: 'pr ready takes one pull request, and --undo to make it a draft' };
-    return { ok: true, write: { verb, target: targets[0], undo } };
+    const read = readFlagWords(words, [], ['undo']);
+    const target = onePullRequest(read);
+    if (target === null || 'message' in read) return { ok: false, message: 'pr ready takes one pull request, and --undo to make it a draft' };
+    return { ok: true, write: { verb, target, undo: read.flags.length > 0 } };
   }
-  const at = words.findIndex((word) => word === '--body' || word === '-b');
-  const body = at === -1 ? undefined : words[at + 1];
-  const targets = words.filter((_, index) => index !== at && index !== at + 1);
-  if (body === undefined || targets.length !== 1 || targets[0].startsWith('-')) return { ok: false, message: 'pr comment takes one pull request and --body <text>' };
-  return { ok: true, write: { verb, target: targets[0], body } };
+  // gh's own short -b is read as --body.
+  const read = readFlagWords(words.map((word) => (word === '-b' ? '--body' : word)), ['body']);
+  const target = onePullRequest(read);
+  const body = 'message' in read ? undefined : read.flags.at(-1)?.[1];
+  if (target === null || body === undefined) return { ok: false, message: 'pr comment takes one pull request and --body <text>' };
+  return { ok: true, write: { verb, target, body } };
 }
 
 // `words` once, and again after a network error only when `look` finds the lost try did not go through.

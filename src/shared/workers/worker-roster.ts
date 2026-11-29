@@ -6,7 +6,7 @@ import { PAUSE_CEILING_MS } from './done-report';
 
 // The workers a main session dispatched, as the Claude screen's status line counts them and its
 // workers popup lists them. Main builds the list from what `pane list` already reads
-// (session-requests.ts); the decisions about it are here so both ends agree.
+// (session-lines.ts); the decisions about it are here so both ends agree.
 
 export type WorkerStatus = 'working' | 'stalled' | 'paused' | 'blocked' | 'done' | 'idle';
 
@@ -54,6 +54,8 @@ export type DispatchedWorker = {
   // What the row says in place of the status: what a paused worker waits on, as waitingText says it,
   // or how long a stalled one has been silent, as `pane list` says it (stall.ts).
   detail?: string;
+  // When a stalled one went silent, its last hook, for the manager's Needs you.
+  silentSince?: number;
 };
 
 // The order the count and the popup give the states in: what still runs first, what is finished last.

@@ -74,3 +74,6 @@ One line per merged change: date and why.
 - 2026-11-29 — Main's session actions refuse a new conversation, /resume, /branch and /rewind
   under a running turn, read from each session's state events, which worker screens now send too:
   the refusal lived in two copies on the screen, and the key's copy would drift from the commands'
+- 2026-11-29 — `chat-sessions.ts` split three ways: the pure rules to `chat-preferences.ts`, the
+  screen's channels to `chat-channels.ts` behind one folder guard, so finding how a /model choice
+  survives a resume no longer means paging past the SDK start and every channel

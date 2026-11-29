@@ -49,3 +49,9 @@ One line per merged change: date and why.
 - 2026-11-29 — The login shell's PATH is read once for the whole app (`loginShellPathOnce`):
   a Claude session and a worktree's install each kept a cache and their own fallback, two shells
   a launch
+- 2026-11-29 — `wholePath` left `nvim/file-open.ts` for `app/whole-path.ts`: five non-nvim doors
+  imported the `~/` rule from nvim, so a change made for a pane's printed path would have changed
+  what projects.yaml and the picker accept unseen
+- 2026-11-29 — `configHome` in `app/config-home.ts` is the one reading of the XDG config base:
+  settings.json, the packaged `.env`, the systemd units and the command's socket all start from it,
+  and its test fails a second copy in src/main

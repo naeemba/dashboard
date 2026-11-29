@@ -3,9 +3,9 @@ import { brokenFilesRefusal } from '../../board/board-cli';
 import { action, isRefused, type CardIdPorts } from '../action';
 import { cardInput, type CardInput } from './card-input';
 
-export type CardStartInput = CardInput & { branch: string };
+type CardStartInput = CardInput & { branch: string };
 
-export type CardStartPorts = CardIdPorts & {
+type CardStartPorts = CardIdPorts & {
   read(projectPath: string): { board: Board; brokenFiles: string[] };
   // Written and sent to origin behind it, as the app's own move.
   write(projectPath: string, board: Board): void;

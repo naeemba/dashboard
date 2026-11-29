@@ -27,8 +27,10 @@ export function silentMinutes(lastSign: number, now: number, stallMinutes: numbe
   return silent >= stallMinutes ? silent : null;
 }
 
-// A stall: how long the worker has been silent, and the tool call still running in it when one is.
-export type Stall = { minutes: number; tool?: ToolRunning };
+// A stall: how long the worker has been silent, from when (its last sign, moved on by any time the
+// machine was away, so the age it gives is awake minutes as `minutes` is), and the tool call still
+// running in it when one is.
+export type Stall = { minutes: number; since: number; tool?: ToolRunning };
 
 // What one sweep asks of the workers and how it tells main (session-requests.ts's tellStalls).
 export type StallSweepPorts = {
@@ -87,7 +89,8 @@ export function stallWatch(stallMinutes: () => number, now: () => number = Date.
     const call = calls.get(id)?.values().next().value;
     const minutes = silentMinutes(last, now(), call === undefined ? stallMinutes() : Math.max(stallMinutes(), TOOL_CEILING_MINUTES));
     if (minutes === null) return null;
-    return call === undefined ? { minutes } : { minutes, tool: { name: call.name, about: call.about, minutes: wholeMinutes(now() - call.since) } };
+    const stall = { minutes, since: last };
+    return call === undefined ? stall : { ...stall, tool: { name: call.name, about: call.about, minutes: wholeMinutes(now() - call.since) } };
   }
 
   return {

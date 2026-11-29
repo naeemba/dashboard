@@ -64,9 +64,10 @@ export async function showPicker(ports: ConnectFlowPorts): Promise<void> {
     const target = remembered ? { address: choice.address, token: current.token }
       : await askForHost(ports, choice.kind === 'reconnect' ? choice.address : current.address);
     if (target === null) return;
-    const refusal = await bridge.connectHost(target.address, target.token);
-    if (refusal !== '') ports.showNotice('host', refusal);
-    else ports.setSettings({ ...ports.settings(), remote: target });
+    const answer = await bridge.connectHost(target.address, target.token);
+    if ('refused' in answer) ports.showNotice('host', answer.refused);
+    // An overtaken join was closed: the newer one's target is what the settings keep.
+    else if (answer.joined) ports.setSettings({ ...ports.settings(), remote: target });
   } catch (error) {
     ports.showNotice('host', failureText(error));
   } finally {

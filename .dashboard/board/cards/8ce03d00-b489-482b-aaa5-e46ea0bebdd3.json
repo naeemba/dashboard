@@ -5,7 +5,27 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T21:36:44.924Z",
-  "updatedAt": "2026-11-28T21:36:44.924Z",
-  "column": "Backlog",
-  "order": 33
+  "updatedAt": "2026-11-29T03:19:08.870Z",
+  "branch": "split-session-requests-ts-along-worktree-ma",
+  "pullRequest": 478,
+  "comments": [
+    {
+      "at": "2026-11-29T02:46:05.864Z",
+      "body": "Overlap before starting: PR #477 (card d63764bf, One project-folder check) edits src/main/workers/session-requests.ts too — run()'s project check (~359) and the command switch (~733-785), including the run case's --in line this card wants to move. The worktree-matching and text-door moves (~463-679) don't touch its hunks; the --in resolution and the switch do. Waiting on main: go on now (merge #477's changes in when it lands) or wait for #477."
+    },
+    {
+      "at": "2026-11-29T03:03:32.278Z",
+      "body": "Pull request #478 opened: Split session-requests.ts along worktree matching and read-only lines https://github.com/naeemba/dashboard/pull/478"
+    },
+    {
+      "at": "2026-11-29T03:18:49.893Z",
+      "body": "Review loop: converged, ready to merge (ending floor-addressed). 1 round. 2 floor threads fixed in 9e0b5fb5 and 608c691f: three stale comments now name session-lines.ts and session-worktrees.ts, and a wide card-ids.test.ts comment is rewrapped. None rejected, nothing open. Main merged in as 914238dc: card-ids.test.ts conflicted and both sides were kept. CI passed on the head commit. Step 1 printed 'was ready', so the PR is marked ready again."
+    },
+    {
+      "at": "2026-11-29T03:19:08.813Z",
+      "body": "Pull request #478 merged: Split session-requests.ts along worktree matching and read-only lines https://github.com/naeemba/dashboard/pull/478"
+    }
+  ],
+  "column": "Done",
+  "order": 396
 }
