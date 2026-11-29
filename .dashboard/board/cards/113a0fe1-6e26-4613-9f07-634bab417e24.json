@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-28T21:37:17.139Z",
-  "updatedAt": "2026-11-28T21:37:17.140Z",
-  "column": "Backlog",
-  "order": 38
+  "updatedAt": "2026-11-29T03:55:46.908Z",
+  "branch": "one-configfolder-for-settings-json-and-the",
+  "column": "Doing",
+  "order": 0
 }
