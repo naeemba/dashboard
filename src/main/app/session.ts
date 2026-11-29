@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { replaceFile } from './replace-file';
 import { isPaneConversation, type PaneConversation } from '../workers/claude-resume';
+import { isFilledText } from '../actions/input';
 import { PROJECT_MODES, type Mode } from '../../shared/keys/modes';
 import type { SessionPage } from '../../shared/app/bridge';
 
@@ -44,7 +45,7 @@ function toSessionPage(stored: unknown): SavedPage | null {
   // already rejects, so the only shape worth guarding against here is the one that would throw.
   const { path, mode, focused, names, claude } = (stored ?? {}) as
     { path?: unknown; mode?: unknown; focused?: unknown; names?: unknown; claude?: unknown };
-  if (typeof path !== 'string' || path === '') return null;
+  if (!isFilledText(path)) return null;
   return {
     path,
     mode: isMode(mode) ? mode : 'terminals',

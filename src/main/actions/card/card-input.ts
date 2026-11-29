@@ -1,6 +1,6 @@
 import type { CardInput, Refused } from '../../../shared/app/bridge';
 import { isRefused } from '../action';
-import { projectInput } from '../pane/pane-input';
+import { projectInput } from '../input';
 
 export type { CardInput };
 

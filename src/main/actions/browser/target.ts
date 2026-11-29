@@ -4,7 +4,7 @@ import { heldTab } from '../../browser/browser-holds';
 import { activeTab, wholeNumber } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
 import { isPaneId } from '../../../shared/panes/terminals';
-import { NO_PANE, projectInput } from '../pane/pane-input';
+import { NO_PANE, projectInput } from '../input';
 
 // Which tab an action acts on, by who asked. The screen acts on its project's tab on screen; an agent,
 // through the browser command, on a tab it names by id and must hold (browser-holds.ts).

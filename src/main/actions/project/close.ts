@@ -6,7 +6,7 @@ import type { PaneUse } from '../../../shared/panes/pane-reading';
 import { paneLabel } from '../../../shared/panes/terminals';
 import { action } from '../action';
 import { stopOrWarn } from '../pane/close';
-import { isFilledText, isSlot } from '../pane/pane-input';
+import { isFilledText, isSlot } from '../input';
 
 // A project closed: by the close key, which asks this once before its question and again with the
 // answer, and by `dashboard project close`, which has nobody at the keyboard to ask. Whether it may

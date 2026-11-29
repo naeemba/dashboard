@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { action } from '../action';
-import { isFilledText } from '../pane/pane-input';
+import { isFilledText } from '../input';
 
 // The two slices every scope the app starts goes under (processes/scope.ts), written into the user's
 // systemd folder at launch where missing and never over one that is there: the user tunes them with a
