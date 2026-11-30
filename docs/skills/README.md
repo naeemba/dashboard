@@ -67,7 +67,9 @@ request number, and numbers a new docs id before the commit that adds it, from t
 pushing (skills-decision-3). The checks are the ones `CLAUDE.md` names, else the project's test,
 type-check and lint scripts; a `check` script that runs them all and prints a summary is run once,
 its log read for a failure. Each is registered with the job queue (`job run`), and the worker ends
-its turn until the result is typed in (jobs-decision-1). Each changed file `pnpm check`'s coverage
+its turn until the result is typed in (jobs-decision-1). When no type error shows after its edits
+and they changed a type, a signature or an import, it registers the type-check alone once, before
+the tests, not after each edit (workers-decision-17). Each changed file `pnpm check`'s coverage
 line lists gets a test for what it leaves unrun, or a line in the pull request's body saying why not
 (workflow-decision-13): workers that left them there handed the review loop the tests to write. Each
 new test file is run on its own, then the type-check and lint registered once. It opens the pull

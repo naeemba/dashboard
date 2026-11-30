@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog } from 'electron';
 import { whenLaunchedAgain } from './app/launch-gate';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { claudeFolder, languageServersOff } from './workers/language-servers';
 import { existingProjects, projectFromPath, readRecentPaths, RECENTS_FILE, rememberRecentPath, replacesProject } from './app/projects';
 import { proxyMoved } from '../shared/browser/proxy';
 import { holdProjectName, readProjectNames } from './workers/project-names';
@@ -40,7 +41,8 @@ import { MANAGER_FOLDER, projectInSlot } from './manager/manager-terminals';
 import { listOpenedProject } from './projects/projects-write';
 import { MANAGER_SLOT } from '../shared/manager/manager';
 import { announceSocket } from './command/app-address';
-import { environmentForPanes, keptCommands } from './command/pane-environment';
+import { environmentForPanes, keptCommands, paneLeases } from './command/pane-environment';
+import { temporaryFolders, temporaryRoot } from './command/pane-temporary';
 import { panePortLeases } from './command/pane-ports';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
@@ -188,8 +190,11 @@ const buildFolder = unpacked(path.join(app.getAppPath(), '.vite', 'build'));
 const commands = keptCommands(buildFolder, path.join(app.getPath('userData'), 'commands'), (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 const sessionSocket = sessionSocketPath(process.platform, app.getPath('temp'), process.pid);
 const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, app.getPath('userData'), app.isPackaged ? process.execPath : null);
-// Each pane's own ports, one table for every copy of the app on the machine (pane-ports.ts).
-const portLeases = panePortLeases(path.join(configFolder(process.env, app.getPath('home')), 'pane-ports.json'), app.getPath('userData'));
+// Read at each worker's start, so a change in the settings reaches the next one.
+const workerLanguageServersOff = () => languageServersOff(settings.workers.languageServers, claudeFolder(process.env, app.getPath('home')));
+// Each pane's own ports, one table for every copy of the app on the machine (pane-ports.ts), and its
+// own temporary folder on disk (pane-temporary.ts).
+const leases = paneLeases(panePortLeases(path.join(configFolder(process.env, app.getPath('home')), 'pane-ports.json'), app.getPath('userData')), temporaryFolders(temporaryRoot(process.platform, process.env, app.getPath('home'), app.getPath('userData'))));
 // Where every pane's shell runs, so it outlives this process: pane-host-client.ts and panes-decision-1.
 // Built and unpacked beside the commands above, since `node` is what runs it.
 const paneHostEntry = path.join(buildFolder, 'pane-host-entry.js');
@@ -228,7 +233,7 @@ const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreen
 const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes });
 // Every pane's shell, pane-shells.ts's to spawn and listen to.
 const panes = paneShells({
-  host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, portLeases,
+  host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, leases,
   temporary: app.getPath('temp'), userData: app.getPath('userData'), shellCommand: () => shellCommand, scoped: scopes.scoped, projectPath: (slot) => projectIn(slot)?.path,
   send: sendToRenderer, keepsScreens: () => keepsScreenCopies(remoteHost !== null, remote.reachesWindow()),
   ended(id, death) {
@@ -437,7 +442,7 @@ function closeProjectSlot(slot: number): void {
   boards.forget(closing.path);
   void browser.reset.call({ projectPath: closing.path });
   chats.stop(slot);
-  portLeases.releaseProject(closing.path);
+  leases.releaseProject(closing.path);
   for (const id of [...terminalCommands.keys()]) if (paneFromId(id).slot === slot) dropPane(id);
   // A project that never shipped a card has nothing to give up here, and worktrees.set is the one that
   // knows it: withoutPanes hands back the same records and nothing is written or sent.
@@ -498,7 +503,7 @@ const workerScreens = screenWorkers({
 // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
 // a pane opened, closed, typed into, and each one back after a restart.
 const pane = paneActions({
-  platform: process.platform, shellCommand: () => shellCommand, userData: app.getPath('userData'), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs,
+  platform: process.platform, shellCommand: () => shellCommand, userData: app.getPath('userData'), languageServersOff: workerLanguageServersOff, newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs,
   forgetAnswers: forgetPane, mainsWorkers,
   commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
   agentStarted: (id) => agentsAtWork.started(id, Date.now()), startScreen: workerScreens.start,
@@ -508,7 +513,7 @@ const pane = paneActions({
   agentIn, screenIn: workerScreens.has, prompt: promptPane,
   programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
   kept: shellHost.adopt, listenTo: panes.listenTo, screensBack: workerScreens.comeBack,
-  unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => portLeases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
+  unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => leases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
   takeResume: claudeSessions.takeResume, owedResumes: claudeSessions.owedResumes, moveResume: claudeSessions.moveResume,
   worktrees: worktrees.entries, panesBeforeLaunch: agentPanesBeforeLaunch, realPath, givePane: giveCardPane,
 });
@@ -518,7 +523,7 @@ registerDrawer(table, {
 });
 const chats = registerChatSessions(table, {
   send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, portLeases, userData: app.getPath('userData'), scoped: scopes.whenReady,
+  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, leases, userData: app.getPath('userData'), languageServersOff: workerLanguageServersOff, scoped: scopes.whenReady,
   conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
   // Called only once a session runs, by which time the session command's answers are set up below.
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
@@ -529,7 +534,7 @@ const chats = registerChatSessions(table, {
 // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
 // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
 const jobs = jobRunner({
-  userData: app.getPath('userData'), settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady,
+  userData: app.getPath('userData'), settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady, temporary: leases.temporary,
   stopJobScope: (unit, action) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, action, {}),
   slotOfProject: (projectPath) => slotOfProject(projectPath), workerAlive: (pane) => agentIn(pane) && (workerScreens.has(pane) || shells.has(pane)),
   promptWorker: promptPane, tellMain: (slot, text) => { chats.tell(slot, text); },
@@ -663,7 +668,7 @@ registerWorktreeChannels(table, { worktrees, remove: worktree.remove });
 // The command screen. What it does with the processes it spawns is task-runner.ts's; what is handed
 // over here is only what this file knows — the way to the renderer, and the shell the settings screen
 // last picked.
-const tasks = registerTasks(table, { send: (result) => sendToRenderer('task:update', result), shellCommand: () => shellCommand, scoped: scopes.whenReady });
+const tasks = registerTasks(table, { send: (result) => sendToRenderer('task:update', result), shellCommand: () => shellCommand, scoped: scopes.whenReady, temporary: leases.temporary });
 
 // The project actions, and the picker's and the close key's door to them (project-actions.ts).
 const project = projectActions({

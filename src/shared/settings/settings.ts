@@ -51,8 +51,9 @@ export type Settings = {
   // cap: how many of main's workers run at once in one project, totalCap across every project, each
   // null for no cap ("none" in the file). A start past either waits in the pane pool's queue
   // (docs/workers). stallMinutes: how long one at work goes with no sign of life before it is shown
-  // stalled and main is told (stall.ts), by hand only.
-  workers: { cap: number | null; totalCap: number | null; stallMinutes: number };
+  // stalled and main is told (stall.ts), by hand only. languageServers: whether a worker starts
+  // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts).
+  workers: { cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean };
   // The job queue's slots and the machine a further job waits for (job-settings.ts).
   jobs: JobSettings;
   // What one agent's scope may hold on Linux, a project's entry in projects.yaml over it (agent-caps.ts).
@@ -66,6 +67,7 @@ export const TOGGLES = {
   autoMerge: ['review', 'autoMerge'],
   updates: ['updates', 'check'],
   errors: ['errors', 'notify'],
+  languageServers: ['workers', 'languageServers'],
 } as const;
 export type ToggleName = keyof typeof TOGGLES;
 
@@ -201,7 +203,7 @@ export function defaultSettings(isMac: boolean): Settings {
     errors: { notify: true },
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
-    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES },
+    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
   };
@@ -322,6 +324,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       cap: storedCap === undefined ? defaults.workers.cap : storedCap,
       totalCap: storedTotalCap === undefined ? defaults.workers.totalCap : storedTotalCap,
       stallMinutes: typeof stallMinutes === 'number' && stallMinutes > 0 ? stallMinutes : defaults.workers.stallMinutes,
+      languageServers: toggle('languageServers'),
     },
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),

@@ -1,11 +1,12 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
-import type { SpawnRequest, Survivor } from '../panes/pane-host-protocol';
+import { paneKey, type SpawnRequest, type Survivor } from '../panes/pane-host-protocol';
 import type { PaneShell } from '../panes/pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { jobKey } from './job-command';
+import { temporaryFolders } from '../command/pane-temporary';
 import { writeJobs } from './job-store';
 import type { Job } from './jobs';
 import { jobRunner, type JobRunnerMain } from './job-runner';
@@ -29,7 +30,7 @@ function fakeShell(pid: number, exitPath: string): PaneShell & { exit(code: numb
 const PROJECT = '/work/app';
 
 // The runner on stand-ins: project app open in slot 1, a worker alive in 1:2, every prompt kept.
-function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData = temporaryFolder('job-runner-')) {
+function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData = temporaryFolder('job-runner-'), temporary = temporaryFolders(null)) {
   const spawned: { request: SpawnRequest; shell: ReturnType<typeof fakeShell> }[] = [];
   const said: string[] = [];
   const stopped: string[] = [];
@@ -46,6 +47,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
       adopt: (folder) => (folder === 'dashboard-jobs' ? kept : []),
       killKept: (key) => { said.push(`kill ${key}`); },
     },
+    temporary,
     scoped: async (request) => ({ file: 'systemd-run', args: ['--', request.file, ...request.args], unit: `job-${request.id}-x.scope` }),
     stopJobScope: (unit, action) => { stopped.push(`${unit} ${action}`); },
     slotOfProject: (projectPath) => (projectPath === PROJECT ? 1 : -1),
@@ -70,6 +72,27 @@ describe('jobRunner', () => {
     const { request } = spawned[0];
     expect(request).toMatchObject({ key: jobKey('j1'), cwd: PROJECT, env: { SHELL: '/bin/zsh' }, scope: { unit: 'job-app-j1-x.scope' } });
     expect(request.args.slice(-3)).toEqual(['/bin/zsh', '-c', 'pnpm check']);
+  });
+
+  // A job outlives the pane that asked for it, so it runs in a folder of its own, which the pane's
+  // close leaves alone and the job's end removes.
+  it('runs a job in its own temporary folder, kept through its pane\'s close until the job ends', async () => {
+    const folders = temporaryFolders(temporaryFolder('job-runner-temporary-'));
+    const { runs, spawned } = runner([], temporaryFolder('job-runner-'), folders);
+    runs.start();
+    const pane = folders.take(paneKey(PROJECT, 2));
+    await register(runs, '1:2');
+    await settle();
+    const { request, shell } = spawned[0];
+    const own = folders.take(jobKey('j1')) ?? '';
+    expect(request.env).toMatchObject({ TMPDIR: own, TMP: own, TEMP: own });
+    expect(own).not.toBe(pane);
+    folders.release(paneKey(PROJECT, 2));
+    folders.releaseProject(PROJECT);
+    await vi.waitFor(() => { expect(existsSync(pane ?? '')).toBe(false); });
+    expect(existsSync(own)).toBe(true);
+    shell.exit(0);
+    await vi.waitFor(() => { expect(existsSync(own)).toBe(false); });
   });
 
   it('types the result into a live worker, and into main\'s queue for a main', async () => {

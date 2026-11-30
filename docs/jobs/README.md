@@ -21,7 +21,8 @@ Now:
   scope. One test file, a filter, `--watch`, `--version`, `lint-staged` and
   git's own hooks still run in the call.
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
-  command with the folder and the environment of the call that ran it, and
+  command with the folder and the environment of the call that ran it, but a
+  temporary folder of its own, removed when it ends (command-decision-15), and
   answers at once with the job's id and place. The agent ends its turn. The same
   command again in the same folder answers the job already registered
   (jobs-decision-5). It takes only heavy runs and the `cd` before them

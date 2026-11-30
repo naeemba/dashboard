@@ -284,3 +284,30 @@ base's, so a `paths-ignore` the head adds, or a workflow main gained or changed 
 cut, would otherwise pass a change the run takes. A ref with no `.github/workflows` folder (the
 contents API answers 404) has no workflows there. A pull request that edits a release or cron
 workflow still passes, since neither copy starts on a pull request.
+
+## command-decision-15: Each pane's temporary folder is on disk, its own, and goes with the pane
+
+Measured 2026-11-30: memory pressure at 75-80% with 8G of swap used while no scope was near its
+cap. `/tmp`, a 16G tmpfs, held 9.4G: jest's cache 4.6G, node's compile cache 1.9G, tsx's 790M.
+A tmpfs file is shared memory, charged to no pane's scope, so the caps never saw it; deleting the
+two caches dropped pressure from 48% to 0.6%.
+
+So every process the app starts for work is handed `TMPDIR`, `TMP` and `TEMP` at a folder under the
+cache home, one per pane. Per pane rather than one shared folder, so a cache goes when the work that
+built it does, and a closed pane's gigabytes do not wait for anyone to clear them. Its lifetime is
+the port lease's (`paneLeases` frees both at every release), so no second set of release points
+exists to drift. Removal renames the folder aside and deletes it in the background: a cache of
+gigabytes would hold the main process, and a pane taken again at once gets a fresh folder.
+
+A job gets its own folder, not the asking pane's: it outlives that pane (#497), and a pane's close
+would delete the folder under a running build. A manager task gets one too; it has no pane.
+
+What follows `TMPDIR`: jest's default `cacheDirectory` (`os.tmpdir()/jest_<uid>`), node's
+`module.enableCompileCache()` default, and tsx's `tsx-<uid>`, each checked against the installed
+package. mongodb-memory-server makes its data folders with `os.tmpdir()` in its source; it was not
+installed here to check. What `TMPDIR` does not move: a tool that names `/tmp` itself, and
+`NODE_COMPILE_CACHE` or a jest `cacheDirectory` set to a path by hand.
+
+Folder names are hashes of the pane's key, not readable names, so a socket a tool makes inside
+(tsx's `<pid>.pipe`, ssh-agent's) stays under the 104-byte socket path limit on macOS.
+

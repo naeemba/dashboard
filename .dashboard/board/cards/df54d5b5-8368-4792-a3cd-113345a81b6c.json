@@ -5,7 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T19:31:51.570Z",
-  "updatedAt": "2026-11-30T19:31:51.570Z",
-  "column": "Backlog",
-  "order": 0
+  "updatedAt": "2026-11-30T19:37:59.394Z",
+  "branch": "jobs-give-node-a-heap-that-fits-their-memor",
+  "comments": [
+    {
+      "at": "2026-11-30T19:37:59.394Z",
+      "body": "Overlap: PR #504 (card 1f86fb72, pane temp folders) edits the same env lines in src/main/panes/pane-shells.ts, src/main/jobs/job-runner.ts, src/main/manager/task-runner.ts and src/main/chat/chat-sessions.ts. This card passes each door's start environment into ScopeRequest (heap flag set by systemd-run --setenv in scopes.ts); #504 adds TMPDIR to the same env objects. Conflicts are small: whichever lands second passes the merged env as ScopeRequest.environment. Took processes-decision-10."
+    }
+  ],
+  "column": "Doing",
+  "order": 2
 }

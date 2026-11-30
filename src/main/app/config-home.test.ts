@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { codeOf, sourceFiles } from '../testing/source-files';
-import { configHome } from './config-home';
+import { cacheHome, configHome } from './config-home';
 
 describe('configHome', () => {
   it('is XDG_CONFIG_HOME when set, and ~/.config when it is unset or empty', () => {
@@ -15,5 +15,16 @@ describe('configHome', () => {
     const copies = sourceFiles('src/main').filter((file) => file !== 'src/main/app/config-home.ts'
       && /XDG_CONFIG_HOME|['"`/]\.config['"`/]/.test(codeOf(file)));
     expect(copies).toEqual([]);
+  });
+});
+
+describe('cacheHome', () => {
+  it('is XDG_CACHE_HOME when set, and ~/.cache when it is unset or empty', () => {
+    expect(cacheHome({ XDG_CACHE_HOME: '/elsewhere' }, '/home/me')).toBe('/elsewhere');
+    expect(cacheHome({ XDG_CACHE_HOME: '' }, '/home/me')).toBe(path.join('/home/me', '.cache'));
+  });
+
+  it('is the only place in src/main that reads XDG_CACHE_HOME', () => {
+    expect(sourceFiles('src/main').filter((file) => file !== 'src/main/app/config-home.ts' && codeOf(file).includes('XDG_CACHE_HOME'))).toEqual([]);
   });
 });
