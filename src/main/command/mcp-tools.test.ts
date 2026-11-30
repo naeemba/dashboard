@@ -55,13 +55,14 @@ describe('the tools against the usages', () => {
     const isVerbLine = (line: string) => line.startsWith(`  ${noun} `);
     const start = lines.findIndex((line) => isVerbLine(line)
       && line.slice(noun.length + 3).split(/[ []/)[0].split('|').includes(verb));
-    const end = lines.findIndex((line, index) => index > start && isVerbLine(line));
+    // A blank line ends it too: a noun's last verb would otherwise run on into the prose after it.
+    const end = lines.findIndex((line, index) => index > start && (isVerbLine(line) || line === ''));
     return lines.slice(start, end === -1 ? undefined : end).join('\n');
   };
   // Flags a usage states in prose rather than on the verb's line.
   const statedInProse = new Set(['board --project', 'pane run --screen', 'pane start --screen']);
 
-  it('names only verbs and flags the usages have', () => {
+  it('names only verbs and flags the usages have, and every flag a verb\'s usage line lists', () => {
     for (const each of DASHBOARD_TOOLS.filter((one) => one.name !== 'version' && one.name !== 'budget')) {
       expect(usageVerbs, each.name).toContain(each.words.join(' '));
       const [noun, verb] = each.words;
@@ -69,20 +70,14 @@ describe('the tools against the usages', () => {
         if (statedInProse.has(`${noun} --${parameter.name}`) || statedInProse.has(`${noun} ${verb} --${parameter.name}`)) continue;
         expect(verbUsage(noun, verb), `${each.name} --${parameter.name}`).toContain(`--${parameter.name}`);
       }
-    }
-  });
-
-  // The other way round: a flag the command learns is a flag its tool learns, or a session on the
-  // tools could not do what the command does (`board set --title` was added to neither at first).
-  it('has a parameter for every flag a tool\'s usage line lists', () => {
-    for (const each of DASHBOARD_TOOLS.filter((one) => one.name !== 'version' && one.name !== 'budget')) {
-      const [noun, verb] = each.words;
+      // The other way round: a flag the command learns is a flag its tool learns, or a session on the
+      // tools cannot do what the command does (`board set --title` was added to neither at first).
       const parameters = new Set(each.parameters.map((one) => one.name));
-      // Up to the first blank line: the last verb's usage otherwise runs on into the prose after it.
-      const flags = [...verbUsage(noun, verb).split('\n\n')[0].matchAll(/--([a-z-]+)/g)].map((match) => match[1]);
+      const flags = [...verbUsage(noun, verb).matchAll(/--([a-z-]+)/g)].map((match) => match[1]);
       expect(flags.filter((name) => !parameters.has(name)), each.name).toEqual([]);
     }
   });
+
 });
 
 describe('inputSchema', () => {

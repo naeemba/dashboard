@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
+import { SET_FLAGS, asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
 
@@ -282,6 +282,13 @@ describe('set', () => {
     const { board, id } = withCard();
     const next = boardAfter(board, 'set', id, '--notes', 'why it matters\n');
     expect(cardById(next, id)?.notes).toBe('why it matters');
+  });
+
+  // The flags `set` reads are the flags its usage line names, which mcp-tools.test.ts holds against
+  // the board_set tool: a flag added to one door and not the others fails here or there.
+  it('takes exactly the flags its usage line names', () => {
+    const line = USAGE.split('\n').find((each) => each.startsWith('  board set ')) ?? '';
+    expect([...line.matchAll(/--([a-z-]+)/g)].map((match) => match[1])).toEqual(SET_FLAGS);
   });
 
   it('refuses a set with nothing to set', () => {
