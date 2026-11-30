@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PaneShell } from './pane-shell';
-import { panePrompt, resizeShellsToScreens } from './pane-channels';
+import { paneInterrupt, panePrompt, resizeShellsToScreens } from './pane-channels';
+import { screenKey } from '../../shared/workers/screen-key';
 import { screens } from '../../shared/remote-host/screens';
 
 function shell(cols: number, rows: number) {
@@ -51,5 +52,22 @@ describe('panePrompt', () => {
     vi.useRealTimers();
     expect(prompted).toEqual(['2:1 close it']);
     expect(written).toEqual(['close it', '\r']);
+  });
+});
+
+describe('paneInterrupt', () => {
+  // A page's main runs under its slot and a Claude screen under its screen key; a terminal's agent
+  // stops on Escape, as you would stop it.
+  it('stops main and a screen through their session, a terminal with Escape', () => {
+    const keys: number[] = [];
+    const written: string[] = [];
+    const interrupt = paneInterrupt({
+      shell: () => ({ write: (data) => { written.push(data); } }),
+      isScreen: (id) => id === '2:2',
+      interrupt: (key) => { keys.push(key); },
+    });
+    for (const id of ['2:0', '2:2', '2:1']) interrupt(id);
+    expect(keys).toEqual([2, screenKey('2:2')]);
+    expect(written).toEqual(['\x1b']);
   });
 });

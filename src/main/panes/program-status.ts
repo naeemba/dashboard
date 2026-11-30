@@ -13,7 +13,9 @@ import type { WorkerState } from '../../shared/app/bridge';
 // auth), done, idle and error. A worker paused on its own background work reads working, and nothing
 // carries the prompt's source or the last message, so the hooks stay the source of running and done:
 // a status only adds what no hook says, a worker stopped on a question, and takes that mark off again
-// once it is working. A failed turn (error) is left to the stall sweep, which tells main; blocked would
+// once it is working, and a turn over (done or idle), which a turn you stopped with Escape runs no hook
+// for, so the watchdog does not read it as a request unanswered (watchdog.ts). A failed turn (error)
+// is left to the stall sweep, which tells main; blocked would
 // take the pane out of it and tell nobody. Anything else, or a sequence this does not read, is ignored, so a
 // later Claude Code changing the format cannot misreport a worker.
 
@@ -24,8 +26,8 @@ export const PROBE_ANSWER = '\x1b]7501;?\x07';
 const LONGEST = 4096;
 
 // One pane's reader, fed each chunk of its output: `answer` is written back into the pty, `tell` is the
-// worker's state.
-export function programStatusReader(answer: (text: string) => void, tell: (state: WorkerState) => void) {
+// worker's state, `over` its turn ended.
+export function programStatusReader(answer: (text: string) => void, tell: (state: WorkerState) => void, over: () => void) {
   // The start of a sequence the last chunk cut off.
   let held = '';
   // Whether the last thing told was blocked: only then does working tell running, whatever came between.
@@ -46,7 +48,10 @@ export function programStatusReader(answer: (text: string) => void, tell: (state
     } else if (state === 'working' && marked) {
       blocked = marked = false;
       tell('running');
-    } else if (state === 'over') blocked = false;
+    } else if (state === 'over') {
+      blocked = false;
+      over();
+    }
   }
 
   return {

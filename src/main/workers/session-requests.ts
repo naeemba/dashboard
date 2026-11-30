@@ -13,12 +13,13 @@ import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
-import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, stallNotice, tail } from '../../shared/workers/done-report';
+import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice, tail } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
+import { watchdog, type WorkflowRun } from './watchdog';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
@@ -131,6 +132,12 @@ export type SessionPorts = {
   pool: PoolPorts;
   // settings.workers.stallMinutes, read at each look (stall.ts).
   stallMinutes(): number;
+  // What the watchdog asks of the machine (watchdog.ts): the session in the pane, or main's in its
+  // slot, interrupted as Escape would; how many shells it runs, null where that cannot be read; and
+  // the workflow run its transcript's session wrote last (watchdog-readings.ts).
+  interrupt(id: string): void;
+  shellsAlive(id: string): number | null;
+  lastWorkflowRun(transcript: string): WorkflowRun | null;
   // Where a path really is (real-path.ts): git lists a throwaway by it, a pane's folder keeps the
   // spelling its project was opened by.
   realPath(path: string): string;
@@ -186,6 +193,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // session error, or the kernel's out-of-memory kill (out-of-memory.ts). It waits on nothing, so main
   // is told as at a stop that said so, and the notice says why. Nothing for a worker already stopped.
   ended(id: string, why: string): void;
+  // The pane's turn ended by its program's own word, a turn stopped with Escape among them, which runs
+  // no Stop hook: the watchdog no longer reads it as mid-turn until a hook says it is at work again.
+  turnOver(id: string): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
@@ -204,8 +214,11 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   startCard(start: CardStart): Promise<{ output: string } | Refused>;
   // Main told, once, of each of its workers at work that has gone silent past the setting (stall.ts).
   // Asked on a timer by main.ts.
-  // Whether any worker is stalled now, listed whether or not main was told.
+  // Whether any worker is stalled now, listed whether or not main was told. The watchdog looks at every
+  // session on the same minute (watchdog.ts).
   tellStalls(): boolean;
+  // A hook of the main session in `slot` ran: a sign of life on its clock, which the watchdog reads.
+  mainSigned(slot: number, told: HookTold): void;
 };
 
 export function sessionRequests(ports: SessionPorts): SessionAnswers {
@@ -264,11 +277,14 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const prompts = promptSources();
   // The panes on a turn the app's question started (app-question.ts), until a prompt of anyone else's.
   const appTurns = new Set<string>();
+  // The panes whose turn their program said ended, until their next hook (turnOver).
+  const turnsOver = new Set<string>();
   // When each worker's hooks last spoke, for its stall (stall.ts).
   const stalls = stallWatch(ports.stallMinutes);
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
   const forgetWorker = (id: string) => {
     appTurns.delete(id);
+    turnsOver.delete(id);
     notices.forget(id);
     stalls.forget(id);
     lastMessages.delete(id);
@@ -276,6 +292,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     prompts.forget(id);
     pool.forget(id);
     failures.forget(id);
+    watch.forget(id);
   };
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
   const onMainsTurn = (id: string) => mainsWorker(id) && !prompts.fromUser(id);
@@ -297,17 +314,20 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // the app's own question gets nothing: either prompt would end the app turn, and its answer would
   // stand as the worker's report; the tabs it left go to you when it is let go of. Main stays given up
   // after its notice, which is itself one more turn (turn-failures.ts).
+  // The watchdog's words to a session go the same way (watchdog.ts).
+  function resumeWith(id: string, text: string): void {
+    const { slot, index } = paneFromId(id);
+    if (index === MAIN_INDEX) return void ports.tell(slot, text);
+    if (!onMainsTurn(id)) return ports.prompt(id, text);
+    const notSent = (why: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: ${why}`);
+    ports.send(id, text, ports.projectPath(mainOf(id)) ?? '').then(
+      (sent) => { if (isRefused(sent)) notSent(sent.refused); },
+      (error: unknown) => notSent(failureText(error)),
+    );
+  }
   const failures = turnFailures({
     log: ports.log,
-    resume(id) {
-      const { slot, index } = paneFromId(id);
-      if (index === MAIN_INDEX) return void ports.tell(slot, RESUME_TEXT);
-      if (!onMainsTurn(id)) return ports.prompt(id, RESUME_TEXT);
-      ports.send(id, RESUME_TEXT, ports.projectPath(mainOf(id)) ?? '').then(
-        (sent) => { if (isRefused(sent)) ports.log(id, `\`${RESUME_TEXT}\` not sent: ${sent.refused}`); },
-        (error: unknown) => ports.log(id, `\`${RESUME_TEXT}\` not sent: ${failureText(error)}`),
-      );
-    },
+    resume: (id) => resumeWith(id, RESUME_TEXT),
     gaveUp(id, apiError, tries) {
       const isMain = paneFromId(id).index === MAIN_INDEX;
       ports.tell(mainOf(id), gaveUpText(isMain ? 'main' : nameOfPane(id), id, apiError, tries));
@@ -570,6 +590,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const closed = notOpen(id);
     if (closed) return closed;
     stalls.sign(id, told);
+    turnsOver.delete(id);
     if (state === 'running') failures.working(id);
     if (onAppTurn(id, state, told)) return answered('');
     if (told.lastMessage !== undefined) lastMessages.set(id, tail(told.lastMessage, LAST_MESSAGE_KEPT));
@@ -597,6 +618,28 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     endings.set(id, why);
     notify(id, 'done', { background: 0, scheduled: 0 });
   }
+
+  // Every session the app runs, looked at each minute for a stall nothing else wakes (watchdog.ts). A
+  // turn on the app's own question is left as turnFailed leaves it.
+  const watch = watchdog({
+    panes: openPaneIds,
+    inTurn(id) {
+      const { slot, index } = paneFromId(id);
+      if (index === MAIN_INDEX) return busyMains.has(slot);
+      return ports.agentIn(id) && states.get(id) === undefined && !appTurns.has(id) && !turnsOver.has(id);
+    },
+    unanswered: stalls.unanswered,
+    paused(id) {
+      const said = states.get(id);
+      return ports.agentIn(id) && said !== undefined && isPaused(said.waiting) ? { waiting: said.waiting, since: said.since } : null;
+    },
+    shellsAlive: ports.shellsAlive,
+    lastWorkflowRun: ports.lastWorkflowRun,
+    interrupt: ports.interrupt,
+    failed: failures.failed,
+    tell: resumeWith,
+    log: ports.log,
+  });
 
   // A StopFailure hook's, from any session the app starts, main's included.
   function turnFailed(id: string, error: string): SessionReply {
@@ -683,6 +726,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     notify,
     ended,
+    turnOver: (id: string) => { turnsOver.add(id); },
     pausedOn(id: string, now: number) {
       const said = states.get(id);
       return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;
@@ -694,10 +738,14 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return pool.start.call({ ...start, dispatcherPath: asker ?? start.projectPath });
     },
     // A stall is taken back if the worker speaks again before main reads it, as its stop notice is.
-    tellStalls: () => stalls.sweep({
-      panes: openPaneIds, silentAtWork, fromUser: prompts.fromUser,
-      tellPane: (id, { minutes, tool }) => tellRow(id, (row) => stallNotice(nameOfPane(id), id, minutes, row, tool)),
-    }),
+    tellStalls() {
+      watch.sweep();
+      return stalls.sweep({
+        panes: openPaneIds, silentAtWork, fromUser: prompts.fromUser,
+        tellPane: (id, { minutes, tool }) => tellRow(id, (row) => stallNotice(nameOfPane(id), id, minutes, row, tool)),
+      });
+    },
+    mainSigned: (slot: number, told: HookTold) => stalls.sign(terminalId(slot, MAIN_INDEX), told),
     async dropped(id: string) {
       pool.drain();
       const throwaway = throwaways.get(id);

@@ -3,6 +3,8 @@ import type { Channels } from '../app/channels';
 import { outputPauses } from './output-pauses';
 import type { PaneShell } from './pane-shell';
 import type { Screens } from '../../shared/remote-host/screens';
+import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
+import { screenKey } from '../../shared/workers/screen-key';
 
 // What a pane sends the main process: its keystrokes, its size, a request to restart its shell, and a
 // banner for it. Main-process wiring only, out of main.ts because main had reached its 600-line
@@ -98,5 +100,23 @@ export function typeIntoPane(write: (data: string) => void, text: string): void 
 export function panePrompt(shellOf: (id: string) => { write(data: string): void } | undefined, screenPrompt: (id: string, text: string) => boolean) {
   return (id: string, text: string): void => {
     if (!screenPrompt(id, text)) typeIntoPane((data) => shellOf(id)?.write(data), text);
+  };
+}
+
+// The watchdog's interrupt of a session (watchdog.ts), as you would stop it: a page's main and a Claude
+// screen through their session, by the slot or screen key it runs under, any other pane by Escape typed
+// into its shell.
+export type PaneInterruptPorts = {
+  shell(id: string): { write(data: string): void } | undefined;
+  isScreen(id: string): boolean;
+  interrupt(key: number): void;
+};
+
+export function paneInterrupt(ports: PaneInterruptPorts) {
+  return (id: string): void => {
+    const { slot, index } = paneFromId(id);
+    if (index === MAIN_INDEX) ports.interrupt(slot);
+    else if (ports.isScreen(id)) ports.interrupt(screenKey(id));
+    else ports.shell(id)?.write('\x1b');
   };
 }

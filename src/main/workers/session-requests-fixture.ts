@@ -35,6 +35,8 @@ export function project(overrides: Partial<SessionPorts> = {}) {
   // What went into a pane bare, handing it to no main.
   const prompted: string[] = [];
   const released: string[] = [];
+  // The sessions the watchdog interrupted.
+  const interrupted: string[] = [];
   // The panes with the keyboard, and each card a pane's worktree is for that is finished.
   const keyboard = new Set<string>();
   const finishedCards = new Map<string, string>();
@@ -120,9 +122,12 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       alive: () => true,
     },
     stallMinutes: () => 20,
+    interrupt: (id) => { interrupted.push(id); },
+    shellsAlive: () => null,
+    lastWorkflowRun: () => null,
     ...overrides,
   };
   const answer = readyRequests(ports);
   const ask = (commandArguments: string[], directory = '/work/api') => answer({ directory, args: commandArguments });
-  return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, typed, prompted, released, keyboard, finishedCards };
+  return { ports, ask, open, agents, workers, started, closed, marked, turnsEnded, removed, told, withdrawn, typed, prompted, released, keyboard, finishedCards, interrupted };
 }
