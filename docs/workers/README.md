@@ -606,7 +606,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   or resumes the pane that id is now, read off the project the pane was spawned
   in (workers-decision-14).
 - Given a worker, a Claude screen or a main mid-turn, when no hook of its has
-  run for 15 minutes and no tool call of its is running, then the app
+  run for 15 minutes and no tool call of its is running, and it is not paused
+  on a background agent, a Monitor or a workflow, which the CLI holds mid-turn
+  (workers-decision-1), then the app
   interrupts the turn as Escape would and resumes it as a turn that ended on an
   API error: `continue` a minute later, the tries and the notice to main as
   above, the error logged as `unanswered`. An interrupt that does not take is
@@ -616,8 +618,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (workers-decision-16).
 - Given a worker or a main paused on background shell or monitor tasks, when two sweeps a
   minute apart find no shell of its session left, then it is sent, once per
-  pause, that their process is gone and to read their output
-  (workers-decision-16).
+  pause, that their process is gone and to read their output. A main's pause
+  goes when its session stops, and a stop you asked for calls off its waiting
+  `continue` (workers-decision-16).
 - Given a worker or a main paused for an hour on a workflow task, when the workflow run
   its session wrote last has written nothing for 60 minutes, then it is sent,
   once per pause, to stop it with TaskStop and run it again with

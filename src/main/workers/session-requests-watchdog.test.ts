@@ -83,9 +83,28 @@ describe('the watchdog', () => {
   it('forgets main paused once its session stops', async () => {
     const { answer, sweeps, told } = await worker({ shellsAlive: () => 0 });
     answer.mainSigned(2, {}, { background: 1, scheduled: 0, tasks: ['pnpm check'], shells: 1 });
-    answer.mainStopped(2);
+    answer.mainStopped(2, true);
     sweeps(3);
     expect(told).toEqual([]);
+  });
+
+  // New conversation after an interrupt: the old outage's `continue` would land in the new one.
+  it('calls off main\'s continue once you stop its session, and keeps it for an end nobody asked for', async () => {
+    const { answer, sweeps, told } = await worker();
+    answer.mainTurn(2, true);
+    answer.mainSigned(2, {});
+    sweeps(15);
+    answer.mainTurn(2, false);
+    answer.mainStopped(2, true);
+    sweeps(1);
+    expect(told).toEqual([]);
+    answer.mainTurn(2, true);
+    answer.mainSigned(2, {});
+    sweeps(15);
+    answer.mainTurn(2, false);
+    answer.mainStopped(2, false);
+    sweeps(1);
+    expect(told).toEqual(['2 continue']);
   });
 
   // Main's pause is its in-process Stop hook's, read the same way as a worker's.

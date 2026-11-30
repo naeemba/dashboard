@@ -224,8 +224,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // for a stop what main still waits on, a pause the watchdog watches as a worker's.
   mainSigned(slot: number, told: HookTold, waiting?: StopWaiting): void;
   // The main session in `slot` stopped or ended: its pause, transcript and clock go with it, so the next
-  // conversation is never told of the old one's shells or workflows.
-  mainStopped(slot: number): void;
+  // conversation is never told of the old one's shells or workflows. A stop you asked for also calls off
+  // a `continue` still waiting; an end nobody asked for keeps it, to start the same conversation again.
+  mainStopped(slot: number, asked: boolean): void;
 };
 
 export function sessionRequests(ports: SessionPorts): SessionAnswers {
@@ -778,8 +779,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (isPaused(waiting)) mainPauses.set(id, { waiting, since: Date.now() });
       else mainPauses.delete(id);
     },
-    mainStopped(slot: number) {
+    mainStopped(slot: number, asked: boolean) {
       const id = terminalId(slot, MAIN_INDEX);
+      if (asked) failures.forget(id);
       mainPauses.delete(id);
       transcripts.delete(id);
       stalls.forget(id);
