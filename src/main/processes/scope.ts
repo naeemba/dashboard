@@ -18,16 +18,15 @@ import { SCOPE_RUNNER } from './scope-runner';
 // own, larger than an agent's: a whole suite or a typecheck is what it is for.
 export type ScopeKind = 'agent' | 'main' | 'task' | 'shell' | 'job';
 
-// What a capped scope runs with: what it may hold before the kernel reclaims from it (high) and before
-// it kills in it (max), in gigabytes. The slice's own caps are in its unit file (install-slices.ts),
-// where a drop-in tunes them.
-type Caps = { high: number; max: number; tasksMax?: number };
+// What a capped scope runs with: an agent's caps (agent-caps.ts), its tasks ceiling optional. The
+// slice's own caps are in its unit file (install-slices.ts), where a drop-in tunes them.
+type Caps = Omit<AgentCaps, 'tasksMax'> & Partial<Pick<AgentCaps, 'tasksMax'>>;
 // A job's: new-crm's tsc held 3.6G and the worst agent scope peaked at 6.4G on 2026-11-30, so a
 // whole suite has room under 8G before it is reclaimed from (jobs-decision-3).
-const JOB_CAPS: Caps = { high: 8, max: 10 };
+const JOB_CAPS: Caps = { memoryHighGigabytes: 8, memoryMaxGigabytes: 10 };
 // A task's: the manager's build or test, heavy by design and started by you, keeps what every agent had
 // before agents were boxed for light work (processes-decision-1).
-const TASK_CAPS: Caps = { high: 6, max: 8 };
+const TASK_CAPS: Caps = { memoryHighGigabytes: 6, memoryMaxGigabytes: 8 };
 
 // A figure of gigabytes as systemd reads a size: whole ones as written, a fraction in megabytes.
 const size = (gigabytes: number) => (Number.isInteger(gigabytes) ? `${gigabytes}G` : `${Math.round(gigabytes * 1024)}M`);
@@ -35,10 +34,7 @@ const size = (gigabytes: number) => (Number.isInteger(gigabytes) ? `${gigabytes}
 // An agent's or a main's: the caps of the project it works in, and a ceiling on its tasks. A shell's:
 // none.
 function capsOf(request: ScopeRequest, support: ScopeSupport): Caps | null {
-  if (request.kind === 'agent' || request.kind === 'main') {
-    const caps = support.agentCaps(request.projectPath);
-    return { high: caps.memoryHighGigabytes, max: caps.memoryMaxGigabytes, tasksMax: caps.tasksMax };
-  }
+  if (request.kind === 'agent' || request.kind === 'main') return support.agentCaps(request.projectPath);
   return { task: TASK_CAPS, job: JOB_CAPS, shell: null }[request.kind];
 }
 
@@ -49,9 +45,9 @@ function capsOf(request: ScopeRequest, support: ScopeSupport): Caps | null {
 function cappedProperties(caps: Caps | null, environment: Environment): string[] {
   if (caps === null) return [];
   return [
-    '-p', `MemoryHigh=${size(caps.high)}`, '-p', `MemoryMax=${size(caps.max)}`, '-p', 'OOMPolicy=continue',
+    '-p', `MemoryHigh=${size(caps.memoryHighGigabytes)}`, '-p', `MemoryMax=${size(caps.memoryMaxGigabytes)}`, '-p', 'OOMPolicy=continue',
     ...(caps.tasksMax === undefined ? [] : ['-p', `TasksMax=${caps.tasksMax}`]),
-    ...Object.entries(nodeHeapEnvironment(caps.high, environment)).map(([name, value]) => `--setenv=${name}=${value}`),
+    ...Object.entries(nodeHeapEnvironment(caps.memoryHighGigabytes, environment)).map(([name, value]) => `--setenv=${name}=${value}`),
   ];
 }
 
