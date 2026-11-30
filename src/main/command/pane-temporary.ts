@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, renameSync, rm } from 'node:fs';
 import path from 'node:path';
+import { cacheHome } from '../app/config-home';
+import { orMissing } from '../app/missing-file';
 import { paneOfKey } from '../panes/pane-host-protocol';
 
 // Each pane's own temporary folder, on disk. On Linux /tmp is often a tmpfs: what is written there is
@@ -36,13 +38,13 @@ const folderName = (key: string) => {
 const GONE = '.gone-';
 
 // Where this copy's folders live, or null on Windows, whose temporary folder is on disk already. The
-// platform's cache home: XDG_CACHE_HOME or ~/.cache, ~/Library/Caches on macOS.
+// platform's cache home: config-home.ts's cacheHome, ~/Library/Caches on macOS.
 export function temporaryRoot(
   platform: NodeJS.Platform, environment: Readonly<Record<string, string | undefined>>, home: string, userData: string,
 ): string | null {
   if (platform === 'win32') return null;
-  const cacheHome = platform === 'darwin' ? path.join(home, 'Library', 'Caches') : environment.XDG_CACHE_HOME || path.join(home, '.cache');
-  return path.join(cacheHome, 'dashboard', 'tmp', hashed(userData, 8));
+  const caches = platform === 'darwin' ? path.join(home, 'Library', 'Caches') : cacheHome(environment, home);
+  return path.join(caches, 'dashboard', 'tmp', hashed(userData, 8));
 }
 
 // The variables every tool reads for its temporary folder: TMPDIR off Windows, TEMP and TMP besides.
@@ -51,17 +53,11 @@ export function temporaryEnvironment(folder: string | null): Record<string, stri
 }
 
 export function temporaryFolders(root: string | null): TemporaryFolders {
+  if (root === null) return { take: () => null, release: () => undefined, releaseProject: () => undefined, prune: () => undefined };
   const takenThisRun = new Set<string>();
-  const entries = (): string[] => {
-    try {
-      return readdirSync(root ?? '');
-    } catch {
-      return [];
-    }
-  };
+  const entries = (): string[] => orMissing(() => readdirSync(root)) ?? [];
   // A folder already gone is no failure, and one that will not move is left for the next launch.
   const remove = (name: string): void => {
-    if (root === null) return;
     const gone = name.startsWith(GONE) ? name : `${GONE}${randomUUID()}`;
     try {
       if (gone !== name) renameSync(path.join(root, name), path.join(root, gone));
@@ -72,7 +68,6 @@ export function temporaryFolders(root: string | null): TemporaryFolders {
   };
   return {
     take(key) {
-      if (root === null) return null;
       const name = folderName(key);
       takenThisRun.add(name);
       const folder = path.join(root, name);

@@ -65,6 +65,11 @@ describe('temporaryFolders', () => {
     await vi.waitFor(() => { expect(readdirSync(root).sort()).toEqual([path.basename(live), path.basename(taken)].sort()); });
   });
 
+  it('lets go of a folder never taken, or already gone, without a word', () => {
+    const folders = temporaryFolders(temporaryFolder('pane-temporary-'));
+    expect(() => { folders.release(paneKey('/work/app', 4)); }).not.toThrow();
+  });
+
   it('takes nothing and removes nothing without a root', () => {
     const folders = temporaryFolders(null);
     expect(folders.take(paneKey('/work/app', 2))).toBeNull();
