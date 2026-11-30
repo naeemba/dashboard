@@ -99,6 +99,16 @@ on the machine, a heavy run outside the queue counted as one; `jobs.loadPerCore`
 running after that long (jobs-decision-6). On the screen they are the four Jobs rows, empty for the
 default; a change holds or frees the next start at once.
 
+`agents.memoryHighGigabytes` (default 3), `agents.memoryMaxGigabytes` (default
+4) and `agents.tasksMax` (default 1024) box each agent and main on Linux: the
+memory past which the kernel slows it, the memory at which it kills its largest
+process, and the processes and threads it may run (docs/processes,
+processes-decision-1). A project's `agents` entry in projects.yaml wins field by
+field. On the screen they are the three Agents rows, empty for the default; a
+change applies to the next agent started, never to one running. Off Linux the
+heading says there is no cap and the job queue is the only limit
+(processes-decision-9).
+
 The window's opacity (`opacity`, default 1) is written in the file by hand only:
 0.7 lets the desktop show through behind the text, from 0.2 up; anything else
 reads as 1, and stays in the file as you wrote it. Text stays solid and only the

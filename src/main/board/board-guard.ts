@@ -25,10 +25,12 @@ export const GUARD_ENTRY = { matcher: GUARDED_TOOLS, hooks: [{ type: 'command' a
 // The entry of every session the app starts, only in the settings it gives them: the same guards, then
 // the heavy-run guard (workflow/heavy-runs.ts), which sends a whole suite, build or typecheck to the
 // job queue. A command of its own, so it is not merged with the user's entry: a session of your own,
-// outside the app, has no pane to hear a job's result in, and runs its checks itself.
+// outside the app, has no pane to hear a job's result in, and runs its checks itself. The same entry
+// hears a Bash call that failed, to tell an agent a kill at its pane's memory cap for what it was
+// (workflow/killed-at-cap.ts): only the app's sessions run in a capped scope.
 const JOBS_ENTRY = { matcher: 'Bash', hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs` }] };
 
-export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY] };
+export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY], PostToolUseFailure: [JOBS_ENTRY] };
 
 // A card file, the columns file, or the older board.json, at any depth and with either separator.
 // `.dashboard/notes.md` and `.dashboard/CLAUDE.md` are not the board and stay editable.

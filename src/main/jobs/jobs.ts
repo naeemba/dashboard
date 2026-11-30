@@ -51,7 +51,8 @@ export type OutsideRun = { pid: number; command: string };
 // What the gate reads of the machine at one look. `availableGigabytes` is null where it cannot be read.
 export type MachineReading = { cores: number; load: number; availableGigabytes: number | null; outside: readonly OutsideRun[] };
 
-const gigabytes = (value: number) => `${Number(value.toFixed(1))}G`;
+// A figure of gigabytes as a notice names it: `6G`, `3.1G`.
+export const gigabytes = (value: number) => `${Number(value.toFixed(1))}G`;
 
 // Why no further job may start on the machine now, or null. A heavy run outside the queue takes a slot
 // as a job does. The load and memory hold only once something runs: with nothing running, what holds

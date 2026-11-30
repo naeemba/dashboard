@@ -2,6 +2,9 @@
 
 One line per merged change: date and why.
 
+- 2026-11-30 — Agents and mains boxed for light work at 3G/4G and 1024 tasks,
+  settings with a per-project override, and a command killed at the cap told
+  so to the agent and its main (processes-decision-1, 8, 9)
 - 2026-11-30 — A job scope kind under a new jobs.slice, for the job queue's
   heavy runs (jobs-decision-3)
 - 2026-11-30 — Capped scopes run OOMPolicy=continue, so one out-of-memory job

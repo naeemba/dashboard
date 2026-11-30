@@ -67,8 +67,9 @@ work, and how many git could not answer for.
 On Linux each pane also carries what its systemd scopes hold, in its Memory
 column (`2.1 GB`, spelled as the worktree Size column is), read every five
 seconds: a worker screen's hidden shell and its session added up, main's session
-on main's row. Near an agent's 6G MemoryHigh it turns yellow and names the cap
-(`5.1 GB of 6.0 GB`). A pane with no scope recorded (a mac, Windows, a pane host
+on main's row. Near an agent's MemoryHigh (3G unless settings or its project
+say otherwise) it turns yellow and names the cap (`2.5 GB of 3.0 GB`). A pane
+with no scope recorded (a mac, Windows, a pane host
 from before scopes) shows nothing. The status bar ends on the same figure for
 the focused pane. docs/processes says where it is read from.
 

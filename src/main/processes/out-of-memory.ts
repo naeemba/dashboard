@@ -1,6 +1,6 @@
 import { probe } from './launch-scopes';
+import { gigabytes } from '../jobs/jobs';
 import type { Probe } from './scope-support';
-import { AGENT_MEMORY_MAX } from './scope';
 
 // Whether the kernel killed a process in one of the app's scopes for memory, read back from the user
 // journal: the scope itself may be gone by the time anyone asks (`--collect`), and its memory.events
@@ -35,7 +35,13 @@ export async function outOfMemoryKills(unit: string | null, sinceMs: number, jou
 // notice carry, or null.
 export async function outOfMemoryEnding(unit: string | null, endedAt: number, journal?: Probe): Promise<string | null> {
   const kills = await outOfMemoryKills(unit, endedAt - OUT_OF_MEMORY_WINDOW_MS, journal);
-  return kills === 0 ? null : `out of memory: the kernel killed processes in its scope (${unit}) at its ${AGENT_MEMORY_MAX} cap`;
+  return kills === 0 ? null : `out of memory: the kernel killed processes in its scope (${unit}) at its memory cap`;
+}
+
+// A scope's memory.max as a notice names it: `4G`, `6.5G`, or null for none.
+export function capShown(memoryMax: string | null): string | null {
+  const bytes = Number(memoryMax);
+  return memoryMax === null || !Number.isFinite(bytes) || bytes <= 0 ? null : gigabytes(bytes / 2 ** 30);
 }
 
 // A session's error as its screen shows it and its main's notice carries it: what it `said`, then the

@@ -15,14 +15,18 @@ closes the projects it names; you can also edit it by hand.
           address: https://test.example.com
 
 `name` and `path` are required; `aka`, `site`, `about`, `deploy`,
-`bumpVersion` and `autoMerge` are not. A deploy needs all of `name`, `role` and `address`.
+`bumpVersion`, `autoMerge` and `agents` are not. A deploy needs all of `name`, `role` and `address`.
 `bumpVersion: true` makes a card shipped in that project bump its version; left
 out, or with no file at all, a shipped card leaves the version alone
 (projects-decision-1, [ship](../ship/README.md)). `autoMerge: true` or `false`
 says whether a review of that project's cards merges its pull request, over
 settings `review.autoMerge`; left out, or with no file at all, the setting
-decides; a file that does not read means nothing merges (ship-decision-1). Both are written by
-hand; `project set` keeps them as they are.
+decides; a file that does not read means nothing merges (ship-decision-1).
+`agents`, any of `memoryHighGigabytes`, `memoryMaxGigabytes` and `tasksMax`,
+caps that project's agents over settings.json's `agents` on Linux, field by
+field; left out, or with no file or one that does not read, the settings decide
+(processes-decision-1). All three are written by hand; `project set` keeps them
+as they are.
 
 | Verb | What it prints |
 |---|---|

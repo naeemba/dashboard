@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guardAnswer } from './guard-program';
+import { guardAnswer, hookAnswer } from './guard-program';
 import { runningProcess } from './running-app-guard';
 
 describe('board guard', () => {
@@ -47,5 +47,15 @@ describe('board guard', () => {
   it('lets a session leave and remove the worktree it moved into, read from its start folder', () => {
     const removal = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'cd /p && git worktree remove /p/.adopt-docs' }, cwd: '/p/.adopt-docs' });
     expect(guardAnswer(removal, undefined, 'board.js', nothing, '/p')).toBe('');
+  });
+
+  // Only the app's sessions register the `--jobs` entry for failures; the user's own entry never sees one.
+  it('answers a failed call with the kill notice, as the jobs entry only', async () => {
+    const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', memoryMax: () => '4294967296', kills: async () => 1, now: () => 0 };
+    const failure = JSON.stringify({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'pnpm build' }, error: 'Exit code 137' });
+    expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true)).toContain('at its 4G cap');
+    expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false)).toBe('');
+    const build = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
+    expect(await hookAnswer(build, '/app/board.js', 'board.js', killed, undefined, true)).toContain('job run');
   });
 });

@@ -24,3 +24,5 @@ One line per merged change: date and why.
   `.env` and its API keys behind
 - 2026-11-30 — A `jobs` section and three Jobs rows: the job queue's slots and the load and memory
   a further job waits for (jobs-decision-2)
+- 2026-11-30 — An `agents` section and three Agents rows: each agent's memory and task caps on
+  Linux, and off Linux a heading saying the job queue is the only limit (processes-decision-1, 9)

@@ -17,3 +17,5 @@ One line per merged change: date and why.
   `review.autoMerge` (ship-decision-1)
 - 2026-11-24 — `project set --base <branch>` sets the project's `<remote>/HEAD`, for a base that is
   none of the remote's HEAD, main or master
+- 2026-11-30 — An `agents` entry: a project's own caps for its agents' scopes, over the settings
+  (processes-decision-1)

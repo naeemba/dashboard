@@ -218,7 +218,7 @@ export function heavyPart(command: string): string {
 // The line an agent registers the command with: its folder and environment go with it.
 export const jobRunLine = (command: string) => `node "$DASHBOARD_COMMAND" job run -- ${posixQuoted(command)}`;
 
-const END_TURN = 'then end your turn: the app runs it when the machine has room and types its exit code, last lines'
+export const END_TURN = 'then end your turn: the app runs it when the machine has room and types its exit code, last lines'
   + ' and log path into this session. Do not wait, poll or sleep for it.';
 
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.

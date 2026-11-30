@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endedWith, OUT_OF_MEMORY_MESSAGE, outOfMemoryEnding, outOfMemoryKills } from './out-of-memory';
+import { capShown, endedWith, OUT_OF_MEMORY_MESSAGE, outOfMemoryEnding, outOfMemoryKills } from './out-of-memory';
 import type { Probe } from './scope-support';
 
 const KILL = 'agent-shop-1-k4f2.scope: The kernel OOM killer killed some processes in this unit.';
@@ -35,7 +35,7 @@ describe('outOfMemoryEnding', () => {
   it('names the memory and the cap for a kill in the minute before the end', async () => {
     const read = journal(KILL);
     expect(await outOfMemoryEnding('agent-shop-1-k4f2.scope', 120_000, read))
-      .toBe('out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its 8G cap');
+      .toBe('out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its memory cap');
     expect(read.asked[0]).toContain('--since=@60');
   });
 
@@ -47,7 +47,16 @@ describe('outOfMemoryEnding', () => {
 describe('endedWith', () => {
   it("adds the memory to a session's error, and leaves any other error as it was", async () => {
     expect(await endedWith('Claude Code process terminated by signal SIGKILL', 'agent-shop-1-k4f2.scope', 120_000, journal(KILL)))
-      .toBe('Claude Code process terminated by signal SIGKILL (out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its 8G cap)');
+      .toBe('Claude Code process terminated by signal SIGKILL (out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its memory cap)');
     expect(await endedWith('The screen host stopped', 'agent-shop-1-k4f2.scope', 120_000, journal(''))).toBe('The screen host stopped');
+  });
+});
+
+describe('capShown', () => {
+  it('shows memory.max in gigabytes, and nothing for none', () => {
+    expect(capShown('4294967296')).toBe('4G');
+    expect(capShown('6979321856')).toBe('6.5G');
+    expect(capShown('max')).toBeNull();
+    expect(capShown(null)).toBeNull();
   });
 });

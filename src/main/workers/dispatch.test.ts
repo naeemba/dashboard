@@ -171,10 +171,19 @@ describe('workerSettings', () => {
     expect(settings.hooks.PostToolUse[0].hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --tool-input');
   });
 
+  // A Bash call killed at the pane's memory cap is told so (killed-at-cap.ts) in every session the app
+  // starts, a terminal worker's too, or the agent reads a bare "Killed" and runs it into the cap again.
+  it("hears a failed Bash call for main and every worker, to name a kill at the pane's cap", () => {
+    for (const kind of ['main', 'worker'] as const) {
+      expect(appSessionSettings(USER_DATA, kind).hooks.PostToolUseFailure).toEqual([{ matcher: 'Bash', hooks: [expect.objectContaining({ command: expect.stringContaining('guard --jobs') })] }]);
+    }
+    expect(JSON.stringify(JSON.parse(workerSettings('2:3', USER_DATA)).hooks.PostToolUseFailure)).toContain('guard --jobs');
+  });
+
   // Which call the worker is in, for its stall (stall.ts), beside the board guard.
   it('reports each tool call starting and ending, failed or not', () => {
     const settings = JSON.parse(workerSettings('2:3', USER_DATA));
-    expect(settings.hooks.PostToolUseFailure[0].hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --tool-input');
+    expect(settings.hooks.PostToolUseFailure.at(-1).hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --tool-input');
     expect(settings.hooks.PreToolUse.at(-1).hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --tool-input');
     expect(settings.hooks.PreToolUse.at(-1).matcher).toContain('Bash');
     expect(settings.hooks.PreToolUse.length).toBeGreaterThan(1);
@@ -194,10 +203,10 @@ describe('workerSettings', () => {
   });
 
   // A terminal worker carries everything a screen does, so a key added to the shared settings reaches both:
-  // its PreToolUse hooks are the shared ones and then its own.
+  // its PreToolUse and PostToolUseFailure hooks are the shared ones and then its own.
   it('carries every app session setting', () => {
     const settings = JSON.parse(workerSettings('2:3', USER_DATA));
-    const shared = { ...settings, hooks: { ...settings.hooks, PreToolUse: settings.hooks.PreToolUse.slice(0, -1) } };
+    const shared = { ...settings, hooks: { ...settings.hooks, PreToolUse: settings.hooks.PreToolUse.slice(0, -1), PostToolUseFailure: settings.hooks.PostToolUseFailure.slice(0, -1) } };
     expect(shared).toMatchObject(appSessionSettings(USER_DATA, 'worker'));
   });
 
