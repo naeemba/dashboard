@@ -1,0 +1,11 @@
+{
+  "id": "963cc118-318b-47ae-a4a4-f1f11dc8eec5",
+  "title": "A signal-killed pane is logged as a clean exit (code 0)",
+  "notes": "paneExitEntry (src/shared/app/log-entry.ts:156, called from src/main/main.ts:232) logs an agent killed by SIGKILL, an out-of-memory kill or a segfault as 'agent in pane N exited (code 0)' at info. Agent panes exec claude, so node-pty reports { exitCode: 0, signal: 9 }, and ShellExit and the pane host's exit message drop the signal. Cost: someone reading the log after an out-of-memory kill sees a normal exit. Issue: https://github.com/naeemba/dashboard/issues/500 Review: https://github.com/naeemba/dashboard/pull/499#discussion_r4740396541",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-30T14:17:08.576Z",
+  "updatedAt": "2026-11-30T14:17:08.577Z",
+  "column": "Backlog",
+  "order": 17
+}
