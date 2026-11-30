@@ -91,7 +91,7 @@ export function paneShells(main: {
     // An agent's pane is the one running Claude Code as its command (pane.dispatch's terminal half).
     // A screen's Claude runs in the screen host; the shell under it is a plain one.
     const scoped = main.scoped({
-      kind: runsAnAgent(entry) ? 'agent' : 'shell', id: `${projectName(projectPath)}-${index}`, file: shellCommand, args: paneArguments,
+      kind: runsAnAgent(entry) ? 'agent' : 'shell', id: `${projectName(projectPath)}-${index}`, projectPath, file: shellCommand, args: paneArguments,
     });
     let shell: PaneShell;
     try {

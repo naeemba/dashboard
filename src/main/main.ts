@@ -12,6 +12,7 @@ import { pullRequestStatus, pullRequestStatuses } from './board/pull-request-sta
 import { FOLLOW_TIMER_MS, projectsToFollow } from './board/pull-request-sweep';
 import { paneAttacher } from './ship/attach-pane';
 import { realPath } from './app/real-path';
+import { agentCapsFor, readProjectsFile } from './projects/projects-file';
 import { checkReviewLoop } from './ship/review-loop-install';
 import { registerWorktreeChannels } from './ship/worktree-channels';
 import { shellDirectories, shellLiveness } from './panes/shell-directory-lookup';
@@ -203,8 +204,9 @@ const shellHost = paneHost({
   lost: failures.hold, stopScope: (unit) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, 'pane-host.older', {}),
 });
 // The systemd scope each pane's shell starts in, once the check at launch has answered: docs/processes.
-// Every pane waits on it with the host (panesReady), so no pane starts unscoped for being early.
-const scopes = launchScopes((draft) => logStore.log(draft), app.getPath('userData'));
+// Every pane waits on it with the host (panesReady), so no pane starts unscoped for being early. An
+// agent's caps are read as its scope starts: settings.json's, under its project's in projects.yaml.
+const scopes = launchScopes((draft) => logStore.log(draft), app.getPath('userData'), (projectPath) => agentCapsFor(() => readProjectsFile().text, projectPath, app.getPath('home'), realPath, settings.agents));
 const panesReady = Promise.all([shellHost.ready, scopes.ready]);
 // One watcher per open project, on its .dashboard folder. Every decision in it is board-watch.ts's;
 // what main adds is the one thing only it can do, which is tell the renderer.
@@ -531,12 +533,12 @@ const jobs = jobRunner({
   promptWorker: promptPane, tellMain: (slot, text) => { chats.tell(slot, text); },
 });
 // What each open project's pane and session scopes hold, every few seconds, for the manager's rows and
-// the status bar (docs/processes). The handler is the window's first read; everything after it arrives
-// unasked on memory:change.
+// the status bar (docs/processes), and a kill at an agent's cap told to its main. The handler is the
+// window's first read; everything after it arrives unasked on memory:change.
 table.handle('memory:read', memorySweep({
   root: userServiceCgroup(process.getuid?.() ?? 0),
   units: async () => recordedUnits(panes.scopeUnits, await chats.units(), workerScreens.paneOf, (slot) => projectIn(slot) !== undefined),
-  publish: (snapshot) => sendToRenderer('memory:change', snapshot), sweepFailed: (error: unknown) => failures.hold(`Memory figures not updated: ${failureText(error)}`),
+  publish: (snapshot) => sendToRenderer('memory:change', snapshot), killed: (id, text) => { chats.tell(paneFromId(id).slot, text); }, sweepFailed: (error: unknown) => failures.hold(`Memory figures not updated: ${failureText(error)}`),
 }));
 // Every change to a session, from every door (session-actions.ts).
 const session = sessionActions({ chat: chats.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values() });

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bumpsVersion, findProjects, landsPullRequest, readProjects, type Project } from './projects-file';
+import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, readProjects, type Project } from './projects-file';
 
 const FILE = `- name: new-crm
   aka: [crm]
@@ -36,7 +36,7 @@ describe('readProjects', () => {
         { name: 'new-raxel', role: 'test', address: 'https://test.example.com' },
         { name: 'armytech', role: 'production', address: 'https://armytech.example.com' },
       ],
-      bumpVersion: false, autoMerge: null,
+      bumpVersion: false, autoMerge: null, agents: {},
     });
     expect(screensaver).toMatchObject({ site: '', deploy: [] });
   });
@@ -75,7 +75,7 @@ describe('readProjects', () => {
   aka: [A]
 `);
     expect(read).toEqual({ ok: false, problems: [
-      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge)',
+      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, agents)',
       'projects.yaml:4: project has no name',
       'projects.yaml:5: aka must be a list of names, like aka: [mandala]',
       'projects.yaml:9: deploy has no role',
@@ -181,5 +181,38 @@ describe('landsPullRequest', () => {
     expect(landsPullRequest(() => entry('  autoMerge: maybe\n'), '/a', '/home/me', same, true)).toBe(false);
     const denied = () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); };
     expect(landsPullRequest(denied, '/a', '/home/me', same, true)).toBe(false);
+  });
+});
+
+describe('agentCapsFor', () => {
+  const same = (folder: string) => folder;
+  const settings = { memoryHighGigabytes: 3, memoryMaxGigabytes: 4, tasksMax: 1024 };
+  const entry = (agents: string) => `- name: a\n  path: /a\n${agents}`;
+
+  it("is the entry's fields over the settings, field by field", () => {
+    expect(agentCapsFor(() => entry('  agents:\n    memoryHighGigabytes: 5\n    memoryMaxGigabytes: 6.5\n'), '/a', '/home/me', same, settings))
+      .toEqual({ memoryHighGigabytes: 5, memoryMaxGigabytes: 6.5, tasksMax: 1024 });
+    expect(agentCapsFor(() => entry(''), '/a', '/home/me', same, settings)).toEqual(settings);
+  });
+
+  it("holds an entry's high mark to the max it ends up with, which kills before it would slow", () => {
+    expect(agentCapsFor(() => entry('  agents:\n    memoryHighGigabytes: 5\n'), '/a', '/home/me', same, settings))
+      .toEqual({ memoryHighGigabytes: 4, memoryMaxGigabytes: 4, tasksMax: 1024 });
+  });
+
+  it('is the settings for a folder the file does not list, with no file, and with a file that does not read', () => {
+    expect(agentCapsFor(() => entry('  agents:\n    tasksMax: 2048\n'), '/elsewhere', '/home/me', same, settings)).toEqual(settings);
+    expect(agentCapsFor(() => null, '/a', '/home/me', same, settings)).toEqual(settings);
+    const denied = () => { throw Object.assign(new Error('EACCES'), { code: 'EACCES' }); };
+    expect(agentCapsFor(denied, '/a', '/home/me', same, settings)).toEqual(settings);
+  });
+
+  it('names a figure out of range, and a field it does not know, on its line', () => {
+    expect(readProjects(entry('  agents:\n    tasksMax: 10.5\n    memoryMaxGigabytes: lots\n    memory: 4\n'))).toEqual({ ok: false, problems: [
+      'projects.yaml:6: agents has no field "memory" (it takes memoryHighGigabytes, memoryMaxGigabytes, tasksMax)',
+      'projects.yaml:4: agents tasksMax must be a whole number from 1',
+      'projects.yaml:5: agents memoryMaxGigabytes must be a number of gigabytes above 0',
+    ] });
+    expect(agentCapsFor(() => entry('  agents:\n    tasksMax: 0\n'), '/a', '/home/me', same, settings)).toEqual(settings);
   });
 });

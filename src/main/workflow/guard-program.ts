@@ -7,8 +7,12 @@ import { heavyRunGuard } from './heavy-runs';
 import { gitNow } from '../app/git';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { existsSync, readFileSync } from 'node:fs';
+import { killedAnswer, type KilledMachine } from './killed-at-cap';
+import { cgroupFile, outOfMemoryKills } from '../processes/out-of-memory';
+import { appCgroup } from '../processes/launch-scopes';
 
-// `board guard`, a PreToolUse hook: the board guard (board-guard.ts), the running-app guard
+// `board guard`, a PreToolUse hook and, as `--jobs`, a PostToolUseFailure one too (killed-at-cap.ts):
+// the board guard (board-guard.ts), the running-app guard
 // (running-app-guard.ts), the package-manager guard (package-manager-guard.ts), which reads the
 // lockfiles of the session's folder, the hook input's `cwd`, the worktree guard (worktree-guard.ts),
 // then, in a session the app started, the heavy-run guard (heavy-runs.ts). The hook's input in, the
@@ -47,10 +51,26 @@ function gitWorktrees(folder: string): string[] | null {
   }
 }
 
+// What the program prints for a hook's input: a failed call's notice (only the `--jobs` entry is
+// registered for failures, in the sessions the app starts), every other event the guards' refusal.
+export async function hookAnswer(
+  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine, startFolder: string | undefined,
+  jobs: boolean,
+): Promise<string> {
+  const input = JSON.parse(inputText) as Record<string, unknown>;
+  if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
+  return guardAnswer(inputText, boardVariable, programPath, machine, startFolder, jobs);
+}
+
 // The `board guard` program, which runBoardProgram (board-program.ts) hands the `guard` word to: the
-// hook's input on stdin, the refusal or '' on stdout, exit 0.
-export function runGuardProgram(jobs: boolean): number {
-  const machine = { listProcesses: procProcesses, exists: existsSync, listWorktrees: gitWorktrees };
-  process.stdout.write(guardAnswer(readFileSync(0, 'utf8'), process.env.DASHBOARD_BOARD, process.argv[1], machine, process.env.CLAUDE_PROJECT_DIR, jobs));
+// hook's input on stdin, the refusal, the notice or '' on stdout, exit 0.
+export async function runGuardProgram(jobs: boolean): Promise<number> {
+  const machine = {
+    listProcesses: procProcesses, exists: existsSync, listWorktrees: gitWorktrees,
+    cgroup: appCgroup, cgroupFile,
+    kills: outOfMemoryKills,
+    now: Date.now,
+  };
+  process.stdout.write(await hookAnswer(readFileSync(0, 'utf8'), process.env.DASHBOARD_BOARD, process.argv[1], machine, process.env.CLAUDE_PROJECT_DIR, jobs));
   return 0;
 }

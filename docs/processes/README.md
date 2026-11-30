@@ -19,10 +19,13 @@ manager's tasks starts in a scope of its own:
 
 - An agent's pane (Claude Code run as the pane's command, as pane.dispatch's
   terminal half starts it) runs in `agent-<project>-<pane>-<random>.scope` under
-  `agents.slice`, with its own `MemoryHigh=6G` and `MemoryMax=8G`
-  (processes-decision-1) and `OOMPolicy=continue` (processes-decision-7).
+  `agents.slice`, with its own `MemoryHigh=3G`, `MemoryMax=4G` and
+  `TasksMax=1024`, settings.json's `agents` under the project's own in
+  projects.yaml (processes-decision-1), and `OOMPolicy=continue`
+  (processes-decision-7). No CPU quota (processes-decision-9).
 - A Claude screen's session, a page's main or a worker screen, runs in
-  `agent-<session name>-<random>.scope` under `agents.slice` with the same caps:
+  `agent-<session name>-<random>.scope` under `agents.slice` with the same caps,
+  its project's:
   `agent-main-dashboard-k4f2.scope` for dashboard's main, the worker's own name
   for a worker screen. Main picks the scope when the session starts and the
   SDK's spawn runs the CLI through it, in the app or in the screen host
@@ -32,8 +35,9 @@ manager's tasks starts in a scope of its own:
   stopped at quit, and a launch stops what an earlier one left before any main
   starts (processes-decision-6).
 - A command the manager runs across projects runs in
-  `task-<project>-<random>.scope` under `agents.slice` with an agent's caps: a
-  build or a test suite is what grows to an agent's size.
+  `task-<project>-<random>.scope` under `agents.slice` with `MemoryHigh=6G` and
+  `MemoryMax=8G`, a build's room rather than an agent's: a build or a test
+  suite is what a task is for.
 - A job of the job queue (docs/jobs) runs in
   `job-<project>-<id>-<random>.scope` under `jobs.slice`, with `MemoryHigh=8G`,
   `MemoryMax=10G` and `OOMPolicy=continue` of its own (jobs-decision-3).
@@ -80,8 +84,8 @@ sweep that throws is held on the status bar and the next one runs anyway. The
 figures are added up by the pane the window draws: a pane's shell under its own
 id, a worker screen's session under its pane, a page's main session on main.
 The manager's pane rows show it in a Memory column (`2.1 GB`) and the status bar
-ends on the focused pane's. From 80% of a scope's MemoryHigh (an agent's is 6G)
-the figure names the cap (`5.1 GB of 6.0 GB`) and the row turns yellow: past
+ends on the focused pane's. From 80% of a scope's MemoryHigh (an agent's is 3G)
+the figure names the cap (`2.5 GB of 3.0 GB`) and the row turns yellow: past
 MemoryHigh the kernel slows the agent. Off Linux nothing is read and nothing is
 shown.
 
@@ -133,12 +137,34 @@ then `systemctl --user daemon-reload` (processes-decision-2).
 
 ### Out of memory
 
-Every capped scope (an agent's, a main's, a task's) runs with
+Every capped scope (an agent's, a main's, a task's, a job's) runs with
 `OOMPolicy=continue`: a process that takes the scope to `MemoryMax` is killed
 by the kernel, the largest in the scope, and the rest go on. An agent whose
 `tsc` was killed sees its Bash call end with 137 and keeps working. systemd's
 default, `stop`, ended the whole scope with it, Claude included, and nothing
 said why (processes-decision-7).
+
+The agent is told what the 137 was (processes-decision-8). `board guard
+--jobs`, which every session the app starts runs on a failed Bash call too
+(`src/main/workflow/killed-at-cap.ts`), reads its own scope off
+`/proc/self/cgroup`; a call that ended with exit 137 while the journal holds a
+kill in that scope since the call started gets a note beside its result:
+killed at this pane's cap (`4G`, its `memory.max`) when the scope's
+`memory.events` counts an `oom`, under the cap with the agents' shared memory
+full when it counts none, and neither when the file cannot be read; then what
+the job queue takes or what else holds less. A run the guard
+knows is heavy never gets here: it is refused before it starts. And the
+memory sweep reads each agent scope's `memory.events` beside its
+`memory.current`: a rise in `oom_kill` since the last sweep tells that
+project's main which pane, which scope and, when `oom` rose with it, which
+cap; with `oom` still, the kill was the agents slice's or the machine's, and
+main reads that the agents together filled it. An `oom` read a sweep before
+its `oom_kill` (the kernel counts one before its killer runs, the other after)
+is held for the kill that follows. Either way it names whether
+the process killed was the call's or the agent's own (its language server, an
+MCP server).
+A scope's first reading is its starting count, so a kill while the app was
+closed is not told.
 
 When the process killed is Claude itself, its death says so. The user manager
 logs one line per kill with the scope's name (`USER_UNIT`, message id
@@ -147,8 +173,8 @@ logs one line per kill with the scope's name (`USER_UNIT`, message id
 and every death of an agent asks it for the minute before the end:
 
 - A Claude screen's session, main's or a worker's, that ends with an error has
-  `(out of memory: the kernel killed processes in its scope (<unit>) at its 8G
-  cap)` added to the error its screen shows. A prompt sent while the journal
+  `(out of memory: the kernel killed processes in its scope (<unit>) at its
+  memory cap)` added to the error its screen shows. A prompt sent while the journal
   answers waits for that, so it starts the next session after the screen says
   the last one ended (`slot-endings.ts`); a page closed or a screen stopped in
   that time drops the held prompt, so no session starts unseen.
@@ -190,12 +216,18 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
   the job queue's gate and the watchdog's lost shells (workers-decision-16)
 - An earlier launch's mains: `stop-earlier-mains.ts`, the action
 - The guard: `process-starts.test.ts` (processes-rule-1)
+- The caps: `src/shared/settings/agent-caps.ts` (the fields, defaults and
+  what each takes), `agentCapsFor` in `src/main/projects/projects-file.ts` (a
+  project's entry over the settings)
 - The out-of-memory record: `out-of-memory.ts` (the journal query, the
-  sentence a death carries), `src/main/panes/dead-agent.ts` (a dead
+  sentence a death carries, a cap as a notice names it),
+  `src/main/workflow/killed-at-cap.ts` (a killed Bash call's note),
+  `src/main/panes/dead-agent.ts` (a dead
   terminal agent told to its main and settled),
   `src/main/chat/slot-endings.ts` (a page's prompt held behind its last
   session's end)
-- The readout: `memory-sweep.ts` (which scopes, read where, added up by pane),
+- The readout: `memory-sweep.ts` (which scopes, read where, added up by pane,
+  and a kill at an agent's cap told to its main),
   `src/shared/processes/scope-memory.ts` (the figure and the near-cap mark),
   `src/main/workers/screen-host-server.ts` (each kept session's unit)
 
@@ -203,8 +235,13 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 
 - Given Linux with a user manager, when an agent is started in a pane, then
   `systemctl --user status 'agent-*'` lists its scope under agents.slice with
-  MemoryHigh 6G, MemoryMax 8G and OOMPolicy continue.
-- Given a worker whose Claude is the process the kernel kills at its 8G cap,
+  MemoryHigh 3G, MemoryMax 4G, TasksMax 1024 and OOMPolicy continue; with
+  `agents: { memoryMaxGigabytes: 6 }` in the project's projects.yaml entry, the
+  next agent started there has MemoryMax 6G.
+- Given a worker whose Bash call is killed at its pane's 4G cap, when the call
+  returns 137, then the worker reads beside it that it was killed at the cap
+  and the `job run` line, and its main is told within seconds which pane.
+- Given a worker whose Claude is the process the kernel kills at its cap,
   when it dies, then its main is told within seconds that its session ended,
   naming the out-of-memory kill and the scope; a `tsc` killed instead ends its
   Bash call with 137 and the worker goes on.

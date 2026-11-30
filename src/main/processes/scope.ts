@@ -1,52 +1,73 @@
 import { slug } from '../../shared/app/slug';
+import type { AgentCaps } from '../../shared/settings/agent-caps';
 import { SCOPE_RUNNER } from './scope-runner';
 
 // Which systemd scope a process the app starts runs in, as a command: the decision only, nothing
 // spawned or asked here. docs/processes/README.md says why each pane and agent gets a scope of its
-// own, and processes-decision-1 why the per-scope caps are what they are.
+// own, and processes-decision-1 why the per-scope caps are what they are. Every scope the app starts
+// is made here, so an agent's caps are read here and nowhere else.
 
 // An agent is a Claude the app started (in a pane's terminal, or a session): it goes under
-// agents.slice, capped on its own. A task is one of the manager's commands across projects (builds,
-// tests): under agents.slice with the same caps, named `task-*` so it reads apart from a session. A
+// agents.slice, capped on its own by its project's caps (agent-caps.ts). A task is one of the manager's
+// commands across projects (builds, tests): under agents.slice, named `task-*` so it reads apart from a
+// session, with the larger caps a build needs. A
 // shell is the user's own pane or the editor: under panes.slice, uncapped. A main is a project's main
 // session, an agent whose scope also says which launch started it and stops with the app
 // (main-scopes.ts). A job is one heavy run of the job queue (jobs/), under jobs.slice with caps of its
 // own, larger than an agent's: a whole suite or a typecheck is what it is for.
 export type ScopeKind = 'agent' | 'main' | 'task' | 'shell' | 'job';
 
-// What one agent may hold before the kernel reclaims from it (high) and before it is killed (max).
-// The slice's own caps are in its unit file (install-slices.ts), where a drop-in tunes them.
-const AGENT_MEMORY_HIGH = '6G';
-export const AGENT_MEMORY_MAX = '8G';
-// What a capped scope runs with. OOMPolicy=continue: a process the kernel kills at the cap is the one
-// killed, the largest in the scope, and the rest go on; systemd's default, stop, ended the whole scope
-// with it, Claude included, when one tsc reached MemoryMax (processes-decision-7).
+// What a capped scope runs with: what it may hold before the kernel reclaims from it (high) and before
+// it kills in it (max). The slice's own caps are in its unit file (install-slices.ts), where a drop-in
+// tunes them. OOMPolicy=continue: a process the kernel kills at the cap is the one killed, the largest
+// in the scope, and the rest go on; systemd's default, stop, ended the whole scope with it, Claude
+// included, when one tsc reached MemoryMax (processes-decision-7).
 const capped = (high: string, max: string) => ['-p', `MemoryHigh=${high}`, '-p', `MemoryMax=${max}`, '-p', 'OOMPolicy=continue'];
 // A job's: new-crm's tsc held 3.6G and the worst agent scope peaked at 6.4G on 2026-11-30, so a
 // whole suite has room under 8G before it is reclaimed from (jobs-decision-3).
-const JOB_MEMORY_HIGH = '8G';
-const JOB_MEMORY_MAX = '10G';
-const AGENT_CAPS = capped(AGENT_MEMORY_HIGH, AGENT_MEMORY_MAX);
-const CAPS: Record<ScopeKind, string[]> = { agent: AGENT_CAPS, main: AGENT_CAPS, task: AGENT_CAPS, job: capped(JOB_MEMORY_HIGH, JOB_MEMORY_MAX), shell: [] };
+const JOB_CAPS = capped('8G', '10G');
+// A task's: the manager's build or test, heavy by design and started by you, keeps what every agent had
+// before agents were boxed for light work (processes-decision-1).
+const TASK_CAPS = capped('6G', '8G');
 
-const SLICES: Record<ScopeKind, string> = { agent: 'agents.slice', main: 'agents.slice', task: 'agents.slice', shell: 'panes.slice', job: 'jobs.slice' };
+// A figure of gigabytes as systemd reads a size: whole ones as written, a fraction in megabytes.
+const size = (gigabytes: number) => (Number.isInteger(gigabytes) ? `${gigabytes}G` : `${Math.round(gigabytes * 1024)}M`);
+
+// An agent's or a main's: the caps of the project it works in, and a ceiling on its tasks.
+function agentCaps(caps: AgentCaps): string[] {
+  return [...capped(size(caps.memoryHighGigabytes), size(caps.memoryMaxGigabytes)), '-p', `TasksMax=${caps.tasksMax}`];
+}
+
+function capsOf(request: ScopeRequest, support: ScopeSupport): string[] {
+  if (request.kind === 'agent' || request.kind === 'main') return agentCaps(support.agentCaps(request.projectPath));
+  return { task: TASK_CAPS, job: JOB_CAPS, shell: [] }[request.kind];
+}
+
+// The slice every capped agent scope runs under: a worker's, a main's, a task's.
+export const AGENTS_SLICE = 'agents.slice';
+
+const SLICES: Record<ScopeKind, string> = { agent: AGENTS_SLICE, main: AGENTS_SLICE, task: AGENTS_SLICE, shell: 'panes.slice', job: 'jobs.slice' };
 const PREFIXES: Record<ScopeKind, string> = { agent: 'agent', main: 'agent', task: 'task', shell: 'pane', job: 'job' };
 
 // What the edge knows: whether scopes work on this machine at all, a fresh random suffix, and
 // whether a unit name is already in use. `main` is what a main's scope carries, once known: its
 // description, and the app's own unit it is bound to, or null for none. `agentDescription` is what
 // every other agent's scope carries, so no agent scope this build starts keeps systemd-run's default.
+// `agentCaps` is what an agent or a main working in a project folder may hold: settings.json's
+// `agents`, under that project's entry in projects.yaml.
 export type ScopeSupport = {
   available: boolean;
   suffix(): string;
   taken(unit: string): boolean;
+  agentCaps(projectPath: string): AgentCaps;
   main?: { description: string; boundTo: string | null };
   agentDescription?: string;
 };
 
 // `id` names the scope in systemd-cgtop and `systemctl --user status 'agent-*'`: a pane's project
-// and number, a session's id.
-export type ScopeRequest = { kind: ScopeKind; id: string; file: string; args: readonly string[] };
+// and number, a session's id. `projectPath` is the project the process works for, whose caps an agent's
+// scope takes: every door names it, so none can start an agent under another project's caps.
+export type ScopeRequest = { kind: ScopeKind; id: string; projectPath: string; file: string; args: readonly string[] };
 
 // What to start. `unit` is the scope's full name (`agent-dashboard-3-k4f2.scope`), the one to stop
 // or read later, or null when the command runs as it was asked, outside any scope.
@@ -61,7 +82,7 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
     file: SCOPE_RUNNER,
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
-      ...CAPS[request.kind],
+      ...capsOf(request, support),
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
       ...(request.kind === 'agent' && support.agentDescription !== undefined ? [`--description=${support.agentDescription}`] : []),
       '--', request.file, ...request.args,

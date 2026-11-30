@@ -10,7 +10,7 @@ import { processesInstallSlices, systemdUserFolder } from '../actions/processes/
 import { processesStopEarlierMains } from '../actions/processes/stop-earlier-mains';
 import { agentScopeDescription, boundUnit, mainScopeDescription } from './main-scopes';
 import { commandOutput } from '../panes/shell-directory-lookup';
-import { processScopes, type ProcessScopes, type Probe } from './scope-support';
+import { processScopes, type ProcessScopes, type ProcessScopesPorts, type Probe } from './scope-support';
 
 // The app's scopes with their real ports: the two probes, the slice files, daemon-reload and stopping
 // a pane's scope. The probe's and the file's branches are tested in launch-scopes.test.ts against real
@@ -63,7 +63,8 @@ export function stopMainsNow(units: readonly string[]): void {
   }
 }
 
-function appCgroup(): string {
+// This process's cgroup line, '' where /proc cannot be read.
+export function appCgroup(): string {
   try {
     return readFileSync('/proc/self/cgroup', 'utf8');
   } catch {
@@ -71,8 +72,9 @@ function appCgroup(): string {
   }
 }
 
-// `owner` is the app's userData folder, which a main's scope names (main-scopes.ts).
-export function launchScopes(log: (draft: LogDraft) => void, owner: string): ProcessScopes {
+// `owner` is the app's userData folder, which a main's scope names (main-scopes.ts). `agentCaps` is what
+// an agent in a project folder may hold, asked as each scope starts (projects-file.ts's agentCapsFor).
+export function launchScopes(log: (draft: LogDraft) => void, owner: string, agentCaps: ProcessScopesPorts['agentCaps']): ProcessScopes {
   const install = bind(processesInstallSlices, {
     writeNew,
     reload: async () => { await runCommand('systemctl', ['--user', 'daemon-reload'], { timeout: SYSTEMCTL_TIMEOUT_MS }); },
@@ -85,6 +87,7 @@ export function launchScopes(log: (draft: LogDraft) => void, owner: string): Pro
   return processScopes({
     platform: process.platform,
     probe,
+    agentCaps,
     async prepare() {
       const installed = await install.call({ folder: systemdUserFolder(process.env, homedir()) });
       if (isRefused(installed)) throw new Error(installed.refused);

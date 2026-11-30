@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { probe } from './launch-scopes';
+import { gigabytes } from '../../shared/processes/scope-memory';
 import type { Probe } from './scope-support';
-import { AGENT_MEMORY_MAX } from './scope';
 
 // Whether the kernel killed a process in one of the app's scopes for memory, read back from the user
 // journal: the scope itself may be gone by the time anyone asks (`--collect`), and its memory.events
@@ -35,7 +37,30 @@ export async function outOfMemoryKills(unit: string | null, sinceMs: number, jou
 // notice carry, or null.
 export async function outOfMemoryEnding(unit: string | null, endedAt: number, journal?: Probe): Promise<string | null> {
   const kills = await outOfMemoryKills(unit, endedAt - OUT_OF_MEMORY_WINDOW_MS, journal);
-  return kills === 0 ? null : `out of memory: the kernel killed processes in its scope (${unit}) at its ${AGENT_MEMORY_MAX} cap`;
+  return kills === 0 ? null : `out of memory: the kernel killed processes in its scope (${unit}) at its memory cap`;
+}
+
+// A scope's memory.max as a notice names it: `4G`, `6.5G`, or null for none.
+export function capShown(memoryMax: string | null): string | null {
+  const bytes = Number(memoryMax);
+  return memoryMax === null || !Number.isFinite(bytes) || bytes <= 0 ? null : gigabytes(bytes / 2 ** 30);
+}
+
+// One of a scope's cgroup files (`memory.max`, `memory.events`), trimmed, or null where it cannot be
+// read: a scope that has ended.
+export async function cgroupFile(folder: string, file: string): Promise<string | null> {
+  return readFile(path.join(folder, file), 'utf8').then((text) => text.trim(), () => null);
+}
+
+// A scope's memory.events counts: `kills` (oom_kill) counts every process killed in it for memory,
+// whichever limit was reached, the agents slice's or the machine's included; `atCap` (oom) counts only
+// the scope's own memory.max being reached. Both are in memory.events on every cgroup v2 kernel.
+export type KillCounts = { kills: number; atCap: number };
+
+// The counts in a scope's memory.events text, or null where it could not be read.
+export function killCounts(events: string | null): KillCounts | null {
+  const [kills, atCap] = ['oom_kill', 'oom'].map((field) => new RegExp(`^${field} (\\d+)$`, 'm').exec(events ?? '')?.[1]);
+  return kills === undefined || atCap === undefined ? null : { kills: Number(kills), atCap: Number(atCap) };
 }
 
 // A session's error as its screen shows it and its main's notice carries it: what it `said`, then the

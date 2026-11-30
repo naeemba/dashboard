@@ -2,15 +2,30 @@
 
 Settled questions. Read the entry before re-litigating it.
 
-## processes-decision-1: One agent may hold 6G before reclaim and 8G before it is killed
+## processes-decision-1: An agent is boxed for light work: 3G before reclaim, 4G before a kill
 
-`AGENT_MEMORY_HIGH` and `AGENT_MEMORY_MAX` in `scope.ts`. The starting values
-from the card: on the user's 31Gi laptop, with about 20 sessions using 15.4G
-between them, a session averages under 1G, and the one that hurt was a single
-12G jest run. At 6G the kernel starts reclaiming from that one agent, slowing
-it rather than the desktop; at 8G it is killed rather than pushing the machine
-into swap. Two agents at their high mark still fit under the slice's 16G. Raise
-them in `scope.ts` if a real workload is killed at 8G.
+An agent's and a main's scope run with `MemoryHigh=3G`, `MemoryMax=4G` and
+`TasksMax=1024` (`agent-caps.ts`), agreed with the user on 2026-11-30 from
+research card d3662716, once the job queue (docs/jobs) gave heavy runs
+somewhere else to go. Measured that day: a light pane holds 0.5-1G, about 2G
+in new-crm where Claude Code's tsserver alone is 1.7G; the old 6G cap never
+bound, but agents.slice sat at its 20G max with 34% full memory pressure,
+slowing every agent at once. 3G leaves a light pane, and new-crm's pre-commit
+eslint (0.35G measured), room before reclaim; 4G kills a heavy run started in
+the pane instead of letting it crowd the slice. The busiest scope peaked at
+681 tasks, so 1024 stops a runaway fork without touching real work.
+
+They are settings, not constants: settings.json's `agents` section (the
+settings screen's Agents rows), and a project's `agents` entry in projects.yaml
+over it field by field (`agentCapsFor`), since a project like new-crm, whose
+tsc held 3.6G and runs in its pre-push hook on a 2G baseline, needs more room
+than the rest. Read when the scope starts, in `scope.ts`, the one place every scope is
+made: every door names its project (`ScopeRequest.projectPath`), so none can
+start an agent under another project's caps or the defaults.
+
+A manager's task keeps 6G and 8G, the caps every agent had from 2026-11-09:
+it is a build or a suite you started, which is what those caps were sized
+for (a single 12G jest run was the one that hurt).
 
 ## processes-decision-2: The slices' caps live in their unit files, written once
 
@@ -123,3 +138,45 @@ before a death is taken as its cause. A notice for a dead worker waits on
 nothing, so it goes out within the report settle rather than the three-minute
 grace a stop that did not say gets.
 
+## processes-decision-8: A command killed at the pane's cap is told so, to the agent and to main
+
+Without it an agent reads `Exit code 137` and `Killed`, and runs the same
+command again into the same cap. So `board guard --jobs`, the entry only the
+sessions the app starts carry, also runs on PostToolUseFailure for Bash
+(Claude Code reports a non-zero exit as a failure, with `Exit code 137` first
+in its error and the call's `duration_ms`). It answers only a 137 while the
+journal holds a kill in the hook's own scope since the call started, and adds
+a note naming the cap, what the job queue takes and to hold less otherwise
+(`killed-at-cap.ts`). Every call it hears is one the guard let through: a run
+the guard knows is heavy is refused before it starts, so the note never names
+a run as `job run` would take it.
+
+Both readers count a kill in the scope whichever limit forced it: the journal's
+line and `oom_kill` count one forced by agents.slice's own 20G as well. Telling
+the agent "at your 4G cap" then has it cut down a command that fits its box
+while the slice is what is full. So both claim the cap only from the scope's
+`oom` in `memory.events`, which counts its own limit alone: the note when it
+is above 0, the sweep when it rose with `oom_kill`; any other kill is told as
+the agents together filling their shared memory. `oom` is on every cgroup v2
+kernel; `memory.peak`, which needs 5.19, told a cap kill on Ubuntu 22.04 as
+the slice's.
+
+The card asked for a rise in the scope's `memory.events`. The hook reads the
+journal instead (`outOfMemoryKills`, the one reader deaths already use): a
+rise needs the count from before the call, which only a second hook writing
+a file could keep, while the journal's line is dated, and measured there the
+moment the killed command returns. The memory sweep, which reads every scope
+every five seconds anyway, is where `memory.events` is read: its last reading
+is the before, and a rise tells the project's main.
+
+## processes-decision-9: No CPU quota on a pane, and no box off Linux
+
+No `CPUQuota`: an idle machine would hold a single test file to its quota for
+nothing. `CPUWeight=30` on agents.slice (processes-decision-2) already yields
+to the desktop under contention, and the job queue's slots keep heavy runs few
+(jobs-decision-2).
+
+A mac has no cgroups (`taskpolicy` lowers priority only, and `RLIMIT_RSS` is
+ignored), and Windows' Job Objects need a native helper around ConPTY. So off
+Linux there is no box, and the settings screen's Agents heading says the job
+queue is the only limit there.

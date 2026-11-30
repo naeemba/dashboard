@@ -4,6 +4,7 @@ import {
   TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
+import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, highAboveMax, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
 export function toggled(settings: Settings, name: ToggleName): Settings {
@@ -34,7 +35,7 @@ export function withWorkerCap(settings: Settings, field: WorkerCapField, text: s
 export type WorkerCapField = 'cap' | 'totalCap';
 
 // A row Enter opens a box in. The rest are walked past, armed for a key, turned over or reset.
-type EditableKind = 'color' | 'font-name' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap' | 'job-setting';
+type EditableKind = 'color' | 'font-name' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap' | 'job-setting' | 'agent-cap';
 
 export type EditableRow = Extract<SettingsRow, { kind: EditableKind }>;
 
@@ -79,6 +80,15 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
       const value = text === '' ? DEFAULT_JOB_SETTINGS[row.field] : jobSetting(row.field, Number(text));
       return value === undefined ? { refused: `"${text}" is not ${JOB_SETTING_TAKES[row.field]}, or empty for the default.` } : { settings: { ...settings, jobs: { ...settings.jobs, [row.field]: value } } };
     }
+    case 'agent-cap': {
+      // Read when an agent's scope starts: one running keeps the caps it started with. Empty is the default.
+      const value = text === '' ? DEFAULT_AGENT_CAPS[row.field] : agentCap(row.field, Number(text));
+      if (value === undefined) return { refused: `"${text}" is not ${AGENT_CAP_TAKES[row.field]}, or empty for the default.` };
+      const agents = { ...settings.agents, [row.field]: value };
+      return highAboveMax(agents)
+        ? { refused: `That puts the ${agents.memoryHighGigabytes}G slowing mark above the ${agents.memoryMaxGigabytes}G kill mark, where it gives no room: change the other row first.` }
+        : { settings: { ...settings, agents } };
+    }
     case 'shell':
       // Empty is the file saying "work it out from the environment", which is a real answer rather
       // than a blank, so there is nothing to refuse.
@@ -112,6 +122,8 @@ export type SettingsRow =
   | { kind: 'worker-cap'; field: WorkerCapField; label: string; value: string }
   // One of the job queue's gate figures (job-settings.ts).
   | { kind: 'job-setting'; field: JobSettingField; label: string; value: string }
+  // One of an agent's scope caps (agent-caps.ts), Linux only.
+  | { kind: 'agent-cap'; field: AgentCapField; label: string; value: string }
   | { kind: 'reset-keys'; label: string }
   | { kind: 'reset-all'; label: string };
 
@@ -134,7 +146,9 @@ const GROUP_ORDER: ActionGroup[] = [
   'app', 'modes', 'projects', 'manager', 'sections', 'command', 'log', 'terminals', 'board', 'notes', 'browser', 'claude',
 ];
 
-export function settingsRows(settings: Settings): SettingsRow[] {
+// `platform` is the app's: an agent's caps are a systemd scope's, so off Linux the Agents heading says
+// there are none and the job queue is the only limit (processes-decision-9).
+export function settingsRows(settings: Settings, platform: string): SettingsRow[] {
   const rows: SettingsRow[] = [];
   for (const group of GROUP_ORDER) {
     rows.push({ kind: 'heading', label: GROUP_TITLES[group] });
@@ -188,6 +202,14 @@ export function settingsRows(settings: Settings): SettingsRow[] {
   rows.push({ kind: 'job-setting', field: 'loadPerCore', label: 'Start another only under this load per core', value: String(settings.jobs.loadPerCore) });
   rows.push({ kind: 'job-setting', field: 'memoryGigabytes', label: 'And with this many gigabytes of memory available', value: String(settings.jobs.memoryGigabytes) });
   rows.push({ kind: 'job-setting', field: 'ceilingMinutes', label: 'Stop a job still running after this many minutes', value: String(settings.jobs.ceilingMinutes) });
+  if (platform === 'linux') {
+    rows.push({ kind: 'heading', label: 'Agents (a project\'s agents entry in projects.yaml wins)' });
+    rows.push({ kind: 'agent-cap', field: 'memoryHighGigabytes', label: 'Gigabytes an agent holds before it is slowed', value: String(settings.agents.memoryHighGigabytes) });
+    rows.push({ kind: 'agent-cap', field: 'memoryMaxGigabytes', label: 'Gigabytes at which its largest process is killed', value: String(settings.agents.memoryMaxGigabytes) });
+    rows.push({ kind: 'agent-cap', field: 'tasksMax', label: 'Processes and threads it may run', value: String(settings.agents.tasksMax) });
+  } else {
+    rows.push({ kind: 'heading', label: 'Agents: no memory cap on this system; the job queue is the only limit' });
+  }
   rows.push({ kind: 'heading', label: 'Updates' });
   rows.push(toggleRow(settings, 'updates', 'Check for a newer release on launch and every six hours'));
   rows.push({ kind: 'heading', label: 'Errors' });

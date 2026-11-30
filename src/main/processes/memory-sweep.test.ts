@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
 import type { MemorySnapshot } from '../../shared/processes/scope-memory';
-import { memorySweep, readMemory, recordedUnits, runningUnits, userServiceCgroup } from './memory-sweep';
+import { capKillText, memorySweep, readMemory, recordedUnits, risenKills, runningUnits, userServiceCgroup } from './memory-sweep';
 
 const AGENT_HIGH = 6 * 1024 ** 3;
 
@@ -74,16 +74,37 @@ describe('memorySweep', () => {
   // A sweep over one scope, with its ticks run by hand. Each tick waits for the next to be scheduled.
   function sweep(root: string, units: () => Promise<[string, string][]>, platform: NodeJS.Platform = 'linux') {
     const published: MemorySnapshot[] = [];
+    const told: [string, string][] = [];
     const failures: unknown[] = [];
     let next: (() => void) | undefined;
     let scheduled: () => void = () => undefined;
     const later = (tick: () => void): void => { next = tick; scheduled(); };
     const ticked = (): Promise<void> => new Promise((resolve) => { scheduled = resolve; });
     const first = ticked();
-    const latest = memorySweep({ root, units, publish: (snapshot) => published.push(snapshot), sweepFailed: (error) => failures.push(error) }, platform, later);
+    const latest = memorySweep({
+      root, units, publish: (snapshot) => published.push(snapshot), killed: (id, text) => told.push([id, text]), sweepFailed: (error) => failures.push(error),
+    }, platform, later);
     const tick = async (): Promise<void> => { const done = ticked(); next?.(); await done; };
-    return { published, failures, latest, first, tick };
+    return { published, told, failures, latest, first, tick };
   }
+
+  it("tells main of a kill in an agent's scope since the last sweep, never one from before it first looked", async () => {
+    const root = cgroups({ 'agents.slice/agent-shop-3-k4f2.scope': [2048, AGENT_HIGH], 'panes.slice/pane-shop-1-a1b2.scope': [1024, 'max'] });
+    const agent = path.join(root, 'agents.slice/agent-shop-3-k4f2.scope');
+    writeFileSync(path.join(agent, 'memory.events'), 'low 0\nhigh 9\nmax 3\noom 1\noom_kill 1\n');
+    writeFileSync(path.join(agent, 'memory.max'), `${4 * 1024 ** 3}\n`);
+    writeFileSync(path.join(root, 'panes.slice/pane-shop-1-a1b2.scope/memory.events'), 'oom 0\noom_kill 0\n');
+    const run = sweep(root, async () => [['3:3', 'agent-shop-3-k4f2.scope'], ['3:1', 'pane-shop-1-a1b2.scope']]);
+    await run.first;
+    writeFileSync(path.join(agent, 'memory.events'), 'oom 2\noom_kill 2\n');
+    writeFileSync(path.join(root, 'panes.slice/pane-shop-1-a1b2.scope/memory.events'), 'oom 5\noom_kill 5\n');
+    await run.tick();
+    expect(run.told).toEqual([['3:3', capKillText('3:3', 'agent-shop-3-k4f2.scope', 1, '4G')]]);
+    // oom_kill rose with oom still: the agents slice's own limit, not the pane's, was reached.
+    writeFileSync(path.join(agent, 'memory.events'), 'oom 2\noom_kill 3\n');
+    await run.tick();
+    expect(run.told.at(-1)).toEqual(['3:3', capKillText('3:3', 'agent-shop-3-k4f2.scope', 1, null)]);
+  });
 
   it('publishes a reading once, not again while nothing on screen moved, and answers the first read with it', async () => {
     const root = cgroups({ 'panes.slice/pane-shop-1-a1b2.scope': [1024, 'max'] });
@@ -108,5 +129,31 @@ describe('memorySweep', () => {
     const run = sweep(cgroups({}), async () => { calls += 1; return []; }, 'darwin');
     expect(calls).toBe(0);
     expect(run.latest()).toEqual({});
+  });
+});
+
+describe('risenKills', () => {
+  it('is each scope whose count rose since it was last seen, and forgets one that has gone', () => {
+    const counts = (kills: number, atCap = kills) => ({ kills, atCap });
+    const now: [string, string, { kills: number; atCap: number }][] = [['3:1', 'agent-a', counts(3)], ['3:2', 'agent-new', counts(2)], ['3:3', 'agent-b', counts(2, 0)]];
+    const first = risenKills(new Map([['agent-a', counts(1)], ['agent-gone', counts(4)], ['agent-b', counts(0)]]), now);
+    expect(first.risen).toEqual([{ id: '3:1', unit: 'agent-a', kills: 2, atCap: true }, { id: '3:3', unit: 'agent-b', kills: 2, atCap: false }]);
+    expect([...first.seen.keys()]).toEqual(['agent-a', 'agent-new', 'agent-b']);
+    expect(risenKills(first.seen, now).risen).toEqual([]);
+  });
+
+  // A sweep between the kernel raising `oom` and raising `oom_kill` sees the cap reached with no kill yet.
+  it('tells a kill at the cap whose oom was read a sweep before its oom_kill', () => {
+    const between = risenKills(new Map([['agent-a', { kills: 0, atCap: 0 }]]), [['3:1', 'agent-a', { kills: 0, atCap: 1 }]]);
+    expect(between.risen).toEqual([]);
+    expect(risenKills(between.seen, [['3:1', 'agent-a', { kills: 1, atCap: 1 }]]).risen).toEqual([{ id: '3:1', unit: 'agent-a', kills: 1, atCap: true }]);
+  });
+});
+
+describe('capKillText', () => {
+  it("names a worker's pane, or main's own scope, and the cap", () => {
+    expect(capKillText('3:2', 'agent-shop-2-k4f2.scope', 1, '4G')).toMatch(/^Memory: the kernel killed a process in pane 3:2's scope \(agent-shop-2-k4f2.scope\) at its 4G cap\./);
+    expect(capKillText('3:0', 'agent-main-shop-k4f2.scope', 2, 'memory')).toMatch(/^Memory: the kernel killed 2 processes in your own scope \(agent-main-shop-k4f2.scope\) at its memory cap\./);
+    expect(capKillText('3:2', 'agent-shop-2-k4f2.scope', 1, null)).toMatch(/\(agent-shop-2-k4f2.scope\) under its own cap: the agents together filled/);
   });
 });

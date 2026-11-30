@@ -5,7 +5,7 @@ import type { Probe } from '../processes/scope-support';
 
 const UNIT = 'agent-shop-1-k4f2.scope';
 const KILL = `${UNIT}: The kernel OOM killer killed some processes in this unit.`;
-const MEMORY = `out of memory: the kernel killed processes in its scope (${UNIT}) at its 8G cap`;
+const MEMORY = `out of memory: the kernel killed processes in its scope (${UNIT}) at its memory cap`;
 
 const journal = (output: string | null): Probe => async () => output;
 

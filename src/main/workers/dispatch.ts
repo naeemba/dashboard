@@ -219,8 +219,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
 // has run (so any permission was granted), is the worker back at work, which takes either mark off.
 // The prompt hook's input says who put the prompt in, which tells main's turns from yours
 // (prompt-source.ts). A tool's start and its end, failed or not, say which call it is in, which a
-// stall names (stall.ts). None of them reads the pane's screen. PreToolUse is also the board guard
-// (board-guard.ts).
+// stall names (stall.ts). None of them reads the pane's screen. PreToolUse is also the board guard, and
+// PostToolUseFailure its notice of a kill at the pane's memory cap (board-guard.ts).
 // The calls that can run long enough to stall in, the only ones whose start is worth a process: a
 // Read or a Grep would wait on a node start before every call for nothing. A question to you is one: a
 // worker waiting on its answer is a call running, never a model request unanswered (watchdog.ts).
@@ -239,9 +239,9 @@ export function workerSettings(id: string, userData: string): string {
       Notification: [{ matcher: 'permission_prompt', hooks: [notify('blocked')] }],
       UserPromptSubmit: [{ hooks: [notify('running --prompt-input')] }],
       PostToolUse: [toolHook],
-      PostToolUseFailure: [toolHook],
       ...shared.hooks,
       PreToolUse: [...shared.hooks.PreToolUse, { matcher: LONG_TOOLS, ...toolHook }],
+      PostToolUseFailure: [...shared.hooks.PostToolUseFailure, toolHook],
     },
   }).slice(1);
 }
