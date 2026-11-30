@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T09:56:38.671Z",
-  "updatedAt": "2026-11-30T15:53:28.618Z",
+  "updatedAt": "2026-11-30T16:55:53.015Z",
   "branch": "app-watchdog-interrupt-and-resume-a-turn-wh",
   "pullRequest": 501,
   "comments": [
@@ -28,6 +28,10 @@
     {
       "at": "2026-11-30T15:53:28.594Z",
       "body": "Pull request #501 opened: App watchdog: interrupt and resume a turn whose model request had no answer for 15 minutes https://github.com/naeemba/dashboard/pull/501"
+    },
+    {
+      "at": "2026-11-30T16:55:53.015Z",
+      "body": "Review loop on #501: converged, ready to merge. 3 rounds, floor-addressed, 0 rejected. Fixes: 9f8ff9a6 (main stays paused on background work; main's pause forgotten when its session stops), 1f7772de (a requested stop of main calls off its waiting continue), 5ab5fdbf (docs nit: where that stop calls off the API-error wait). Final check accepted 5ab5fdbf. CI green on head 5ab5fdbf. No conflicts, nothing blocked on a person. Card's ask and design unchanged."
     }
   ],
   "column": "Review",
