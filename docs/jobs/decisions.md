@@ -23,10 +23,12 @@ guard refuses by and the gate counts by: a package manager's `test`, `check`,
 `build`, `typecheck`, `lint` or `test:*`/`build:*`/`lint:*` script with nothing
 named after it, a test runner with nothing named, `tsc`, a bundler's build,
 `eslint .` and `biome check`, `playwright test`, `docker compose build` and `up
---build`, `mvn` and `gradle` given only build goals (`test`, `verify`, `build`, not
-`deploy` or `publish`), `cargo test|build|check` and `go test ./...`. A run naming a
-file, folder or filter is the rerun that tells a failure from load and stays in
-the call, as do watch mode and `--version`.
+--build` with no option before `compose`, `mvn` and `gradle` given only build
+goals (`test`, `verify`, `build`, `lint`, with a task path or variant such as
+`:app:test` or `testDebugUnitTest`; not `deploy` or `publish`), `cargo
+test|build|check` and `go test ./...`. A run naming a file, folder or filter is
+the rerun that tells a failure from load and stays in the call, as do watch mode
+and `--version`.
 
 The pane's scope is no wall: a process in it can start an uncapped scope with
 `systemd-run --user`, or write its pid into another cgroup's `cgroup.procs`
@@ -105,7 +107,8 @@ call.
 
 It refuses a run that is not heavy too, and anything beside one but the `cd`s before it: a
 redirect, a `$( )`, `sudo`, `env` or a `VAR=` assignment (`NODE_OPTIONS=--import=…` loads code into
-every node the check starts), a flag before the program that runs code (`--eval`), or a flag
+every node the check starts), a flag before the program that runs or fetches code (`--eval`,
+`npx --package=…`) or gives a value other than a number (`--inspect=0.0.0.0:9229`), or a flag
 anywhere naming a config, a code file or a flag of its own (`--config=…`,
 `--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc -p
 tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked what

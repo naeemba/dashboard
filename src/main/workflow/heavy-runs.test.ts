@@ -26,6 +26,8 @@ describe('startsHeavyRun', () => {
     'docker-compose up --build -d',
     'mvn test',
     './gradlew build',
+    './gradlew :app:test',
+    './gradlew testDebugUnitTest',
     'cargo test',
     'go test ./...',
     'pytest -x',
@@ -121,6 +123,11 @@ describe('onlyHeavyRuns', () => {
     './gradlew publish',
     'docker compose run --build web git push --force origin main',
     'docker compose run --build web python manage.py flush --noinput',
+    'npx --package=evil-pkg tsc',
+    'bunx --package=evil-pkg tsc',
+    'docker --context=prod compose up --build -d',
+    'docker -H=ssh://prod compose build',
+    'node --inspect=0.0.0.0:9229 node_modules/vitest/vitest.mjs run',
   ])('refuses %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(false);
   });
