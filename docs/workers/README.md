@@ -97,6 +97,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `session-requests.ts` (tested in `session-requests-turn-failed.test.ts`),
   a kept shell's id mapped once by `own-pane.ts`, for every command naming its
   asker's own pane and for the browser door (workers-decision-14)
+- The watchdog over every session the app runs, main's included, on the stall
+  sweep's minute: `watchdog.ts`, its readings of `/proc` and the transcripts in
+  `watchdog-readings.ts`, the hang reading in `stall.ts`, main's clock hooks in
+  `../chat/main-hooks.ts`, the interrupt in `../panes/pane-channels.ts`, wired in
+  `session-requests.ts` (tested in `session-requests-watchdog.test.ts`)
+  (workers-decision-16)
 
 ## Scenarios
 
@@ -595,6 +601,22 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   Stop or StopFailure hook sends the id it was spawned with, then the app marks
   or resumes the pane that id is now, read off the project the pane was spawned
   in (workers-decision-14).
+- Given a worker, a Claude screen or a main mid-turn, when no hook of its has
+  run for 15 minutes and no tool call of its is running, then the app
+  interrupts the turn as Escape would and resumes it as a turn that ended on an
+  API error: `continue` a minute later, the tries and the notice to main as
+  above, the error logged as `unanswered`. An interrupt that does not take is
+  not sent again; the stall's notice tells main at 20 minutes. A turn you
+  stopped with Escape, which its pane's status or the screen's result says is
+  over, is left alone until its next hook (workers-decision-16).
+- Given a worker paused on background shell or monitor tasks, when two sweeps a
+  minute apart find no shell of its session left, then it is sent, once per
+  pause, that their process is gone and to read their output
+  (workers-decision-16).
+- Given a worker paused for an hour on a workflow task, when the workflow run
+  its session wrote last has written nothing for 60 minutes, then it is sent,
+  once per silence, to stop it with TaskStop and run it again with
+  `resumeFromRunId` and the run's id (workers-decision-16).
 
 ## Open questions
 
