@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.64.0 (2026-11-30)
+
+### What's new
+
+- Worker panes run without Claude Code's TypeScript language server, or share one
+- Each pane's temp folder lives on disk, not in the RAM-backed /tmp
+- Jobs give node a heap that fits their memory cap
+- Heavy runs that got past the job guard in the first day
+- An agent pane over its memory share is stopped fast, not swapped until the whole machine stalls
+
+### What's Changed
+* Start workers without Claude Code's language-server plugins by @naeemba in https://github.com/naeemba/dashboard/pull/505
+* Each pane's temporary folder lives on disk, not in the RAM-backed /tmp by @naeemba in https://github.com/naeemba/dashboard/pull/504
+* Give node a heap that fits its scope's memory cap by @naeemba in https://github.com/naeemba/dashboard/pull/506
+* Read a workspace flag's value and several folders as a heavy run by @naeemba in https://github.com/naeemba/dashboard/pull/507
+* Kill a capped scope at its cap instead of swapping it past a high mark by @naeemba in https://github.com/naeemba/dashboard/pull/508
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.63.0...v2.64.0
+
 ## v2.63.0 (2026-11-30)
 
 ### What's new
