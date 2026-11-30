@@ -45,21 +45,31 @@ function scriptStart(name: string, after: readonly string[]): number {
   return at;
 }
 
-// A package manager's script or subcommand and the words after it. pnpm, yarn and bun hand those to
-// the script (`pnpm test -- --dir src/a` is vitest's `--dir`); npm still reads its own options there
-// until `--` (`npm run type-check -w crm-backend`), so they are dropped with their value.
-function managerScript(name: string, after: readonly string[]): readonly string[] {
-  const script = after.slice(scriptStart(name, after));
-  if (name !== 'npm') return script;
+// A package manager's own options (`own`), and its script or subcommand with the words after it
+// (`script`). Its options also stand between `run` and the script's name (`pnpm run --filter web
+// test`, `bun run --cwd web test`), so `run` is kept and those go to `own`. pnpm, yarn and bun hand
+// the words past the script's name to the script (`pnpm test -- --dir src/a` is vitest's `--dir`);
+// npm still reads its own options there until `--` (`npm run type-check -w crm-backend`), so they
+// are dropped with their value.
+function managerWords(name: string, after: readonly string[]) {
+  const start = scriptStart(name, after);
+  let own = after.slice(0, start);
+  let script = after.slice(start);
+  if (script[0] === 'run' || script[0] === 'run-script') {
+    const options = 1 + scriptStart(name, script.slice(1));
+    own = [...own, ...script.slice(1, options)];
+    script = [script[0], ...script.slice(options)];
+  }
+  if (name !== 'npm') return { own, script };
   const dashes = script.indexOf('--');
   const options = dashes === -1 ? script.length : dashes;
-  return script.filter((word, at) => at >= options || !(managerValue(name, word) || managerValue(name, script[at - 1])));
+  return { own, script: script.filter((word, at) => at >= options || !(managerValue(name, word) || managerValue(name, script[at - 1]))) };
 }
 
 // The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`), a package
-// manager's script and its words past the manager's own options (`script`, else `after`), and those of
-// them that are no flag (`rest`), or null when they run none. `runner` is a test runner's name and
-// `manager` a package manager's.
+// manager's own options (`own`) and its script with the words past them (`script`, else `after`), and
+// those of them that are no flag (`rest`), or null when they run none. `runner` is a test runner's
+// name and `manager` a package manager's.
 export function commandProgram(words: readonly string[]) {
   let index = 0;
   while (index < words.length && (SKIPPED.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
@@ -67,9 +77,9 @@ export function commandProgram(words: readonly string[]) {
   const name = programName(words[index]);
   const after = words.slice(index + 1);
   const manager = MANAGER.test(name);
-  const script = manager ? managerScript(name, after) : after;
+  const { own, script } = manager ? managerWords(name, after) : { own: [], script: after };
   const rest = script.filter((word) => !word.startsWith('-'));
-  return { name, after, script, rest, runner: RUNNER.test(name), manager };
+  return { name, after, own, script, rest, runner: RUNNER.test(name), manager };
 }
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
@@ -216,7 +226,7 @@ function launcherWords(words: readonly string[]): { before: readonly string[]; o
   if (program === null) return { before: words, own: [] };
   const before = words.slice(0, words.length - program.after.length - 1);
   if (!program.manager) return { before, own: [] };
-  const own = program.after.slice(0, scriptStart(program.name, program.after));
+  const { own } = program;
   const first = program.script[0];
   if (first === undefined || first === 'run' || first === 'run-script' || HEAVY_SCRIPT.test(first)) return { before, own };
   const inner = launcherWords(program.script);

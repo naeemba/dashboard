@@ -54,6 +54,9 @@ describe('startsHeavyRun', () => {
     'npm run lint src/features/a src/features/b',
     'nice -n 10 pnpm test',
     'env CI=1 time pnpm test',
+    'pnpm run --filter web test',
+    'pnpm run -C web lint',
+    'bun run --cwd web test',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -67,6 +70,7 @@ describe('startsHeavyRun', () => {
     'pnpm --filter web test src/a.test.ts',
     'npm run test -w crm-backend -- leads',
     'pnpm test -- --dir src/features/board',
+    'npm test -- --dir src/features/board',
     'pytest tests/test_board.py::test_move',
     'cargo test move_card',
     'go test ./internal/board',
@@ -117,7 +121,8 @@ describe('startsHeavyRun', () => {
 
 describe('startsForever', () => {
   it.each(['pnpm dev', 'npm run start:api', 'yarn serve', 'pnpm preview', 'vite', 'next dev', 'next start', 'webpack serve', 'vitest --watch', 'tsc -w',
-    'docker compose up --build', 'cd web && pnpm dev', 'pnpm test:watch', 'npm run build:watch', 'pnpm --filter web dev'])('never ends: %s', (command) => {
+    'docker compose up --build', 'cd web && pnpm dev', 'pnpm test:watch', 'npm run build:watch', 'pnpm --filter web dev',
+    'bun run --filter web dev'])('never ends: %s', (command) => {
     expect(startsForever(command)).toBe(true);
   });
 
