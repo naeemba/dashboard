@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeGitHub } from '../testing/fake-github';
-import { parseWriteCommand, writePullRequest } from './pull-request-write-cli';
+import { MERGEABILITY_WAITS_MS, parseWriteCommand, writePullRequest } from './pull-request-write-cli';
 
 const badGateway = { ok: false, output: 'non-200 OK status code: 502 Bad Gateway body: ""' };
 const lost = { ok: false, output: 'Post "https://api.github.com/graphql": unexpected EOF' };
@@ -63,15 +63,56 @@ describe('pr create', () => {
 });
 
 describe('pr ready', () => {
+  const head = (mergeable: string, draft: boolean) => ({ ok: true, output: `OPEN abc123 main ${mergeable} ${url} fix-it ${String(draft)} []` });
+
   it('says a ready pull request is ready already', async () => {
-    const github = fakeGitHub({ 'pr view': [{ ok: true, output: 'false' }] });
+    const github = fakeGitHub({ 'pr view': [head('MERGEABLE', false)] });
     expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual({ ok: true, output: '12 is ready for review already' });
     expect(tries(github, 'ready')).toBe(0);
   });
 
+  it('says a ready pull request is ready already without waiting on GitHub to work out its mergeability', async () => {
+    const github = fakeGitHub({ 'pr view': [head('UNKNOWN', false)] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual({ ok: true, output: '12 is ready for review already' });
+    expect(github.waited).toEqual([]);
+    expect(tries(github, 'ready')).toBe(0);
+  });
+
   it('marks a draft ready, and a 502 that did is done', async () => {
-    const github = fakeGitHub({ 'pr view': [{ ok: true, output: 'true' }, { ok: true, output: 'false' }], 'pr ready': [badGateway] });
+    const github = fakeGitHub({ 'pr view': [head('MERGEABLE', true), { ok: true, output: 'false' }], 'pr ready': [badGateway] });
     expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual({ ok: true, output: '12 is ready for review' });
+  });
+
+  // new-crm #1353: marked ready after main moved under it, so its merge of main came after CI and a draft.
+  it('refuses a draft GitHub says conflicts, with its base and head for the files', async () => {
+    const github = fakeGitHub({ 'pr view': [head('CONFLICTING', true)] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false }))
+      .toEqual({ ok: false, output: '12 conflicts with main', conflicts: { base: 'main', sha: 'abc123', branch: 'fix-it' } });
+    expect(tries(github, 'ready')).toBe(0);
+  });
+
+  it('marks it when the read fails, and gh answers for the pull request', async () => {
+    const github = fakeGitHub({ 'pr view': [none], 'pr ready': [none] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual(none);
+  });
+
+  it('reads a draft GitHub has not worked out again, and refuses it once it conflicts', async () => {
+    const github = fakeGitHub({ 'pr view': [head('UNKNOWN', true), head('CONFLICTING', true)] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toMatchObject({ ok: false, output: '12 conflicts with main' });
+    expect(github.waited).toEqual([MERGEABILITY_WAITS_MS[0]]);
+    expect(tries(github, 'ready')).toBe(0);
+  });
+
+  it('marks a draft whose mergeability GitHub has still not worked out after the reads run out', async () => {
+    const unknown = Array.from({ length: MERGEABILITY_WAITS_MS.length + 1 }, () => head('UNKNOWN', true));
+    const github = fakeGitHub({ 'pr view': unknown, 'pr ready': [{ ok: true, output: 'marked ready' }] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual({ ok: true, output: 'marked ready' });
+    expect(github.waited).toEqual(MERGEABILITY_WAITS_MS);
+  });
+
+  it('with --undo, says a draft is a draft already', async () => {
+    const github = fakeGitHub({ 'pr view': [{ ok: true, output: 'true' }] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: true })).toEqual({ ok: true, output: '12 is a draft already' });
   });
 
   it('with --undo, makes it a draft', async () => {

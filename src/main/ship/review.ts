@@ -180,6 +180,10 @@ const LAND_WHEN = [
 // `wait` follows step 2's first line; `land` follows LAND_WHEN's.
 type ForgeSteps = { start: string[]; close: string[]; wait: string[]; land: string[] };
 
+// Every mark either way goes through `pr ready`, never gh's own: it refuses marking ready a pull request
+// that conflicts, so the merge of the base is pushed while it is a draft (pull-request-write-cli.ts).
+const READY = 'node "$DASHBOARD_COMMAND" pr ready';
+
 // GitHub's loop runs pr-loop.js straight from the Workflow tool rather than through /pr-loop, whose
 // command file has the worker mark the pull request a draft, comment, run the loop, comment again,
 // mark it ready and wait, each a turn of its own: about six turns a review past what judging the rounds
@@ -192,7 +196,7 @@ function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: stri
     start: [
       '   - Mark the pull request while the loop runs, so CI waits for the loop rather than running on every fix push:',
       // Only `true` is a draft: a gh error prints nothing, and reading that as a draft skipped the land.
-      `     \`case "$(gh pr view ${pullRequest} --json isDraft -q .isDraft)" in false) gh pr ready ${pullRequest} --undo`
+      `     \`case "$(gh pr view ${pullRequest} --json isDraft -q .isDraft)" in false) ${READY} ${pullRequest} --undo`
         + ' && echo was ready || echo could not mark it a draft ;; true) echo was a draft ;;'
         + ` *) echo could not read the draft flag ;; esac; gh pr comment ${pullRequest} --body "${loopStarted}"\``,
       `   - Call the Workflow tool with scriptPath \`${workflow}\` and args \`"${pullRequest}"\`. This is the`,
@@ -204,15 +208,18 @@ function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: stri
       `   When it returns, whatever its ending, close the run in one Bash call run in the background (${LONGEST_BACKGROUND_RUN}),`,
       '   with step 2\'s wait or land as its last command when step 2 has one:',
       `   \`gh pr comment ${pullRequest} --body-file - <<'END'\`, the body, a line \`END\`, then`,
-      `   \`gh pr ready ${pullRequest} && <step 2's command>\`. The body goes in that quoted heredoc, never a quoted \`--body\`:`,
+      `   \`${READY} ${pullRequest} && <step 2's command>\`. The body goes in that quoted heredoc, never a quoted \`--body\`:`,
       `   a thread's text in double quotes is run by the shell. Its first line is \`${FINISHED} <status>\`,`,
       '   which the app reads, then it gives the rounds run, the findings addressed',
       '   and rejected, the commits from `commitShas`, the final check\'s outcome, and any `floorThreads` or',
-      `   \`blockedOnHuman\` left open. \`gh pr ready ${pullRequest}\` only when step 1 printed \`was ready\` or \`could not mark it a draft\`:`,
+      `   \`blockedOnHuman\` left open. \`${READY} ${pullRequest}\` only when step 1 printed \`was ready\` or \`could not mark it a draft\`:`,
       '   it runs CI once, on the final commit. On `could not read the draft flag`, read it again in the closing call,',
-      `   \`case "$(gh pr view ${pullRequest} --json isDraft -q .isDraft)" in true) echo still a draft ;; *) gh pr ready ${pullRequest} && <step 2's command> ;; esac\`,`,
+      `   \`case "$(gh pr view ${pullRequest} --json isDraft -q .isDraft)" in true) echo still a draft ;; *) ${READY} ${pullRequest} && <step 2's command> ;; esac\`,`,
       '   so only a second failed read falls back to ready. A pull request that was a draft stays one, with no CI to',
       '   wait on or land: skip step 2 and say so. On a `could not …` line, say on the card what step 1 printed.',
+      '   The ready reads GitHub\'s mergeability as it runs and refuses a pull request that conflicts, printing',
+      '   `conflicts with <base>: <files>` and leaving it a draft: merge the base into the branch, resolve, push, and',
+      `   run \`${READY} ${pullRequest} && <step 2's command>\` again. A check that passed earlier in the loop does not cover it.`,
     ],
     wait: [
       `   wait for CI on the pull request's head commit: \`node "$DASHBOARD_COMMAND" pr wait ${pullRequest}\`, the last command`,

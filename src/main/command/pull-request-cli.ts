@@ -11,6 +11,7 @@ import { isWriteVerb, onePullRequest, parseWriteCommand, type WriteCommand, WRIT
 import { type GitHubPorts, isNetworkError, type ProgramAnswer, retried, RETRY_MINUTES, RETRY_WAITS_MS } from './gh-answer';
 import { checksRunning, onlySkipped } from '../board/pull-request-status';
 import { workflowRuns } from './workflow-triggers';
+import { conflictAnswer, type ConflictAnswer, conflicting, type Conflicts, readHead, stateAndHead } from './pull-request-head';
 
 // How many times one land hands a conflict to the branch's agent, and how long it waits on pushes in all,
 // across every hand-off: well inside the two-hour background run (LONGEST_BACKGROUND_RUN), so the land
@@ -80,13 +81,11 @@ export function parsePullRequestCommand(commandArguments: readonly string[]): Pa
 }
 
 // A landed pull request says the branch it merged into, for the fast-forward after (fast-forward-checkout.ts).
-// One that conflicts says its base and head, for the files it conflicts on (conflictLine).
+// One that conflicts says its base and head (pull-request-head.ts).
 // A landed one says its head branch too, whose worker pane the app is asked to release (releaseLanded).
-// Its head branch is the one whose worker is handed the conflict (HandOff).
 // One whose branch got a clean merge pushed says to pull it, after whichever verdict is printed (pullFirst).
 // One whose head moved during the wait says from which to which, before whichever verdict (movedFrom).
-export type Conflicts = { base: string; sha: string; branch: string };
-export type LandAnswer = ProgramAnswer & { base?: string; branch?: string; conflicts?: Conflicts; pull?: string; moved?: string };
+export type LandAnswer = ConflictAnswer & { base?: string; branch?: string; pull?: string; moved?: string };
 
 // gh's words for a pull request whose CI has not started, or that runs none.
 const NO_CHECKS = 'no checks reported';
@@ -98,13 +97,6 @@ const lost = (answer: ProgramAnswer, doing: string): ProgramAnswer => ({ ok: fal
 // A gh call that only reads, tried again on a network error as long as RETRY_WAITS_MS lasts.
 const patiently = (ports: GitHubPorts, words: string[]) => retried(ports, words);
 
-// The pull request's state, head commit, base branch, mergeability, url, head branch, whether it is
-// a draft and its checks, as `OPEN <sha> main MERGEABLE https://... fix-it false [{...}]`.
-const stateAndHead = (target: string) => ['pr', 'view', target, '--json', 'state,headRefOid,baseRefName,mergeable,url,headRefName,isDraft,statusCheckRollup', '-q', '.state + " " + .headRefOid + " " + .baseRefName + " " + .mergeable + " " + .url + " " + .headRefName + " " + (.isDraft | tostring) + " " + (.statusCheckRollup | tojson)'];
-const readHead = (answer: ProgramAnswer) => {
-  const [state = '', sha = '', base = '', mergeable = '', url = '', branch = '', draft = '', ...checks] = answer.output.trim().split(' ');
-  return { state, sha, base, mergeable, url, branch, draft: draft === 'true', checks: checks.join(' ') };
-};
 // The head's checks as gh printed them, or undefined when they do not parse.
 const headRollup = (answer: ProgramAnswer): unknown => {
   const { checks } = readHead(answer);
@@ -121,9 +113,6 @@ const headChecksSkipped = (answer: ProgramAnswer) => {
   const rollup = headRollup(answer);
   return rollup === undefined || onlySkipped(rollup);
 };
-const conflicting = (answer: ProgramAnswer) => answer.ok && readHead(answer).mergeable === 'CONFLICTING';
-// The program prints the files in place of the output (conflictLine), so the output is only a fallback.
-const conflictAnswer = (target: string, base: string, sha: string, branch: string): LandAnswer => ({ ok: false, output: `${target} conflicts with ${base}`, conflicts: { base, sha, branch } });
 
 // How many checks the last few merged pull requests of the pull request's own repository reported (read
 // from its url, since a url target may name another repository than the folder's): none is a repository
@@ -211,7 +200,7 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   const { state, sha, base, url, branch, draft } = readHead(head);
   if (state !== 'OPEN') return { ok: false, output: `pull request ${target} is ${state.toLowerCase()}, not open` };
   // CI does not run on a pull request that conflicts: waiting on it would end in "no checks reported".
-  if (conflicting(head)) return conflictAnswer(target, base, sha, branch);
+  if (conflicting(head)) return conflictAnswer(target, { base, sha, branch });
   const watch = () => patiently(ports, ['pr', 'checks', target, '--watch']);
   const checks = await slotGivenBack(ports, async () => {
     const first = await watch();
@@ -245,7 +234,7 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   if (!none && !skipped) return { ok: true, sha, base, branch };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, a change no workflow's filters take, or a pull request that came to conflict after the first look.
-  if (conflicting(after)) return conflictAnswer(target, base, sha, branch);
+  if (conflicting(after)) return conflictAnswer(target, { base, sha, branch });
   // Still skipped a minute on is no run, judged as none is: never a pass on its own (command-decision-14).
   const nothing = `${skipped ? 'only skipped checks' : NO_CHECKS} on ${sha}`;
   // Some repositories' CI skips a draft and some runs on it, so only a draft with no checks is refused.
@@ -332,7 +321,7 @@ const landOnce = (ports: CheckPorts, target: string) => onceChecked(ports, targe
 
 async function mergeChecked(ports: CheckPorts, target: string, { sha, base, branch, noChecks }: Passed): Promise<LandAnswer> {
   const merged = await mergeAt(ports, target, sha);
-  if (merged.conflicting === true) return conflictAnswer(target, base, sha, branch);
+  if (merged.conflicting === true) return conflictAnswer(target, { base, sha, branch });
   if (isNetworkError(merged)) return { ok: false, output: `${merged.output}\n\nlost gh's answer merging ${target} at ${sha}; it may have merged, check before running it again` };
   if (!merged.ok) return { ok: false, output: `${merged.output}\n\ngh refused to merge ${target} at ${sha}` };
   return { ok: true, output: `merged ${target} at ${sha}${noChecks === undefined ? '' : `, ${noChecks}`}`, base, branch };
