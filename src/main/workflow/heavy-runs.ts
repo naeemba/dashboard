@@ -7,6 +7,9 @@
 // outside it by the same rule (jobs/job-gate.ts).
 //
 // It refuses and never rewrites the call: a rewrite leaves auto mode with no verdict on what runs.
+//
+// It routes work and is not a security boundary (jobs-decision-7): a command that gets past it runs
+// with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { basename } from 'node:path';
 import { hookRefusal, invocation, shellBody, simpleCommands, SHELL_REDIRECT, textField, wordsOf } from './hook-answer';

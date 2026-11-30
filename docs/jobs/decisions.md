@@ -127,3 +127,17 @@ Anything else that never ends, a hang or a server under a script name no rule re
 The ceiling runs from the job's own start, so a job a restart kept keeps its own. The longest whole
 suite measured on 2026-11-30 ran minutes, not tens of them.
 
+
+## jobs-decision-7: The heavy-run check routes work, it is not a security boundary
+
+Decided by the user on 2026-11-30, when #497's review rounds kept finding flags that get past
+`onlyHeavyRuns` and `runsHeavy` (`mvn group:plugin:goal`, `npx` with a package from a URL,
+`pnpm --registry=…`, a setup file with no `.js` ending). The check exists to send a machine's heavy
+runs to the queue a few at a time. It does not decide what an agent may run: the agent already has
+an unrestricted Bash, so a command that gets past the check runs, as a job, with the same rights it
+had in the agent's own call. The pane box (card 9663b614) is what bounds what an agent can do.
+
+So a way past the check is not a bug. A review finds one when the check sends a run that is plainly
+heavy to the agent's own call, or refuses one that should go to the queue; never when a crafted
+command could carry code into a job. A list of allowed flags for each program was turned down for
+the same reason: it would refuse ordinary checks to close a hole that is not there.

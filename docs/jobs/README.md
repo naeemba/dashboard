@@ -25,7 +25,9 @@ Now:
   answers at once with the job's id and place. The agent ends its turn. The same
   command again in the same folder answers the job already registered
   (jobs-decision-5). It takes only heavy runs and the `cd` before them
-  (jobs-decision-6).
+  (jobs-decision-6). The check routes work and is no security
+  boundary: a run that gets past it has only the rights the agent had
+  (jobs-decision-7).
 - **The queue starts a job** while fewer than `jobs.slots` (2) run, a heavy run
   outside the queue counting as one, and, once something runs, only while the
   1-minute load is under `jobs.loadPerCore` (1) per core and
