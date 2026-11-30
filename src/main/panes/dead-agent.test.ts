@@ -85,7 +85,7 @@ describe('settlePaneDeath', () => {
   });
 
   // Every door a pane dies through reaches pane-shells.ts's `ended`, and main.ts settles it here once; a
-  // screen's session ends in chat-sessions.ts. A third door settling or logging a death of its own would
+  // screen's session ends in chat-sessions.ts, which settles it with settleSessionEnd. A third door settling or logging a death of its own would
   // skip telling main, as the pane exit did for every death but memory, or log a killed agent as a clean
   // exit, or not at all, as a screen's death was. Each asks memoryEnding, which skips a clean end.
   it('is the one place a pane death is settled and logged, beside the screen session end', () => {

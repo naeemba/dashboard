@@ -152,8 +152,8 @@ function inProject(project: string | undefined): { project?: string } {
   return project === undefined ? {} : { project };
 }
 
-// A pane's end by its cause, as dead-agent.ts's settlePaneDeath words it: `exit code 1`, `killed by
-// SIGKILL`, the memory, the pane host lost. Anything but a clean exit is a warning, not an error: a shell
+// A pane's or a screen session's end by its cause: `exit code 1`, `killed by SIGKILL`, a session's
+// error, the memory, the pane host lost. Anything but a clean end is a warning, not an error: a shell
 // you typed `exit 1` into is not the app failing.
 export function paneExitEntry(project: string | undefined, index: number, cause: string, clean: boolean, wasAgent: boolean): LogDraft {
   const pane = wasAgent ? `agent in ${paneLabel(index)}` : paneLabel(index);
