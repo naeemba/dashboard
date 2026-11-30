@@ -38,7 +38,21 @@ CPUWeight=50
 MemoryMax=12G
 `;
 
-export const SLICE_UNITS: Readonly<Record<string, string>> = { 'agents.slice': AGENTS_SLICE, 'panes.slice': PANES_SLICE, 'jobs.slice': JOBS_SLICE };
+// A slice file written before 2026-12-01 still has MemoryHigh (and agents.slice MemorySwapMax=6G),
+// and the file is never written over. This drop-in lifts both; a user's override.conf sorts after it
+// and still wins (processes-decision-11).
+const LIFT_HIGH_MARK = `[Slice]
+MemoryHigh=infinity
+MemorySwapMax=infinity
+`;
+
+export const SLICE_UNITS: Readonly<Record<string, string>> = {
+  'agents.slice': AGENTS_SLICE,
+  'panes.slice': PANES_SLICE,
+  'jobs.slice': JOBS_SLICE,
+  'agents.slice.d/10-dashboard.conf': LIFT_HIGH_MARK,
+  'jobs.slice.d/10-dashboard.conf': LIFT_HIGH_MARK,
+};
 
 type InstallSlicesPorts = {
   // The file written with `text` when there is none, making its folder; false when one was already

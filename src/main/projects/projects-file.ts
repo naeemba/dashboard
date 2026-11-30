@@ -93,8 +93,9 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
     return null;
   };
 
-  // Each field's own line where it has one, the entry's otherwise.
-  const fields = (node: unknown, known: string[], what: string): Fields | null => {
+  // Each field's own line where it has one, the entry's otherwise. An `ignored` key is accepted and
+  // dropped, and left out of the fields a refusal lists.
+  const fields = (node: unknown, known: readonly string[], what: string, ignored: readonly string[] = []): Fields | null => {
     if (!isMap(node)) {
       problem(lineOf(node), `each ${what} must be a set of "key: value" lines`);
       return null;
@@ -103,6 +104,7 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
     for (const pair of node.items) {
       const key = isScalar(pair.key) ? String(pair.key.value) : '';
       const line = lineOf(pair.key);
+      if (ignored.includes(key)) continue;
       if (!known.includes(key)) problem(line, `${what} has no field "${key}" (it takes ${known.join(', ')})`);
       else found.set(key, { value: pair.value, line });
     }
@@ -146,9 +148,8 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
   const caps = (found: Fields): Partial<AgentCaps> => {
     const field = found.get('agents');
     if (field === undefined || isEmpty(field.value)) return {};
-    const capFields = fields(field.value, [...AGENT_CAP_FIELDS, RETIRED_AGENT_CAP_FIELD], 'agents');
+    const capFields = fields(field.value, AGENT_CAP_FIELDS, 'agents', [RETIRED_AGENT_CAP_FIELD]);
     if (capFields === null) return {};
-    capFields.delete(RETIRED_AGENT_CAP_FIELD);
     return Object.fromEntries([...capFields].flatMap(([key, { value, line }]) => {
       const capField = key as keyof AgentCaps;
       const figure = agentCap(capField, isScalar(value) ? value.value : undefined);

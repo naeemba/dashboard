@@ -20,19 +20,28 @@ function install(present: Record<string, string> = {}) {
 describe('processes.install-slices', () => {
   it('writes every slice into an empty folder and reloads once', async () => {
     const made = install();
-    await expect(made.call()).resolves.toEqual({ output: 'installed agents.slice, panes.slice and jobs.slice', written: ['agents.slice', 'panes.slice', 'jobs.slice'] });
+    const dropIns = ['agents.slice.d/10-dashboard.conf', 'jobs.slice.d/10-dashboard.conf'];
+    await expect(made.call()).resolves.toEqual({ output: `installed agents.slice, panes.slice, jobs.slice, ${dropIns.join(' and ')}`, written: ['agents.slice', 'panes.slice', 'jobs.slice', ...dropIns] });
     expect(made.files.get('/units/agents.slice')).toBe(SLICE_UNITS['agents.slice']);
     expect(made.reloads()).toBe(1);
   });
 
   it('leaves a slice that is there as it is and writes the others', async () => {
     const made = install({ '/units/agents.slice': 'tuned by hand' });
-    await expect(made.call()).resolves.toMatchObject({ output: 'installed panes.slice and jobs.slice', written: ['panes.slice', 'jobs.slice'] });
+    await expect(made.call()).resolves.toMatchObject({ written: ['panes.slice', 'jobs.slice', 'agents.slice.d/10-dashboard.conf', 'jobs.slice.d/10-dashboard.conf'] });
     expect(made.files.get('/units/agents.slice')).toBe('tuned by hand');
   });
 
+  it('lifts the high mark an older slice file still has, with a drop-in beside the file it leaves', async () => {
+    const made = install({ '/units/agents.slice': '[Slice]\nMemoryHigh=16G\n', '/units/panes.slice': '', '/units/jobs.slice': '[Slice]\nMemoryHigh=10G\n' });
+    await expect(made.call()).resolves.toMatchObject({ written: ['agents.slice.d/10-dashboard.conf', 'jobs.slice.d/10-dashboard.conf'] });
+    expect(made.files.get('/units/agents.slice.d/10-dashboard.conf')).toMatch(/MemoryHigh=infinity\nMemorySwapMax=infinity\n$/);
+    expect(made.files.get('/units/agents.slice')).toBe('[Slice]\nMemoryHigh=16G\n');
+    expect(made.reloads()).toBe(1);
+  });
+
   it('reloads nothing when every one is there', async () => {
-    const made = install({ '/units/agents.slice': '', '/units/panes.slice': '', '/units/jobs.slice': '' });
+    const made = install(Object.fromEntries(Object.keys(SLICE_UNITS).map((name) => [`/units/${name}`, ''])));
     await expect(made.call()).resolves.toMatchObject({ written: [] });
     expect(made.reloads()).toBe(0);
   });

@@ -267,6 +267,8 @@ projects.yaml unreadable. Node's heap moved from 75% of `MemoryHigh` to 60% of
 manager's near mark from 80% of `MemoryHigh` to 80% of `MemoryMax`.
 
 The slice files are written only when missing (processes-rule-2), so a machine
-that has them keeps their `MemoryHigh` until it is taken out by hand:
-`sed -i '/^MemoryHigh=/d;/^MemorySwapMax=/d'` on `agents.slice` and `jobs.slice`
-in `~/.config/systemd/user`, then `systemctl --user daemon-reload`.
+that has them would keep their `MemoryHigh`, and with the scopes' swap off a
+slice over it freezes every scope in it. The launch writes a drop-in instead,
+`agents.slice.d/10-dashboard.conf` and `jobs.slice.d/10-dashboard.conf`, with
+`MemoryHigh=infinity` and `MemorySwapMax=infinity`: the main file is never
+written over, and a user's `override.conf` sorts after it and still wins.

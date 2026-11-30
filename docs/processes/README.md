@@ -77,7 +77,7 @@ Every five seconds main reads `memory.current` of every scope recorded for an
 open project's panes and sessions, under
 `/sys/fs/cgroup/user.slice/user-<uid>.slice/user@<uid>.service/<slice>/<unit>`,
 the slice read back off the unit's prefix (`sliceOf` in `scope.ts`), and its
-`memory.high` for the cap the kernel holds it to now. A scope that has ended
+`memory.max` for the cap the kernel kills at (`max` for none). A scope that has ended
 has neither file and is left out; a sweep that changes nothing on screen sends
 nothing, and a window that opens, reloads or connects as a second screen asks
 for the last reading (`memory:read`) rather than waiting for a figure to move. A
@@ -131,7 +131,9 @@ being early (processes-decision-4).
 
 The same launch writes `agents.slice`, `panes.slice` and `jobs.slice` into
 `$XDG_CONFIG_HOME/systemd/user` (`~/.config/systemd/user`) when any is
-missing, and runs `systemctl --user daemon-reload`, through the action
+missing, with a drop-in `10-dashboard.conf` in `agents.slice.d` and
+`jobs.slice.d` that lifts the `MemoryHigh` an older file still has, and runs
+`systemctl --user daemon-reload`, through the action
 `processes.install-slices`. A file that is there is never written over: tune
 the slice with a drop-in, `~/.config/systemd/user/agents.slice.d/override.conf`,
 then `systemctl --user daemon-reload` (processes-decision-2).

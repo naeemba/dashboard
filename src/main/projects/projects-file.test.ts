@@ -211,7 +211,7 @@ describe('agentCapsFor', () => {
 
   it('names a figure out of range, and a field it does not know, on its line', () => {
     expect(readProjects(entry('  agents:\n    tasksMax: 10.5\n    memoryMaxGigabytes: lots\n    memory: 4\n'))).toEqual({ ok: false, problems: [
-      'projects.yaml:6: agents has no field "memory" (it takes memoryMaxGigabytes, tasksMax, memoryHighGigabytes)',
+      'projects.yaml:6: agents has no field "memory" (it takes memoryMaxGigabytes, tasksMax)',
       'projects.yaml:4: agents tasksMax must be a whole number from 1',
       'projects.yaml:5: agents memoryMaxGigabytes must be a number of gigabytes above 0',
     ] });
