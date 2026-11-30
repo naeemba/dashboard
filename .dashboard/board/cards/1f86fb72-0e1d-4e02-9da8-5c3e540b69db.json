@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T19:18:31.630Z",
-  "updatedAt": "2026-11-30T19:51:32.050Z",
+  "updatedAt": "2026-11-30T19:58:25.359Z",
   "branch": "each-pane-s-temp-folder-lives-on-disk-not-i",
   "pullRequest": 504,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-30T19:51:32.050Z",
       "body": "Review loop: converged, ready to merge. 2 rounds, 6 threads addressed, 0 rejected (e6d4833c: an unwritable cache home keeps the inherited TMPDIR instead of breaking spawns, a busy removal is retried, Windows-neutral test assertions, docs; a59f6ad1: command docs say so). CI green on a59f6ad1. Left at the floor (low): optionally have take()'s catch log a warning once per run. Design unchanged."
+    },
+    {
+      "at": "2026-11-30T19:58:25.316Z",
+      "body": "Pull request #504 merged: Each pane's temporary folder lives on disk, not in the RAM-backed /tmp https://github.com/naeemba/dashboard/pull/504"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 425
 }
