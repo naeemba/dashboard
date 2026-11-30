@@ -851,3 +851,29 @@ session-minutes, one pull request sitting with green CI.
   own failure would start the four tries over for as long as the outage lasts.
 - A Claude opened by hand in a terminal pane carries none of the app's settings, and is not
   resumed.
+
+## workers-decision-15: A pause only on CI waits has no ceiling
+
+**A pause whose every background task is one of the worker's own `pr wait` or `pr land` runs
+still waiting on the checks is at work however long it lasts, and its 30-minute pause notice is
+not sent** (`pausedOnlyOnCi` and `pausedAtWork` in `src/shared/workers/worker-roster.ts`). On
+2026-11-29 new-crm's main was told twice in an hour that a worker was paused 30 minutes without a
+report; each time its CI was only queued behind the one self-hosted runner.
+
+- **The signal is the CI wait, not the task's name.** `pr wait` and `pr land` call pane.ci-wait
+  just before `gh pr checks --watch` and pane.ci-resume once it returns, and a wait whose process
+  is gone is over (`liveWaits`), so a live one is checks queued or running now. A Stop hook's task
+  name says only that a `pr wait` was started.
+- **One predicate, three readers.** `holdsSlot` gives the slot back on it (workers-decision-11),
+  `pausedAtWork` keeps the pane and folder at work on it past the ceiling for the review sweep and
+  the pane's folder, and the pause notice holds back on it. The notice reads `pausedOnlyOnCi`, not
+  `pausedAtWork`: its timer has measured the ceiling already, and measuring it again with
+  `Date.now()` came out a millisecond short about once in 150 timers, dropping the notice for good.
+- **Nothing is said in its place.** A CI wait ends in the worker's wake whatever CI does, so the
+  stop or report after it is what main hears. Any other task beside the wait still has the
+  ceiling.
+- **The end of the CI wait gives a fresh ceiling.** A `pr land` goes on after its checks, through
+  a conflict hand-off of up to hours, so a pause whose notice was held back for CI gets a new
+  30-minute ceiling at pane.ci-resume (`recheck` in `stop-notices.ts`), and so does one still held
+  for main's turn end. Not told at once: a `pr wait` ends right after its ci-resume and wakes the
+  worker, and main would hear of every long CI wait again.

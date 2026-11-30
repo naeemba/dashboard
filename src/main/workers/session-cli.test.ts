@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderNotifyArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, retriesInOlderWords, stopInputArguments, toolInputArguments } from './session-cli';
+import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderNotifyArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, retriesInOlderWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
 
 describe('parseSessionCommand', () => {
   it('reads the two commands that take nothing', () => {
@@ -177,7 +177,11 @@ describe('stopInputArguments', () => {
   });
 
   it('counts what the session still waits on, and sends its last message', () => {
-    expect(stopInputArguments(input)).toEqual(['--background', '1', '--scheduled', '0', '--last-message', 'started']);
+    expect(stopInputArguments(input)).toEqual(['--background', '1', '--scheduled', '0', '--tasks', 'sleep 25', '--last-message', 'started']);
+    // A task is named by its command, else its description, one line; one with neither is counted only.
+    expect(stopWaiting({ background_tasks: [{ command: 'pnpm  dev\n' }, { description: 'Review loop' }, {}], session_crons: [{}] }))
+      .toEqual({ background: 3, scheduled: 1, tasks: ['pnpm dev', 'Review loop'] });
+    expect(stopWaiting({ background_tasks: [{}], session_crons: [] })).toEqual({ background: 1, scheduled: 0 });
   });
 
   it('sends who put a prompt in', () => {
@@ -230,8 +234,10 @@ describe('stopInputArguments', () => {
 
   it('sends the app the counts in place of the flag, and a notify the parser takes', () => {
     const sent = hookArguments(['notify', '2:3', 'done', '--stop-input'], input);
-    expect(sent).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0', '--last-message', 'started']);
-    expect(parseSessionCommand(sent).ok).toBe(true);
+    expect(sent).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0', '--tasks', 'sleep 25', '--last-message', 'started']);
+    expect(parseSessionCommand(sent)).toMatchObject({ ok: true, command: { waiting: { background: 1, scheduled: 0, tasks: ['sleep 25'] } } });
+    // An app from before the names is sent the counts alone.
+    expect(olderNotifyArguments(sent)).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0']);
     expect(hookArguments(['notify', '2:3', 'done', '--stop-input'], undefined)).toEqual(['notify', '2:3', 'done']);
     expect(hookArguments(['list', '--all'], undefined)).toEqual(['list', '--all']);
     // A StopFailure hook's: the error type, `unknown` when its input names none.

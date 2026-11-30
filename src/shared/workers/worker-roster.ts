@@ -13,7 +13,9 @@ export type WorkerStatus = 'working' | 'stalled' | 'paused' | 'blocked' | 'done'
 // What a worker's Stop hook said its session still waits on: background tasks in flight (shells,
 // subagents, monitors, workflows) and wakeups scheduled (CronCreate, ScheduleWakeup, /loop). Claude
 // Code's StopHookInput carries both as `background_tasks` and `session_crons`; an older one, neither.
-export type StopWaiting = { background: number; scheduled: number };
+// `tasks` names each background task, its command or else its description, one line each, so a pause
+// says what it waits on (`pnpm dev`, `pr wait 12`) and not only how many; a hook from before it, none.
+export type StopWaiting = { background: number; scheduled: number; tasks?: readonly string[] };
 
 // Anything in either is a turn that ends to be woken again, not the worker done. A stop that did not
 // say is not a pause.
@@ -21,21 +23,34 @@ export function isPaused(waiting: StopWaiting | undefined): waiting is StopWaiti
   return waiting !== undefined && (waiting.background > 0 || waiting.scheduled > 0);
 }
 
+// A pause whose every background task is one of its own `pr wait` or `pr land` runs still waiting on
+// the checks, queued or running (`ciWaits`, pane.ci-wait): a scheduled wake-up beside them is no work.
+// The pool gives its slot back (holdsSlot), and no ceiling ends it, since the wait ends in the
+// worker's wake whenever CI does: new-crm's main was told twice in an hour of a worker "paused 30
+// minutes" while its checks sat queued behind the one self-hosted runner (workers-decision-15).
+export function pausedOnlyOnCi(waiting: StopWaiting | undefined, ciWaits: number): boolean {
+  return isPaused(waiting) && ciWaits > 0 && waiting.background <= ciWaits;
+}
+
 // A pause that began at `since` still counts as the worker at work: its turn ended to be woken by
 // its own checks, so its pane and worktree are not free. Only up to the pause ceiling, past which
-// main is told anyway (stop-notices.ts), so a pause nothing wakes does not hold them forever. It
-// answers apart from holdsSlot (pane-pool.ts) on purpose: a pause only on `pr wait` gives its slot
-// back but keeps its worktree, where the wait runs (ship-decision-9).
-export function pausedAtWork(waiting: StopWaiting | undefined, since: number, now: number): boolean {
-  return isPaused(waiting) && now - since < PAUSE_CEILING_MS;
+// main is told anyway (stop-notices.ts), so a pause nothing wakes does not hold them forever, unless
+// it waits only on CI (pausedOnlyOnCi), which always wakes it. The pause notice reads only
+// pausedOnlyOnCi, since its timer has measured the ceiling already. It answers apart from holdsSlot
+// (pane-pool.ts) on purpose: a pause only on `pr wait` gives its slot back but keeps its worktree,
+// where the wait runs (ship-decision-9).
+export function pausedAtWork(waiting: StopWaiting | undefined, since: number, now: number, ciWaits: number): boolean {
+  return isPaused(waiting) && (now - since < PAUSE_CEILING_MS || pausedOnlyOnCi(waiting, ciWaits));
 }
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
-// `waiting on 2 background tasks and 1 wakeup`, as `pane list` and the workers popup say a pause.
+// `waiting on 2 background tasks (pnpm dev; pr wait 12) and 1 wakeup`, as `pane list`, the workers
+// popup and a held review say a pause.
 export function waitingText(waiting: StopWaiting): string {
+  const named = waiting.tasks !== undefined && waiting.tasks.length > 0 ? ` (${waiting.tasks.join('; ')})` : '';
   const parts = [
-    waiting.background > 0 ? counted(waiting.background, 'background task') : '',
+    waiting.background > 0 ? `${counted(waiting.background, 'background task')}${named}` : '',
     waiting.scheduled > 0 ? counted(waiting.scheduled, 'wakeup') : '',
   ].filter(Boolean);
   return `waiting on ${parts.join(' and ')}`;
