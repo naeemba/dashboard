@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T19:31:51.570Z",
-  "updatedAt": "2026-11-30T20:02:04.699Z",
+  "updatedAt": "2026-11-30T20:20:21.532Z",
   "branch": "jobs-give-node-a-heap-that-fits-their-memor",
   "pullRequest": 506,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-11-30T20:02:04.668Z",
       "body": "Pull request #506 opened: Give node a heap that fits its scope's memory cap https://github.com/naeemba/dashboard/pull/506"
+    },
+    {
+      "at": "2026-11-30T20:20:21.532Z",
+      "body": "Review loop: converged, ready to merge. 1 round, floor-addressed: 2 below-floor threads fixed (f3489e16 adds a test that the job door hands its scope the asker's environment; 2b75f281 derives Caps from AgentCaps with full field names). Nothing open; CI green on the head commit."
     }
   ],
   "column": "Review",
