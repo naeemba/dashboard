@@ -31,7 +31,7 @@ const programName = (word: string) => basename(word).replace(/\.[mc]?js$/, '').r
 // run type-check -w crm-backend`, `pnpm --filter web test`. pnpm's `-w` is its workspace root and
 // takes none (`pnpm -w build`).
 const MANAGER_VALUED = /^(?:--workspace|--filter|-F|-C|--dir|--prefix|--cwd)$/;
-const takesValue = (name: string, word: string | undefined) => word !== undefined && (MANAGER_VALUED.test(word) || (word === '-w' && name === 'npm'));
+const managerValue = (name: string, flag = '') => MANAGER.test(name) && (MANAGER_VALUED.test(flag) || (flag === '-w' && name === 'npm'));
 
 // The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`) and those of
 // them that are no flag or a package manager's flag's value (`rest`), or null when they run none.
@@ -42,9 +42,8 @@ export function commandProgram(words: readonly string[]) {
   if (index >= words.length) return null;
   const name = programName(words[index]);
   const after = words.slice(index + 1);
-  const manager = MANAGER.test(name);
-  const rest = after.filter((word, at) => !word.startsWith('-') && !(manager && takesValue(name, after[at - 1])));
-  return { name, after, rest, runner: RUNNER.test(name), manager };
+  const rest = after.filter((word, at) => !word.startsWith('-') && !managerValue(name, after[at - 1]));
+  return { name, after, rest, runner: RUNNER.test(name), manager: MANAGER.test(name) };
 }
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
@@ -70,15 +69,15 @@ const ASKS = /^(?:--version|-v|-V|--help|-h)$/;
 // `src/a.test.ts` or `tests/a.py::test_move`. A word with no `/` is a filter.
 const FOLDER = /\/[^/.:]*\/?$/;
 
-// Whether what a test runner or a script is given names the targeted rerun that confirms a failure:
-// files, a filter, or one folder. Two folders or more are most of a suite (`vitest run src/features/a
-// src/features/b src/features/c`, which got past the guard on its first day), and run as a job.
-const targeted = (targets: readonly string[]) => targets.length > 0 && targets.filter((word) => FOLDER.test(word)).length < 2;
+// Whether what a test runner or a script is given is a whole run: nothing, or two folders or more,
+// most of a suite (`vitest run src/features/a src/features/b src/features/c`, which got past the guard
+// on its first day). Files, a filter or one folder are the targeted rerun that confirms a failure.
+const wholeRun = (targets: readonly string[]) => targets.length === 0 || targets.filter((word) => FOLDER.test(word)).length >= 2;
 
 // Whether these words, a command typed or a process's argv, run a whole suite, build, typecheck or
 // lint. A run naming what to run, a file, filter or one folder (`vitest run src/a.test.ts`, `pnpm
 // test -- board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light
-// (targeted); `go test ./...` is the whole module, and `eslint .` the whole repository.
+// (wholeRun); `go test ./...` is the whole module, and `eslint .` the whole repository.
 // ponytail: a flag's value given apart from it (`--reporter dot`) reads as a target.
 // What never ends is no heavy run either (runsForever): one rule, so the guard never sends the queue a
 // run the queue refuses.
@@ -86,11 +85,11 @@ export function runsHeavy(words: readonly string[]): boolean {
   const program = commandProgram(words);
   if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return false;
   const { name, rest } = program;
-  if (program.runner) return !targeted(rest.filter((word) => word !== 'run'));
+  if (program.runner) return wholeRun(rest.filter((word) => word !== 'run'));
   if (TYPECHECKER.test(name)) return true;
   if (BUNDLER.test(name)) return rest[0] === 'build';
   if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
-  if (name === 'playwright') return rest[0] === 'test' && !targeted(rest.slice(1));
+  if (name === 'playwright') return rest[0] === 'test' && wholeRun(rest.slice(1));
   // Compose's build, or its `up --build`: never `run` or `exec`, which run any command in a container,
   // and with no option before it, which can name another Docker host (`--context=prod`, `-H=ssh://…`).
   // Never `--push`, which sends the images to their registry: that ships.
@@ -107,8 +106,8 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
   if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
   if (!program.manager || rest.length === 0) return false;
-  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && !targeted(rest.slice(2));
-  return HEAVY_SCRIPT.test(rest[0]) ? !targeted(rest.slice(1)) : runsHeavy(program.after);
+  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && wholeRun(rest.slice(2));
+  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) : runsHeavy(program.after);
 }
 
 // A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,

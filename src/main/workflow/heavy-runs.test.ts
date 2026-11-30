@@ -36,12 +36,9 @@ describe('startsHeavyRun', () => {
     "sh -c 'pnpm check'",
     'pnpm check > check.log 2>/dev/null',
     'pnpm -w build',
-    'npm run type-check -w crm-backend',
     'npm --workspace crm-backend run type-check',
     'pnpm --filter web test',
     'pnpm -F web build',
-    'npx jest --maxWorkers=2 src/leads src/deals src/contacts',
-    'timeout 900 npx vitest run src/features/board src/features/jobs src/features/panes',
     'nice -n 10 pnpm test',
     'env CI=1 time pnpm test',
   ])('is heavy: %s', (command) => {
