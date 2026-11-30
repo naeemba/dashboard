@@ -16,7 +16,11 @@ export type ScopeKind = 'agent' | 'main' | 'task' | 'shell';
 // What one agent may hold before the kernel reclaims from it (high) and before it is killed (max).
 // The slice's own caps are in its unit file (install-slices.ts), where a drop-in tunes them.
 const AGENT_MEMORY_HIGH = '6G';
-const AGENT_MEMORY_MAX = '8G';
+export const AGENT_MEMORY_MAX = '8G';
+// What a capped scope runs with. OOMPolicy=continue: a process the kernel kills at the cap is the one
+// killed, the largest in the scope, and the rest go on; systemd's default, stop, ended the whole scope
+// with it, Claude included, when one tsc reached MemoryMax (processes-decision-7).
+const CAPS = ['-p', `MemoryHigh=${AGENT_MEMORY_HIGH}`, '-p', `MemoryMax=${AGENT_MEMORY_MAX}`, '-p', 'OOMPolicy=continue'];
 
 const SLICES: Record<ScopeKind, string> = { agent: 'agents.slice', main: 'agents.slice', task: 'agents.slice', shell: 'panes.slice' };
 const PREFIXES: Record<ScopeKind, string> = { agent: 'agent', main: 'agent', task: 'task', shell: 'pane' };
@@ -50,7 +54,7 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
     file: SCOPE_RUNNER,
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
-      ...(request.kind !== 'shell' ? ['-p', `MemoryHigh=${AGENT_MEMORY_HIGH}`, '-p', `MemoryMax=${AGENT_MEMORY_MAX}`] : []),
+      ...(request.kind !== 'shell' ? CAPS : []),
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
       ...(request.kind === 'agent' && support.agentDescription !== undefined ? [`--description=${support.agentDescription}`] : []),
       '--', request.file, ...request.args,

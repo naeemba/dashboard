@@ -14,7 +14,7 @@ describe('scopedCommand', () => {
       file: 'systemd-run',
       args: [
         '--user', '--scope', '--collect', '--quiet', '--slice=agents.slice', '--unit=agent-dashboard-3-k4f2.scope',
-        '-p', 'MemoryHigh=6G', '-p', 'MemoryMax=8G', '--', '/bin/zsh', '-ilc', 'claude',
+        '-p', 'MemoryHigh=6G', '-p', 'MemoryMax=8G', '-p', 'OOMPolicy=continue', '--', '/bin/zsh', '-ilc', 'claude',
       ],
       unit: 'agent-dashboard-3-k4f2.scope',
     });
@@ -24,6 +24,14 @@ describe('scopedCommand', () => {
     const scoped = scopedCommand({ kind: 'task', id: 'shop', file: '/bin/zsh', args: ['-c', 'pnpm test'] }, support(['x9q0']));
     expect(scoped.unit).toBe('task-shop-x9q0.scope');
     expect(scoped.args).toEqual(expect.arrayContaining(['--slice=agents.slice', 'MemoryMax=8G']));
+  });
+
+  // A capped kind without it is stopped whole when one process in it reaches MemoryMax: Claude with it.
+  it('lets every capped scope outlive the one process the kernel kills at its cap', () => {
+    for (const kind of ['agent', 'main', 'task'] as const) {
+      const { args } = scopedCommand({ kind, id: 'shop', ...ZSH }, support(['k4f2']));
+      expect(args.slice(0, args.indexOf('--'))).toEqual(expect.arrayContaining(['MemoryMax=8G', 'OOMPolicy=continue']));
+    }
   });
 
   it('starts a shell under panes.slice with no cap of its own', () => {
@@ -42,7 +50,7 @@ describe('scopedCommand', () => {
   it('describes an agent so it never reads as an older build\'s main, and never a task or shell', () => {
     const described = { ...support(['k4f2', 'x9q0', 'a1b2']), agentDescription: 'Dashboard agent for /x' };
     const agent = scopedCommand({ kind: 'agent', id: 'main-terminal-2', ...ZSH }, described);
-    expect(agent.args.slice(agent.args.indexOf('MemoryMax=8G') + 1, agent.args.indexOf('--'))).toEqual(['--description=Dashboard agent for /x']);
+    expect(agent.args.slice(agent.args.indexOf('OOMPolicy=continue') + 1, agent.args.indexOf('--'))).toEqual(['--description=Dashboard agent for /x']);
     expect(scopedCommand({ kind: 'task', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
     expect(scopedCommand({ kind: 'shell', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
   });
@@ -51,7 +59,7 @@ describe('scopedCommand', () => {
     const main = { description: 'Dashboard main session for /x, launch ab12', boundTo: 'app-dashboard-7.scope' };
     const scoped = scopedCommand({ kind: 'main', id: 'main-shop', file: '/sdk/claude', args: [] }, { ...support(['k4f2']), main });
     expect(scoped.unit).toBe('agent-main-shop-k4f2.scope');
-    expect(scoped.args.slice(scoped.args.indexOf('MemoryMax=8G') + 1)).toEqual([
+    expect(scoped.args.slice(scoped.args.indexOf('OOMPolicy=continue') + 1)).toEqual([
       '--description=Dashboard main session for /x, launch ab12', '-p', 'BindsTo=app-dashboard-7.scope', '-p', 'After=app-dashboard-7.scope',
       '--', '/sdk/claude',
     ]);
@@ -75,7 +83,7 @@ describe('retargeted', () => {
 
   it("runs another command after systemd-run's options, in the same unit", () => {
     expect(retargeted(scope, 'node', ['/sdk/cli.js', '--verbose']).args.slice(-5))
-      .toEqual(['MemoryMax=8G', '--', 'node', '/sdk/cli.js', '--verbose']);
+      .toEqual(['OOMPolicy=continue', '--', 'node', '/sdk/cli.js', '--verbose']);
     expect(retargeted(scope, 'node', []).args).toContain('--unit=agent-main-shop-k4f2.scope');
   });
 
