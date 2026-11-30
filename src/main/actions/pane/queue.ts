@@ -33,6 +33,11 @@ type PanePool = SavedQueue & {
   // Why each entry waited at the last drain (reasonsKey): a reason changing saves the queue, whose
   // `save` tells the workers popup to read it again, though no entry came or went.
   reasons: string;
+  // How each entry that left the queue this run came out, by queue id: the line its main is told, for
+  // `pane queue <id>`. Main polled `pane queue | grep q12` after a start and met an exit 1 once the
+  // entry had started, with nothing saying where it went.
+  // ponytail: never trimmed, a line per start for the run (KBs); drop the oldest past a few hundred if it shows.
+  settled: Map<string, string>;
 };
 
 export type PaneQueuePorts = {
@@ -145,11 +150,21 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
     // (review-flow.ts), so it is not said twice here when that main is the one that asked. Another
     // page's main, the manager's included, still hears it here.
     const toldElsewhere = entry.work.kind === 'review' && !isRefused(result) && entry.dispatcherPath === entry.projectPath;
-    if (!quiet && !toldElsewhere) ports.tell(entry.dispatcherPath, isRefused(result) ? `${entry.id} did not start: ${result.refused}` : `${entry.id} started: ${result.output}`);
+    const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : `${entry.id} started: ${result.output}`;
+    settle(ports, entry, line, !quiet && !toldElsewhere);
     drainQueue(ports);
   });
   return started;
 }
+
+// How an entry left the queue, kept for `pane queue <id>` and told to its main when `tell`.
+function settle(ports: PaneQueuePorts, entry: QueueEntry, line: string, tell: boolean): void {
+  ports.pool.settled.set(entry.id, line);
+  if (tell) ports.tell(entry.dispatcherPath, line);
+}
+
+// An entry's place in the queue and why it waits, as a start's answer and `pane queue <id>` say it.
+const place = (at: number, why: string | null) => `${ordinal(at + 1)}${why === null ? '' : `: ${why}`}`;
 
 const reasonsKey = ({ all, each }: QueueWaits) => JSON.stringify([all, [...each]]);
 
@@ -175,8 +190,9 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
     const quiet = entry.id === answering;
     if ('drop' in step) {
       ports.gone(entry);
+      const line = `${entry.id} dropped: ${step.why}`;
+      settle(ports, entry, line, !quiet);
       if (quiet) own = Promise.resolve({ refused: step.why });
-      else ports.tell(entry.dispatcherPath, `${entry.id} dropped: ${step.why}`);
     } else {
       const started = begin(ports, entry, quiet);
       if (quiet) own = started;
@@ -223,7 +239,7 @@ const paneStart = action<PaneQueuePorts, PaneStartInput, { output: string }>('pa
     if (own !== undefined) return own;
     const at = ports.pool.entries.indexOf(entry);
     const why = waitOf(waits, entry.id);
-    return { output: `queued ${entry.id}, ${ordinal(at + 1)}${why === null ? '' : `: ${why}`}` };
+    return { output: `queued ${entry.id}, ${place(at, why)}\n${QUEUED_NEXT}` };
   },
 });
 
@@ -239,11 +255,23 @@ function nestedReview(ports: PaneQueuePorts, entry: QueueEntry): boolean {
   return [...ports.pool.starting.values()].some((each) => each.cardId === entry.cardId && each.work.kind === 'review');
 }
 
-const paneQueue = action<PaneQueuePorts, Record<string, never>, { output: string }>('pane.queue', {
+// Said under every queued answer, so nothing polls for the start.
+export const QUEUED_NEXT = 'its main is told when it starts, and in which pane; pane queue <queue id> says where it went';
+
+// The whole queue, or where one entry is: waiting, starting, or how it left (`settled`). An id this
+// run never queued is answered too, never refused: a `pane queue q12 && ...` goes on either way.
+const paneQueue = action<PaneQueuePorts, { queueId: string | null }, { output: string }>('pane.queue', {
   words: [],
-  input: () => ({}),
-  run: async (ports) => {
-    return { output: queueText(ports.pool.entries, waitsNow(ports), ports.now()) };
+  input: ({ queueId = null }) => (isFilledTextOrNull(queueId) ? { queueId } : { refused: 'pane queue takes nothing, or a queue id like q7' }),
+  run: async (ports, { queueId }) => {
+    if (queueId === null) return { output: queueText(ports.pool.entries, waitsNow(ports), ports.now()) };
+    const at = ports.pool.entries.findIndex((each) => each.id === queueId);
+    if (at !== -1) {
+      const why = waitOf(waitsNow(ports), queueId);
+      return { output: `${queueId} is queued, ${place(at, why)}` };
+    }
+    if (ports.pool.starting.has(queueId)) return { output: `${queueId} is starting` };
+    return { output: ports.pool.settled.get(queueId) ?? `${queueId} is gone: nothing was queued as it since the app started` };
   },
 });
 
@@ -257,6 +285,7 @@ const paneUnqueue = action<PaneQueuePorts, { queueId: string; dispatcherPath: st
     if (entry === undefined) return { refused: ports.pool.starting.has(queueId) ? `${queueId} is already starting` : `nothing queued as ${queueId}` };
     if (entry.dispatcherPath !== dispatcherPath) return { refused: `${queueId} was queued by another project's main` };
     ports.pool.entries = ports.pool.entries.filter((each) => each !== entry);
+    settle(ports, entry, `${queueId} withdrawn`, false);
     save(ports);
     ports.gone(entry);
     const column = withdrawnColumn(entry, ports.board(entry.projectPath));
@@ -297,7 +326,7 @@ export type PanePoolActions = {
 // Main's wiring for the pool: the saved queue read once, in the order it starts (a file written
 // before reviews went first starts its reviews first all the same), its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS) } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS), settled: new Map() } };
   const drain = () => { drainQueue(ports); };
   return {
     start: bind(paneStart, ports),

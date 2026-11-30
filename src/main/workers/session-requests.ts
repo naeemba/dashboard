@@ -637,7 +637,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         case 'list': return lines.list(slot, command.all, command.reports);
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
         case 'start': return sessionReply(await start(command, projectPath, folder));
-        case 'queue': return sessionReply(await pool.queue.call({}));
+        case 'queue': return sessionReply(await pool.queue.call({ queueId: command.queueId }));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ queueId: command.queueId, dispatcherPath: projectPath }));
         case 'run': {
           // The queue's gates (startHeld: a restart not done, the caps, the budget) hold for a pane main

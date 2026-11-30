@@ -8,7 +8,7 @@ import { conflictAnswer, type ConflictAnswer, conflicting, readHead, stateAndHea
 
 export const WRITE_LINES = `  pr create <gh pr create's flags>
   pr ready <number|url|branch> [--undo] [--project <name|aka>]
-  pr comment <number|url|branch> --body <text> [--project <name|aka>]`;
+  pr comment <number|url|branch> --body <text> | --body-file <file> [--project <name|aka>]`;
 
 export const WRITE_HELP = `create, ready and comment are gh's, made safe to run again: create prints the branch's open
 pull request when it has one (its --head branch, in its --repo), and ready says when it is ready
@@ -17,7 +17,8 @@ naming the files, so the merge of the base is pushed while it is still a draft a
 while GitHub is still working out whether it conflicts, ready reads it again for a few seconds
 first. On a network error or a 5xx from GitHub each looks at the pull request before trying again,
 for about ${RETRY_MINUTES} minutes, so a lost answer never opens a second pull request or posts a
-comment twice. create runs in the folder you are in, never with --project, whose folder is the
+comment twice. comment's --body-file (-F) is read as gh reads it, - for standard input; -b is
+--body. create runs in the folder you are in, never with --project, whose folder is the
 project's main checkout and not the branch's worktree, and takes --repo only with --head, since gh
 cannot look a pull request up in another repository without it.`;
 
@@ -28,7 +29,11 @@ export type WriteCommand =
   | { verb: 'create'; words: string[] }
   | { verb: 'ready'; target: string; undo: boolean }
   | { verb: 'comment'; target: string; body: string };
-type Parsed = { ok: true; write: WriteCommand } | { ok: false; message: string };
+// A comment whose body is still in its --body-file, `-` for standard input: the program reads it
+// (readCommentBody) before anything is asked of GitHub.
+export type CommentFromFile = { verb: 'comment'; target: string; bodyFile: string };
+export type ParsedWrite = WriteCommand | CommentFromFile;
+type Parsed = { ok: true; write: ParsedWrite } | { ok: false; message: string };
 
 // The one pull request a verb's words name, or null: a flag where it goes (`pr land --help`) would
 // reach gh as the pull request.
@@ -49,12 +54,24 @@ export function parseWriteCommand(verb: WriteVerb, words: readonly string[]): Pa
     if (target === null || 'message' in read) return { ok: false, message: 'pr ready takes one pull request, and --undo to make it a draft' };
     return { ok: true, write: { verb, target, undo: read.flags.length > 0 } };
   }
-  // gh's own short -b is read as --body.
-  const read = readFlagWords(words.map((word) => (word === '-b' ? '--body' : word)), ['body']);
+  // gh's own short -b and -F are read as --body and --body-file. A worker's `--body-file x.md` was
+  // refused three times, and once the refusal hid behind `| tail -1` while a chained command ran on.
+  const read = readFlagWords(words.map((word) => GH_SHORT_FLAGS[word] ?? word), ['body', 'body-file']);
   const target = onePullRequest(read);
-  const body = 'message' in read ? undefined : read.flags.at(-1)?.[1];
-  if (target === null || body === undefined) return { ok: false, message: 'pr comment takes one pull request and --body <text>' };
-  return { ok: true, write: { verb, target, body } };
+  // A repeated flag keeps its last value, as gh's does; a --body and a --body-file both is refused.
+  const flags = 'message' in read ? [] : read.flags;
+  const last = flags.at(-1);
+  if (target === null || last === undefined || flags.some(([name]) => name !== last[0])) return { ok: false, message: 'pr comment takes one pull request and --body <text> or --body-file <file>' };
+  const [name, value] = last;
+  return { ok: true, write: name === 'body' ? { verb, target, body: value } : { verb, target, bodyFile: value } };
+}
+
+const GH_SHORT_FLAGS: Record<string, string> = { '-b': '--body', '-F': '--body-file' };
+
+// The comment with its body read: a file's text, or standard input's for `-`, as gh reads --body-file.
+export async function readCommentBody(write: ParsedWrite, read: (file: string) => Promise<string>): Promise<WriteCommand> {
+  if (!('bodyFile' in write)) return write;
+  return { verb: write.verb, target: write.target, body: await read(write.bodyFile) };
 }
 
 // `words` once, and again after a network error only when `look` finds the lost try did not go through.

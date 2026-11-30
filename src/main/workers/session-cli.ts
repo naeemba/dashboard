@@ -22,7 +22,7 @@ export type SessionCommand =
   // puts it at the head of the queue, behind any queued review, `after` holds it until that card is
   // Done or Cancelled.
   | { kind: 'start'; project: string | null; first: boolean; after: string | null } & RunWords
-  | { kind: 'queue' }
+  | { kind: 'queue'; queueId: string | null }
   | { kind: 'unqueue'; queueId: string }
   // `reports` adds the end of each worker's last message to its line, so main reads them all in one call.
   | { kind: 'list'; all: boolean; reports: boolean }
@@ -90,7 +90,7 @@ export const SESSION_USAGE = `pane — the Dashboard panes of the project you ar
 
   pane start [--project <name|aka>] [--card <card id> | --worktree | --in <folder>] [--terminal]
              [--first] [--after <card id>] "<prompt>"
-  pane queue
+  pane queue [<queue id>]
   pane unqueue <queue id>
   pane claim [--project <name|aka>]
   pane run <id> [--card <card id> | --worktree | --in <folder>] [--terminal] "<prompt>"
@@ -113,7 +113,9 @@ when a queued one starts. Its pane is claimed, as claim --project would, when it
 other words are run's. --first puts it at the head of the queue, behind any queued review; --after
 holds it, letting later ones go ahead, until that card is Done or Cancelled. The queue also holds
 while the 7-day usage is at or over the budget limit. queue lists what is queued, in order, each
-line with why that entry waits, and a held: line for what holds every one; unqueue withdraws one. A
+line with why that entry waits, and a held: line for what holds every one; with a queue id, where that
+one is: queued, starting, or the line its main was told, \`started: ... in <pane id>\`, \`dropped\` or
+\`withdrawn\`, exit 0 either way, \`gone\` for an id this run never queued. unqueue withdraws one. A
 worker running, blocked on a question or paused on its own background work holds its place; done
 frees it.
 claim opens a worker pane and prints its id: --project opens it on the page of the project
@@ -424,7 +426,9 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
     case 'status': return rest.length === 0 ? { ok: true, command: { kind: 'status' } } : refuse('pane status takes nothing');
     case 'run': return parseRun(rest);
     case 'start': return parseStart(rest);
-    case 'queue': return rest.length === 0 ? { ok: true, command: { kind: 'queue' } } : refuse('pane queue takes nothing');
+    case 'queue': return rest.length === 0 || (rest.length === 1 && isFilledText(rest[0]))
+      ? { ok: true, command: { kind: 'queue', queueId: rest[0] ?? null } }
+      : refuse('pane queue takes nothing, or the queue id pane start printed, like q7');
     case 'unqueue': return rest.length === 1 && rest[0].trim() !== '' ? { ok: true, command: { kind: 'unqueue', queueId: rest[0] } } : refuse('pane unqueue takes the queue id pane queue prints, like q7');
     case 'send': {
       const id = paneId(rest[0], 'send');

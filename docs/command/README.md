@@ -86,7 +86,8 @@ and never fails the land, not even when git cannot run. A flag where the pull re
 `review.autoMerge` does not gate it, and it is not in the rules the app allows every session
 (command-decision-5). It needs gh, never the app.
 
-`pr create`, `pr ready <n> [--undo]` and `pr comment <n> --body <text>` are gh's verbs made safe
+`pr create`, `pr ready <n> [--undo]` and `pr comment <n> --body <text>` (or `--body-file <file>`,
+`-F`, `-` for standard input, as gh reads it) are gh's verbs made safe
 to run again (command-decision-11). `create` passes `gh pr create`'s flags through, and prints the
 branch's open pull request instead when it has one (its `--head` branch, in its `--repo`); it runs
 in the folder it is called in, never with `--project`, whose folder is the main checkout's, and

@@ -4,7 +4,7 @@ import { addCard, BACKLOG_COLUMN, emptyBoard } from '../../../shared/board/board
 import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
-import { panePool, type PaneQueuePorts } from './queue';
+import { panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
 
 // A total cap of `total`, no cap per project.
 const total = (cap: number) => () => ({ project: null, total: cap });
@@ -80,13 +80,13 @@ describe('pane.start', () => {
     const board = cards.reduce((each, [id, title]) => addCard(each, { column: 0, card: 0 }, id, title).board, emptyBoard());
     const { actions, start } = pool({ board: () => board });
     actions.ready();
-    await expect(start({ after: 'ze' })).resolves.toEqual({ output: 'queued q1, 1st: waits on card zeta' });
+    await expect(start({ after: 'ze' })).resolves.toEqual({ output: `queued q1, 1st: waits on card zeta\n${QUEUED_NEXT}` });
     await expect(start({ after: 'car' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
 
   it('queues everything until the restored panes are counted', async () => {
     const { actions, start, begun } = pool();
-    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: the panes a restart brings back are not all back yet' });
+    await expect(start()).resolves.toEqual({ output: `queued q1, 1st: the panes a restart brings back are not all back yet\n${QUEUED_NEXT}` });
     actions.ready();
     expect(begun).toEqual(['q1']);
   });
@@ -107,7 +107,7 @@ describe('pane.start', () => {
     actions.ready();
     void start();
     void start();
-    await expect(start({ first: false })).resolves.toEqual({ output: 'queued q3, 1st: 2 running, the total cap is 2' });
+    await expect(start({ first: false })).resolves.toEqual({ output: `queued q3, 1st: 2 running, the total cap is 2\n${QUEUED_NEXT}` });
     expect(begun).toEqual(['q1', 'q2']);
     expect(saves.at(-1)?.entries.map((each) => each.id)).toEqual(['q3']);
     // q1's agent is in its pane now, still holding the slot its start held.
@@ -126,7 +126,7 @@ describe('pane.start', () => {
     const { actions, start } = pool({ cap: total(0) });
     actions.ready();
     await start();
-    await expect(start({ first: true })).resolves.toEqual({ output: 'queued q2, 1st: 0 running, the total cap is 0' });
+    await expect(start({ first: true })).resolves.toEqual({ output: `queued q2, 1st: 0 running, the total cap is 0\n${QUEUED_NEXT}` });
     const listed = await actions.queue.call({});
     expect('output' in listed && listed.output.split('\n').map((line) => line.split('\t')[0])).toEqual(['q2', 'q1', 'held: 0 running, the total cap is 0']);
   });
@@ -137,7 +137,7 @@ describe('pane.start', () => {
     void start();
     await start();
     await start();
-    await expect(start({ cardId: 'a', work: { kind: 'review' } })).resolves.toEqual({ output: 'queued q4, 1st: 1 running, the total cap is 1' });
+    await expect(start({ cardId: 'a', work: { kind: 'review' } })).resolves.toEqual({ output: `queued q4, 1st: 1 running, the total cap is 1\n${QUEUED_NEXT}` });
     await finish('q1');
     expect(begun).toEqual(['q1', 'q4']);
   });
@@ -193,6 +193,7 @@ describe('pane.start', () => {
     board.columns[5].cards.push(board.columns[0].cards.splice(0, 1)[0]);
     actions.drain();
     expect(told).toEqual(['/work/api: q1 dropped: card a is Done']);
+    await expect(actions.queue.call({ queueId: 'q1' })).resolves.toEqual({ output: 'q1 dropped: card a is Done' });
     expect(begun).toEqual([]);
     expect(gone).toEqual(['q1']);
   });
@@ -234,6 +235,27 @@ describe('pane.start', () => {
 });
 
 describe('the pool\'s other doors', () => {
+  // Main polled `pane queue | grep q12` after a start and met exit 1 once the entry had started.
+  it('says where one entry is, from queued through starting to how it left, and answers an unknown id', async () => {
+    const { actions, start, finish } = pool();
+    actions.ready();
+    void start();
+    void start();
+    void start();
+    void start();
+    const where = async (queueId: string) => ((await actions.queue.call({ queueId })) as { output: string }).output;
+    expect(await where('q3')).toBe('q3 is queued, 1st: 2 running, the total cap is 2');
+    expect(await where('q1')).toBe('q1 is starting');
+    await actions.unqueue.call({ queueId: 'q4', dispatcherPath: '/work/api' });
+    expect(await where('q4')).toBe('q4 withdrawn');
+    await finish('q1', { output: 'started a Claude screen in 0:3' });
+    expect(await where('q1')).toBe('q1 started: started a Claude screen in 0:3');
+    await finish('q2', { refused: 'card a has no worktree' });
+    expect(await where('q2')).toBe('q2 did not start: card a has no worktree');
+    expect(await where('q9')).toBe('q9 is gone: nothing was queued as it since the app started');
+    await expect(actions.queue.call({ queueId: '' })).resolves.toMatchObject({ refused: expect.any(String) });
+  });
+
   it('puts a withdrawn card back in the column its move took it from, through card.move', async () => {
     const { actions, start, moves, board, gone } = pool({ cap: total(0) });
     actions.ready();
@@ -264,8 +286,8 @@ describe('the pool\'s other doors', () => {
     counts.running = 1;
     const onCard = 'waits on card a';
     const forSlot = 'waits for a slot: 1 running in api, the cap per project is 1';
-    await expect(start({ after: 'a' })).resolves.toEqual({ output: `queued q1, 1st: ${onCard}` });
-    await expect(start()).resolves.toEqual({ output: `queued q2, 2nd: ${forSlot}` });
+    await expect(start({ after: 'a' })).resolves.toEqual({ output: `queued q1, 1st: ${onCard}\n${QUEUED_NEXT}` });
+    await expect(start()).resolves.toEqual({ output: `queued q2, 2nd: ${forSlot}\n${QUEUED_NEXT}` });
     const listed = await actions.queue.call({});
     expect('output' in listed && listed.output.split('\n').map((line) => line.split('\t').at(-1))).toEqual([onCard, forSlot]);
     expect(actions.entries().map(({ entry, waits }) => [entry.id, waits])).toEqual([['q1', onCard], ['q2', forSlot]]);
@@ -310,7 +332,7 @@ describe('the pool\'s other doors', () => {
     const { actions, start, counts, begun } = pool({ cap: () => ({ project: 1, total: 3 }) });
     actions.ready();
     counts.running = 1;
-    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: waits for a slot: 1 running in api, the cap per project is 1' });
+    await expect(start()).resolves.toEqual({ output: `queued q1, 1st: waits for a slot: 1 running in api, the cap per project is 1\n${QUEUED_NEXT}` });
     void start({ projectPath: '/work/crm' });
     expect(begun).toEqual(['q2']);
     expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running in api, the cap per project is 1: pane start queues the work until it can start');
@@ -344,7 +366,7 @@ describe('the pool\'s other doors', () => {
     let ran: (value: string) => void = () => undefined;
     const held = actions.hold('/work/api', () => new Promise<string>((resolve) => { ran = resolve; }));
     expect(typeof held).not.toBe('string');
-    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: 1 running, the total cap is 1' });
+    await expect(start()).resolves.toEqual({ output: `queued q1, 1st: 1 running, the total cap is 1\n${QUEUED_NEXT}` });
     expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running, the total cap is 1: pane start queues the work until it can start');
     ran('ran');
     await expect(held).resolves.toBe('ran');
@@ -356,7 +378,7 @@ describe('the pool\'s other doors', () => {
     actions.ready();
     let failed: (error: Error) => void = () => undefined;
     const held = actions.hold('/work/api', () => new Promise<string>((_resolve, reject) => { failed = reject; }));
-    await expect(start()).resolves.toEqual({ output: 'queued q1, 1st: 1 running, the total cap is 1' });
+    await expect(start()).resolves.toEqual({ output: `queued q1, 1st: 1 running, the total cap is 1\n${QUEUED_NEXT}` });
     failed(new Error('no worktree'));
     await expect(held).rejects.toThrow('no worktree');
     expect(begun).toEqual(['q1']);
@@ -376,7 +398,7 @@ describe('the pool\'s other doors', () => {
     made.actions.ready();
     void made.start({ cardId: 'a', work: { kind: 'review' } });
     expect(made.begun).toEqual(['q1', 'q2']);
-    await expect(made.start()).resolves.toEqual({ output: 'queued q3, 1st: 2 running, the total cap is 2' });
+    await expect(made.start()).resolves.toEqual({ output: `queued q3, 1st: 2 running, the total cap is 2\n${QUEUED_NEXT}` });
   });
 
   it('withdraws an entry for the main that queued it only, and lists an empty queue', async () => {

@@ -137,8 +137,10 @@ export function cardActions(main: CardActionsMain): CardActions {
     if (slot === -1) return { refused: notOpenRefusal(work.title) };
     const request = { projectPath, cardId, title: work.title, slot };
     const result = await shipCard(request);
-    main.log(shipEntry(request, result));
-    return result.ok ? { output: `"${work.title}" shipped on ${result.entry.branch}` } : { refused: result.message };
+    // The log's line is the answer, so the two never word a ship differently.
+    const logged = shipEntry(request, result);
+    main.log(logged);
+    return result.ok ? { output: logged.message } : { refused: result.message };
   }
   const start = bind(cardStart, { read, board, write: writeShown });
   const worktreeBranch = (projectPath: string, id: string) => {

@@ -95,3 +95,5 @@ One line per merged change: date and why.
 - 2026-11-30 — Main is told when a review starts, and once what holds one: kamandsystem's main
   polled six wakeups for a `Review loop started.` comment while PR #91's worker sat paused on a
   dev server it left running, and `board review` said only that the agent was still working
+- 2026-11-30 — A ship's answer and a review's start, the line to main included, name the pane the
+  agent started in: main looked each one up with guessed greps of `pane list`

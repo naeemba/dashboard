@@ -155,8 +155,8 @@ describe('entry wording', () => {
     const request = { projectPath: '/work/shop', cardId: 'c1', title: 'Fix login', slot: 1 };
     const worktreeEntry = { branch: 'fix-login' } as never;
     const context = { slot: 1, card: 'c1' };
-    expect(shipEntry(request, { ok: true, entry: worktreeEntry })).toEqual({
-      level: 'info', kind: 'ship', project: '/work/shop', message: '"Fix login" shipped on fix-login', context,
+    expect(shipEntry(request, { ok: true, entry: worktreeEntry, pane: '1:3' })).toEqual({
+      level: 'info', kind: 'ship', project: '/work/shop', message: '"Fix login" shipped on fix-login in pane 1:3', context,
     });
     expect(shipEntry(request, { ok: false, message: 'no free pane' })).toEqual({
       level: 'error', kind: 'ship', project: '/work/shop', message: '"Fix login" not shipped: no free pane', context,

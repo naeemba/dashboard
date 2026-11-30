@@ -24,7 +24,7 @@ function attach(over: Partial<AttachPanePorts> = {}) {
 describe('attachPane', () => {
   it('starts the agent in a free pane of the open project and answers the entry with it', async () => {
     const { attachPane, dispatched } = attach();
-    expect(await attachPane(ENTRY, 0, 'work it')).toEqual({ ok: true, entry: { ...ENTRY, pane: 3 } });
+    expect(await attachPane(ENTRY, 0, 'work it')).toEqual({ ok: true, entry: { ...ENTRY, pane: 3 }, pane: '0:3' });
     expect(dispatched).toEqual([expect.objectContaining({ id: terminalId(0, 3), projectPath: '/code/api', directory: ENTRY.worktreePath, prompt: 'work it', dispatcherPath: '/code/api' })]);
   });
 

@@ -99,7 +99,9 @@ export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; ma
 // What the board hands main when a card is moved into Ship. The slot is the project's page, which is
 // what says whose workers are candidates for the agent.
 export type ShipRequest = { projectPath: string; cardId: string; title: string; slot: number };
-export type ShipResult = { ok: true; entry: WorktreeEntry } | { ok: false; message: string };
+// `pane` is the id of the pane the agent started in, `<slot>:<index>`: every start's answer names it, so
+// main never looks the pane up by guessing at `pane list`.
+export type ShipResult = { ok: true; entry: WorktreeEntry; pane: string } | { ok: false; message: string };
 
 // An action's refusal, answered as a value (errors-rule-2). docs/actions/README.md says what an action is.
 export type Refused = { refused: string };

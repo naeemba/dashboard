@@ -69,8 +69,9 @@ describe('parseSessionCommand', () => {
   });
 
   it('reads queue and unqueue', () => {
-    expect(parseSessionCommand(['queue'])).toEqual({ ok: true, command: { kind: 'queue' } });
-    expect(parseSessionCommand(['queue', 'x'])).toMatchObject({ ok: false });
+    expect(parseSessionCommand(['queue'])).toEqual({ ok: true, command: { kind: 'queue', queueId: null } });
+    expect(parseSessionCommand(['queue', 'q7'])).toEqual({ ok: true, command: { kind: 'queue', queueId: 'q7' } });
+    expect(parseSessionCommand(['queue', 'q7', 'q8'])).toMatchObject({ ok: false });
     expect(parseSessionCommand(['unqueue', 'q7'])).toEqual({ ok: true, command: { kind: 'unqueue', queueId: 'q7' } });
     expect(parseSessionCommand(['unqueue'])).toMatchObject({ ok: false });
   });

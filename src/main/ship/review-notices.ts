@@ -1,8 +1,8 @@
 // What the project's main is told of a review the app starts or holds (review-flow.ts), so main never
 // polls for a start: every start says so, and a hold nobody is waiting on says why, once per reason.
 
-export function reviewStartedNotice(title: string, pullRequest: number): string {
-  return `The review of "${title}" started on pull request #${pullRequest}.`;
+export function reviewStartedNotice(title: string, pullRequest: number, pane: string): string {
+  return `The review of "${title}" started on pull request #${pullRequest} in pane ${pane}.`;
 }
 
 // Why a card's own agent holds its review. A pause is named with what it waits on (worker-roster.ts's
