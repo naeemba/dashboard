@@ -643,7 +643,7 @@ function showHelp(): void {
 }
 
 function showSettings(): void {
-  openSettings(() => settings, isMac, async (next) => {
+  openSettings(() => settings, bridge.platform, async (next) => {
     settings = next;
     applyAppearance();
     const shell = await bridge.saveSettings(next);

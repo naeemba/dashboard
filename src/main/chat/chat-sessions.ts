@@ -185,7 +185,7 @@ export function registerChatSessions(
     const name = worker?.name ?? mainSessionName(projectPath);
     // Asked here rather than inside the SDK's spawn, so the screen host gets the same answer and the
     // unit is known before the process starts. The SDK's own command takes the executable's place.
-    const scope = await host.scoped({ kind: worker ? 'agent' : 'main', id: name, file: executable, args: [] });
+    const scope = await host.scoped({ kind: worker ? 'agent' : 'main', id: name, projectPath: worker?.projectPath ?? projectPath, file: executable, args: [] });
     const input = inputQueue<SDKUserMessage>();
     const asks: Session['asks'] = new Map();
     const params: HostedParams = {

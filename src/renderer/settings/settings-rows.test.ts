@@ -6,11 +6,11 @@ import { ACTIONS } from '../../shared/keys/actions';
 import { bindKey, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, defaultSettings, isOn, parseSettings } from '../../shared/settings/settings';
 
 const settings = defaultSettings(true);
-const rows = settingsRows(settings);
+const rows = settingsRows(settings, 'linux');
 
 describe('settingsRows', () => {
   it('lists every action, bound or not, unlike the help dialog', () => {
-    const unbound = settingsRows(bindKey(settings, 'help', null));
+    const unbound = settingsRows(bindKey(settings, 'help', null), 'linux');
     const keyRows = unbound.filter((row) => row.kind === 'key');
     const named = keyRows.map((row) => row.name);
     // Set, not list: the screen groups its rows in its own order, which is not the table's.
@@ -31,26 +31,26 @@ describe('settingsRows', () => {
   });
 
   it('lists the host port and token under a Host heading', () => {
-    const hosted = settingsRows(parseSettings({ host: { token: 'abc' } }, false));
+    const hosted = settingsRows(parseSettings({ host: { token: 'abc' } }, false), 'linux');
     expect(hosted).toContainEqual({ kind: 'heading', label: 'Host' });
     expect(hosted).toContainEqual({ kind: 'host-port', label: 'Port (next launch)', value: '' });
     expect(hosted).toContainEqual({ kind: 'host-token', label: 'Token', value: 'abc' });
-    const listening = settingsRows(parseSettings({ host: { port: 7777 } }, false));
+    const listening = settingsRows(parseSettings({ host: { port: 7777 } }, false), 'linux');
     expect(listening).toContainEqual({ kind: 'host-port', label: 'Port (next launch)', value: '7777' });
   });
 
   it('lists the weekly cap under a Budget heading, empty when none is set', () => {
     const label = 'Weekly cap, % of the 7-day usage';
     const row = { kind: 'budget-percentage', field: 'weeklyCap', noun: 'cap', empty: 'not set', label };
-    expect(settingsRows(parseSettings({}, false))).toContainEqual({ ...row, value: '' });
-    expect(settingsRows(parseSettings({ budget: { weeklyCap: 74 } }, false))).toContainEqual({ ...row, value: '74' });
+    expect(settingsRows(parseSettings({}, false), 'linux')).toContainEqual({ ...row, value: '' });
+    expect(settingsRows(parseSettings({ budget: { weeklyCap: 74 } }, false), 'linux')).toContainEqual({ ...row, value: '74' });
   });
 
   it('lists the cap per project and the total, empty for none, and takes a whole number from 1 or empty', () => {
     const project = { kind: 'worker-cap', field: 'cap', label: 'Main\'s workers running at once, in one project' };
     const total = { kind: 'worker-cap', field: 'totalCap', label: 'Main\'s workers running at once, across the app' };
-    expect(settingsRows(parseSettings({}, false))).toEqual(expect.arrayContaining([{ ...project, value: '4' }, { ...total, value: '8' }]));
-    expect(settingsRows(parseSettings({ workers: { totalCap: 'none' } }, false))).toContainEqual({ ...total, value: '' });
+    expect(settingsRows(parseSettings({}, false), 'linux')).toEqual(expect.arrayContaining([{ ...project, value: '4' }, { ...total, value: '8' }]));
+    expect(settingsRows(parseSettings({ workers: { totalCap: 'none' } }, false), 'linux')).toContainEqual({ ...total, value: '' });
     const settings = parseSettings({ workers: { stallMinutes: 5 } }, false);
     expect(withWorkerCap(settings, 'cap', '2')?.workers).toEqual({ cap: 2, totalCap: 8, stallMinutes: 5 });
     expect(withWorkerCap(settings, 'totalCap', '')?.workers).toEqual({ cap: 4, totalCap: null, stallMinutes: 5 });
@@ -58,7 +58,7 @@ describe('settingsRows', () => {
   });
 
   it('names the limit that applies, and Enter walks the cap, the pace and none in turn', () => {
-    const limitRow = (settings: ReturnType<typeof parseSettings>) => settingsRows(settings).find((row) => row.kind === 'budget-limit');
+    const limitRow = (settings: ReturnType<typeof parseSettings>) => settingsRows(settings, 'linux').find((row) => row.kind === 'budget-limit');
     let settings = parseSettings({ budget: { weeklyCap: 74 } }, false);
     expect(limitRow(settings)).toEqual({ kind: 'budget-limit', label: 'Hold the 7-day usage to', value: 'the weekly cap' });
     const walked = [];
@@ -136,7 +136,7 @@ describe('toggled', () => {
     expect(off.errors).toEqual({ notify: false });
     expect(off.updates).toEqual(settings.updates);
     expect(isOn(toggled(off, 'errors'), 'errors')).toBe(true);
-    expect(settingsRows(off)).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'errors', value: 'off' }));
+    expect(settingsRows(off, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'errors', value: 'off' }));
   });
 
   // Two toggles share the review section, so turning one over must keep the other.
@@ -148,7 +148,7 @@ describe('toggled', () => {
 
 describe('editedSettings', () => {
   const stored = parseSettings({ font: { name: 'Fira Code' }, weatherPlace: 'Oslo', host: { port: 7777 }, budget: { limit: 'cap', weeklyCap: 74 } }, true);
-  const storedRows = settingsRows(stored);
+  const storedRows = settingsRows(stored, 'linux');
   const rowOf = <Kind extends EditableRow['kind']>(kind: Kind, field?: string): Extract<EditableRow, { kind: Kind }> =>
     storedRows.find((row): row is Extract<EditableRow, { kind: Kind }> => row.kind === kind && (field === undefined || ('field' in row && row.field === field)))!;
   const edited = (row: EditableRow, text: string) => editedSettings(stored, row, text);
@@ -210,5 +210,23 @@ describe('editedSettings', () => {
     expect(edited(rowOf('job-setting', 'memoryGigabytes'), '')).toMatchObject({ settings: { jobs: { memoryGigabytes: 6 } } });
     expect(edited(rowOf('job-setting', 'slots'), '1.5')).toEqual({ refused: '"1.5" is not a whole number from 1, or empty for the default.' });
     expect(edited(rowOf('job-setting', 'memoryGigabytes'), 'lots')).toEqual({ refused: '"lots" is not a number of gigabytes above 0, or empty for the default.' });
+  });
+  // An agent's scope caps: read when a scope starts, so a change reaches the next agent started.
+  it('sets an agent cap, empty for its default, and refuses one out of range', () => {
+    expect(storedRows.filter((row) => row.kind === 'agent-cap').map((row) => [row.label, row.value])).toEqual([
+      ['Gigabytes an agent holds before it is slowed', '3'],
+      ['Gigabytes at which its largest process is killed', '4'],
+      ['Processes and threads it may run', '1024'],
+    ]);
+    expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '5.5')).toMatchObject({ settings: { agents: { memoryHighGigabytes: 3, memoryMaxGigabytes: 5.5, tasksMax: 1024 } } });
+    expect(edited(rowOf('agent-cap', 'tasksMax'), '')).toMatchObject({ settings: { agents: { tasksMax: 1024 } } });
+    expect(edited(rowOf('agent-cap', 'tasksMax'), '10.5')).toEqual({ refused: '"10.5" is not a whole number from 1, or empty for the default.' });
+    expect(edited(rowOf('agent-cap', 'memoryHighGigabytes'), '0')).toEqual({ refused: '"0" is not a number of gigabytes above 0, or empty for the default.' });
+  });
+
+  it('says off Linux that no cap holds an agent and the job queue is the only limit', () => {
+    const elsewhere = settingsRows(stored, 'darwin');
+    expect(elsewhere.filter((row) => row.kind === 'agent-cap')).toEqual([]);
+    expect(elsewhere).toContainEqual({ kind: 'heading', label: 'Agents: no memory cap on this system; the job queue is the only limit' });
   });
 });

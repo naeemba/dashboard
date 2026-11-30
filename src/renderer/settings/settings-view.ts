@@ -17,19 +17,21 @@ const MODIFIER_CODES = /^(Control|Shift|Alt|Meta)(Left|Right)$/;
 export function openSettings(
   // The window's live copy, which a change to settings.json made while the screen is open replaces.
   current: () => Settings,
-  isMac: boolean,
+  // The app's platform: the Mac's keys and defaults, and whether an agent's caps apply (settingsRows).
+  platform: string,
   // Answers the save's refusal, shown on the screen, or null once it is saved.
   onChange: (next: Settings) => Promise<string | null>,
 ): Promise<void> {
+  const isMac = platform === 'darwin';
   return new Promise<void>((resolve) => {
     let settings = current();
     // Every change starts from the live copy, so saving here never puts back lines the file has moved
     // past since the screen opened (`dashboard budget --cap`, an edit by hand).
     function refresh(): void {
       settings = current();
-      rows = settingsRows(settings);
+      rows = settingsRows(settings, platform);
     }
-    let rows = settingsRows(settings);
+    let rows = settingsRows(settings, platform);
     let selected = stepSelection(rows, 0, 0);
     // The row waiting for a keystroke, or null. While a row is armed this screen reads modified keys,
     // which every other dialog refuses to do — reading them is the whole job. keys-rule-1 in docs/keys/hard-rules.md names it.
@@ -47,7 +49,7 @@ export function openSettings(
     function commit(next: Settings): void {
       settings = next;
       void onChange(settings).then((refusal) => { if (refusal !== null) say(refusal); });
-      rows = settingsRows(settings);
+      rows = settingsRows(settings, platform);
       render();
     }
 

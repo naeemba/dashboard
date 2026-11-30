@@ -4,6 +4,7 @@ import { dashboardPath } from '../app/dashboard-folder';
 import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import { readText } from '../app/missing-file';
 import { wholePath } from '../app/whole-path';
+import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, type AgentCaps } from '../../shared/settings/agent-caps';
 
 // ~/.dashboard/projects.yaml: every project the manager can be asked about, one entry each, written
 // by hand. Read here, and only here, into Project values; the `project` command and whatever opens a
@@ -22,10 +23,14 @@ import { wholePath } from '../app/whole-path';
 //         address: https://test.example.com
 //     bumpVersion: true
 //     autoMerge: false
+//     agents:
+//       memoryMaxGigabytes: 6
 //
 // name and path are required, the rest optional. bumpVersion, false when left out, says whether a
 // shipped card bumps the project's version (projects-decision-1). autoMerge, null when left out, says
-// whether a review lands its pull request, over settings review.autoMerge (landsPullRequest). A key the reader does not know is a problem rather
+// whether a review lands its pull request, over settings review.autoMerge (landsPullRequest). agents,
+// any of settings.json's `agents` fields, caps the project's agents' scopes over those settings
+// (agentCapsFor, processes-decision-1). A key the reader does not know is a problem rather
 // than ignored, so a misspelt `alias:` is said out loud instead of quietly matching nothing.
 
 export type Deploy = { name: string; role: string; address: string };
@@ -40,11 +45,13 @@ export type Project = {
   bumpVersion: boolean;
   // null: the entry says nothing, and settings review.autoMerge decides.
   autoMerge: boolean | null;
+  // Only the fields the entry gives; settings.json's `agents` gives the rest.
+  agents: Partial<AgentCaps>;
 };
 
 export type ProjectsRead = { ok: true; projects: Project[] } | { ok: false; problems: string[] };
 
-const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge'];
+const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'agents'];
 const DEPLOY_KEYS = ['name', 'role', 'address'];
 
 type Fields = Map<string, { value: unknown; line: number }>;
@@ -134,6 +141,21 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
     return field.value.items.map(each).filter((item): item is T => item !== null);
   };
 
+  // An optional map of agent caps: each field a figure its settings row would take, anything else a
+  // problem and left out.
+  const caps = (found: Fields): Partial<AgentCaps> => {
+    const field = found.get('agents');
+    if (field === undefined || isEmpty(field.value)) return {};
+    const capFields = fields(field.value, AGENT_CAP_FIELDS, 'agents');
+    if (capFields === null) return {};
+    return Object.fromEntries([...capFields].flatMap(([key, { value, line }]) => {
+      const capField = key as keyof AgentCaps;
+      const figure = agentCap(capField, isScalar(value) ? value.value : undefined);
+      if (figure === undefined) problem(line, `agents ${key} must be ${AGENT_CAP_TAKES[capField]}`);
+      return figure === undefined ? [] : [[key, figure]];
+    }));
+  };
+
   const projects: Project[] = [];
   const owner = new Map<string, { project: string; line: number }>();
   for (const entry of root.items) {
@@ -162,7 +184,7 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
 
     projects.push({
       name, aka, path, deploy, site: optional(found, 'site') ?? '', about: optional(found, 'about') ?? '',
-      bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'),
+      bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), agents: caps(found),
     });
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, projects };
@@ -190,19 +212,33 @@ export function bumpsVersion(text: string | null, folder: string, home: string, 
 // says one, settings review.autoMerge when it does not, when no entry lists the folder, or when there is
 // no file at all — no file has no entry that could be saying false. A file that does not read, or cannot
 // be read, is false whatever the setting says: the entry it cannot read may be the one saying false, and
-// a merge nobody asked for cannot be taken back (#290 landed that way). `read` is readProjectsFile's
-// text, taken as a function so a read that throws answers false here rather than failing the review.
+// a merge nobody asked for cannot be taken back (#290 landed that way).
 export function landsPullRequest(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string, autoMerge: boolean): boolean {
+  const entry = entryOf(read, folder, home, realPath);
+  return entry === 'unreadable' ? false : entry?.autoMerge ?? autoMerge;
+}
+
+// The entry listing the folder, undefined for none or no file, 'unreadable' for a file that does not
+// read or cannot be read. `read` is readProjectsFile's text, taken as a function so a read that throws
+// answers here rather than failing the caller.
+function entryOf(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string): Project | undefined | 'unreadable' {
   let text: string | null;
   try {
     text = read();
   } catch {
-    return false;
+    return 'unreadable';
   }
-  if (text === null) return autoMerge;
+  if (text === null) return undefined;
   const listed = projectsListed(text, 'projects.yaml');
-  if (!listed.ok) return false;
-  return listedFolder(listed.projects, folder, home, realPath)?.autoMerge ?? autoMerge;
+  return listed.ok ? listedFolder(listed.projects, folder, home, realPath) : 'unreadable';
+}
+
+// The caps of an agent working in the folder: its entry's `agents` fields over `settings`, settings.json's
+// own. No file, a file that does not read, or a folder it does not list is the settings whole: a broken
+// file starts every agent under the caps the settings screen shows rather than refusing to start it.
+export function agentCapsFor(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string, settings: AgentCaps): AgentCaps {
+  const entry = entryOf(read, folder, home, realPath);
+  return entry === 'unreadable' ? settings : { ...settings, ...entry?.agents };
 }
 
 // The projects a word finds, best first. Name and every aka are fuzzy-matched each on its own, so a

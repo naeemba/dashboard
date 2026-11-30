@@ -4,6 +4,7 @@ import { isRecord, stringOrEmpty } from '../app/is-record';
 import { THEME } from '../app/theme';
 import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
+import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -54,6 +55,8 @@ export type Settings = {
   workers: { cap: number | null; totalCap: number | null; stallMinutes: number };
   // The job queue's slots and the machine a further job waits for (job-settings.ts).
   jobs: JobSettings;
+  // What one agent's scope may hold on Linux, a project's entry in projects.yaml over it (agent-caps.ts).
+  agents: AgentCaps;
 };
 
 // The on/off settings: each a boolean in a section of the file, named as [section, field], read by
@@ -200,6 +203,7 @@ export function defaultSettings(isMac: boolean): Settings {
     browser: { idleMinutes: 30, proxy: null },
     workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES },
     jobs: { ...DEFAULT_JOB_SETTINGS },
+    agents: { ...DEFAULT_AGENT_CAPS },
   };
 }
 
@@ -320,6 +324,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       stallMinutes: typeof stallMinutes === 'number' && stallMinutes > 0 ? stallMinutes : defaults.workers.stallMinutes,
     },
     jobs: parseJobSettings(asRecord(raw.jobs)),
+    agents: parseAgentCaps(asRecord(raw.agents)),
   }, new Set(bindings.filter(({ written }) => written).map(({ entry }) => entry.name)));
 }
 

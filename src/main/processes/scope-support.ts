@@ -34,6 +34,8 @@ export type ProcessScopesPorts = {
   prepare(): Promise<void>;
   warn(message: string): void;
   suffix?(): string;
+  // What an agent or a main working in that project folder may hold (ScopeSupport's).
+  agentCaps: ScopeSupport['agentCaps'];
   // What a main's scope carries (main-scopes.ts), used once scopes are known to work.
   mainScope?: ScopeSupport['main'];
   agentDescription?: string;
@@ -64,6 +66,7 @@ export function processScopes(ports: ProcessScopesPorts): ProcessScopes {
     get available() { return available; },
     suffix: ports.suffix ?? randomSuffix,
     taken: (unit: string) => issued.has(unit),
+    agentCaps: ports.agentCaps,
     main: ports.mainScope,
     agentDescription: ports.agentDescription,
   };
