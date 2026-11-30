@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { agentScopeOf, killedAnswer, killedNotice, type KilledMachine } from './killed-at-cap';
+import { agentScopeOf, killedAnswer, type KilledMachine } from './killed-at-cap';
 
 const SCOPE = '/user.slice/user-1000.slice/user@1000.service/agents.slice/agent-shop-2-k4f2.scope';
 
-// A machine whose hook runs in an agent's scope capped at 4G, with `kills` kills in the journal since
-// the time asked, and the time it was asked from.
-function machine(kills: number, cgroup = `0::${SCOPE}\n`) {
+const CAP = String(4 * 2 ** 30);
+
+// A machine whose hook runs in an agent's scope capped at 4G that has held `peak` at most, with `kills`
+// kills in the journal since the time asked, and the time it was asked from.
+function machine(kills: number, cgroup = `0::${SCOPE}\n`, peak = CAP) {
   const asked: number[] = [];
+  const files: Record<string, string> = { 'memory.max': CAP, 'memory.peak': peak };
   const reading: KilledMachine = {
     cgroup: () => cgroup,
-    memoryMax: (path) => (path === SCOPE ? '4294967296' : null),
+    cgroupFile: async (folder, file) => (folder === `/sys/fs/cgroup${SCOPE}` ? files[file] ?? null : null),
     kills: async (unit, sinceMs) => { asked.push(sinceMs); return unit === 'agent-shop-2-k4f2.scope' ? kills : 0; },
     now: () => 100_000,
   };
@@ -20,14 +23,22 @@ const failed = (command: string, error = 'Exit code 137\nKilled') => ({ hook_eve
 const notice = (answer: string) => (JSON.parse(answer) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } }).hookSpecificOutput;
 
 describe('killedAnswer', () => {
-  it('names the cap and the job run line for a heavy run the kernel killed for memory during the call', async () => {
+  // The guard refuses a run it knows is heavy before it starts, so a killed call is one it let through.
+  it('names the cap and what the job queue takes for a call the kernel killed at the cap during it', async () => {
     const { reading, asked } = machine(1);
-    const output = notice(await killedAnswer(failed('pnpm test'), reading));
+    const output = notice(await killedAnswer(failed('node scripts/big-import.js'), reading));
     expect(output.hookEventName).toBe('PostToolUseFailure');
     expect(output.additionalContext).toContain("this pane's scope at its 4G cap");
-    expect(output.additionalContext).toContain(`job run -- 'pnpm test'`);
+    expect(output.additionalContext).toContain("job run -- '<command>'");
+    expect(output.additionalContext).toContain('one test file, a smaller input');
     // From the call's start, less the slack.
     expect(asked).toEqual([100_000 - 20_000 - 5_000]);
+  });
+
+  it('claims no cap for a kill with the pane under it: the agents filled their shared memory', async () => {
+    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, String(2.5 * 2 ** 30)).reading)).additionalContext;
+    expect(text).not.toContain('cap while');
+    expect(text).toContain('under its own cap');
   });
 
   it('adds nothing to a call killed by anything but the memory cap, or that did not end on SIGKILL', async () => {
@@ -40,19 +51,6 @@ describe('killedAnswer', () => {
     for (const cgroup of ['0::/user.slice/user-1000.slice/session-2.scope\n', '0::/user.slice/user-1000.slice/user@1000.service/panes.slice/pane-shop-0-a1b2.scope\n', '']) {
       expect(await killedAnswer(failed('pnpm test'), machine(1, cgroup).reading)).toBe('');
     }
-  });
-});
-
-describe('killedNotice', () => {
-  it('tells a run job run would refuse what the queue takes, and to hold less otherwise', () => {
-    const text = killedNotice('node scripts/big-import.js', null);
-    expect(text).toContain('at its memory cap');
-    expect(text).toContain("job run -- '<command>'");
-    expect(text).toContain('one test file, a smaller input');
-  });
-
-  it('names only the heavy run of a longer line', () => {
-    expect(killedNotice('cd web && pnpm build 2>&1 | tail -5', '4G')).toContain(`job run -- 'cd web && pnpm build'`);
   });
 });
 

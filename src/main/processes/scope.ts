@@ -43,7 +43,10 @@ function capsOf(request: ScopeRequest, support: ScopeSupport): string[] {
   return { task: TASK_CAPS, job: JOB_CAPS, shell: [] }[request.kind];
 }
 
-const SLICES: Record<ScopeKind, string> = { agent: 'agents.slice', main: 'agents.slice', task: 'agents.slice', shell: 'panes.slice', job: 'jobs.slice' };
+// The slice every capped agent scope runs under: a worker's, a main's, a task's.
+export const AGENTS_SLICE = 'agents.slice';
+
+const SLICES: Record<ScopeKind, string> = { agent: AGENTS_SLICE, main: AGENTS_SLICE, task: AGENTS_SLICE, shell: 'panes.slice', job: 'jobs.slice' };
 const PREFIXES: Record<ScopeKind, string> = { agent: 'agent', main: 'agent', task: 'task', shell: 'pane', job: 'job' };
 
 // What the edge knows: whether scopes work on this machine at all, a fresh random suffix, and

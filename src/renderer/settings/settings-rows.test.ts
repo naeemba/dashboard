@@ -222,6 +222,10 @@ describe('editedSettings', () => {
     expect(edited(rowOf('agent-cap', 'tasksMax'), '')).toMatchObject({ settings: { agents: { tasksMax: 1024 } } });
     expect(edited(rowOf('agent-cap', 'tasksMax'), '10.5')).toEqual({ refused: '"10.5" is not a whole number from 1, or empty for the default.' });
     expect(edited(rowOf('agent-cap', 'memoryHighGigabytes'), '0')).toEqual({ refused: '"0" is not a number of gigabytes above 0, or empty for the default.' });
+    // A slowing mark above the kill mark gives no room, from either row.
+    const aboveMax = { refused: 'That puts the 5G slowing mark above the 4G kill mark, where it gives no room: change the other row first.' };
+    expect(edited(rowOf('agent-cap', 'memoryHighGigabytes'), '5')).toEqual(aboveMax);
+    expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '2')).toMatchObject({ refused: expect.stringContaining('above the 2G kill mark') });
   });
 
   it('says off Linux that no cap holds an agent and the job queue is the only limit', () => {

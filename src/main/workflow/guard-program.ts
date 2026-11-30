@@ -8,7 +8,7 @@ import { gitNow } from '../app/git';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { existsSync, readFileSync } from 'node:fs';
 import { killedAnswer, type KilledMachine } from './killed-at-cap';
-import { outOfMemoryKills } from '../processes/out-of-memory';
+import { cgroupFile, outOfMemoryKills } from '../processes/out-of-memory';
 import { appCgroup } from '../processes/launch-scopes';
 
 // `board guard`, a PreToolUse hook and, as `--jobs`, a PostToolUseFailure one too (killed-at-cap.ts):
@@ -62,20 +62,12 @@ export async function hookAnswer(
   return guardAnswer(inputText, boardVariable, programPath, machine, startFolder, jobs);
 }
 
-function memoryMax(cgroupPath: string): string | null {
-  try {
-    return readFileSync(`/sys/fs/cgroup${cgroupPath}/memory.max`, 'utf8').trim();
-  } catch {
-    return null;
-  }
-}
-
 // The `board guard` program, which runBoardProgram (board-program.ts) hands the `guard` word to: the
 // hook's input on stdin, the refusal, the notice or '' on stdout, exit 0.
 export async function runGuardProgram(jobs: boolean): Promise<number> {
   const machine = {
     listProcesses: procProcesses, exists: existsSync, listWorktrees: gitWorktrees,
-    cgroup: appCgroup, memoryMax,
+    cgroup: appCgroup, cgroupFile,
     kills: outOfMemoryKills,
     now: Date.now,
   };

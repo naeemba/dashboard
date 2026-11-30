@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { drawnMemory, type MemorySnapshot } from '../../shared/processes/scope-memory';
-import { sliceOf } from './scope';
-import { capShown } from './out-of-memory';
+import { AGENTS_SLICE, sliceOf } from './scope';
+import { capShown, cgroupFile } from './out-of-memory';
 
 // The memory each recorded scope holds, read from its memory.current every few seconds and handed to
-// the window by terminal id, and each agent scope's kills at its cap (memory.events), told to its
+// the window by terminal id, and each agent scope's kills for memory (memory.events), told to its
 // project's main. Small files per scope (memory.current, memory.high, memory.events); a scope that has
 // ended, or that a pane host from an older build never started, has no file and is left out.
 // docs/processes/README.md.
@@ -61,56 +61,58 @@ export async function readMemory(root: string, units: Iterable<[string, string]>
   return snapshot;
 }
 
-// What the sweep last read of each agent scope's kills, by unit.
-type KillsSeen = Map<string, number>;
+// A scope's memory.events counts: `kills` (oom_kill) counts every process killed in it for memory,
+// whichever limit was reached, the agents slice's or the machine's included; `atCap` (oom) counts only
+// the scope's own memory.max being reached.
+export type KillCounts = { kills: number; atCap: number };
 
-// The agent scopes the kernel has killed in since the last sweep, each with how many kills, from
-// `counts` (terminal id, unit, oom_kill now), and `counts` as the next sweep's `seen`. A scope seen
-// for the first time is its starting count, not a rise: a launch that adopts a kept pane would
-// otherwise report its old kills again.
+// What the sweep last read of each agent scope's kills, by unit.
+type KillsSeen = Map<string, KillCounts>;
+
+// A scope the kernel killed in since the last sweep: how many kills, and whether its own cap was reached.
+export type RisenKill = { id: string; unit: string; kills: number; atCap: boolean };
+
+// The agent scopes the kernel has killed in since the last sweep, from `counts` (terminal id, unit,
+// counts now), and `counts` as the next sweep's `seen`. A scope seen for the first time is its
+// starting count, not a rise: a launch that adopts a kept pane would otherwise report its old kills again.
 // ponytail: a kill while the app was closed is never told; the journal holds it (out-of-memory.ts).
-export function risenKills(seen: KillsSeen, counts: readonly [string, string, number][]): { risen: [string, string, number][]; seen: KillsSeen } {
-  const risen = counts.flatMap(([id, unit, count]): [string, string, number][] => {
+export function risenKills(seen: KillsSeen, counts: readonly [string, string, KillCounts][]): { risen: RisenKill[]; seen: KillsSeen } {
+  const risen = counts.flatMap(([id, unit, now]): RisenKill[] => {
     const earlier = seen.get(unit);
-    return earlier !== undefined && count > earlier ? [[id, unit, count - earlier]] : [];
+    return earlier !== undefined && now.kills > earlier.kills ? [{ id, unit, kills: now.kills - earlier.kills, atCap: now.atCap > earlier.atCap }] : [];
   });
-  return { risen, seen: new Map(counts.map(([, unit, count]) => [unit, count])) };
+  return { risen, seen: new Map(counts.map(([, unit, now]) => [unit, now])) };
 }
 
-// What main reads when the kernel kills in one of its project's agent scopes at the cap: whose, how
-// many, and what the agent was or was not told (killed-at-cap.ts tells a Bash call it killed).
+// What main reads when the kernel kills in one of its project's agent scopes: whose, how many, at its
+// `cap` or, for null, under it with the agents slice full, and what the agent was or was not told
+// (killed-at-cap.ts tells a Bash call it killed).
 export function capKillText(id: string, unit: string, kills: number, cap: string | null): string {
   const whose = paneFromId(id).index === MAIN_INDEX ? 'your own scope' : `pane ${id}'s scope`;
-  return `Memory: the kernel killed ${kills === 1 ? 'a process' : `${kills} processes`} in ${whose} (${unit}) at its`
-    + ` ${cap ?? 'memory'} cap. A Bash call it killed was told to send a whole suite, build or typecheck to the job queue;`
+  const where = cap === null ? 'under its own cap: the agents together filled the memory they share, so fewer busy panes'
+    + ' at once makes room' : `at its ${cap} cap`;
+  return `Memory: the kernel killed ${kills === 1 ? 'a process' : `${kills} processes`} in ${whose} (${unit}) ${where}.`
+    + ' A Bash call it killed was told to send a whole suite, build or typecheck to the job queue;'
     + ' if what it killed was the agent\'s own (Claude, an MCP server, its language server), the agent may have stopped or lost a tool.';
 }
 
-// How many times the kernel has killed in the scope's cgroup for memory (memory.events' oom_kill), or
-// null where it cannot be read: a scope that has ended.
-async function killCount(folder: string): Promise<number | null> {
-  try {
-    const count = /^oom_kill (\d+)$/m.exec(await readFile(path.join(folder, 'memory.events'), 'utf8'))?.[1];
-    return count === undefined ? null : Number(count);
-  } catch {
-    return null;
-  }
+// The scope's memory.events counts, or null where they cannot be read: a scope that has ended.
+async function killCounts(folder: string): Promise<KillCounts | null> {
+  const events = await cgroupFile(folder, 'memory.events');
+  const [kills, atCap] = ['oom_kill', 'oom'].map((field) => new RegExp(`^${field} (\\d+)$`, 'm').exec(events ?? '')?.[1]);
+  return kills === undefined || atCap === undefined ? null : { kills: Number(kills), atCap: Number(atCap) };
 }
-
-async function memoryMax(folder: string): Promise<string | null> {
-  return readFile(path.join(folder, 'memory.max'), 'utf8').then((text) => text.trim(), () => null);
-}
-
-const AGENTS_SLICE = 'agents.slice';
 
 // Each agent scope's kills since `seen`, told to its project's main; answers the next sweep's `seen`.
 // Only agents.slice's scopes are capped; a shell's is not, and a job reports its own end.
 async function tellKills(root: string, units: readonly [string, string][], seen: KillsSeen, tell: MemorySweepPorts['killed']): Promise<KillsSeen> {
   const folder = (unit: string) => path.join(root, AGENTS_SLICE, unit);
   const agents = units.filter(([, unit]) => sliceOf(unit) === AGENTS_SLICE);
-  const counts = await Promise.all(agents.map(async ([id, unit]) => [id, unit, await killCount(folder(unit))] as const));
-  const next = risenKills(seen, counts.filter((entry): entry is [string, string, number] => entry[2] !== null));
-  for (const [id, unit, kills] of next.risen) tell(id, capKillText(id, unit, kills, capShown(await memoryMax(folder(unit)))));
+  const counts = await Promise.all(agents.map(async ([id, unit]) => [id, unit, await killCounts(folder(unit))] as const));
+  const next = risenKills(seen, counts.filter((entry): entry is [string, string, KillCounts] => entry[2] !== null));
+  for (const { id, unit, kills, atCap } of next.risen) {
+    tell(id, capKillText(id, unit, kills, atCap ? capShown(await cgroupFile(folder(unit), 'memory.max')) ?? 'memory' : null));
+  }
   return next.seen;
 }
 

@@ -1,6 +1,7 @@
 import { relativeAge } from '../../shared/app/age';
 import type { JobSettings } from '../../shared/settings/job-settings';
 import { ordinal } from '../workers/pane-pool';
+import { gigabytes } from '../../shared/processes/scope-memory';
 
 // What the job queue decides, with nothing read or run here (docs/jobs): which job a registration is,
 // which queued job starts next and why each other waits, and what `job list` and a finished job's
@@ -50,9 +51,6 @@ export type OutsideRun = { pid: number; command: string };
 
 // What the gate reads of the machine at one look. `availableGigabytes` is null where it cannot be read.
 export type MachineReading = { cores: number; load: number; availableGigabytes: number | null; outside: readonly OutsideRun[] };
-
-// A figure of gigabytes as a notice names it: `6G`, `3.1G`.
-export const gigabytes = (value: number) => `${Number(value.toFixed(1))}G`;
 
 // Why no further job may start on the machine now, or null. A heavy run outside the queue takes a slot
 // as a job does. The load and memory hold only once something runs: with nothing running, what holds

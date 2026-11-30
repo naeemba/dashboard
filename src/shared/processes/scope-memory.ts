@@ -27,6 +27,9 @@ export function drawnMemory(snapshot: MemorySnapshot): string {
   return JSON.stringify(Object.entries(snapshot).sort(([left], [right]) => left.localeCompare(right)).map(([id, memory]) => [id, memoryText(memory), nearHigh(memory)]));
 }
 
+// A figure of gigabytes as a notice names it: `6G`, `3.1G`. The job queue's and the memory cap's.
+export const gigabytes = (value: number) => `${Number(value.toFixed(1))}G`;
+
 // What a row or the status bar prints: the figure in the worktree Size column's spelling, and the cap
 // beside it once it is near (`5.1 GB of 6.0 GB`), so the mark says how close rather than only that it is.
 export function memoryText(memory: PaneMemory | undefined): string {

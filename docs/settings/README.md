@@ -105,6 +105,7 @@ memory past which the kernel slows it, the memory at which it kills its largest
 process, and the processes and threads it may run (docs/processes,
 processes-decision-1). A project's `agents` entry in projects.yaml wins field by
 field. On the screen they are the three Agents rows, empty for the default; a
+row that would put the slowing mark above the kill mark is refused; a
 change applies to the next agent started, never to one running. Off Linux the
 heading says there is no cap and the job queue is the only limit
 (processes-decision-9).

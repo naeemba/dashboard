@@ -195,6 +195,11 @@ describe('agentCapsFor', () => {
     expect(agentCapsFor(() => entry(''), '/a', '/home/me', same, settings)).toEqual(settings);
   });
 
+  it("holds an entry's high mark to the max it ends up with, which kills before it would slow", () => {
+    expect(agentCapsFor(() => entry('  agents:\n    memoryHighGigabytes: 5\n'), '/a', '/home/me', same, settings))
+      .toEqual({ memoryHighGigabytes: 4, memoryMaxGigabytes: 4, tasksMax: 1024 });
+  });
+
   it('is the settings for a folder the file does not list, with no file, and with a file that does not read', () => {
     expect(agentCapsFor(() => entry('  agents:\n    tasksMax: 2048\n'), '/elsewhere', '/home/me', same, settings)).toEqual(settings);
     expect(agentCapsFor(() => null, '/a', '/home/me', same, settings)).toEqual(settings);

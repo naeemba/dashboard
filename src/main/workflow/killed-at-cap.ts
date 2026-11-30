@@ -1,11 +1,10 @@
-import { textField } from './hook-answer';
-import { END_TURN, heavyPart, jobRunLine, onlyHeavyRuns, startsHeavyRun } from './heavy-runs';
-import { sliceOf } from '../processes/scope';
-import { capShown } from '../processes/out-of-memory';
+import { END_TURN, jobRunLine } from './heavy-runs';
+import { AGENTS_SLICE, sliceOf } from '../processes/scope';
+import { capShown, reachedCap } from '../processes/out-of-memory';
 
 // The PostToolUseFailure half of `board guard --jobs` (processes-decision-8): a Bash call that came
 // back killed (exit 137) while the kernel killed a process in the agent's own scope for memory gets a
-// notice beside its result, saying it hit the pane's cap and where the run belongs instead. Without it
+// notice beside its result, saying whether it hit the pane's cap and where the run belongs instead. Without it
 // the agent reads a bare "Killed" and runs the same command again, into the same cap.
 
 // What Claude Code's failure says of a call that ended on SIGKILL: 128 + 9.
@@ -16,11 +15,11 @@ const KILLED = /^Exit code 137\b/;
 const START_SLACK_MS = 5_000;
 
 // What the hook reads of the machine, passed in so a test can stand in for it: this process's cgroup
-// line (/proc/self/cgroup), a cgroup's memory.max, and the kills the journal holds for a unit since then
-// (out-of-memory.ts's outOfMemoryKills).
+// line (/proc/self/cgroup), one of a cgroup folder's files (out-of-memory.ts's cgroupFile), and the
+// kills the journal holds for a unit since then (outOfMemoryKills).
 export type KilledMachine = {
   cgroup(): string;
-  memoryMax(cgroupPath: string): string | null;
+  cgroupFile(folder: string, file: string): Promise<string | null>;
   kills(unit: string, sinceMs: number): Promise<number>;
   now(): number;
 };
@@ -31,16 +30,18 @@ export type KilledMachine = {
 export function agentScopeOf(cgroupLine: string): { unit: string; path: string } | null {
   const cgroupPath = /^0::(\/\S*)$/m.exec(cgroupLine)?.[1];
   const unit = cgroupPath?.split('/').at(-1);
-  return cgroupPath === undefined || unit === undefined || sliceOf(unit) !== 'agents.slice' ? null : { unit, path: cgroupPath };
+  return cgroupPath === undefined || unit === undefined || sliceOf(unit) !== AGENTS_SLICE ? null : { unit, path: cgroupPath };
 }
 
-// What the agent reads beside its killed call. A run the job queue takes is named as job run takes it;
-// any other is told what the queue takes and what else holds less, since job run refuses it as written.
-export function killedNotice(command: string, cap: string | null): string {
-  const killed = `Killed for memory: the kernel killed a process in this pane's scope at its ${cap === null ? 'memory' : cap} cap`
-    + ' while this ran (exit 137). A pane is boxed for light work, so the same command here is killed again.';
-  const heavy = heavyPart(command);
-  if (startsHeavyRun(command) && onlyHeavyRuns(heavy)) return `${killed} Register it with ${jobRunLine(heavy)}, ${END_TURN}`;
+// What the agent reads beside its killed call: at the pane's `cap`, or, for null, under it, when every
+// agent together filled the agents slice. The guard refuses a run it knows is heavy before it starts,
+// so a call killed here is one it let through.
+function killedNotice(cap: string | null): string {
+  const killed = cap === null
+    ? 'Killed for memory: the kernel killed a process in this pane\'s scope while this ran (exit 137), with the pane under'
+      + ' its own cap: the agents together filled the memory they share, so the same command may pass once others finish.'
+    : `Killed for memory: the kernel killed a process in this pane's scope at its ${cap} cap while this ran (exit 137).`
+      + ' A pane is boxed for light work, so the same command here is killed again.';
   return `${killed} If it runs a whole suite, build, typecheck or lint, or a script that wraps one (\`verify\`, \`ci\`), register`
     + ` that run with ${jobRunLine('<command>')}, ${END_TURN} Otherwise make it hold less: one test file, a smaller input.`;
 }
@@ -53,6 +54,8 @@ export async function killedAnswer(input: Record<string, unknown>, machine: Kill
   if (scope === null) return '';
   const duration = typeof input.duration_ms === 'number' ? input.duration_ms : 0;
   if (await machine.kills(scope.unit, machine.now() - duration - START_SLACK_MS) === 0) return '';
-  const additionalContext = killedNotice(textField(input.tool_input, 'command').trim(), capShown(machine.memoryMax(scope.path)));
+  const folder = `/sys/fs/cgroup${scope.path}`;
+  const [memoryMax, peak] = await Promise.all([machine.cgroupFile(folder, 'memory.max'), machine.cgroupFile(folder, 'memory.peak')]);
+  const additionalContext = killedNotice(reachedCap(peak, memoryMax) ? capShown(memoryMax) : null);
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext } });
 }

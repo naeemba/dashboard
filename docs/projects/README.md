@@ -25,8 +25,9 @@ decides; a file that does not read means nothing merges (ship-decision-1).
 `agents`, any of `memoryHighGigabytes`, `memoryMaxGigabytes` and `tasksMax`,
 caps that project's agents over settings.json's `agents` on Linux, field by
 field; left out, or with no file or one that does not read, the settings decide
-(processes-decision-1). All three are written by hand; `project set` keeps them
-as they are.
+(processes-decision-1). A `memoryHighGigabytes` above the max the project ends
+up with is held to that max: raise both to give its agents more room. All
+three are written by hand; `project set` keeps them as they are.
 
 | Verb | What it prints |
 |---|---|

@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { probe } from './launch-scopes';
-import { gigabytes } from '../jobs/jobs';
+import { gigabytes } from '../../shared/processes/scope-memory';
 import type { Probe } from './scope-support';
 
 // Whether the kernel killed a process in one of the app's scopes for memory, read back from the user
@@ -42,6 +44,26 @@ export async function outOfMemoryEnding(unit: string | null, endedAt: number, jo
 export function capShown(memoryMax: string | null): string | null {
   const bytes = Number(memoryMax);
   return memoryMax === null || !Number.isFinite(bytes) || bytes <= 0 ? null : gigabytes(bytes / 2 ** 30);
+}
+
+// One of a scope's cgroup files (`memory.max`, `memory.peak`), trimmed, or null where it cannot be
+// read: a scope that has ended, a kernel without the file.
+export async function cgroupFile(folder: string, file: string): Promise<string | null> {
+  return readFile(path.join(folder, file), 'utf8').then((text) => text.trim(), () => null);
+}
+
+// How near its memory.max a scope's memory.peak counts as having reached it: the kernel reclaims and
+// kills when a charge would cross the max, so usage stops a few pages short of it.
+const REACHED = 0.98;
+
+// Whether a kill in a scope was its own cap's: its peak reached its max. A kill forced by the agents
+// slice's MemoryMax, or a machine-wide one, counts in the scope's journal lines and its oom_kill too,
+// with the scope's own usage under its cap.
+// ponytail: the peak is the scope's lifetime one, so a slice-full kill after an earlier one at the cap
+// still reads as the cap's; a memory.peak reset per call would tell them apart.
+export function reachedCap(peak: string | null, memoryMax: string | null): boolean {
+  const [held, cap] = [Number(peak), Number(memoryMax)];
+  return peak !== null && memoryMax !== null && Number.isFinite(held) && Number.isFinite(cap) && cap > 0 && held >= cap * REACHED;
 }
 
 // A session's error as its screen shows it and its main's notice carries it: what it `said`, then the

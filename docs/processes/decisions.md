@@ -146,10 +146,18 @@ sessions the app starts carry, also runs on PostToolUseFailure for Bash
 (Claude Code reports a non-zero exit as a failure, with `Exit code 137` first
 in its error and the call's `duration_ms`). It answers only a 137 while the
 journal holds a kill in the hook's own scope since the call started, and adds
-a note naming the cap and the `job run` line (`killed-at-cap.ts`). A run the
-job queue refuses (a `verify` script wrapping a suite, a large import) is
-told what the queue takes and to hold less otherwise, never a line `job run`
-would refuse.
+a note naming the cap, what the job queue takes and to hold less otherwise
+(`killed-at-cap.ts`). Every call it hears is one the guard let through: a run
+the guard knows is heavy is refused before it starts, so the note never names
+a run as `job run` would take it.
+
+Both readers count a kill in the scope whichever limit forced it: the journal's
+line and `oom_kill` count one forced by agents.slice's own 20G as well. Telling
+the agent "at your 4G cap" then has it cut down a command that fits its box
+while the slice is what is full. So the note claims the cap only when the
+scope's `memory.peak` reached its `memory.max`, and the sweep only when the
+scope's `oom`, which counts its own limit alone, rose with `oom_kill`; any
+other kill is told as the agents together filling their shared memory.
 
 The card asked for a rise in the scope's `memory.events`. The hook reads the
 journal instead (`outOfMemoryKills`, the one reader deaths already use): a

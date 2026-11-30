@@ -31,6 +31,18 @@ export function parseAgentCaps(stored: Record<string, unknown>): AgentCaps {
   return { memoryHighGigabytes: read('memoryHighGigabytes'), memoryMaxGigabytes: read('memoryMaxGigabytes'), tasksMax: read('tasksMax') };
 }
 
+// A high mark above the max gives no room: the kernel kills at the max before it would slow the agent.
+// The settings screen's rows refuse it; a project's entry, which may give one figure over the settings'
+// other, is held to it by underMax.
+export function highAboveMax(caps: AgentCaps): boolean {
+  return caps.memoryHighGigabytes > caps.memoryMaxGigabytes;
+}
+
+// The caps a scope starts with: a high mark above the max reads as the max (docs/projects/README.md).
+export function underMax(caps: AgentCaps): AgentCaps {
+  return highAboveMax(caps) ? { ...caps, memoryHighGigabytes: caps.memoryMaxGigabytes } : caps;
+}
+
 // What the settings screen's row and projects.yaml's reader say a field takes, for their refusals.
 export const AGENT_CAP_TAKES: Record<AgentCapField, string> = {
   memoryHighGigabytes: 'a number of gigabytes above 0',
