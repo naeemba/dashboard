@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
+  WORKER_INSTRUCTIONS,
 } from './dispatch';
+import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
 import { USAGE as BOARD_USAGE } from '../board/board-usage';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
@@ -199,6 +201,17 @@ describe('workerArguments', () => {
     const agentArguments = workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix the tests', '/work/api', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA);
     expect(agentArguments[1]).toContain('--session-id ccaaf965-c864-48db-8044-30bf27d93087 --name api-terminal-4 --permission-mode auto --settings ');
     expect(agentArguments[1]).toMatch(/'fix the tests\n\nSendMessage to main-api when done, saying what you did\.'$/);
+  });
+});
+
+// On 2.62 the browser rule reached a worker only through the MCP server's blurb, and a brief naming
+// Claude in Chrome won. Every way a worker starts carries it in its own system prompt.
+describe('WORKER_INSTRUCTIONS', () => {
+  it('is appended to a terminal worker started or resumed, and holds the browser rule', () => {
+    const appended = quoteForShell(WORKER_INSTRUCTIONS, '/bin/zsh');
+    expect(WORKER_INSTRUCTIONS).toContain(WORKER_BROWSER_RULE);
+    expect(workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA)[1]).toContain(`--append-system-prompt ${appended}`);
+    expect(workerResumeArguments('/bin/zsh', '2:5', 'session', USER_DATA)[1]).toContain(`--append-system-prompt ${appended}`);
   });
 });
 

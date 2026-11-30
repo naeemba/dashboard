@@ -17,6 +17,7 @@ import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, stallNotice, tail } fr
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
+import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
@@ -611,7 +612,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // --in is typed relative to where the command ran, main's own folder most often: resolved once
     // here, before `run` and `start` part.
     const folder = 'folder' in command && command.folder !== null ? path.resolve(request.directory, command.folder) : null;
-    try {
+    // The switch's answer, warned when it handed a worker a brief naming another browser (browser-brief.ts).
+    const answer = async (): Promise<SessionReply> => {
       switch (command.kind) {
         case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
         case 'list': return lines.list(slot, command.all, command.reports);
@@ -641,6 +643,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           return sessionReply(resumed);
         }
       }
+    };
+    try {
+      return briefWarned(command, await answer());
     } catch (error: unknown) {
       return refused(`session ${command.kind} failed: ${failureText(error)}`);
     } finally {

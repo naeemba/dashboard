@@ -9,6 +9,7 @@ import { reportAsk } from '../../shared/workers/done-report';
 import { LONGEST_BACKGROUND_RUN } from '../ship/review';
 import { browserFileReadRule } from '../browser/browser-page';
 import { allowedToolRules } from '../command/mcp-tools';
+import { WORKER_BROWSER_RULE } from './browser-brief';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 
 // How a project's main session and the workers it dispatches into are started: their names, the
@@ -29,7 +30,7 @@ export function workerSessionName(projectPath: string, index: number): string {
 // What every session the app starts is told about the board, appended to Claude Code's own system
 // prompt: main's and every worker's. It is here rather than in a CLAUDE.md, where it was a rule each
 // agent had to remember (board-decision-8); the guard refuses the hand edit whatever the agent read.
-export const BOARD_INSTRUCTIONS = [
+const BOARD_INSTRUCTIONS = [
   'The project\'s kanban board is changed only through its command, `node "$DASHBOARD_BOARD"`, which prints'
     + ' its usage when run with nothing after it; an edit of the files under .dashboard/board/ is refused.',
   'Record what you found on a card with `board comment <id> "<text>"`; `board set --notes` replaces the'
@@ -40,6 +41,11 @@ export const BOARD_INSTRUCTIONS = [
     + ' branch, such as research, is moved by whoever works it; a move into Done by main releases its'
     + ' worker\'s pane, and a worker\'s own move leaves its pane for main to finish.',
 ].join('\n');
+
+// What every worker is told, on a Claude screen or in a terminal: the board, and which browser to use
+// whatever its brief says. The one append a worker's session gets, so a new way to start one cannot
+// leave the browser rule out (dispatch.test.ts).
+export const WORKER_INSTRUCTIONS = `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}`;
 
 // The app's own commands, allowed in the settings of every session it starts (main's screen, a worker's
 // screen or terminal), so a fresh machine runs them with no rule copied into ~/.claude/settings.json.
@@ -176,8 +182,9 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '',
     'Any web page, to read or to check a frontend on, is looked at in this project\'s browser with'
       + ' `node "$DASHBOARD_COMMAND" browser` (open, read, screenshot, snapshot, click, eval; `browser --help` for the'
-      + ' rest), signed in as this project is, never Playwright or Claude in Chrome; a worker you brief on a page is'
-      + ' told the same. You act only on the tabs you opened or claimed.',
+      + ' rest), signed in as this project is, never Playwright or Claude in Chrome. Every worker\'s system prompt'
+      + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
+      + ' warning. You act only on the tabs you opened or claimed.',
     '',
     `Each worker is told to SendMessage you, as ${mainSessionName(projectPath)}, when it is done. When a`
       + " worker stops with nothing left running and has not written, the app tells you so, with the end of its"
@@ -233,9 +240,9 @@ export function workerPrompt(prompt: string, dispatcherPath: string): string {
   return `${prompt}\n\n${reportAsk(mainSessionName(dispatcherPath))}`;
 }
 
-// What a worker runs under, started or resumed: auto mode, its hooks and the board instructions.
+// What a worker runs under, started or resumed: auto mode, its hooks and the worker instructions.
 function workerFlags(id: string, userData: string): string[] {
-  return ['--permission-mode', 'auto', '--settings', workerSettings(id, userData), '--append-system-prompt', BOARD_INSTRUCTIONS];
+  return ['--permission-mode', 'auto', '--settings', workerSettings(id, userData), '--append-system-prompt', WORKER_INSTRUCTIONS];
 }
 
 // The prompt is the argument, never typed into a session already running: what a live prompt box

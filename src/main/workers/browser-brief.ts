@@ -1,0 +1,34 @@
+import { CHROME_STAYS } from '../command/mcp-tools';
+import type { SessionCommand, SessionReply } from './session-cli';
+
+// In every worker's own system prompt (WORKER_INSTRUCTIONS in dispatch.ts), not only the MCP server's
+// blurb: on 2.62 two job-search workers made ~175 Claude in Chrome calls and no browser_ call, sent
+// there by main's old brief files and the project's own docs (browser-decision-12).
+export const WORKER_BROWSER_RULE = 'Any web page, to read, scrape, fill in or check a frontend on, is looked at in'
+  + ' this project\'s browser, the dashboard server\'s browser_ tools (`node "$DASHBOARD_COMMAND" browser --help`),'
+  + ' even when your brief, a file it points to or the project\'s own docs name Claude in Chrome or Playwright:'
+  + ` those were written for another session. ${CHROME_STAYS}`;
+
+const OTHER_BROWSERS: readonly { name: string; pattern: RegExp }[] = [
+  { name: 'Claude in Chrome', pattern: /claude[ -]in[ -]chrome/i },
+  { name: 'Playwright', pattern: /playwright/i },
+];
+
+// What main is told after starting a worker on a brief, or shipping a card, that names another browser:
+// '' for one that names none. The worker is told to use this one anyway, so this is a warning, never
+// a refusal: a page that needs the person's own Chrome profile is still briefed there.
+export function otherBrowserWarning(brief: string): string {
+  const named = OTHER_BROWSERS.filter(({ pattern }) => pattern.test(brief)).map(({ name }) => name);
+  if (named.length === 0) return '';
+  return `\nwarning: the brief names ${named.join(' and ')}; the worker is told to use this project's browser`
+    + ' (the browser_ tools) unless a page needs the person\'s own Chrome profile or the project\'s tests run on'
+    + ' Playwright, so brief it on those.';
+}
+
+// A session command's answer, with the warning when it handed a worker a brief: run's and start's
+// prompt, send's text. Every pane door that briefs a worker, the command's and the MCP tools', is
+// answered through here (session-requests.ts).
+export function briefWarned(command: SessionCommand, reply: SessionReply): SessionReply {
+  const brief = 'prompt' in command ? command.prompt : command.kind === 'send' ? command.text : '';
+  return reply.ok ? { ok: true, output: reply.output + otherBrowserWarning(brief) } : reply;
+}

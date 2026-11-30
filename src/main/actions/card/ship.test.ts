@@ -49,6 +49,12 @@ describe('card.ship', () => {
     await expect(ship({ board: boardWithTwoCards }).call({ projectPath: '/work/api', id: 'ca' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
 
+  // On 2.62 a brief naming Claude in Chrome sent two workers there; main hears so from the ship.
+  it('warns main when the card names another browser', async () => {
+    const chrome = () => { const board = boardWithCard(); board.columns[0].cards[0].notes = 'Search in Claude in Chrome'; return board; };
+    await expect(ship({ board: chrome }).call({ projectPath: '/work/api', id: 'card' })).resolves.toMatchObject({ output: expect.stringContaining('names Claude in Chrome') });
+  });
+
   it('refuses an unknown card, a closed project and flags it cannot read', async () => {
     await expect(ship().call({ projectPath: '/work/api', id: 'gone' })).resolves.toEqual({ refused: 'no card with id gone' });
     await expect(ship({ slotOf: () => -1 }).call({ projectPath: '/work/api', id: 'card' })).resolves.toMatchObject({ refused: expect.stringContaining('Fix login') });

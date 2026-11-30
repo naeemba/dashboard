@@ -167,3 +167,21 @@ One setting serves every project's browser; nothing has needed a project of its
 own. A change is applied live, and each session's connections are closed after
 it, since a pooled socket would otherwise keep the old route; a save that leaves
 the proxy as it was applies nothing, so it fails no load.
+
+## browser-decision-12: The browser rule is in each worker's system prompt, and a brief is warned on
+
+On 2.62 two job-search workers made ~175 Claude in Chrome calls and no `browser_` call: main reused
+old brief files saying to use Claude in Chrome, and the project's own docs named it. The rule
+reached a worker only through the MCP server's instructions, which a brief in its prompt outranks.
+So every worker, on a Claude screen or in a terminal, is started with `WORKER_INSTRUCTIONS`, the
+board instructions and the browser rule, which says it holds even when a brief or the project's
+docs name Claude in Chrome or Playwright; `BOARD_INSTRUCTIONS` alone is no longer exported, so a
+new way to start a worker cannot append it without the rule. The review prompt's own line went:
+its worker carries the rule. The work-card skill keeps its line, because it is also run by hand
+in a session the app did not start.
+
+Main is warned, not refused: a `pane run`, `start` or `send` whose text names either, or a ship of
+a card whose title or description does, answers with a warning line. Every session command is
+answered through `briefWarned` and every ship through card.ship, so each door is covered. A brief
+that only points at a file is not read: the worker's rule covers the file. Claude in Chrome stays
+for the cases browser-decision-8 names. (2026-11-30)

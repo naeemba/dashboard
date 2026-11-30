@@ -1,5 +1,5 @@
 import type { Options, PermissionResult, Query, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import { appSessionSettings, BOARD_INSTRUCTIONS, mainPrompt, mainSessionName } from '../workers/dispatch';
+import { appSessionSettings, mainPrompt, mainSessionName, WORKER_INSTRUCTIONS } from '../workers/dispatch';
 import { turnUnderWay } from '../../shared/chat/chat-events';
 import { withReportsHeard } from './reports-heard';
 import { loginShellPathOnce } from '../app/shell-path';
@@ -222,7 +222,7 @@ export function registerChatSessions(
         // has promptSuggestionEnabled: false.
         promptSuggestions: true,
         pathToClaudeCodeExecutable: executable,
-        systemPrompt: { type: 'preset', preset: 'claude_code', append: worker ? BOARD_INSTRUCTIONS : mainPrompt(projectPath) },
+        systemPrompt: { type: 'preset', preset: 'claude_code', append: worker ? WORKER_INSTRUCTIONS : mainPrompt(projectPath) },
         canUseTool: (toolName, toolInput, options) => ask(slot, asks, {
           toolName,
           input: toolInput,

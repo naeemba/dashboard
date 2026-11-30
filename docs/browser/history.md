@@ -49,3 +49,6 @@ One line per merged change: date and why.
   every answer cost a second call to read; `read`, `screenshot`, `snapshot` and `eval` wait for a
   page still loading, because `screenshot --full` straight after opening a slow dev server's page
   measured it before it loaded and drew one screen of it
+- 2026-11-30 — every worker's system prompt carries the browser rule, and main is warned when a
+  brief or a shipped card names Claude in Chrome or Playwright, because on 2.62 two job-search
+  workers followed old briefs into Claude in Chrome for ~175 calls and never used this browser
