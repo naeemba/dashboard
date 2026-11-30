@@ -1,0 +1,12 @@
+{
+  "id": "df54d5b5-8368-4792-a3cd-113345a81b6c",
+  "title": "Jobs give node a heap that fits their memory cap",
+  "notes": "Seen 2026-11-30 on v2.63.0: new-crm jobs j3, j7, j9 ('npm run type-check') ended exit 134, V8 FatalProcessOutOfMemory (SIGABRT, core dumped) at ~2.2G, far under the job scope's 8G high / 10G max; workers then retried by hand with node --max-old-space-size=6144 (j6, j10, j15). Node's default old-space limit is too small for new-crm's tsc, so every job that runs node without a flag dies of the heap, not of the cap. Ask: the job runner (and task runner) adds --max-old-space-size to NODE_OPTIONS when the command's environment doesn't already set one, sized from the job scope's MemoryHigh (e.g. 75% of it), so heap and cgroup agree; the agent's own NODE_OPTIONS wins. Same check for agent panes: whether their 3G/4G cap with node's default heap gives a crash or a kill first, and pick the one rule. Test it. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-11-30T19:31:51.570Z",
+  "updatedAt": "2026-11-30T19:32:04.829Z",
+  "branch": "jobs-give-node-a-heap-that-fits-their-memor",
+  "column": "Doing",
+  "order": 2
+}
