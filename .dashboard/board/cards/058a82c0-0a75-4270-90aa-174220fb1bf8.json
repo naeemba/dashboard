@@ -5,8 +5,9 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:37.322Z",
-  "updatedAt": "2026-11-30T08:34:56.234Z",
+  "updatedAt": "2026-11-30T09:19:35.332Z",
   "branch": "main-is-told-when-a-review-starts-and-what",
+  "pullRequest": 491,
   "comments": [
     {
       "at": "2026-11-30T00:00:13.144Z",
@@ -15,8 +16,16 @@
     {
       "at": "2026-11-30T08:34:56.233Z",
       "body": "From #490's worker: pane 2:2's false 'Bash running 84 minutes' (2026-11-29 22:40 UTC) named a stale subagent call; that subagent sat 59 min in 'board guard --wait', past its 600 s hook timeout. Worth checking with this card's 'what holds it' work, or a card of its own."
+    },
+    {
+      "at": "2026-11-30T08:39:22.753Z",
+      "body": "Pull request #491 opened: Tell main when a review starts, and what holds one https://github.com/naeemba/dashboard/pull/491"
+    },
+    {
+      "at": "2026-11-30T09:19:35.332Z",
+      "body": "Review loop on #491: floor-addressed after 2 rounds, converged, ready to merge. Round 1 fixed 4 threads (1 commit); the final pass fixed the 2 low ones left (startsBySweep tests, stale hold-notice docs in docs/ship and docs/workers; 2 commits), and the final check accepted both. Commits d09f9afd 8cf2590b 2edf57e1. No conflict with main, nothing blocked on a person, CI green on the head commit. The card's ask and design are unchanged."
     }
   ],
-  "column": "Doing",
-  "order": 1
+  "column": "Review",
+  "order": 3
 }

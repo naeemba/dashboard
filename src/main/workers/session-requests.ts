@@ -10,7 +10,7 @@ import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
-import { waitingText, workerAbout, isPaused, pausedAtWork, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, stallNotice, tail } from '../../shared/workers/done-report';
@@ -274,10 +274,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const notices = stopNotices({
     midTurn: (id) => midTurn(mainOf(id)),
     // Not for a turn you typed into the worker yourself (prompt-source.ts), nor a pause of one that
-    // already reported or whose work is in: what it waits on is moot.
+    // already reported or whose work is in: what it waits on is moot. Nor a pause waiting only on CI
+    // (pausedOnlyOnCi): the ceiling timer has measured the time already, and the end of the CI wait
+    // gives the pause a fresh ceiling (the ci-resume below).
     notice(id, paused) {
       if (!onMainsTurn(id)) return;
-      if (paused && (reportsRead.has(id) || workIn(id))) return;
+      if (paused && (reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, pool.ciWaits(id)))) return;
       return tellRow(id, (row) => doneReport(nameOfPane(id), id, row, paused, lastMessages.get(id)));
     },
   });
@@ -504,6 +506,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const said = states.get(id);
     return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
   };
+  // worker-roster.ts's pausedAtWork for the pane's last stop, which the review sweep and the pane's
+  // folder read.
+  const stillPausedAtWork = (id: string, now: number): boolean => {
+    const said = states.get(id);
+    return said !== undefined && pausedAtWork(said.waiting, said.since, now, pool.ciWaits(id));
+  };
   // The project of the page a main's worker is on, the one its slot counts against. Main is never one.
   const workerPage = (id: string): string | null => (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id) ? paneProject(id) ?? null : null);
   // The open panes holding a slot, by the project of the page each is on.
@@ -626,7 +634,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         case 'landed': return await worktrees.landed(slot, projectPath, command.by, command.name, command.from);
         case 'conflicted': return await worktrees.conflicted(slot, projectPath, command.branch, command.pullRequest, command.from);
         case 'ci-wait': return sessionReply(await pool.ciWait.call({ id: command.id, pid: command.pid }));
-        case 'ci-resume': return sessionReply(await pool.ciResume.call({ id: command.id, pid: command.pid }));
+        case 'ci-resume': {
+          const resumed = await pool.ciResume.call({ id: command.id, pid: command.pid });
+          // A `pr land` goes on after its checks: a pause the CI wait held back has the ceiling again.
+          notices.recheck(command.id);
+          return sessionReply(resumed);
+        }
       }
     } catch (error: unknown) {
       return refused(`session ${command.kind} failed: ${failureText(error)}`);
@@ -648,7 +661,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notify,
     pausedOn(id: string, now: number) {
       const said = states.get(id);
-      return said?.waiting !== undefined && pausedAtWork(said.waiting, said.since, now) ? waitingText(said.waiting) : null;
+      return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;
     },
     mainOf,
     pool,

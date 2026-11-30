@@ -174,3 +174,6 @@ One line per merged change: date and why.
 - 2026-11-30 — A pause names the background tasks it waits on, each by its command or description
   (`--tasks`), so a dev server left running reads as that and not as a CI wait; the work-card and
   dashboard-browser skills say to stop a server before reporting
+- 2026-11-30 — A pause only on the worker's own CI waits is never told as paused 30 minutes and
+  stays at work past the ceiling: new-crm's main was told twice in an hour while CI sat queued
+  (workers-decision-15)

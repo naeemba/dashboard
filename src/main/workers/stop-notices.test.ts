@@ -170,6 +170,28 @@ describe('stopNotices', () => {
       expect(paused).toEqual(['2:1']);
     });
 
+    it('does not tell a pause again when its CI wait ends after main was told of it', () => {
+      const { notices, noticed, pass } = clock();
+      notices.state('2:1', 'done', { background: 2, scheduled: 0 });
+      pass(1000);
+      notices.recheck('2:1');
+      pass(1000);
+      expect(noticed).toEqual(['2:1']);
+    });
+
+    it('gives no pause notice on a CI wait ending after the worker stopped', () => {
+      const { notices, noticed, paused, pass } = clock();
+      notices.state('2:1', 'done', { background: 1, scheduled: 0 });
+      pass(1000);
+      notices.state('2:1', 'done', nothing);
+      pass(10);
+      notices.reported('2:1');
+      notices.recheck('2:1');
+      pass(1000);
+      expect(noticed).toEqual(['2:1', '2:1']);
+      expect(paused).toEqual(['2:1']);
+    });
+
     it('takes back a notice main has queued when the report is read after it', () => {
       const { notices, noticed, takenBack, pass } = clock();
       notices.state('2:1', 'done', nothing);
@@ -243,6 +265,19 @@ describe('stopNotices', () => {
         notices.forget('2:2');
         notices.turnOver();
         expect(noticed).toEqual([]);
+      });
+
+      it('gives a held pause a fresh ceiling when its CI wait ends, not the notice at turn end', () => {
+        const { notices, noticed, paused, busy, pass } = clock();
+        busy.add('2:1');
+        notices.state('2:1', 'done', { background: 1, scheduled: 0 });
+        pass(1000);
+        notices.recheck('2:1');
+        busy.delete('2:1');
+        notices.turnOver();
+        expect(noticed).toEqual([]);
+        pass(1000);
+        expect(paused).toEqual(['2:1']);
       });
 
       it('tells only the stop when a held pause is followed by a stop in the same turn', () => {

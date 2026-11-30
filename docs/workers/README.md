@@ -215,6 +215,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   workers popup the same without `paused, `; its next stop decides again, and a
   pause that lasts 30 minutes is told to main once, unless main read a report
   from it since it last handed it work, or its work is in.
+- Given a worker paused only on its own `pr wait` or `pr land`, its checks
+  queued or running, when the pause passes 30 minutes, then main is told
+  nothing and the pane and its folder still count as at work: the wait's end
+  wakes the worker (workers-decision-15). Once the checks are done, a run
+  that goes on, as `pr land` does through a conflict, is told 30 minutes later.
 - Given main's worker at work, hung on a test that never ends, when no hook of
   its has run for `workers.stallMinutes` (20), then `pane list` and
   `pane status` say `stalled, silent 20 minutes` in place of `running`, the

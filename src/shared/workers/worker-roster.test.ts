@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pausedAtWork, queuedRows, waitingText, workerAbout, workerCount, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
+import { pausedAtWork, pausedOnlyOnCi, queuedRows, waitingText, workerAbout, workerCount, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
 import { paneLink, splitAtPaneLinks } from './pane-link';
 import { PAUSE_CEILING_MS } from './done-report';
 
@@ -8,10 +8,21 @@ const worker = (id: string, status: WorkerStatus): DispatchedWorker => ({ id, di
 describe('worker roster', () => {
   it('counts a pause on its own work as at work until the pause ceiling, and nothing else', () => {
     const waiting = { background: 1, scheduled: 0 };
-    expect(pausedAtWork(waiting, 1000, 1000 + PAUSE_CEILING_MS - 1)).toBe(true);
-    expect(pausedAtWork(waiting, 1000, 1000 + PAUSE_CEILING_MS)).toBe(false);
-    expect(pausedAtWork({ background: 0, scheduled: 0 }, 1000, 1000)).toBe(false);
-    expect(pausedAtWork(undefined, 1000, 1000)).toBe(false);
+    expect(pausedAtWork(waiting, 1000, 1000 + PAUSE_CEILING_MS - 1, 0)).toBe(true);
+    expect(pausedAtWork(waiting, 1000, 1000 + PAUSE_CEILING_MS, 0)).toBe(false);
+    expect(pausedAtWork({ background: 0, scheduled: 0 }, 1000, 1000, 0)).toBe(false);
+    expect(pausedAtWork(undefined, 1000, 1000, 1)).toBe(false);
+  });
+
+  // workers-decision-15: the end of a CI wait wakes the worker, however long CI is queued.
+  it('counts a pause only on CI waits as at work past the ceiling, and one with other work beside them not', () => {
+    const late = 1000 + 3 * PAUSE_CEILING_MS;
+    expect(pausedAtWork({ background: 1, scheduled: 0 }, 1000, late, 1)).toBe(true);
+    expect(pausedAtWork({ background: 1, scheduled: 1 }, 1000, late, 1)).toBe(true);
+    expect(pausedAtWork({ background: 2, scheduled: 0 }, 1000, late, 1)).toBe(false);
+    expect(pausedOnlyOnCi({ background: 0, scheduled: 1 }, 0)).toBe(false);
+    expect(pausedOnlyOnCi({ background: 0, scheduled: 0 }, 1)).toBe(false);
+    expect(pausedOnlyOnCi(undefined, 1)).toBe(false);
   });
 
   it('counts workers by state, what still runs first, leaving out states nobody is in', () => {
