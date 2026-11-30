@@ -5,7 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T19:18:31.630Z",
-  "updatedAt": "2026-11-30T19:18:31.630Z",
-  "column": "Backlog",
+  "updatedAt": "2026-11-30T19:21:12.947Z",
+  "branch": "each-pane-s-temp-folder-lives-on-disk-not-i",
+  "comments": [
+    {
+      "at": "2026-11-30T19:21:12.947Z",
+      "body": "Overlap: card e9b18826 (Worker panes run without Claude Code's TypeScript language server, branch worker-panes-run-without-claude-code-s-type, no commits yet) works the same doors. Both likely touch src/main/command/pane-environment.ts (leasedPaneEnvironment, the one place panes, screens and mains get their environment), src/main/command/pane-environment-doors.test.ts, src/main/manager/task-runner.ts and docs/command/README.md. This card adds TMPDIR/TMP/TEMP there plus a per-pane folder module beside pane-ports.ts."
+    }
+  ],
+  "column": "Doing",
   "order": 0
 }
