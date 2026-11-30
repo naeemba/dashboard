@@ -146,8 +146,10 @@ and every death of an agent asks it for the minute before the end:
 - A Claude screen's session, main's or a worker's, that ends with an error has
   `(out of memory: the kernel killed processes in its scope (<unit>) at its 8G
   cap)` added to the error its screen shows.
-- A worker's death, on a screen or in a terminal pane, is told to its main
-  within the report settle, the notice naming why its session ended (docs/workers).
+- A worker's death at work, on a screen or in a terminal pane, is told to its
+  main within the report settle, the notice naming why its session ended
+  (docs/workers). A worker whose stop was already heard is not told again: a
+  `/exit` a minute after a killed `tsc` is no death from memory.
 
 Off Linux, unscoped, or with a journal that will not answer, nothing is added.
 

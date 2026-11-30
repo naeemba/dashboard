@@ -230,10 +230,14 @@ const panes = paneShells({
     const unit = panes.scopeUnits.get(id) ?? null;
     if (!agent || unit === null) return releaseAgentPane(id);
     // A terminal agent the kernel killed at its scope's cap is told to its main as that. Released once
-    // the journal answers, since its main is known only while the pane still runs the agent.
-    void outOfMemoryEnding(unit, Date.now())
-      .then((why) => { if (why !== null) workerAnswers.ended(id, why); })
-      .finally(() => { releaseAgentPane(id); });
+    // the journal answers, since its main is known only while the pane still runs the agent. Enter on
+    // the dead pane or a `pane run` into it may have started an agent there meanwhile: that one is
+    // neither dead nor to be released.
+    void outOfMemoryEnding(unit, Date.now()).catch(() => null).then((why) => {
+      if (panes.shells.has(id)) return;
+      if (why !== null) workerAnswers.ended(id, why);
+      releaseAgentPane(id);
+    });
   },
   workerState: (id, state) => { workerAnswers.notify(id, state); },
 });

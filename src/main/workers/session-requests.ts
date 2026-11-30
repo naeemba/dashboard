@@ -183,7 +183,7 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): SessionReply;
   // The worker's Claude ended on its own at work, a death no Stop hook reports, with why: a screen's
   // session error, or the kernel's out-of-memory kill (out-of-memory.ts). It waits on nothing, so main
-  // is told as at a stop that said so, and the notice says why.
+  // is told as at a stop that said so, and the notice says why. Nothing for a worker already stopped.
   ended(id: string, why: string): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
@@ -588,6 +588,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   }
 
   function ended(id: string, why: string): void {
+    // Only a worker at work: one whose last stop was heard already told main it stopped, and a /exit
+    // typed after it, or a crash a minute after a killed tsc, is no death at work.
+    if (states.get(id) !== undefined) return;
     endings.set(id, why);
     notify(id, 'done', { background: 0, scheduled: 0 });
   }

@@ -287,8 +287,6 @@ export function registerChatSessions(
         // A resume that cannot start — the file was deleted, the folder moved — would fail the same
         // way on every prompt after it, so the next one starts a new conversation instead.
         if (opened.remembers && opened.live && !started) remember(projectPath, undefined);
-        // A Claude the kernel killed at its scope's cap says only that it was killed.
-        if (!session.stopped) error = await endedWith(error, session.unit, Date.now());
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
@@ -298,6 +296,9 @@ export function registerChatSessions(
       // in a loop. The screen says it ended, and the next prompt starts it.
       if (session.stopped) return;
       sessions.delete(slot);
+      // A Claude the kernel killed at its scope's cap says only that it was killed. Asked once the
+      // session is out of the map, so a prompt sent while the journal answers starts a new one.
+      if (error !== null) error = await endedWith(error, session.unit, Date.now());
       host.send(slot, { kind: 'ended', error });
     })();
     return session;
