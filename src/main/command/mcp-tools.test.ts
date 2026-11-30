@@ -77,7 +77,6 @@ describe('the tools against the usages', () => {
       expect(flags.filter((name) => !parameters.has(name)), each.name).toEqual([]);
     }
   });
-
 });
 
 describe('inputSchema', () => {
