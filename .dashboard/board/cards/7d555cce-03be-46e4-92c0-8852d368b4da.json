@@ -5,7 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:48:18.005Z",
-  "updatedAt": "2026-11-30T09:30:15.825Z",
-  "column": "Backlog",
-  "order": 13
+  "updatedAt": "2026-11-30T11:26:47.632Z",
+  "branch": "panes-on-one-machine-test-runs-wait-instead",
+  "comments": [
+    {
+      "at": "2026-11-30T11:26:47.632Z",
+      "body": "Overlap check before code: (1) a68027aa (ports, branch each-pane-gets-its-own-port-range-in-its-en, uncommitted) edits src/main/skills/background-runs.ts (the work-card skill's long-runs text, which item 6 rewrites for job run), docs/command/README.md and src/main/command/pane-environment.ts (pane env, which a job must reproduce). (2) b4f7d4d4 (command answers, no edits yet) will touch the pane queue answers, mcp-tools.ts and the dashboard command CLI, where this card adds job run/list/cancel and MCP tools. Note: this card's title still says 'each pane gets its own port'; that is a68027aa's job, not built here."
+    }
+  ],
+  "column": "Doing",
+  "order": 2
 }

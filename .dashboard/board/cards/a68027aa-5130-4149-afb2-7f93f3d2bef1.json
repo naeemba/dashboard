@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-30T08:54:25.425Z",
-  "updatedAt": "2026-11-30T11:17:28.108Z",
+  "updatedAt": "2026-11-30T11:45:23.674Z",
   "branch": "each-pane-gets-its-own-port-range-in-its-en",
-  "column": "Doing",
+  "pullRequest": 495,
+  "comments": [
+    {
+      "at": "2026-11-30T11:45:23.646Z",
+      "body": "Pull request #495 opened: Each pane gets its own port range in its environment https://github.com/naeemba/dashboard/pull/495"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
