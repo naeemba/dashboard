@@ -1,0 +1,11 @@
+{
+  "id": "e2a197a1-7b33-4060-97c8-a0c27f0f7a95",
+  "title": "board set takes --title, so a card can be renamed",
+  "notes": "board set has --branch, --pull-request, --priority and --notes but no --title, so when a card's ask is rewritten (7d555cce, 2026-11-30) its title stays stale. Ask: board set <id> --title \"<text>\", in the command and the MCP board_set tool, through board.ts/board-store.ts. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-30T08:57:52.718Z",
+  "updatedAt": "2026-11-30T08:57:52.718Z",
+  "column": "Backlog",
+  "order": 15
+}
