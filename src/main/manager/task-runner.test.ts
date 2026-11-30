@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { ScopedCommand } from '../processes/scope';
+import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import type { TaskResult } from '../../shared/manager/tasks';
 import { taskRunner } from './task-runner';
 import { temporaryFolders } from '../command/pane-temporary';
@@ -22,6 +22,27 @@ describe('taskRunner', () => {
     answer({ file: '/bin/sh', args: [], unit: null });
     await running;
     expect(sent.map((result) => [result.projectPath, result.state])).toEqual([['/work/api', 'cancelled']]);
+  });
+
+  // The scope reads the environment the task starts with, TMPDIR included; a run that never starts
+  // leaves no folder behind.
+  it('scopes each task with its own TMPDIR, and removes it when the run is dropped', async () => {
+    const root = temporaryFolder('task-runner-');
+    let asked: ScopeRequest | undefined;
+    let answer: (command: ScopedCommand) => void = () => {};
+    const tasks = taskRunner({
+      send: () => undefined,
+      shellCommand: () => '/bin/sh',
+      scoped: (request) => { asked = request; return new Promise((resolve) => { answer = resolve; }); },
+      temporary: temporaryFolders(root),
+    });
+    const running = tasks.run('true', ['/work/api']);
+    const own = asked?.environment.TMPDIR ?? '';
+    expect(path.dirname(own)).toBe(root);
+    tasks.cancel();
+    answer({ file: '/bin/sh', args: [], unit: null });
+    await running;
+    expect(existsSync(own)).toBe(false);
   });
 
   // A task is no pane, so nothing else hands it a temporary folder: it runs in one of its own, gone

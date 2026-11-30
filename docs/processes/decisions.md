@@ -180,3 +180,26 @@ A mac has no cgroups (`taskpolicy` lowers priority only, and `RLIMIT_RSS` is
 ignored), and Windows' Job Objects need a native helper around ConPTY. So off
 Linux there is no box, and the settings screen's Agents heading says the job
 queue is the only limit there.
+
+## processes-decision-10: Node's heap is 75% of its scope's MemoryHigh, set by the scope
+
+On 2026-11-30 three of new-crm's `npm run type-check` jobs ended exit 134,
+V8's FatalProcessOutOfMemory, at about 2.2G in a scope capped at 8G: node's
+default heap (about 2G on a 31G machine) runs out long before any cap, so the
+cap never decides. Workers retried by hand with `--max-old-space-size=6144`.
+
+One rule for every capped scope: `--max-old-space-size` at 75% of `MemoryHigh`,
+the rest left for memory outside the heap and the scope's other processes. In a
+default agent scope (3G/4G) node's default heap already aborts first, near 2G;
+2304M keeps that order, a crash the process reports before the kernel throttles
+or kills, and grows with a project that raises its caps.
+
+The scope sets it, in `scopedCommand`, because every door (pane, screen or main
+session, manager task, job) starts through it: a flag added per door is one a
+new door forgets. `--setenv` rather than the spawn's own environment, so the
+pane host and the Agent SDK's spawn need no change. The flag goes first in
+`NODE_OPTIONS`, since node takes the last of a repeated flag: a heap the asker
+set wins without parsing for it. A job takes its asker's whole environment, an
+agent scope's flag in it, so `DASHBOARD_NODE_HEAP` names the flag a scope set
+and the next scope drops it.
+

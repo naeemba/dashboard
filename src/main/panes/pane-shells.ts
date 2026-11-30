@@ -89,15 +89,16 @@ export function paneShells(main: {
     const projectPath = main.projectPath(slot) ?? '';
     // An agent's pane is the one running Claude Code as its command (pane.dispatch's terminal half).
     // A screen's Claude runs in the screen host; the shell under it is a plain one.
+    const environment = leasedPaneEnvironment(main.environment, id, projectPath, main.leases);
     const scoped = main.scoped({
-      kind: runsAnAgent(entry) ? 'agent' : 'shell', id: `${projectName(projectPath)}-${index}`, projectPath, file: shellCommand, args: paneArguments,
+      kind: runsAnAgent(entry) ? 'agent' : 'shell', id: `${projectName(projectPath)}-${index}`, projectPath, file: shellCommand, args: paneArguments, environment,
     });
     let shell: PaneShell;
     try {
       const { cols, rows } = sizeOfPane(main.screens, id);
       shell = main.host.spawn({
         key: paneKey(projectPath, index),
-        file: shellCommand, args: paneArguments, cwd: entry.directory, env: leasedPaneEnvironment(main.environment, id, projectPath, main.leases), cols, rows,
+        file: shellCommand, args: paneArguments, cwd: entry.directory, env: environment, cols, rows,
         scope: scoped.unit === null ? undefined : scoped,
       });
     } catch (error: unknown) {

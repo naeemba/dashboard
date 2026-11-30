@@ -11,7 +11,9 @@ function support(suffixes: string[], taken: string[] = []): ScopeSupport {
   };
 }
 
-const ZSH = { projectPath: '/dashboard', file: '/bin/zsh', args: ['-ilc', 'claude'] };
+const ZSH = { projectPath: '/dashboard', file: '/bin/zsh', args: ['-ilc', 'claude'], environment: {} };
+// The heap flag a 3G agent scope sets (node-heap.ts).
+const AGENT_HEAP = ['--setenv=NODE_OPTIONS=--max-old-space-size=2304', '--setenv=DASHBOARD_NODE_HEAP=--max-old-space-size=2304'];
 
 describe('scopedCommand', () => {
   it("starts an agent under agents.slice with its project's caps", () => {
@@ -19,14 +21,14 @@ describe('scopedCommand', () => {
       file: 'systemd-run',
       args: [
         '--user', '--scope', '--collect', '--quiet', '--slice=agents.slice', '--unit=agent-dashboard-3-k4f2.scope',
-        '-p', 'MemoryHigh=3G', '-p', 'MemoryMax=4G', '-p', 'OOMPolicy=continue', '-p', 'TasksMax=1024', '--', '/bin/zsh', '-ilc', 'claude',
+        '-p', 'MemoryHigh=3G', '-p', 'MemoryMax=4G', '-p', 'OOMPolicy=continue', '-p', 'TasksMax=1024', ...AGENT_HEAP, '--', '/bin/zsh', '-ilc', 'claude',
       ],
       unit: 'agent-dashboard-3-k4f2.scope',
     });
   });
 
   it("starts a manager's task under agents.slice with a build's caps, named apart, whatever its project's", () => {
-    const scoped = scopedCommand({ kind: 'task', id: 'shop', projectPath: '/shop', file: '/bin/zsh', args: ['-c', 'pnpm test'] }, support(['x9q0']));
+    const scoped = scopedCommand({ kind: 'task', id: 'shop', projectPath: '/shop', file: '/bin/zsh', args: ['-c', 'pnpm test'], environment: {} }, support(['x9q0']));
     expect(scoped.unit).toBe('task-shop-x9q0.scope');
     expect(scoped.args).toEqual(expect.arrayContaining(['--slice=agents.slice', 'MemoryHigh=6G', 'MemoryMax=8G']));
     expect(scoped.args.some((arg) => arg.startsWith('TasksMax'))).toBe(false);
@@ -42,7 +44,7 @@ describe('scopedCommand', () => {
   });
 
   it('starts a job under jobs.slice with its own, larger caps', () => {
-    const scoped = scopedCommand({ kind: 'job', id: 'shop-j3', projectPath: '/shop', file: '/bin/sh', args: ['-c', 'wrapper'] }, support(['x9q0']));
+    const scoped = scopedCommand({ kind: 'job', id: 'shop-j3', projectPath: '/shop', file: '/bin/sh', args: ['-c', 'wrapper'], environment: {} }, support(['x9q0']));
     expect(scoped.unit).toBe('job-shop-j3-x9q0.scope');
     expect(scoped.args.slice(0, scoped.args.indexOf('--'))).toEqual(expect.arrayContaining(['--slice=jobs.slice', 'MemoryHigh=8G', 'MemoryMax=10G', 'OOMPolicy=continue']));
     expect(sliceOf('job-shop-j3-x9q0.scope')).toBe('jobs.slice');
@@ -56,8 +58,25 @@ describe('scopedCommand', () => {
     }
   });
 
+  // Every capped door names the environment its process starts with, so none starts node with the
+  // default heap, which aborts near 2G whatever the scope allows.
+  it("gives every capped scope's node a heap of three quarters of its MemoryHigh, after none of the asker's", () => {
+    const heaps = { agent: 2304, main: 2304, task: 4608, job: 6144 } as const;
+    for (const kind of ['agent', 'main', 'task', 'job'] as const) {
+      const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: { NODE_OPTIONS: '--max-old-space-size=9000' } }, support(['k4f2']));
+      expect(args.slice(0, args.indexOf('--'))).toContain(`--setenv=NODE_OPTIONS=--max-old-space-size=${heaps[kind]} --max-old-space-size=9000`);
+    }
+    // A project's own agent caps (/shop's 5G high, as new-crm's override) size its heap, not the default's.
+    for (const kind of ['agent', 'main'] as const) {
+      const { args } = scopedCommand({ kind, id: 'x', ...ZSH, projectPath: '/shop' }, support(['k4f2']));
+      expect(args).toContain('--setenv=NODE_OPTIONS=--max-old-space-size=3840');
+    }
+    const shell = scopedCommand({ kind: 'shell', id: 'x', ...ZSH }, support(['k4f2']));
+    expect(shell.args.some((arg) => arg.startsWith('--setenv'))).toBe(false);
+  });
+
   it('starts a shell under panes.slice with no cap of its own', () => {
-    expect(scopedCommand({ kind: 'shell', id: 'dashboard-0', projectPath: '/dashboard', file: '/bin/zsh', args: [] }, support(['a1b2']))).toEqual({
+    expect(scopedCommand({ kind: 'shell', id: 'dashboard-0', projectPath: '/dashboard', file: '/bin/zsh', args: [], environment: {} }, support(['a1b2']))).toEqual({
       file: 'systemd-run',
       args: ['--user', '--scope', '--collect', '--quiet', '--slice=panes.slice', '--unit=pane-dashboard-0-a1b2.scope', '--', '/bin/zsh'],
       unit: 'pane-dashboard-0-a1b2.scope',
@@ -72,20 +91,20 @@ describe('scopedCommand', () => {
   it('describes an agent so it never reads as an older build\'s main, and never a task or shell', () => {
     const described = { ...support(['k4f2', 'x9q0', 'a1b2']), agentDescription: 'Dashboard agent for /x' };
     const agent = scopedCommand({ kind: 'agent', id: 'main-terminal-2', ...ZSH }, described);
-    expect(agent.args.slice(agent.args.indexOf('TasksMax=1024') + 1, agent.args.indexOf('--'))).toEqual(['--description=Dashboard agent for /x']);
+    expect(agent.args.filter((arg) => arg.startsWith('--description'))).toEqual(['--description=Dashboard agent for /x']);
     expect(scopedCommand({ kind: 'task', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
     expect(scopedCommand({ kind: 'shell', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
   });
 
   it("starts a main as an agent that names its launch and is bound to the app's unit", () => {
     const main = { description: 'Dashboard main session for /x, launch ab12', boundTo: 'app-dashboard-7.scope' };
-    const scoped = scopedCommand({ kind: 'main', id: 'main-shop', projectPath: '/x', file: '/sdk/claude', args: [] }, { ...support(['k4f2']), main });
+    const scoped = scopedCommand({ kind: 'main', id: 'main-shop', projectPath: '/x', file: '/sdk/claude', args: [], environment: {} }, { ...support(['k4f2']), main });
     expect(scoped.unit).toBe('agent-main-shop-k4f2.scope');
-    expect(scoped.args.slice(scoped.args.indexOf('TasksMax=1024') + 1)).toEqual([
+    expect(scoped.args.slice(scoped.args.indexOf('--description=Dashboard main session for /x, launch ab12'))).toEqual([
       '--description=Dashboard main session for /x, launch ab12', '-p', 'BindsTo=app-dashboard-7.scope', '-p', 'After=app-dashboard-7.scope',
       '--', '/sdk/claude',
     ]);
-    const unbound = scopedCommand({ kind: 'main', id: 'main-shop', projectPath: '/x', file: '/sdk/claude', args: [] }, { ...support(['k4f2']), main: { ...main, boundTo: null } });
+    const unbound = scopedCommand({ kind: 'main', id: 'main-shop', projectPath: '/x', file: '/sdk/claude', args: [], environment: {} }, { ...support(['k4f2']), main: { ...main, boundTo: null } });
     expect(unbound.args.filter((arg) => arg.startsWith('BindsTo'))).toEqual([]);
   });
 
@@ -101,11 +120,11 @@ describe('scopedCommand', () => {
 });
 
 describe('retargeted', () => {
-  const scope = scopedCommand({ kind: 'agent', id: 'main-shop', projectPath: '/shop', file: '/sdk/claude', args: [] }, support(['k4f2']));
+  const scope = scopedCommand({ kind: 'agent', id: 'main-shop', projectPath: '/shop', file: '/sdk/claude', args: [], environment: {} }, support(['k4f2']));
 
   it("runs another command after systemd-run's options, in the same unit", () => {
-    expect(retargeted(scope, 'node', ['/sdk/cli.js', '--verbose']).args.slice(-5))
-      .toEqual(['TasksMax=2048', '--', 'node', '/sdk/cli.js', '--verbose']);
+    expect(retargeted(scope, 'node', ['/sdk/cli.js', '--verbose']).args.slice(-4))
+      .toEqual(['--', 'node', '/sdk/cli.js', '--verbose']);
     expect(retargeted(scope, 'node', []).args).toContain('--unit=agent-main-shop-k4f2.scope');
   });
 

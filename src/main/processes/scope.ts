@@ -1,5 +1,6 @@
 import { slug } from '../../shared/app/slug';
 import type { AgentCaps } from '../../shared/settings/agent-caps';
+import { nodeHeapEnvironment, type Environment } from './node-heap';
 import { SCOPE_RUNNER } from './scope-runner';
 
 // Which systemd scope a process the app starts runs in, as a command: the decision only, nothing
@@ -17,30 +18,37 @@ import { SCOPE_RUNNER } from './scope-runner';
 // own, larger than an agent's: a whole suite or a typecheck is what it is for.
 export type ScopeKind = 'agent' | 'main' | 'task' | 'shell' | 'job';
 
-// What a capped scope runs with: what it may hold before the kernel reclaims from it (high) and before
-// it kills in it (max). The slice's own caps are in its unit file (install-slices.ts), where a drop-in
-// tunes them. OOMPolicy=continue: a process the kernel kills at the cap is the one killed, the largest
-// in the scope, and the rest go on; systemd's default, stop, ended the whole scope with it, Claude
-// included, when one tsc reached MemoryMax (processes-decision-7).
-const capped = (high: string, max: string) => ['-p', `MemoryHigh=${high}`, '-p', `MemoryMax=${max}`, '-p', 'OOMPolicy=continue'];
+// What a capped scope runs with: an agent's caps (agent-caps.ts), its tasks ceiling optional. The
+// slice's own caps are in its unit file (install-slices.ts), where a drop-in tunes them.
+type Caps = Omit<AgentCaps, 'tasksMax'> & Partial<Pick<AgentCaps, 'tasksMax'>>;
 // A job's: new-crm's tsc held 3.6G and the worst agent scope peaked at 6.4G on 2026-11-30, so a
 // whole suite has room under 8G before it is reclaimed from (jobs-decision-3).
-const JOB_CAPS = capped('8G', '10G');
+const JOB_CAPS: Caps = { memoryHighGigabytes: 8, memoryMaxGigabytes: 10 };
 // A task's: the manager's build or test, heavy by design and started by you, keeps what every agent had
 // before agents were boxed for light work (processes-decision-1).
-const TASK_CAPS = capped('6G', '8G');
+const TASK_CAPS: Caps = { memoryHighGigabytes: 6, memoryMaxGigabytes: 8 };
 
 // A figure of gigabytes as systemd reads a size: whole ones as written, a fraction in megabytes.
 const size = (gigabytes: number) => (Number.isInteger(gigabytes) ? `${gigabytes}G` : `${Math.round(gigabytes * 1024)}M`);
 
-// An agent's or a main's: the caps of the project it works in, and a ceiling on its tasks.
-function agentCaps(caps: AgentCaps): string[] {
-  return [...capped(size(caps.memoryHighGigabytes), size(caps.memoryMaxGigabytes)), '-p', `TasksMax=${caps.tasksMax}`];
+// An agent's or a main's: the caps of the project it works in, and a ceiling on its tasks. A shell's:
+// none.
+function capsOf(request: ScopeRequest, support: ScopeSupport): Caps | null {
+  if (request.kind === 'agent' || request.kind === 'main') return support.agentCaps(request.projectPath);
+  return { task: TASK_CAPS, job: JOB_CAPS, shell: null }[request.kind];
 }
 
-function capsOf(request: ScopeRequest, support: ScopeSupport): string[] {
-  if (request.kind === 'agent' || request.kind === 'main') return agentCaps(support.agentCaps(request.projectPath));
-  return { task: TASK_CAPS, job: JOB_CAPS, shell: [] }[request.kind];
+// OOMPolicy=continue: a process the kernel kills at the cap is the one killed, the largest in the
+// scope, and the rest go on; systemd's default, stop, ended the whole scope with it, Claude included,
+// when one tsc reached MemoryMax (processes-decision-7). Its node processes get a heap that fits the
+// high mark (node-heap.ts), set by systemd-run as it starts the command.
+function cappedProperties(caps: Caps | null, environment: Environment): string[] {
+  if (caps === null) return [];
+  return [
+    '-p', `MemoryHigh=${size(caps.memoryHighGigabytes)}`, '-p', `MemoryMax=${size(caps.memoryMaxGigabytes)}`, '-p', 'OOMPolicy=continue',
+    ...(caps.tasksMax === undefined ? [] : ['-p', `TasksMax=${caps.tasksMax}`]),
+    ...Object.entries(nodeHeapEnvironment(caps.memoryHighGigabytes, environment)).map(([name, value]) => `--setenv=${name}=${value}`),
+  ];
 }
 
 // The slice every capped agent scope runs under: a worker's, a main's, a task's.
@@ -67,7 +75,9 @@ export type ScopeSupport = {
 // `id` names the scope in systemd-cgtop and `systemctl --user status 'agent-*'`: a pane's project
 // and number, a session's id. `projectPath` is the project the process works for, whose caps an agent's
 // scope takes: every door names it, so none can start an agent under another project's caps.
-export type ScopeRequest = { kind: ScopeKind; id: string; projectPath: string; file: string; args: readonly string[] };
+// `environment` is the one the process starts with, whose NODE_OPTIONS the scope's heap flag goes
+// before: every door names it too, so none starts node with a heap its scope cannot hold.
+export type ScopeRequest = { kind: ScopeKind; id: string; projectPath: string; file: string; args: readonly string[]; environment: Environment };
 
 // What to start. `unit` is the scope's full name (`agent-dashboard-3-k4f2.scope`), the one to stop
 // or read later, or null when the command runs as it was asked, outside any scope.
@@ -82,7 +92,7 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
     file: SCOPE_RUNNER,
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
-      ...capsOf(request, support),
+      ...cappedProperties(capsOf(request, support), request.environment),
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
       ...(request.kind === 'agent' && support.agentDescription !== undefined ? [`--description=${support.agentDescription}`] : []),
       '--', request.file, ...request.args,

@@ -100,11 +100,16 @@ export function taskRunner(ports: TaskPorts): TaskRunner {
   async function run(command: string, projectPaths: string[]): Promise<void> {
     const ask = ++asked;
     const shell = ports.shellCommand();
-    const commands = await Promise.all(projectPaths.map((projectPath) =>
-      ports.scoped({ kind: 'task', id: projectName(projectPath), projectPath, file: shell, args: taskArguments(shell, command) })));
+    // Each task's temporary folder is taken before its scope, so the scope reads the environment the
+    // task starts with (node-heap.ts), and released with the run if it never starts.
+    const folderKeys = projectPaths.map(() => paneKey(TASK_FOLDER, ++started));
+    const environments = folderKeys.map((folderKey) => ({ ...process.env, ...temporaryEnvironment(ports.temporary.take(folderKey)) }));
+    const commands = await Promise.all(projectPaths.map((projectPath, index) =>
+      ports.scoped({ kind: 'task', id: projectName(projectPath), projectPath, file: shell, args: taskArguments(shell, command), environment: environments[index] })));
     // The cancel key or a newer run came while the scope check was still out: this run never starts,
     // and its rows say so rather than wait on `running` for nothing.
     if (ask !== asked) {
+      for (const folderKey of folderKeys) ports.temporary.release(folderKey);
       for (const projectPath of projectPaths) ports.send({ projectPath, state: 'cancelled', exitCode: null, lastLine: '', tail: [] });
       return;
     }
@@ -119,10 +124,9 @@ export function taskRunner(ports: TaskPorts): TaskRunner {
       // would block on an answer that cannot arrive, leaving the row on `running` with nothing on screen
       // saying a question was asked; closed, the same command fails at once and the row shows what it said.
       // systemd-run --scope runs the shell as itself, so the process group killTask stops is the task's.
-      const folderKey = paneKey(TASK_FOLDER, ++started);
+      const folderKey = folderKeys[index];
       const child = spawnScoped(scoped, {
-        cwd: projectPath, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, ...temporaryEnvironment(ports.temporary.take(folderKey)) },
+        cwd: projectPath, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'], env: environments[index],
       });
       const end = (result: TaskResult): void => {
         ports.temporary.release(folderKey);

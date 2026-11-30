@@ -34,6 +34,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
   const spawned: { request: SpawnRequest; shell: ReturnType<typeof fakeShell> }[] = [];
   const said: string[] = [];
   const stopped: string[] = [];
+  const scopes: Parameters<JobRunnerMain['scoped']>[0][] = [];
   const main: JobRunnerMain = {
     userData,
     settings: () => DEFAULT_JOB_SETTINGS,
@@ -48,14 +49,17 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
       killKept: (key) => { said.push(`kill ${key}`); },
     },
     temporary,
-    scoped: async (request) => ({ file: 'systemd-run', args: ['--', request.file, ...request.args], unit: `job-${request.id}-x.scope` }),
+    scoped: async (request) => {
+      scopes.push(request);
+      return { file: 'systemd-run', args: ['--', request.file, ...request.args], unit: `job-${request.id}-x.scope` };
+    },
     stopJobScope: (unit, action) => { stopped.push(`${unit} ${action}`); },
     slotOfProject: (projectPath) => (projectPath === PROJECT ? 1 : -1),
     workerAlive: (pane) => pane === '1:2',
     promptWorker: (pane, text) => { said.push(`${pane} ${text.split('\n')[0]}`); },
     tellMain: (slot, text) => { said.push(`main ${slot} ${text.split('\n')[0]}`); },
   };
-  return { runs: jobRunner(main), spawned, said, stopped, userData };
+  return { runs: jobRunner(main), spawned, said, stopped, scopes, userData };
 }
 
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
@@ -64,13 +68,15 @@ const register = (runs: ReturnType<typeof runner>['runs'], pane: string, command
 
 describe('jobRunner', () => {
   it('runs a job as a headless pane in its scope, with the asking call\'s folder and environment', async () => {
-    const { runs, spawned } = runner();
+    const { runs, spawned, scopes } = runner();
     runs.start();
     await register(runs, '1:2');
     await settle();
     expect(spawned).toHaveLength(1);
     const { request } = spawned[0];
     expect(request).toMatchObject({ key: jobKey('j1'), cwd: PROJECT, env: { SHELL: '/bin/zsh' }, scope: { unit: 'job-app-j1-x.scope' } });
+    // The scope reads the asker's environment, so a NODE_OPTIONS heap the asker set wins over the job's.
+    expect(scopes[0].environment).toEqual(request.env);
     expect(request.args.slice(-3)).toEqual(['/bin/zsh', '-c', 'pnpm check']);
   });
 
@@ -78,7 +84,7 @@ describe('jobRunner', () => {
   // close leaves alone and the job's end removes.
   it('runs a job in its own temporary folder, kept through its pane\'s close until the job ends', async () => {
     const folders = temporaryFolders(temporaryFolder('job-runner-temporary-'));
-    const { runs, spawned } = runner([], temporaryFolder('job-runner-'), folders);
+    const { runs, spawned, scopes } = runner([], temporaryFolder('job-runner-'), folders);
     runs.start();
     const pane = folders.take(paneKey(PROJECT, 2));
     await register(runs, '1:2');
@@ -86,6 +92,7 @@ describe('jobRunner', () => {
     const { request, shell } = spawned[0];
     const own = folders.take(jobKey('j1')) ?? '';
     expect(request.env).toMatchObject({ TMPDIR: own, TMP: own, TEMP: own });
+    expect(scopes[0].environment).toEqual(request.env);
     expect(own).not.toBe(pane);
     folders.release(paneKey(PROJECT, 2));
     folders.releaseProject(PROJECT);

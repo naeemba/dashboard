@@ -90,10 +90,11 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
       mkdirSync(logFolder, { recursive: true });
       rmSync(exitFile(job.log), { force: true });
       const { file: program, args } = jobArguments(job.command, job.log, job.environment);
-      const scoped = await main.scoped({ kind: 'job', id: `${projectName(job.askers[0].paneProject)}-${job.id}`, projectPath: job.askers[0].paneProject, file: program, args });
+      const environment = { ...job.environment, ...temporaryEnvironment(main.temporary.take(jobKey(job.id))) };
+      const scoped = await main.scoped({ kind: 'job', id: `${projectName(job.askers[0].paneProject)}-${job.id}`, projectPath: job.askers[0].paneProject, file: program, args, environment });
       listen(job.id, main.host.spawn({
         key: jobKey(job.id), file: program, args, scope: scoped.unit === null ? undefined : scoped,
-        cwd: job.folder, env: { ...job.environment, ...temporaryEnvironment(main.temporary.take(jobKey(job.id))) }, cols: 160, rows: 48,
+        cwd: job.folder, env: environment, cols: 160, rows: 48,
       }));
       return scoped.unit;
     },
