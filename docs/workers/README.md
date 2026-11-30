@@ -610,11 +610,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   stopped with Escape, which its pane's status or the screen's result says is
   over, is neither interrupted nor called stalled until its next hook
   (workers-decision-16).
-- Given a worker paused on background shell or monitor tasks, when two sweeps a
+- Given a worker or a main paused on background shell or monitor tasks, when two sweeps a
   minute apart find no shell of its session left, then it is sent, once per
   pause, that their process is gone and to read their output
   (workers-decision-16).
-- Given a worker paused for an hour on a workflow task, when the workflow run
+- Given a worker or a main paused for an hour on a workflow task, when the workflow run
   its session wrote last has written nothing for 60 minutes, then it is sent,
   once per pause, to stop it with TaskStop and run it again with
   `resumeFromRunId` and the run's id (workers-decision-16).

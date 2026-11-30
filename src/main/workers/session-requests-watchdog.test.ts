@@ -70,6 +70,18 @@ describe('the watchdog', () => {
     expect(interrupted).toEqual([]);
   });
 
+  // Main's pause is its in-process Stop hook's, read the same way as a worker's.
+  it('tells main paused on shells that are gone to read their output, into its queue', async () => {
+    const { answer, sweeps, told } = await worker({ shellsAlive: () => 0 });
+    const waiting = { background: 1, scheduled: 0, tasks: ['pnpm check'], shells: 1 };
+    answer.mainSigned(2, {}, waiting);
+    sweeps(2);
+    expect(told).toEqual([`2 ${lostShellsText(waiting)}`]);
+    answer.mainSigned(2, {});
+    sweeps(2);
+    expect(told).toHaveLength(1);
+  });
+
   it('tells a worker paused on shells that are gone to read their output', async () => {
     const { answer, sweeps, typed } = await worker({ shellsAlive: () => 0 });
     const waiting = { background: 1, scheduled: 0, tasks: ['pnpm check'], shells: 1 };

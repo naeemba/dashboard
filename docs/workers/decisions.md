@@ -920,5 +920,6 @@ on background tasks whose processes were gone sat idle 4.5 hours until main type
   pause, as the lost shells are: neither the folders nor `/proc` is read again for a pause told.
 - **Only what the Stop hook says.** The task kinds travel as `--shells` and `--workflows`, and the
   session's transcript, kept per pane, as `--transcript`, each read past by an older app. A job of
-  the job queue is no shell task, so a pause on one is never called lost. Main's own pauses are not
-  watched for the last two: main runs no Stop hook that reaches `states`, and you are at its screen.
+  the job queue is no shell task, so a pause on one is never called lost. Main's pauses are watched
+  the same: its in-process Stop hook says what it waits on (`main-hooks.ts`), kept apart from the
+  workers' `states` until its next hook, and its notice goes into its own queue.

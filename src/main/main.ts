@@ -517,7 +517,7 @@ const chats = registerChatSessions(table, {
   // Called only once a session runs, by which time the session command's answers are set up below.
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
   mainTurn: (slot, midTurn) => workerAnswers.mainTurn(slot, midTurn),
-  signed: (slot, told) => workerAnswers.mainSigned(slot, told),
+  signed: (slot, told, waiting) => workerAnswers.mainSigned(slot, told, waiting),
 });
 // What each open project's pane and session scopes hold, every few seconds, for the manager's rows and
 // the status bar (docs/processes). The handler is the window's first read; everything after it arrives

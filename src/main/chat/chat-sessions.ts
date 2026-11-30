@@ -4,6 +4,7 @@ import { turnUnderWay } from '../../shared/chat/chat-events';
 import { withReportsHeard } from './reports-heard';
 import { signingHooks } from './main-hooks';
 import type { HookTold } from '../workers/session-cli';
+import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { loginShellPathOnce } from '../app/shell-path';
 import { randomUUID } from 'node:crypto';
 import { replaceFile } from '../app/replace-file';
@@ -98,7 +99,7 @@ export type ChatHost = {
   // The main session in `slot` began a turn (true) or ended one (false), from its session state.
   mainTurn(slot: number, midTurn: boolean): void;
   // A hook of the main session in `slot` ran, with the tool call it starts or ends (main-hooks.ts).
-  signed(slot: number, told: HookTold): void;
+  signed(slot: number, told: HookTold, waiting?: StopWaiting): void;
 };
 
 // `stopped` is a close the app asked for — a project closed, a new conversation — which ends the
@@ -212,7 +213,7 @@ export function registerChatSessions(
         // Every settings file loads, on main's screen and a worker's, as in the terminal, so the
         // user's allow rules apply before auto mode decides (workers-decision-5).
         settingSources: ['user', 'project', 'local'],
-        hooks: withReportsHeard(worker?.hooks ?? signingHooks((told) => host.signed(slot, told)), (sender) => host.heard(slot, sender)),
+        hooks: withReportsHeard(worker?.hooks ?? signingHooks((told, waiting) => host.signed(slot, told, waiting)), (sender) => host.heard(slot, sender)),
         // The board guard as a command hook, so a hosted worker's session runs it too, the app's
         // commands allowed, and a worker's prompts denied and idle compaction off (appSessionSettings).
         settings: appSessionSettings(host.userData, worker ? 'worker' : 'main'),

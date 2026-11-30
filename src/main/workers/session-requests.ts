@@ -217,8 +217,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // Whether any worker is stalled now, listed whether or not main was told. The watchdog looks at every
   // session on the same minute (watchdog.ts).
   tellStalls(): boolean;
-  // A hook of the main session in `slot` ran: a sign of life on its clock, which the watchdog reads.
-  mainSigned(slot: number, told: HookTold): void;
+  // A hook of the main session in `slot` ran: a sign of life on its clock, which the watchdog reads, and
+  // for a stop what main still waits on, a pause the watchdog watches as a worker's.
+  mainSigned(slot: number, told: HookTold, waiting?: StopWaiting): void;
 };
 
 export function sessionRequests(ports: SessionPorts): SessionAnswers {
@@ -279,6 +280,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const appTurns = new Set<string>();
   // The transcript each pane's session last named, which the watchdog finds its workflows beside.
   const transcripts = new Map<string, string>();
+  // Each main's pause, from its last stop, until its next hook: main is in no `states`, being no worker.
+  const mainPauses = new Map<string, { waiting: StopWaiting; since: number }>();
   // When each worker's hooks last spoke, for its stall (stall.ts).
   const stalls = stallWatch(ports.stallMinutes);
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
@@ -630,8 +633,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     unanswered: stalls.unanswered,
     paused(id) {
-      const said = states.get(id);
-      if (!ports.agentIn(id) || said === undefined || !isPaused(said.waiting)) return null;
+      // Main's pause is its own hooks' word; a pane's holds only while its agent runs.
+      const said = paneFromId(id).index === MAIN_INDEX ? mainPauses.get(id) : ports.agentIn(id) ? states.get(id) : undefined;
+      if (said?.waiting === undefined || !isPaused(said.waiting)) return null;
       return { waiting: said.waiting, since: said.since, transcript: transcripts.get(id) };
     },
     shellsAlive: ports.shellsAlive,
@@ -746,7 +750,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         tellPane: (id, { minutes, tool }) => tellRow(id, (row) => stallNotice(nameOfPane(id), id, minutes, row, tool)),
       });
     },
-    mainSigned: (slot: number, told: HookTold) => stalls.sign(terminalId(slot, MAIN_INDEX), told),
+    mainSigned(slot: number, told: HookTold, waiting?: StopWaiting) {
+      const id = terminalId(slot, MAIN_INDEX);
+      stalls.sign(id, told);
+      if (told.transcript !== undefined) transcripts.set(id, told.transcript);
+      if (isPaused(waiting)) mainPauses.set(id, { waiting, since: Date.now() });
+      else mainPauses.delete(id);
+    },
     async dropped(id: string) {
       pool.drain();
       const throwaway = throwaways.get(id);
