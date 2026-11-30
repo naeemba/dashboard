@@ -18,6 +18,15 @@ const TOOL_CEILING_MINUTES = PAUSE_CEILING_MS / MINUTE_MS;
 // back: setInterval does not fire while it sleeps or while the main process is blocked, so the time
 // between is the machine's silence, not the workers', and is not counted.
 const AWAY_MS = 2 * STALL_SWEEP_MS;
+// The hooks a session's clock is kept by: every kind of session the app starts runs all of them, a
+// terminal worker's (dispatch.ts's workerSettings), a screen's (screen-workers.ts) and main's
+// (main-hooks.ts), or the watchdog never sees it hang. Each one's test holds it to this list.
+export const CLOCK_HOOKS = ['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop'] as const;
+// A session silent this long with no tool call running has sent the model a request, a prompt or a
+// tool's result, and had no answer: the watchdog interrupts and resumes it (watchdog.ts). Below the
+// stall's 20, so a worker it resumes is never told stalled; far above the CLI's own timers, about 6
+// minutes, which a hang they cut never reaches.
+export const UNANSWERED_MINUTES = 15;
 
 const wholeMinutes = (ms: number) => Math.floor(ms / MINUTE_MS);
 
@@ -50,6 +59,9 @@ export type StallWatch = {
   // How long the worker has been silent, when that is a stall. A worker no hook has spoken for since
   // the launch (one resumed after a restart) has no clock, so it is never one.
   silentFor(id: string): Stall | null;
+  // How long the session has been silent with no tool call running, once that is UNANSWERED_MINUTES:
+  // its request to the model unanswered. Any session whose hooks sign here, main's included.
+  unanswered(id: string): Stall | null;
   // Tells main of each stall once. Answers whether any worker is stalled now, told or not. Each of
   // these first moves every clock on by the time the machine was away, whichever comes first after it
   // wakes, so a silence counts awake minutes only: a machine asleep or frozen woke to one warning per
@@ -104,6 +116,13 @@ export function stallWatch(stallMinutes: () => number, now: () => number = Date.
       else calls.delete(id);
     },
     silentFor,
+    unanswered(id) {
+      catchUp();
+      const last = signs.get(id);
+      if (last === undefined || (calls.get(id)?.size ?? 0) > 0) return null;
+      const minutes = silentMinutes(last, now(), UNANSWERED_MINUTES);
+      return minutes === null ? null : { minutes, since: last };
+    },
     sweep(ports) {
       catchUp();
       const stalled = ports.panes().flatMap((id) => {
