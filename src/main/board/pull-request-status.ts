@@ -41,6 +41,9 @@ export function onlySkipped(statusCheckRollup: unknown): boolean {
   return states.length > 0 && states.every((state) => state === 'skipped');
 }
 
+// A check on the head still queued or running, which `pr wait` and `pr land` wait on rather than pass.
+export const checksRunning = (statusCheckRollup: unknown): boolean => checkStates(statusCheckRollup).includes('running');
+
 const checkStates = (statusCheckRollup: unknown) => (Array.isArray(statusCheckRollup) ? statusCheckRollup : []).map(checkState);
 
 // A check run says `status` and, once completed, `conclusion`; a commit status says only `state`.

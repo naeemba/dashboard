@@ -56,6 +56,6 @@ One line per merged change: date and why.
 - 2026-11-30 — `pr land` and `pr wait` pass a pull request with no checks when no workflow's
   `pull_request` or `push` filters take its changed files, and a head whose checks all skipped is
   no run: new-crm #1351 and #1352, docs only, were refused, and #1328's skipped draft runs read as
-  green. A ready pull request still skipped a minute on is refused too, since its skipped checks
-  may be left from its draft days, and a workflow the pull request changes is read at the base as
-  well as the head, so one editing a release workflow is not refused (command-decision-14)
+  green. Skipped a minute on is judged as none, so a ready one passes only when no workflow takes
+  its files; a check still queued after the watch is watched again; and every workflow is read at
+  the base as well as the head, so one main gained is not missed (command-decision-14)
