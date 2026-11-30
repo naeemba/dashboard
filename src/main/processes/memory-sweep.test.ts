@@ -5,16 +5,16 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import type { MemorySnapshot } from '../../shared/processes/scope-memory';
 import { capKillText, memorySweep, readMemory, recordedUnits, risenKills, runningUnits, userServiceCgroup } from './memory-sweep';
 
-const AGENT_HIGH = 6 * 1024 ** 3;
+const AGENT_CAP = 6 * 1024 ** 3;
 
 // A user service's cgroup folder with these scopes in it, each holding the bytes given under its cap
-// (memory.high's `max` for none).
+// (memory.max's `max` for none).
 function cgroups(scopes: Record<string, [number, number | 'max']>): string {
   const root = temporaryFolder('memory-sweep-');
-  for (const [where, [bytes, high]] of Object.entries(scopes)) {
+  for (const [where, [bytes, cap]] of Object.entries(scopes)) {
     mkdirSync(path.join(root, where), { recursive: true });
     writeFileSync(path.join(root, where, 'memory.current'), `${bytes}\n`);
-    writeFileSync(path.join(root, where, 'memory.high'), `${high}\n`);
+    writeFileSync(path.join(root, where, 'memory.max'), `${cap}\n`);
   }
   return root;
 }
@@ -27,17 +27,17 @@ describe('userServiceCgroup', () => {
 
 describe('readMemory', () => {
   it('reads each scope under its own slice, with the cap the kernel holds it to', async () => {
-    const root = cgroups({ 'agents.slice/agent-shop-3-k4f2.scope': [2048, AGENT_HIGH], 'panes.slice/pane-shop-1-a1b2.scope': [1024, 'max'] });
+    const root = cgroups({ 'agents.slice/agent-shop-3-k4f2.scope': [2048, AGENT_CAP], 'panes.slice/pane-shop-1-a1b2.scope': [1024, 'max'] });
     expect(await readMemory(root, [['3:3', 'agent-shop-3-k4f2.scope'], ['3:1', 'pane-shop-1-a1b2.scope']])).toEqual({
-      '3:3': { bytes: 2048, high: AGENT_HIGH },
-      '3:1': { bytes: 1024, high: null },
+      '3:3': { bytes: 2048, cap: AGENT_CAP },
+      '3:1': { bytes: 1024, cap: null },
     });
   });
 
   it('adds a worker screen’s shell and session up under its pane, keeping the session’s cap', async () => {
-    const root = cgroups({ 'panes.slice/pane-shop-2-a1b2.scope': [1000, 'max'], 'agents.slice/agent-worker-x9q0.scope': [5000, AGENT_HIGH] });
+    const root = cgroups({ 'panes.slice/pane-shop-2-a1b2.scope': [1000, 'max'], 'agents.slice/agent-worker-x9q0.scope': [5000, AGENT_CAP] });
     expect(await readMemory(root, [['3:2', 'pane-shop-2-a1b2.scope'], ['3:2', 'agent-worker-x9q0.scope']])).toEqual({
-      '3:2': { bytes: 6000, high: AGENT_HIGH },
+      '3:2': { bytes: 6000, cap: AGENT_CAP },
     });
   });
 
@@ -89,7 +89,7 @@ describe('memorySweep', () => {
   }
 
   it("tells main of a kill in an agent's scope since the last sweep, never one from before it first looked", async () => {
-    const root = cgroups({ 'agents.slice/agent-shop-3-k4f2.scope': [2048, AGENT_HIGH], 'panes.slice/pane-shop-1-a1b2.scope': [1024, 'max'] });
+    const root = cgroups({ 'agents.slice/agent-shop-3-k4f2.scope': [2048, AGENT_CAP], 'panes.slice/pane-shop-1-a1b2.scope': [1024, 'max'] });
     const agent = path.join(root, 'agents.slice/agent-shop-3-k4f2.scope');
     writeFileSync(path.join(agent, 'memory.events'), 'low 0\nhigh 9\nmax 3\noom 1\noom_kill 1\n');
     writeFileSync(path.join(agent, 'memory.max'), `${4 * 1024 ** 3}\n`);
@@ -111,8 +111,8 @@ describe('memorySweep', () => {
     const run = sweep(root, async () => [['3:1', 'pane-shop-1-a1b2.scope']]);
     await run.first;
     await run.tick();
-    expect(run.published).toEqual([{ '3:1': { bytes: 1024, high: null } }]);
-    expect(run.latest()).toEqual({ '3:1': { bytes: 1024, high: null } });
+    expect(run.published).toEqual([{ '3:1': { bytes: 1024, cap: null } }]);
+    expect(run.latest()).toEqual({ '3:1': { bytes: 1024, cap: null } });
   });
 
   it('holds a sweep that threw and still sweeps again', async () => {

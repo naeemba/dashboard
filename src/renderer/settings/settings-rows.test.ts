@@ -221,23 +221,15 @@ describe('editedSettings', () => {
   // An agent's scope caps: read when a scope starts, so a change reaches the next agent started.
   it('sets an agent cap, empty for its default, and refuses one out of range', () => {
     expect(storedRows.filter((row) => row.kind === 'agent-cap').map((row) => [row.label, row.value])).toEqual([
-      ['Gigabytes an agent holds before it is slowed', '3'],
       ['Gigabytes at which its largest process is killed', '4'],
       ['Processes and threads it may run', '1024'],
     ]);
-    expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '5.5')).toMatchObject({ settings: { agents: { memoryHighGigabytes: 3, memoryMaxGigabytes: 5.5, tasksMax: 1024 } } });
+    expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '5.5')).toMatchObject({ settings: { agents: { memoryMaxGigabytes: 5.5, tasksMax: 1024 } } });
     expect(edited(rowOf('agent-cap', 'tasksMax'), '')).toMatchObject({ settings: { agents: { tasksMax: 1024 } } });
     expect(edited(rowOf('agent-cap', 'tasksMax'), '10.5')).toEqual({ refused: '"10.5" is not a whole number from 1, or empty for the default.' });
-    expect(edited(rowOf('agent-cap', 'memoryHighGigabytes'), '0')).toEqual({ refused: '"0" is not a number of gigabytes above 0, or empty for the default.' });
-    // A slowing mark above the kill mark gives no room, from either row.
-    const aboveMax = { refused: 'That puts the 5G slowing mark above the 4G kill mark, where it gives no room: change the other row first.' };
-    expect(edited(rowOf('agent-cap', 'memoryHighGigabytes'), '5')).toEqual(aboveMax);
-    expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '2')).toMatchObject({ refused: expect.stringContaining('above the 2G kill mark') });
-    // settings.json edited by hand to a slowing mark above the kill mark reads as the kill mark, so
-    // the Tasks row is not refused for the memory rows' pair.
-    const handEdited = parseSettings({ agents: { memoryHighGigabytes: 5, memoryMaxGigabytes: 4 } }, true);
-    expect(handEdited.agents).toEqual({ memoryHighGigabytes: 4, memoryMaxGigabytes: 4, tasksMax: 1024 });
-    expect(editedSettings(handEdited, rowOf('agent-cap', 'tasksMax'), '2048')).toMatchObject({ settings: { agents: { tasksMax: 2048 } } });
+    expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '0')).toEqual({ refused: '"0" is not a number of gigabytes above 0, or empty for the default.' });
+    // settings.json written before the scopes lost their high mark still reads, its old field dropped.
+    expect(parseSettings({ agents: { memoryHighGigabytes: 5, memoryMaxGigabytes: 6 } }, true).agents).toEqual({ memoryMaxGigabytes: 6, tasksMax: 1024 });
   });
 
   it('says off Linux that no cap holds an agent and the job queue is the only limit', () => {

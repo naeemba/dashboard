@@ -136,8 +136,8 @@ describe('managerRows', () => {
   });
 
   it('puts what each pane’s scopes hold on its pane, and nothing on one with no scope', () => {
-    const rows = managerRows([page('api', 3, [pane('terminal 1'), pane('terminal 2')])], undefined, [], { '3:1': { bytes: 2048, high: null } });
-    expect(rows[0].panes.map((entry) => entry.memory)).toEqual([undefined, { bytes: 2048, high: null }]);
+    const rows = managerRows([page('api', 3, [pane('terminal 1'), pane('terminal 2')])], undefined, [], { '3:1': { bytes: 2048, cap: null } });
+    expect(rows[0].panes.map((entry) => entry.memory)).toEqual([undefined, { bytes: 2048, cap: null }]);
   });
 
   it('marks a pane stalled only when main\'s roster calls its worker stalled, from when it went silent', () => {

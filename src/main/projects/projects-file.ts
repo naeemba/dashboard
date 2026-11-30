@@ -4,7 +4,7 @@ import { dashboardPath } from '../app/dashboard-folder';
 import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import { readText } from '../app/missing-file';
 import { wholePath } from '../app/whole-path';
-import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, underMax, type AgentCaps } from '../../shared/settings/agent-caps';
+import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, type AgentCaps } from '../../shared/settings/agent-caps';
 
 // ~/.dashboard/projects.yaml: every project the manager can be asked about, one entry each, written
 // by hand. Read here, and only here, into Project values; the `project` command and whatever opens a
@@ -93,8 +93,9 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
     return null;
   };
 
-  // Each field's own line where it has one, the entry's otherwise.
-  const fields = (node: unknown, known: string[], what: string): Fields | null => {
+  // Each field's own line where it has one, the entry's otherwise. An `ignored` key is accepted and
+  // dropped, and left out of the fields a refusal lists.
+  const fields = (node: unknown, known: readonly string[], what: string, ignored: readonly string[] = []): Fields | null => {
     if (!isMap(node)) {
       problem(lineOf(node), `each ${what} must be a set of "key: value" lines`);
       return null;
@@ -103,6 +104,7 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
     for (const pair of node.items) {
       const key = isScalar(pair.key) ? String(pair.key.value) : '';
       const line = lineOf(pair.key);
+      if (ignored.includes(key)) continue;
       if (!known.includes(key)) problem(line, `${what} has no field "${key}" (it takes ${known.join(', ')})`);
       else found.set(key, { value: pair.value, line });
     }
@@ -142,11 +144,11 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
   };
 
   // An optional map of agent caps: each field a figure its settings row would take, anything else a
-  // problem and left out.
+  // problem and left out. The retired high mark is taken and dropped (RETIRED_AGENT_CAP_FIELD).
   const caps = (found: Fields): Partial<AgentCaps> => {
     const field = found.get('agents');
     if (field === undefined || isEmpty(field.value)) return {};
-    const capFields = fields(field.value, AGENT_CAP_FIELDS, 'agents');
+    const capFields = fields(field.value, AGENT_CAP_FIELDS, 'agents', [RETIRED_AGENT_CAP_FIELD]);
     if (capFields === null) return {};
     return Object.fromEntries([...capFields].flatMap(([key, { value, line }]) => {
       const capField = key as keyof AgentCaps;
@@ -236,10 +238,9 @@ function entryOf(read: () => string | null, folder: string, home: string, realPa
 // The caps of an agent working in the folder: its entry's `agents` fields over `settings`, settings.json's
 // own. No file, a file that does not read, or a folder it does not list is the settings whole: a broken
 // file starts every agent under the caps the settings screen shows rather than refusing to start it.
-// An entry's high mark above the max it ends up with is held to that max (underMax).
 export function agentCapsFor(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string, settings: AgentCaps): AgentCaps {
   const entry = entryOf(read, folder, home, realPath);
-  return entry === 'unreadable' ? settings : underMax({ ...settings, ...entry?.agents });
+  return entry === 'unreadable' ? settings : { ...settings, ...entry?.agents };
 }
 
 // The projects a word finds, best first. Name and every aka are fuzzy-matched each on its own, so a

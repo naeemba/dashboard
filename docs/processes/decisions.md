@@ -4,6 +4,8 @@ Settled questions. Read the entry before re-litigating it.
 
 ## processes-decision-1: An agent is boxed for light work: 3G before reclaim, 4G before a kill
 
+The 3G high mark went on 2026-12-01 (processes-decision-11); the 4G kill stays.
+
 An agent's and a main's scope run with `MemoryHigh=3G`, `MemoryMax=4G` and
 `TasksMax=1024` (`agent-caps.ts`), agreed with the user on 2026-11-30 from
 research card d3662716, once the job queue (docs/jobs) gave heavy runs
@@ -28,6 +30,9 @@ it is a build or a suite you started, which is what those caps were sized
 for (a single 12G jest run was the one that hurt).
 
 ## processes-decision-2: The slices' caps live in their unit files, written once
+
+The slices' `MemoryHigh` and agents.slice's `MemorySwapMax` went on 2026-12-01
+(processes-decision-11).
 
 agents.slice: `CPUWeight=30` (a third of a desktop process's default 100, so a
 build yields to the window you are typing in), `MemoryHigh=16G`,
@@ -183,6 +188,9 @@ queue is the only limit there.
 
 ## processes-decision-10: Node's heap is 75% of its scope's MemoryHigh, set by the scope
 
+Since 2026-12-01, 60% of `MemoryMax`, which keeps a job's 6144M
+(processes-decision-11).
+
 On 2026-11-30 three of new-crm's `npm run type-check` jobs ended exit 134,
 V8's FatalProcessOutOfMemory, at about 2.2G in a scope capped at 8G: node's
 default heap (about 2G on a 31G machine) runs out long before any cap, so the
@@ -203,3 +211,64 @@ set wins without parsing for it. A job takes its asker's whole environment, an
 agent scope's flag in it, so `DASHBOARD_NODE_HEAP` names the flag a scope set
 and the next scope drops it.
 
+
+## processes-decision-11: A capped scope has no swap and no high mark: it is killed at its cap
+
+Every scope `scope.ts` caps (an agent's, a main's, a task's, a job's) runs with
+`MemorySwapMax=0` and no `MemoryHigh`; agents.slice and jobs.slice lose their
+`MemoryHigh` too, and agents.slice its `MemorySwapMax`, which no scope under it
+can use any more.
+
+Measured 2026-12-01 on v2.63.0: full memory pressure at 92-95% with 11G
+available. Two agent scopes sat above `MemoryHigh` (dashboard's at 3.35G of 3G
+with 1.4G swapped, new-crm's at 5.2G of 5G running jest with four workers), and
+every scope stalled 45-60%, idle mains at 0.3G included, on the one swap disk.
+The scopes' own `memory.events` that day: new-crm-terminal-6 crossed its high
+mark 211,002 times and its max 0 times, no scope had an `oom_kill`, and idle
+mains that never crossed theirs held 100-214M in swap and 12-18 minutes of
+full stall each.
+
+The kernel says why (docs.kernel.org, cgroup-v2, `memory.high`): "Going over
+the high limit never invokes the OOM killer and under extreme conditions the
+limit may be breached. The high limit should be used in scenarios where an
+external process monitors the limited cgroup to alleviate heavy reclaim
+pressure." Nothing here monitors, so a scope over its high mark is reclaimed
+into swap and slowed, and the kill at `MemoryMax` never comes.
+
+`MemorySwapMax=0` alone would be worse. In `mm/memcontrol.c`
+(`__mem_cgroup_handle_over_high`), a task over `memory.high` whose reclaim
+frees nothing is put to sleep with `schedule_timeout_killable`, up to
+`MEMCG_MAX_HIGH_DELAY_JIFFIES` (two seconds) at a time, again and again: with
+nothing to swap, the scope freezes between the marks instead of crawling. A
+high mark just under the max only narrows that window: the penalty is the
+square of the overage, still tens of milliseconds per 256K a few percent over.
+The overage is the largest along the path to the root (`mem_find_max_overage`),
+so a slice over its own high mark freezes every scope in it, which is why the
+slices lose theirs too.
+
+So the only mark is `MemoryMax`. Page cache is still reclaimed there before the
+kernel kills, and the kill is the one the 137 note (processes-decision-8) and
+main's notice already read off `oom_kill` and the journal. A small swap cap
+instead of none would only delay the same kill by the time the cap takes to
+fill, on the disk every pane shares. What is given up: an idle Claude's cold
+pages (100-214M a main) stay in memory instead of going to swap.
+
+Jobs get the same, though theirs is the queue meant for heavy runs: a job
+swapping between 8G and 10G stalls every pane exactly as an agent does, and the
+job's asker reads its exit 137 and can run it with less at once. systemd-oomd's
+`ManagedOOMMemoryPressure` was the other way to act on a stalling scope; it
+stops the whole scope, Claude with it, which processes-decision-7 ruled out.
+
+The settings' and projects.yaml's `memoryHighGigabytes` went with the mark. A
+file that still names it reads as before with the field dropped
+(`RETIRED_AGENT_CAP_FIELD`), since an unknown field makes the whole
+projects.yaml unreadable. Node's heap moved from 75% of `MemoryHigh` to 60% of
+`MemoryMax`, which keeps a job's 6144M (processes-decision-10), and the
+manager's near mark from 80% of `MemoryHigh` to 80% of `MemoryMax`.
+
+The slice files are written only when missing (processes-rule-2), so a machine
+that has them would keep their `MemoryHigh`, and with the scopes' swap off a
+slice over it freezes every scope in it. The launch writes a drop-in instead,
+`agents.slice.d/10-dashboard.conf` and `jobs.slice.d/10-dashboard.conf`, with
+`MemoryHigh=infinity` and `MemorySwapMax=infinity`: the main file is never
+written over, and a user's `override.conf` sorts after it and still wins.

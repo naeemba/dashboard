@@ -19,7 +19,6 @@ const HEADER = `# Every project the manager can be asked about. Written by \`das
 #   bumpVersion: true   # a shipped card bumps the version; off when left out
 #   autoMerge: true     # a review merges its pull request; settings review.autoMerge when left out
 #   agents:             # an agent's scope caps on Linux; settings.json's agents for any left out
-#     memoryHighGigabytes: 4
 #     memoryMaxGigabytes: 6
 #     tasksMax: 2048
 `;

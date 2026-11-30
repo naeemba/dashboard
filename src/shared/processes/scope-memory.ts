@@ -5,26 +5,26 @@ import { formatSize } from '../ship/git-worktrees';
 // it. docs/processes/README.md says which scopes count toward which pane.
 
 // `bytes` is every recorded scope of the pane added up: a worker screen's hidden shell and its
-// session. `high` is the MemoryHigh of the one capped among them, or null when none is capped (a
-// user's shell, the editor).
-export type PaneMemory = { bytes: number; high: number | null };
+// session. `cap` is the MemoryMax of the one capped among them, or null when none is capped (a user's
+// shell, the editor).
+export type PaneMemory = { bytes: number; cap: number | null };
 
 // By terminal id (`<slot>:<index>`, main's session at index 0). A pane with no scope recorded (a mac,
 // Windows, a pane host from before scopes) is not in it.
 export type MemorySnapshot = Record<string, PaneMemory>;
 
-// How close to MemoryHigh counts as near: past it the kernel starts reclaiming from the agent and
-// slows it, so the mark goes up while there is still room to act on it.
-const NEAR_HIGH = 0.8;
+// How close to MemoryMax counts as near: at it the kernel kills the scope's largest process
+// (processes-decision-11), so the mark goes up while there is still room to act on it.
+const NEAR_CAP = 0.8;
 
-export function nearHigh(memory: PaneMemory | undefined): memory is { bytes: number; high: number } {
-  return memory !== undefined && memory.high !== null && memory.bytes >= memory.high * NEAR_HIGH;
+export function nearCap(memory: PaneMemory | undefined): memory is { bytes: number; cap: number } {
+  return memory !== undefined && memory.cap !== null && memory.bytes >= memory.cap * NEAR_CAP;
 }
 
 // What the window draws of a snapshot, so a sweep that moved nothing on screen sends nothing. Sorted
 // by id, since the sweep fills the snapshot in whatever order its reads finish.
 export function drawnMemory(snapshot: MemorySnapshot): string {
-  return JSON.stringify(Object.entries(snapshot).sort(([left], [right]) => left.localeCompare(right)).map(([id, memory]) => [id, memoryText(memory), nearHigh(memory)]));
+  return JSON.stringify(Object.entries(snapshot).sort(([left], [right]) => left.localeCompare(right)).map(([id, memory]) => [id, memoryText(memory), nearCap(memory)]));
 }
 
 // A figure of gigabytes as a notice names it: `6G`, `3.1G`. The job queue's and the memory cap's.
@@ -35,5 +35,5 @@ export const gigabytes = (value: number) => `${Number(value.toFixed(1))}G`;
 export function memoryText(memory: PaneMemory | undefined): string {
   if (memory === undefined) return '';
   const figure = formatSize(memory.bytes);
-  return nearHigh(memory) ? `${figure} of ${formatSize(memory.high)}` : figure;
+  return nearCap(memory) ? `${figure} of ${formatSize(memory.cap)}` : figure;
 }

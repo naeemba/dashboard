@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_AGENT_CAPS } from '../../shared/settings/agent-caps';
-import { retargeted, scopedCommand, scopeSlug, sliceOf, type ScopeSupport } from './scope';
+import { retargeted, scopedCommand, scopeSlug, sliceOf, type ScopeKind, type ScopeSupport } from './scope';
 
 // A support that hands out the suffixes given, in order, and calls the names given taken. Every project
 // has the default caps but /shop, which raises them.
 function support(suffixes: string[], taken: string[] = []): ScopeSupport {
   return {
     available: true, suffix: () => suffixes.shift() ?? 'none', taken: (unit) => taken.includes(unit),
-    agentCaps: (projectPath) => (projectPath === '/shop' ? { memoryHighGigabytes: 5, memoryMaxGigabytes: 6.5, tasksMax: 2048 } : DEFAULT_AGENT_CAPS),
+    agentCaps: (projectPath) => (projectPath === '/shop' ? { memoryMaxGigabytes: 6.5, tasksMax: 2048 } : DEFAULT_AGENT_CAPS),
   };
 }
 
 const ZSH = { projectPath: '/dashboard', file: '/bin/zsh', args: ['-ilc', 'claude'], environment: {} };
-// The heap flag a 3G agent scope sets (node-heap.ts).
-const AGENT_HEAP = ['--setenv=NODE_OPTIONS=--max-old-space-size=2304', '--setenv=DASHBOARD_NODE_HEAP=--max-old-space-size=2304'];
+// The heap flag a 4G agent scope sets (node-heap.ts).
+const AGENT_HEAP = ['--setenv=NODE_OPTIONS=--max-old-space-size=2457', '--setenv=DASHBOARD_NODE_HEAP=--max-old-space-size=2457'];
 
 describe('scopedCommand', () => {
   it("starts an agent under agents.slice with its project's caps", () => {
@@ -21,7 +21,7 @@ describe('scopedCommand', () => {
       file: 'systemd-run',
       args: [
         '--user', '--scope', '--collect', '--quiet', '--slice=agents.slice', '--unit=agent-dashboard-3-k4f2.scope',
-        '-p', 'MemoryHigh=3G', '-p', 'MemoryMax=4G', '-p', 'OOMPolicy=continue', '-p', 'TasksMax=1024', ...AGENT_HEAP, '--', '/bin/zsh', '-ilc', 'claude',
+        '-p', 'MemoryMax=4G', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', 'TasksMax=1024', ...AGENT_HEAP, '--', '/bin/zsh', '-ilc', 'claude',
       ],
       unit: 'agent-dashboard-3-k4f2.scope',
     });
@@ -30,7 +30,7 @@ describe('scopedCommand', () => {
   it("starts a manager's task under agents.slice with a build's caps, named apart, whatever its project's", () => {
     const scoped = scopedCommand({ kind: 'task', id: 'shop', projectPath: '/shop', file: '/bin/zsh', args: ['-c', 'pnpm test'], environment: {} }, support(['x9q0']));
     expect(scoped.unit).toBe('task-shop-x9q0.scope');
-    expect(scoped.args).toEqual(expect.arrayContaining(['--slice=agents.slice', 'MemoryHigh=6G', 'MemoryMax=8G']));
+    expect(scoped.args).toEqual(expect.arrayContaining(['--slice=agents.slice', 'MemoryMax=8G']));
     expect(scoped.args.some((arg) => arg.startsWith('TasksMax'))).toBe(false);
   });
 
@@ -39,37 +39,44 @@ describe('scopedCommand', () => {
   it("gives an agent and a main the caps of the project they work in, a fraction in megabytes", () => {
     for (const kind of ['agent', 'main'] as const) {
       const { args } = scopedCommand({ kind, id: 'shop', ...ZSH, projectPath: '/shop' }, support(['k4f2']));
-      expect(args.slice(0, args.indexOf('--'))).toEqual(expect.arrayContaining(['MemoryHigh=5G', 'MemoryMax=6656M', 'TasksMax=2048']));
+      expect(args.slice(0, args.indexOf('--'))).toEqual(expect.arrayContaining(['MemoryMax=6656M', 'TasksMax=2048']));
     }
   });
 
   it('starts a job under jobs.slice with its own, larger caps', () => {
     const scoped = scopedCommand({ kind: 'job', id: 'shop-j3', projectPath: '/shop', file: '/bin/sh', args: ['-c', 'wrapper'], environment: {} }, support(['x9q0']));
     expect(scoped.unit).toBe('job-shop-j3-x9q0.scope');
-    expect(scoped.args.slice(0, scoped.args.indexOf('--'))).toEqual(expect.arrayContaining(['--slice=jobs.slice', 'MemoryHigh=8G', 'MemoryMax=10G', 'OOMPolicy=continue']));
+    expect(scoped.args.slice(0, scoped.args.indexOf('--'))).toEqual(expect.arrayContaining(['--slice=jobs.slice', 'MemoryMax=10G', 'OOMPolicy=continue']));
     expect(sliceOf('job-shop-j3-x9q0.scope')).toBe('jobs.slice');
   });
 
-  // A capped kind without it is stopped whole when one process in it reaches MemoryMax: Claude with it.
-  it('lets every capped scope outlive the one process the kernel kills at its cap', () => {
-    for (const kind of ['agent', 'main', 'task'] as const) {
-      const { args } = scopedCommand({ kind, id: 'shop', ...ZSH }, support(['k4f2']));
-      expect(args.slice(0, args.indexOf('--'))).toContain('OOMPolicy=continue');
+  // Every kind but a shell is capped, and every capped one fails fast at its cap: a high mark or swap
+  // keeps a scope over its share reclaimed on the disk every scope shares, never killed
+  // (processes-decision-11); without OOMPolicy=continue the kill stops the whole scope, Claude with it.
+  it('kills in every capped scope at its cap, with no high mark and no swap, and the scope outlives the kill', () => {
+    const kinds: ScopeKind[] = ['agent', 'main', 'task', 'job', 'shell'];
+    const capped = kinds.map((kind) => scopedCommand({ kind, id: 'shop', ...ZSH }, support(['k4f2'])).args)
+      .map((args) => args.slice(0, args.indexOf('--')))
+      .filter((options) => options.some((option) => option.startsWith('MemoryMax=')));
+    expect(capped).toHaveLength(kinds.length - 1);
+    for (const options of capped) {
+      expect(options).toEqual(expect.arrayContaining(['MemorySwapMax=0', 'OOMPolicy=continue']));
+      expect(options.some((option) => option.startsWith('MemoryHigh='))).toBe(false);
     }
   });
 
   // Every capped door names the environment its process starts with, so none starts node with the
   // default heap, which aborts near 2G whatever the scope allows.
-  it("gives every capped scope's node a heap of three quarters of its MemoryHigh, after none of the asker's", () => {
-    const heaps = { agent: 2304, main: 2304, task: 4608, job: 6144 } as const;
+  it("gives every capped scope's node a heap of 60% of its MemoryMax, before the asker's own", () => {
+    const heaps = { agent: 2457, main: 2457, task: 4915, job: 6144 } as const;
     for (const kind of ['agent', 'main', 'task', 'job'] as const) {
       const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: { NODE_OPTIONS: '--max-old-space-size=9000' } }, support(['k4f2']));
       expect(args.slice(0, args.indexOf('--'))).toContain(`--setenv=NODE_OPTIONS=--max-old-space-size=${heaps[kind]} --max-old-space-size=9000`);
     }
-    // A project's own agent caps (/shop's 5G high, as new-crm's override) size its heap, not the default's.
+    // A project's own agent caps (/shop's 6.5G, as new-crm's override) size its heap, not the default's.
     for (const kind of ['agent', 'main'] as const) {
       const { args } = scopedCommand({ kind, id: 'x', ...ZSH, projectPath: '/shop' }, support(['k4f2']));
-      expect(args).toContain('--setenv=NODE_OPTIONS=--max-old-space-size=3840');
+      expect(args).toContain('--setenv=NODE_OPTIONS=--max-old-space-size=3993');
     }
     const shell = scopedCommand({ kind: 'shell', id: 'x', ...ZSH }, support(['k4f2']));
     expect(shell.args.some((arg) => arg.startsWith('--setenv'))).toBe(false);

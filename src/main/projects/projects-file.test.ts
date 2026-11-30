@@ -186,18 +186,20 @@ describe('landsPullRequest', () => {
 
 describe('agentCapsFor', () => {
   const same = (folder: string) => folder;
-  const settings = { memoryHighGigabytes: 3, memoryMaxGigabytes: 4, tasksMax: 1024 };
+  const settings = { memoryMaxGigabytes: 4, tasksMax: 1024 };
   const entry = (agents: string) => `- name: a\n  path: /a\n${agents}`;
 
   it("is the entry's fields over the settings, field by field", () => {
-    expect(agentCapsFor(() => entry('  agents:\n    memoryHighGigabytes: 5\n    memoryMaxGigabytes: 6.5\n'), '/a', '/home/me', same, settings))
-      .toEqual({ memoryHighGigabytes: 5, memoryMaxGigabytes: 6.5, tasksMax: 1024 });
+    expect(agentCapsFor(() => entry('  agents:\n    memoryMaxGigabytes: 6.5\n'), '/a', '/home/me', same, settings))
+      .toEqual({ memoryMaxGigabytes: 6.5, tasksMax: 1024 });
     expect(agentCapsFor(() => entry(''), '/a', '/home/me', same, settings)).toEqual(settings);
   });
 
-  it("holds an entry's high mark to the max it ends up with, which kills before it would slow", () => {
-    expect(agentCapsFor(() => entry('  agents:\n    memoryHighGigabytes: 5\n'), '/a', '/home/me', same, settings))
-      .toEqual({ memoryHighGigabytes: 4, memoryMaxGigabytes: 4, tasksMax: 1024 });
+  // A file written while the scopes had a high mark (processes-decision-11) still reads, and the mark
+  // is dropped rather than making every project in it unreadable.
+  it('reads an entry that still names the retired high mark, and leaves the mark out', () => {
+    expect(agentCapsFor(() => entry('  agents:\n    memoryHighGigabytes: 5\n    memoryMaxGigabytes: 6\n'), '/a', '/home/me', same, settings))
+      .toEqual({ memoryMaxGigabytes: 6, tasksMax: 1024 });
   });
 
   it('is the settings for a folder the file does not list, with no file, and with a file that does not read', () => {
@@ -209,7 +211,7 @@ describe('agentCapsFor', () => {
 
   it('names a figure out of range, and a field it does not know, on its line', () => {
     expect(readProjects(entry('  agents:\n    tasksMax: 10.5\n    memoryMaxGigabytes: lots\n    memory: 4\n'))).toEqual({ ok: false, problems: [
-      'projects.yaml:6: agents has no field "memory" (it takes memoryHighGigabytes, memoryMaxGigabytes, tasksMax)',
+      'projects.yaml:6: agents has no field "memory" (it takes memoryMaxGigabytes, tasksMax)',
       'projects.yaml:4: agents tasksMax must be a whole number from 1',
       'projects.yaml:5: agents memoryMaxGigabytes must be a number of gigabytes above 0',
     ] });
