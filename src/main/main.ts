@@ -253,8 +253,7 @@ table.on('panes:report', (_screen, ids: string[]) => { agentsAtWork.report(ids, 
 // slot-panes.ts.
 const slotReadings = slotPanes({
   projects, commands: terminalCommands, shells, foregroundOf: panes.foregroundOf, startedWith: panes.startedWith,
-  workerScreens: () => workerScreens, agentsAtWork, pausedAtWork: (id, now) => workerAnswers.pausedAtWork(id, now),
-  pausedOn: (id, now) => workerAnswers.pausedOn(id, now),
+  workerScreens: () => workerScreens, agentsAtWork, pausedOn: (id, now) => workerAnswers.pausedOn(id, now),
 });
 const { slotOfProject, openPanes, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, openProjects } = slotReadings;
 

@@ -306,7 +306,7 @@ export function stopInputArguments(input: string): string[] {
   const { lastMessage } = hookTold(parsed);
   return [
     ...(waiting === undefined ? [] : ['--background', String(waiting.background), '--scheduled', String(waiting.scheduled)]),
-    ...(waiting?.tasks === undefined || waiting.tasks.length === 0 ? [] : [TASKS_FLAG, waiting.tasks.join('\n')]),
+    ...(waiting?.tasks === undefined ? [] : [TASKS_FLAG, waiting.tasks.join('\n')]),
     // Cut here too, so a long final message is not sent whole only for the app to keep its end.
     ...(lastMessage === undefined ? [] : [LAST_MESSAGE_FLAG, tail(lastMessage, LAST_MESSAGE_KEPT)]),
   ];

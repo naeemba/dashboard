@@ -23,6 +23,8 @@ export function reviewHeldNotice(title: string, pullRequest: number | null, reas
 export function heldNotices() {
   const told = new Map<string, string>();
   return {
+    // Whether this reason was the last told for the card, asked before the work of telling it.
+    said: (cardId: string, reason: string): boolean => told.get(cardId) === reason,
     due(cardId: string, reason: string): boolean {
       if (told.get(cardId) === reason) return false;
       told.set(cardId, reason);

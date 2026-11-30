@@ -11,7 +11,9 @@ const PAUSE = 'waiting on 1 background task (pnpm dev)';
 describe('review notices', () => {
   it('says each hold once, and again only for a new reason or after a start', () => {
     const held = heldNotices();
+    expect(held.said(CARD, 'a')).toBe(false);
     expect([held.due(CARD, 'a'), held.due(CARD, 'a'), held.due(CARD, 'b'), held.due('other', 'b')]).toEqual([true, false, true, true]);
+    expect(held.said(CARD, 'b')).toBe(true);
     held.clear(CARD);
     expect(held.due(CARD, 'b')).toBe(true);
   });

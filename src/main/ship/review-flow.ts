@@ -306,13 +306,15 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // An agent only paused has ended its turn, often with its report sent, and holds the review on
       // whatever it left running: main is told what, once, rather than left to wonder why no review
       // started. Not for a review's own agent, nor a card that is not waiting on one.
+      // The boards are read only for a reason not yet told: a pause can hold for half an hour.
+      if (entry.reviewing || entry.pane === null) return;
       const pause = ports.pausedOn(slot, entry.pane);
-      if (pause === null || entry.reviewing || entry.pane === null) return;
+      if (pause === null) return;
+      const reason = workingRefusal(entry.title, terminalId(slot, entry.pane), pause);
+      if (held.said(entry.cardId, reason)) return;
       const board = boardOf(entry.projectPath);
       const pullRequest = finishedIn(entry, board);
-      if (pullRequest !== null && board !== null && awaitsReview(board, entry.cardId) === true) {
-        tellHeld(entry, pullRequest, workingRefusal(entry.title, terminalId(slot, entry.pane), pause));
-      }
+      if (pullRequest !== null && board !== null && awaitsReview(board, entry.cardId) === true) tellHeld(entry, pullRequest, reason);
       return;
     }
     const board = boardOf(entry.projectPath);
@@ -431,13 +433,11 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // the mark left on: no review for the rest of the run (#300, #313).
     const early = (refused: string): Refused => { reviewed.delete(id); return { refused }; };
     if (slot === -1) return early(notOpenRefusal(entry.title));
-    if (ports.agentWorksIn(slot, entry.pane)) {
-      const pane = entry.pane === null ? '' : terminalId(slot, entry.pane);
-      return early(workingRefusal(entry.title, pane, ports.pausedOn(slot, entry.pane)));
-    }
+    const pane = entry.pane === null ? undefined : terminalId(slot, entry.pane);
+    if (ports.agentWorksIn(slot, entry.pane)) return early(workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane)));
     // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
     // would have the review's agent started beside it.
-    const other = ports.agentAtWorkIn(entry.worktreePath, entry.pane === null ? undefined : terminalId(slot, entry.pane));
+    const other = ports.agentAtWorkIn(entry.worktreePath, pane);
     // The pane's agent stays present at its prompt until somebody closes the pane, so a start the sweep
     // made, which nobody is waiting on, says on the card what it is waiting for, and the next tick retries.
     if (other !== undefined) {

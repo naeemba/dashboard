@@ -25,8 +25,8 @@ export type SlotPaneSources = {
   // The Claude screens, read late: they are made after these readers, and only asked once both exist.
   workerScreens(): Pick<ReturnType<typeof screenWorkers>, 'has' | 'working' | 'ids' | 'folder'>;
   agentsAtWork: Pick<WorkingPanes, 'works'>;
-  // worker-roster.ts's pausedAtWork, read late: the session answers are made after these readers.
-  pausedAtWork(id: string, now: number): boolean;
+  // What a pause worker-roster.ts's pausedAtWork holds for waits on, else null; read late: the session
+  // answers are made after these readers.
   pausedOn(id: string, now: number): string | null;
 };
 
@@ -106,7 +106,7 @@ export function slotPanes(sources: SlotPaneSources) {
   function agentWorksIn(slot: number, pane: number | null): boolean {
     if (pane === null || !agentRunsIn(slot, pane)) return false;
     const id = terminalId(slot, pane);
-    return inTurn(id) || sources.pausedAtWork(id, Date.now());
+    return inTurn(id) || sources.pausedOn(id, Date.now()) !== null;
   }
 
   // Whether the pane's agent is in a turn, read off its screen.

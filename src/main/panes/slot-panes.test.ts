@@ -27,7 +27,6 @@ function sources(overrides: Partial<SlotPaneSources> = {}): SlotPaneSources {
     startedWith: new Map([[terminalId(0, 1), 'zsh'], [terminalId(0, 2), 'zsh'], [terminalId(0, 3), 'zsh']]),
     workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [], folder: () => undefined }),
     agentsAtWork: { works: () => false },
-    pausedAtWork: () => false,
     pausedOn: () => null,
     ...overrides,
   };
@@ -75,7 +74,6 @@ describe('slotPanes', () => {
   it('has an agent paused on its own background work still working, and no pane without an agent', () => {
     const panes = slotPanes(sources({
       workerScreens: () => ({ has: (id) => id === terminalId(0, 1), working: () => false, ids: () => [terminalId(0, 1)], folder: () => undefined }),
-      pausedAtWork: (id) => id === terminalId(0, 1),
       pausedOn: (id) => (id === terminalId(0, 1) ? 'waiting on 1 background task (pnpm dev)' : null),
     }));
     expect(panes.agentWorksIn(0, 1)).toBe(true);

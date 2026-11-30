@@ -181,9 +181,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   mainTurn(slot: number, running: boolean): void;
   // What a worker's hooks report, from a `session notify` or a Claude screen's own hooks.
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): SessionReply;
-  // worker-roster.ts's pausedAtWork for the pane's last stop: the review sweep counts it as working.
-  pausedAtWork(id: string, now: number): boolean;
-  // What that pause waits on, as `pane list` says it, or null when pausedAtWork is false.
+  // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
+  // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
   // The pane is gone, closed by hand or with its project rather than released: its throwaway is let
   // go of as release would (throwaway.ts).
@@ -647,10 +646,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return isRefused(dispatcherPath) ? Promise.resolve(dispatcherPath) : pool.unqueue.call({ queueId, dispatcherPath });
     },
     notify,
-    pausedAtWork(id: string, now: number) {
-      const said = states.get(id);
-      return said !== undefined && pausedAtWork(said.waiting, said.since, now);
-    },
     pausedOn(id: string, now: number) {
       const said = states.get(id);
       return said?.waiting !== undefined && pausedAtWork(said.waiting, said.since, now) ? waitingText(said.waiting) : null;
