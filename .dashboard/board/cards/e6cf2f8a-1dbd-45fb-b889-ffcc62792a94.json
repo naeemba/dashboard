@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:30.589Z",
-  "updatedAt": "2026-11-29T23:54:32.388Z",
+  "updatedAt": "2026-11-29T23:56:14.890Z",
   "branch": "never-start-a-review-on-a-pull-request-that",
   "pullRequest": 487,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-29T23:54:32.387Z",
       "body": "Review loop on #487: converged, ready to merge. 2 rounds (floor-addressed at low), 3 fixes, none rejected: 57167cd3 a merge reads as seen only when it merges the base and leaves the branch's diff unchanged; fe6b06d7 cleanMerge diffs with -U0 so a nearby main change still reads as seen; 8f111db3 rename addedLines. Final check accepted both floor commits. No conflicts, nothing open. CI passed on 8f111db3. Step 1 printed 'was ready'."
+    },
+    {
+      "at": "2026-11-29T23:56:14.862Z",
+      "body": "Pull request #487 merged: Never start a review on a pull request that is already merged or closed https://github.com/naeemba/dashboard/pull/487"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 407
 }

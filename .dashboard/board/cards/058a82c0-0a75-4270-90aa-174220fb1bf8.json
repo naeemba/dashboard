@@ -5,7 +5,18 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:37.322Z",
-  "updatedAt": "2026-11-29T20:47:37.322Z",
-  "column": "Backlog",
-  "order": 7
+  "updatedAt": "2026-11-30T08:34:56.234Z",
+  "branch": "main-is-told-when-a-review-starts-and-what",
+  "comments": [
+    {
+      "at": "2026-11-30T00:00:13.144Z",
+      "body": "Overlap: card c9acdb76 \"Stall warning: no 'paused 30 minutes' for a worker waiting on CI\" (Doing, branch stall-warning-no-paused-30-minutes-for-a-wo, no commits yet). Part (2) here makes the Stop hook's background_tasks carry each task's command/description instead of a count (StopWaiting in src/shared/workers/worker-roster.ts, stopWaiting/stopInputArguments and the --background flag parse in src/main/workers/session-cli.ts, waitingText in session-lines.ts and session-requests.ts). That card needs the same thing to tell a `pr wait` task from any other, and will touch stop-notices.ts beside it. PR #488 also edits docs/workers/README.md (different section)."
+    },
+    {
+      "at": "2026-11-30T08:34:56.233Z",
+      "body": "From #490's worker: pane 2:2's false 'Bash running 84 minutes' (2026-11-29 22:40 UTC) named a stale subagent call; that subagent sat 59 min in 'board guard --wait', past its 600 s hook timeout. Worth checking with this card's 'what holds it' work, or a card of its own."
+    }
+  ],
+  "column": "Doing",
+  "order": 1
 }

@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:23.029Z",
-  "updatedAt": "2026-11-29T21:13:08.671Z",
+  "updatedAt": "2026-11-30T08:33:58.273Z",
   "branch": "pr-land-and-pr-wait-a-pull-request-no-workf",
   "pullRequest": 488,
   "comments": [
     {
       "at": "2026-11-29T21:13:08.645Z",
       "body": "Pull request #488 opened: pr land and pr wait: a pull request no workflow runs on is merged, and skipped-only checks are no run https://github.com/naeemba/dashboard/pull/488"
+    },
+    {
+      "at": "2026-11-30T08:33:58.273Z",
+      "body": "Review loop on #488 stopped short (agent-error): the round 2 fix hit the weekly usage limit (resets Dec 4). Round 1 addressed 7 threads in commit 425cd5d3. The round 2 re-review left 5 threads open, 3 above the floor, none addressed. Final check not run, CI not waited on. Not ready to merge: the open threads need a fix pass first. Step 1 printed 'was ready'; the PR is marked ready again."
     }
   ],
   "column": "Review",
