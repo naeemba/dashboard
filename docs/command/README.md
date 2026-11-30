@@ -218,7 +218,9 @@ same project and place as the ports and goes when they do: the pane's close, its
 project's, or the launch's prune of what a crash left. A job and a manager task
 each run in a folder of their own, removed when they end, since a job outlives
 the pane that asked for it and a task has no pane. Windows keeps its own
-temporary folder, already on disk.
+temporary folder, already on disk. Where the cache home can't be written, a
+`~/.cache` left root-owned by an old `sudo` run say, every process keeps the
+temporary folder it inherited.
 
 ## Security
 
