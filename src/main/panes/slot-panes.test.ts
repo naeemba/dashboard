@@ -27,7 +27,7 @@ function sources(overrides: Partial<SlotPaneSources> = {}): SlotPaneSources {
     startedWith: new Map([[terminalId(0, 1), 'zsh'], [terminalId(0, 2), 'zsh'], [terminalId(0, 3), 'zsh']]),
     workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [], folder: () => undefined }),
     agentsAtWork: { works: () => false },
-    pausedAtWork: () => false,
+    pausedOn: () => null,
     ...overrides,
   };
 }
@@ -74,10 +74,19 @@ describe('slotPanes', () => {
   it('has an agent paused on its own background work still working, and no pane without an agent', () => {
     const panes = slotPanes(sources({
       workerScreens: () => ({ has: (id) => id === terminalId(0, 1), working: () => false, ids: () => [terminalId(0, 1)], folder: () => undefined }),
-      pausedAtWork: (id) => id === terminalId(0, 1),
+      pausedOn: (id) => (id === terminalId(0, 1) ? 'waiting on 1 background task (pnpm dev)' : null),
     }));
     expect(panes.agentWorksIn(0, 1)).toBe(true);
     expect(panes.agentWorksIn(0, 3)).toBe(false);
+    // What the pause waits on is named, and nothing for an agent in a turn or no agent at all.
+    expect(panes.pausedOn(0, 1)).toBe('waiting on 1 background task (pnpm dev)');
+    expect(panes.pausedOn(0, 3)).toBeNull();
+    expect(panes.pausedOn(0, null)).toBeNull();
+    const inTurn = slotPanes(sources({
+      workerScreens: () => ({ has: () => true, working: () => true, ids: () => [terminalId(0, 1)], folder: () => undefined }),
+      pausedOn: () => 'waiting on 1 background task',
+    }));
+    expect(inTurn.pausedOn(0, 1)).toBeNull();
   });
 
   it('lists every page with its workers, the screens and which pages have their editor running', () => {

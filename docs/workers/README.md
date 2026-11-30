@@ -127,7 +127,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   is 4` at once, claims no pane and makes no worktree; when one of the 4 is done
   (5 seconds after its turn ends, with no new turn begun), released or gone, q7
   starts, its pane and worktree picked then, and the main
-  that queued it is told `q7 started: …` (workers-decision-11). An entry for
+  that queued it is told `q7 started: …`, except a review the project's own
+  main queued, told by the review's start notice instead (workers-decision-11). An entry for
   another project behind q7 starts meanwhile, unless 8 run in all: then the
   answer is `8 running, the total cap is 8` and nothing starts.
 - Given ships and runs queued, when a review is queued (`board review`, a move
@@ -331,15 +332,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker's report says its review loop changed what the card asked
   for, or its design (the review prompt asks it to say so), when main is asked
   to land it, then main asks the user first instead of relaying the change.
-- Given a worker reports a pull request a review will start on, when a few
-  minutes have passed, then main confirms the review started (a pane on the
-  card other than the worker that reported, in `pane status`, which names each
-  pane's card; the card in `pane queue`; or a `Review loop started.` comment
-  posted after the report),
-  and otherwise reads the card's comments for what holds it and runs
-  `board review <id>`, whose answer `already being reviewed` also confirms the
-  start (the review often takes the reporter's own pane number): the worker
-  cannot see the start, which waits for its turn to end.
+- Given a worker reports a pull request a review will start on, when its turn
+  ends, then the app tells main when the review starts, or once what holds it
+  when a start is coming (none is with review.autoLoop off),
+  and main's system prompt tells it never to poll for a start (ship README).
 - Given a worker main handed work in a worktree on branch `fix-it`, when
   main's `pr land 12` merges that branch, then the app releases the pane through
   pane.release, the status bar says `Closed pane 2:3: fix-it merged`, and a

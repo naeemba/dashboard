@@ -345,7 +345,7 @@ describe('sessionRequests', () => {
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '1', '--scheduled', '0'] });
     vi.advanceTimersByTime(2 * PAUSE_CEILING_MS);
     expect(told).toEqual([]);
-    expect(answer.pausedAtWork('2:1', Date.now())).toBe(true);
+    expect(answer.pausedOn('2:1', Date.now())).not.toBeNull();
     // The checks done, a `pr land` that goes on in the same task has the ceiling again from there.
     await answer({ directory: '/work/api', args: ['ci', '2:1', 'resume', '41'] });
     vi.advanceTimersByTime(PAUSE_CEILING_MS - 1);
@@ -358,7 +358,7 @@ describe('sessionRequests', () => {
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '2', '--scheduled', '0'] });
     vi.advanceTimersByTime(PAUSE_CEILING_MS);
     expect(told).toHaveLength(1);
-    expect(answer.pausedAtWork('2:1', Date.now())).toBe(false);
+    expect(answer.pausedOn('2:1', Date.now())).toBeNull();
   });
 
   // A follow-up typed into a finished worker, or a permission answered, puts it back to work.

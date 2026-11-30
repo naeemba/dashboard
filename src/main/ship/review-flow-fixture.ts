@@ -70,6 +70,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       worktrees: () => [entry],
       slotOf: () => 0,
       agentWorksIn: () => false,
+      pausedOn: () => null,
       agentAtWorkIn: () => undefined,
       shellLivesIn: async () => false,
       removeWorktree: async (worktreePath) => {
@@ -92,6 +93,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       pullRequestEnded: async () => null,
       forgeOf: async () => 'github',
       loopMissing: () => null,
+      autoLoop: () => true,
       workflow: '/home/u/.claude/workflows/pr-loop.js',
       loopChecked: () => undefined,
       follow: async () => ({ output: 'ship-it has no pull request' }),
