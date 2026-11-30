@@ -186,6 +186,13 @@ and `unqueue`, whose queue id names no pane, is refused there for the folder.
 `browser` refuses outright: a tab is held by a pane, named by the
 `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT` the app gives each one.
 
+Each pane is also given ports of its own, so two worktrees' dev servers never
+meet on 3000: `PORT`, which most dev servers read, and `DASHBOARD_PORTS`, its
+range of ten (`20530-20539`), counted from the pane's place from 20000, below
+every platform's ephemeral range. The manager's page and a worker numbered
+past 48 get none. The work-card and dashboard-browser skills tell workers to
+listen there.
+
 ## Security
 
 The socket lets anything that reaches it start Claude in any project with any
@@ -276,7 +283,8 @@ Folders: `src/main/command/`.
 - Which socket, and starting the app when none answers: `reach-app.ts`,
   `reach-app.test.ts`, `start-app.ts`, `start-app.test.ts`
 - Where the app says its socket is: `app-address.ts`, `app-address.test.ts`
-- What every pane is handed to reach the app: `pane-environment.ts`, `pane-environment.test.ts`
+- What every pane is handed to reach the app, and its ports: `pane-environment.ts`,
+  `pane-environment.test.ts`, `pane-environment-doors.test.ts`
 - The launcher: `scripts/rebuild.sh`
 - What a program prints when it throws: `failure-line.ts`, `failure-line.test.ts`
 - Ending quietly when the reader of the output goes away (`| head`):
