@@ -162,6 +162,18 @@ describe('pane.start', () => {
     expect(told).toEqual(['/work/api: q2 did not start: commit or stash them first']);
   });
 
+  // review-flow.ts tells main of every review start itself, so the queue does not say it twice. A
+  // review that did not start is still the queue's to tell (the test above).
+  it('leaves a queued review\'s start to the review to tell', async () => {
+    const { actions, start, finish, told } = pool({ cap: total(1) });
+    actions.ready();
+    void start();
+    await start({ cardId: 'a', work: { kind: 'review' } });
+    await finish('q1');
+    await finish('q2', { output: 'review started for "A", pull request #12' });
+    expect(told).toEqual([]);
+  });
+
   it('drops a card finished while it waited, and tells its main', async () => {
     const { actions, start, told, board, begun, gone } = pool({ cap: total(0) });
     actions.ready();

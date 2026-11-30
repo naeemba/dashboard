@@ -113,9 +113,10 @@ export function slotPanes(sources: SlotPaneSources) {
   const inTurn = (id: string): boolean => sources.workerScreens().working(id) ?? sources.agentsAtWork.works(id, Date.now());
 
   // What a card's pane waits on when agentWorksIn holds only for its pause: the review's refusal and
-  // main's notice name it (review-notices.ts). Null while its agent is at work in a turn.
+  // main's notice name it (review-notices.ts). Null while its agent is at work in a turn. Asked only
+  // once agentWorksIn said yes, so the agent's being there is not asked again.
   function pausedOn(slot: number, pane: number | null): string | null {
-    if (pane === null || !agentRunsIn(slot, pane)) return null;
+    if (pane === null) return null;
     const id = terminalId(slot, pane);
     return inTurn(id) ? null : sources.pausedOn(id, Date.now());
   }
