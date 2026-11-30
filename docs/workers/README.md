@@ -477,7 +477,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   it still waits on, and main is told exactly as for a terminal worker; a turn
   you interrupt, or a session that ends, counts as over for the review sweep
   without telling main, unless it ended with an error while at work (a refused
-  or failed start among them), when main is told it stopped; a question it asks
+  or failed start among them), when main is told within the report settle that
+  it stopped, with the error, which names the kernel's out-of-memory kill when
+  that was it (docs/processes, Out of memory); a terminal worker the kernel
+  killed for memory is told the same way; a question it asks
   (only on a Claude Code before 2.1.319, workers-decision-12) marks the pane
   blocked until answered, and arriving in the screen clears the pane's bell.
 - Given a worker on a Claude screen, when a ship, the review sweep, the command
