@@ -13,6 +13,8 @@ describe('deathText', () => {
   // The pane execs claude: node-pty gives a killed one exit code 0 and the signal on its own.
   it('names the signal that killed it, not the exit code 0 that comes with it', () => {
     expect(deathText({ code: 0, signal: 9, output: '' })).toBe('killed by SIGKILL');
+    // A real-time signal has no name in os.constants.signals.
+    expect(deathText({ code: 0, signal: 34, output: '' })).toBe('killed by signal 34');
     expect(deathText({ code: 1, signal: 0, output: '' })).toBe('exit code 1');
     expect(deathText({ code: 1, output: '' })).toBe('exit code 1');
   });
