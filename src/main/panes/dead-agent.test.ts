@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { callsOf } from '../testing/source-files';
-import { deathText, settlePaneDeath } from './dead-agent';
+import { deathText, settlePaneDeath, settleSessionEnd } from './dead-agent';
 import type { Probe } from '../processes/scope-support';
 
 const UNIT = 'agent-shop-1-k4f2.scope';
@@ -91,7 +91,34 @@ describe('settlePaneDeath', () => {
   it('is the one place a pane death is settled and logged, beside the screen session end', () => {
     expect(callsOf('settlePaneDeath(')).toEqual({ 'src/main/main.ts': 1, 'src/main/panes/dead-agent.ts': 1 });
     expect(callsOf('paneExitEntry(')).toEqual({ 'src/main/main.ts': 1, 'src/main/chat/chat-sessions.ts': 1 });
-    expect(callsOf('memoryEnding(')).toEqual({ 'src/main/panes/dead-agent.ts': 1, 'src/main/chat/chat-sessions.ts': 1, 'src/main/processes/out-of-memory.ts': 1 });
+    expect(callsOf('settleSessionEnd(')).toEqual({ 'src/main/chat/chat-sessions.ts': 1, 'src/main/panes/dead-agent.ts': 1 });
+    expect(callsOf('memoryEnding(')).toEqual({ 'src/main/panes/dead-agent.ts': 2, 'src/main/processes/out-of-memory.ts': 1 });
     expect(callsOf('main.ended(')).toEqual({ 'src/main/panes/pane-shells.ts': 2 });
+  });
+});
+
+describe('settleSessionEnd', () => {
+  async function settled(said: string | null, output: string | null): Promise<string[]> {
+    const done: string[] = [];
+    const asked = journal(output);
+    await settleSessionEnd(said, UNIT, 120_000, {
+      log: (cause, clean) => done.push(`${clean ? 'info' : 'warn'} ${cause}`),
+      told: (why) => done.push(`told ${why}`),
+    }, async (...args) => { done.push('asked'); return asked(...args); });
+    return done;
+  }
+
+  // Flipping the clean end would log every screen the kernel killed at info, as a clean end.
+  it('logs a session that ended without an error at info, never asking the journal', async () => {
+    expect(await settled(null, KILL)).toEqual(['info no error', 'told null']);
+  });
+
+  it('logs and tells an error with the memory after it, at warn', async () => {
+    expect(await settled('terminated by signal SIGKILL', KILL))
+      .toEqual(['asked', `warn terminated by signal SIGKILL (${MEMORY})`, `told terminated by signal SIGKILL (${MEMORY})`]);
+  });
+
+  it('logs and tells an error the memory had no part in, as it was said', async () => {
+    expect(await settled('exit code 1', '')).toEqual(['asked', 'warn exit code 1', 'told exit code 1']);
   });
 });

@@ -19,7 +19,7 @@ import { forkFrom } from '../../shared/chat/chat-rewind';
 import { homedir } from 'node:os';
 import { failureText } from '../../shared/errors/failure';
 import { runningUnits } from '../processes/memory-sweep';
-import { memoryEnding, withEnding } from '../processes/out-of-memory';
+import { settleSessionEnd } from '../panes/dead-agent';
 import { paneExitEntry, type LogDraft } from '../../shared/app/log-entry';
 import { slotEndings } from './slot-endings';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
@@ -316,11 +316,10 @@ export function registerChatSessions(
       // session is out of the map, so a prompt sent while the journal answers starts a new one, once
       // the screen has been told this one ended. Logged as a terminal agent's death is (dead-agent.ts).
       const said = error;
-      await endings.ending(slot, async () => {
-        const why = said === null ? null : withEnding(said, await memoryEnding(false, session.unit, Date.now()));
-        host.log(paneExitEntry(paneProject, paneFromId(paneId).index, why ?? 'no error', why === null, true));
-        host.send(slot, { kind: 'ended', error: why });
-      });
+      await endings.ending(slot, () => settleSessionEnd(said, session.unit, Date.now(), {
+        log: (cause, clean) => host.log(paneExitEntry(paneProject, paneFromId(paneId).index, cause, clean, true)),
+        told: (why) => host.send(slot, { kind: 'ended', error: why }),
+      }));
     })();
     return session;
   }

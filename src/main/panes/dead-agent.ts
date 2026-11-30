@@ -78,3 +78,18 @@ export async function settlePaneDeath(
   agent.ended(withEnding(deathText(death), ending));
   agent.release();
 }
+
+// A screen session's end, as settlePaneDeath settles a pane's: `said` is the session's error, null for
+// one that ended without one, the one end logged as info and the only one that never asks the journal.
+// Logged by that error, with the memory after it, then told to the screen.
+export async function settleSessionEnd(
+  said: string | null, unit: string | null, endedAt: number,
+  ports: { log(cause: string, clean: boolean): void; told(why: string | null): void },
+  journal?: Probe,
+): Promise<void> {
+  const clean = said === null;
+  const ending = await memoryEnding(clean, unit, endedAt, journal);
+  const why = said === null ? null : withEnding(said, ending);
+  ports.log(why ?? 'no error', clean);
+  ports.told(why);
+}
