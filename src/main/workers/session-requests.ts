@@ -588,9 +588,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   }
 
   function ended(id: string, why: string): void {
-    // Only a worker at work: one whose last stop was heard already told main it stopped, and a /exit
-    // typed after it, or a crash a minute after a killed tsc, is no death at work.
-    if (states.get(id) !== undefined) return;
+    // Only a worker at work: one whose last stop ended its work already told main it stopped, and a
+    // /exit typed after it, or a crash a minute after a killed tsc, is no death at work. A blocked or
+    // paused worker is still at work, and main waits on it.
+    const last = states.get(id);
+    if (last?.state === 'done' && !isPaused(last.waiting)) return;
     endings.set(id, why);
     notify(id, 'done', { background: 0, scheduled: 0 });
   }

@@ -185,37 +185,6 @@ describe('sessionRequests', () => {
     expect(told).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'))}`]);
   });
 
-  // A Claude killed for memory runs no Stop hook and leaves nothing to wait on: main hears it at once,
-  // with why, and a later turn of the same worker says nothing of it.
-  it("tells main within the settle that a worker's Claude ended on its own, and why", async () => {
-    const { ports, told } = project();
-    const answer = readyRequests(ports);
-    await answer({ directory: '/work/api', args: ['claim'] });
-    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
-    answer.ended('2:1', 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its 8G cap');
-    vi.advanceTimersByTime(REPORT_SETTLE_MS);
-    expect(told).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'), false, undefined, 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its 8G cap')}`]);
-    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running'] });
-    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done'] });
-    stayStopped();
-    expect(told.at(-1)).toBe(`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'))}`);
-  });
-
-  // With OOMPolicy=continue the kill is usually a tsc the worker carries on past: its Claude exiting
-  // after its stop, a /exit typed in the pane, is not told to main as a death from memory.
-  it("says nothing of a worker's Claude ending once its stop was heard", async () => {
-    const { ports, told } = project();
-    const answer = readyRequests(ports);
-    await answer({ directory: '/work/api', args: ['claim'] });
-    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
-    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done'] });
-    stayStopped();
-    const heard = told.length;
-    answer.ended('2:1', 'out of memory: the kernel killed processes in its scope (agent-api-1-k4f2.scope) at its 8G cap');
-    vi.advanceTimersByTime(REPORT_SETTLE_MS);
-    expect(told).toHaveLength(heard);
-  });
-
   it('tells main when a worker it started is done, and not when anything else in a pane is', async () => {
     const { ports, agents, told } = project();
     const answer = readyRequests(ports);

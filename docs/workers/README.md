@@ -477,7 +477,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   it still waits on, and main is told exactly as for a terminal worker; a turn
   you interrupt, or a session that ends, counts as over for the review sweep
   without telling main, unless it ended with an error while at work (a refused
-  or failed start among them), when main is told within the report settle that
+  or failed start among them, and a worker blocked on a question or paused on
+  background work), when main is told within the report settle that
   it stopped, with the error, which names the kernel's out-of-memory kill when
   that was it (docs/processes, Out of memory); a terminal worker the kernel
   killed for memory is told the same way; a question it asks
