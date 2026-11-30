@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { callsOf } from '../testing/source-files';
+import { callsOf, codeOf } from '../testing/source-files';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { MANAGER_FOLDER, projectInSlot } from '../manager/manager-terminals';
 
 describe('withPaneId', () => {
   // Every process a pane runs is started by one of two doors, a terminal's shell and a Claude screen
@@ -15,5 +17,15 @@ describe('withPaneId', () => {
     expect(callsOf('paneEnvironment')).toEqual({ 'src/main/main.ts': 3 });
     // A pane's lease is freed where main drops a pane and where it closes a project, nowhere else.
     expect(callsOf('portLeases.release')).toEqual({ 'src/main/main.ts': 2 });
+  });
+
+  // A pane leases under the project pane-shells.ts reads for its slot and dropPane frees under the same
+  // reading, projectIn, which names the manager's folder for the manager's page: closing one of its
+  // panes frees its range like any other pane's.
+  it('frees a pane\'s lease under the project it was taken under, the manager\'s page included', () => {
+    expect(projectInSlot([], MANAGER_SLOT)?.path).toBe(MANAGER_FOLDER);
+    expect(codeOf('src/main/main.ts')).toContain('const projectPath = projectIn(slot)?.path;\n  if (projectPath !== undefined) portLeases.release(projectPath, index);');
+    expect(codeOf('src/main/main.ts')).toContain('projectPath: (slot) => projectIn(slot)?.path,\n  send: sendToRenderer');
+    expect(codeOf('src/main/panes/pane-shells.ts')).toContain('const projectPath = main.projectPath(slot) ??');
   });
 });
