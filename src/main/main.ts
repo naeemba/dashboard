@@ -569,10 +569,6 @@ function forgetPane(id: string): void {
 
 // One pane let go of for good.
 function dropPane(id: string): void {
-  // Under a closing project its slot is already empty, and releaseProject has freed its ranges.
-  const { slot, index } = paneFromId(id);
-  const projectPath = projectIn(slot)?.path;
-  if (projectPath !== undefined) portLeases.release(projectPath, index);
   workerScreens.drop(id);
   forgetPane(id);
   mainsWorkers.delete(id);

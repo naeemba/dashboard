@@ -7,7 +7,7 @@ import { PORTS_PER_PANE, type PanePortLeases } from './pane-ports';
 
 // What every pane's shell is handed so an agent in it can reach this app: the command files and the
 // socket. Built once in main.ts; every pane gets the same object, and the values that are each pane's
-// own, DASHBOARD_PANE, DASHBOARD_PANE_PROJECT and its ports, are added by withPaneId at its spawn (pane-shells.ts,
+// own, DASHBOARD_PANE, DASHBOARD_PANE_PROJECT and its ports, are added by leasedPaneEnvironment at its spawn (pane-shells.ts,
 // and chat-sessions.ts for a Claude screen).
 //
 // `buildFolder` is the unpacked .vite/build folder: node is what runs these files, and node cannot read
@@ -51,7 +51,7 @@ export function keptCommands(buildFolder: string, folder: string, warn: (line: s
 // through a restart keeps all of them, and its id may name another pane by then (a project closed
 // before the restart moves the ones after it); the door reads the live id off the project and the
 // pane's place in it (browser-requests.ts). Its lease is held by its project and place, so it stays.
-export function withPaneId(shared: Record<string, string>, pane: string, projectPath: string, leases: PanePortLeases): Record<string, string> {
+export function leasedPaneEnvironment(shared: Record<string, string>, pane: string, projectPath: string, leases: PanePortLeases): Record<string, string> {
   const port = leases.take(projectPath, paneFromId(pane).index);
   return {
     ...shared, DASHBOARD_PANE: pane, DASHBOARD_PANE_PROJECT: projectPath,

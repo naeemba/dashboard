@@ -1,7 +1,7 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FIRST_PANE_PORT, PORTS_PER_PANE, panePortLeases } from './pane-ports';
+import { FIRST_PANE_PORT, LAST_PANE_PORT, PORTS_PER_PANE, panePortLeases } from './pane-ports';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { paneKey } from '../panes/pane-host-protocol';
 
@@ -41,7 +41,7 @@ describe('panePortLeases', () => {
     const leases = panePortLeases(file, '/data');
     leases.take('/work/app', 0);
     const full = JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>;
-    for (let first = FIRST_PANE_PORT; first + PORTS_PER_PANE - 1 < 32_768; first += PORTS_PER_PANE) full[`held ${first}`] = first;
+    for (let first = FIRST_PANE_PORT; first + PORTS_PER_PANE - 1 <= LAST_PANE_PORT; first += PORTS_PER_PANE) full[`held ${first}`] = first;
     writeFileSync(file, JSON.stringify(full));
     expect(leases.take('/work/app', 1)).toBeNull();
     expect(leases.take('/work/app', 0)).toBe(FIRST_PANE_PORT);
@@ -52,6 +52,30 @@ describe('panePortLeases', () => {
     expect(panePortLeases(file, '/data').take('/work/app', 0)).toBe(FIRST_PANE_PORT);
     writeFileSync(file, 'not json');
     expect(panePortLeases(file, '/data').take('/work/app', 0)).toBe(FIRST_PANE_PORT);
+    writeFileSync(file, 'null');
+    expect(panePortLeases(file, '/data').take('/work/app', 0)).toBe(FIRST_PANE_PORT);
+  });
+
+  // The file sits beside settings.json: an owner a person wrote there is no copy's, and nothing frees it.
+  it('closes a project and prunes over owners it did not write, keeping them', () => {
+    const file = tableFile();
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ 'held by hand': FIRST_PANE_PORT, '["/data","not a key"]': FIRST_PANE_PORT + PORTS_PER_PANE, broken: 'port' }));
+    const leases = panePortLeases(file, '/data');
+    expect(leases.take('/work/app', 0)).toBe(FIRST_PANE_PORT + 2 * PORTS_PER_PANE);
+    leases.releaseProject('/work/app');
+    leases.prune([]);
+    expect(Object.values(JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>).sort())
+      .toEqual([FIRST_PANE_PORT, FIRST_PANE_PORT + PORTS_PER_PANE]);
+  });
+
+  it('leaves the file alone when a release frees nothing', () => {
+    const file = tableFile();
+    const leases = panePortLeases(file, '/data');
+    leases.take('/work/app', 0);
+    writeFileSync(file, `${readFileSync(file, 'utf8')} `);
+    leases.release('/work/app', 1);
+    expect(readFileSync(file, 'utf8').endsWith(' ')).toBe(true);
   });
 
   it('prunes what a crash left: this copy\'s leases with no live shell and none taken since launch', () => {

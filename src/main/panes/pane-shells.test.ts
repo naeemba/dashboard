@@ -29,6 +29,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
   const requests: SpawnRequest[] = [];
   const ended: [string, number][] = [];
   const sent: unknown[][] = [];
+  const released: string[] = [];
   const host = {
     spawn: (request: SpawnRequest) => {
       hostSpawned += 1; requests.push(request);
@@ -43,13 +44,13 @@ function shells({ holds = true, spawnFails = false } = {}) {
       [EDITOR, { args: 'editor', directory: '/work' }], [WORKER, { args: [], directory: '/work' }],
       [AGENT, { args: ['-ilc', 'claude'], directory: '/work' }],
     ]),
-    screens: screens(), environment: {}, portLeases: { take: () => null, release: () => undefined, releaseProject: () => undefined, prune: () => undefined },
+    screens: screens(), environment: {}, portLeases: { take: () => null, release: (projectPath, index) => { released.push(`${projectPath} ${index}`); }, releaseProject: () => undefined, prune: () => undefined },
     temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
     projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode) => { ended.push([id, exitCode]); },
     workerState: (id, state) => { told.push(`${id} ${state}`); },
   });
-  return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent };
+  return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent, released };
 }
 
 describe('paneShells', () => {
@@ -178,5 +179,13 @@ describe('paneShells', () => {
     expect(made.editorDiesAtQuit()).toBe(false);
     made.listenTo(EDITOR, fakeShell(), '/bin/zsh', undefined);
     expect(made.editorDiesAtQuit()).toBe(true);
+  });
+
+  // Under the key spawn leased it by, so a closed pane's range goes to the next pane.
+  it('frees a dropped pane\'s ports under its project and place', () => {
+    const made = shells();
+    made.spawn(WORKER);
+    made.drop(WORKER);
+    expect(made.released).toEqual(['/home/me/dashboard 1']);
   });
 });

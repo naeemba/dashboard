@@ -19,7 +19,7 @@ import { runningUnits } from '../processes/memory-sweep';
 import { endedWith } from '../processes/out-of-memory';
 import { slotEndings } from './slot-endings';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
-import { withPaneId } from '../command/pane-environment';
+import { leasedPaneEnvironment } from '../command/pane-environment';
 import type { PanePortLeases } from '../command/pane-ports';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
 import { readStringRecord } from '../app/string-record-file';
@@ -55,7 +55,7 @@ import type { ChatActionPorts } from '../actions/session/session-actions';
 // /branch and /rewind are refused on it. One opened by hand is yours, and they carry it on in another
 // conversation, or a new one for null, which screen-workers.ts saves for a restart.
 // `id` is the pane the screen is and `projectPath` the project it is a pane of, handed to its Claude
-// as a terminal's are (withPaneId).
+// as a terminal's are (leasedPaneEnvironment).
 export type ScreenSession = {
   id: string; projectPath: string; session: string; resume: boolean; name: string; hooks: Options['hooks'];
   owner: ScreenOwner; carryOnIn(session: string | null): void;
@@ -175,7 +175,7 @@ export function registerChatSessions(
     const opened = conversation(slot, projectPath);
     const worker = opened.screen;
     // The pane the session is, as every terminal pane is told: a page's main is its place 0.
-    const environment = withPaneId(
+    const environment = leasedPaneEnvironment(
       { ...host.environment, PATH: await shellPath }, worker?.id ?? terminalId(slot, MAIN_INDEX), worker?.projectPath ?? projectPath, host.portLeases,
     );
     const executable = claudeExecutable();
