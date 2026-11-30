@@ -229,7 +229,9 @@ const TOOL_STARTED_FLAG = '--tool-started';
 const TOOL_NAME_FLAG = '--tool';
 const TOOL_ABOUT_FLAG = '--tool-about';
 const TOOL_ENDED_FLAG = '--tool-ended';
-const GROWN_FLAGS = [LAST_MESSAGE_FLAG, PROMPT_SOURCE_FLAG, HANDED_FLAG, APP_ASKS_FLAG, TOOL_STARTED_FLAG, TOOL_NAME_FLAG, TOOL_ABOUT_FLAG, TOOL_ENDED_FLAG];
+// The background tasks' names, one a line: a flag holds one value, and each name is one line already.
+const TASKS_FLAG = '--tasks';
+const GROWN_FLAGS = [LAST_MESSAGE_FLAG, PROMPT_SOURCE_FLAG, HANDED_FLAG, APP_ASKS_FLAG, TOOL_STARTED_FLAG, TOOL_NAME_FLAG, TOOL_ABOUT_FLAG, TOOL_ENDED_FLAG, TASKS_FLAG];
 
 // Whether a refused notify is sent again in an older app's words (session-socket.ts): only when the
 // app refused it for its words, not for the pane or for being unreachable, and only when the older
@@ -265,7 +267,8 @@ function parseNotify(id: string, state: WorkerState, words: readonly string[]): 
   const ended = flags.get(TOOL_ENDED_FLAG);
   if (ended !== undefined && state === 'running') told.toolEnded = ended;
   const command: SessionCommand = { kind: 'notify', id, state };
-  if (counts) command.waiting = { background: Number(background), scheduled: Number(scheduled) };
+  const tasks = flags.get(TASKS_FLAG)?.split('\n').filter(Boolean) ?? [];
+  if (counts) command.waiting = { background: Number(background), scheduled: Number(scheduled), ...(tasks.length > 0 && { tasks }) };
   if (Object.keys(told).length > 0) command.told = told;
   return { ok: true, command };
 }
@@ -303,6 +306,7 @@ export function stopInputArguments(input: string): string[] {
   const { lastMessage } = hookTold(parsed);
   return [
     ...(waiting === undefined ? [] : ['--background', String(waiting.background), '--scheduled', String(waiting.scheduled)]),
+    ...(waiting?.tasks === undefined || waiting.tasks.length === 0 ? [] : [TASKS_FLAG, waiting.tasks.join('\n')]),
     // Cut here too, so a long final message is not sent whole only for the app to keep its end.
     ...(lastMessage === undefined ? [] : [LAST_MESSAGE_FLAG, tail(lastMessage, LAST_MESSAGE_KEPT)]),
   ];
@@ -346,7 +350,16 @@ export function stopWaiting(input: unknown): StopWaiting | undefined {
   if (!isRecord(input)) return undefined;
   const { background_tasks: background, session_crons: scheduled } = input;
   if (!Array.isArray(background) || !Array.isArray(scheduled)) return undefined;
-  return { background: background.length, scheduled: scheduled.length };
+  const tasks = background.map(taskName).filter((name) => name !== '');
+  return { background: background.length, scheduled: scheduled.length, ...(tasks.length > 0 && { tasks }) };
+}
+
+// A background task as a pause names it: a shell's command, else its description, on one line and
+// short. Claude Code calls them `command` and `description`; a task with neither is left unnamed.
+const TASK_NAME_KEPT = 120;
+function taskName(task: unknown): string {
+  const name = isRecord(task) ? [task.command, task.description].find(isFilledText) : undefined;
+  return name === undefined ? '' : oneLine(name).slice(0, TASK_NAME_KEPT);
 }
 
 // What a Stop, prompt or tool hook's input says beside the counts. Claude Code calls them

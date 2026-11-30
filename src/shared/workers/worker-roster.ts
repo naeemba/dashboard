@@ -13,7 +13,9 @@ export type WorkerStatus = 'working' | 'stalled' | 'paused' | 'blocked' | 'done'
 // What a worker's Stop hook said its session still waits on: background tasks in flight (shells,
 // subagents, monitors, workflows) and wakeups scheduled (CronCreate, ScheduleWakeup, /loop). Claude
 // Code's StopHookInput carries both as `background_tasks` and `session_crons`; an older one, neither.
-export type StopWaiting = { background: number; scheduled: number };
+// `tasks` names each background task, its command or else its description, one line each, so a pause
+// says what it waits on (`pnpm dev`, `pr wait 12`) and not only how many; a hook from before it, none.
+export type StopWaiting = { background: number; scheduled: number; tasks?: readonly string[] };
 
 // Anything in either is a turn that ends to be woken again, not the worker done. A stop that did not
 // say is not a pause.
@@ -32,10 +34,12 @@ export function pausedAtWork(waiting: StopWaiting | undefined, since: number, no
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
 
-// `waiting on 2 background tasks and 1 wakeup`, as `pane list` and the workers popup say a pause.
+// `waiting on 2 background tasks (pnpm dev; pr wait 12) and 1 wakeup`, as `pane list`, the workers
+// popup and a held review say a pause.
 export function waitingText(waiting: StopWaiting): string {
+  const named = waiting.tasks !== undefined && waiting.tasks.length > 0 ? ` (${waiting.tasks.join('; ')})` : '';
   const parts = [
-    waiting.background > 0 ? counted(waiting.background, 'background task') : '',
+    waiting.background > 0 ? `${counted(waiting.background, 'background task')}${named}` : '',
     waiting.scheduled > 0 ? counted(waiting.scheduled, 'wakeup') : '',
   ].filter(Boolean);
   return `waiting on ${parts.join(' and ')}`;
