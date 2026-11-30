@@ -25,8 +25,8 @@ export type SlotPaneSources = {
   // The Claude screens, read late: they are made after these readers, and only asked once both exist.
   workerScreens(): Pick<ReturnType<typeof screenWorkers>, 'has' | 'working' | 'ids' | 'folder'>;
   agentsAtWork: Pick<WorkingPanes, 'works'>;
-  // What a pause worker-roster.ts's pausedAtWork holds for waits on, else null; read late: the session
-  // answers are made after these readers.
+  // What the pane's pause waits on while worker-roster.ts's pausedAtWork holds for it, else null; read
+  // late: the session answers are made after these readers.
   pausedOn(id: string, now: number): string | null;
 };
 

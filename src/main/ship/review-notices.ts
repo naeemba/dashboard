@@ -7,11 +7,13 @@ export function reviewStartedNotice(title: string, pullRequest: number): string 
 
 // Why a card's own agent holds its review. A pause is named with what it waits on (worker-roster.ts's
 // waitingText), so a dev server left running reads as that and not as work: PR #91's review waited
-// on one while `board review` said only "still working".
-export function workingRefusal(title: string, pane: string, pause: string | null): string {
+// on one while `board review` said only "still working". `starts` is whether a start comes by itself
+// once the pause ends (review-flow.ts), which with review.autoLoop off none does.
+export function workingRefusal(title: string, pane: string, pause: string | null, starts: boolean): string {
   if (pause === null) return `the agent on "${title}" is still working`;
-  return `the agent on "${title}" ended its turn but is paused in ${pane}, ${pause}; the review starts once that ends, `
-    + 'so have it stop anything it left running, such as a dev server, if its work is done';
+  const then = starts ? 'the review starts once that ends, so have it' : 'start the review again once it ends; have it';
+  return `the agent on "${title}" ended its turn but is paused in ${pane}, ${pause}; ${then} `
+    + 'stop anything it left running, such as a dev server, if its work is done';
 }
 
 export function reviewHeldNotice(title: string, pullRequest: number | null, reason: string): string {

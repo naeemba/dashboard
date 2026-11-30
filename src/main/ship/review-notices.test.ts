@@ -19,8 +19,9 @@ describe('review notices', () => {
   });
 
   it('names what a paused agent waits on, and only says working for one in a turn', () => {
-    expect(workingRefusal('Ship it', '0:2', null)).toBe('the agent on "Ship it" is still working');
-    expect(workingRefusal('Ship it', '0:2', PAUSE)).toMatch(/^the agent on "Ship it" ended its turn but is paused in 0:2, waiting on 1 background task \(pnpm dev\); /);
+    expect(workingRefusal('Ship it', '0:2', null, true)).toBe('the agent on "Ship it" is still working');
+    expect(workingRefusal('Ship it', '0:2', PAUSE, true)).toMatch(/^the agent on "Ship it" ended its turn but is paused in 0:2, waiting on 1 background task \(pnpm dev\); the review starts once that ends/);
+    expect(workingRefusal('Ship it', '0:2', PAUSE, false)).toContain('; start the review again once it ends;');
   });
 
   // Every door (the sweep's move, `board review`, the key, a queued start) reaches review(), so a
@@ -64,6 +65,49 @@ describe('review notices', () => {
       await sweepWith(made).run();
       expect(log.told).toEqual([]);
     }
+  });
+
+  // With review.autoLoop off the sweep's move starts nothing, so no start follows the pause.
+  it('tells main nothing of a pause with the loop off, and the refusal promises no start', async () => {
+    const { entry } = flight(12);
+    const { ports: made, log } = ports(entry, { autoLoop: () => false, agentWorksIn: () => true, pausedOn: () => PAUSE });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    expect(log.told).toEqual([]);
+    await expect(sweep.review(CARD)).resolves.toMatchObject({ refused: expect.stringContaining('start the review again once it ends') });
+  });
+
+  it('tells main once of a sweep-started review held by another agent in its worktree', async () => {
+    const { entry } = flight(12);
+    const { ports: made, log } = ports(entry, { agentAtWorkIn: () => '0:7' });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    await sweep.run();
+    expect(log.told).toEqual([`The review of "Ship it" is held: 0:7 has an agent at work in ${entry.worktreePath}.`]);
+  });
+
+  it('tells main once of a sweep-started review held by a missing review loop, and nothing of one by hand', async () => {
+    const swept = flight(12);
+    const bySweep = ports(swept.entry, { loopMissing: () => '/pr-loop is not installed' });
+    await sweepWith(bySweep.ports).run();
+    expect(bySweep.log.told).toEqual(['The review of "Ship it" (pull request #12) is held: /pr-loop is not installed.']);
+    const asked = flight(12);
+    writeBoard(asked.projectPath, intoReview(boardWithCard(12), CARD) as Board);
+    const byHand = ports(asked.entry, { loopMissing: () => '/pr-loop is not installed' });
+    await reviewSweep(byHand.ports).review(CARD);
+    expect(byHand.log.told).toEqual([]);
+  });
+
+  it('tells main of a sweep-started review whose swap failed, and nothing of one by hand', async () => {
+    const swept = flight(12);
+    const bySweep = ports(swept.entry, { queue: async () => { throw new Error('index.lock exists'); } });
+    await sweepWith(bySweep.ports).run();
+    expect(bySweep.log.told).toEqual(['The review of "Ship it" (pull request #12) is held: review failed: index.lock exists.']);
+    const asked = flight(12);
+    writeBoard(asked.projectPath, intoReview(boardWithCard(12), CARD) as Board);
+    const byHand = ports(asked.entry, { queue: async () => { throw new Error('index.lock exists'); } });
+    await reviewSweep(byHand.ports).review(CARD);
+    expect(byHand.log.told).toEqual([]);
   });
 
   it('names the pause in the refusal a person or main is answered with', async () => {

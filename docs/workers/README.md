@@ -327,7 +327,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   for, or its design (the review prompt asks it to say so), when main is asked
   to land it, then main asks the user first instead of relaying the change.
 - Given a worker reports a pull request a review will start on, when its turn
-  ends, then the app tells main when the review starts, or once what holds it,
+  ends, then the app tells main when the review starts, or once what holds it
+  when a start is coming (none is with review.autoLoop off),
   and main's system prompt tells it never to poll for a start (ship README).
 - Given a worker main handed work in a worktree on branch `fix-it`, when
   main's `pr land 12` merges that branch, then the app releases the pane through

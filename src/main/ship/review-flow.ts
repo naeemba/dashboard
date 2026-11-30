@@ -87,6 +87,9 @@ export type ReviewPorts = {
   // installed and current (reviewLoopMissing). Asked at each start, so installing it lets the next
   // start through without a restart.
   loopMissing: () => string | null;
+  // Settings review.autoLoop: whether the sweep's move into Review starts the review (column-entry.ts).
+  // Off, a held review never starts by itself, so nothing may promise main that it will.
+  autoLoop: () => boolean;
   // The installed pr-loop.js a GitHub review calls by path (loopWorkflow).
   workflow: string;
   // A start under way: the installed review loop asked whether it is current, and the status bar told
@@ -282,6 +285,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   const waits = dirtyWaits();
   // The holds main was told of, so each reason is said once.
   const held = heldNotices();
+  // Whether a review held now starts by itself once the hold ends: the sweep's move starts one only
+  // with the loop on, a start by hand stopped on a dirty worktree is retried either way, and a card
+  // already marked is not retried at all.
+  const startsBySweep = (cardId: string): boolean => (ports.autoLoop() || byHand.has(cardId)) && !reviewed.has(cardId);
   function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string): void {
     if (held.due(entry.cardId, reason)) ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, reason));
   }
@@ -307,10 +314,11 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // whatever it left running: main is told what, once, rather than left to wonder why no review
       // started. Not for a review's own agent, nor a card that is not waiting on one.
       // The boards are read only for a reason not yet told: a pause can hold for half an hour.
-      if (entry.reviewing || entry.pane === null) return;
+      // Nor one no start follows, which a notice would promise.
+      if (entry.reviewing || entry.pane === null || !startsBySweep(entry.cardId)) return;
       const pause = ports.pausedOn(slot, entry.pane);
       if (pause === null) return;
-      const reason = workingRefusal(entry.title, terminalId(slot, entry.pane), pause);
+      const reason = workingRefusal(entry.title, terminalId(slot, entry.pane), pause, true);
       if (held.said(entry.cardId, reason)) return;
       const board = boardOf(entry.projectPath);
       const pullRequest = finishedIn(entry, board);
@@ -434,7 +442,11 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     const early = (refused: string): Refused => { reviewed.delete(id); return { refused }; };
     if (slot === -1) return early(notOpenRefusal(entry.title));
     const pane = entry.pane === null ? undefined : terminalId(slot, entry.pane);
-    if (ports.agentWorksIn(slot, entry.pane)) return early(workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane)));
+    if (ports.agentWorksIn(slot, entry.pane)) {
+      // Unmarked before the refusal says whether a start follows, as `early` would after it.
+      reviewed.delete(id);
+      return early(workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), startsBySweep(id)));
+    }
     // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
     // would have the review's agent started beside it.
     const other = ports.agentAtWorkIn(entry.worktreePath, pane);

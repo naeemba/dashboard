@@ -174,6 +174,18 @@ describe('pane.start', () => {
     expect(told).toEqual([]);
   });
 
+  // review-flow.ts tells the project's main, so a review another page's main asked for, the
+  // manager's, is still told to the one that asked.
+  it('tells the main that asked for a queued review in another project of its start', async () => {
+    const { actions, start, finish, told } = pool({ cap: total(1) });
+    actions.ready();
+    void start();
+    await start({ dispatcherPath: '/manager', cardId: 'a', work: { kind: 'review' } });
+    await finish('q1');
+    await finish('q2', { output: 'review started for "A", pull request #12' });
+    expect(told).toEqual(['/manager: q2 started: review started for "A", pull request #12']);
+  });
+
   it('drops a card finished while it waited, and tells its main', async () => {
     const { actions, start, told, board, begun, gone } = pool({ cap: total(0) });
     actions.ready();
