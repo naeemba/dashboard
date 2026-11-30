@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { paneKey } from '../panes/pane-host-protocol';
@@ -10,9 +10,11 @@ const gone = (folder: string) => vi.waitFor(() => { expect(existsSync(folder)).t
 
 describe('temporaryRoot', () => {
   it('is the cache home\'s, one per userData, and none on Windows', () => {
-    expect(temporaryRoot('linux', { XDG_CACHE_HOME: '/cache' }, '/home/ann', '/data')).toMatch(/^\/cache\/dashboard\/tmp\/[0-9a-f]{8}$/);
-    expect(temporaryRoot('linux', { XDG_CACHE_HOME: '' }, '/home/ann', '/data')).toMatch(/^\/home\/ann\/\.cache\/dashboard\/tmp\//);
-    expect(temporaryRoot('darwin', {}, '/Users/ann', '/data')).toMatch(/^\/Users\/ann\/Library\/Caches\/dashboard\/tmp\//);
+    const under = (folder: string) => (root: string | null) => root?.startsWith(path.join(folder, 'dashboard', 'tmp') + path.sep);
+    expect(under('/cache')(temporaryRoot('linux', { XDG_CACHE_HOME: '/cache' }, '/home/ann', '/data'))).toBe(true);
+    expect(path.basename(temporaryRoot('linux', {}, '/home/ann', '/data') ?? '')).toMatch(/^[0-9a-f]{8}$/);
+    expect(under(path.join('/home/ann', '.cache'))(temporaryRoot('linux', { XDG_CACHE_HOME: '' }, '/home/ann', '/data'))).toBe(true);
+    expect(under(path.join('/Users/ann', 'Library', 'Caches'))(temporaryRoot('darwin', {}, '/Users/ann', '/data'))).toBe(true);
     expect(temporaryRoot('linux', {}, '/home/ann', '/data')).not.toEqual(temporaryRoot('linux', {}, '/home/ann', '/other'));
     expect(temporaryRoot('win32', {}, 'C:\\Users\\ann', 'C:\\data')).toBeNull();
   });
@@ -68,6 +70,12 @@ describe('temporaryFolders', () => {
   it('lets go of a folder never taken, or already gone, without a word', () => {
     const folders = temporaryFolders(temporaryFolder('pane-temporary-'));
     expect(() => { folders.release(paneKey('/work/app', 4)); }).not.toThrow();
+  });
+
+  it('takes nothing where the root cannot be made, so the process keeps its own', () => {
+    const file = path.join(temporaryFolder('pane-temporary-'), 'file');
+    writeFileSync(file, '');
+    expect(temporaryFolders(path.join(file, 'root')).take(paneKey('/work/app', 2))).toBeNull();
   });
 
   it('takes nothing and removes nothing without a root', () => {

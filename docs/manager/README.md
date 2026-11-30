@@ -134,7 +134,8 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Boards of every project: `cards.ts`, `cards-view.ts`
 - Command across projects: `command-view.ts`, `tasks.ts`, `task-runner.ts` (each
   project's run in its own `task-<project>-*.scope` under agents.slice on Linux,
-  docs/processes)
+  docs/processes, with its own `TMPDIR` on disk, removed when the task ends:
+  `command/pane-temporary.ts`)
 - Log section: `log-view.ts`; what its popup and copy make of an entry,
   `log-popup.ts`, tested against `log-popup.fixture.ts` (scrubbed real lines,
   old and new)

@@ -64,14 +64,20 @@ export function temporaryFolders(root: string | null): TemporaryFolders {
     } catch {
       return;
     }
-    rm(path.join(root, gone), { recursive: true, force: true }, () => undefined);
+    // A dying process may still write into it: retry what that interrupts rather than leave it till launch.
+    rm(path.join(root, gone), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }, () => undefined);
   };
   return {
     take(key) {
       const name = folderName(key);
-      takenThisRun.add(name);
       const folder = path.join(root, name);
-      mkdirSync(folder, { recursive: true, mode: 0o700 });
+      // A cache home that cannot be written leaves the process the temporary folder it inherits.
+      try {
+        mkdirSync(folder, { recursive: true, mode: 0o700 });
+      } catch {
+        return null;
+      }
+      takenThisRun.add(name);
       return folder;
     },
     release(key) {
