@@ -18,7 +18,8 @@ export const readHead = (answer: ProgramAnswer) => {
 };
 
 // GitHub's word on the head as read now. UNKNOWN, while GitHub is still working it out after a push
-// to either side, is not a conflict: CI and the wait after it read it again.
+// to either side, is not a conflict: pr ready reads it again a few times before marking, and CI and
+// the wait after it read it again.
 export const conflicting = (answer: ProgramAnswer) => answer.ok && readHead(answer).mergeable === 'CONFLICTING';
 
 // The program prints the files in place of the output (conflictLine), so the output is only a fallback.

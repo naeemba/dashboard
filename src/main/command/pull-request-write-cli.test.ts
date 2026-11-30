@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeGitHub } from '../testing/fake-github';
-import { parseWriteCommand, writePullRequest } from './pull-request-write-cli';
+import { MERGEABILITY_WAITS_MS, parseWriteCommand, writePullRequest } from './pull-request-write-cli';
 
 const badGateway = { ok: false, output: 'non-200 OK status code: 502 Bad Gateway body: ""' };
 const lost = { ok: false, output: 'Post "https://api.github.com/graphql": unexpected EOF' };
@@ -89,9 +89,18 @@ describe('pr ready', () => {
     expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual(none);
   });
 
-  it('marks a draft whose mergeability GitHub has not worked out yet', async () => {
-    const github = fakeGitHub({ 'pr view': [head('UNKNOWN', true)], 'pr ready': [{ ok: true, output: 'marked ready' }] });
+  it('reads a draft GitHub has not worked out again, and refuses it once it conflicts', async () => {
+    const github = fakeGitHub({ 'pr view': [head('UNKNOWN', true), head('CONFLICTING', true)] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toMatchObject({ ok: false, output: '12 conflicts with main' });
+    expect(github.waited).toEqual([MERGEABILITY_WAITS_MS[0]]);
+    expect(tries(github, 'ready')).toBe(0);
+  });
+
+  it('marks a draft whose mergeability GitHub has still not worked out after the reads run out', async () => {
+    const unknown = Array.from({ length: MERGEABILITY_WAITS_MS.length + 1 }, () => head('UNKNOWN', true));
+    const github = fakeGitHub({ 'pr view': unknown, 'pr ready': [{ ok: true, output: 'marked ready' }] });
     expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual({ ok: true, output: 'marked ready' });
+    expect(github.waited).toEqual(MERGEABILITY_WAITS_MS);
   });
 
   it('with --undo, says a draft is a draft already', async () => {
