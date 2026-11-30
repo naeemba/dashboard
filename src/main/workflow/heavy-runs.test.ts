@@ -135,7 +135,8 @@ describe('onlyHeavyRuns', () => {
   it.each(['pnpm check', 'cd web && pnpm test', 'timeout 600 pnpm test', 'pnpm exec jest', 'node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run',
     'pnpm lint && pnpm typecheck', 'tsc --noEmit -p tsconfig.app.json', 'npx tsc -p .', 'go test -race ./...',
     'go test -count=1 ./...', 'eslint . --format=json', 'vitest run --reporter=dot', 'vite build --mode=staging',
-    'pnpm --filter=web build', 'mvn clean verify', 'mvn checkstyle:check', 'docker compose build'])('takes %s', (command) => {
+    'pnpm --filter=web build', 'mvn clean verify', 'mvn checkstyle:check', 'docker compose build',
+    'pnpm run -r test', 'pnpm -r test'])('takes %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(true);
   });
 

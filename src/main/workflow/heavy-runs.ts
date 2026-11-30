@@ -220,13 +220,14 @@ const RUNS_UNDER = /^(?:sudo|env)$/;
 
 // The words before the program (`before`) and a package manager's own options before its script
 // (`own`), and through its `exec` or `dlx` those of the program it runs: `pnpm --node-options=… exec
-// node --eval=… vitest`.
+// node --eval=… vitest`. pnpm's `-r` is `--recursive` (`pnpm run -r test`), no code, so it is left
+// out; bun's `-r` is `--preload` and stays.
 function launcherWords(words: readonly string[]): { before: readonly string[]; own: readonly string[] } {
   const program = commandProgram(words);
   if (program === null) return { before: words, own: [] };
   const before = words.slice(0, words.length - program.after.length - 1);
   if (!program.manager) return { before, own: [] };
-  const { own } = program;
+  const own = program.name === 'pnpm' ? program.own.filter((word) => word !== '-r') : program.own;
   const first = program.script[0];
   if (first === undefined || first === 'run' || first === 'run-script' || HEAVY_SCRIPT.test(first)) return { before, own };
   const inner = launcherWords(program.script);

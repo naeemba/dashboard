@@ -122,7 +122,8 @@ every node the check starts), a flag before the program that runs or fetches cod
 anywhere naming a config, a code file or a flag of its own (`--config=…`,
 `--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc -p
 tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked what
-to check. The `job` command is allowed with no auto
+to check. pnpm's `-r` is `--recursive` and stays (`pnpm run -r test`); bun's is `--preload`.
+The `job` command is allowed with no auto
 mode verdict (dispatch.ts) and the guards read only the outer line, so `job run -- 'pnpm check &&
 git push --force origin main'` would have pushed minutes later with nobody judging it. Leaving
 `job run` to the classifier instead would leave a worker, denied rather than asked, no way to run
