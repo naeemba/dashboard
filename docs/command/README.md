@@ -311,8 +311,9 @@ Folders: `src/main/command/`.
   `gh-answer.ts`; the fast-forward after a land, which a ship and a board sync share:
   `fast-forward-checkout.ts`, `fast-forward-checkout.test.ts`
 - The `mcp` noun: the tool table `mcp-tools.ts`, `mcp-tools.test.ts` (every usage's verbs against
-  it); the protocol `mcp-server.ts`, `mcp-server.test.ts`; stdin, stdout and the child each call
-  runs, `mcp-program.ts`. Given to every screen in `src/main/chat/chat-sessions.ts`
+  it, and every flag on a verb's usage line a parameter of its tool); the protocol `mcp-server.ts`,
+  `mcp-server.test.ts`; stdin, stdout and the child each call runs, `mcp-program.ts`.
+  Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`;
   the limit is written through settings.cap and settings.pace
   (`src/main/actions/settings/budget.ts`), their port `writeBudget` in
