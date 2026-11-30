@@ -43,3 +43,5 @@ One line per merged change: date and why.
   server and checks died at the 30-minute default
 - 2026-11-30 — `/work-card` registers its checks with the job queue and ends its turn, rather
   than running them in its own call (jobs-decision-1)
+- 2026-11-30 — `/work-card` registers the type-check after an edit that changes a type, since a
+  worker runs without Claude Code's language servers (workers-decision-17)

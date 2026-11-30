@@ -52,8 +52,8 @@ describe('settingsRows', () => {
     expect(settingsRows(parseSettings({}, false), 'linux')).toEqual(expect.arrayContaining([{ ...project, value: '4' }, { ...total, value: '8' }]));
     expect(settingsRows(parseSettings({ workers: { totalCap: 'none' } }, false), 'linux')).toContainEqual({ ...total, value: '' });
     const settings = parseSettings({ workers: { stallMinutes: 5 } }, false);
-    expect(withWorkerCap(settings, 'cap', '2')?.workers).toEqual({ cap: 2, totalCap: 8, stallMinutes: 5 });
-    expect(withWorkerCap(settings, 'totalCap', '')?.workers).toEqual({ cap: 4, totalCap: null, stallMinutes: 5 });
+    expect(withWorkerCap(settings, 'cap', '2')?.workers).toEqual({ cap: 2, totalCap: 8, stallMinutes: 5, languageServers: false });
+    expect(withWorkerCap(settings, 'totalCap', '')?.workers).toEqual({ cap: 4, totalCap: null, stallMinutes: 5, languageServers: false });
     expect(['0', '2.5', 'lots'].map((text) => withWorkerCap(settings, 'cap', text))).toEqual([null, null, null]);
   });
 
@@ -137,6 +137,13 @@ describe('toggled', () => {
     expect(off.updates).toEqual(settings.updates);
     expect(isOn(toggled(off, 'errors'), 'errors')).toBe(true);
     expect(settingsRows(off, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'errors', value: 'off' }));
+  });
+
+  // A toggle in the workers section keeps the caps beside it.
+  it('turns workers\' language servers on and keeps the caps', () => {
+    expect(settingsRows(settings, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'languageServers', value: 'off' }));
+    const on = toggled(settings, 'languageServers');
+    expect(on.workers).toEqual({ ...settings.workers, languageServers: true });
   });
 
   // Two toggles share the review section, so turning one over must keep the other.

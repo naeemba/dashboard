@@ -929,3 +929,29 @@ on background tasks whose processes were gone sat idle 4.5 hours until main type
   the job queue is no shell task, so a pause on one is never called lost. Main's pauses are watched
   the same: its in-process Stop hook says what it waits on (`main-hooks.ts`), kept apart from the
   workers' `states` until its next hook, and its notice goes into its own queue.
+
+## workers-decision-17: A worker starts without Claude Code's language servers
+
+**Every worker, terminal or screen, starts with each plugin that only serves a language turned off;
+main and a claude started by hand keep them** (`src/main/workers/language-servers.ts`, through
+`appSessionSettings`). Measured 2026-11-30: each new-crm worker ran its own tsserver, started by the
+`typescript-lsp` plugin, at 1.4-1.7G, three at once about 4.5G, the largest share of a light pane
+and close to half of its 4G box.
+
+- **Off, not shared or capped.** Claude Code starts each session's servers itself, over stdio, from
+  the plugin's declaration: no setting points a session at a running one, and a cap on tsserver's
+  memory would be a second copy of the box (processes-decision-1).
+- **The switch is enabledPlugins in the settings the app starts a worker with**, each such plugin
+  `false`; that layer outranks the user's and the project's. `ENABLE_LSP_TOOL=0` was tested and is
+  no switch: both servers still loaded. `--bare` drops the servers and the skills, hooks and
+  CLAUDE.md with them.
+- **Only a plugin whose whole job is a language server.** Its manifest (its marketplace entry under
+  its own `plugin.json`) declares `lspServers`, or its folder holds a `.lsp.json`, and it declares
+  or holds nothing else: a plugin that also brings a skill or a hook stays on, server and all, since
+  turning it off takes the rest away too. Read from the manifests, not a list of names.
+- **What a worker loses is the type errors Claude Code shows it after an edit.** In 213 new-crm
+  worker transcripts, 74 sessions were shown 990 errors, a good share noise from the server's
+  inferred project (no test or node types: codes 2593, 2591). The typecheck job finds the real ones;
+  the work-card skill sends a worker to it after an edit that touches types.
+- **`workers.languageServers: true`** in the settings file, or the Workers row, gives workers their
+  servers back, read at each worker's start.

@@ -14,6 +14,7 @@ function started(platform = 'linux', shell: PaneShell = { directory: '/work/api'
     platform,
     shellCommand: () => '/bin/zsh',
     userData: '/home/me/.config/Dashboard',
+    languageServersOff: () => ['typescript-lsp@claude-plugins-official'],
     newSession: (_projectPath, _directory, _cardId, kind) => `new-${kind}-session`,
     ranAs: (session, kind) => { seen.ranAs = `${session} ${kind}`; },
     starting: (_id, _projectPath, dispatcherPath) => { seen.claimed = dispatcherPath; },
@@ -91,6 +92,17 @@ describe('pane.dispatch', () => {
     expect(await terminal.dispatch.call(RUN)).toEqual({ output: 'started Claude Code in 2:3' });
     expect(terminal.seen.terminal?.words).toContain('--settings');
     expect(terminal.seen.terminal?.words).toContain('--session-id');
+  });
+
+  // The terminal's two worker starts each carry the plugins off; a screen's is chat-sessions.ts's,
+  // through the same appSessionSettings.
+  it('starts a terminal worker, new or resumed, with its language-server plugins off', async () => {
+    const fresh = started('win32');
+    await fresh.dispatch.call(RUN);
+    expect(fresh.seen.terminal?.words).toContain('typescript-lsp@claude-plugins-official');
+    const resumed = started();
+    await resumed.dispatch.call({ ...RUN, prompt: null, resume: 'old', as: 'terminal' });
+    expect(resumed.seen.terminal?.words).toContain('typescript-lsp@claude-plugins-official');
   });
 
   it('resumes a terminal\'s conversation in the terminal, as a worker or as a card\'s agent', async () => {
