@@ -346,6 +346,13 @@ describe('sessionRequests', () => {
     vi.advanceTimersByTime(2 * PAUSE_CEILING_MS);
     expect(told).toEqual([]);
     expect(answer.pausedAtWork('2:1', Date.now())).toBe(true);
+    // The checks done, a `pr land` that goes on in the same task has the ceiling again from there.
+    await answer({ directory: '/work/api', args: ['ci', '2:1', 'resume', '41'] });
+    vi.advanceTimersByTime(PAUSE_CEILING_MS - 1);
+    expect(told).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(told).toHaveLength(1);
+    told.length = 0;
     // A second task beside the wait is work no CI wait vouches for: its pause is told at the ceiling.
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running'] });
     await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '2', '--scheduled', '0'] });

@@ -865,9 +865,15 @@ report; each time its CI was only queued behind the one self-hosted runner.
   is gone is over (`liveWaits`), so a live one is checks queued or running now. A Stop hook's task
   name says only that a `pr wait` was started.
 - **One predicate, three readers.** `holdsSlot` gives the slot back on it (workers-decision-11),
-  and `pausedAtWork` keeps the pane and folder at work on it past the ceiling, which the review
-  sweep, the pane's folder and the pause notice all read, so main is told of the pause nothing
-  counts as at work, and of no other.
+  `pausedAtWork` keeps the pane and folder at work on it past the ceiling for the review sweep and
+  the pane's folder, and the pause notice holds back on it. The notice reads `pausedOnlyOnCi`, not
+  `pausedAtWork`: its timer has measured the ceiling already, and measuring it again with
+  `Date.now()` came out a millisecond short about once in 150 timers, dropping the notice for good.
 - **Nothing is said in its place.** A CI wait ends in the worker's wake whatever CI does, so the
   stop or report after it is what main hears. Any other task beside the wait still has the
   ceiling.
+- **The end of the CI wait gives a fresh ceiling.** A `pr land` goes on after its checks, through
+  a conflict hand-off of up to hours, so a pause whose notice was held back for CI gets a new
+  30-minute ceiling at pane.ci-resume (`recheck` in `stop-notices.ts`). Not told at once: a `pr
+  wait` ends right after its ci-resume and wakes the worker, and main would hear of every long CI
+  wait again.

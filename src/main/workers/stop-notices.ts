@@ -48,6 +48,11 @@ export type StopNotices = {
   // still waits in main's queue is taken back: main reads a report only when its turn ends, and the
   // turn that read it is usually the one that merged and released the worker.
   forget(id: string): void;
+  // What held a pause's notice back at its ceiling may be over, a CI wait ending with the task that
+  // ran it still going (`pr land` after its checks): a pause past its ceiling whose notice said
+  // nothing gets a fresh ceiling, and its notice decides again then. A fresh one, not at once, since a
+  // `pr wait` ends with its CI wait and wakes the worker seconds later.
+  recheck(id: string): void;
   // A main's turn ended, after its result was read, or ran long enough to count as over: each notice
   // held for a worker whose main is no longer mid-turn, and not dropped by a report that turn read, is
   // told now.
@@ -138,6 +143,11 @@ export function stopNotices(
       takeBack(id);
       held.delete(id);
       if (!stopped.has(id)) reports.add(id);
+    },
+    recheck(id) {
+      if (!pauseNoticed.has(id) || stopped.has(id) || pending.has(id) || held.has(id) || takeBacks.has(id)) return;
+      pauseNoticed.delete(id);
+      tell(id, ceilingMs, true);
     },
     forget(id) {
       callOff(id);
