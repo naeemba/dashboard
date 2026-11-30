@@ -505,8 +505,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const said = states.get(id);
     return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
   };
-  // worker-roster.ts's pausedAtWork for the pane's last stop, which the review sweep, the pane's
-  // folder and the pause notice all read.
+  // worker-roster.ts's pausedAtWork for the pane's last stop, which the review sweep and the pane's
+  // folder read.
   const stillPausedAtWork = (id: string, now: number): boolean => {
     const said = states.get(id);
     return said !== undefined && pausedAtWork(said.waiting, said.since, now, pool.ciWaits(id));

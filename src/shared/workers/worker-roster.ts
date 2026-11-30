@@ -35,8 +35,8 @@ export function pausedOnlyOnCi(waiting: StopWaiting | undefined, ciWaits: number
 // A pause that began at `since` still counts as the worker at work: its turn ended to be woken by
 // its own checks, so its pane and worktree are not free. Only up to the pause ceiling, past which
 // main is told anyway (stop-notices.ts), so a pause nothing wakes does not hold them forever, unless
-// it waits only on CI (pausedOnlyOnCi), which always wakes it. The pause notice reads this too, so the
-// pause main is told of is the one nothing counts as at work. It answers apart from holdsSlot
+// it waits only on CI (pausedOnlyOnCi), which always wakes it. The pause notice reads only
+// pausedOnlyOnCi, since its timer has measured the ceiling already. It answers apart from holdsSlot
 // (pane-pool.ts) on purpose: a pause only on `pr wait` gives its slot back but keeps its worktree,
 // where the wait runs (ship-decision-9).
 export function pausedAtWork(waiting: StopWaiting | undefined, since: number, now: number, ciWaits: number): boolean {
