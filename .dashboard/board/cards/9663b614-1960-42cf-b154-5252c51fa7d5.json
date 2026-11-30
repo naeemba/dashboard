@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T08:57:59.814Z",
-  "updatedAt": "2026-11-30T09:30:22.201Z",
-  "column": "Backlog",
-  "order": 16
+  "updatedAt": "2026-11-30T15:49:35.017Z",
+  "branch": "cap-each-pane-s-cpu-and-memory",
+  "column": "Doing",
+  "order": 1
 }

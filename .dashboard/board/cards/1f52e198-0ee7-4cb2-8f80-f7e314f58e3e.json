@@ -5,8 +5,9 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T09:56:38.671Z",
-  "updatedAt": "2026-11-30T14:15:41.149Z",
+  "updatedAt": "2026-11-30T15:53:28.618Z",
   "branch": "app-watchdog-interrupt-and-resume-a-turn-wh",
+  "pullRequest": 501,
   "comments": [
     {
       "at": "2026-11-30T03:38:13.023Z",
@@ -23,8 +24,12 @@
     {
       "at": "2026-11-30T14:15:41.149Z",
       "body": "Overlap before starting: #497 (card 7d555cce, job queue) touches src/main/workers/session-requests.ts, session-request-ports.ts, dispatch.ts, src/shared/workers/worker-roster.ts and docs/workers/history.md, all on this card's path (stall clock, turn resume, pause reading). #499 (card 5c93eda5, dead agent notices) touches src/main/main.ts, docs/workers/README.md and history.md. Expect conflicts in session-requests.ts and the workers docs whichever lands second."
+    },
+    {
+      "at": "2026-11-30T15:53:28.594Z",
+      "body": "Pull request #501 opened: App watchdog: interrupt and resume a turn whose model request had no answer for 15 minutes https://github.com/naeemba/dashboard/pull/501"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 0
 }
