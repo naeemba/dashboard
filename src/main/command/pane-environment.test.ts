@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { environmentForPanes, keptCommands, paneCommands } from './pane-environment';
+import { environmentForPanes, keptCommands, paneCommands, firstPanePort, withPaneId } from './pane-environment';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 function build(stamp: string): string {
@@ -54,5 +54,26 @@ describe('environmentForPanes', () => {
   // A development run's executable is Electron's own: started bare, it opens nothing.
   it('names no app to start when there is none to name', () => {
     expect(environmentForPanes({}, commands, '/run/s.sock', '/data', null)).not.toHaveProperty('DASHBOARD_APP');
+  });
+});
+
+describe('withPaneId', () => {
+  it('hands a pane its id, its project and a port range of its own', () => {
+    expect(withPaneId({ HOME: '/home/ann' }, '1:2', '/work/app')).toEqual({
+      HOME: '/home/ann', DASHBOARD_PANE: '1:2', DASHBOARD_PANE_PROJECT: '/work/app', PORT: '20530', DASHBOARD_PORTS: '20530-20539',
+    });
+  });
+
+  it('gives no two panes of the app an overlapping range', () => {
+    const firsts = [0, 1, 7].flatMap((slot) => [-1, 0, 1, 2, 48].map((index) => firstPanePort(`${slot}:${index}`)));
+    expect(firsts).not.toContain(null);
+    expect(new Set(firsts).size).toBe(firsts.length);
+  });
+
+  it('gives none to the manager\'s page or a pane past the page\'s range', () => {
+    expect(firstPanePort('-1:1')).toBeNull();
+    expect(firstPanePort('0:49')).toBeNull();
+    expect(firstPanePort('200:1')).toBeNull();
+    expect(withPaneId({}, '-1:1', '/work/app')).not.toHaveProperty('PORT');
   });
 });
