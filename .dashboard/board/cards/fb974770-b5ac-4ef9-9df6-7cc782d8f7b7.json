@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:47:57.630Z",
-  "updatedAt": "2026-11-30T10:01:23.696Z",
+  "updatedAt": "2026-11-30T10:03:43.522Z",
   "branch": "pr-ready-refuses-a-pull-request-github-repo",
+  "comments": [
+    {
+      "at": "2026-11-30T10:03:43.522Z",
+      "body": "Overlap: PR #492 (card 6d76d3b7, Workers use the app's browser) also edits src/main/ship/review.ts, removing the browser line near line 157 of reviewPrompt. This card changes that file's GitHub mark-ready steps (pullRequestSteps, lines 190-215), which are separate hunks, so a conflict is unlikely. This card's other files are src/main/command/pull-request-write-cli.ts, pull-request-cli.ts and pull-request-program.ts, and #492 touches none of them."
+    }
+  ],
   "column": "Doing",
   "order": 1
 }
