@@ -1,0 +1,11 @@
+{
+  "id": "a68027aa-5130-4149-afb2-7f93f3d2bef1",
+  "title": "Each pane gets its own port range in its environment",
+  "notes": "From the 2.62.0 retro: a Lighthouse worker found port 3000 taken by another worktree's dev server and nearly pkill'd it, then ran a temporary spec copy on 3457. Ask: each pane's environment carries a PORT (and a small range) unique on the machine, documented for workers in the work-card skill. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-11-30T08:54:25.425Z",
+  "updatedAt": "2026-11-30T08:54:25.426Z",
+  "column": "Backlog",
+  "order": 14
+}
