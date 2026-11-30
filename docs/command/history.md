@@ -61,3 +61,6 @@ One line per merged change: date and why.
   after the watch is watched again a minute on; every workflow is read at the base as well as the
   head, so one main gained is not missed; and a ref with no workflows folder has no workflows
   (command-decision-14)
+- 2026-11-30 — `pr ready` refuses a draft that conflicts with its base, naming the files, and the
+  review prompt marks through it: new-crm #1353 was marked ready after main moved under it, and its
+  merge of main then needed a person's approval
