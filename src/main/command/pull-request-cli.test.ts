@@ -323,13 +323,22 @@ describe.each([
   });
 
   it.each([
-    ['its changed files', [{ ok: false, output: 'HTTP 404' }]],
-    ['the workflow list', [files, { ok: false, output: 'HTTP 404' }]],
-    ['the base\'s workflow list', [files, listed, { ok: false, output: 'HTTP 404' }]],
-    ['a workflow file', [files, listed, listed, { ok: false, output: 'HTTP 404' }]],
+    ['its changed files', [{ ok: false, output: 'HTTP 403' }]],
+    ['the workflow list', [files, { ok: false, output: 'HTTP 403' }]],
+    ['the base\'s workflow list', [files, listed, { ok: false, output: 'HTTP 403' }]],
+    ['a workflow file', [files, listed, listed, { ok: false, output: 'HTTP 403' }]],
   ])('refuses it when gh cannot read %s', async (_what, answers) => {
     const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': answers });
-    expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'HTTP 404\n\nno checks reported on abc123, and gh could not read the workflows that would run on it; 12 is not merged' });
+    expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'HTTP 403\n\nno checks reported on abc123, and gh could not read the workflows that would run on it; 12 is not merged' });
+  });
+
+  // The contents API answers 404 for a folder that does not exist: no workflows at that ref.
+  it.each([
+    ['the head', [files, { ok: false, output: 'gh: Not Found (HTTP 404)' }, listed, docsIgnored, release]],
+    ['the base', [files, listed, { ok: false, output: 'gh: Not Found (HTTP 404)' }, docsIgnored, release]],
+  ])('reads no workflows folder at %s as no workflows there', async (_where, answers) => {
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': answers, 'pr merge': [{ ok: true, output: '' }] });
+    expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: passes });
   });
 
   it('says the answer was lost when reading the workflows lost it every try', async () => {
@@ -369,6 +378,13 @@ describe.each([
     expect(merges(github)).toBe(0);
   });
 
+  // Skipped checks prove the repository has CI, even when no merged pull request reported one yet.
+  it('refuses a ready skipped head in a repository whose merged pull requests reported no check', async () => {
+    const github = fakeGitHub({ 'pr view': [open, skippedHead, skippedHead], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr list': [{ ok: true, output: '0 0' }], 'api --hostname': [files, ciOnly, ciOnly, everyChange] });
+    expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'only skipped checks on abc123 a minute on, and .github/workflows/ci.yml should run on it; 12 is not merged' });
+    expect(merges(github)).toBe(0);
+  });
+
   it('passes a ready pull request whose checks still all skip when no workflow takes its files', async () => {
     const github = fakeGitHub({ 'pr view': [open, skippedHead, skippedHead], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': [files, ciOnly, ciOnly, docsIgnored, docsIgnored], 'pr merge': [{ ok: true, output: '' }] });
     expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: passes });
@@ -381,7 +397,7 @@ describe.each([
     const github = fakeGitHub({ 'pr view': [open, { ok: true, output: `${open.output} false ${queued}` }, { ok: true, output: `${open.output} false ${ran}` }], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: door === 'pr land' ? 'merged 12 at abc123' : 'checks passed on abc123' });
     expect(github.asked.filter((each) => each.startsWith('pr checks'))).toHaveLength(2);
-    expect(github.waited).toEqual([]);
+    expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
   });
 
   // Every workflow is read at both ends: a release or cron one the pull request changes runs on neither.

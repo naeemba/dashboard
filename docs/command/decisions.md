@@ -269,15 +269,18 @@ The other half: a head whose checks are all `SKIPPED` or `NEUTRAL` is no run yet
 (`onlySkipped` in `pull-request-status.ts`). new-crm #1328's draft pushes ran only skipped jobs,
 and an older wait called that green; `gh pr checks --watch` passes it too. The wait asks again a
 minute on. Still skipped then is judged as no checks at all: a draft is refused, and a ready one
-passes only when no workflow's filters take its files, else it is refused naming that workflow. A
+passes only when no workflow's filters take its files, else it is refused naming that workflow,
+even in a repository whose merged pull requests reported no check, since a skipped check is CI. A
 skipped check never passes on its own: a ready pull request's may be left from its draft days,
 under a `pull_request` trigger whose types lack `ready_for_review`, so `pr ready` starts no run.
 A check still queued or running once the watch ends (`pr ready`, then `pr land` at
-once) is watched again rather than passed. Pane status's `passed` likewise never counts a skipped
-check as one that passed.
+once) is watched again a minute on rather than passed: gh's watch can end at once on the skipped
+check a queued run replaces, and an unpaused re-watch spun on the API. Pane status's `passed`
+likewise never counts a skipped check as one that passed.
 
 Every workflow is listed and read at the head commit and at the base branch, and counts as running
 when any copy would: `pull_request` runs the merge commit's copy and `pull_request_target` the
 base's, so a `paths-ignore` the head adds, or a workflow main gained or changed after the branch was
-cut, would otherwise pass a change the run takes. A pull request that edits a release or cron
+cut, would otherwise pass a change the run takes. A ref with no `.github/workflows` folder (the
+contents API answers 404) has no workflows there. A pull request that edits a release or cron
 workflow still passes, since neither copy starts on a pull request.

@@ -31,9 +31,10 @@ merging nothing. A head that moved during the watch, which follows the head, is 
 the start, after a line \`the head moved from <old> to <new> during the wait; waiting on <new>\`.
 land waits the same, then merges that commit: gh pr merge --merge --match-head-commit <sha>, so a
 push after the wait is refused rather than merged unchecked. A check still queued once the watch
-ends is watched again. No checks reported a minute after asking, or only skipped ones, which are
-no run, is refused on a draft, since a repository's CI may skip one. On a ready one it passes in
-a repository whose recently merged pull requests reported no check, or whose checks all came from
+ends is watched again a minute on. No checks reported a minute after asking, or only skipped
+ones, which are no run, is refused on a draft, since a repository's CI may skip one. On a ready one
+it passes in a repository whose recently merged pull requests reported no check (unless its own
+checks skipped, which is CI), or whose checks all came from
 GitHub Actions when no workflow's pull_request or push filters (branches, paths) match its
 changed files, each workflow read at the head and at the base; anywhere else it is refused, since
 its CI did not start on that commit (a push, or gh pr merge by hand, if it never will). A pull
@@ -152,6 +153,8 @@ async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: st
   const copies: { workflow: string; ref: string }[] = [];
   for (const ref of [sha, encodeURIComponent(base)]) {
     const listed = await api(`contents/.github/workflows?ref=${ref}`, '-q', '.[] | select(.type == "file") | .path | select(test("\\\\.ya?ml$"))');
+    // No workflows folder at that ref is no workflows there, not a failed read.
+    if (!listed.ok && listed.output.includes('HTTP 404')) continue;
     if (!listed.ok) return listed;
     copies.push(...lines(listed.output).map((workflow) => ({ workflow, ref })));
   }
@@ -227,8 +230,12 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   if (!after.ok) return after;
   const now = readHead(after).sha;
   if (now !== sha) return movedFrom(sha, now, await checksPassed(ports, target, after));
-  // A run queued after the watch ended (pr ready, then land at once) is waited on, never passed.
-  if (checks.ok && checksRunning(headRollup(after))) return checksPassed(ports, target, after, waitedOnSkipped);
+  // A run queued after the watch ended (pr ready, then land at once) is waited on, never passed. gh's
+  // watch may end at once while it stays queued, so a pause comes first, or the re-watch spins.
+  if (checks.ok && checksRunning(headRollup(after))) {
+    await slotGivenBack(ports, () => ports.wait(NO_CHECKS_WAIT_MS));
+    return checksPassed(ports, target, after, waitedOnSkipped);
+  }
   const skipped = checks.ok && headChecksSkipped(after);
   if (skipped && !waitedOnSkipped) {
     await slotGivenBack(ports, () => ports.wait(NO_CHECKS_WAIT_MS));
@@ -243,21 +250,22 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   const nothing = `${skipped ? 'only skipped checks' : NO_CHECKS} on ${sha}`;
   // Some repositories' CI skips a draft and some runs on it, so only a draft with no checks is refused.
   if (draft) return { ok: false, output: `${nothing}, and ${target} is a draft, which CI may skip; mark it ready (pr ready ${target}) and run it again if it should run` };
-  const reason = await whyNoneRan(ports, target, { sha, base, branch, url }, nothing);
+  const reason = await whyNoneRan(ports, target, { sha, base, branch, url, skipped }, nothing);
   return typeof reason === 'string' ? { ok: true, sha, base, branch, noChecks: reason } : reason;
 }
 
 // Why no check had to run on the head, or the refusal: a repository whose merged pull requests reported
 // none has no CI; one whose checks all came from Actions needs none when no workflow's filters take the
-// change (command-decision-14). Anything else is CI that did not start.
-async function whyNoneRan(ports: CheckPorts, target: string, { sha, base, branch, url }: { sha: string; base: string; branch: string; url: string }, nothing: string): Promise<string | LandAnswer> {
+// change (command-decision-14). Anything else is CI that did not start. A skipped head proves the
+// repository has CI, so it goes to the workflows whatever its merged pull requests reported.
+async function whyNoneRan(ports: CheckPorts, target: string, { sha, base, branch, url, skipped }: { sha: string; base: string; branch: string; url: string; skipped: boolean }, nothing: string): Promise<string | LandAnswer> {
   const pull = pullRequestPlace(url);
   if (pull === undefined) return { ok: false, output: `${nothing}, and gh gave no repository for ${target} to ask whether it has CI; ${target} is not merged` };
   const checksBefore = await patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`));
   if (isNetworkError(checksBefore)) return lost(checksBefore, `asking whether ${target}'s repository has CI`);
   if (!checksBefore.ok) return { ok: false, output: `${checksBefore.output}\n\n${nothing}, and gh could not say whether the repository has CI; ${target} is not merged` };
   const [total, outside] = checksBefore.output.trim().split(' ');
-  if (total === '0') return 'a repository with no CI';
+  if (total === '0' && !skipped) return 'a repository with no CI';
   // A check from an outside service says nothing of its triggers here.
   if (outside !== '0') return { ok: false, output: `${nothing} a minute on, in a repository whose pull requests run CI; ${target} is not merged` };
   const toRun = await workflowToRun(ports, pull, sha, base, branch);

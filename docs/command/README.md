@@ -25,14 +25,16 @@ moved head is waited on from the start, after a line `the head moved from <old> 
 the wait; waiting on <new>`, and the verdict names the commit whose checks it watched. Then it runs
 `gh pr merge --merge --match-head-commit <sha>`. No checks reported, or checks that all skipped
 (`SKIPPED` or `NEUTRAL`, which `gh pr checks` passes), is asked once more a minute later; a check
-still queued or running once the watch ends is watched again. Still only skipped checks is no run,
-judged as none is. Still none on a draft is refused, and on a ready one
+still queued or running once the watch ends is watched again a minute on. Still only skipped
+checks is no run, judged as none is, except that skipped checks prove the repository has CI. Still
+none on a draft is refused, and on a ready one
 is merged only when the last twenty merged pull requests of the pull request's own
 repository (read from its url, so a url target for another repository is judged by that one)
 reported no check
 (`gh pr list --repo <host>/<owner>/<repo> --state merged --json statusCheckRollup`), whatever
 triggered them or whichever service ran them, or when every check they reported came from GitHub
-Actions and no workflow file at the head commit or at the base branch (`pull_request` runs the
+Actions and no workflow file at the head commit or at the base branch (no `.github/workflows`
+folder at a ref is no workflows there; `pull_request` runs the
 merge commit's copy, `pull_request_target` the base's) would start on the change: its
 `pull_request` or
 `pull_request_target` trigger against the base branch, or its `push` trigger against the head
@@ -364,7 +366,8 @@ Folders: `src/main/command/`.
   that workflow.
 - Given a head whose only checks were skipped, when `pr wait` runs, then it asks again a minute
   on: a draft still skipped is refused, a ready one is refused naming a workflow whose filters take
-  its files and passes when none does, and one whose run started is waited on.
+  its files (even when no merged pull request reported a check) and passes when none does, and
+  one whose run started is waited on.
 - Given a pull request with no checks, when `pr land` runs, then every workflow is read at the
   head and at the base: it is refused naming the workflow when any copy would run (one main gained
   after the branch was cut included), and merges when none does (a `push: tags` release one).

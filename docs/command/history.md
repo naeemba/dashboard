@@ -57,5 +57,7 @@ One line per merged change: date and why.
   `pull_request` or `push` filters take its changed files, and a head whose checks all skipped is
   no run: new-crm #1351 and #1352, docs only, were refused, and #1328's skipped draft runs read as
   green. Skipped a minute on is judged as none, so a ready one passes only when no workflow takes
-  its files; a check still queued after the watch is watched again; and every workflow is read at
-  the base as well as the head, so one main gained is not missed (command-decision-14)
+  its files, even in a repository no merged pull request reported a check in; a check still queued
+  after the watch is watched again a minute on; every workflow is read at the base as well as the
+  head, so one main gained is not missed; and a ref with no workflows folder has no workflows
+  (command-decision-14)
