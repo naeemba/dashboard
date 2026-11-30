@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
+import { SET_FLAGS, asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
 
@@ -262,16 +262,33 @@ describe('set', () => {
 
   it('refuses a flag it does not have', () => {
     const { board, id } = withCard();
-    const result = run(board, 'set', id, '--title', 'Something else');
+    const result = run(board, 'set', id, '--colour', 'red');
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.message).toContain('--branch');
+  });
+
+  it("renames the card, trimmed the way the board's own box trims it", () => {
+    const { board, id } = withCard();
+    expect(cardById(boardAfter(board, 'set', id, '--title', ' Something else\n'), id)?.title).toBe('Something else');
+  });
+
+  it('refuses a blank title rather than deleting the card', () => {
+    const { board, id } = withCard();
+    expect(run(board, 'set', id, '--title', '  ')).toEqual({ ok: false, message: '--title needs a title' });
   });
 
   it("trims the notes it is given, the way the board's own box does", () => {
     const { board, id } = withCard();
     const next = boardAfter(board, 'set', id, '--notes', 'why it matters\n');
     expect(cardById(next, id)?.notes).toBe('why it matters');
+  });
+
+  // The flags `set` reads are the flags its usage line names, which mcp-tools.test.ts holds against
+  // the board_set tool: a flag added to one door and not the others fails here or there.
+  it('takes exactly the flags its usage line names', () => {
+    const line = USAGE.split('\n').find((each) => each.startsWith('  board set ')) ?? '';
+    expect([...line.matchAll(/--([a-z-]+)/g)].map((match) => match[1])).toEqual(SET_FLAGS);
   });
 
   it('refuses a set with nothing to set', () => {

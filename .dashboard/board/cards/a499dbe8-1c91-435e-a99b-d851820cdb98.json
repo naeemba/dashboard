@@ -5,7 +5,13 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-30T11:47:28.225Z",
-  "updatedAt": "2026-11-30T11:47:38.727Z",
-  "column": "Doing",
-  "order": 3
+  "updatedAt": "2026-11-30T14:00:46.942Z",
+  "comments": [
+    {
+      "at": "2026-11-30T14:00:39.677Z",
+      "body": "Done in PR #495, merged."
+    }
+  ],
+  "column": "Done",
+  "order": 416
 }

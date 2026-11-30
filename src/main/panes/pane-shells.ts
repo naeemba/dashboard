@@ -10,7 +10,8 @@ import { runsAnAgent, type PaneCommand } from '../../shared/panes/pane-reading';
 import { projectName } from '../workers/project-names';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import type { Screens } from '../../shared/remote-host/screens';
-import { withPaneId } from '../command/pane-environment';
+import { leasedPaneEnvironment } from '../command/pane-environment';
+import type { PanePortLeases } from '../command/pane-ports';
 import { pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
 import type { WorkerState } from '../../shared/app/bridge';
@@ -24,6 +25,7 @@ export function paneShells(main: {
   commands: ReadonlyMap<string, PaneCommand>;
   screens: Screens;
   environment: Record<string, string>;
+  portLeases: PanePortLeases;
   temporary: string;
   // Where a kept editor's socket goes (nvim-remote.ts's keptEditorSocket).
   userData: string;
@@ -91,7 +93,7 @@ export function paneShells(main: {
       const { cols, rows } = sizeOfPane(main.screens, id);
       shell = main.host.spawn({
         key: paneKey(projectPath, index),
-        file: shellCommand, args: paneArguments, cwd: entry.directory, env: withPaneId(main.environment, id, projectPath), cols, rows,
+        file: shellCommand, args: paneArguments, cwd: entry.directory, env: leasedPaneEnvironment(main.environment, id, projectPath, main.portLeases), cols, rows,
         scope: scoped.unit === null ? undefined : scoped,
       });
     } catch {
@@ -164,7 +166,11 @@ export function paneShells(main: {
 
   // A pane let go of for good. Out of the map before the kill: the exit arrives afterwards and is
   // dropped by the check in listenTo, so no pty:exit goes out for a pane already off the screen.
+  // Its ports are freed under the key spawn took them by, which a worker screen's session shares.
+  // Under a closing project its slot is already empty, and releaseProject has freed its ranges.
   function drop(id: string): void {
+    const { slot, index } = paneFromId(id);
+    main.portLeases.release(main.projectPath(slot) ?? '', index);
     const shell = shells.get(id);
     shells.delete(id);
     shell?.kill();

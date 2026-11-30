@@ -19,6 +19,8 @@ export type PaneReapPorts = Pick<PaneClosePorts, 'stopScope' | 'log'> & {
   inSession(projectPath: string): boolean;
   // The host kills the shell under this key.
   killKept(key: string): void;
+  // Every port lease of this copy whose pane has no shell left freed: what a crash leaked (pane-ports.ts).
+  pruneLeases(): void;
 };
 
 function counted(survivors: readonly Survivor[]): string {
@@ -52,6 +54,7 @@ export const paneReap = action<PaneReapPorts, Record<string, never>, { output: s
       return unit === undefined ? null : stopOrWarn(ports, unit, 'pane.reap', { project: paneOfKey(key).projectPath });
     });
     await Promise.all(stops);
+    ports.pruneLeases();
     const output = reapedText(ended, kept);
     if (output !== '') ports.log({ level: 'info', kind: 'pane', action: 'pane.reap', message: output });
     return { output };

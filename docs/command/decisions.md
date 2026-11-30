@@ -153,9 +153,9 @@ and `find`, which only read.
 The app adds the server to every session it starts through the Agent SDK (main's
 screen, a worker's, a card's agent) as `mcpServers.dashboard`, beside the user's
 own servers. Claude Code hands a stdio server its own environment (checked with
-a probe server that dumped it), and a screen's environment is `withPaneId`'s, so
-the server needs nothing passed: `DASHBOARD_PANE`, the project and the socket
-are already there.
+a probe server that dumped it), and a screen's environment is
+`leasedPaneEnvironment`'s, so the server needs nothing passed: `DASHBOARD_PANE`,
+the project and the socket are already there.
 
 A worker run with `--terminal` (Windows' default) does not get it: its flags go
 through PowerShell's quoting, which already needs the settings JSON bent to

@@ -19,6 +19,7 @@ import {
   setNotes,
   setPriority,
   setPullRequest,
+  renameCard,
   type Board,
   type Card,
   type Selection,
@@ -79,6 +80,10 @@ function readFlags(
 function noSuchColumn(board: Board, name: string): string {
   return `no column called ${name}; this board has ${board.columns.map((column) => column.name).join(', ')}`;
 }
+
+// What `set` takes, which board-cli.test.ts holds against its usage line, as mcp-tools.test.ts holds
+// that line against the board_set tool: a flag added here reaches the usage and the tool or a test fails.
+export const SET_FLAGS: readonly string[] = ['title', 'branch', 'pull-request', 'priority', 'notes'];
 
 // The fields `add` and `set` share. Each is applied through the same function the board's own keys
 // call, so `updatedAt` moves here exactly as it moves there.
@@ -296,10 +301,16 @@ export function runBoardCommand(
     if (id === undefined) return { ok: false, message: 'set needs a card id' };
     const selection = findCard(board, id);
     if ('message' in selection) return { ok: false, message: selection.message };
-    const read = readFlags(flagArgs, ['branch', 'pull-request', 'priority', 'notes']);
+    const read = readFlags(flagArgs, SET_FLAGS);
     if ('message' in read) return { ok: false, message: read.message };
     if (read.flags.size === 0) return { ok: false, message: 'set needs something to set' };
-    const fields = withFields(board, selection, read.flags);
+    // Through renameCard, the board's own title box's function, so a title set here is trimmed the
+    // same. A blank one is refused rather than deleting the card the way blanking the box does: a typo
+    // in a script is not how a card should go.
+    const title = read.flags.get('title');
+    if (title !== undefined && !isTitle(title)) return { ok: false, message: '--title needs a title' };
+    const renamed = title === undefined ? board : renameCard(board, selection, title).board;
+    const fields = withFields(renamed, selection, read.flags);
     if ('message' in fields) return { ok: false, message: fields.message };
     // Still where findCard found it: every field change edits the card in place.
     const card = fields.board.columns[selection.column].cards[selection.card];

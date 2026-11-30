@@ -280,8 +280,10 @@ describe('paneHost over a socket', () => {
     const lost: string[] = [];
     const client = paneHost({ socket: socketPath, launch: () => undefined, lost: (message) => lost.push(message) });
     await client.ready;
+    expect(client.liveKeys()).toEqual([paneKey('/project', 2)]);
     expect(client.adopt('/elsewhere')).toEqual([]);
     const [{ shell }] = client.adopt('/project');
+    expect(client.liveKeys()).toEqual([paneKey('/project', 2)]);
     expect(shell.pid).toBe(100);
     const heard = await new Promise<string>((resolve) => shell.onData(resolve));
     expect(heard).toContain('before the restart');

@@ -196,6 +196,18 @@ and `unqueue`, whose queue id names no pane, is refused there for the folder.
 `browser` refuses outright: a tab is held by a pane, named by the
 `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT` the app gives each one.
 
+Each pane is also given ports of its own, so two worktrees' dev servers never
+meet on 3000: `PORT`, which most dev servers read, and `DASHBOARD_PORTS`, its
+range of ten (`20030-20039`). A pane leases the first free range from 20000 up,
+below every platform's ephemeral range, and holds it by its project and place,
+the key the pane host keeps its shell by: a shell kept through a restart keeps
+it, and a closed pane or project frees it. A crash closes none, so the launch's
+`pane.reap` drops every lease of its own copy whose pane has no live shell.
+The table, `pane-ports.json` beside the settings file, is shared by every copy
+of the app, so a second copy skips the first's ranges; full, a pane gets no
+range rather than a shared one. The work-card and dashboard-browser skills tell
+workers to listen there.
+
 ## Security
 
 The socket lets anything that reaches it start Claude in any project with any
@@ -286,7 +298,9 @@ Folders: `src/main/command/`.
 - Which socket, and starting the app when none answers: `reach-app.ts`,
   `reach-app.test.ts`, `start-app.ts`, `start-app.test.ts`
 - Where the app says its socket is: `app-address.ts`, `app-address.test.ts`
-- What every pane is handed to reach the app: `pane-environment.ts`, `pane-environment.test.ts`
+- What every pane is handed to reach the app, and its ports: `pane-environment.ts`,
+  `pane-environment.test.ts`, `pane-environment-doors.test.ts`, `pane-ports.ts`,
+  `pane-ports.test.ts`
 - The launcher: `scripts/rebuild.sh`
 - What a program prints when it throws: `failure-line.ts`, `failure-line.test.ts`
 - Ending quietly when the reader of the output goes away (`| head`):
@@ -298,8 +312,9 @@ Folders: `src/main/command/`.
   `gh-answer.ts`; the fast-forward after a land, which a ship and a board sync share:
   `fast-forward-checkout.ts`, `fast-forward-checkout.test.ts`
 - The `mcp` noun: the tool table `mcp-tools.ts`, `mcp-tools.test.ts` (every usage's verbs against
-  it); the protocol `mcp-server.ts`, `mcp-server.test.ts`; stdin, stdout and the child each call
-  runs, `mcp-program.ts`. Given to every screen in `src/main/chat/chat-sessions.ts`
+  it, and every flag on a verb's usage line a parameter of its tool); the protocol `mcp-server.ts`,
+  `mcp-server.test.ts`; stdin, stdout and the child each call runs, `mcp-program.ts`.
+  Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`;
   the limit is written through settings.cap and settings.pace
   (`src/main/actions/settings/budget.ts`), their port `writeBudget` in
