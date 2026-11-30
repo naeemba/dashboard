@@ -129,6 +129,7 @@ describe('onlyHeavyRuns', () => {
     'docker -H=ssh://prod compose build',
     'docker compose build --push',
     'docker-compose build --push',
+    'docker compose build --push=true',
     'mvn evilgroup:evil-plugin:test',
     'mvn evilgroup:evil-plugin:1:test',
     'node --inspect=0.0.0.0:9229 node_modules/vitest/vitest.mjs run',

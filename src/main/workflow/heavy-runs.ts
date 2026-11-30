@@ -77,7 +77,7 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (name === 'docker' || name === 'docker-compose') {
     const { after } = program;
     const compose = name === 'docker' ? (after[0] === 'compose' ? after.slice(1) : []) : after;
-    if (words.includes('--push')) return false;
+    if (words.some((word) => /^--push(?:=|$)/.test(word))) return false;
     return compose[0] === 'build' || (compose[0] === 'up' && words.includes('--build'));
   }
   if (BUILD_TOOL.test(name)) {
