@@ -6,7 +6,8 @@ it is done, list what runs where. Each pane's Claude conversation is resumed
 after a restart, by pane.restore (docs/actions).
 
 Main and every worker, in a terminal or on a Claude screen, are told about the
-board in their system prompt (`BOARD_INSTRUCTIONS` in `dispatch.ts`) and run the
+board in their system prompt (`BOARD_INSTRUCTIONS` in `dispatch.ts`; a worker's,
+`WORKER_INSTRUCTIONS`, adds which browser to use, browser-decision-12) and run the
 board guard hook beside their own, so none of them hand-edits a card or moves a
 shipped one (board-decision-8).
 
@@ -26,6 +27,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `session-lines.ts`, and `session-request-ports.ts`, its ports built from
   what main holds
 - The folder `pane run --in` may start a worker in: `run-folder.ts`
+- Which browser a worker uses and the warning on a brief naming another:
+  `browser-brief.ts` (browser-decision-12)
 - Throwaway worktrees: `throwaway-marker.ts`, `finished-work.ts`, and
   `../actions/worktree/throwaway.ts` and `sweep.ts`
 - What the command and the app agree on before an answer, the build stamp and

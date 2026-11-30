@@ -154,8 +154,6 @@ export function reviewPrompt(cardId: string, pullRequest: number, projectPath: s
     ...steps.close,
     ...(merge ? [...LAND_WHEN, ...steps.land] : report),
     '',
-    'A layout check on the running app is done in the project\'s browser, the dashboard server\'s browser_ tools,'
-      + ' never Playwright or Claude in Chrome.',
     'Never run tests in parallel, or start a second run while one is going. To tell a failure from load, rerun'
       + ' only the failed files, never the whole suite.',
     'Do not quit, kill or rebuild any running app.',

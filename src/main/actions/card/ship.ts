@@ -6,6 +6,7 @@ import { action, isRefused } from '../action';
 import { isFilledTextOrNull } from '../input';
 import { columnsBack, type ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
+import { otherBrowserWarning } from '../../workers/browser-brief';
 
 type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null };
 
@@ -43,6 +44,8 @@ export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>
     if ('message' in at) return { refused: at.message };
     const card = cardAt(board, at)!;
     if (ports.slotOf(input.projectPath) === -1) return { refused: notOpenRefusal(card.title) };
-    return ports.ship({ ...input, id: card.id, title: card.title });
+    const shipped = await ports.ship({ ...input, id: card.id, title: card.title });
+    // The card, its comments included, is the shipped agent's brief: main is warned when it names another browser.
+    return isRefused(shipped) ? shipped : { output: shipped.output + otherBrowserWarning([card.title, card.notes, ...(card.comments ?? []).map(({ body }) => body)].join('\n')) };
   },
 });
