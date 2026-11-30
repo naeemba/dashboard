@@ -226,13 +226,13 @@ const panes = paneShells({
   host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, portLeases,
   temporary: app.getPath('temp'), userData: app.getPath('userData'), shellCommand: () => shellCommand, scoped: scopes.scoped, projectPath: (slot) => projectIn(slot)?.path,
   send: sendToRenderer, keepsScreens: () => keepsScreenCopies(remoteHost !== null, remote.reachesWindow()),
-  ended(id, exitCode, output) {
+  ended(id, exitCode, output, lost) {
     const { slot, index } = paneFromId(id);
     const agent = agentRunsIn(slot, index);
     logStore.log(paneExitEntry(projectIn(slot)?.path, index, exitCode, agent));
     if (!agent) return releaseAgentPane(id);
     // Every terminal agent's death is told to its main, and why (dead-agent.ts).
-    void settleDeadAgent(panes.scopeUnits.get(id) ?? null, Date.now(), { code: exitCode, output }, {
+    void settleDeadAgent(panes.scopeUnits.get(id) ?? null, Date.now(), { code: exitCode, output, lost }, {
       replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id),
     });
   },

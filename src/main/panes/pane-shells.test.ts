@@ -3,22 +3,22 @@ import { callsOf } from '../testing/source-files';
 import { terminalId, EDITOR_INDEX } from '../../shared/panes/terminals';
 import { screens } from '../../shared/remote-host/screens';
 import type { PaneHost } from './pane-host-client';
-import { foregroundName, type PaneShell } from './pane-shell';
+import { foregroundName, type PaneShell, type ShellExit } from './pane-shell';
 import type { SpawnRequest } from './pane-host-protocol';
 import { paneShells } from './pane-shells';
 import { editorSocket, keptEditorSocket } from '../nvim/nvim-remote';
 import type { ScopeRequest } from '../processes/scope';
 
 // A shell that runs nothing until a test prints from it or ends it, kept or not.
-type FakeShell = PaneShell & { print(data: string): void; exit(code: number): void };
+type FakeShell = PaneShell & { print(data: string): void; exit(code: number, lost?: string): void };
 function fakeShell(kept?: boolean): FakeShell {
   let printed: (data: string) => void = () => undefined;
-  let exited: (event: { exitCode: number }) => void = () => undefined;
+  let exited: (event: ShellExit) => void = () => undefined;
   return {
     pid: 1, process: 'zsh', cols: 80, rows: 24, kept,
     write: () => undefined, resize: () => undefined, kill: () => undefined, pause: () => undefined, resume: () => undefined,
     onData: (listener) => { printed = listener; }, onExit: (listener) => { exited = listener; },
-    print: (data) => { printed(data); }, exit: (exitCode) => { exited({ exitCode }); },
+    print: (data) => { printed(data); }, exit: (exitCode, lost) => { exited({ exitCode, lost }); },
   };
 }
 
@@ -31,7 +31,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
   let hostSpawned = 0;
   const told: string[] = [];
   const requests: SpawnRequest[] = [];
-  const ended: [string, number, string][] = [];
+  const ended: [string, number, string, string?][] = [];
   const spawned: FakeShell[] = [];
   const sent: unknown[][] = [];
   const released: string[] = [];
@@ -54,7 +54,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
     screens: screens(), environment: {}, portLeases: { take: () => null, release: (projectPath, index) => { released.push(`${projectPath} ${index}`); }, releaseProject: () => undefined, prune: () => undefined },
     temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
-    projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode, output) => { ended.push([id, exitCode, output]); },
+    projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode, output, lost) => { ended.push(lost === undefined ? [id, exitCode, output] : [id, exitCode, output, lost]); },
     workerState: (id, state) => { told.push(`${id} ${state}`); },
   });
   return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent, released, spawned };
@@ -76,6 +76,13 @@ describe('paneShells', () => {
     made.spawned[0].print('x'.repeat(20_000));
     made.spawned[0].exit(1);
     expect(made.ended).toEqual([[AGENT, 1, 'x'.repeat(8000)]]);
+  });
+
+  it('ends a pane lost with its host with why', () => {
+    const made = shells();
+    made.spawn(AGENT);
+    made.spawned[0].exit(1, 'its connection closed');
+    expect(made.ended).toEqual([[AGENT, 1, '', 'its connection closed']]);
   });
 
   // A pane let go of is no death: its exit arrives after the drop and says nothing.

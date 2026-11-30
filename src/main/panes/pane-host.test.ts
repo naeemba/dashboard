@@ -6,7 +6,7 @@ import { hostCommand, hostLaunch, launchPaneHost, paneHost } from './pane-host-c
 import { hostProof, line, lineReader, paneHostAddress, paneKey, pipeName, pipeTokenFile, prepareHostSocket, renewPipeToken, type FromHost, type SpawnRequest, type ToHost } from './pane-host-protocol';
 import { acceptApps } from './host-socket';
 import { paneHostServer } from './pane-host-server';
-import type { PaneShell } from './pane-shell';
+import type { PaneShell, ShellExit } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { until } from '../testing/until';
 
@@ -305,9 +305,9 @@ describe('paneHost over a socket', () => {
     const client = paneHost({ socket: socketPath, launch: () => undefined, lost: (message) => lost.push(message) });
     await client.ready;
     const [{ shell }] = client.adopt('/project');
-    const exited = new Promise<number>((resolve) => shell.onExit(({ exitCode }) => resolve(exitCode)));
+    const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
     accepted[0].destroy();
-    expect(await exited).toBe(1);
+    expect(await exited).toEqual({ exitCode: 1, lost: 'its connection closed, so every pane it ran has ended' });
     expect(lost).toHaveLength(1);
     const next = client.spawn({ ...request(paneKey('/project', 1)), ...exitingShell(0), cwd: folder });
     expect(next.kept).toBeUndefined();

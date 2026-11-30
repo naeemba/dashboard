@@ -2,7 +2,7 @@ import { spawn as spawnProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { hostProof, line, lineReader, paneOfKey, type FromHost, type SpawnRequest, type Survivor, type ToHost } from './pane-host-protocol';
-import { spawnShell, type PaneShell } from './pane-shell';
+import { spawnShell, type PaneShell, type ShellExit } from './pane-shell';
 import { attempt, reachHost } from './host-socket';
 import { posixQuoted, taskArguments } from '../../shared/panes/shell';
 
@@ -27,10 +27,12 @@ export type PaneHost = {
   liveKeys(): string[];
 };
 
-type HostShell = PaneShell & { hear(message: FromHost): void; lose(): void };
+type HostShell = PaneShell & { hear(message: FromHost): void; lose(why: string): void };
 
 // What a pane shows for a shell lost with the host, which has no exit code of its own to give.
 const LOST_EXIT = 1;
+// Why every shell it held ended, as a terminal agent's main is told it (dead-agent.ts).
+const HOST_STOPPED = 'its connection closed, so every pane it ran has ended';
 // How long the first answer may take. A real host answers on connect, even with megabytes of screens.
 const ANSWER_WAIT_MS = 10_000;
 
@@ -131,7 +133,7 @@ export function paneHost(options: {
         options.lost('The pane host stopped; every pane it ran has ended');
         connection = null;
         kept = [];
-        for (const shell of shells.values()) shell.lose();
+        for (const shell of shells.values()) shell.lose(HOST_STOPPED);
         shells.clear();
         resolve();
       });
@@ -215,7 +217,8 @@ export function hostShell(
   let unheard = screen;
   let exitCode: number | undefined;
   let dataListener: ((data: string) => void) | undefined;
-  let exitListener: ((event: { exitCode: number }) => void) | undefined;
+  let lost: string | undefined;
+  let exitListener: ((event: ShellExit) => void) | undefined;
   function flush(): void {
     if (dataListener !== undefined && unheard !== '') {
       const data = unheard;
@@ -225,7 +228,7 @@ export function hostShell(
     if (exitListener !== undefined && exitCode !== undefined) {
       const listener = exitListener;
       exitListener = undefined;
-      listener({ exitCode });
+      listener({ exitCode, lost });
     }
   }
   return {
@@ -258,8 +261,8 @@ export function hostShell(
       if (message.type === 'exit') exitCode = message.code;
       flush();
     },
-    lose() {
-      exitCode ??= LOST_EXIT;
+    lose(why) {
+      if (exitCode === undefined) { exitCode = LOST_EXIT; lost = why; }
       flush();
     },
   };

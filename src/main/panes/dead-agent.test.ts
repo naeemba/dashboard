@@ -15,6 +15,11 @@ describe('deathText', () => {
     expect(deathText(1, '')).toBe('exit code 1');
   });
 
+  // Every agent dies at once with the host: an exit code would send main after the wrong cause.
+  it('names the pane host lost in place of the exit code it made up', () => {
+    expect(deathText(1, 'working…\n', 'its connection closed')).toBe('pane host lost: its connection closed; the pane last printed: working…');
+  });
+
   // The CLI's last screen is drawn with escape codes; its error comes after it as plain lines.
   it('carries the last printed lines, escape codes gone', () => {
     expect(deathText(1, '\x1b[2K\x1b[1Gworking…\r\n\r\nError: ENOSPC: no space left on device\r\n'))
