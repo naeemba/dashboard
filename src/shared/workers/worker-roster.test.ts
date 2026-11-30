@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pausedAtWork, pausedOnlyOnCi, queuedRows, waitingText, workerAbout, workerCount, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
+import { pausedAtWork, pausedOnlyOnCi, queuedRows, waitingText, withJobs, workerAbout, workerCount, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
 import { paneLink, splitAtPaneLinks } from './pane-link';
 import { PAUSE_CEILING_MS } from './done-report';
 
@@ -23,6 +23,16 @@ describe('worker roster', () => {
     expect(pausedOnlyOnCi({ background: 0, scheduled: 1 }, 0)).toBe(false);
     expect(pausedOnlyOnCi({ background: 0, scheduled: 0 }, 1)).toBe(false);
     expect(pausedOnlyOnCi(undefined, 1)).toBe(false);
+  });
+
+  // A worker that ends its turn on a job it registered is woken by the job's result, as by its CI.
+  it('counts the jobs a worker waits on as background work that always wakes it', () => {
+    expect(withJobs({ background: 0, scheduled: 0 }, [])).toEqual({ background: 0, scheduled: 0 });
+    expect(withJobs(undefined, [])).toBeUndefined();
+    const waiting = withJobs({ background: 1, scheduled: 0, tasks: ['pnpm dev'] }, ['job j3 (pnpm check)']);
+    expect(waiting).toEqual({ background: 2, scheduled: 0, tasks: ['pnpm dev', 'job j3 (pnpm check)'] });
+    expect(waitingText(withJobs(undefined, ['job j3 (pnpm check)']) ?? { background: 0, scheduled: 0 })).toBe('waiting on 1 background task (job j3 (pnpm check))');
+    expect(pausedOnlyOnCi(withJobs({ background: 0, scheduled: 0 }, ['job j3 (pnpm check)']), 1)).toBe(true);
   });
 
   it('counts workers by state, what still runs first, leaving out states nobody is in', () => {

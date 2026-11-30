@@ -125,6 +125,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     interrupt: (id) => { interrupted.push(id); },
     shellsAlive: () => null,
     lastWorkflowRun: () => null,
+    jobsWaiting: () => [],
     ...overrides,
   };
   const answer = readyRequests(ports);

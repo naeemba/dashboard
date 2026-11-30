@@ -89,4 +89,13 @@ describe('the watchdog', () => {
     sweeps(2);
     expect(typed).toEqual([`2:1 ${lostShellsText(waiting)}`]);
   });
+
+  // `job run` answers at once and the app types the result in (docs/jobs): no shell of the session's
+  // waits on it, so a pause on a job alone has none to lose.
+  it('never calls a pause on a job of the job queue lost', async () => {
+    const { answer, sweeps, typed } = await worker({ shellsAlive: () => 0, jobsWaiting: () => ['job j4 (pnpm check)'] });
+    answer.notify('2:1', 'done', { background: 0, scheduled: 0 });
+    sweeps(3);
+    expect(typed).toEqual([]);
+  });
 });

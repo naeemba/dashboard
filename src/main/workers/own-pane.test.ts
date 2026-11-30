@@ -48,13 +48,13 @@ describe('livePane', () => {
   });
 
   // A door that maps a kept shell's id itself goes wrong the way notify did before it came here.
-  it('is called only here and by the browser door, whose words are not a session command', () => {
+  it('is called only here, by the browser and job doors, whose words are not a session command, and by the job runner, which maps a pane a job was registered from', () => {
     const source = path.resolve(__dirname, '../..');
     const callers = readdirSync(source, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
       .filter((file) => /\blivePane\(/.test(readFileSync(path.join(source, file), 'utf8')))
       .map((file) => file.split(path.sep).join('/'))
       .sort();
-    expect(callers).toEqual(['main/browser/browser-requests.ts', 'main/workers/own-pane.ts']);
+    expect(callers).toEqual(['main/browser/browser-requests.ts', 'main/jobs/job-requests.ts', 'main/jobs/job-runner.ts', 'main/workers/own-pane.ts']);
   });
 });

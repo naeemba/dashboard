@@ -4,6 +4,7 @@ import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
   WORKER_INSTRUCTIONS,
 } from './dispatch';
+import { HEAVY_RUNS } from '../jobs/job-cli';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
 import { USAGE as BOARD_USAGE } from '../board/board-usage';
@@ -126,6 +127,19 @@ describe('appSessionSettings', () => {
   it('denies prompts to a worker only', () => {
     expect(appSessionSettings(USER_DATA, 'worker').permissions.denyInsteadOfPrompting).toBe(true);
     expect(appSessionSettings(USER_DATA, 'main').permissions).not.toHaveProperty('denyInsteadOfPrompting');
+  });
+
+  // Every session the app starts refuses a heavy run in its own call and sends it to the job queue
+  // (heavy-runs.ts): main, a worker screen and a terminal worker all build their settings here, so a
+  // new way to start a session that skipped them would run its checks in its own call again.
+  it('carries the job guard for main and every worker, and says so in their prompts', () => {
+    for (const kind of ['main', 'worker'] as const) {
+      expect(JSON.stringify(appSessionSettings(USER_DATA, kind).hooks.PreToolUse)).toContain('guard --jobs');
+    }
+    expect(workerSettings('2:3', USER_DATA)).toContain('guard --jobs');
+    expect(WORKER_INSTRUCTIONS).toContain(HEAVY_RUNS);
+    expect(mainPrompt('/work/api')).toContain(HEAVY_RUNS);
+    expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker').permissions.allow)).toContain('job *');
   });
 
   // A worker paused on CI must not come back compacted; main keeps Claude Code's default.

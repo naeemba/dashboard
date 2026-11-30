@@ -39,10 +39,10 @@ export function paneHostServer(spawn: Spawn, idle: () => void) {
       entry.copy.push(data);
       send?.({ type: 'data', key: request.key, data });
     });
-    shell.onExit(({ exitCode }) => {
+    shell.onExit(({ exitCode, signal }) => {
       if (entries.get(request.key) !== entry) return;
       entries.delete(request.key);
-      send?.({ type: 'exit', key: request.key, code: exitCode });
+      send?.({ type: 'exit', key: request.key, code: exitCode, signal });
       if (send === null && entries.size === 0) idle();
     });
   }

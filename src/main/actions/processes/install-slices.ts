@@ -3,7 +3,7 @@ import { action } from '../action';
 import { isFilledText } from '../input';
 import { configHome } from '../../app/config-home';
 
-// The two slices every scope the app starts goes under (processes/scope.ts), written into the user's
+// The three slices every scope the app starts goes under (processes/scope.ts), written into the user's
 // systemd folder at launch where missing and never over one that is there: the user tunes them with a
 // drop-in (agents.slice.d/override.conf), and an edited file is theirs. processes-decision-2 says why
 // these numbers.
@@ -27,7 +27,18 @@ Description=Dashboard panes: each shell and editor, in a scope of its own
 [Slice]
 `;
 
-export const SLICE_UNITS: Readonly<Record<string, string>> = { 'agents.slice': AGENTS_SLICE, 'panes.slice': PANES_SLICE };
+// The job queue's runs (jobs/), all of them: more CPU weight than the agents, since a job is what an
+// agent waits on, and memory capped as one so two whole suites at once cannot take the desktop's.
+const JOBS_SLICE = `[Unit]
+Description=Dashboard jobs: each heavy run of the job queue, in a scope of its own
+
+[Slice]
+CPUWeight=50
+MemoryHigh=10G
+MemoryMax=12G
+`;
+
+export const SLICE_UNITS: Readonly<Record<string, string>> = { 'agents.slice': AGENTS_SLICE, 'panes.slice': PANES_SLICE, 'jobs.slice': JOBS_SLICE };
 
 type InstallSlicesPorts = {
   // The file written with `text` when there is none, making its folder; false when one was already
@@ -36,6 +47,8 @@ type InstallSlicesPorts = {
   // `systemctl --user daemon-reload`, so the manager reads what was written.
   reload(): Promise<void>;
 };
+
+const AND_LIST = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 export const processesInstallSlices = action<InstallSlicesPorts, { folder: string }, { output: string; written: string[] }>('processes.install-slices', {
   words: [],
@@ -46,7 +59,7 @@ export const processesInstallSlices = action<InstallSlicesPorts, { folder: strin
       .map(([name]) => name);
     if (written.length === 0) return { output: 'the slices were already installed', written };
     await ports.reload();
-    return { output: `installed ${written.join(' and ')}`, written };
+    return { output: `installed ${AND_LIST.format(written)}`, written };
   },
 });
 

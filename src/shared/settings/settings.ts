@@ -3,6 +3,7 @@ import { formatBinding, parseBinding } from '../keys/binding';
 import { isRecord, stringOrEmpty } from '../app/is-record';
 import { THEME } from '../app/theme';
 import { parseProxy, type BrowserProxy } from '../browser/proxy';
+import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -51,6 +52,8 @@ export type Settings = {
   // (docs/workers). stallMinutes: how long one at work goes with no sign of life before it is shown
   // stalled and main is told (stall.ts), by hand only.
   workers: { cap: number | null; totalCap: number | null; stallMinutes: number };
+  // The job queue's slots and the machine a further job waits for (job-settings.ts).
+  jobs: JobSettings;
 };
 
 // The on/off settings: each a boolean in a section of the file, named as [section, field], read by
@@ -196,6 +199,7 @@ export function defaultSettings(isMac: boolean): Settings {
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
     workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES },
+    jobs: { ...DEFAULT_JOB_SETTINGS },
   };
 }
 
@@ -315,6 +319,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       totalCap: storedTotalCap === undefined ? defaults.workers.totalCap : storedTotalCap,
       stallMinutes: typeof stallMinutes === 'number' && stallMinutes > 0 ? stallMinutes : defaults.workers.stallMinutes,
     },
+    jobs: parseJobSettings(asRecord(raw.jobs)),
   }, new Set(bindings.filter(({ written }) => written).map(({ entry }) => entry.name)));
 }
 

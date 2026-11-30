@@ -34,6 +34,9 @@ manager's tasks starts in a scope of its own:
 - A command the manager runs across projects runs in
   `task-<project>-<random>.scope` under `agents.slice` with an agent's caps: a
   build or a test suite is what grows to an agent's size.
+- A job of the job queue (docs/jobs) runs in
+  `job-<project>-<id>-<random>.scope` under `jobs.slice`, with `MemoryHigh=8G`,
+  `MemoryMax=10G` and `OOMPolicy=continue` of its own (jobs-decision-3).
 - Every other pane, the user's own shells and the editor, and the plain shell
   under a Claude screen, runs in `pane-<project>-<pane>-<random>.scope` under
   `panes.slice`, uncapped.
@@ -121,8 +124,8 @@ Every pane waits on the check the way it waits on the pane host, and every
 session and task waits on it too, so nothing started at launch is unscoped for
 being early (processes-decision-4).
 
-The same launch writes `agents.slice` and `panes.slice` into
-`$XDG_CONFIG_HOME/systemd/user` (`~/.config/systemd/user`) when either is
+The same launch writes `agents.slice`, `panes.slice` and `jobs.slice` into
+`$XDG_CONFIG_HOME/systemd/user` (`~/.config/systemd/user`) when any is
 missing, and runs `systemctl --user daemon-reload`, through the action
 `processes.install-slices`. A file that is there is never written over: tune
 the slice with a drop-in, `~/.config/systemd/user/agents.slice.d/override.conf`,
@@ -153,8 +156,10 @@ and every death of an agent asks it for the minute before the end:
   main within the report settle, the notice naming why its session ended
   (docs/workers). A worker whose stop ended its work is not told again: a
   `/exit` a minute after a killed `tsc` is no death from memory. A terminal
-  pane is let go once the journal answers, unless an agent started in it
-  meanwhile (`settleDeadAgent`).
+  worker's death of any other cause is told too, by its exit code or the
+  signal that killed it (or the pane host lost under it) and the last lines
+  its pane printed; its pane is let go once the journal answers, unless an
+  agent started in it meanwhile (`src/main/panes/dead-agent.ts`).
 
 Off Linux, unscoped, or with a journal that will not answer, nothing is added.
 
@@ -180,11 +185,14 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
   dispatch), `src/main/actions/pane/restore.ts` (a kept shell not taken back)
 - The SDK's Claude: `src/main/chat/claude-process.ts` (which binary, and its
   spawn routed through the scope)
-- The slices: `install-slices.ts`, the action and both unit files' text
+- The slices: `install-slices.ts`, the action and the three unit files' text
+- The machine's processes off `/proc`: `process-table.ts`, for the guards,
+  the job queue's gate and the watchdog's lost shells (workers-decision-16)
 - An earlier launch's mains: `stop-earlier-mains.ts`, the action
 - The guard: `process-starts.test.ts` (processes-rule-1)
 - The out-of-memory record: `out-of-memory.ts` (the journal query, the
-  sentence a death carries, and a dead terminal agent settled),
+  sentence a death carries), `src/main/panes/dead-agent.ts` (a dead
+  terminal agent told to its main and settled),
   `src/main/chat/slot-endings.ts` (a page's prompt held behind its last
   session's end)
 - The readout: `memory-sweep.ts` (which scopes, read where, added up by pane),

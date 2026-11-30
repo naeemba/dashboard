@@ -909,9 +909,9 @@ on background tasks whose processes were gone sat idle 4.5 hours until main type
   turn end is its own.
 - **A pause on shells with no shell left is told to read their output.** A shell or monitor task is
   a `<shell> -c` process carrying the pane's `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT`, read
-  off `/proc`; a pause the Stop hook says waits on one, with none left on two sweeps a minute apart,
-  had its completion notice lost. Once per pause. Seen once only, it may be a task that ended a
-  moment ago. No `/proc`, a mac, reads nothing and tells nothing.
+  off `/proc` through `process-table.ts`; a pause the Stop hook says waits on one, with none left
+  on two sweeps a minute apart, had its completion notice lost. Once per pause. Seen once only, it
+  may be a task that ended a moment ago. No `/proc`, a mac, reads nothing and tells nothing.
 - **A workflow whose run wrote nothing for an hour is told to resume from its run id.** Claude Code
   keeps a run's agent transcripts in `<session>/subagents/workflows/<run id>/`, beside the Stop
   hook's `transcript_path`; resuming from it replays the agents that finished and restarts only the

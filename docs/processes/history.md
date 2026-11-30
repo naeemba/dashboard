@@ -2,6 +2,8 @@
 
 One line per merged change: date and why.
 
+- 2026-11-30 — A job scope kind under a new jobs.slice, for the job queue's
+  heavy runs (jobs-decision-3)
 - 2026-11-30 — Capped scopes run OOMPolicy=continue, so one out-of-memory job
   no longer kills the whole pane, and an agent the kernel kills is reported as
   that (processes-decision-7)

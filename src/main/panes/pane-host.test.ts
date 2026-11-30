@@ -2,17 +2,17 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { hostCommand, hostLaunch, launchPaneHost, paneHost } from './pane-host-client';
+import { hostCommand, hostLaunch, hostShell, launchPaneHost, paneHost } from './pane-host-client';
 import { hostProof, line, lineReader, paneHostAddress, paneKey, pipeName, pipeTokenFile, prepareHostSocket, renewPipeToken, type FromHost, type SpawnRequest, type ToHost } from './pane-host-protocol';
 import { acceptApps } from './host-socket';
 import { paneHostServer } from './pane-host-server';
-import type { PaneShell } from './pane-shell';
+import type { PaneShell, ShellExit } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { until } from '../testing/until';
 
 // A shell that does what the test tells it, in place of node-pty.
 function fakeShell(pid: number) {
-  const listeners = { data: [] as ((data: string) => void)[], exit: [] as ((event: { exitCode: number }) => void)[] };
+  const listeners = { data: [] as ((data: string) => void)[], exit: [] as ((event: { exitCode: number; signal?: number }) => void)[] };
   const written: string[] = [];
   let killed = 0;
   const shell: PaneShell = {
@@ -28,7 +28,7 @@ function fakeShell(pid: number) {
   return {
     shell, written, killed: () => killed,
     print: (data: string) => listeners.data.forEach((listener) => listener(data)),
-    exit: (exitCode: number) => listeners.exit.forEach((listener) => listener({ exitCode })),
+    exit: (exitCode: number, signal?: number) => listeners.exit.forEach((listener) => listener({ exitCode, signal })),
   };
 }
 
@@ -78,6 +78,22 @@ describe('paneHostServer', () => {
     expect(sent.filter((message) => message.type === 'exit')).toEqual([]);
     spawned[1].exit(0);
     expect(sent.at(-1)).toEqual({ type: 'exit', key: 'k', code: 0 });
+  });
+
+  // node-pty gives a killed shell exit code 0 and the signal on its own: dropping it here tells main `exit code 0`.
+  it('carries the signal that killed a shell through to main\'s shell', () => {
+    const { host, spawned } = server();
+    const sent: FromHost[] = [];
+    host.connect((message) => sent.push(message));
+    host.receive({ type: 'spawn', ...request('k') });
+    spawned[0].exit(0, 9);
+    const exit = sent.at(-1);
+    expect(exit).toStrictEqual({ type: 'exit', key: 'k', code: 0, signal: 9 });
+    const shell = hostShell('k', { pid: 100, cols: 80, rows: 24, foreground: 'zsh' }, '', () => undefined);
+    const heard: ShellExit[] = [];
+    shell.onExit((event) => heard.push(event));
+    if (exit?.type === 'exit') shell.hear(exit);
+    expect(heard).toStrictEqual([{ exitCode: 0, signal: 9, lost: undefined }]);
   });
 
   it('keeps a shell running with no app connected, and tells the next app its screen', () => {
@@ -305,9 +321,9 @@ describe('paneHost over a socket', () => {
     const client = paneHost({ socket: socketPath, launch: () => undefined, lost: (message) => lost.push(message) });
     await client.ready;
     const [{ shell }] = client.adopt('/project');
-    const exited = new Promise<number>((resolve) => shell.onExit(({ exitCode }) => resolve(exitCode)));
+    const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
     accepted[0].destroy();
-    expect(await exited).toBe(1);
+    expect(await exited).toEqual({ exitCode: 1, lost: 'its connection closed, so every pane it ran has ended' });
     expect(lost).toHaveLength(1);
     const next = client.spawn({ ...request(paneKey('/project', 1)), ...exitingShell(0), cwd: folder });
     expect(next.kept).toBeUndefined();

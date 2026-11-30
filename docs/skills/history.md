@@ -41,3 +41,5 @@ One line per merged change: date and why.
   hold it, and gives dev servers and long checks the longest background timeout; `dashboard-browser`
   says the same of a dev server: three pull requests sat unreviewed for five hours, and a dev
   server and checks died at the 30-minute default
+- 2026-11-30 — `/work-card` registers its checks with the job queue and ends its turn, rather
+  than running them in its own call (jobs-decision-1)

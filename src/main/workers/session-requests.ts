@@ -10,7 +10,7 @@ import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
-import { waitingText, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice, tail } from '../../shared/workers/done-report';
@@ -138,6 +138,9 @@ export type SessionPorts = {
   interrupt(id: string): void;
   shellsAlive(id: string): number | null;
   lastWorkflowRun(transcript: string): WorkflowRun | null;
+  // The jobs of the job queue the pane's agent registered and waits on, each named, while they are
+  // queued or running (job-queue.ts's waitingFor).
+  jobsWaiting(pane: string): string[];
   // Where a path really is (real-path.ts): git lists a throwaway by it, a pane's folder keeps the
   // spelling its project was opened by.
   realPath(path: string): string;
@@ -307,7 +310,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // gives the pause a fresh ceiling (the ci-resume below).
     notice(id, paused) {
       if (!onMainsTurn(id)) return;
-      if (paused && (reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, pool.ciWaits(id)))) return;
+      if (paused && (reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
       return tellRow(id, (row) => doneReport(nameOfPane(id), id, row, paused, lastMessages.get(id), endings.get(id)));
     },
   });
@@ -532,7 +535,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     said: (id) => states.get(id),
   });
 
-  // Whether the pane holds one of the pool's slots.
+  // What the pane's agent waits on that is sure to wake it: its own CI waits, which end in their run's
+  // own answer, and the jobs it registered, whose results are typed into it. worker-roster.ts reads them
+  // as `ciWaits` for the pause and its notice, for both wake it the same way.
+  const sureWakes = (id: string): number => pool.ciWaits(id) + ports.jobsWaiting(id).length;
+  // Whether the pane holds one of the pool's slots. Only a CI wait gives its slot back: a job's result
+  // is typed straight in, with no pane.ci-resume to ask for the slot again, so a worker waiting on a
+  // job keeps it, and the jobs ending never wake more workers than the cap.
   const holds = (id: string): boolean => {
     const said = states.get(id);
     return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
@@ -541,7 +550,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // folder read.
   const stillPausedAtWork = (id: string, now: number): boolean => {
     const said = states.get(id);
-    return said !== undefined && pausedAtWork(said.waiting, said.since, now, pool.ciWaits(id));
+    return said !== undefined && pausedAtWork(said.waiting, said.since, now, sureWakes(id));
   };
   // The project of the page a main's worker is on, the one its slot counts against. Main is never one.
   const workerPage = (id: string): string | null => (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id) ? paneProject(id) ?? null : null);
@@ -589,7 +598,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return ports.openPanes(slot).includes(index) ? null : refused(`${id} is not open`);
   }
 
+  // A hook's word: a stop's waits counting the jobs the worker registered and waits on, each a wait the
+  // app wakes it from by typing the job's result in (jobs-decision-4).
   function notify(id: string, state: WorkerState, waiting?: StopWaiting, told: HookTold = {}): SessionReply {
+    return record(id, state, state === 'done' ? withJobs(waiting, ports.jobsWaiting(id)) : waiting, told);
+  }
+
+  function record(id: string, state: WorkerState, waiting?: StopWaiting, told: HookTold = {}): SessionReply {
     const closed = notOpen(id);
     if (closed) return closed;
     stalls.sign(id, told);
@@ -619,7 +634,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const last = states.get(id);
     if (last?.state === 'done' && !isPaused(last.waiting)) return;
     endings.set(id, why);
-    notify(id, 'done', { background: 0, scheduled: 0 });
+    // Its Claude is gone: no job it registered can wake it, and main hears of the death at once.
+    record(id, 'done', { background: 0, scheduled: 0 });
   }
 
   // Every session the app runs, looked at each minute for a stall nothing else wakes (watchdog.ts). A

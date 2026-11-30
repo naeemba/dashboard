@@ -10,6 +10,7 @@ import { LONGEST_BACKGROUND_RUN } from '../ship/review';
 import { browserFileReadRule } from '../browser/browser-page';
 import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
+import { HEAVY_RUNS } from '../jobs/job-cli';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 
 // How a project's main session and the workers it dispatches into are started: their names, the
@@ -42,10 +43,11 @@ const BOARD_INSTRUCTIONS = [
     + ' worker\'s pane, and a worker\'s own move leaves its pane for main to finish.',
 ].join('\n');
 
-// What every worker is told, on a Claude screen or in a terminal: the board, and which browser to use
-// whatever its brief says. The one append a worker's session gets, so a new way to start one cannot
-// leave the browser rule out (dispatch.test.ts).
-export const WORKER_INSTRUCTIONS = `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}`;
+// What every worker is told, on a Claude screen or in a terminal: the board, which browser to use
+// whatever its brief says, and that its heavy runs go to the job queue, as the guard every session the
+// app starts carries holds them (appSessionSettings). The one append a worker's session gets, so a new
+// way to start one cannot leave a rule out (dispatch.test.ts).
+export const WORKER_INSTRUCTIONS = `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${HEAVY_RUNS}`;
 
 // The app's own commands, allowed in the settings of every session it starts (main's screen, a worker's
 // screen or terminal), so a fresh machine runs them with no rule copied into ~/.claude/settings.json.
@@ -60,6 +62,10 @@ const appCommandPermissions = (userData: string) => ({
     'Bash(node "$DASHBOARD_COMMAND" session *)',
     // Every verb, claim included: a claim of your tab is undone with the revoke key (docs/browser).
     'Bash(node "$DASHBOARD_COMMAND" browser *)',
+    // Registering a heavy run is the way the guard sends one: refused in its own call, then asked here,
+    // would leave a worker no way to run its checks. Allowed unjudged, so job run takes nothing but heavy
+    // runs and their cd (onlyHeavyRuns, jobs-decision-6).
+    'Bash(node "$DASHBOARD_COMMAND" job *)',
     // The files `browser screenshot` and `browser eval` print the path of, outside every session's folder.
     browserFileReadRule(userData),
     'Bash(node "$DASHBOARD_BOARD" *)',
@@ -198,6 +204,9 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '',
     BOARD_INSTRUCTIONS,
     'So a worker you dispatch on a card is never asked to move it either.',
+    '',
+    `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you are not told of its`
+      + ' turn ending, and its result wakes it.',
   ].join('\n');
 }
 

@@ -42,7 +42,7 @@ const GLOBAL_FLAGS = new Set(['-g', '--global', '--location=global']);
 
 // The installs a command line runs, each with its manager and the folder it runs in: `folder`, or where
 // a `cd` earlier in the line moved to (`cd storefront && pnpm install`). A bare `yarn` installs.
-// ponytail: `pnpm -C <dir>` is not read, as in test-run-guard.ts.
+// ponytail: `pnpm -C <dir>` is not read.
 export function installsRun(command: string, folder: string) {
   const installs: { manager: string; folder: string }[] = [];
   for (const { part, folder: base } of partsWithFolders(command, folder)) {

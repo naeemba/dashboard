@@ -48,6 +48,8 @@ export type SessionRequestMain = {
   pool: PoolPorts;
   stallMinutes(): number;
   interrupt: SessionPorts['interrupt'];
+  // The job queue's jobs a pane's agent waits on (job-queue.ts's waitingFor).
+  jobsWaiting(pane: string): string[];
 };
 
 export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
@@ -130,5 +132,6 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       return projectPath === undefined ? null : shellsOfPane(id, projectPath);
     },
     lastWorkflowRun,
+    jobsWaiting: main.jobsWaiting,
   };
 }

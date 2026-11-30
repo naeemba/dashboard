@@ -22,3 +22,5 @@ One line per merged change: date and why.
 - 2026-11-29 — settings.json and the packaged `.env` share one `configFolder`, and every
   XDG config path in main reads one `configHome`, so moving the folder can no longer leave the
   `.env` and its API keys behind
+- 2026-11-30 — A `jobs` section and three Jobs rows: the job queue's slots and the load and memory
+  a further job waits for (jobs-decision-2)

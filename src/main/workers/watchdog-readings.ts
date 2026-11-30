@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
+import { environmentOf, procProcesses } from '../processes/process-table';
 import path from 'node:path';
 import type { WorkflowRun } from './watchdog';
 
@@ -16,25 +17,11 @@ export function isPaneShell(argv: readonly string[], environment: () => readonly
   return variables.includes(`DASHBOARD_PANE=${id}`) && variables.includes(`DASHBOARD_PANE_PROJECT=${projectPath}`);
 }
 
-const nulSeparated = (file: string): string[] => readFileSync(file, 'utf8').split('\0').filter(Boolean);
-
 // How many shells the pane's session runs now, or null where there is no /proc to read.
 // ponytail: a mac has no /proc, so a lost task is never seen there.
 export function shellsOfPane(id: string, projectPath: string): number | null {
-  let pids: string[];
-  try {
-    pids = readdirSync('/proc').filter((name) => /^\d+$/.test(name));
-  } catch {
-    return null;
-  }
-  return pids.filter((pid) => {
-    try {
-      return isPaneShell(nulSeparated(`/proc/${pid}/cmdline`), () => nulSeparated(`/proc/${pid}/environ`), id, projectPath);
-    } catch {
-      // Ended while read, or not ours to read.
-      return false;
-    }
-  }).length;
+  const processes = procProcesses();
+  return processes === null ? null : processes.filter(({ pid, argv }) => isPaneShell(argv, () => environmentOf(pid), id, projectPath)).length;
 }
 
 const lastWrite = (file: string): number => statSync(file).mtimeMs;

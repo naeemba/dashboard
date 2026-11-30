@@ -1,0 +1,143 @@
+# Jobs: decisions
+
+Settled questions. Read the entry before re-litigating it.
+
+## jobs-decision-1: A heavy run is refused in an agent's call and sent to the queue
+
+Agreed with the user on 2026-11-30, from research d3662716. Agents ignored the
+written rule (the 2.62.0 retro: project briefs beat the dashboard's), so the
+guard holds it: `board guard --jobs`, the entry only the settings the app gives
+its sessions carry (board-guard.ts), refuses a Bash call that starts a heavy run
+and names the `job run` line with the command quoted whole. Refused, never
+rewritten: a rewritten call leaves auto mode with no verdict on what runs.
+
+It replaces the heavy-run wait (workflow-decision-14), which held a call nine
+minutes and then let every waiter start at once, and the one-test-run-per-
+worktree refusal (workflow-decision-12), which a queue with one job per worktree
+covers. Both are deleted. A session of your own, outside the app, carries only
+the user's `board guard` entry and runs its checks itself: there is no pane to
+type its result into.
+
+A heavy run is `runsHeavy` in `workflow/heavy-runs.ts`, the one predicate the
+guard refuses by and the gate counts by: a package manager's `test`, `check`,
+`build`, `typecheck`, `lint` or `test:*`/`build:*`/`lint:*` script with nothing
+named after it, a test runner with nothing named, `tsc`, a bundler's build,
+`eslint .` and `biome check`, `playwright test`, `docker compose build` and `up
+--build` with no option before `compose` and no `--push`, `mvn` and `gradle`
+given only build goals (`test`, `verify`, `build`, `lint`, with a task path or
+variant such as `:app:test` or `testDebugUnitTest`, and to Maven at most one
+prefix, never a `group:plugin:goal`; not `deploy` or `publish`), `cargo
+test|build|check` and `go test ./...`. A run naming a file, folder or filter is
+the rerun that tells a failure from load and stays in the call, as do watch mode
+and `--version`.
+
+The pane's scope is no wall: a process in it can start an uncapped scope with
+`systemd-run --user`, or write its pid into another cgroup's `cgroup.procs`
+(tested in the research). So the guard refuses both too. Agents ignore briefs;
+they do not attack cgroups.
+
+## jobs-decision-2: Two slots, and a further job only while the machine has room
+
+`jobs.slots` 2, `jobs.loadPerCore` 1, `jobs.memoryGigabytes` 6, measured on
+2026-11-30 on the user's 16 cores and 31G: new-crm's tsc held 3.6G at 148% CPU,
+and the worst agent scope peaked at 6.4G, so two at once leave the desktop and
+the agents room, and 6G available leaves room for one more tsc.
+
+A heavy run outside the queue (your own terminal, a pre-commit hook's tsc)
+takes a slot as a job does, read off `/proc` by `runsHeavy`, one per process
+tree, a vitest watching on a terminal left out.
+
+The load and memory hold only once something runs. With nothing running, what
+loads the machine is no run of the queue's, and a queue that waited on it could
+wait for good, while the one-minute load lags a finished job by a minute
+besides. The queue never gives up: what replaced a nine-minute wait must not
+end in every job starting at once.
+
+## jobs-decision-3: A job is a headless pane of the pane host, in its own scope
+
+The pane host already outlives the app, keeps its shells, reports their exit,
+and is taken back at launch, on all three platforms (panes-decision-1), so a job
+there survives its agent's turn, its pane and an app restart with no new host.
+Main owns the queue and the gate; the host only runs. A job's key names a folder
+no project has (`dashboard-jobs`), so no page adopts it.
+
+The shell writes the command's output to `<userData>/jobs/<id>.log` and its exit
+code to `<id>.exit` beside it: the host tells nobody of an exit while no app is
+connected, so a job that ended over a restart is read back from the file. The
+command runs in the asking call's own shell (its `SHELL`), folder and whole
+environment, so the node, pnpm and PATH it ran with are the job's.
+
+On Linux it runs in `job-<project>-<id>-<random>.scope` under `jobs.slice`:
+`CPUWeight=50` (more than the agents' 30: an agent waits on it),
+`MemoryHigh=10G`, `MemoryMax=12G` for all of them, and per job `MemoryHigh=8G`,
+`MemoryMax=10G`, `OOMPolicy=continue`.
+
+## jobs-decision-4: The result is typed into the asking session, a pause it wakes from
+
+When a job ends its result goes in by the path `pane send` takes, which wakes an
+idle session: a Claude screen's next prompt, typed into a terminal agent, or
+main's queue for a main. Once the pane stopped being the agent that asked
+(closed, released or run again) or has no agent left, the project's main is told
+instead, naming the pane.
+
+A worker that ended its turn on a job it registered is paused on it, as one
+waiting on its own `pr wait` is (workers-decision-15): its stop counts each job
+as a background task the app wakes it from, so main gets no notice that it
+stopped, however long the job waits. Unlike a CI wait it keeps its slot in the pane pool:
+a job's result is typed straight in, with no step that asks the pool for the slot again, so jobs
+ending together never wake more workers than the cap.
+
+## jobs-decision-5: One job per worktree, and the same command joins
+
+The worktree is the repository top of the job's folder. A second registration
+of the same command in the same folder, queued or running, answers the job
+already registered and adds its pane to those told; a different command, or the
+same one in another folder of the worktree (a monorepo's package), waits until
+the worktree's job ends. Two runs in one worktree fight over its build output and
+its caches, which is what the per-worktree refusal (workflow-decision-12)
+stopped.
+
+## jobs-decision-6: A job ends: a never-ending run is refused, and a run past an hour stopped
+
+Asked by main on 2026-11-30, in the same pull request. A dev server, a watcher or a `docker compose
+up` without `-d` registered as a job would hold one of the machine's slots for good, and every other
+pane's checks behind it. `job run` refuses one (`startsForever` in `workflow/heavy-runs.ts`,
+beside `runsHeavy`: a package manager's `dev`, `start`, `serve`, `preview` or `watch` script, a
+bundler bare or serving, `--watch`), naming it, and sends it to the background of the agent's own
+call.
+
+It refuses a run that is not heavy too, and anything beside one but the `cd`s before it: a
+redirect, a `$( )`, `sudo`, `env` or a `VAR=` assignment (`NODE_OPTIONS=--import=…` loads code into
+every node the check starts), a flag before the program that runs or fetches code (`--eval`,
+`npx --package=…`) or gives a value other than a number (`--inspect=0.0.0.0:9229`), or a flag
+anywhere naming a config, a code file or a flag of its own (`--config=…`,
+`--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc -p
+tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked what
+to check. The `job` command is allowed with no auto
+mode verdict (dispatch.ts) and the guards read only the outer line, so `job run -- 'pnpm check &&
+git push --force origin main'` would have pushed minutes later with nobody judging it. Leaving
+`job run` to the classifier instead would leave a worker, denied rather than asked, no way to run
+its checks. The guard hands back only the heavy part of a compound line (`heavyPart`), and when
+the door would refuse even that, names what to drop rather than a line that is refused again. A
+check wrapped under a name `runsHeavy` misses, `pnpm verify`, runs in the agent's own call, which
+the guard lets through; that gap is the pane box's to backstop (card 9663b614).
+
+Anything else that never ends, a hang or a server under a script name no rule reads, is stopped at
+`jobs.ceilingMinutes` (60) from its start, its scope with it, and told as `stopped at the ceiling`.
+The ceiling runs from the job's own start, so a job a restart kept keeps its own. The longest whole
+suite measured on 2026-11-30 ran minutes, not tens of them.
+
+
+## jobs-decision-7: The heavy-run check routes work, it is not a security boundary
+
+Decided by the user on 2026-11-30, when #497's review rounds kept finding flags that get past
+`onlyHeavyRuns` and `runsHeavy` (`mvn group:plugin:goal`, `npx` with a package from a URL,
+`pnpm --registry=…`, a setup file with no `.js` ending). The check exists to send a machine's heavy
+runs to the queue a few at a time. It does not decide what an agent may run: the agent already has
+an unrestricted Bash, so a command that gets past the check runs, as a job, with the same rights it
+had in the agent's own call. The pane box (card 9663b614) is what bounds what an agent can do.
+
+So a way past the check is not a bug. A review finds one when the check sends a run that is plainly
+heavy to the agent's own call, or refuses one that should go to the queue; never when a crafted
+command could carry code into a job. A list of allowed flags for each program was turned down for
+the same reason: it would refuse ordinary checks to close a hole that is not there.

@@ -26,6 +26,13 @@ describe('scopedCommand', () => {
     expect(scoped.args).toEqual(expect.arrayContaining(['--slice=agents.slice', 'MemoryMax=8G']));
   });
 
+  it('starts a job under jobs.slice with its own, larger caps', () => {
+    const scoped = scopedCommand({ kind: 'job', id: 'shop-j3', file: '/bin/sh', args: ['-c', 'wrapper'] }, support(['x9q0']));
+    expect(scoped.unit).toBe('job-shop-j3-x9q0.scope');
+    expect(scoped.args.slice(0, scoped.args.indexOf('--'))).toEqual(expect.arrayContaining(['--slice=jobs.slice', 'MemoryHigh=8G', 'MemoryMax=10G', 'OOMPolicy=continue']));
+    expect(sliceOf('job-shop-j3-x9q0.scope')).toBe('jobs.slice');
+  });
+
   // A capped kind without it is stopped whole when one process in it reaches MemoryMax: Claude with it.
   it('lets every capped scope outlive the one process the kernel kills at its cap', () => {
     for (const kind of ['agent', 'main', 'task'] as const) {
