@@ -55,5 +55,6 @@ One line per merged change: date and why.
 - 2026-11-29 — `configHome` in `app/config-home.ts` is the one reading of the XDG config base:
   settings.json, the packaged `.env`, the systemd units and the command's socket all start from it,
   and its test fails a second copy in src/main
-- 2026-11-30 — A pane's end is logged by its cause (signal, memory, pane host lost) at warn: an
-  agent killed by SIGKILL, which node-pty reports as exit code 0, read as a clean exit at info
+- 2026-11-30 — A pane's end, and a screen session's, is logged by its cause (signal, memory, pane
+  host lost) at warn: an agent killed by SIGKILL, which node-pty reports as exit code 0, read as a
+  clean exit at info, and a screen's death was not logged at all

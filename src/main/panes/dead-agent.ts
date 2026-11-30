@@ -2,7 +2,7 @@ import { constants } from 'node:os';
 import { tailLines } from '../../shared/manager/manager';
 import { printableLines } from '../../shared/manager/tasks';
 import { tail } from '../../shared/workers/done-report';
-import { outOfMemoryEnding, withEnding } from '../processes/out-of-memory';
+import { memoryEnding, withEnding } from '../processes/out-of-memory';
 import type { Probe } from '../processes/scope-support';
 
 // A pane's death, from every way one dies: its shell exiting (a crash, a kill, an `exit` or a /exit), a
@@ -64,14 +64,15 @@ function cleanExit(death: Death): boolean {
 // and, for an agent (`agent`), told to its main, then its pane let go. Its main is known only while the
 // pane still runs the agent, so both wait for the journal. Enter on the dead pane or a `pane run` into
 // it may have started an agent there meanwhile (`replaced`): that one is neither dead nor to be let go.
-// A plain shell asks the journal too: one killed, or exited with its `tsc` killed, is logged as memory.
+// Only an end that was not clean asks the journal (memoryEnding).
 export async function settlePaneDeath(
   unit: string | null, endedAt: number, death: Death,
   ports: { log(cause: string, clean: boolean): void; agent?: { replaced(): boolean; ended(why: string): void; release(): void } },
   journal?: Probe,
 ): Promise<void> {
-  const ending = await outOfMemoryEnding(unit, endedAt, journal).catch(() => null);
-  ports.log(withEnding(deathCause(death), ending), cleanExit(death) && ending === null);
+  const clean = cleanExit(death);
+  const ending = await memoryEnding(clean, unit, endedAt, journal);
+  ports.log(withEnding(deathCause(death), ending), clean);
   const { agent } = ports;
   if (agent === undefined || agent.replaced()) return;
   agent.ended(withEnding(deathText(death), ending));

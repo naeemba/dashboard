@@ -63,14 +63,15 @@ export function killCounts(events: string | null): KillCounts | null {
   return kills === undefined || atCap === undefined ? null : { kills: Number(kills), atCap: Number(atCap) };
 }
 
-// A session's error as its screen shows it and its main's notice carries it: what it `said`, then the
-// memory when the kernel killed in its scope as it ended. The CLI's own error says only that it was
-// killed.
-export async function endedWith(said: string, unit: string | null, endedAt: number, journal?: Probe): Promise<string> {
-  return withEnding(said, await outOfMemoryEnding(unit, endedAt, journal));
+// Why an end that was not clean ended, when it was memory, or null. A clean end (exit code 0, a session
+// that ended without an error) never asks the journal: a plain `exit` costs no journalctl, and a /exit a
+// minute after a killed `tsc` is no death from memory. The one rule for every pane and screen that ends.
+export async function memoryEnding(clean: boolean, unit: string | null, endedAt: number, journal?: Probe): Promise<string | null> {
+  return clean ? null : outOfMemoryEnding(unit, endedAt, journal).catch(() => null);
 }
 
-// What was `said` of an end, with the memory after it when outOfMemoryEnding found one.
+// What was `said` of an end, with the memory after it when memoryEnding found one. The CLI's own error
+// says only that it was killed.
 export function withEnding(said: string, ending: string | null): string {
   return ending === null ? said : `${said} (${ending})`;
 }

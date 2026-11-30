@@ -77,19 +77,21 @@ describe('settlePaneDeath', () => {
 
   // Before, a pane's log line took only its exit code, and an agent killed by SIGKILL, which node-pty
   // reports as code 0, read `exited (code 0)` at info.
-  it('logs a plain shell by its cause, clean only for exit code 0 with no memory killed', async () => {
+  it('logs a plain shell by its cause, clean for exit code 0, which never asks the journal', async () => {
     expect(await settled({ output: '', agent: false, signal: 0 })).toEqual(['info exit code 0']);
-    expect(await settled({ output: KILL, agent: false, signal: 0 })).toEqual([`warn exit code 0 (${MEMORY})`]);
+    expect(await settled({ output: KILL, agent: false, signal: 0 })).toEqual(['info exit code 0']);
     expect(await settled({ output: '', agent: false })).toEqual(['warn killed by SIGKILL']);
     expect(await settled({ output: '', agent: false, lost: 'its connection closed' })).toEqual(['warn pane host lost: its connection closed']);
   });
 
-  // Every door a pane dies through reaches pane-shells.ts's `ended`, and main.ts settles it here once: a
-  // second door settling or logging a death of its own would skip telling main, as the pane exit did for
-  // every death but memory, or log a killed agent as a clean exit.
-  it('is the one place a pane death is settled and logged', () => {
+  // Every door a pane dies through reaches pane-shells.ts's `ended`, and main.ts settles it here once; a
+  // screen's session ends in chat-sessions.ts. A third door settling or logging a death of its own would
+  // skip telling main, as the pane exit did for every death but memory, or log a killed agent as a clean
+  // exit, or not at all, as a screen's death was. Each asks memoryEnding, which skips a clean end.
+  it('is the one place a pane death is settled and logged, beside the screen session end', () => {
     expect(callsOf('settlePaneDeath(')).toEqual({ 'src/main/main.ts': 1, 'src/main/panes/dead-agent.ts': 1 });
-    expect(callsOf('paneExitEntry(')).toEqual({ 'src/main/main.ts': 1 });
+    expect(callsOf('paneExitEntry(')).toEqual({ 'src/main/main.ts': 1, 'src/main/chat/chat-sessions.ts': 1 });
+    expect(callsOf('memoryEnding(')).toEqual({ 'src/main/panes/dead-agent.ts': 1, 'src/main/chat/chat-sessions.ts': 1, 'src/main/processes/out-of-memory.ts': 1 });
     expect(callsOf('main.ended(')).toEqual({ 'src/main/panes/pane-shells.ts': 2 });
   });
 });

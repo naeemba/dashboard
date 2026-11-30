@@ -523,7 +523,7 @@ const chats = registerChatSessions(table, {
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
   mainTurn: (slot, midTurn) => workerAnswers.mainTurn(slot, midTurn),
   signed: (slot, told, waiting) => workerAnswers.mainSigned(slot, told, waiting),
-  mainStopped: (slot, asked) => workerAnswers.mainStopped(slot, asked),
+  mainStopped: (slot, asked) => workerAnswers.mainStopped(slot, asked), log: (draft) => logStore.log(draft),
 });
 // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
 // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
