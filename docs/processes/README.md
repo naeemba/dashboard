@@ -144,6 +144,16 @@ by the kernel, the largest in the scope, and the rest go on. An agent whose
 default, `stop`, ended the whole scope with it, Claude included, and nothing
 said why (processes-decision-7).
 
+Every capped scope also gives its node processes a heap that fits it:
+`systemd-run --setenv` starts the command with `--max-old-space-size` at 75% of
+the scope's `MemoryHigh` first in `NODE_OPTIONS` (6144M in a job, 4608M in a
+task, 2304M in a default agent), and `DASHBOARD_NODE_HEAP` naming that flag.
+The environment's own `NODE_OPTIONS` follows it, so a heap the asker set wins;
+an outer scope's flag, named by `DASHBOARD_NODE_HEAP`, is dropped, so a job asked
+from an agent's pane gets the job's heap. `ScopeRequest` makes every door name
+the environment its process starts with (`src/main/processes/node-heap.ts`,
+processes-decision-10).
+
 The agent is told what the 137 was (processes-decision-8). `board guard
 --jobs`, which every session the app starts runs on a failed Bash call too
 (`src/main/workflow/killed-at-cap.ts`), reads its own scope off

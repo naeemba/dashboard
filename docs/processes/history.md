@@ -2,6 +2,9 @@
 
 One line per merged change: date and why.
 
+- 2026-11-30 — Every capped scope gives node a heap of 75% of its MemoryHigh, so
+  a job's tsc no longer aborts at node's 2G default under an 8G cap
+  (processes-decision-10)
 - 2026-11-30 — Agents and mains boxed for light work at 3G/4G and 1024 tasks,
   settings with a per-project override, and a command killed at the cap told
   so to the agent and its main (processes-decision-1, 8, 9)
