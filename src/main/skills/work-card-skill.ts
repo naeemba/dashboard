@@ -147,6 +147,10 @@ conflict after review, and one of them is thrown away.
   both took the next one say \`-decision-9\`, or \`1.5.0\`. If the pull
   request later conflicts on one, merge \`$3/$2\` again the same way and
   take the next free one.
+- When no type errors show after your edits and they changed a type, a
+  signature or an import: once those edits are made and before the tests,
+  register the project's type-check alone through the job queue below, and
+  fix what it finds. Once, not after each edit.
 - Run the project's checks: the ones its \`CLAUDE.md\` names, else its test,
   type-check and lint scripts. A project with a \`check\` script that runs them
   all and prints a summary (\`pnpm check\`) is checked with that, once: read the

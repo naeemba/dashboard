@@ -5,14 +5,27 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-30T19:18:38.038Z",
-  "updatedAt": "2026-11-30T19:25:13.502Z",
+  "updatedAt": "2026-11-30T19:51:45.010Z",
   "branch": "worker-panes-run-without-claude-code-s-type",
+  "pullRequest": 505,
   "comments": [
     {
       "at": "2026-11-30T19:25:13.502Z",
       "body": "Overlap check: card 1f86fb72 (Each pane's temp folder lives on disk; branch each-pane-s-temp-folder-lives-on-disk-not-i, uncommitted) edits src/main/chat/chat-sessions.ts, src/main/main.ts, src/main/command/pane-environment.ts. This card's fix lands in src/main/workers/dispatch.ts (appSessionSettings, the one settings object every worker session, terminal or screen, is started with), src/shared/settings/settings.ts and a new module; it aims to leave chat-sessions.ts and pane-environment.ts untouched, so at most a small main.ts overlap. Finding so far: the tsserver comes from the typescript-lsp plugin (user settings enabledPlugins); ENABLE_LSP_TOOL=0 does not stop it (tested, 2 servers still load); a --settings layer with enabledPlugins {<lsp plugin>: false} does (0 servers). Claude Code has no shared-server option: each session spawns its own over stdio."
+    },
+    {
+      "at": "2026-11-30T19:40:08.574Z",
+      "body": "Pull request #505 opened: Start workers without Claude Code's language-server plugins https://github.com/naeemba/dashboard/pull/505"
+    },
+    {
+      "at": "2026-11-30T19:51:24.358Z",
+      "body": "Review loop: converged, ready to merge. floor-addressed after 2 rounds, 2 findings addressed, 0 rejected (commits 89cbeeb2, fac2e853, both docs wording). Final check accepted fac2e853. No thread is open, nothing waits on a person, there is no conflict with main, and CI is green on the head commit."
+    },
+    {
+      "at": "2026-11-30T19:51:45.010Z",
+      "body": "Correction: round 1 (89cbeeb2) was not docs-only. It changed the /work-card skill text (work-card-skill.ts) and added a decision to docs/workers/decisions.md: a worker now registers the type-check once, after its type-changing edits, not after each one. Round 2 (fac2e853) was docs only."
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 1
 }

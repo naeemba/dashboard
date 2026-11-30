@@ -72,6 +72,12 @@ describe('parseSettings', () => {
     for (const rubbish of [0, -5, '45', null]) expect(parseSettings({ workers: { stallMinutes: rubbish } }, false).workers.stallMinutes).toBe(20);
   });
 
+  it('starts no language servers in workers unless the file turns them on', () => {
+    expect(parseSettings({}, false).workers.languageServers).toBe(false);
+    expect(parseSettings({ workers: { languageServers: true } }, false).workers.languageServers).toBe(true);
+    expect(parseSettings({ workers: { languageServers: 'yes' } }, false).workers.languageServers).toBe(false);
+  });
+
   it('checks for updates unless the file turns it off', () => {
     expect(parseSettings({}, false).updates).toEqual({ check: true });
     expect(parseSettings({ updates: { check: false } }, false).updates).toEqual({ check: false });
@@ -398,9 +404,9 @@ describe('capMoved', () => {
   const settings = defaultSettings(true);
   const moved = (field: string, value: unknown) => capMoved(settings, { ...settings, workers: { ...settings.workers, [field]: value } });
 
-  // Every field of workers but stallMinutes is a cap: a new one this list does not name fails here
-  // until capMoved compares it, or it is named as no cap.
-  const NOT_CAPS = ['stallMinutes'];
+  // Every field of workers but these is a cap: a new one this list does not name fails here until
+  // capMoved compares it, or it is named as no cap.
+  const NOT_CAPS = ['stallMinutes', 'languageServers'];
   it.each(Object.keys(settings.workers).filter((field) => !NOT_CAPS.includes(field)))('says a move of %s, and to no cap', (field) => {
     expect(moved(field, 99)).toBe(true);
     expect(moved(field, null)).toBe(true);

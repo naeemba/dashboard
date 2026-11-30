@@ -90,6 +90,9 @@ change is taken at once, and a lower cap stops nothing running.
 `workers.stallMinutes` (default 20) is how long one of them at work goes with
 no hook before it is shown stalled and main is told (docs/workers,
 workers-decision-13); any number above 0, written in settings.json by hand.
+`workers.languageServers` (default off) is whether a worker starts Claude
+Code's language-server plugins, its tsserver among them; main always does
+(docs/workers, workers-decision-17). The Workers section's toggle row.
 
 `jobs.slots` (default 2) is how many of the job queue's heavy runs run at once
 on the machine, a heavy run outside the queue counted as one; `jobs.loadPerCore`

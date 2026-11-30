@@ -528,6 +528,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker paused an hour on CI with a long conversation, when it wakes,
   then it has its whole conversation, never an idle compaction's summary; main
   keeps Claude Code's default (workers-decision-12).
+- Given a TypeScript project, when main dispatches a worker, then the worker
+  runs no tsserver of its own, and finds its type errors through the typecheck
+  job; main and a claude you start by hand keep theirs, and
+  `workers.languageServers` gives workers theirs back (workers-decision-17).
 - Given a machine whose `~/.claude/settings.json` names no rule for the app's
   commands, when main or a worker runs `node "$DASHBOARD_COMMAND" pane …`,
   `session …` or `node "$DASHBOARD_BOARD" …`, then it runs without a question:
