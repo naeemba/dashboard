@@ -268,11 +268,15 @@ trigger's paths are read against the pull request's files, not the push's own di
 The other half: a head whose checks are all `SKIPPED` or `NEUTRAL` is no run yet, never a pass
 (`onlySkipped` in `pull-request-status.ts`). new-crm #1328's draft pushes ran only skipped jobs,
 and an older wait called that green; `gh pr checks --watch` passes it too. The wait asks again a
-minute on. Still skipped then is a draft refused, as one with no checks is; a ready pull request
-passes, since a skipped check is a workflow whose trigger took the change and whose jobs' `if:`
-left them out (a label-gated job, say), which no trigger read can turn into a reason to refuse.
+minute on. Still skipped then is refused, draft or ready, with no workflow read: a ready pull
+request's skipped checks may be left from its draft days, under a `pull_request` trigger whose
+types lack `ready_for_review`, so `pr ready` starts no run and the draft refusal's own advice would
+merge a commit nothing tested. Nothing in the checks says which event recorded them. A ready one is
+told to push to run its jobs, or to merge by hand when they always skip (a label-gated job, say).
 The same rule is pane status's `passed`, which had counted a skipped check as one that passed.
 
-A pull request that changes a workflow file counts it as one that runs, unread:
-`pull_request_target` runs the base branch's copy, so a `paths-ignore` the pull request adds to the
-head's copy would otherwise pass a change the base's copy is about to run on.
+A workflow file the pull request changes is read twice, at the head commit and at the base branch,
+and counts as running when either copy would: `pull_request_target` runs the base's copy, so a
+`paths-ignore` the pull request adds to the head's copy would otherwise pass a change the base's
+copy is about to run on. One it adds has no base copy and one it deletes no head copy (the status
+`gh api pulls/<n>/files` gives), so a pull request that edits a release or cron workflow passes.

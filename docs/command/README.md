@@ -25,16 +25,16 @@ moved head is waited on from the start, after a line `the head moved from <old> 
 the wait; waiting on <new>`, and the verdict names the commit whose checks it watched. Then it runs
 `gh pr merge --merge --match-head-commit <sha>`. No checks reported, or checks that all skipped
 (`SKIPPED` or `NEUTRAL`, which `gh pr checks` passes), is asked once more a minute later. Still
-only skipped checks on a ready pull request merges, as a workflow whose trigger took the change and
-whose jobs' `if:` left them all out; on a draft it is refused. Still none
+only skipped checks is refused, on a draft or a ready one: a ready one's may be left from its draft
+days, so it is told to push to run its jobs, or merge by hand if they always skip. Still none
 is merged only when the last twenty merged pull requests of the pull request's own
 repository (read from its url, so a url target for another repository is judged by that one)
 reported no check
 (`gh pr list --repo <host>/<owner>/<repo> --state merged --json statusCheckRollup`), whatever
 triggered them or whichever service ran them, or when every check they reported came from GitHub
-Actions, the pull request changes no workflow file (`pull_request_target` runs the base
-branch's copy, which the head's cannot speak for), and no workflow file at the head commit would
-start on the change: its `pull_request` or
+Actions and no workflow file at the head commit, nor the base branch's copy of one the pull
+request changes (`pull_request_target` runs that copy), would start on the change: its
+`pull_request` or
 `pull_request_target` trigger against the base branch, or its `push` trigger against the head
 branch, through `branches`, `branches-ignore`, `paths` and `paths-ignore` (`workflow-triggers.ts`).
 Anything else is refused, since CI that never started on the commit is not a pass
@@ -363,10 +363,11 @@ Folders: `src/main/command/`.
   passes with the same words. With a workflow whose filters take the change, it is refused, naming
   that workflow.
 - Given a head whose only checks were skipped, when `pr wait` runs, then it asks again a minute
-  on: a draft still skipped is refused, a ready pull request still skipped passes, and one whose
-  run started is waited on.
+  on: a draft or a ready pull request still skipped is refused, without reading any workflow, and
+  one whose run started is waited on.
 - Given a pull request with no checks that changes a file under `.github/workflows/`, when
-  `pr land` runs, then it is refused naming that workflow, without reading any workflow file.
+  `pr land` runs, then that workflow is read at the head and at the base: it is refused naming the
+  workflow when either copy would run, and merges when neither does (a `push: tags` release one).
 - Given the project's checkout is on main with nothing uncommitted, when
   `pr land 12` merges into main, then a second line says main was fast-forwarded in that folder;
   with an edited file there it says so and leaves the checkout as it was, and the land still

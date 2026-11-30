@@ -32,29 +32,31 @@ the start, after a line \`the head moved from <old> to <new> during the wait; wa
 land waits the same, then merges that commit: gh pr merge --merge --match-head-commit <sha>, so a
 push after the wait is refused rather than merged unchecked. No checks reported a minute after
 asking, or only skipped ones, is refused on a draft, since a repository's CI may skip one. Only
-skipped checks on a ready pull request are waited on a minute more, then passed. No checks passes
-in a repository whose recently merged pull requests reported no check, or whose checks all came
-from GitHub Actions when the pull request changes no workflow and no workflow's pull_request or
-push filters (branches, paths) match its changed files; anywhere else it is refused, since its CI
+skipped checks on a ready pull request are waited on a minute more, then refused: push to run its
+jobs, or gh pr merge by hand if they always skip. No checks passes in a repository whose recently
+merged pull requests reported no check, or whose checks all came from GitHub Actions when no
+workflow's pull_request or push filters (branches, paths) match its changed files, read at the
+head and, for a workflow it changes, at the base too; anywhere else it is refused, since its CI
 did not start on that commit (a push, or gh pr merge by hand, if it never will). A pull request
 GitHub says conflicts with its base is refused at once, naming the files, since CI does not run on
-it. A merge call that fails is checked against the pull request: merged at that commit is merged. A conflict git merges cleanly (GitHub ignores a merge
-driver in .gitattributes) is merged and pushed to the branch by wait and land themselves, printing
-\`merged <remote>/<base> into <branch> cleanly at <sha>\`. A land that finds a real conflict sends
-/pr-conflicts to the agent working its branch (pane conflicted), prints \`sent /pr-conflicts <n> to
-<pane>\`. Either then waits for a new head commit and starts over, at most ${HAND_OFFS} times and
-${NEW_HEAD_WAIT_MS / 60_000} minutes of waiting in all; a real conflict on a wait, or a land with no agent on the
-branch, stops at the conflict. A network error on any gh call is tried
-again for about ${RETRY_MINUTES} minutes, waiting longer each time. The last line is the verdict: \`merged <n> at
-<sha>\`, \`checks passed on <sha>\`, \`conflicts with <base>: <files>\`, or why not. The wait is as
-long as CI takes: run it in the background with the longest timeout allowed; one stopped at that
-limit has not failed, run it again. Once merged, the checkout on the base branch (the project's own,
-or the worktree that has it) is fast-forwarded when it has nothing uncommitted, so no git pull is
-needed after, and the worker pane on its branch is released, unless it is the pane the land runs
-in: a line before the verdict says \`released <pane>\` or \`kept <pane>: <why>\` (the keyboard, a
-question, mid-turn, typed into by you, or no main handed it work). --keep merges without releasing
-it. It runs in the project of the folder you are in, or with --project in that project's folder
-from ~/.dashboard/projects.yaml.
+it. A merge call that fails is checked against the pull request: merged at that commit is merged.
+A conflict git merges cleanly (GitHub ignores a merge driver in .gitattributes) is merged and
+pushed to the branch by wait and land themselves, printing \`merged <remote>/<base> into <branch>
+cleanly at <sha>\`. A land that finds a real conflict sends /pr-conflicts to the agent working its
+branch (pane conflicted), prints \`sent /pr-conflicts <n> to <pane>\`. Either then waits for a new
+head commit and starts over, at most ${HAND_OFFS} times and ${NEW_HEAD_WAIT_MS / 60_000} minutes of
+waiting in all; a real conflict on a wait, or a land with no agent on the branch, stops at the
+conflict. A network error on any gh call is tried again for about ${RETRY_MINUTES} minutes, waiting
+longer each time. The last line is the verdict: \`merged <n> at <sha>\`, \`checks passed on
+<sha>\`, \`conflicts with <base>: <files>\`, or why not. The wait is as long as CI takes: run it
+in the background with the longest timeout allowed; one stopped at that limit has not failed, run
+it again. Once merged, the checkout on the base branch (the project's own, or the worktree that has
+it) is fast-forwarded when it has nothing uncommitted, so no git pull is needed after, and the
+worker pane on its branch is released, unless it is the pane the land runs in: a line before the
+verdict says \`released <pane>\` or \`kept <pane>: <why>\` (the keyboard, a question, mid-turn,
+typed into by you, or no main handed it work). --keep merges without releasing it. It runs
+in the project of the folder you are in, or with --project in that project's folder from
+~/.dashboard/projects.yaml.
 
 ${WRITE_HELP}`;
 
@@ -135,20 +137,24 @@ function pullRequestOf(url: string): PullRequestPlace | undefined {
   return host === undefined ? undefined : { host, name, number };
 }
 
-// The first workflow at the head commit that would start on the pull request's changes, or none:
-// a failed gh answer is returned as it is. A workflow the pull request itself changes is taken to run,
-// unread: pull_request_target runs the base branch's copy, which the head's says nothing of.
+// The first workflow that would start on the pull request's changes, or none: a failed gh answer is
+// returned as it is. Each workflow is read at the head commit, and one the pull request changes is
+// read at the base branch too, since pull_request_target runs the base's copy: either copy running
+// counts. A workflow the pull request adds has no base copy, and one it deletes no head copy.
+const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: string, base: string, branch: string): Promise<ProgramAnswer & { workflow?: string }> {
   const api = (path: string, ...words: string[]) => patiently(ports, ['api', '--hostname', pull.host, `repos/${pull.name}/${path}`, ...words]);
-  const files = await api(`pulls/${pull.number}/files`, '--paginate', '-q', '.[].filename');
+  // A line per file: its name, its status and the name it had before a rename, a tab apart.
+  const files = await api(`pulls/${pull.number}/files`, '--paginate', '-q', '.[] | "\\(.filename)\\t\\(.status)\\t\\(.previous_filename // "")"');
   if (!files.ok) return files;
-  const change = { base, branch, files: lines(files.output) };
-  const edited = change.files.find((file) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file));
-  if (edited !== undefined) return { ok: true, output: '', workflow: edited };
+  const changed = lines(files.output).map((line) => line.split('\t'));
+  const change = { base, branch, files: changed.map(([file]) => file) };
   const listed = await api(`contents/.github/workflows?ref=${sha}`, '-q', '.[] | select(.type == "file") | .path | select(test("\\\\.ya?ml$"))');
   if (!listed.ok) return listed;
-  for (const workflow of lines(listed.output)) {
-    const text = await api(`contents/${workflow}?ref=${sha}`, '-H', 'Accept: application/vnd.github.raw');
+  const onBase = changed.filter(([, status]) => status !== 'added').map(([file, , before]) => before || file).filter((file) => WORKFLOW_FILE.test(file));
+  const copies = [...lines(listed.output).map((workflow) => ({ workflow, ref: sha })), ...onBase.map((workflow) => ({ workflow, ref: encodeURIComponent(base) }))];
+  for (const { workflow, ref } of copies) {
+    const text = await api(`contents/${workflow}?ref=${ref}`, '-H', 'Accept: application/vnd.github.raw');
     if (!text.ok) return text;
     if (workflowRuns(text.output, change)) return { ok: true, output: '', workflow };
   }
@@ -225,12 +231,14 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
     return checksPassed(ports, target, after, true);
   }
   if (!checks.ok && !none) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
-  // Still skipped a minute on, a ready pull request passes: a skipped check is a workflow whose trigger
-  // took the change and whose jobs' `if:` left them out, which no trigger read here can say otherwise.
-  if (!none && (!skipped || !draft)) return { ok: true, sha, base, branch };
+  if (!none && !skipped) return { ok: true, sha, base, branch };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, a change no workflow's filters take, or a pull request that came to conflict after the first look.
   if (conflicting(after)) return conflictAnswer(target, base, sha, branch);
+  // Still skipped a minute on, a ready pull request is refused unread: its skipped checks may be left
+  // from its draft days, under a trigger that marking it ready does not start, and nothing in the
+  // checks says whether they were (command-decision-14).
+  if (skipped && !draft) return { ok: false, output: `only skipped checks on ${sha} a minute on: its jobs skipped every run on it; push to run them, or merge it by hand if they always skip; ${target} is not merged` };
   const nothing = `${skipped ? 'only skipped checks' : NO_CHECKS} on ${sha}`;
   // Some repositories' CI skips a draft and some runs on it, so only a draft with no checks is refused.
   if (draft) return { ok: false, output: `${nothing}, and ${target} is a draft, which CI may skip; mark it ready (pr ready ${target}) and run it again if it should run` };
