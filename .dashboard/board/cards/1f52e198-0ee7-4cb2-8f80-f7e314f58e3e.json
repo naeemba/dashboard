@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-28T09:56:38.671Z",
-  "updatedAt": "2026-11-30T14:14:46.806Z",
+  "updatedAt": "2026-11-30T14:14:54.968Z",
+  "branch": "app-watchdog-interrupt-and-resume-a-turn-wh",
   "comments": [
     {
       "at": "2026-11-30T03:38:13.023Z",
@@ -20,6 +21,6 @@
       "body": "Shipped 2026-11-30 on the user's go. Cover all three stall kinds seen today (see the two earlier comments): a main or worker turn whose model request never answers; a Workflow subagent silent for an hour inside a review loop (resume from its run id replays finished agents); and a pane 'waiting on a background task' whose task process is gone and whose completion notice never came. Fit with what landed today: #490 (pausedOnlyOnCi), #491 (paused-on task names), #493/#499 (death notices), #497 (job queue: a job wait is not a stall). Quality bar: engineer it properly, every door, docs, no dead code, pnpm check green, list what only a hand check can prove. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done."
     }
   ],
-  "column": "Backlog",
-  "order": 4
+  "column": "Doing",
+  "order": 0
 }
