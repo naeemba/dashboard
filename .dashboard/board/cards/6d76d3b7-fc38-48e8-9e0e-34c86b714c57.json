@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:48:10.994Z",
-  "updatedAt": "2026-11-29T20:48:10.995Z",
-  "column": "Backlog",
-  "order": 12
+  "updatedAt": "2026-11-30T09:39:29.953Z",
+  "branch": "workers-use-the-app-s-browser-even-when-a-p",
+  "column": "Doing",
+  "order": 1
 }
