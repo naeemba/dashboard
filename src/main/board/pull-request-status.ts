@@ -10,6 +10,8 @@ import { merged, type PullRequest } from './pull-request-column';
 
 const FAILED = new Set(['FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE']);
 const RUNNING = new Set(['PENDING', 'EXPECTED']);
+// What gh pr checks calls "skipping": a job whose `if` was false, never a run that passed.
+const SKIPPED = new Set(['SKIPPED', 'NEUTRAL']);
 
 // Merged; else a failed check over a running one over the review over whether it can merge. Null for a
 // closed pull request, and for an open one with nothing to say: conflicting, or waiting on a review.
@@ -17,7 +19,7 @@ export function pullRequestStatus(pull: PullRequest): PullRequestStatus | null {
   if (pull.state === 'MERGED') return 'merged';
   if (pull.state === 'CLOSED') return null;
   const { statusCheckRollup, reviewDecision, mergeable } = pull;
-  const checks = (Array.isArray(statusCheckRollup) ? statusCheckRollup : []).map(checkState);
+  const checks = checkStates(statusCheckRollup);
   if (checks.includes('failed')) return 'failed';
   if (checks.includes('running')) return 'running';
   if (reviewDecision === 'APPROVED') return 'approved';
@@ -25,19 +27,31 @@ export function pullRequestStatus(pull: PullRequest): PullRequestStatus | null {
   return mergeable === 'MERGEABLE' ? 'mergeable' : null;
 }
 
-// At least one check ran and every one passed: what pane status says of an open pull request the
-// glyph has nothing for.
+// At least one check ran and every one passed or was skipped: what pane status says of an open pull
+// request the glyph has nothing for.
 export function checksPassed(pull: PullRequest): boolean {
-  const { statusCheckRollup } = pull;
-  return Array.isArray(statusCheckRollup) && statusCheckRollup.length > 0
-    && statusCheckRollup.every((check) => checkState(check) === 'passed');
+  const states = checkStates(pull.statusCheckRollup);
+  return states.includes('passed') && states.every((state) => state === 'passed' || state === 'skipped');
 }
 
+// Checks on the head, every one of them skipped: no run yet, never a pass. Seen: a draft's pushes whose
+// runs all skipped, called green by a wait (new-crm #1328). `pr wait` and `pr land` read it too.
+export function onlySkipped(statusCheckRollup: unknown): boolean {
+  const states = checkStates(statusCheckRollup);
+  return states.length > 0 && states.every((state) => state === 'skipped');
+}
+
+// A check on the head still queued or running, which `pr wait` and `pr land` wait on rather than pass.
+export const checksRunning = (statusCheckRollup: unknown): boolean => checkStates(statusCheckRollup).includes('running');
+
+const checkStates = (statusCheckRollup: unknown) => (Array.isArray(statusCheckRollup) ? statusCheckRollup : []).map(checkState);
+
 // A check run says `status` and, once completed, `conclusion`; a commit status says only `state`.
-function checkState(check: unknown): 'failed' | 'running' | 'passed' {
+function checkState(check: unknown): 'failed' | 'running' | 'skipped' | 'passed' {
   const { status, conclusion, state } = (typeof check === 'object' && check !== null ? check : {}) as Record<string, unknown>;
   if (FAILED.has(String(conclusion ?? state))) return 'failed';
   if ((status !== undefined && status !== 'COMPLETED') || RUNNING.has(String(state))) return 'running';
+  if (SKIPPED.has(String(conclusion))) return 'skipped';
   return 'passed';
 }
 

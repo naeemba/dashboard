@@ -23,18 +23,30 @@ on runs it to land its own (ship-decision-1). It notes the head commit, waits on
 a push during it would end the wait on the new commit's checks under the old commit's name. A
 moved head is waited on from the start, after a line `the head moved from <old> to <new> during
 the wait; waiting on <new>`, and the verdict names the commit whose checks it watched. Then it runs
-`gh pr merge --merge --match-head-commit <sha>`. No checks reported is asked once more a minute
-later; still none is merged only when the last twenty merged pull requests of the pull request's own
+`gh pr merge --merge --match-head-commit <sha>`. No checks reported, or checks that all skipped
+(`SKIPPED` or `NEUTRAL`, which `gh pr checks` passes), is asked once more a minute later; a check
+still queued or running once the watch ends is watched again a minute on. Still only skipped
+checks is no run, judged as none is, except that skipped checks prove the repository has CI. Still
+none on a draft is refused, and on a ready one
+is merged only when the last twenty merged pull requests of the pull request's own
 repository (read from its url, so a url target for another repository is judged by that one)
 reported no check
 (`gh pr list --repo <host>/<owner>/<repo> --state merged --json statusCheckRollup`), whatever
-triggered them or whichever service ran them, and refused otherwise, since CI that never started on
-the commit is not a pass (command-decision-7). A merge call that fails is read back from the pull
-request: merged at the noted commit is reported merged (the merge went through and only gh's answer
-was lost). A network error on any gh call, `error connecting to api.github.com` and a TLS handshake
-timeout among them, is tried again for about four minutes, each wait longer (`RETRY_WAITS_MS`), and
-is never read as a failed check (only gh's own lines are read, never a check row's description); one
-that outlasts them says gh's answer was lost, never that a check failed or the merge was refused. A
+triggered them or whichever service ran them, or when every check they reported came from GitHub
+Actions and no workflow file at the head commit or at the base branch (no `.github/workflows`
+folder at a ref is no workflows there; `pull_request` runs the
+merge commit's copy, `pull_request_target` the base's) would start on the change: its
+`pull_request` or
+`pull_request_target` trigger against the base branch, or its `push` trigger against the head
+branch, through `branches`, `branches-ignore`, `paths` and `paths-ignore` (`workflow-triggers.ts`).
+Anything else is refused, since CI that never started on the commit is not a pass
+(command-decision-7, command-decision-14); a workflow that should have run is named in the
+refusal. A merge call that fails is read back from the pull request: merged at the noted commit is
+reported merged (the merge went through and only gh's answer was lost). A network error on any gh
+call, `error connecting to api.github.com` and a TLS handshake timeout among them, is tried again
+for about four minutes, each wait longer (`RETRY_WAITS_MS`), and is never read as a failed check
+(only gh's own lines are read, never a check row's description); one that outlasts them says gh's
+answer was lost, never that a check failed or the merge was refused. A
 pull request GitHub calls `CONFLICTING`, at the first look, when no checks start, or when the merge
 is refused, is not waited on, since CI does not run on it: the files come from `git merge-tree` on
 the project's remote's base and the head commit, touching no checkout. A failed check, a conflict or
@@ -347,6 +359,18 @@ Folders: `src/main/command/`.
   then nothing is merged and it exits 1; where none of the last twenty reported
   one (no workflows, or only Dependabot or Pages ones) it merges and says the
   repository has no CI.
+- Given a docs-only pull request in a repository whose CI workflow has `paths-ignore: ['docs/**']`
+  and whose merged pull requests' checks all came from Actions, when `pr land` finds no checks,
+  then it merges at the head commit and says `no workflow runs on its changed files`; `pr wait`
+  passes with the same words. With a workflow whose filters take the change, it is refused, naming
+  that workflow.
+- Given a head whose only checks were skipped, when `pr wait` runs, then it asks again a minute
+  on: a draft still skipped is refused, a ready one is refused naming a workflow whose filters take
+  its files (even when no merged pull request reported a check) and passes when none does, and
+  one whose run started is waited on.
+- Given a pull request with no checks, when `pr land` runs, then every workflow is read at the
+  head and at the base: it is refused naming the workflow when any copy would run (one main gained
+  after the branch was cut included), and merges when none does (a `push: tags` release one).
 - Given the project's checkout is on main with nothing uncommitted, when
   `pr land 12` merges into main, then a second line says main was fast-forwarded in that folder;
   with an edited file there it says so and leaves the checkout as it was, and the land still
