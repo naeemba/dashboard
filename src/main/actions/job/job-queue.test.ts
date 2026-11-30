@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../../shared/settings/job-settings';
+import { jobLog } from '../../jobs/job-command';
 import type { SavedJobs } from '../../jobs/job-store';
 import type { Job, MachineReading } from '../../jobs/jobs';
 import { jobQueue, type JobQueuePorts } from './job-queue';
@@ -84,7 +85,8 @@ describe('a job ending', () => {
     await run('pnpm check');
     await settle();
     queue.ended('j1', 1);
-    expect(prompts).toEqual([['1:2', expect.stringMatching(/^job j1 `pnpm check` in \/work\/app: exit 1 after 0s\. Last 1 lines:\ndone in 3s\nFull log: \/data\/jobs\/j1\.log$/)]]);
+    // The log's path as the platform joins it: backslashes on Windows.
+    expect(prompts).toEqual([['1:2', `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Last 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}`]]);
     expect(mains).toEqual([]);
   });
 
