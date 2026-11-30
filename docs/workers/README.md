@@ -127,7 +127,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   is 4` at once, claims no pane and makes no worktree; when one of the 4 is done
   (5 seconds after its turn ends, with no new turn begun), released or gone, q7
   starts, its pane and worktree picked then, and the main
-  that queued it is told `q7 started: …` (workers-decision-11). An entry for
+  that queued it is told `q7 started: …`, except a review the project's own
+  main queued, told by the review's start notice instead (workers-decision-11). An entry for
   another project behind q7 starts meanwhile, unless 8 run in all: then the
   answer is `8 running, the total cap is 8` and nothing starts.
 - Given ships and runs queued, when a review is queued (`board review`, a move
