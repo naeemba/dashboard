@@ -2,6 +2,9 @@
 
 One line per merged change: date and why.
 
+- 2026-11-30 — Capped scopes run OOMPolicy=continue, so one out-of-memory job
+  no longer kills the whole pane, and an agent the kernel kills is reported as
+  that (processes-decision-7)
 - 2026-11-29 — A closed project stops its panes' scopes through the panes'
   stopOrWarn, so a change to a stop that fails reaches every door
 - 2026-11-20 — A main session's scope is stopped when the app quits or is

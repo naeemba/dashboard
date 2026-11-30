@@ -12,4 +12,10 @@ describe('isDoneReport', () => {
       expect(isDoneReport(stallNotice('api-terminal-2', id, 5, 'working'))).toBe(true);
     }
   });
+
+  it("reads a notice that says why the worker's session ended, on one line", () => {
+    const notice = doneReport('api-terminal-2', '2:1', 'idle', false, 'Running tsc.', 'Claude Code process exited\nwith code 137 (out of memory)');
+    expect(notice).toContain('Its session ended on its own: Claude Code process exited with code 137 (out of memory). Its last message: Running tsc.');
+    expect(isDoneReport(notice)).toBe(true);
+  });
 });

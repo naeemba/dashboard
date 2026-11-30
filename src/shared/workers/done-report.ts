@@ -10,10 +10,13 @@ import { PANE_ADDRESS, paneLink } from './pane-link';
 // `pane report` prints more of it. `row` is the worker's line as `pane status` prints it, without its
 // report (status-lines.ts's paneRow): its state, folder, card, branch and pull request, so main need not
 // run pane list and gh pr list after every notice.
-export function doneReport(name: string, id: string, row: string, paused = false, lastMessage?: string): string {
+// `ended` is why its session ended on its own, for a worker whose Claude died rather than stopped
+// (the out-of-memory kill among them, out-of-memory.ts), so main is not left to guess from a bare stop.
+export function doneReport(name: string, id: string, row: string, paused = false, lastMessage?: string, ended?: string): string {
   const what = paused ? PAUSED : STOPPED;
+  const why = ended === undefined ? '' : ` ${ENDED}${oneLineTail(ended, NOTICE_TAIL).replace(/\.$/, '')}.`;
   const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${oneLineTail(lastMessage, NOTICE_TAIL)}`;
-  return `${name} in pane ${id} (${paneLink(id)}) ${what} ${ROW}${row}.${said}`;
+  return `${name} in pane ${id} (${paneLink(id)}) ${what} ${ROW}${row}.${why}${said}`;
 }
 
 // The tool call a stalled worker is still in (stall.ts): its name, what its input says it does (a
@@ -52,6 +55,7 @@ export const PAUSE_CEILING_MS = 30 * 60 * 1000;
 const UNREPORTED = 'without sending you a report.';
 const IF_REPORTED = 'If it sent you a report, that says what it did;';
 const LAST_SAID = 'Its last message: ';
+const ENDED = 'Its session ended on its own: ';
 const ROW = 'Its `pane status` line: ';
 const STOPPED = `has stopped ${UNREPORTED}`;
 const PAUSED = `has been paused for ${PAUSE_CEILING_MS / 60_000} minutes, waiting on its own background work, ${UNREPORTED}`;

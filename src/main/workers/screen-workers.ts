@@ -49,6 +49,9 @@ export type ScreenPorts = {
   // Where the sessions run, and which ones it kept through the restart (screen-host-client.ts).
   host: ScreenHost;
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): void;
+  // The worker's session ended at work with an error, which chat-sessions.ts has already said was
+  // memory when the kernel killed it (session-requests.ts's ended).
+  ended(id: string, why: string): void;
   // A new conversation id for the project, in the session index the drawer lists as a screen's.
   newSession(projectPath: string, directory: string, card: string | null, kind: 'screen'): string;
   // A conversation picked in a screen's /resume, which the next resume of it opens on a screen.
@@ -211,9 +214,9 @@ export function screenWorkers(ports: ScreenPorts) {
         const atWork = !worker.done;
         worker.done = true;
         // A session that failed at work, a start the screen host refused among them, ran no Stop hook and
-        // took no prompt: main is told it stopped, or it waits on a report that never comes. A finished
-        // worker already reported, so the host dying under it says nothing more.
-        if (atWork && event.kind === 'ended' && event.error !== null) report(worker.id, 'done');
+        // took no prompt: main is told it stopped, and why, or it waits on a report that never comes. A
+        // finished worker already reported, so the host dying under it says nothing more.
+        if (atWork && event.kind === 'ended' && event.error !== null) ports.ended(worker.id, event.error);
       } else if (signal !== 'started') report(worker.id, signal);
       else if (!worker.resume) {
         worker.resume = true;

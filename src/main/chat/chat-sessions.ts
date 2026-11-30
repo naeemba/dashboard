@@ -16,6 +16,8 @@ import { forkFrom } from '../../shared/chat/chat-rewind';
 import { homedir } from 'node:os';
 import { failureText } from '../../shared/errors/failure';
 import { runningUnits } from '../processes/memory-sweep';
+import { endedWith } from '../processes/out-of-memory';
+import { slotEndings } from './slot-endings';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import { withPaneId } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
@@ -119,6 +121,7 @@ export function registerChatSessions(
   // not replay it. A choice clears it until the next report.
   const reportedFast = new Map<number, boolean>();
   const turns = midTurns();
+  const endings = slotEndings();
   const file = path.join(host.userData, 'chat-sessions.json');
   const remembered = readStringRecord(file);
   // Per project, the message a /rewind of the conversation resumes up to, until the next prompt's
@@ -295,7 +298,14 @@ export function registerChatSessions(
       // in a loop. The screen says it ended, and the next prompt starts it.
       if (session.stopped) return;
       sessions.delete(slot);
-      host.send(slot, { kind: 'ended', error });
+      // A Claude the kernel killed at its scope's cap says only that it was killed. Asked once the
+      // session is out of the map, so a prompt sent while the journal answers starts a new one, once
+      // the screen has been told this one ended.
+      const said = error;
+      await endings.ending(slot, async () => {
+        const why = said === null ? null : await endedWith(said, session.unit, Date.now());
+        host.send(slot, { kind: 'ended', error: why });
+      });
     })();
     return session;
   }
@@ -307,7 +317,7 @@ export function registerChatSessions(
     if (!session) {
       const worker = host.worker(slot);
       turns.started(slot, worker && host.kept(worker.session));
-      session = start(slot, projectPath);
+      session = endings.settled(slot).then(() => start(slot, projectPath));
       sessions.set(slot, session);
       session.catch((error: unknown) => {
         if (sessions.get(slot) === session) {
@@ -326,13 +336,15 @@ export function registerChatSessions(
     const id = randomUUID();
     const projectPath = pageFolder(host, slot);
     if (isRefused(projectPath)) return id;
-    host.send(slot, { kind: 'prompt', content, id });
-    const session = running(slot, projectPath);
-    turns.sent(slot);
-    session.then(
-      (session) => session.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid: id }),
-      () => undefined,
-    );
+    endings.after(slot, () => {
+      host.send(slot, { kind: 'prompt', content, id });
+      const session = running(slot, projectPath);
+      turns.sent(slot);
+      session.then(
+        (session) => session.input.push({ type: 'user', message: { role: 'user', content }, parent_tool_use_id: null, uuid: id }),
+        () => undefined,
+      );
+    });
     return id;
   }
   // The slot's query if a session is running or starting. Its start failing is running()'s to report,
@@ -371,6 +383,7 @@ export function registerChatSessions(
   function stop(slot: number): void {
     const session = sessions.get(slot);
     sessions.delete(slot);
+    endings.drop(slot);
     turns.stopped(slot);
     void session?.then((running) => {
       running.stopped = true;
