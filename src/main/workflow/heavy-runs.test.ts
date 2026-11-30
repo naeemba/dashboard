@@ -168,6 +168,7 @@ describe('onlyHeavyRuns', () => {
     'docker compose run --build web python manage.py flush --noinput',
     'npx --package=evil-pkg tsc',
     'bunx --package=evil-pkg tsc',
+    'bun -r test',
     'docker --context=prod compose up --build -d',
     'docker -H=ssh://prod compose build',
     'docker compose build --push',
