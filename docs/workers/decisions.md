@@ -874,6 +874,6 @@ report; each time its CI was only queued behind the one self-hosted runner.
   ceiling.
 - **The end of the CI wait gives a fresh ceiling.** A `pr land` goes on after its checks, through
   a conflict hand-off of up to hours, so a pause whose notice was held back for CI gets a new
-  30-minute ceiling at pane.ci-resume (`recheck` in `stop-notices.ts`). Not told at once: a `pr
-  wait` ends right after its ci-resume and wakes the worker, and main would hear of every long CI
-  wait again.
+  30-minute ceiling at pane.ci-resume (`recheck` in `stop-notices.ts`), and so does one still held
+  for main's turn end. Not told at once: a `pr wait` ends right after its ci-resume and wakes the
+  worker, and main would hear of every long CI wait again.

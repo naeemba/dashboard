@@ -245,6 +245,19 @@ describe('stopNotices', () => {
         expect(noticed).toEqual([]);
       });
 
+      it('gives a held pause a fresh ceiling when its CI wait ends, not the notice at turn end', () => {
+        const { notices, noticed, paused, busy, pass } = clock();
+        busy.add('2:1');
+        notices.state('2:1', 'done', { background: 1, scheduled: 0 });
+        pass(1000);
+        notices.recheck('2:1');
+        busy.delete('2:1');
+        notices.turnOver();
+        expect(noticed).toEqual([]);
+        pass(1000);
+        expect(paused).toEqual(['2:1']);
+      });
+
       it('tells only the stop when a held pause is followed by a stop in the same turn', () => {
         const { notices, noticed, paused, busy, pass } = clock();
         busy.add('2:1');
