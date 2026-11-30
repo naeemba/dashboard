@@ -71,6 +71,13 @@ describe('pr ready', () => {
     expect(tries(github, 'ready')).toBe(0);
   });
 
+  it('says a ready pull request is ready already without waiting on GitHub to work out its mergeability', async () => {
+    const github = fakeGitHub({ 'pr view': [head('UNKNOWN', false)] });
+    expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual({ ok: true, output: '12 is ready for review already' });
+    expect(github.waited).toEqual([]);
+    expect(tries(github, 'ready')).toBe(0);
+  });
+
   it('marks a draft ready, and a 502 that did is done', async () => {
     const github = fakeGitHub({ 'pr view': [head('MERGEABLE', true), { ok: true, output: 'false' }], 'pr ready': [badGateway] });
     expect(await writePullRequest(github.ports, { verb: 'ready', target: '12', undo: false })).toEqual({ ok: true, output: '12 is ready for review' });
