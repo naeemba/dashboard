@@ -194,7 +194,7 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // is told as at a stop that said so, and the notice says why. Nothing for a worker already stopped.
   ended(id: string, why: string): void;
   // The pane's turn ended by its program's own word, a turn stopped with Escape among them, which runs
-  // no Stop hook: the watchdog no longer reads it as mid-turn until a hook says it is at work again.
+  // no Stop hook: neither the stall sweep nor the watchdog reads its silence until its next hook.
   turnOver(id: string): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
@@ -277,14 +277,14 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const prompts = promptSources();
   // The panes on a turn the app's question started (app-question.ts), until a prompt of anyone else's.
   const appTurns = new Set<string>();
-  // The panes whose turn their program said ended, until their next hook (turnOver).
-  const turnsOver = new Set<string>();
+  // The transcript each pane's session last named, which the watchdog finds its workflows beside.
+  const transcripts = new Map<string, string>();
   // When each worker's hooks last spoke, for its stall (stall.ts).
   const stalls = stallWatch(ports.stallMinutes);
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
   const forgetWorker = (id: string) => {
     appTurns.delete(id);
-    turnsOver.delete(id);
+    transcripts.delete(id);
     notices.forget(id);
     stalls.forget(id);
     lastMessages.delete(id);
@@ -590,7 +590,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const closed = notOpen(id);
     if (closed) return closed;
     stalls.sign(id, told);
-    turnsOver.delete(id);
+    if (told.transcript !== undefined) transcripts.set(id, told.transcript);
     if (state === 'running') failures.working(id);
     if (onAppTurn(id, state, told)) return answered('');
     if (told.lastMessage !== undefined) lastMessages.set(id, tail(told.lastMessage, LAST_MESSAGE_KEPT));
@@ -626,12 +626,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     inTurn(id) {
       const { slot, index } = paneFromId(id);
       if (index === MAIN_INDEX) return busyMains.has(slot);
-      return ports.agentIn(id) && states.get(id) === undefined && !appTurns.has(id) && !turnsOver.has(id);
+      return ports.agentIn(id) && states.get(id) === undefined && !appTurns.has(id);
     },
     unanswered: stalls.unanswered,
     paused(id) {
       const said = states.get(id);
-      return ports.agentIn(id) && said !== undefined && isPaused(said.waiting) ? { waiting: said.waiting, since: said.since } : null;
+      if (!ports.agentIn(id) || said === undefined || !isPaused(said.waiting)) return null;
+      return { waiting: said.waiting, since: said.since, transcript: transcripts.get(id) };
     },
     shellsAlive: ports.shellsAlive,
     lastWorkflowRun: ports.lastWorkflowRun,
@@ -726,7 +727,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     notify,
     ended,
-    turnOver: (id: string) => { turnsOver.add(id); },
+    turnOver: (id: string) => stalls.over(id),
     pausedOn(id: string, now: number) {
       const said = states.get(id);
       return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;

@@ -1,5 +1,5 @@
 import type { StopWaiting } from '../../shared/workers/worker-roster';
-import type { Stall } from './stall';
+import { silentMinutes, type Stall } from './stall';
 import { UNANSWERED_ERROR } from './turn-failures';
 
 // The app's watchdog over the sessions it runs (workers-decision-16): three stalls nothing else wakes,
@@ -16,10 +16,12 @@ import { UNANSWERED_ERROR } from './turn-failures';
 // - Background tasks whose process is gone: a pause on shell tasks with no shell of the session's left
 //   on two sweeps running, its completion notice never come. The session is told to read their output.
 
-const MINUTE_MS = 60_000;
 export const WORKFLOW_SILENT_MINUTES = 60;
 
 export type WorkflowRun = { runId: string; writtenAt: number };
+
+// A pause, when it began, and the transcript of the session in it, when a hook has said it.
+export type Pause = { waiting: StopWaiting; since: number; transcript?: string };
 
 export type WatchdogPorts = {
   // Every open pane, main's included.
@@ -28,8 +30,8 @@ export type WatchdogPorts = {
   // its hooks' last word. Not one on the app's own question, whose answer a resume would end.
   inTurn(id: string): boolean;
   unanswered(id: string): Stall | null;
-  // The pane's last stop, when that is a pause, and when it began.
-  paused(id: string): { waiting: StopWaiting; since: number } | null;
+  // The pane's last stop, when that is a pause.
+  paused(id: string): Pause | null;
   // How many shells the pane's session still runs, or null where that cannot be read.
   shellsAlive(id: string): number | null;
   // The workflow run of the transcript's session written last, or null for none.
@@ -50,11 +52,12 @@ export function watchdog(ports: WatchdogPorts): Watchdog {
   // Per pane, the silence already interrupted, by its last sign: an interrupt that did not take is
   // left to the stall's notice, not sent again every minute.
   const interrupted = new Map<string, number>();
-  // Per pane, the pause whose shells were seen gone on the last sweep, and the pause told of it.
+  // Per pane, the pause whose shells were seen gone on the last sweep.
   const goneAt = new Map<string, number>();
-  const toldGone = new Map<string, number>();
-  // Per pane, the workflow run told of, by its run id and last write.
-  const toldRun = new Map<string, string>();
+  // Per pane and kind, the pause already told: neither is read again for it, the /proc scan and the
+  // workflow folders being the sweep's only reads off the disk.
+  const toldShells = new Map<string, number>();
+  const toldWorkflow = new Map<string, number>();
 
   function unanswered(id: string): void {
     const stall = ports.inTurn(id) ? ports.unanswered(id) : null;
@@ -65,27 +68,25 @@ export function watchdog(ports: WatchdogPorts): Watchdog {
     ports.failed(id, UNANSWERED_ERROR);
   }
 
-  function lostShells(id: string, waiting: StopWaiting, since: number): void {
-    const gone = (waiting.shells ?? 0) > 0 && ports.shellsAlive(id) === 0;
+  function lostShells(id: string, pause: Pause | null): void {
+    if (pause !== null && toldShells.get(id) === pause.since) return;
+    const gone = pause !== null && (pause.waiting.shells ?? 0) > 0 && ports.shellsAlive(id) === 0;
     if (!gone) return void goneAt.delete(id);
     // Seen once only: the task may have ended a moment ago, its notice on its way.
-    if (goneAt.get(id) !== since) return void goneAt.set(id, since);
-    if (toldGone.get(id) === since) return;
-    toldGone.set(id, since);
+    if (goneAt.get(id) !== pause.since) return void goneAt.set(id, pause.since);
+    toldShells.set(id, pause.since);
     ports.log(id, 'paused on background tasks whose process is gone: told to read their output');
-    ports.tell(id, lostShellsText(waiting));
+    ports.tell(id, lostShellsText(pause.waiting));
   }
 
-  function silentWorkflow(id: string, waiting: StopWaiting, since: number): void {
-    if (waiting.workflows === undefined || waiting.transcript === undefined) return;
-    const silentFor = WORKFLOW_SILENT_MINUTES * MINUTE_MS;
-    if (now() - since < silentFor) return;
-    const run = ports.lastWorkflowRun(waiting.transcript);
-    if (run === null || now() - run.writtenAt < silentFor) return;
-    const key = `${run.runId} ${run.writtenAt}`;
-    if (toldRun.get(id) === key) return;
-    toldRun.set(id, key);
-    const minutes = Math.floor((now() - run.writtenAt) / MINUTE_MS);
+  function silentWorkflow(id: string, { waiting, since, transcript }: Pause): void {
+    if (waiting.workflows === undefined || transcript === undefined || toldWorkflow.get(id) === since) return;
+    const at = now();
+    if (silentMinutes(since, at, WORKFLOW_SILENT_MINUTES) === null) return;
+    const run = ports.lastWorkflowRun(transcript);
+    const minutes = run === null ? null : silentMinutes(run.writtenAt, at, WORKFLOW_SILENT_MINUTES);
+    if (run === null || minutes === null) return;
+    toldWorkflow.set(id, since);
     ports.log(id, `workflow ${run.runId} silent ${minutes} minutes: told to resume it from its run id`);
     ports.tell(id, silentWorkflowText(run.runId, minutes, waiting.workflows));
   }
@@ -95,19 +96,15 @@ export function watchdog(ports: WatchdogPorts): Watchdog {
       for (const id of ports.panes()) {
         unanswered(id);
         const pause = ports.paused(id);
-        if (pause === null) {
-          goneAt.delete(id);
-          continue;
-        }
-        lostShells(id, pause.waiting, pause.since);
-        silentWorkflow(id, pause.waiting, pause.since);
+        lostShells(id, pause);
+        if (pause !== null) silentWorkflow(id, pause);
       }
     },
     forget(id) {
       interrupted.delete(id);
       goneAt.delete(id);
-      toldGone.delete(id);
-      toldRun.delete(id);
+      toldShells.delete(id);
+      toldWorkflow.delete(id);
     },
   };
 }

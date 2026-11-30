@@ -184,6 +184,24 @@ describe('unanswered', () => {
   });
 });
 
+describe('over', () => {
+  // A worker you stopped with Escape waits on you: neither stalled nor a request unanswered.
+  it('stops the clock until the next hook', () => {
+    const clock = { now: 0 };
+    const stalls = stallWatch(() => 20, () => clock.now);
+    stalls.sign('2:1');
+    stalls.over('2:1');
+    for (; clock.now < 30 * MINUTE; clock.now += MINUTE) expect([stalls.silentFor('2:1'), stalls.unanswered('2:1')]).toEqual([null, null]);
+    stalls.sign('2:1');
+    let stall = null;
+    for (let minute = 0; minute < 20; minute++) {
+      clock.now += MINUTE;
+      stall = stalls.silentFor('2:1');
+    }
+    expect(stall?.minutes).toBe(20);
+  });
+});
+
 describe('stalledState', () => {
   it('says the silence, and the call still running when there is one', () => {
     expect(stalledState({ minutes: 20, since: 0 })).toBe('stalled, silent 20 minutes');

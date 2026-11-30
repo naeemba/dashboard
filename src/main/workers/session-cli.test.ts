@@ -193,8 +193,8 @@ describe('stopInputArguments', () => {
     });
     const sent = ['notify', '2:3', 'done', ...stopInputArguments(stop)];
     expect(parseSessionCommand(sent)).toEqual({ ok: true, command: { kind: 'notify', id: '2:3', state: 'done', waiting: {
-      background: 4, scheduled: 0, tasks: ['pnpm check', 'tail', 'review', 'look'], shells: 2, workflows: ['w7'], transcript: '/t/s.jsonl',
-    } } });
+      background: 4, scheduled: 0, tasks: ['pnpm check', 'tail', 'review', 'look'], shells: 2, workflows: ['w7'],
+    }, told: { transcript: '/t/s.jsonl' } } });
   });
 
   it('sends who put a prompt in', () => {

@@ -903,9 +903,10 @@ on background tasks whose processes were gone sat idle 4.5 hours until main type
   an interrupt that does not take leaves the stall's notice to tell main, not an interrupt each
   minute.
 - **A turn you stopped is over, though no hook says so.** Escape runs no Stop hook, so a worker you
-  stopped would read as a request unanswered and be sent `continue` 16 minutes later. A terminal's
-  OSC 7501 `done` or `idle` (program-status.ts) and a screen's result or end mark the turn over
-  until the session's next hook; main's turn end is its own.
+  stopped would read as a request unanswered and be sent `continue` 16 minutes later, and as
+  stalled at 20. A terminal's OSC 7501 `done` or `idle` (program-status.ts) and a screen's result
+  or end stop its clock (stall.ts's `over`) until its next hook, which both readers go by; main's
+  turn end is its own.
 - **A pause on shells with no shell left is told to read their output.** A shell or monitor task is
   a `<shell> -c` process carrying the pane's `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT`, read
   off `/proc`; a pause the Stop hook says waits on one, with none left on two sweeps a minute apart,
@@ -915,8 +916,9 @@ on background tasks whose processes were gone sat idle 4.5 hours until main type
   keeps a run's agent transcripts in `<session>/subagents/workflows/<run id>/`, beside the Stop
   hook's `transcript_path`; resuming from it replays the agents that finished and restarts only the
   stuck one, which is what fixed the 2026-11-30 loop by hand. The pause must be an hour old too: a
-  workflow just started has not written its first agent beside an older run that finished.
-- **Only what the Stop hook says.** The task kinds and the transcript travel as `--shells`,
-  `--workflows` and `--transcript`, read past by an older app. A job of the job queue is no shell
-  task, so a pause on one is never called lost. Main's own pauses are not watched for the last two:
-  main runs no Stop hook that reaches `states`, and you are at its screen.
+  workflow just started has not written its first agent beside an older run that finished. Once per
+  pause, as the lost shells are: neither the folders nor `/proc` is read again for a pause told.
+- **Only what the Stop hook says.** The task kinds travel as `--shells` and `--workflows`, and the
+  session's transcript, kept per pane, as `--transcript`, each read past by an older app. A job of
+  the job queue is no shell task, so a pause on one is never called lost. Main's own pauses are not
+  watched for the last two: main runs no Stop hook that reaches `states`, and you are at its screen.

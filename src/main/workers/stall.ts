@@ -67,6 +67,10 @@ export type StallWatch = {
   // wakes, so a silence counts awake minutes only: a machine asleep or frozen woke to one warning per
   // pane, delivered at once, and `pane list` read before the next sweep showed the sleep as silence.
   sweep(ports: StallSweepPorts): boolean;
+  // The session's turn ended by its program's own word, with no hook: a turn stopped with Escape. Its
+  // silence from here is waiting on you, so it has no clock, and is neither stalled nor unanswered,
+  // until its next hook.
+  over(id: string): void;
   forget(id: string): void;
 };
 
@@ -93,6 +97,12 @@ export function stallWatch(stallMinutes: () => number, now: () => number = Date.
     told.get(id)?.();
     told.delete(id);
   };
+
+  function forget(id: string): void {
+    signs.delete(id);
+    calls.delete(id);
+    takeBack(id);
+  }
 
   function silentFor(id: string): Stall | null {
     catchUp();
@@ -134,11 +144,8 @@ export function stallWatch(stallMinutes: () => number, now: () => number = Date.
       }
       return stalled.length > 0;
     },
-    forget(id) {
-      signs.delete(id);
-      calls.delete(id);
-      takeBack(id);
-    },
+    over: forget,
+    forget,
   };
 }
 

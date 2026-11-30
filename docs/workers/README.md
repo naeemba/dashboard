@@ -608,14 +608,15 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   above, the error logged as `unanswered`. An interrupt that does not take is
   not sent again; the stall's notice tells main at 20 minutes. A turn you
   stopped with Escape, which its pane's status or the screen's result says is
-  over, is left alone until its next hook (workers-decision-16).
+  over, is neither interrupted nor called stalled until its next hook
+  (workers-decision-16).
 - Given a worker paused on background shell or monitor tasks, when two sweeps a
   minute apart find no shell of its session left, then it is sent, once per
   pause, that their process is gone and to read their output
   (workers-decision-16).
 - Given a worker paused for an hour on a workflow task, when the workflow run
   its session wrote last has written nothing for 60 minutes, then it is sent,
-  once per silence, to stop it with TaskStop and run it again with
+  once per pause, to stop it with TaskStop and run it again with
   `resumeFromRunId` and the run's id (workers-decision-16).
 
 ## Open questions
