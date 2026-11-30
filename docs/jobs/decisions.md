@@ -27,9 +27,18 @@ named after it, a test runner with nothing named, `tsc`, a bundler's build,
 given only build goals (`test`, `verify`, `build`, `lint`, with a task path or
 variant such as `:app:test` or `testDebugUnitTest`, and to Maven at most one
 prefix, never a `group:plugin:goal`; not `deploy` or `publish`), `cargo
-test|build|check` and `go test ./...`. A run naming a file, folder or filter is
-the rerun that tells a failure from load and stays in the call, as do watch mode
-and `--version`.
+test|build|check` and `go test ./...`. A run naming files, a filter or one
+folder is the rerun that tells a failure from load and stays in the call, as do
+watch mode and `--version`. Two folders or more are most of a suite and heavy:
+`vitest run` given three feature folders got past the guard on 2026-12-01. A
+package manager's workspace or folder option and its value (`npm -w
+crm-backend`, `pnpm --filter web`, `--dir`, `--prefix`, `--cwd`, yarn's
+`workspace crm-backend`) name where the script runs, not what it runs, so `npm
+run type-check -w crm-backend` and `pnpm --filter web exec tsc` are heavy too,
+as is `pnpm run --filter web test`: every manager reads its options up to the
+script name, past `run` too. Past the script name only npm still reads its own
+options, until `--`; pnpm, yarn and bun hand them to the script, so `pnpm test
+-- --dir src/a` is one folder.
 
 The pane's scope is no wall: a process in it can start an uncapped scope with
 `systemd-run --user`, or write its pid into another cgroup's `cgroup.procs`
@@ -113,7 +122,8 @@ every node the check starts), a flag before the program that runs or fetches cod
 anywhere naming a config, a code file or a flag of its own (`--config=…`,
 `--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc -p
 tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked what
-to check. The `job` command is allowed with no auto
+to check. pnpm's `-r` is `--recursive` and stays (`pnpm run -r test`); bun's is `--preload`.
+The `job` command is allowed with no auto
 mode verdict (dispatch.ts) and the guards read only the outer line, so `job run -- 'pnpm check &&
 git push --force origin main'` would have pushed minutes later with nobody judging it. Leaving
 `job run` to the classifier instead would leave a worker, denied rather than asked, no way to run

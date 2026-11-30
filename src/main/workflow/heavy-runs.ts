@@ -27,16 +27,59 @@ const MANAGER = /^(?:npm|pnpm|yarn|bun)$/;
 // are vitest, pnpm and npm.
 const programName = (word: string) => basename(word).replace(/\.[mc]?js$/, '').replace(/-cli$/, '');
 
-// The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`) and those of
-// them that are no flag (`rest`), or null when they run none. `runner` is a test runner's name and
-// `manager` a package manager's.
+// A package manager's option whose value is the next word, the workspace or folder it runs in: `npm
+// run type-check -w crm-backend`, `pnpm --filter web test`. pnpm's `-w` is its workspace root and
+// takes none (`pnpm -w build`).
+const MANAGER_VALUED = /^(?:--workspace|--filter|-F|-C|--dir|--prefix|--cwd)$/;
+const managerValue = (name: string, flag = '') => MANAGER_VALUED.test(flag) || (flag === '-w' && name === 'npm');
+
+// Where a package manager's own options end and its script or subcommand starts: past its flags, a
+// valued flag's value and yarn's `workspace <name>` (`yarn workspace api type-check`).
+function scriptStart(name: string, after: readonly string[]): number {
+  let at = 0;
+  while (at < after.length) {
+    if (managerValue(name, after[at]) || (name === 'yarn' && after[at] === 'workspace')) at += 2;
+    else if (after[at].startsWith('-')) at += 1;
+    else break;
+  }
+  return at;
+}
+
+// A package manager's own options (`own`), and its script or subcommand with the words after it
+// (`script`). Its options also stand between `run` and the script's name (`pnpm run --filter web
+// test`, `bun run --cwd web test`), so `run` is kept and those go to `own`. pnpm, yarn and bun hand
+// the words past the script's name to the script (`pnpm test -- --dir src/a` is vitest's `--dir`);
+// npm still reads its own options there until `--` (`npm run type-check -w crm-backend`), so they
+// are dropped with their value.
+function managerWords(name: string, after: readonly string[]) {
+  const start = scriptStart(name, after);
+  let own = after.slice(0, start);
+  let script = after.slice(start);
+  if (script[0] === 'run' || script[0] === 'run-script') {
+    const options = 1 + scriptStart(name, script.slice(1));
+    own = [...own, ...script.slice(1, options)];
+    script = [script[0], ...script.slice(options)];
+  }
+  if (name !== 'npm') return { own, script };
+  const dashes = script.indexOf('--');
+  const options = dashes === -1 ? script.length : dashes;
+  return { own, script: script.filter((word, at) => at >= options || !(managerValue(name, word) || managerValue(name, script[at - 1]))) };
+}
+
+// The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`), a package
+// manager's own options (`own`) and its script with the words past them (`script`, else `after`), and
+// those of them that are no flag (`rest`), or null when they run none. `runner` is a test runner's
+// name and `manager` a package manager's.
 export function commandProgram(words: readonly string[]) {
   let index = 0;
   while (index < words.length && (SKIPPED.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
   if (index >= words.length) return null;
   const name = programName(words[index]);
   const after = words.slice(index + 1);
-  return { name, after, rest: after.filter((word) => !word.startsWith('-')), runner: RUNNER.test(name), manager: MANAGER.test(name) };
+  const manager = MANAGER.test(name);
+  const { own, script } = manager ? managerWords(name, after) : { own: [], script: after };
+  const rest = script.filter((word) => !word.startsWith('-'));
+  return { name, after, own, script, rest, runner: RUNNER.test(name), manager };
 }
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
@@ -58,10 +101,19 @@ const WATCH = /^(?:--watch(?:=true)?|--watchAll)$/;
 // Asking a tool its version, or its usage, runs nothing.
 const ASKS = /^(?:--version|-v|-V|--help|-h)$/;
 
+// A target naming a folder, its last part with no `.` or `::`: `src/features/board`, not
+// `src/a.test.ts` or `tests/a.py::test_move`. A word with no `/` is a filter.
+const FOLDER = /\/[^/.:]*\/?$/;
+
+// Whether what a test runner or a script is given is a whole run: nothing, or two folders or more,
+// most of a suite (`vitest run src/features/a src/features/b src/features/c`, which got past the guard
+// on its first day). Files, a filter or one folder are the targeted rerun that confirms a failure.
+const wholeRun = (targets: readonly string[]) => targets.length === 0 || targets.filter((word) => FOLDER.test(word)).length >= 2;
+
 // Whether these words, a command typed or a process's argv, run a whole suite, build, typecheck or
-// lint. A run naming what to run, a file, folder or filter (`vitest run src/a.test.ts`, `pnpm test --
-// board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light; `go test
-// ./...` is the whole module, and `eslint .` the whole repository.
+// lint. A run naming what to run, a file, filter or one folder (`vitest run src/a.test.ts`, `pnpm
+// test -- board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light
+// (wholeRun); `go test ./...` is the whole module, and `eslint .` the whole repository.
 // ponytail: a flag's value given apart from it (`--reporter dot`) reads as a target.
 // What never ends is no heavy run either (runsForever): one rule, so the guard never sends the queue a
 // run the queue refuses.
@@ -69,11 +121,11 @@ export function runsHeavy(words: readonly string[]): boolean {
   const program = commandProgram(words);
   if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return false;
   const { name, rest } = program;
-  if (program.runner) return rest.filter((word) => word !== 'run').length === 0;
+  if (program.runner) return wholeRun(rest.filter((word) => word !== 'run'));
   if (TYPECHECKER.test(name)) return true;
   if (BUNDLER.test(name)) return rest[0] === 'build';
   if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
-  if (name === 'playwright') return rest[0] === 'test' && rest.length === 1;
+  if (name === 'playwright') return rest[0] === 'test' && wholeRun(rest.slice(1));
   // Compose's build, or its `up --build`: never `run` or `exec`, which run any command in a container,
   // and with no option before it, which can name another Docker host (`--context=prod`, `-H=ssh://…`).
   // Never `--push`, which sends the images to their registry: that ships.
@@ -90,8 +142,8 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
   if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
   if (!program.manager || rest.length === 0) return false;
-  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && rest.length === 2;
-  return HEAVY_SCRIPT.test(rest[0]) ? rest.length === 1 : runsHeavy(program.after);
+  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && wholeRun(rest.slice(2));
+  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) : runsHeavy(program.script);
 }
 
 // A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,
@@ -110,7 +162,7 @@ export function runsForever(words: readonly string[]): boolean {
   if (name === 'docker' || name === 'docker-compose') return rest.includes('up') && !words.some((word) => word === '-d' || word === '--detach');
   if (!program.manager || rest.length === 0) return false;
   if (rest[0] === 'run' || rest[0] === 'run-script') return SERVING_SCRIPT.test(rest[1] ?? '');
-  return SERVING_SCRIPT.test(rest[0]) || runsForever(program.after);
+  return SERVING_SCRIPT.test(rest[0]) || runsForever(program.script);
 }
 
 // Whether a command line starts something that never ends, in any simple command or `sh -c` body.
@@ -168,17 +220,17 @@ const RUNS_UNDER = /^(?:sudo|env)$/;
 
 // The words before the program (`before`) and a package manager's own options before its script
 // (`own`), and through its `exec` or `dlx` those of the program it runs: `pnpm --node-options=… exec
-// node --eval=… vitest`.
+// node --eval=… vitest`. pnpm's `-r` is `--recursive` (`pnpm run -r test`), no code, so it is left
+// out; bun's `-r` is `--preload` and stays.
 function launcherWords(words: readonly string[]): { before: readonly string[]; own: readonly string[] } {
   const program = commandProgram(words);
   if (program === null) return { before: words, own: [] };
   const before = words.slice(0, words.length - program.after.length - 1);
   if (!program.manager) return { before, own: [] };
-  const scriptAt = program.after.findIndex((word) => !word.startsWith('-'));
-  const own = scriptAt === -1 ? program.after : program.after.slice(0, scriptAt);
-  const first = program.after[scriptAt];
+  const own = program.name === 'pnpm' ? program.own.filter((word) => word !== '-r') : program.own;
+  const first = program.script[0];
   if (first === undefined || first === 'run' || first === 'run-script' || HEAVY_SCRIPT.test(first)) return { before, own };
-  const inner = launcherWords(program.after.slice(scriptAt));
+  const inner = launcherWords(program.script);
   return { before: [...before, ...inner.before], own: [...own, ...inner.own] };
 }
 
