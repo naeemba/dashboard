@@ -181,6 +181,10 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   mainTurn(slot: number, running: boolean): void;
   // What a worker's hooks report, from a `session notify` or a Claude screen's own hooks.
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): SessionReply;
+  // The worker's Claude ended on its own at work, a death no Stop hook reports, with why: a screen's
+  // session error, or the kernel's out-of-memory kill (out-of-memory.ts). It waits on nothing, so main
+  // is told as at a stop that said so, and the notice says why.
+  ended(id: string, why: string): void;
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
@@ -254,6 +258,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // The last message each worker ended a turn with, its tail, for its notice and `pane report`. Kept
   // while it works again, so a report still says what it got to; gone with the worker.
   const lastMessages = new Map<string, string>();
+  // Why each worker's Claude ended on its own (ended), until it works again or is let go of.
+  const endings = new Map<string, string>();
   const prompts = promptSources();
   // The panes on a turn the app's question started (app-question.ts), until a prompt of anyone else's.
   const appTurns = new Set<string>();
@@ -265,6 +271,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notices.forget(id);
     stalls.forget(id);
     lastMessages.delete(id);
+    endings.delete(id);
     prompts.forget(id);
     pool.forget(id);
     failures.forget(id);
@@ -280,7 +287,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notice(id, paused) {
       if (!onMainsTurn(id)) return;
       if (paused && (reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, pool.ciWaits(id)))) return;
-      return tellRow(id, (row) => doneReport(nameOfPane(id), id, row, paused, lastMessages.get(id)));
+      return tellRow(id, (row) => doneReport(nameOfPane(id), id, row, paused, lastMessages.get(id), endings.get(id)));
     },
   });
   // A turn ended on an API error, sent `continue` again. Main gets it in its own queue. A main's worker
@@ -566,6 +573,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (onAppTurn(id, state, told)) return answered('');
     if (told.lastMessage !== undefined) lastMessages.set(id, tail(told.lastMessage, LAST_MESSAGE_KEPT));
     if (state === 'running') {
+      endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);
       states.delete(id);
     } else states.set(id, { state, waiting, since: Date.now() });
@@ -577,6 +585,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // The slot a turn's end frees comes free only once the end settles (STOP_SETTLE_MS).
     if (state === 'done') setTimeout(pool.drain, STOP_SETTLE_MS).unref();
     return answered('');
+  }
+
+  function ended(id: string, why: string): void {
+    endings.set(id, why);
+    notify(id, 'done', { background: 0, scheduled: 0 });
   }
 
   // A StopFailure hook's, from any session the app starts, main's included.
@@ -659,6 +672,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return isRefused(dispatcherPath) ? Promise.resolve(dispatcherPath) : pool.unqueue.call({ queueId, dispatcherPath });
     },
     notify,
+    ended,
     pausedOn(id: string, now: number) {
       const said = states.get(id);
       return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;

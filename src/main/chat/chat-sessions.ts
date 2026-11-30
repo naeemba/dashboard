@@ -16,6 +16,7 @@ import { forkFrom } from '../../shared/chat/chat-rewind';
 import { homedir } from 'node:os';
 import { failureText } from '../../shared/errors/failure';
 import { runningUnits } from '../processes/memory-sweep';
+import { endedWith } from '../processes/out-of-memory';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import { withPaneId } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
@@ -286,6 +287,8 @@ export function registerChatSessions(
         // A resume that cannot start — the file was deleted, the folder moved — would fail the same
         // way on every prompt after it, so the next one starts a new conversation instead.
         if (opened.remembers && opened.live && !started) remember(projectPath, undefined);
+        // A Claude the kernel killed at its scope's cap says only that it was killed.
+        if (!session.stopped) error = await endedWith(error, session.unit, Date.now());
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
