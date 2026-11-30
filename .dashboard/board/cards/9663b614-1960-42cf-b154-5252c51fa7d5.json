@@ -1,0 +1,11 @@
+{
+  "id": "9663b614-1960-42cf-b154-5252c51fa7d5",
+  "title": "Cap each pane's CPU and memory",
+  "notes": "User ask 2026-11-30: no single pane may take the laptop down. Found: on Linux each pane's process tree can run in its own systemd user scope (cgroup v2): 'systemd-run --user --scope -p CPUQuota=<n>% -p MemoryMax=<size> -p MemoryHigh=<size> <cmd>' - checked on this machine: user@1000.service delegates cpu, memory and pids, and a test scope ran. Every child (tests, tsc, dev servers, browsers) is held to the pane's share; MemoryHigh throttles before MemoryMax kills. Ask: (1) the pane host starts each worker pane (and its Claude process) inside such a scope, with per-pane CPU and memory caps as settings with sane defaults (e.g. a fraction of cores and RAM); (2) where systemd user scopes are unavailable (macOS, Windows, a Linux without user delegation) fall back to nice/ionice (taskpolicy on mac, a Job Object on Windows if cheap) and say so in the settings screen; (3) pane status shows a pane's current CPU and memory against its cap; (4) a pane killed for memory is reported to main as that, not as a silent stop. Complements the job queue (7d555cce): the queue keeps heavy jobs few, the caps keep any one pane bounded. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-11-30T08:57:59.814Z",
+  "updatedAt": "2026-11-30T08:57:59.814Z",
+  "column": "Backlog",
+  "order": 16
+}
