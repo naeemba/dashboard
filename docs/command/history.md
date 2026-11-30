@@ -53,3 +53,11 @@ One line per merged change: date and why.
   words: `pane start "fix the login" --card=6392d997` had run in the project's main checkout with
   the flag in its prompt, and `board list --project=crm` and `pr comment 12 --body=done` were
   refused. An unknown `--word` in a pane prompt is now refused (command-decision-13)
+- 2026-11-30 — `pr land` and `pr wait` pass a pull request with no checks when no workflow's
+  `pull_request` or `push` filters take its changed files, and a head whose checks all skipped is
+  no run: new-crm #1351 and #1352, docs only, were refused, and #1328's skipped draft runs read as
+  green. Skipped a minute on is judged as none, so a ready one passes only when no workflow takes
+  its files, even in a repository no merged pull request reported a check in; a check still queued
+  after the watch is watched again a minute on; every workflow is read at the base as well as the
+  head, so one main gained is not missed; and a ref with no workflows folder has no workflows
+  (command-decision-14)
