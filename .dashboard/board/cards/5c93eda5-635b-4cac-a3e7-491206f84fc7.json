@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-30T10:13:21.627Z",
-  "updatedAt": "2026-11-30T14:01:34.912Z",
+  "updatedAt": "2026-11-30T14:04:00.250Z",
   "branch": "a-terminal-agent-pane-that-dies-tells-main",
+  "comments": [
+    {
+      "at": "2026-11-30T14:04:00.250Z",
+      "body": "Overlap check: #497 (card 7d555cce, job queue) shares files with this card but not the area: src/main/main.ts (its hunks are imports, the jobs runner, setPaneCommand and workerAnswers ports; this card changes the paneShells ended handler around line 229), docs/processes/README.md + history.md, docs/workers/history.md. Expect a small textual merge, no logic conflict. Plan: every terminal pane death already routes through paneShells' ended -> settleDeadAgent (out-of-memory.ts), which tells main only on an OOM kill; change it to always call workerAnswers.ended with the OOM line or the exit code/signal plus the pane's printed tail. Screen workers already go through ended(); host loss, spawn failure and pane exits all reach the same ended handler."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
