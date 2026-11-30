@@ -94,7 +94,7 @@ describe('onlyHeavyRuns', () => {
   it.each(['pnpm check', 'cd web && pnpm test', 'timeout 600 pnpm test', 'pnpm exec jest', 'node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run',
     'pnpm lint && pnpm typecheck', 'tsc --noEmit -p tsconfig.app.json', 'npx tsc -p .', 'go test -race ./...',
     'go test -count=1 ./...', 'eslint . --format=json', 'vitest run --reporter=dot', 'vite build --mode=staging',
-    'pnpm --filter=web build', 'mvn clean verify', 'docker compose build'])('takes %s', (command) => {
+    'pnpm --filter=web build', 'mvn clean verify', 'mvn checkstyle:check', 'docker compose build'])('takes %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(true);
   });
 
@@ -127,6 +127,10 @@ describe('onlyHeavyRuns', () => {
     'bunx --package=evil-pkg tsc',
     'docker --context=prod compose up --build -d',
     'docker -H=ssh://prod compose build',
+    'docker compose build --push',
+    'docker-compose build --push',
+    'mvn evilgroup:evil-plugin:test',
+    'mvn evilgroup:evil-plugin:1:test',
     'node --inspect=0.0.0.0:9229 node_modules/vitest/vitest.mjs run',
   ])('refuses %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(false);

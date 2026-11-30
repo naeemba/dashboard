@@ -23,9 +23,10 @@ guard refuses by and the gate counts by: a package manager's `test`, `check`,
 `build`, `typecheck`, `lint` or `test:*`/`build:*`/`lint:*` script with nothing
 named after it, a test runner with nothing named, `tsc`, a bundler's build,
 `eslint .` and `biome check`, `playwright test`, `docker compose build` and `up
---build` with no option before `compose`, `mvn` and `gradle` given only build
-goals (`test`, `verify`, `build`, `lint`, with a task path or variant such as
-`:app:test` or `testDebugUnitTest`; not `deploy` or `publish`), `cargo
+--build` with no option before `compose` and no `--push`, `mvn` and `gradle`
+given only build goals (`test`, `verify`, `build`, `lint`, with a task path or
+variant such as `:app:test` or `testDebugUnitTest`, and to Maven at most one
+prefix, never a `group:plugin:goal`; not `deploy` or `publish`), `cargo
 test|build|check` and `go test ./...`. A run naming a file, folder or filter is
 the rerun that tells a failure from load and stays in the call, as do watch mode
 and `--version`.

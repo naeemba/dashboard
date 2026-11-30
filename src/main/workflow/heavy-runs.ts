@@ -46,6 +46,9 @@ const BUILD_TOOL = /^(?:mvn|mvnw|gradle|gradlew)$/;
 // A build tool's goals that build or check, not `deploy` or `publish`, which ship, with a module's task
 // path and a variant after them: `:app:test`, `testDebugUnitTest`, `checkstyle:check`.
 const BUILD_GOAL = /^(?::?[\w-]+:)*(?:clean|compile|test|package|verify|install|build|check|assemble|lint)\w*$/;
+// A task path of any depth is Gradle's. To Maven two prefixes are `group:plugin:goal`, a plugin it
+// downloads and runs, so a Maven goal takes at most one (`checkstyle:check`).
+const MAVEN_GOAL = /^(?:[\w-]+:)?[\w-]+$/;
 // Watch mode never ends, so a job in it would hold its slot for good. `-w` is watch only past a package
 // manager: to pnpm and npm it is the workspace flag (`pnpm -w build`).
 const WATCH = /^(?:--watch(?:=true)?|--watchAll)$/;
@@ -70,12 +73,17 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (name === 'playwright') return rest[0] === 'test' && rest.length === 1;
   // Compose's build, or its `up --build`: never `run` or `exec`, which run any command in a container,
   // and with no option before it, which can name another Docker host (`--context=prod`, `-H=ssh://…`).
+  // Never `--push`, which sends the images to their registry: that ships.
   if (name === 'docker' || name === 'docker-compose') {
     const { after } = program;
     const compose = name === 'docker' ? (after[0] === 'compose' ? after.slice(1) : []) : after;
+    if (words.includes('--push')) return false;
     return compose[0] === 'build' || (compose[0] === 'up' && words.includes('--build'));
   }
-  if (BUILD_TOOL.test(name)) return rest.some((word) => word !== 'clean') && rest.every((word) => BUILD_GOAL.test(word));
+  if (BUILD_TOOL.test(name)) {
+    const goal = (word: string) => BUILD_GOAL.test(word) && (!name.startsWith('mvn') || MAVEN_GOAL.test(word));
+    return rest.some((word) => word !== 'clean') && rest.every(goal);
+  }
   if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
   if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
   if (!program.manager || rest.length === 0) return false;
