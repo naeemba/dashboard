@@ -91,6 +91,13 @@ change is taken at once, and a lower cap stops nothing running.
 no hook before it is shown stalled and main is told (docs/workers,
 workers-decision-13); any number above 0, written in settings.json by hand.
 
+`jobs.slots` (default 2) is how many of the job queue's heavy runs run at once
+on the machine, a heavy run outside the queue counted as one; `jobs.loadPerCore`
+(default 1) and `jobs.memoryGigabytes` (default 6) hold a further one until the
+1-minute load is under that per core and that much memory is available
+(docs/jobs, jobs-decision-2). On the screen they are the three Jobs rows, empty
+for the default; a change holds or frees the next start at once.
+
 The window's opacity (`opacity`, default 1) is written in the file by hand only:
 0.7 lets the desktop show through behind the text, from 0.2 up; anything else
 reads as 1, and stays in the file as you wrote it. Text stays solid and only the

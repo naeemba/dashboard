@@ -18,7 +18,9 @@ agents.slice: `CPUWeight=30` (a third of a desktop process's default 100, so a
 build yields to the window you are typing in), `MemoryHigh=16G`,
 `MemoryMax=20G`, `MemorySwapMax=6G`: every agent together leaves the desktop
 11-15G of the 31Gi and most of swap. panes.slice has no caps: it is the user's
-own shells, grouped so they show apart.
+own shells, grouped so they show apart. jobs.slice, added on 2026-11-30, holds
+the job queue's runs: `CPUWeight=50`, `MemoryHigh=10G`, `MemoryMax=12G`
+(jobs-decision-3).
 
 They are unit files rather than `-p` flags on each scope because they are per
 slice, and a file is what the user can tune with a drop-in without a build.

@@ -1,0 +1,99 @@
+# Jobs
+
+The machine-wide queue of heavy runs: every whole test suite, build, typecheck
+or lint an agent of the app's would run goes here, and the app runs a few at a
+time and types each result into the session that asked.
+
+## What it does
+
+The 2.62.0 retro (2026-11-30): eight panes ran their own checks at once. The
+load reached 57-80 on 16 cores, tsc was killed for memory twice, timings
+skewed, and three workers sat idle for 4.5 hours after their background check
+died without a word. The heavy-run wait before this (workflow-decision-14) held
+a heavy call for up to nine minutes, then let every waiter start at once.
+
+Now:
+
+- **The guard refuses a heavy run** in the Bash call of any session the app
+  starts, main and workers, and hands back the line that registers it
+  (jobs-decision-1). It refuses and never rewrites the call. It also refuses
+  `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
+  scope. One test file, a filter, `--watch`, `--version`, `lint-staged` and
+  git's own hooks still run in the call.
+- **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
+  command with the folder and the environment of the call that ran it, and
+  answers at once with the job's id and place. The agent ends its turn. The same
+  command again in the same worktree answers the job already registered
+  (jobs-decision-5).
+- **The queue starts a job** while fewer than `jobs.slots` (2) run, a heavy run
+  outside the queue counting as one, and, once something runs, only while the
+  1-minute load is under `jobs.loadPerCore` (1) per core and
+  `jobs.memoryGigabytes` (6) of memory is available (jobs-decision-2). One job
+  runs in a worktree at a time. It looks again on every change and every five
+  seconds, and never gives up on a job.
+- **A job runs as a headless pane** of the pane host, in a `job` scope under
+  `jobs.slice`, so it outlives the agent's turn, its pane and an app restart
+  (jobs-decision-3). Its output goes to `<userData>/jobs/<id>.log`.
+- **When it ends**, ``job <id> `<command>` in <folder>: exit N after 4m12s``,
+  its last 30 lines and the log's path are typed into the pane that registered
+  it, as `pane send` types (jobs-decision-4). Once that pane is another agent's,
+  or has none, the project's main is told instead. A worker that ended its turn
+  on a job is paused, not stopped: main is told nothing of it.
+- **`job list`** prints what runs, what is queued with why each waits, and the
+  last 20 done; **`job cancel <id>`** withdraws a queued job or stops a running
+  one, from any pane of the project it was registered in.
+- The settings screen's **Jobs** rows set the three figures; the file's `jobs`
+  section holds them (`slots`, `loadPerCore`, `memoryGigabytes`).
+
+Off Linux the same queue runs, unscoped: no cgroups on a mac, and Windows has no
+scope the app starts. There the guard and the queue are the only limit. A
+Windows machine needs Git's `sh` on its `PATH` to run a job, as Claude Code's
+own Bash does.
+
+## Files
+
+- `src/main/jobs/jobs.ts`: what the queue decides — which job a registration
+  is, the gate, the next start and why each other waits, and what `job list`
+  and a result say. Tested beside it.
+- `src/main/actions/job/job-queue.ts`: the queue itself — `job.run`,
+  `job.list`, `job.cancel`, the drain, the hand-off of a result, and what a
+  restart picks up. Tested beside it.
+- `src/main/jobs/job-runner.ts`: the queue on main's pieces: the pane host, the
+  scopes, the prompts.
+- `src/main/jobs/job-command.ts`: the wrapper a job's shell runs, its pane host
+  key, its log and exit file.
+- `src/main/jobs/job-gate.ts`: what the gate reads of the machine, and the heavy
+  runs outside the queue.
+- `src/main/jobs/job-store.ts`: `jobs.json` in the user data, written private.
+- `src/main/jobs/job-cli.ts`, `job-program.ts`, `job-requests.ts`: the `job`
+  command, its program and its door on the session socket.
+- `src/main/workflow/heavy-runs.ts`: what a heavy run is (`runsHeavy`, the one
+  predicate) and the guard's refusal.
+- `src/shared/settings/job-settings.ts`: the `jobs` settings.
+- `src/main/processes/process-table.ts`: the machine's processes off `/proc`,
+  for the guards and the gate.
+
+## Acceptance scenarios
+
+- A worker runs `pnpm check` in its Bash: refused, with the job run line to
+  use. It registers, gets `registered job j4, queued 2nd, waiting: all 2 slots
+  taken: j2, j3`, ends its turn. Main hears nothing. Minutes later
+  ``job j4 `pnpm check` ... exit 0 after 3m40s`` is typed into it and it goes on.
+- Two workers in one worktree register `pnpm check`: both get `j4`, both are
+  told when it ends.
+- The app is quit while `j4` runs: the job goes on in the pane host. At the next
+  launch it is picked up, or, if it ended meanwhile, its exit file is read and
+  the worker told.
+- The worker's pane is released while its job waits: the result goes to the
+  project's main, naming the pane it was for.
+- A user's own terminal runs `pnpm test`: the queue counts it as one slot taken.
+
+## Open questions
+
+- A project script that wraps a check under another name (`verify`, `ci`) is
+  not read as heavy: the guard lets it through and the gate does not count it.
+- The manager's command runner (manager/task-runner.ts) runs the user's own
+  commands across projects at once, outside the queue: the user asked for them.
+- Hand check only: the result typed into a terminal worker and a Claude screen,
+  a job kept through a real restart, `jobs.slice` written on a machine that has
+  none.

@@ -16,6 +16,7 @@ its own verbs; this feature only picks the program.
 | `pr` | the `pr` program, here | land, wait, create, ready, comment; all but create with `--project` |
 | `budget` | the `budget` program, here | none, --cap or --pace |
 | `browser` | the `browser` program ([browser](../browser/README.md)) | open [--project], tabs, claim, release, go, back, forward, reload, resize, reset, read, screenshot, snapshot, click, type, press, console, network |
+| `job` | the `job` program ([jobs](../jobs/README.md)) | run -- <command>, list, cancel |
 
 `pr land <number|url|branch>` lands a pull request; a review worker with merging
 on runs it to land its own (ship-decision-1). It notes the head commit, waits on

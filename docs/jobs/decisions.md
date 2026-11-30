@@ -1,0 +1,93 @@
+# Jobs: decisions
+
+Settled questions. Read the entry before re-litigating it.
+
+## jobs-decision-1: A heavy run is refused in an agent's call and sent to the queue
+
+Agreed with the user on 2026-11-30, from research d3662716. Agents ignored the
+written rule (the 2.62.0 retro: project briefs beat the dashboard's), so the
+guard holds it: `board guard --jobs`, the entry only the settings the app gives
+its sessions carry (board-guard.ts), refuses a Bash call that starts a heavy run
+and names the `job run` line with the command quoted whole. Refused, never
+rewritten: a rewritten call leaves auto mode with no verdict on what runs.
+
+It replaces the heavy-run wait (workflow-decision-14), which held a call nine
+minutes and then let every waiter start at once, and the one-test-run-per-
+worktree refusal (workflow-decision-12), which a queue with one job per worktree
+covers. Both are deleted. A session of your own, outside the app, carries only
+the user's `board guard` entry and runs its checks itself: there is no pane to
+type its result into.
+
+A heavy run is `runsHeavy` in `workflow/heavy-runs.ts`, the one predicate the
+guard refuses by and the gate counts by: a package manager's `test`, `check`,
+`build`, `typecheck`, `lint` or `test:*`/`build:*`/`lint:*` script with nothing
+named after it, a test runner with nothing named, `tsc`, a bundler's build,
+`eslint .` and `biome check`, `playwright test`, `docker compose ... --build`,
+`mvn` and `gradle`, `cargo test|build|check` and `go test ./...`. A run naming a
+file, folder or filter is the rerun that tells a failure from load and stays in
+the call, as do watch mode and `--version`.
+
+The pane's scope is no wall: a process in it can start an uncapped scope with
+`systemd-run --user`, or write its pid into another cgroup's `cgroup.procs`
+(tested in the research). So the guard refuses both too. Agents ignore briefs;
+they do not attack cgroups.
+
+## jobs-decision-2: Two slots, and a further job only while the machine has room
+
+`jobs.slots` 2, `jobs.loadPerCore` 1, `jobs.memoryGigabytes` 6, measured on
+2026-11-30 on the user's 16 cores and 31G: new-crm's tsc held 3.6G at 148% CPU,
+and the worst agent scope peaked at 6.4G, so two at once leave the desktop and
+the agents room, and 6G available leaves room for one more tsc.
+
+A heavy run outside the queue (your own terminal, a pre-commit hook's tsc)
+takes a slot as a job does, read off `/proc` by `runsHeavy`, one per process
+tree, a vitest watching on a terminal left out.
+
+The load and memory hold only once something runs. With nothing running, what
+loads the machine is no run of the queue's, and a queue that waited on it could
+wait for good, while the one-minute load lags a finished job by a minute
+besides. The queue never gives up: what replaced a nine-minute wait must not
+end in every job starting at once.
+
+## jobs-decision-3: A job is a headless pane of the pane host, in its own scope
+
+The pane host already outlives the app, keeps its shells, reports their exit,
+and is taken back at launch, on all three platforms (panes-decision-1), so a job
+there survives its agent's turn, its pane and an app restart with no new host.
+Main owns the queue and the gate; the host only runs. A job's key names a folder
+no project has (`dashboard-jobs`), so no page adopts it.
+
+The shell writes the command's output to `<userData>/jobs/<id>.log` and its exit
+code to `<id>.exit` beside it: the host tells nobody of an exit while no app is
+connected, so a job that ended over a restart is read back from the file. The
+command runs in the asking call's own shell (its `SHELL`), folder and whole
+environment, so the node, pnpm and PATH it ran with are the job's.
+
+On Linux it runs in `job-<project>-<id>-<random>.scope` under `jobs.slice`:
+`CPUWeight=50` (more than the agents' 30: an agent waits on it),
+`MemoryHigh=10G`, `MemoryMax=12G` for all of them, and per job `MemoryHigh=8G`,
+`MemoryMax=10G`, `OOMPolicy=continue`.
+
+## jobs-decision-4: The result is typed into the asking session, a pause it wakes from
+
+When a job ends its result goes in by the path `pane send` takes, which wakes an
+idle session: a Claude screen's next prompt, typed into a terminal agent, or
+main's queue for a main. Once the pane stopped being the agent that asked
+(closed, released or run again) or has no agent left, the project's main is told
+instead, naming the pane.
+
+A worker that ended its turn on a job it registered is paused on it, as one
+waiting on its own `pr wait` is (workers-decision-15): its stop counts each job
+as a background task the app wakes it from, so main gets no notice that it
+stopped, however long the job waits. Unlike a CI wait it keeps its slot in the pane pool:
+a job's result is typed straight in, with no step that asks the pool for the slot again, so jobs
+ending together never wake more workers than the cap.
+
+## jobs-decision-5: One job per worktree, and the same command joins
+
+The worktree is the repository top of the job's folder. A second registration
+of the same command there, queued or running, answers the job already
+registered and adds its pane to those told; a different command waits until the
+worktree's job ends. Two runs in one worktree fight over its build output and
+its caches, which is what the per-worktree refusal (workflow-decision-12)
+stopped.

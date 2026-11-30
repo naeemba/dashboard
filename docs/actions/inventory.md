@@ -135,6 +135,13 @@ settings, and stays.
 | install-slices | processes.install-slices, `actions/processes/install-slices.ts`, bound in `processes/launch-scopes.ts` | launch, once systemd answers | no |
 | stop-earlier-mains | processes.stop-earlier-mains, `actions/processes/stop-earlier-mains.ts`, bound in `processes/launch-scopes.ts` | launch, once systemd answers; a main about to start whose name one still held | no |
 
+### job
+
+| Verb | Where | Doors | Bypass |
+|---|---|---|---|
+| run, list, cancel | job.run, job.list, job.cancel, `actions/job/job-queue.ts`, bound in its `jobQueue` | CLI `job run`, `list`, `cancel` and the job_ MCP tools, through `jobs/job-requests.ts` | no |
+| start, end, hand the result over | the queue's drain and `ended`, `actions/job/job-queue.ts` | a registration, a job's exit (`jobs/job-runner.ts`), the five-second look, launch | no |
+
 ## The action set
 
 One row per noun.verb, and what it decides that its callers do not.
@@ -168,6 +175,9 @@ One row per noun.verb, and what it decides that its callers do not.
 | update.restart | that a download is staged and is the release; the update armed and the quit asked for |
 | processes.install-slices | which slice units are missing, never one that is there; a reload only when one was written |
 | processes.stop-earlier-mains | which main scopes an earlier launch of this app (or an older build) left, never this launch's or another app folder's; what the stop left running |
+| job.run | a new job or the one already registered for the command in the worktree; its place and why it waits |
+| job.list | what runs, what waits and why, the latest done |
+| job.cancel | withdraw or stop, only from the project that registered it; who else is told |
 | update.install | Quit swaps the armed update in and relaunches; any other answer forgets it; no relaunch when the swap fails |
 
 ## The plan

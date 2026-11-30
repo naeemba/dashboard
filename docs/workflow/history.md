@@ -97,3 +97,6 @@ One line per merged change: date and why.
   `capMoved` in shared settings, whose test fails on a new `workers` field it skips;
   `projectsToFollow` beside the pull-request sweep, so a manager report still reaches every project;
   and `paneAttacher` in `ship/attach-pane.ts`, refusing a project closed mid-ship
+- 2026-11-30 — The heavy-run wait and the one-test-run-per-worktree refusal are deleted for the
+  job queue, which the guard sends a heavy run to (workflow-decision-12 and workflow-decision-14
+  superseded by jobs-decision-1)
