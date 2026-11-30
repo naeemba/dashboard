@@ -1,5 +1,49 @@
 # Changelog
 
+## v2.63.0 (2026-11-30)
+
+### What's new
+
+- False 'stopped without sending you a report' after a report read seconds before (third time)
+- Never start a review on a pull request that is already merged or closed
+- Stall warning: no 'paused 30 minutes' for a worker waiting on CI
+- Research: a box for each pane and a job runner outside it for heavy commands
+- Main is told when a review starts, and what holds one that has not
+- pr land and pr wait: a pull request no workflow runs on is merged, not refused
+- Workers use the app's browser even when a project's own docs or brief say Claude in Chrome
+- Agent scopes: OOMPolicy=continue, so one out-of-memory job no longer kills the whole pane
+- pr ready refuses a pull request GitHub reports as conflicting
+- Command answers: ship names its pane, pane queue <id> says where it went, pr comment takes --body-file
+- Port ranges are leased per pane, not derived from its place
+- Each pane gets its own port range in its environment
+- board set takes --title, so a card can be renamed
+- A terminal agent pane that dies tells main why, whatever the cause
+- Panes on one machine: test runs wait instead of refusing, and each pane gets its own port
+- App watchdog: interrupt and resume a turn whose model request has had no answer for 15 minutes
+- Cap each pane's CPU and memory
+- A signal-killed pane is logged as a clean exit (code 0)
+
+### What's Changed
+* Hear a worker's report from main's prompt hook, so one read mid-turn is not told as no report by @naeemba in https://github.com/naeemba/dashboard/pull/489
+* Never start a review on a pull request that is already merged or closed by @naeemba in https://github.com/naeemba/dashboard/pull/487
+* A pause only on the worker's own CI waits has no 30-minute ceiling by @naeemba in https://github.com/naeemba/dashboard/pull/490
+* Tell main when a review starts, and what holds one by @naeemba in https://github.com/naeemba/dashboard/pull/491
+* pr land and pr wait: a pull request no workflow runs on is merged, and skipped-only checks are no run by @naeemba in https://github.com/naeemba/dashboard/pull/488
+* Workers use the app's browser even when a brief or the project's docs say Claude in Chrome by @naeemba in https://github.com/naeemba/dashboard/pull/492
+* pr ready refuses a pull request GitHub reports as conflicting by @naeemba in https://github.com/naeemba/dashboard/pull/494
+* Capped scopes run OOMPolicy=continue, and an agent killed for memory is reported as that by @naeemba in https://github.com/naeemba/dashboard/pull/493
+* Command answers: ship names its pane, pane queue <id> says where it went, pr comment takes --body-file by @naeemba in https://github.com/naeemba/dashboard/pull/496
+* Each pane gets its own port range in its environment by @naeemba in https://github.com/naeemba/dashboard/pull/495
+* board set takes --title, so a card can be renamed by @naeemba in https://github.com/naeemba/dashboard/pull/498
+* Tell main of every terminal agent death, with its exit code and last printed lines by @naeemba in https://github.com/naeemba/dashboard/pull/499
+* Heavy runs go through a machine-wide job queue the app runs by @naeemba in https://github.com/naeemba/dashboard/pull/497
+* App watchdog: interrupt and resume a turn whose model request had no answer for 15 minutes by @naeemba in https://github.com/naeemba/dashboard/pull/501
+* Box each agent at 3G/4G with per-project caps, and say when the box kills a command by @naeemba in https://github.com/naeemba/dashboard/pull/502
+* Log a pane's end by its cause: a signal, the memory or the pane host lost, at warn by @naeemba in https://github.com/naeemba/dashboard/pull/503
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.62.0...v2.63.0
+
 ## v2.62.0 (2026-11-29)
 
 ### What's new
