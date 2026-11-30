@@ -2,6 +2,7 @@ import type { Channels } from '../app/channels';
 import { projectName } from '../workers/project-names';
 import { spawnScoped } from '../processes/spawn-scoped';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
+import { temporaryEnvironment, type TemporaryFolders } from '../command/pane-temporary';
 import { tailLines } from '../../shared/manager/manager';
 import { taskArguments } from '../../shared/panes/shell';
 import { finishedTasks, lastPrintableLine, printableLines, type RunningTask, type TaskResult } from '../../shared/manager/tasks';
@@ -22,7 +23,13 @@ export type TaskPorts = {
   // or a test suite holds an agent's memory (processes/scope-support.ts). A promise, so a run at
   // launch waits for the scope check rather than starting unscoped (processes-decision-4).
   scoped: (request: ScopeRequest) => Promise<ScopedCommand>;
+  // Each task's own temporary folder on disk, gone when it ends (pane-temporary.ts): a task is no
+  // pane, so nothing else hands it one, and the app's own TMPDIR may be a tmpfs.
+  temporary: TemporaryFolders;
 };
+
+// The folders' owner for tasks, numbered from 1 each launch, as jobs are under JOB_HOST_FOLDER.
+const TASK_FOLDER = 'dashboard-tasks';
 
 export type TaskRunner = {
   run: (command: string, projectPaths: string[]) => Promise<void>;
@@ -44,6 +51,8 @@ export function taskRunner(ports: TaskPorts): TaskRunner {
   // Which ask to run is the latest, counted before a run waits for its scopes: a cancel or a second
   // run while the first waits drops the first.
   let asked = 0;
+  // Every task started this launch, for its temporary folder's number.
+  let started = 0;
 
   function killTask(child: ReturnType<typeof spawnScoped>): void {
     try {
@@ -109,9 +118,15 @@ export function taskRunner(ports: TaskPorts): TaskRunner {
       // would block on an answer that cannot arrive, leaving the row on `running` with nothing on screen
       // saying a question was asked; closed, the same command fails at once and the row shows what it said.
       // systemd-run --scope runs the shell as itself, so the process group killTask stops is the task's.
+      const number = ++started;
       const child = spawnScoped(scoped, {
         cwd: projectPath, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, ...temporaryEnvironment(ports.temporary.take(TASK_FOLDER, number)) },
       });
+      const end = (result: TaskResult): void => {
+        ports.temporary.release(TASK_FOLDER, number);
+        finishTask(child, runNumber, result);
+      };
       // Both streams into one buffer. A tool that reports on stderr — most of them, for a summary — would
       // otherwise leave the row showing the last thing it happened to say on stdout.
       let output = '';
@@ -120,12 +135,12 @@ export function taskRunner(ports: TaskPorts): TaskRunner {
       // The shell itself could not be started. There is no exit code for that, so the row says the one
       // a shell says for a command it cannot find, and the message is what the last line shows.
       child.on('error', (error: Error) => {
-        finishTask(child, runNumber, {
+        end({
           projectPath, state: 'done', exitCode: 127, lastLine: error.message, tail: [error.message],
         });
       });
       child.on('close', (code: number | null, signal: string | null) => {
-        finishTask(child, runNumber, {
+        end({
           projectPath,
           // A signal rather than a code is this app killing it, which is the only thing that sends one
           // here. A command that dies of its own signal is rare enough to read as cancelled.

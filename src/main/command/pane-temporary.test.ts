@@ -1,0 +1,73 @@
+import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { paneKey } from '../panes/pane-host-protocol';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { temporaryEnvironment, temporaryFolders, temporaryRoot } from './pane-temporary';
+
+// Removal finishes in the background, so a test waits for the folder to go.
+const gone = (folder: string) => vi.waitFor(() => { expect(existsSync(folder)).toBe(false); });
+
+describe('temporaryRoot', () => {
+  it('is the cache home\'s, one per userData, and none on Windows', () => {
+    expect(temporaryRoot('linux', { XDG_CACHE_HOME: '/cache' }, '/home/ann', '/data')).toMatch(/^\/cache\/dashboard\/tmp\/[0-9a-f]{8}$/);
+    expect(temporaryRoot('linux', { XDG_CACHE_HOME: '' }, '/home/ann', '/data')).toMatch(/^\/home\/ann\/\.cache\/dashboard\/tmp\//);
+    expect(temporaryRoot('darwin', {}, '/Users/ann', '/data')).toMatch(/^\/Users\/ann\/Library\/Caches\/dashboard\/tmp\//);
+    expect(temporaryRoot('linux', {}, '/home/ann', '/data')).not.toEqual(temporaryRoot('linux', {}, '/home/ann', '/other'));
+    expect(temporaryRoot('win32', {}, 'C:\\Users\\ann', 'C:\\data')).toBeNull();
+  });
+});
+
+describe('temporaryEnvironment', () => {
+  it('points every variable a tool reads at the folder, and none without one', () => {
+    expect(temporaryEnvironment('/t/a')).toEqual({ TMPDIR: '/t/a', TMP: '/t/a', TEMP: '/t/a' });
+    expect(temporaryEnvironment(null)).toEqual({});
+  });
+});
+
+describe('temporaryFolders', () => {
+  it('makes a private folder per pane, the same one each time it is taken', () => {
+    const folders = temporaryFolders(path.join(temporaryFolder('pane-temporary-'), 'root'));
+    const folder = folders.take('/work/app', 2) ?? '';
+    expect(statSync(folder).isDirectory()).toBe(true);
+    if (process.platform !== 'win32') expect(statSync(folder).mode & 0o777).toBe(0o700);
+    expect(folders.take('/work/app', 2)).toBe(folder);
+    expect(folders.take('/work/app', 3)).not.toBe(folder);
+  });
+
+  it('removes a pane\'s folder at its release, and a project\'s at its close, leaving the rest', async () => {
+    const folders = temporaryFolders(temporaryFolder('pane-temporary-'));
+    const two = folders.take('/work/app', 2) ?? '';
+    const main = folders.take('/work/app', 0) ?? '';
+    const other = folders.take('/work/web', 2) ?? '';
+    folders.release('/work/app', 2);
+    await gone(two);
+    // Taken again at once, the pane gets a fresh folder the earlier removal does not reach.
+    const again = folders.take('/work/app', 2) ?? '';
+    folders.releaseProject('/work/app');
+    await gone(main);
+    await gone(again);
+    expect(existsSync(other)).toBe(true);
+  });
+
+  it('prunes what no live pane holds and none took this run, leftovers of a removal included', async () => {
+    const root = temporaryFolder('pane-temporary-');
+    const before = temporaryFolders(root);
+    const live = before.take('/work/app', 1) ?? '';
+    const dead = before.take('/work/app', 2) ?? '';
+    mkdirSync(path.join(root, '.gone-left'));
+    const after = temporaryFolders(root);
+    const taken = after.take('/work/web', 1) ?? '';
+    after.prune([paneKey('/work/app', 1)]);
+    await gone(dead);
+    await gone(path.join(root, '.gone-left'));
+    expect(existsSync(live) && existsSync(taken)).toBe(true);
+    await vi.waitFor(() => { expect(readdirSync(root).sort()).toEqual([path.basename(live), path.basename(taken)].sort()); });
+  });
+
+  it('takes nothing and removes nothing without a root', () => {
+    const folders = temporaryFolders(null);
+    expect(folders.take('/work/app', 2)).toBeNull();
+    expect(() => { folders.release('/work/app', 2); folders.releaseProject('/work/app'); folders.prune([]); }).not.toThrow();
+  });
+});
