@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T22:00:48.132Z",
-  "updatedAt": "2026-11-30T22:01:00.635Z",
+  "updatedAt": "2026-11-30T22:11:24.913Z",
   "branch": "an-agent-pane-over-its-memory-share-is-stop",
-  "column": "Doing",
+  "pullRequest": 508,
+  "comments": [
+    {
+      "at": "2026-11-30T22:11:24.886Z",
+      "body": "Pull request #508 opened: Kill a capped scope at its cap instead of swapping it past a high mark https://github.com/naeemba/dashboard/pull/508"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
