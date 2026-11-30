@@ -150,16 +150,17 @@ describe('reviewPrompt', () => {
     for (const merge of [true, false]) {
       const github = reviewPrompt(CARD, 12, '/work/api', merge, 'github', WORKFLOW);
       expect(github).toContain('In one message, side by side');
-      expect(github).toContain('false) gh pr ready 12 --undo && echo was ready');
+      expect(github).toContain('false) node "$DASHBOARD_COMMAND" pr ready 12 --undo && echo was ready');
       // A gh error prints nothing, which is not a draft: only `true` skips the land.
       expect(github).toContain('true) echo was a draft ;; *) echo could not read the draft flag');
       expect(github).toContain('gh pr comment 12 --body "Review loop started.');
       // The heading review-finished.ts reads to skip a loop already run at the head.
       expect(github).toContain("gh pr comment 12 --body-file - <<'END'");
       expect(github).toContain('Its first line is `Review loop finished: <status>`');
-      expect(github).toContain('gh pr ready 12 && <step 2\'s command>');
+      expect(github).toContain('node "$DASHBOARD_COMMAND" pr ready 12 && <step 2\'s command>');
       // An unread flag is read again at the close: a person's draft is never landed on a gh error.
-      expect(github).toContain('true) echo still a draft ;; *) gh pr ready 12 && <step 2\'s command> ;; esac');
+      expect(github).toContain('true) echo still a draft ;; *) node "$DASHBOARD_COMMAND" pr ready 12 && <step 2\'s command> ;; esac');
+      expect(github).toContain('`conflicts with <base>: <files>` and leaving it a draft');
       expect(github).toContain(merge ? 'pr land 12`, the last command of step 1\'s closing call' : 'pr wait 12`, the last command');
       expect(github).toContain('do not run /pr-loop itself');
       expect(github).not.toMatch(/cmp -s|tail /);

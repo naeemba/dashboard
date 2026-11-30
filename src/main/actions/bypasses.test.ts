@@ -24,6 +24,10 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   // the app's sync and /create-task share; the others are `pr wait` and `pr land`'s clean merge and the
   // create-task tests' remote.
   { call: "'push'", allowed: { 'src/main/board/board-publish-git.ts': 1, 'src/main/board/create-task-git-fixture.ts': 1, 'src/main/command/pull-request-cli.ts': 1 } },
+  // A pull request marked ready or a draft only through `pr ready`, which refuses a conflicting one; a
+  // prompt that typed gh's own skipped that (new-crm #1353).
+  { call: "'pr', 'ready'", allowed: { 'src/main/command/pull-request-write-cli.ts': 2 } },
+  { call: 'gh pr ready ', allowed: {} },
   // settings.json: its definition, and settings.write's `writeFile` port.
   { call: 'writeSettings(', allowed: { 'src/main/main.ts': 1, 'src/main/settings/settings-store.ts': 1 } },
   // The channel behind Enter on an exited pane, pane.restart's door.

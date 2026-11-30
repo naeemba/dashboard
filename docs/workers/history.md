@@ -177,3 +177,5 @@ One line per merged change: date and why.
 - 2026-11-30 — A pause only on the worker's own CI waits is never told as paused 30 minutes and
   stays at work past the ceiling: new-crm's main was told twice in an hour while CI sat queued
   (workers-decision-15)
+- 2026-11-30 — A worker whose session ended on its own is told to main at
+  once, with why, out of memory included (processes-decision-7)

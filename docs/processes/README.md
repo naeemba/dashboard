@@ -20,7 +20,7 @@ manager's tasks starts in a scope of its own:
 - An agent's pane (Claude Code run as the pane's command, as pane.dispatch's
   terminal half starts it) runs in `agent-<project>-<pane>-<random>.scope` under
   `agents.slice`, with its own `MemoryHigh=6G` and `MemoryMax=8G`
-  (processes-decision-1).
+  (processes-decision-1) and `OOMPolicy=continue` (processes-decision-7).
 - A Claude screen's session, a page's main or a worker screen, runs in
   `agent-<session name>-<random>.scope` under `agents.slice` with the same caps:
   `agent-main-dashboard-k4f2.scope` for dashboard's main, the worker's own name
@@ -128,6 +128,36 @@ missing, and runs `systemctl --user daemon-reload`, through the action
 the slice with a drop-in, `~/.config/systemd/user/agents.slice.d/override.conf`,
 then `systemctl --user daemon-reload` (processes-decision-2).
 
+### Out of memory
+
+Every capped scope (an agent's, a main's, a task's) runs with
+`OOMPolicy=continue`: a process that takes the scope to `MemoryMax` is killed
+by the kernel, the largest in the scope, and the rest go on. An agent whose
+`tsc` was killed sees its Bash call end with 137 and keeps working. systemd's
+default, `stop`, ended the whole scope with it, Claude included, and nothing
+said why (processes-decision-7).
+
+When the process killed is Claude itself, its death says so. The user manager
+logs one line per kill with the scope's name (`USER_UNIT`, message id
+`fe6faa94e7774663a0da52717891d8ef`), which outlives the scope's collection;
+`outOfMemoryKills` in `out-of-memory.ts` reads it with `journalctl --user`,
+and every death of an agent asks it for the minute before the end:
+
+- A Claude screen's session, main's or a worker's, that ends with an error has
+  `(out of memory: the kernel killed processes in its scope (<unit>) at its 8G
+  cap)` added to the error its screen shows. A prompt sent while the journal
+  answers waits for that, so it starts the next session after the screen says
+  the last one ended (`slot-endings.ts`); a page closed or a screen stopped in
+  that time drops the held prompt, so no session starts unseen.
+- A worker's death at work, on a screen or in a terminal pane, is told to its
+  main within the report settle, the notice naming why its session ended
+  (docs/workers). A worker whose stop ended its work is not told again: a
+  `/exit` a minute after a killed `tsc` is no death from memory. A terminal
+  pane is let go once the journal answers, unless an agent started in it
+  meanwhile (`settleDeadAgent`).
+
+Off Linux, unscoped, or with a journal that will not answer, nothing is added.
+
 ## Files
 
 Folders: `src/main/processes/`, `src/main/actions/processes/`.
@@ -153,6 +183,10 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 - The slices: `install-slices.ts`, the action and both unit files' text
 - An earlier launch's mains: `stop-earlier-mains.ts`, the action
 - The guard: `process-starts.test.ts` (processes-rule-1)
+- The out-of-memory record: `out-of-memory.ts` (the journal query, the
+  sentence a death carries, and a dead terminal agent settled),
+  `src/main/chat/slot-endings.ts` (a page's prompt held behind its last
+  session's end)
 - The readout: `memory-sweep.ts` (which scopes, read where, added up by pane),
   `src/shared/processes/scope-memory.ts` (the figure and the near-cap mark),
   `src/main/workers/screen-host-server.ts` (each kept session's unit)
@@ -161,7 +195,11 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 
 - Given Linux with a user manager, when an agent is started in a pane, then
   `systemctl --user status 'agent-*'` lists its scope under agents.slice with
-  MemoryHigh 6G and MemoryMax 8G.
+  MemoryHigh 6G, MemoryMax 8G and OOMPolicy continue.
+- Given a worker whose Claude is the process the kernel kills at its 8G cap,
+  when it dies, then its main is told within seconds that its session ended,
+  naming the out-of-memory kill and the scope; a `tsc` killed instead ends its
+  Bash call with 137 and the worker goes on.
 - Given the same, when a terminal or the editor opens, then its shell is in a
   `pane-*.scope` under panes.slice.
 - Given the same, when a page's Claude screen starts its session, then

@@ -91,7 +91,15 @@ to run again (command-decision-11). `create` passes `gh pr create`'s flags throu
 branch's open pull request instead when it has one (its `--head` branch, in its `--repo`); it runs
 in the folder it is called in, never with `--project`, whose folder is the main checkout's, and
 refuses `--repo` without `--head`, since `gh pr view --repo` needs a branch to look up. `ready`
-says a pull request is ready already (a draft already, with `--undo`) without asking gh to mark it.
+says a pull request is ready already (a draft already, with `--undo`) without asking gh to mark it,
+and refuses to mark ready a draft GitHub says conflicts with its base at that moment, printing
+`conflicts with <base>: <files>` as `pr wait` does: the merge of the base is pushed while it is
+still a draft, where a push to a ready one starts CI twice and was refused by a worker's auto
+mode. A mergeability GitHub has not worked out yet (`UNKNOWN`) is read again a few seconds apart
+before marking, since the first read after the base moves is the likeliest to get it; still
+unknown when the reads run out, the draft is marked. Every mark ready or draft in
+the app's prompts goes through `pr ready`, never gh's own, and `bypasses.test.ts` fails on a new
+one.
 On a lost answer or a 5xx, GraphQL's `non-200 OK status code: 502` and `Something went wrong while
 executing your query` among them, each reads the pull request before trying again, as long as
 `RETRY_WAITS_MS` lasts: open, as marked, or the body among the comments made since the post was

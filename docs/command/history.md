@@ -66,3 +66,6 @@ One line per merged change: date and why.
   when it closes or a launch finds no shell for it, at `withPaneId`, the one place both pane
   doors build a pane's environment: a worker found 3000 held by another worktree's dev server and
   nearly killed it (retro 2.62.0)
+- 2026-11-30 — `pr ready` refuses a draft that conflicts with its base, naming the files, and the
+  review prompt marks through it: new-crm #1353 was marked ready after main moved under it, and its
+  merge of main then needed a person's approval

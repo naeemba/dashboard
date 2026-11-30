@@ -44,6 +44,7 @@ import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '..
 import { installSkills } from './skills/install-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
+import { settleDeadAgent } from './processes/out-of-memory';
 import { boardChanges } from './board/board-changes';
 import { peekBoard } from './board/board-store';
 import { readMarket } from './markets/markets-fetch';
@@ -227,8 +228,14 @@ const panes = paneShells({
   send: sendToRenderer, keepsScreens: () => keepsScreenCopies(remoteHost !== null, remote.reachesWindow()),
   ended(id, exitCode) {
     const { slot, index } = paneFromId(id);
-    logStore.log(paneExitEntry(projectIn(slot)?.path, index, exitCode, agentRunsIn(slot, index)));
-    releaseAgentPane(id);
+    const agent = agentRunsIn(slot, index);
+    logStore.log(paneExitEntry(projectIn(slot)?.path, index, exitCode, agent));
+    const unit = panes.scopeUnits.get(id) ?? null;
+    if (!agent || unit === null) return releaseAgentPane(id);
+    // A terminal agent the kernel killed at its scope's cap is told to its main as that.
+    void settleDeadAgent(unit, Date.now(), {
+      replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id),
+    });
   },
   workerState: (id, state) => { workerAnswers.notify(id, state); },
 });
@@ -480,7 +487,7 @@ registerPaneChannels(table, {
 const workerScreens = screenWorkers({
   // The screen host runs their sessions, so they outlive this process too (workers-decision-6).
   file: path.join(app.getPath('userData'), 'screen-workers.json'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(app.getPath('userData'), buildFolder, app.getPath('home')),
-  tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told),
+  tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: (id, why) => { workerAnswers.ended(id, why); },
 });
 // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
 // a pane opened, closed, typed into, and each one back after a restart.

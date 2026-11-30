@@ -70,12 +70,14 @@ Workflow tool rather than through `/pr-loop`, and does that command's fixed
 steps itself in two calls: one, beside the Workflow call, marks the pull request
 a draft (when it was ready) and posts `Review loop started`; the other, after the
 loop, posts `Review loop finished: <status>`, marks it ready again and runs the
-wait or land, all in one background call. Only a draft flag gh reads as `true`
-skips the wait or land: a flag gh could not read is read again at the close,
-and only a second failed read is treated as ready. The worker reads the card and loads
-SendMessage in that first message too, and arms no wakeup: the Workflow tool
-says when the loop ends. GitLab's `/mr-loop` has no such steps and runs as it is
-(ship-decision-6).
+wait or land, all in one background call. Both marks are `pr ready`, which
+refuses a pull request that conflicts with its base as it runs, so the worker
+merges the base while it is still a draft and runs the close again. Only a
+draft flag gh reads as `true` skips the wait or land: a flag gh could not read
+is read again at the close, and only a second failed read is treated as ready.
+The worker reads the card and loads SendMessage in that first message too, and
+arms no wakeup: the Workflow tool says when the loop ends. GitLab's `/mr-loop`
+has no such steps and runs as it is (ship-decision-6).
 
 `/pr-loop` is not the app's: it comes from a checkout of
 naeemba/claude-pr-loop, whose `install.sh` links its commands into

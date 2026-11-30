@@ -23,6 +23,7 @@ function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<s
     start: (key) => said.push(`start ${key}`),
     host: { ready: Promise.resolve(), kept: (session) => (session in kept ? { key: session, ...kept[session] } : undefined), query: () => Promise.resolve(null) },
     notify: (id, state, waiting) => said.push(`${id} ${state}${waiting ? ` ${waiting.background}/${waiting.scheduled}` : ''}`),
+    ended: (id, why) => said.push(`${id} ended: ${why}`),
     newSession: (projectPath) => { said.push(`new ${projectPath}`); return `new-${said.length}`; },
     ranAs: (session, kind) => said.push(`${session} ran as ${kind}`),
   });
@@ -101,12 +102,12 @@ describe('screenWorkers', () => {
     expect(said.at(-1)).toBe('2:1 running');
   });
 
-  it('tells main a worker whose session failed, a refused start among them, has stopped', () => {
+  it('tells main a worker whose session failed, a refused start among them, has ended, and why', () => {
     const { screens, said } = workers();
     screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
     screens.observe(screenKey('2:1'), { kind: 'ended', error: 'The screen host is running for another Dashboard' });
     expect(screens.working('2:1')).toBe(false);
-    expect(said.at(-1)).toBe('2:1 done');
+    expect(said.at(-1)).toBe('2:1 ended: The screen host is running for another Dashboard');
   });
 
   it('says nothing more to main when a finished worker\'s session ends with an error', async () => {
@@ -128,7 +129,7 @@ describe('screenWorkers', () => {
     screens.send('2:1', 'now card B');
     expect(screens.working('2:1')).toBe(true);
     screens.observe(screenKey('2:1'), { kind: 'ended', error: 'The screen host is running for another Dashboard' });
-    expect(said.at(-1)).toBe('2:1 done');
+    expect(said.at(-1)).toBe('2:1 ended: The screen host is running for another Dashboard');
   });
 
   it('marks a question as blocked, and resumes the conversation once the session has started it', () => {

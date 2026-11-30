@@ -104,3 +104,20 @@ default description can only mean an older build: a worker in a project named
 `main` (`agent-main-terminal-2-*`, `--name main-terminal-2`) is never stopped.
 The one exception is an older build's worker screen in such a project, which
 has a main's shape and is stopped once; the fallback goes when older builds do.
+
+## processes-decision-7: A capped scope outlives the process the kernel kills in it
+
+`OOMPolicy=continue` on every scope `scope.ts` caps, from research card
+d3662716 (2026-11-30): with systemd's default, `stop`, one `tsc` reaching an
+agent's 8G stopped the whole scope, Claude with it, silently. With `continue`
+the kernel kills only the largest process and the agent reads 137.
+
+Why an agent died is read from the user journal, not the scope's
+`memory.events`: a scope whose last process has gone is collected
+(`--collect`), and its cgroup files with it, before anyone asks; the user
+manager's out-of-memory line stays. The kernel log names the process killed,
+but only a reader of the kernel log may read it, so a kill in the minute
+before a death is taken as its cause. A notice for a dead worker waits on
+nothing, so it goes out within the report settle rather than the three-minute
+grace a stop that did not say gets.
+
