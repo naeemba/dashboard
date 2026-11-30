@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:48:10.994Z",
-  "updatedAt": "2026-11-30T10:01:14.787Z",
+  "updatedAt": "2026-11-30T10:55:54.941Z",
   "branch": "workers-use-the-app-s-browser-even-when-a-p",
   "pullRequest": 492,
   "comments": [
     {
       "at": "2026-11-30T10:01:14.762Z",
       "body": "Pull request #492 opened: Workers use the app's browser even when a brief or the project's docs say Claude in Chrome https://github.com/naeemba/dashboard/pull/492"
+    },
+    {
+      "at": "2026-11-30T10:55:54.941Z",
+      "body": "Review loop: converged, ready to merge. 1 round (floor-addressed). It fixed 2 wording nits: the warning text in browser-brief.ts, and 'never' became 'rather than' in main's prompt in dispatch.ts (24f83da5, 2387293d). The final check accepted both. Nothing left open, no conflict with main, CI passed on the head commit."
     }
   ],
   "column": "Review",
