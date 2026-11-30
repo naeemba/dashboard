@@ -21,7 +21,8 @@ export function otherBrowserWarning(brief: string): string {
   const named = OTHER_BROWSERS.filter(({ pattern }) => pattern.test(brief)).map(({ name }) => name);
   if (named.length === 0) return '';
   return `\nwarning: the brief names ${named.join(' and ')}; the worker is told to use this project's browser`
-    + ' (the browser_ tools) but where its system prompt says the other stays right, so brief it on those.';
+    + ' (the browser_ tools) except where its system prompt says the other stays right; brief Claude in Chrome'
+    + ' or Playwright only for those cases.';
 }
 
 // A session command's answer, with the warning when it handed a worker a brief: run's and start's
