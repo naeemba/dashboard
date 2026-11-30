@@ -179,6 +179,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   D on q7 in main's workers popup does the same.
 - Given a card dragged on the board from Todo into Ship and the ship queued, when main withdraws
   it, then the card is back in Todo, the same as a move made with the command.
+- Given `board ship` or `pane start` queued as q12, when q12 starts, then main is
+  told `q12 started: "<title>" shipped on <branch> in pane 0:3` (a run says
+  `started a Claude screen in 0:3`), and `pane queue q12` answers that same line
+  with exit 0; before it starts it answers its place and why it waits, and an id
+  this run never queued answers `q12 is gone: …`, never an exit 1. A ship that
+  starts at once answers with its pane the same way (`queue.test.ts`).
 - Given a weekly cap set and the 7-day usage at or over it, when a slot frees,
   then nothing starts and `pane queue` says why; with no limit set, the budget
   never holds the queue.
