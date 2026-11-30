@@ -59,7 +59,7 @@ describe('environmentForPanes', () => {
 });
 
 describe('withPaneId', () => {
-  const leasing = (port: number | null): PanePortLeases => ({ take: () => port, release: () => undefined, releaseProject: () => undefined });
+  const leasing = (port: number | null): PanePortLeases => ({ take: () => port, release: () => undefined, releaseProject: () => undefined, prune: () => undefined });
 
   it('hands a pane its id, its project and the port range it leases', () => {
     const taken: [string, number][] = [];

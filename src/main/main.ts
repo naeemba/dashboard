@@ -495,7 +495,7 @@ const pane = paneActions({
   agentIn, screenIn: workerScreens.has, prompt: promptPane,
   programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
   kept: shellHost.adopt, listenTo: panes.listenTo, screensBack: workerScreens.comeBack,
-  unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
+  unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => portLeases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
   takeResume: claudeSessions.takeResume, owedResumes: claudeSessions.owedResumes, moveResume: claudeSessions.moveResume,
   worktrees: worktrees.entries, panesBeforeLaunch: agentPanesBeforeLaunch, realPath, givePane: giveCardPane,
 });

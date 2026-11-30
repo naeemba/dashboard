@@ -63,5 +63,6 @@ One line per merged change: date and why.
   (command-decision-14)
 - 2026-11-30 — every pane is given `PORT` and `DASHBOARD_PORTS`, a range of ten it leases from one
   table every copy of the app shares, held by its project and place through a restart and freed
-  when it closes, at `withPaneId`, the one place both pane doors build a pane's environment: a
-  worker found 3000 held by another worktree's dev server and nearly killed it (retro 2.62.0)
+  when it closes or a launch finds no shell for it, at `withPaneId`, the one place both pane
+  doors build a pane's environment: a worker found 3000 held by another worktree's dev server and
+  nearly killed it (retro 2.62.0)

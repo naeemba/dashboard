@@ -23,6 +23,8 @@ export type PaneHost = {
   killKept(key: string): void;
   // Whether a shell spawned now runs in the host, and so outlives this process.
   holds(): boolean;
+  // The key of every shell the host runs for this app: taken back, spawned, or kept for a later adopt.
+  liveKeys(): string[];
 };
 
 type HostShell = PaneShell & { hear(message: FromHost): void; lose(): void };
@@ -163,6 +165,7 @@ export function paneHost(options: {
     keep(survivors) { kept.push(...survivors); },
     killKept: (key) => send({ type: 'kill', key }),
     holds: () => connection !== null,
+    liveKeys: () => [...shells.keys(), ...kept.map(({ key }) => key)],
   };
 }
 

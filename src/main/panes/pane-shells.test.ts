@@ -43,7 +43,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
       [EDITOR, { args: 'editor', directory: '/work' }], [WORKER, { args: [], directory: '/work' }],
       [AGENT, { args: ['-ilc', 'claude'], directory: '/work' }],
     ]),
-    screens: screens(), environment: {}, portLeases: { take: () => null, release: () => undefined, releaseProject: () => undefined },
+    screens: screens(), environment: {}, portLeases: { take: () => null, release: () => undefined, releaseProject: () => undefined, prune: () => undefined },
     temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
     projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode) => { ended.push([id, exitCode]); },

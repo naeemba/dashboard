@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FIRST_PANE_PORT, PORTS_PER_PANE, panePortLeases } from './pane-ports';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { paneKey } from '../panes/pane-host-protocol';
 
 const tableFile = (): string => path.join(temporaryFolder('pane-ports-'), 'dashboard', 'pane-ports.json');
 
@@ -51,5 +52,20 @@ describe('panePortLeases', () => {
     expect(panePortLeases(file, '/data').take('/work/app', 0)).toBe(FIRST_PANE_PORT);
     writeFileSync(file, 'not json');
     expect(panePortLeases(file, '/data').take('/work/app', 0)).toBe(FIRST_PANE_PORT);
+  });
+
+  it('prunes what a crash left: this copy\'s leases with no live shell and none taken since launch', () => {
+    const file = tableFile();
+    const before = panePortLeases(file, '/data');
+    before.take('/work/app', 0);
+    before.take('/work/app', 1);
+    before.take('/work/app', 2);
+    panePortLeases(file, '/other-data').take('/work/app', 1);
+    const relaunched = panePortLeases(file, '/data');
+    relaunched.take('/work/app', 0);
+    relaunched.prune([paneKey('/work/app', 1)]);
+    expect(Object.values(JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>).sort())
+      .toEqual([FIRST_PANE_PORT, FIRST_PANE_PORT + PORTS_PER_PANE, FIRST_PANE_PORT + 3 * PORTS_PER_PANE]);
+    expect(relaunched.take('/work/web', 1)).toBe(FIRST_PANE_PORT + 2 * PORTS_PER_PANE);
   });
 });

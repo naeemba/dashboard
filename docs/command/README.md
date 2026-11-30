@@ -191,10 +191,12 @@ meet on 3000: `PORT`, which most dev servers read, and `DASHBOARD_PORTS`, its
 range of ten (`20030-20039`). A pane leases the first free range from 20000 up,
 below every platform's ephemeral range, and holds it by its project and place,
 the key the pane host keeps its shell by: a shell kept through a restart keeps
-it, and a closed pane or project frees it. The table, `pane-ports.json` beside
-the settings file, is shared by every copy of the app, so a second copy skips
-the first's ranges; full, a pane gets no range rather than a shared one. The
-work-card and dashboard-browser skills tell workers to listen there.
+it, and a closed pane or project frees it. A crash closes none, so the launch's
+`pane.reap` drops every lease of its own copy whose pane has no live shell.
+The table, `pane-ports.json` beside the settings file, is shared by every copy
+of the app, so a second copy skips the first's ranges; full, a pane gets no
+range rather than a shared one. The work-card and dashboard-browser skills tell
+workers to listen there.
 
 ## Security
 
