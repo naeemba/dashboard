@@ -839,7 +839,9 @@ session-minutes, one pull request sitting with green CI.
   and a reset that came second would retry for ever. The cost: a resumed turn that works 20
   minutes and then fails counts as a try, and its main hears sooner.
 - **A prompt in between calls the wait off**: a worker's prompt or tool hook, or main beginning a
-  turn, means somebody else resumed it.
+  turn, means somebody else resumed it. A stop of main's session you asked for calls it off too:
+  the `continue` would land in the next conversation. An end nobody asked for keeps it, and it
+  starts the same conversation again.
 - **A main's worker on main's turn is sent it as `pane send` would**, typed into a terminal or
   handed to a screen, and main gets it queued as a worker's report is. Any other pane, a screen
   opened by hand or a worker on a turn you typed, gets the bare text: through `pane send` it would
@@ -905,8 +907,7 @@ on background tasks whose processes were gone sat idle 4.5 hours until main type
   moves on. A main paused on a background agent, a Monitor or a workflow is held mid-turn by the CLI
   (workers-decision-1) and waits on that work, not the model, so it is never interrupted; its pause
   and clock go when its session stops, so a new conversation is never told of the old one's
-  shells. A stop you asked for also calls off a `continue` still waiting, which would land in the
-  next conversation; an end nobody asked for keeps it, and it starts the same conversation again.
+  shells.
 - **A turn you stopped is over, though no hook says so.** Escape runs no Stop hook, so a worker you
   stopped would read as a request unanswered and be sent `continue` 16 minutes later, and as
   stalled at 20. A terminal's OSC 7501 `done` or `idle` (program-status.ts) and a screen's result

@@ -592,8 +592,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   worker on main's turn as `pane send` would, main into its queue and any other
   pane the bare text, logging each try; one more failure tells the pane's main
   the app gave up, and main stays given up until a failure comes more than 30
-  minutes after the last. A prompt in between calls the wait off, and an auth,
-  billing or request error is logged, never resumed (workers-decision-14).
+  minutes after the last. A prompt in between, or a stop of main's session you
+  asked for, calls the wait off, and an auth, billing or request error is
+  logged, never resumed (workers-decision-14).
 - Given a worker on the app's own question about the tabs it holds, when that
   turn ends on a dropped connection, then the app logs it and sends nothing:
   the worker's report stays the one from its turn before (workers-decision-14).
@@ -619,8 +620,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker or a main paused on background shell or monitor tasks, when two sweeps a
   minute apart find no shell of its session left, then it is sent, once per
   pause, that their process is gone and to read their output. A main's pause
-  goes when its session stops, and a stop you asked for calls off its waiting
-  `continue` (workers-decision-16).
+  goes when its session stops (workers-decision-16).
 - Given a worker or a main paused for an hour on a workflow task, when the workflow run
   its session wrote last has written nothing for 60 minutes, then it is sent,
   once per pause, to stop it with TaskStop and run it again with
