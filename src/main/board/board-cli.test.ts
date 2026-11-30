@@ -262,10 +262,20 @@ describe('set', () => {
 
   it('refuses a flag it does not have', () => {
     const { board, id } = withCard();
-    const result = run(board, 'set', id, '--title', 'Something else');
+    const result = run(board, 'set', id, '--colour', 'red');
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.message).toContain('--branch');
+  });
+
+  it("renames the card, trimmed the way the board's own box trims it", () => {
+    const { board, id } = withCard();
+    expect(cardById(boardAfter(board, 'set', id, '--title', ' Something else\n'), id)?.title).toBe('Something else');
+  });
+
+  it('refuses a blank title rather than deleting the card', () => {
+    const { board, id } = withCard();
+    expect(run(board, 'set', id, '--title', '  ')).toEqual({ ok: false, message: '--title needs a title' });
   });
 
   it("trims the notes it is given, the way the board's own box does", () => {

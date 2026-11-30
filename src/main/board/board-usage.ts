@@ -11,7 +11,7 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board move <id> <column>
   board ship <id> [--first] [--after <card id>]
   board review <id>
-  board set <id> [--branch <name>] [--pull-request <number>] [--priority <level>] [--notes "<text>"]
+  board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--priority <level>] [--notes "<text>"]
   board comment <id> "<text>"
   board guard            a PreToolUse hook: reads its input on stdin, refuses a hand edit of the board
 

@@ -71,6 +71,18 @@ describe('the tools against the usages', () => {
       }
     }
   });
+
+  // The other way round: a flag the command learns is a flag its tool learns, or a session on the
+  // tools could not do what the command does (`board set --title` was added to neither at first).
+  it('has a parameter for every flag a tool\'s usage line lists', () => {
+    for (const each of DASHBOARD_TOOLS.filter((one) => one.name !== 'version' && one.name !== 'budget')) {
+      const [noun, verb] = each.words;
+      const parameters = new Set(each.parameters.map((one) => one.name));
+      // Up to the first blank line: the last verb's usage otherwise runs on into the prose after it.
+      const flags = [...verbUsage(noun, verb).split('\n\n')[0].matchAll(/--([a-z-]+)/g)].map((match) => match[1]);
+      expect(flags.filter((name) => !parameters.has(name)), each.name).toEqual([]);
+    }
+  });
 });
 
 describe('inputSchema', () => {

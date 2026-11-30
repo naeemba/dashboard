@@ -81,3 +81,8 @@ One line per merged change: date and why.
   cards in one of them, refusing a column that is not one. Four boards in four pane, ship and
   workers tests spliced a card into `emptyBoard()` by hand, each a copy of the card literal to
   edit when `Card` changes. They call it now
+- 2026-11-30 — `board set <id> --title "<text>"`, and `board_set`'s `title`, rename a card
+  through `renameCard`, the board's own title box's function; a blank one is refused rather than
+  deleting the card. A card whose ask was rewritten kept its old title, with no door but the
+  board's box to change it. `mcp-tools.test.ts` now fails on a flag a verb's usage lists that its
+  tool lacks

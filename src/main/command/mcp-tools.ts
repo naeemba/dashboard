@@ -64,7 +64,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), PROJECT]),
   tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
   tool('board set', 'Change a card\'s fields; an empty branch or pull-request clears it', [
-    CARD, flag('branch', 'branch'), flag('pull-request', 'pull request number'), PRIORITY, NOTES, PROJECT]),
+    CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'), PRIORITY, NOTES, PROJECT]),
   tool('board comment', 'Append to a card\'s trail; the way to record what you found', [CARD, word('text', 'the comment'), PROJECT]),
 
   tool('pane start', 'Start Claude on the task in a worker pane it claims, now, or queued while the worker cap is full; card and worktree answer once packages are installed', [

@@ -19,6 +19,7 @@ import {
   setNotes,
   setPriority,
   setPullRequest,
+  renameCard,
   type Board,
   type Card,
   type Selection,
@@ -84,6 +85,14 @@ function noSuchColumn(board: Board, name: string): string {
 // call, so `updatedAt` moves here exactly as it moves there.
 function withFields(board: Board, selection: Selection, flags: Map<string, string>): { board: Board } | { message: string } {
   let next = board;
+  // Through renameCard, the board's own title box's function, so a title set here is trimmed the same.
+  // A blank one is refused rather than deleting the card the way blanking the box does: a typo in a
+  // script is not how a card should go.
+  const title = flags.get('title');
+  if (title !== undefined) {
+    if (!isTitle(title)) return { message: '--title needs a title' };
+    next = renameCard(next, selection, title).board;
+  }
   const priority = flags.get('priority');
   if (priority !== undefined) {
     if (!isPriority(priority)) return { message: noSuchPriority(priority) };
@@ -296,7 +305,7 @@ export function runBoardCommand(
     if (id === undefined) return { ok: false, message: 'set needs a card id' };
     const selection = findCard(board, id);
     if ('message' in selection) return { ok: false, message: selection.message };
-    const read = readFlags(flagArgs, ['branch', 'pull-request', 'priority', 'notes']);
+    const read = readFlags(flagArgs, ['title', 'branch', 'pull-request', 'priority', 'notes']);
     if ('message' in read) return { ok: false, message: read.message };
     if (read.flags.size === 0) return { ok: false, message: 'set needs something to set' };
     const fields = withFields(board, selection, read.flags);
