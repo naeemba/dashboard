@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-30T14:17:08.576Z",
-  "updatedAt": "2026-11-30T17:57:10.172Z",
+  "updatedAt": "2026-11-30T17:58:29.305Z",
   "branch": "a-signal-killed-pane-is-logged-as-a-clean-e",
   "pullRequest": 503,
   "comments": [
@@ -24,8 +24,12 @@
     {
       "at": "2026-11-30T17:57:10.171Z",
       "body": "Review loop: converged, ready to merge. 1 round, floor-addressed at low: 3 findings below the floor (2 low, 1 nit), all fixed in ef002980, 8e598e6d, 4b4aa594 and accepted by the final check. The fixes: the screen session's end is settled and tested beside settlePaneDeath; the death line carries the pane's or session's own end time, because the line waits on the journal; stale comments and the PR description fixed. Nothing open, nothing blocked on a person, no conflict with main. CI passed on 4b4aa594. Design unchanged: the cause is still logged at warn with the deathCause wording."
+    },
+    {
+      "at": "2026-11-30T17:58:29.271Z",
+      "body": "Pull request #503 merged: Log a pane's end by its cause: a signal, the memory or the pane host lost, at warn https://github.com/naeemba/dashboard/pull/503"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 423
 }
