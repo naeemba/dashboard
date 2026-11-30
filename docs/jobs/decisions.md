@@ -32,9 +32,12 @@ folder is the rerun that tells a failure from load and stays in the call, as do
 watch mode and `--version`. Two folders or more are most of a suite and heavy:
 `vitest run` given three feature folders got past the guard on 2026-12-01. A
 package manager's workspace or folder option and its value (`npm -w
-crm-backend`, `pnpm --filter web`, `--dir`, `--prefix`, `--cwd`) name where the
-script runs, not what it runs, so `npm run type-check -w crm-backend` is heavy
-too.
+crm-backend`, `pnpm --filter web`, `--dir`, `--prefix`, `--cwd`, yarn's
+`workspace crm-backend`) name where the script runs, not what it runs, so `npm
+run type-check -w crm-backend` and `pnpm --filter web exec tsc` are heavy too.
+Past the script name only npm still reads its own options, until `--`; pnpm,
+yarn and bun hand them to the script, so `pnpm test -- --dir src/a` is one
+folder.
 
 The pane's scope is no wall: a process in it can start an uncapped scope with
 `systemd-run --user`, or write its pid into another cgroup's `cgroup.procs`

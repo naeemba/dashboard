@@ -31,19 +31,45 @@ const programName = (word: string) => basename(word).replace(/\.[mc]?js$/, '').r
 // run type-check -w crm-backend`, `pnpm --filter web test`. pnpm's `-w` is its workspace root and
 // takes none (`pnpm -w build`).
 const MANAGER_VALUED = /^(?:--workspace|--filter|-F|-C|--dir|--prefix|--cwd)$/;
-const managerValue = (name: string, flag = '') => MANAGER.test(name) && (MANAGER_VALUED.test(flag) || (flag === '-w' && name === 'npm'));
+const managerValue = (name: string, flag = '') => MANAGER_VALUED.test(flag) || (flag === '-w' && name === 'npm');
 
-// The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`) and those of
-// them that are no flag or a package manager's flag's value (`rest`), or null when they run none.
-// `runner` is a test runner's name and `manager` a package manager's.
+// Where a package manager's own options end and its script or subcommand starts: past its flags, a
+// valued flag's value and yarn's `workspace <name>` (`yarn workspace api type-check`).
+function scriptStart(name: string, after: readonly string[]): number {
+  let at = 0;
+  while (at < after.length) {
+    if (managerValue(name, after[at]) || (name === 'yarn' && after[at] === 'workspace')) at += 2;
+    else if (after[at].startsWith('-')) at += 1;
+    else break;
+  }
+  return at;
+}
+
+// A package manager's script or subcommand and the words after it. pnpm, yarn and bun hand those to
+// the script (`pnpm test -- --dir src/a` is vitest's `--dir`); npm still reads its own options there
+// until `--` (`npm run type-check -w crm-backend`), so they are dropped with their value.
+function managerScript(name: string, after: readonly string[]): readonly string[] {
+  const script = after.slice(scriptStart(name, after));
+  if (name !== 'npm') return script;
+  const dashes = script.indexOf('--');
+  const options = dashes === -1 ? script.length : dashes;
+  return script.filter((word, at) => at >= options || !(managerValue(name, word) || managerValue(name, script[at - 1])));
+}
+
+// The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`), a package
+// manager's script and its words past the manager's own options (`script`, else `after`), and those of
+// them that are no flag (`rest`), or null when they run none. `runner` is a test runner's name and
+// `manager` a package manager's.
 export function commandProgram(words: readonly string[]) {
   let index = 0;
   while (index < words.length && (SKIPPED.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
   if (index >= words.length) return null;
   const name = programName(words[index]);
   const after = words.slice(index + 1);
-  const rest = after.filter((word, at) => !word.startsWith('-') && !managerValue(name, after[at - 1]));
-  return { name, after, rest, runner: RUNNER.test(name), manager: MANAGER.test(name) };
+  const manager = MANAGER.test(name);
+  const script = manager ? managerScript(name, after) : after;
+  const rest = script.filter((word) => !word.startsWith('-'));
+  return { name, after, script, rest, runner: RUNNER.test(name), manager };
 }
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
@@ -107,7 +133,7 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
   if (!program.manager || rest.length === 0) return false;
   if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && wholeRun(rest.slice(2));
-  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) : runsHeavy(program.after);
+  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) : runsHeavy(program.script);
 }
 
 // A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,
@@ -126,7 +152,7 @@ export function runsForever(words: readonly string[]): boolean {
   if (name === 'docker' || name === 'docker-compose') return rest.includes('up') && !words.some((word) => word === '-d' || word === '--detach');
   if (!program.manager || rest.length === 0) return false;
   if (rest[0] === 'run' || rest[0] === 'run-script') return SERVING_SCRIPT.test(rest[1] ?? '');
-  return SERVING_SCRIPT.test(rest[0]) || runsForever(program.after);
+  return SERVING_SCRIPT.test(rest[0]) || runsForever(program.script);
 }
 
 // Whether a command line starts something that never ends, in any simple command or `sh -c` body.
@@ -190,11 +216,10 @@ function launcherWords(words: readonly string[]): { before: readonly string[]; o
   if (program === null) return { before: words, own: [] };
   const before = words.slice(0, words.length - program.after.length - 1);
   if (!program.manager) return { before, own: [] };
-  const scriptAt = program.after.findIndex((word) => !word.startsWith('-'));
-  const own = scriptAt === -1 ? program.after : program.after.slice(0, scriptAt);
-  const first = program.after[scriptAt];
+  const own = program.after.slice(0, scriptStart(program.name, program.after));
+  const first = program.script[0];
   if (first === undefined || first === 'run' || first === 'run-script' || HEAVY_SCRIPT.test(first)) return { before, own };
-  const inner = launcherWords(program.after.slice(scriptAt));
+  const inner = launcherWords(program.script);
   return { before: [...before, ...inner.before], own: [...own, ...inner.own] };
 }
 
