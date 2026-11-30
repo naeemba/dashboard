@@ -197,4 +197,17 @@ describe('editedSettings', () => {
     ]);
     expect(edited(rowOf('font-size'), '')).toEqual({ refused: '"" is not a font size. Anything from 6 to 72.' });
   });
+  // The job queue's gate: read at its next look, so a change holds or frees the next start at once.
+  it('sets a job gate figure, empty for its default, and refuses one out of range', () => {
+    expect(storedRows.filter((row) => row.kind === 'job-setting').map((row) => [row.label, row.value])).toEqual([
+      ['Heavy runs at once on the machine', '2'],
+      ['Start another only under this load per core', '1'],
+      ['And with this many gigabytes of memory available', '6'],
+    ]);
+    expect(edited(rowOf('job-setting', 'slots'), '3')).toMatchObject({ settings: { jobs: { slots: 3, loadPerCore: 1, memoryGigabytes: 6 } } });
+    expect(edited(rowOf('job-setting', 'loadPerCore'), '0.75')).toMatchObject({ settings: { jobs: { loadPerCore: 0.75 } } });
+    expect(edited(rowOf('job-setting', 'memoryGigabytes'), '')).toMatchObject({ settings: { jobs: { memoryGigabytes: 6 } } });
+    expect(edited(rowOf('job-setting', 'slots'), '1.5')).toEqual({ refused: '"1.5" is not a whole number from 1, or empty for the default.' });
+    expect(edited(rowOf('job-setting', 'memoryGigabytes'), 'lots')).toEqual({ refused: '"lots" is not a number of gigabytes above 0, or empty for the default.' });
+  });
 });

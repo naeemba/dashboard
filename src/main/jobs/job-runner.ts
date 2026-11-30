@@ -1,0 +1,126 @@
+import { closeSync, existsSync, mkdirSync, openSync, readSync, rmSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
+import type { JobSettings } from '../../shared/settings/job-settings';
+import { jobQueue, type JobQueue } from '../actions/job/job-queue';
+import { readText } from '../app/missing-file';
+import { paneOfKey, type SpawnRequest, type Survivor } from '../panes/pane-host-protocol';
+import type { PaneShell } from '../panes/pane-shell';
+import type { ScopedCommand, ScopeRequest } from '../processes/scope';
+import { livePane } from '../workers/own-pane';
+import { repositoryTop } from '../workflow/hook-answer';
+import { projectName } from '../workers/project-names';
+import { exitFile, JOB_HOST_FOLDER, jobArguments, jobKey, lastLines, writtenExit } from './job-command';
+import { JOBS_FILE, readJobs, writeJobs } from './job-store';
+import { RESULT_LINES, type Job, type MachineReading } from './jobs';
+
+// The job queue (actions/job/job-queue.ts) on main's pieces: its file and logs in the app's user data,
+// each run a headless pane of the pane host in a `job` scope (jobs-decision-3), and its result typed
+// into the asking pane's session, main's queue for a main. Wiring only: what it decides is the queue's.
+
+export type JobRunnerMain = {
+  userData: string;
+  settings(): JobSettings;
+  // The machine now (job-gate.ts's readMachine).
+  machine(jobPids: ReadonlySet<number>): MachineReading;
+  host: { spawn(request: SpawnRequest): PaneShell; adopt(projectPath: string): { survivor: Survivor; shell: PaneShell }[]; killKept(key: string): void };
+  scoped(request: ScopeRequest): Promise<ScopedCommand>;
+  // A cancelled job's scope stopped, through stopOrWarn as every scope stop is (pane close's).
+  stopJobScope(unit: string): void;
+  slotOfProject(projectPath: string): number;
+  // Whether a worker pane's agent still runs: a Claude screen, or Claude Code in a shell that is up.
+  workerAlive(pane: string): boolean;
+  // The text as a worker's next prompt: its screen's, or typed into its terminal (panePrompt).
+  promptWorker(pane: string, text: string): void;
+  // A message into the main session of the page in that slot, queued behind its turn.
+  tellMain(slot: number, text: string): void;
+};
+
+// How much of a log's end is read for its last lines: far more than RESULT_LINES of any real output.
+const TAIL_BYTES = 64 * 1024;
+
+function tailOf(log: string): string[] {
+  let descriptor: number | null = null;
+  try {
+    descriptor = openSync(log, 'r');
+    const size = statSync(log).size;
+    const length = Math.min(size, TAIL_BYTES);
+    const buffer = Buffer.alloc(length);
+    readSync(descriptor, buffer, 0, length, size - length);
+    return lastLines(buffer.toString('utf8'), RESULT_LINES);
+  } catch {
+    return [];
+  } finally {
+    if (descriptor !== null) closeSync(descriptor);
+  }
+}
+
+export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
+  const logFolder = path.join(main.userData, 'jobs');
+  const file = path.join(main.userData, JOBS_FILE);
+  // Each running job's shell, by job id.
+  const shells = new Map<string, PaneShell>();
+  const isMain = (pane: string) => paneFromId(pane).index === MAIN_INDEX;
+
+  function listen(id: string, shell: PaneShell): void {
+    shells.set(id, shell);
+    // The output goes to the log, so the pane's own stream is only drained, never kept.
+    shell.onData(() => undefined);
+    shell.onExit(({ exitCode }) => {
+      shells.delete(id);
+      queue.ended(id, exitCode);
+    });
+  }
+
+  const queue = jobQueue(readJobs(file), {
+    save: (saved) => writeJobs(file, saved),
+    settings: main.settings,
+    machine: main.machine,
+    worktreeOf: (folder) => repositoryTop(folder, existsSync) ?? folder,
+    logFolder,
+    async spawn(job) {
+      mkdirSync(logFolder, { recursive: true });
+      rmSync(exitFile(job.log), { force: true });
+      const { file: program, args } = jobArguments(job.command, job.log, job.environment);
+      const scoped = await main.scoped({ kind: 'job', id: `${projectName(job.askers[0].paneProject)}-${job.id}`, file: program, args });
+      listen(job.id, main.host.spawn({
+        key: jobKey(job.id), file: program, args, scope: scoped.unit === null ? undefined : scoped,
+        cwd: job.folder, env: job.environment, cols: 160, rows: 48,
+      }));
+      return scoped.unit;
+    },
+    pidOf: (id) => shells.get(id)?.pid || null,
+    kill(job) {
+      const shell = shells.get(job.id);
+      if (shell === undefined) main.host.killKept(jobKey(job.id));
+      else shell.kill();
+      if (job.unit) main.stopJobScope(job.unit);
+    },
+    tail: tailOf,
+    askerPane(asker) {
+      const pane = livePane(main, asker.pane, asker.paneProject);
+      return typeof pane === 'string' ? pane : null;
+    },
+    // A main's pane is live while its page is open, which livePane has answered already.
+    agentIn: (pane) => isMain(pane) || main.workerAlive(pane),
+    prompt: (pane, text) => (isMain(pane) ? main.tellMain(paneFromId(pane).slot, text) : main.promptWorker(pane, text)),
+    tellMain(projectPath, text) {
+      const slot = main.slotOfProject(projectPath);
+      if (slot !== -1) main.tellMain(slot, text);
+    },
+    now: Date.now,
+  });
+
+  return {
+    ...queue,
+    // Once the pane host has said what it kept: the jobs it kept running are listened to again.
+    start() {
+      const kept = main.host.adopt(JOB_HOST_FOLDER).map(({ survivor, shell }) => {
+        const id = `j${paneOfKey(survivor.key).index}`;
+        listen(id, shell);
+        return id;
+      });
+      queue.ready(new Set(kept), (job: Job) => writtenExit(readText(exitFile(job.log))));
+    },
+  };
+}

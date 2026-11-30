@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_JOB_SETTINGS } from '../../../shared/settings/job-settings';
+import type { SavedJobs } from '../../jobs/job-store';
+import type { Job, MachineReading } from '../../jobs/jobs';
+import { jobQueue, type JobQueuePorts } from './job-queue';
+
+const PROJECT = '/work/app';
+const idle: MachineReading = { cores: 16, load: 1, availableGigabytes: 20, outside: [] };
+
+// The queue on stand-ins: spawns that answer at once, panes that are live while `alive` has them, and
+// every prompt and main notice kept.
+function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<JobQueuePorts> = {}) {
+  const spawned: string[] = [];
+  const killed: string[] = [];
+  const prompts: [string, string][] = [];
+  const mains: [string, string][] = [];
+  const alive = new Set(['1:2', '1:3', '1:0']);
+  let latest: SavedJobs = saved;
+  const ports: JobQueuePorts = {
+    save: (next) => { latest = next; },
+    settings: () => DEFAULT_JOB_SETTINGS,
+    machine: () => idle,
+    worktreeOf: (folder) => folder.replace(/\/packages\/.*$/, ''),
+    logFolder: '/data/jobs',
+    spawn: async (job) => { spawned.push(job.id); return `job-app-${job.id}.scope`; },
+    pidOf: () => null,
+    kill: (job) => { killed.push(job.id); },
+    tail: () => ['done in 3s'],
+    askerPane: (asker) => asker.pane,
+    agentIn: (pane) => alive.has(pane),
+    prompt: (pane, text) => { prompts.push([pane, text]); },
+    tellMain: (projectPath, text) => { mains.push([projectPath, text]); },
+    now: () => Date.parse('2026-11-30T10:00:00.000Z'),
+    ...overrides,
+  };
+  const queue = jobQueue(saved, ports);
+  const run = (command: string, pane = '1:2', folder = '/work/app') => queue.run.call({ command, folder, environment: { PATH: '/bin' }, pane, paneProject: PROJECT });
+  return { queue, run, spawned, killed, prompts, mains, alive, saved: () => latest };
+}
+
+const settle = () => new Promise((resolve) => { setImmediate(resolve); });
+
+describe('job.run', () => {
+  it('starts nothing until the pane host has said what it kept, then starts what the gate allows', async () => {
+    const { queue, run, spawned } = queueWith();
+    expect(await run('pnpm check')).toEqual({ output: expect.stringMatching(/^registered job j1, queued 1st\. End your turn now/) });
+    expect(spawned).toEqual([]);
+    queue.ready(new Set(), () => null);
+    expect(spawned).toEqual(['j1']);
+  });
+
+  it('answers the job already registered for the same command in the same worktree, and adds the asker', async () => {
+    const { queue, run, saved } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    expect(await run('pnpm check', '1:3', '/work/app/packages/core')).toEqual({ output: expect.stringMatching(/^already registered as job j1, running now\./) });
+    expect(saved().jobs[0].askers.map((asker) => asker.pane)).toEqual(['1:2', '1:3']);
+  });
+
+  it('holds a second job of the same worktree until the first ends', async () => {
+    const { queue, run, spawned } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    expect(await run('pnpm build')).toEqual({ output: expect.stringContaining('queued 1st, waiting: j1 runs in this worktree') });
+    queue.ended('j1', 0);
+    expect(spawned).toEqual(['j1', 'j2']);
+  });
+
+  it('refuses a call from no pane, or with no command', async () => {
+    const { queue } = queueWith();
+    expect(await queue.run.call({ command: 'pnpm check', folder: '/w', environment: {} })).toEqual({ refused: 'job run runs only in a pane the app opened' });
+    expect(await queue.run.call({ command: ' ', folder: '/w', environment: {}, pane: '1:2', paneProject: PROJECT })).toMatchObject({ refused: expect.stringContaining('needs a command') });
+  });
+});
+
+describe('a job ending', () => {
+  it('types its result into the pane that asked while its agent is there', async () => {
+    const { queue, run, prompts, mains } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await settle();
+    queue.ended('j1', 1);
+    expect(prompts).toEqual([['1:2', expect.stringMatching(/^job j1 `pnpm check` in \/work\/app: exit 1 after 0s\. Last 1 lines:\ndone in 3s\nFull log: \/data\/jobs\/j1\.log$/)]]);
+    expect(mains).toEqual([]);
+  });
+
+  it('tells the project\'s main once the pane is another agent\'s, or has none', async () => {
+    const { queue, run, prompts, mains, alive } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm check', '1:3');
+    expect(queue.waitingFor('1:2')).toEqual(['job j1 (pnpm check)']);
+    queue.forget('1:2');
+    alive.delete('1:3');
+    expect(queue.waitingFor('1:2')).toEqual([]);
+    queue.ended('j1', 0);
+    expect(prompts).toEqual([]);
+    expect(mains).toEqual([[PROJECT, expect.stringContaining('(registered from pane 1:2, which is no longer that agent\'s): exit 0')]]);
+  });
+
+  it('says a job that could not start did not, and goes on to the next', async () => {
+    const { queue, run, prompts } = queueWith(undefined, { spawn: () => Promise.reject(new Error('no shell')) });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await settle();
+    expect(prompts).toEqual([['1:2', 'job j1 `pnpm check` in /work/app: did not start: no shell.']]);
+  });
+});
+
+describe('job.cancel', () => {
+  it('withdraws a queued job, telling every other pane that asked', async () => {
+    const { queue, run, prompts } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm build');
+    await run('pnpm build', '1:3');
+    expect(await queue.cancel.call({ id: 'j2', pane: '1:3', paneProject: PROJECT })).toEqual({ output: 'withdrew j2' });
+    expect(prompts).toEqual([['1:2', 'job j2 `pnpm build` in /work/app: cancelled by pane 1:3 before it started.']]);
+  });
+
+  it('stops a running one, whose end is told as cancelled', async () => {
+    const { queue, run, killed, prompts } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    expect(await queue.cancel.call({ id: 'j1', pane: '1:0', paneProject: PROJECT })).toMatchObject({ output: expect.stringContaining('stopping j1') });
+    expect(killed).toEqual(['j1']);
+    queue.ended('j1', 129);
+    expect(prompts).toEqual([['1:2', expect.stringContaining(': cancelled by pane 1:0.')]]);
+  });
+
+  it('refuses another project\'s job, and one that is over', async () => {
+    const { queue, run } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    expect(await queue.cancel.call({ id: 'j1', pane: '2:1', paneProject: '/work/other' })).toEqual({ refused: 'j1 was registered in another project' });
+    queue.ended('j1', 0);
+    expect(await queue.cancel.call({ id: 'j1', pane: '1:2', paneProject: PROJECT })).toEqual({ refused: 'no job j1 is queued or running' });
+  });
+});
+
+describe('a restart', () => {
+  const running = (id: string): Job => ({
+    id, command: 'pnpm check', folder: `/work/${id}`, worktree: `/work/${id}`, environment: {}, askers: [{ pane: '1:2', paneProject: PROJECT, gone: false }],
+    queuedAt: '2026-11-30T09:00:00.000Z', log: `/data/jobs/${id}.log`, state: 'running', startedAt: '2026-11-30T09:00:00.000Z',
+  });
+
+  it('keeps a job the pane host kept, and ends one it did not with the code its exit file holds', async () => {
+    const { queue, prompts, saved } = queueWith({ next: 3, jobs: [running('j1'), running('j2')] });
+    queue.ready(new Set(['j1']), (job) => (job.id === 'j2' ? 0 : null));
+    expect(saved().jobs.map((job) => [job.id, job.state, job.exitCode])).toEqual([['j1', 'running', undefined], ['j2', 'done', 0]]);
+    expect(prompts).toEqual([['1:2', expect.stringContaining('job j2 `pnpm check` in /work/j2: exit 0')]]);
+  });
+});
+
+describe('job.list', () => {
+  it('lists the queue with why each job waits', async () => {
+    const { queue, run } = queueWith(undefined, { machine: () => ({ ...idle, outside: [{ pid: 9, command: 'pnpm test' }, { pid: 10, command: 'tsc' }] }) });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    expect(await queue.list.call({})).toEqual({ output: 'j1 queued 1st, pane 1:2 in /work/app: pnpm check (waits: all 2 slots taken: pid 9 outside the queue (pnpm test), pid 10 outside the queue (tsc))' });
+  });
+});

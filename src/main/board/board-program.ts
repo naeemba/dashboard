@@ -127,7 +127,7 @@ function answer(result: CommandResult): number {
 // command/failure-line.ts, shared by every program the dashboard command runs.
 export async function runBoardProgram(commandArguments: readonly string[]): Promise<number> {
   try {
-    if (commandArguments[0] === 'guard') return runGuardProgram(commandArguments.includes('--wait'));
+    if (commandArguments[0] === 'guard') return runGuardProgram(commandArguments.includes('--jobs'));
     return await run(commandArguments);
   } catch (error: unknown) {
     process.stderr.write(`${failureLine(error)}\n`);

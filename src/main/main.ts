@@ -21,6 +21,9 @@ import { olderHostSockets, paneHostAddress, renewPipeToken } from './panes/pane-
 import { diesAtQuit, paneShells } from './panes/pane-shells';
 import { pickShell } from '../shared/panes/shell';
 import { registerTasks } from './manager/task-runner';
+import { jobRunner } from './jobs/job-runner';
+import { readMachine } from './jobs/job-gate';
+import { jobRequests } from './jobs/job-requests';
 import { openAppWindow } from './app/app-window';
 import { EDITOR_INDEX, MAIN_INDEX, paneFromId, terminalId } from '../shared/panes/terminals';
 import { paneActions } from './actions/pane/pane-actions';
@@ -514,6 +517,14 @@ const chats = registerChatSessions(table, {
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
   mainTurn: (slot, midTurn) => workerAnswers.mainTurn(slot, midTurn),
 });
+// The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
+// few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
+const jobs = jobRunner({
+  userData: app.getPath('userData'), settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady,
+  stopJobScope: (unit) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, 'job.cancel', {}),
+  slotOfProject: (projectPath) => slotOfProject(projectPath), workerAlive: (pane) => agentIn(pane) && (workerScreens.has(pane) || shells.has(pane)),
+  promptWorker: promptPane, tellMain: (slot, text) => { chats.tell(slot, text); },
+});
 // What each open project's pane and session scopes hold, every few seconds, for the manager's rows and
 // the status bar (docs/processes). The handler is the window's first read; everything after it arrives
 // unasked on memory:change.
@@ -561,6 +572,7 @@ function setPaneCommand(id: string, command: PaneCommand): void {
 function forgetPane(id: string): void {
   browser.letGo(id);
   workerAnswers.forget(id);
+  jobs.forget(id);
 }
 
 // One pane let go of for good.
@@ -673,7 +685,7 @@ const workerAnswers = sessionRequests(sessionRequestPorts({
   projects, readings: slotReadings, mainsWorkers,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
   hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change')),
-  stallMinutes: () => settings.workers.stallMinutes,
+  stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor,
 }));
 // The stall sweep, which also redraws the workers popup when stallRedraws says (stall.ts).
 const redraws = stallRedraws();
@@ -684,7 +696,7 @@ setInterval(() => {
 table.handle('workers:read', () => workerAnswers.workers());
 table.handle('workers:queue', () => workerAnswers.queued());
 table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
-const answerSession = browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers)));
+const answerSession = jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers))));
 // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
 // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
 // so no pane starts unscoped for being early. project.open waits for the screen host as well.
@@ -732,7 +744,8 @@ const remote = registerRemote(held, {
 // Once the window has reopened its projects, and after the manager's restore (registered on managerBack
 // first), the pane pool counts the workers that came back and may start what they leave room for, and
 // the kept shells no page took back are ended: pane.reap.
-table.on('session:restored', () => void managerBack.then(() => { workerAnswers.pool.ready(); return pane.reap.call({}); })
+// The job queue takes back the jobs the pane host kept before pane.reap ends what no page took back.
+table.on('session:restored', () => void managerBack.then(() => { jobs.start(); workerAnswers.pool.ready(); return pane.reap.call({}); })
   .then((result) => { if ('output' in result && result.output !== '') sendToRenderer('pane:released', result.output); })
   // Then the throwaways a restart left on disk: worktree.sweep.
   .then(() => worktree.sweep({ projects: openProjectPaths, hold: workerAnswers.hold }).call({})));

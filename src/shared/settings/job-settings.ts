@@ -1,0 +1,34 @@
+// The job queue's gate, as settings.json's `jobs` section holds it (docs/jobs, jobs-decision-2): how
+// many jobs run at once, and the machine a further one waits for. Read by the queue at each look, so
+// a change on the settings screen holds or frees the next start at once.
+
+// slots: jobs running at once on the machine, a heavy run outside the queue counted as one.
+// loadPerCore: a further job starts only while the 1-minute load is under this many per core.
+// memoryGigabytes: and only while at least this much memory is available (MemAvailable).
+export type JobSettings = { slots: number; loadPerCore: number; memoryGigabytes: number };
+
+// Two: one new-crm tsc held 3.6G at 148% CPU and a whole suite more (2026-11-30), so two leave the
+// desktop and the agents room on 16 cores and 31G. The load under one per core, and 6G available,
+// leave room for one more tsc beside what runs.
+export const DEFAULT_JOB_SETTINGS: JobSettings = { slots: 2, loadPerCore: 1, memoryGigabytes: 6 };
+
+export type JobSettingField = keyof JobSettings;
+
+// A stored value as its field takes it: slots a whole number from 1, the other two a number above 0.
+// Undefined for anything else, which reads as the default.
+export function jobSetting(field: JobSettingField, stored: unknown): number | undefined {
+  if (typeof stored !== 'number' || !Number.isFinite(stored) || stored <= 0) return undefined;
+  return field === 'slots' && !Number.isInteger(stored) ? undefined : stored;
+}
+
+export function parseJobSettings(stored: Record<string, unknown>): JobSettings {
+  const read = (field: JobSettingField) => jobSetting(field, stored[field]) ?? DEFAULT_JOB_SETTINGS[field];
+  return { slots: read('slots'), loadPerCore: read('loadPerCore'), memoryGigabytes: read('memoryGigabytes') };
+}
+
+// What the settings screen's row says a field takes, for its refusal.
+export const JOB_SETTING_TAKES: Record<JobSettingField, string> = {
+  slots: 'a whole number from 1',
+  loadPerCore: 'a number above 0, such as 1 or 0.75',
+  memoryGigabytes: 'a number of gigabytes above 0',
+};

@@ -3,6 +3,7 @@ import {
   BUDGET_LIMITS, budgetPercentage, budgetPercentageRefusal, DEFAULT_FONT, DEFAULT_WEATHER_PLACE, isFontSize, isHexColor, isOn, isPort,
   TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
+import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
 export function toggled(settings: Settings, name: ToggleName): Settings {
@@ -33,7 +34,7 @@ export function withWorkerCap(settings: Settings, field: WorkerCapField, text: s
 export type WorkerCapField = 'cap' | 'totalCap';
 
 // A row Enter opens a box in. The rest are walked past, armed for a key, turned over or reset.
-type EditableKind = 'color' | 'font-name' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap';
+type EditableKind = 'color' | 'font-name' | 'font-size' | 'shell' | 'weather-place' | 'host-port' | 'budget-percentage' | 'worker-cap' | 'job-setting';
 
 export type EditableRow = Extract<SettingsRow, { kind: EditableKind }>;
 
@@ -72,6 +73,12 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
       const next = withWorkerCap(settings, row.field, text);
       return next === null ? { refused: `"${text}" is not a number of workers: a whole number from 1, or empty for no cap.` } : { settings: next };
     }
+    case 'job-setting': {
+      // Read at the queue's next look: a lower figure stops no job running, it holds the next start.
+      // Empty is the default.
+      const value = text === '' ? DEFAULT_JOB_SETTINGS[row.field] : jobSetting(row.field, Number(text));
+      return value === undefined ? { refused: `"${text}" is not ${JOB_SETTING_TAKES[row.field]}, or empty for the default.` } : { settings: { ...settings, jobs: { ...settings.jobs, [row.field]: value } } };
+    }
     case 'shell':
       // Empty is the file saying "work it out from the environment", which is a real answer rather
       // than a blank, so there is nothing to refuse.
@@ -103,6 +110,8 @@ export type SettingsRow =
   | { kind: 'toggle'; name: ToggleName; label: string; value: string }
   // workers.cap or workers.totalCap: a whole number, or empty for no cap.
   | { kind: 'worker-cap'; field: WorkerCapField; label: string; value: string }
+  // One of the job queue's gate figures (job-settings.ts).
+  | { kind: 'job-setting'; field: JobSettingField; label: string; value: string }
   | { kind: 'reset-keys'; label: string }
   | { kind: 'reset-all'; label: string };
 
@@ -174,6 +183,10 @@ export function settingsRows(settings: Settings): SettingsRow[] {
   rows.push({ kind: 'heading', label: 'Workers' });
   rows.push({ kind: 'worker-cap', field: 'cap', label: 'Main\'s workers running at once, in one project', value: String(settings.workers.cap ?? '') });
   rows.push({ kind: 'worker-cap', field: 'totalCap', label: 'Main\'s workers running at once, across the app', value: String(settings.workers.totalCap ?? '') });
+  rows.push({ kind: 'heading', label: 'Jobs' });
+  rows.push({ kind: 'job-setting', field: 'slots', label: 'Heavy runs at once on the machine', value: String(settings.jobs.slots) });
+  rows.push({ kind: 'job-setting', field: 'loadPerCore', label: 'Start another only under this load per core', value: String(settings.jobs.loadPerCore) });
+  rows.push({ kind: 'job-setting', field: 'memoryGigabytes', label: 'And with this many gigabytes of memory available', value: String(settings.jobs.memoryGigabytes) });
   rows.push({ kind: 'heading', label: 'Updates' });
   rows.push(toggleRow(settings, 'updates', 'Check for a newer release on launch and every six hours'));
   rows.push({ kind: 'heading', label: 'Errors' });

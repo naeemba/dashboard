@@ -68,7 +68,7 @@ describe('processScopes', () => {
     const made = scopes(WORKING, { prepare: async () => { throw new Error('read-only file system'); } });
     await made.ready;
     expect(made.scoped(SHELL).unit).toBe('pane-dashboard-0-aaaa.scope');
-    expect(made.warnings).toEqual(['The agents and panes slices were not installed, so they run uncapped: read-only file system']);
+    expect(made.warnings).toEqual(['The agents, panes and jobs slices were not installed, so they run uncapped: read-only file system']);
   });
 
   it("waits on an earlier launch's mains, and refuses a main one of them still holds after a second stop", async () => {

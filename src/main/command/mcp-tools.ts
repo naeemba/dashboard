@@ -132,6 +132,11 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     TAB, word('file', 'path of the .js file to run'), flag('wait-for', 'run once this CSS selector matches, 10 seconds at most')]),
   tool('browser console', 'The last errors the page logged', [TAB]),
   tool('browser network', 'The last requests that failed', [TAB]),
+
+  tool('job run', 'Register a whole test suite, build, typecheck or lint with the app\'s machine-wide queue, to run in this session\'s folder; answers its id at once. End your turn: its result is typed into this session', [
+    word('command', 'the command, as you would type it in Bash')]),
+  tool('job list', 'The job queue: running, queued with why each waits, the latest done', []),
+  tool('job cancel', 'Withdraw a queued job or stop a running one', [word('id', 'job id, as job_run or job_list prints it')]),
 ];
 
 // pr land and pr wait wait on CI for as long as it takes, longer than a tool call should hold a session.

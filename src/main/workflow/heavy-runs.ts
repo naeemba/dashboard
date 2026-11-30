@@ -1,0 +1,125 @@
+// What a heavy run is, and the refusal that sends one to the job queue (jobs-decision-1): a whole test
+// suite, build, typecheck or lint is run by the app as a `dashboard job`, never in an agent's own Bash
+// call, so a machine of panes runs a few at a time instead of one per pane. The refusal runs inside
+// `board guard --jobs` (guard-program.ts), the entry only the sessions the app starts carry
+// (board-guard.ts), so it reaches a worker in any project with no change there, and leaves your own
+// sessions alone. runsHeavy is the one predicate: the job queue's gate reads the processes running
+// outside it by the same rule (jobs/job-gate.ts).
+//
+// It refuses and never rewrites the call: a rewrite leaves auto mode with no verdict on what runs.
+
+import { basename } from 'node:path';
+import { hookRefusal, invocation, shellBody, simpleCommands, SHELL_REDIRECT, textField, wordsOf } from './hook-answer';
+import type { RunningProcess } from './running-app-guard';
+import { posixQuoted } from '../../shared/panes/shell';
+
+// What may stand before the program a command line runs, with its flags, assignments and timeout's
+// duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`.
+const LAUNCHER = /^(?:sudo|env|command|exec|nohup|nice|time|timeout|node|nodejs|npx|pnpx|bunx|python[\d.]*)$/;
+const SKIPPED = /^(?:-.*|\w+=.*|\d+(?:\.\d+)?[smhd]?)$/;
+const RUNNER = /^(?:vitest|jest|pytest|py\.test)$/;
+const MANAGER = /^(?:npm|pnpm|yarn|bun)$/;
+
+// A program's name from its path: `node_modules/vitest/vitest.mjs` and `pnpm.cjs` and `npm-cli.js`
+// are vitest, pnpm and npm.
+const programName = (word: string) => basename(word).replace(/\.[mc]?js$/, '').replace(/-cli$/, '');
+
+// The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`) and those of
+// them that are no flag (`rest`), or null when they run none. `runner` is a test runner's name and
+// `manager` a package manager's.
+export function commandProgram(words: readonly string[]) {
+  let index = 0;
+  while (index < words.length && (SKIPPED.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
+  if (index >= words.length) return null;
+  const name = programName(words[index]);
+  const after = words.slice(index + 1);
+  return { name, after, rest: after.filter((word) => !word.startsWith('-')), runner: RUNNER.test(name), manager: MANAGER.test(name) };
+}
+
+// A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
+// build:web`, `yarn type-check`, `pnpm lint`.
+const HEAVY_SCRIPT = /^(?:t|test|check|build|typecheck|type-check|tsc|lint)$|^(?:test|build|lint):/;
+const TYPECHECKER = /^(?:tsc|vue-tsc)$/;
+const BUNDLER = /^(?:vite|next|nuxt|astro|webpack)$/;
+const LINTER = /^(?:eslint|biome)$/;
+const BUILD_TOOL = /^(?:mvn|mvnw|gradle|gradlew)$/;
+// Watch mode never ends, so a job in it would hold its slot for good. `-w` is watch only past a package
+// manager: to pnpm and npm it is the workspace flag (`pnpm -w build`).
+const WATCH = /^(?:--watch(?:=true)?|--watchAll)$/;
+// Asking a tool its version, or its usage, runs nothing.
+const ASKS = /^(?:--version|-v|-V|--help|-h)$/;
+
+// Whether these words, a command typed or a process's argv, run a whole suite, build, typecheck or
+// lint. A run naming what to run, a file, folder or filter (`vitest run src/a.test.ts`, `pnpm test --
+// board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light; `go test
+// ./...` is the whole module, and `eslint .` the whole repository.
+// ponytail: a flag's value given apart from it (`--reporter dot`) reads as a target.
+export function runsHeavy(words: readonly string[]): boolean {
+  const program = commandProgram(words);
+  if (program === null || words.some((word) => WATCH.test(word) || ASKS.test(word))) return false;
+  if (!program.manager && program.after.includes('-w')) return false;
+  const { name, rest } = program;
+  if (program.runner) return rest.filter((word) => word !== 'run').length === 0;
+  if (TYPECHECKER.test(name)) return true;
+  if (BUNDLER.test(name)) return rest[0] === 'build';
+  if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
+  if (name === 'playwright') return rest[0] === 'test' && rest.length === 1;
+  if (name === 'docker') return rest.includes('compose') && words.includes('--build');
+  if (name === 'docker-compose') return words.includes('--build');
+  if (BUILD_TOOL.test(name)) return rest.length > 0;
+  if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
+  if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
+  if (!program.manager || rest.length === 0) return false;
+  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && rest.length === 2;
+  return HEAVY_SCRIPT.test(rest[0]) ? rest.length === 1 : runsHeavy(program.after);
+}
+
+// A redirect and its file, which no target is: `> out.log`, `2>/dev/null`, and the `2>` the line's
+// split leaves of `2>&1`.
+const REDIRECT = /\s*\d*[<>]+(?:&\d*)?(?:\s*[^\s<>]+)?/g;
+
+// Whether a command line starts a heavy run, in any simple command or `sh -c` body.
+export function startsHeavyRun(command: string): boolean {
+  return simpleCommands(command).some((part) => {
+    const body = shellBody(part);
+    return body === null ? runsHeavy(wordsOf(part.replace(REDIRECT, ''))) : startsHeavyRun(body);
+  });
+}
+
+const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
+
+// Whether a command line moves work out of the pane's systemd scope: a `systemd-run` of its own, which
+// reaches the user's manager over D-Bus and starts an uncapped scope anywhere, or a pid written into a
+// cgroup's `cgroup.procs`. The scope is no wall (jobs-decision-1); this is the rail.
+export function leavesScope(command: string): boolean {
+  if (CGROUP_WRITE.test(command)) return true;
+  return simpleCommands(command).some((part) => {
+    const body = shellBody(part);
+    return body === null ? invocation(part, 'systemd-run') !== null : leavesScope(body);
+  });
+}
+
+// The line an agent registers the command with: its folder and environment go with it.
+export const jobRunLine = (command: string) => `node "$DASHBOARD_COMMAND" job run -- ${posixQuoted(command)}`;
+
+const END_TURN = 'then end your turn: the app runs it when the machine has room and types its exit code, last lines'
+  + ' and log path into this session. Do not wait, poll or sleep for it.';
+
+// The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.
+export function heavyRunGuard(toolName: string, toolInput: unknown) {
+  if (toolName !== 'Bash') return undefined;
+  const command = textField(toolInput, 'command').trim();
+  if (leavesScope(command)) {
+    return hookRefusal(`Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`
+      + ` goes to the app's job queue: ${jobRunLine('<command>')}, ${END_TURN}`);
+  }
+  if (!startsHeavyRun(command)) return undefined;
+  return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
+    + ` the machine, never in your own call. Register it with ${jobRunLine(command)}, ${END_TURN} One test`
+    + ' file or a filter runs here as before.');
+}
+
+const LONGEST_SHOWN = 160;
+
+// A process's command line as a message names it, cut at LONGEST_SHOWN.
+export const shownCommand = ({ commandLine }: RunningProcess) => (commandLine.length > LONGEST_SHOWN ? `${commandLine.slice(0, LONGEST_SHOWN)}…` : commandLine);

@@ -2,6 +2,7 @@ import { addComment, CANCELLED_COLUMN, cardAt, isColumnNamed, moveCardById, revi
 import { posixQuoted } from '../../shared/panes/shell';
 import type { Forge } from '../app/forge';
 import { FINISHED, STARTED } from './review-finished';
+import { HEAVY_RUNS } from '../jobs/job-cli';
 
 // Every decision the review makes that is not git's or Electron's: where a finished card goes, what is
 // said on it when it cannot be reviewed, and what the pane that reviews it is asked to do. The steps
@@ -154,7 +155,8 @@ export function reviewPrompt(cardId: string, pullRequest: number, projectPath: s
     ...steps.close,
     ...(merge ? [...LAND_WHEN, ...steps.land] : report),
     '',
-    'Never run tests in parallel, or start a second run while one is going. To tell a failure from load, rerun'
+    HEAVY_RUNS,
+    'Never register a second run of a check while one is queued or going. To tell a failure from load, rerun'
       + ' only the failed files, never the whole suite.',
     'Do not quit, kill or rebuild any running app.',
   ].join('\n');
