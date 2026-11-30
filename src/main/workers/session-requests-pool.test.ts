@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import { board as boardOf } from '../../shared/board/test-board';
 import { STOP_SETTLE_MS } from './pane-pool';
+import { QUEUED_NEXT } from '../actions/pane/queue';
 import { NO_PROJECT_FOLDER } from '../projects/page-folder';
 import { project, readyRequests } from './session-requests-fixture';
 
@@ -63,7 +64,7 @@ describe('a short --card', () => {
 
   it('holds pane start --after on the card it starts', async () => {
     const { ask } = withCards('card-1', 'zeta-card');
-    expect(await ask(['start', '--after', 'zeta', 'work it'])).toEqual({ ok: true, output: 'queued q1, 1st: waits on card zeta-card' });
+    expect(await ask(['start', '--after', 'zeta', 'work it'])).toEqual({ ok: true, output: `queued q1, 1st: waits on card zeta-card\n${QUEUED_NEXT}` });
   });
 
   it('runs pane run in the card it starts, refusing one two cards start', async () => {
@@ -88,7 +89,7 @@ describe('pane start', () => {
   it('queues past the cap, refuses run there, and starts the queued one when a worker is done', async () => {
     const { ask, answer, started, told } = capped(1);
     await ask(['start', 'first task']);
-    expect(await ask(['start', 'second task'])).toEqual({ ok: true, output: 'queued q2, 1st: 1 running, the total cap is 1' });
+    expect(await ask(['start', 'second task'])).toEqual({ ok: true, output: `queued q2, 1st: 1 running, the total cap is 1\n${QUEUED_NEXT}` });
     expect(await ask(['run', '2:1', 'more'])).toEqual({ ok: false, output: '1 running, the total cap is 1: pane start queues the work until it can start' });
     expect((await ask(['queue'])).output).toMatch(/^q2\t1st\tapi\trun second task\t/);
     // Blocked on a question, it still holds its slot.
@@ -178,8 +179,8 @@ describe('a ship or a review the board command starts', () => {
   it('belongs to the main of the page the command ran in, else to the card\'s project\'s', async () => {
     const { answer, ask } = capped(0);
     const ship = { projectPath: '/work/crm', cardId: 'c', after: null, first: false, returnTo: null, work: { kind: 'ship', title: 'C' } } as const;
-    expect(await answer.startCard({ ...ship, askedFrom: '/work/api/packages' })).toEqual({ output: 'queued q1, 1st: crm is not open' });
-    expect(await answer.startCard({ ...ship, cardId: 'd', askedFrom: null })).toEqual({ output: 'queued q2, 2nd: crm is not open' });
+    expect(await answer.startCard({ ...ship, askedFrom: '/work/api/packages' })).toEqual({ output: `queued q1, 1st: crm is not open\n${QUEUED_NEXT}` });
+    expect(await answer.startCard({ ...ship, cardId: 'd', askedFrom: null })).toEqual({ output: `queued q2, 2nd: crm is not open\n${QUEUED_NEXT}` });
     expect(await ask(['unqueue', 'q1'])).toEqual({ ok: true, output: 'withdrew q1' });
     expect(await ask(['unqueue', 'q2'])).toEqual({ ok: false, output: 'q2 was queued by another project\'s main' });
   });

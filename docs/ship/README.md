@@ -146,7 +146,8 @@ Whether its loop already finished is read off the merge request's notes through 
   pass, then the project's main is told once, naming the folder and the files (ship-decision-8,
   `dirty-wait.test.ts`, `review-flow.test.ts`).
 - Given a review starts, through any door (the sweep's move, `board review`, the key, a queued
-  start), then the project's main is told `The review of "<title>" started on pull request #12.`,
+  start), then the project's main is told
+  `The review of "<title>" started on pull request #12 in pane 0:3.`,
   once: the pane queue leaves a review's start to it when that main queued it, and a review the
   manager or another page's main queued is also told to that main as `q2 started: …`
   (`review-notices.test.ts`, `queue.test.ts`).

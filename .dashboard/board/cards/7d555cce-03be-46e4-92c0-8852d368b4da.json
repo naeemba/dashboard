@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:48:18.005Z",
-  "updatedAt": "2026-11-30T11:26:47.632Z",
+  "updatedAt": "2026-11-30T12:55:15.738Z",
   "branch": "panes-on-one-machine-test-runs-wait-instead",
+  "pullRequest": 497,
   "comments": [
     {
       "at": "2026-11-30T11:26:47.632Z",
       "body": "Overlap check before code: (1) a68027aa (ports, branch each-pane-gets-its-own-port-range-in-its-en, uncommitted) edits src/main/skills/background-runs.ts (the work-card skill's long-runs text, which item 6 rewrites for job run), docs/command/README.md and src/main/command/pane-environment.ts (pane env, which a job must reproduce). (2) b4f7d4d4 (command answers, no edits yet) will touch the pane queue answers, mcp-tools.ts and the dashboard command CLI, where this card adds job run/list/cancel and MCP tools. Note: this card's title still says 'each pane gets its own port'; that is a68027aa's job, not built here."
+    },
+    {
+      "at": "2026-11-30T12:55:15.708Z",
+      "body": "Pull request #497 opened: Heavy runs go through a machine-wide job queue the app runs https://github.com/naeemba/dashboard/pull/497"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 2
 }

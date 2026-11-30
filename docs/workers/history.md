@@ -179,5 +179,9 @@ One line per merged change: date and why.
   (workers-decision-15)
 - 2026-11-30 — A worker whose session ended on its own is told to main at
   once, with why, out of memory included (processes-decision-7)
+- 2026-11-30 — A ship's answer names its pane, `pane queue <id>` says where an entry went, the pane
+  it started in included, with exit 0, and a queued answer says main is told when it starts: main
+  looked each shipped pane up with guessed greps of `pane list`, and polled `pane queue | grep q12`
+  four times after a merge, meeting exit 1 once the entry had started
 - 2026-11-30 — Every session's prompt says heavy runs go to the job queue, and a worker that ends
   its turn on a job it registered is paused on it, never told to main as stopped (jobs-decision-4)

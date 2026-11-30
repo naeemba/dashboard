@@ -5,7 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-30T08:57:52.718Z",
-  "updatedAt": "2026-11-30T08:57:52.718Z",
-  "column": "Backlog",
-  "order": 15
+  "updatedAt": "2026-11-30T13:52:09.413Z",
+  "branch": "board-set-takes-title-so-a-card-can-be-rena",
+  "pullRequest": 498,
+  "comments": [
+    {
+      "at": "2026-11-30T13:32:00.373Z",
+      "body": "Overlap check: PR #497 (7d555cce, job queue) also edits src/main/command/mcp-tools.ts (adds job_* tools at the end of DASHBOARD_TOOLS) and mcp-tools.test.ts (imports JOB_USAGE into the usages map). This card changes the board_set line in mcp-tools.ts and adds a test in mcp-tools.test.ts checking every flag a verb's usage lists is a tool parameter; that test will also run over job usage once both land. Different hunks, small textual conflict risk. Other files (board-cli.ts, board-usage.ts, board.ts, docs/board) not touched by any open PR."
+    },
+    {
+      "at": "2026-11-30T13:52:09.391Z",
+      "body": "Pull request #498 opened: board set takes --title, so a card can be renamed https://github.com/naeemba/dashboard/pull/498"
+    }
+  ],
+  "column": "Review",
+  "order": 3
 }

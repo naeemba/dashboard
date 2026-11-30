@@ -64,5 +64,9 @@ One line per merged change: date and why.
 - 2026-11-30 — `pr ready` refuses a draft that conflicts with its base, naming the files, and the
   review prompt marks through it: new-crm #1353 was marked ready after main moved under it, and its
   merge of main then needed a person's approval
+- 2026-11-30 — `pr comment` takes `--body-file` and `-F` as gh does, `-` for standard input: a
+  worker's `pr comment 1347 --body-file /tmp/x.md` was refused three times, and once the refusal hid
+  behind `| tail -1` while a chained command ran on. `board_add`'s tool says to ship with the id it
+  prints after it answers: main shipped `PLACEHOLDER` in the same batch
 - 2026-11-30 — A `job` noun and job_ tools: a heavy run is registered with the app's job queue
   and its result typed back into the session (jobs-decision-1)

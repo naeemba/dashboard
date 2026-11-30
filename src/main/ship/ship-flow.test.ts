@@ -33,7 +33,7 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     worktrees: () => worktrees,
     recordWorktree: (recorded) => recorded,
     makeWorktree: () => Promise.resolve({ branch: 'trunk', worktreePath: projectPath }),
-    attachPane: (entry, _, prompt): Promise<ShipResult> => { prompts.push(prompt); return Promise.resolve({ ok: true, entry }); },
+    attachPane: (entry, _, prompt): Promise<ShipResult> => { prompts.push(prompt); return Promise.resolve({ ok: true, entry, pane: '0:1' }); },
     agentAtWorkIn,
     dropDeadWorktrees: () => undefined,
     forgetReview: () => undefined,

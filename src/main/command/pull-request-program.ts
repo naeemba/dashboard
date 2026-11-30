@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isManagerHomeDirectory, projectRoot } from '../board/board-store';
 import { boardTarget } from '../board/board-target';
@@ -9,7 +12,7 @@ import { failureLine } from './failure-line';
 import { answering } from './gh-answer';
 import { conflictedFiles, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
 import { type Conflicts } from './pull-request-head';
-import { writePullRequest } from './pull-request-write-cli';
+import { readCommentBody, writePullRequest } from './pull-request-write-cli';
 import { askCiSlot, askConflicted, askLanded } from '../workers/session-socket';
 
 // The whole of `dashboard pr` outside pull-request-cli.ts: the folder, gh, and the answer printed. The
@@ -31,7 +34,9 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
     : remote().then((name) => conflictedFiles(git, project.project, name, conflicts));
   try {
     if ('write' in parsed) {
-      const written = await writePullRequest({ gh, wait: delay }, parsed.write);
+      // A --body-file is the folder the command ran in's, as gh reads it, and `-` is standard input.
+      const write = await readCommentBody(parsed.write, (file) => (file === '-' ? text(process.stdin) : readFile(resolve(file), 'utf8')));
+      const written = await writePullRequest({ gh, wait: delay }, write);
       (written.ok ? process.stdout : process.stderr).write(`${await filesOr(written.output, written.conflicts)}\n`);
       return written.ok ? 0 : 1;
     }

@@ -29,10 +29,13 @@ setting off. Each answers only once the project's packages are installed in the 
 which can take minutes: give those Bash calls a ten-minute timeout (600000 ms). With the worker cap
 full (settings workers.cap, ${DEFAULT_WORKER_CAP} in a project, or workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) each is
 queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at once, and the project's
-main is told when it starts. ship --first puts it at the head of the queue, behind any queued
-review; --after holds it, letting later ones go ahead, until that card is Done or Cancelled. On a
-worktree's board a move is only a move.
-Everything else edits the board's files alone.
+main is told when it starts, and in which pane; \`pane queue <queue id>\` says where it went. A ship
+that starts answers with its branch and pane: \`"<title>" shipped on <branch> in pane <id>\`.
+ship --first puts it at the head of the queue, behind any queued review; --after holds it, letting
+later ones go ahead, until that card is Done or Cancelled. On a worktree's board a move is only a
+move.
+Everything else edits the board's files alone. add prints the new card's id: ship or move it once
+add has answered, with that id, never in the same batch of calls.
 
 A board git tracks is read and written on the default branch of the project's remote (origin when
 there is one, else the only remote, else the one the local main, then master, tracks), from the
