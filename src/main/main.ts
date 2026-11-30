@@ -37,6 +37,7 @@ import { listOpenedProject } from './projects/projects-write';
 import { MANAGER_SLOT } from '../shared/manager/manager';
 import { announceSocket } from './command/app-address';
 import { environmentForPanes, keptCommands } from './command/pane-environment';
+import { panePortLeases } from './command/pane-ports';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
@@ -183,6 +184,8 @@ const buildFolder = unpacked(path.join(app.getAppPath(), '.vite', 'build'));
 const commands = keptCommands(buildFolder, path.join(app.getPath('userData'), 'commands'), (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 const sessionSocket = sessionSocketPath(process.platform, app.getPath('temp'), process.pid);
 const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, app.getPath('userData'), app.isPackaged ? process.execPath : null);
+// Each pane's own ports, one table for every copy of the app on the machine (pane-ports.ts).
+const portLeases = panePortLeases(path.join(configFolder(process.env, app.getPath('home')), 'pane-ports.json'), app.getPath('userData'));
 // Where every pane's shell runs, so it outlives this process: pane-host-client.ts and panes-decision-1.
 // Built and unpacked beside the commands above, since `node` is what runs it.
 const paneHostEntry = path.join(buildFolder, 'pane-host-entry.js');
@@ -220,7 +223,7 @@ const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreen
 const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes });
 // Every pane's shell, pane-shells.ts's to spawn and listen to.
 const panes = paneShells({
-  host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment,
+  host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, portLeases,
   temporary: app.getPath('temp'), userData: app.getPath('userData'), shellCommand: () => shellCommand, scoped: scopes.scoped, projectPath: (slot) => projectIn(slot)?.path,
   send: sendToRenderer, keepsScreens: () => keepsScreenCopies(remoteHost !== null, remote.reachesWindow()),
   ended(id, exitCode) {
@@ -428,6 +431,7 @@ function closeProjectSlot(slot: number): void {
   boards.forget(closing.path);
   void browser.reset.call({ projectPath: closing.path });
   chats.stop(slot);
+  portLeases.releaseProject(closing.path);
   for (const id of [...terminalCommands.keys()]) if (paneFromId(id).slot === slot) dropPane(id);
   // A project that never shipped a card has nothing to give up here, and worktrees.set is the one that
   // knows it: withoutPanes hands back the same records and nothing is written or sent.
@@ -498,7 +502,7 @@ const pane = paneActions({
   agentIn, screenIn: workerScreens.has, prompt: promptPane,
   programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
   kept: shellHost.adopt, listenTo: panes.listenTo, screensBack: workerScreens.comeBack,
-  unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
+  unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => portLeases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
   takeResume: claudeSessions.takeResume, owedResumes: claudeSessions.owedResumes, moveResume: claudeSessions.moveResume,
   worktrees: worktrees.entries, panesBeforeLaunch: agentPanesBeforeLaunch, realPath, givePane: giveCardPane,
 });
@@ -508,7 +512,7 @@ registerDrawer(table, {
 });
 const chats = registerChatSessions(table, {
   send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, userData: app.getPath('userData'), scoped: scopes.whenReady,
+  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, portLeases, userData: app.getPath('userData'), scoped: scopes.whenReady,
   conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
   // Called only once a session runs, by which time the session command's answers are set up below.
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },

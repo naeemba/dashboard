@@ -11,6 +11,8 @@ function survivor(projectPath: string, index: number, unit?: string): Survivor {
 function reaping(unclaimed: Survivor[], session: string[] = [], stopScope: (unit: string) => Promise<void> = async () => undefined) {
   const done: string[] = [];
   const keptBack: Survivor[] = [];
+  // How much was done when the leases were pruned, so a test sees it came after the kills.
+  const pruned: number[] = [];
   const reap = bind(paneReap, {
     unclaimed: () => unclaimed.splice(0),
     keep: (survivors) => { keptBack.push(...survivors); },
@@ -18,15 +20,18 @@ function reaping(unclaimed: Survivor[], session: string[] = [], stopScope: (unit
     killKept: (key) => { done.push(`kill ${key}`); },
     stopScope: async (unit) => { done.push(`stop ${unit}`); await stopScope(unit); },
     log: (draft) => { done.push(`${draft.level} ${draft.message}`); },
+    pruneLeases: () => { pruned.push(done.length); },
   });
-  return { reap, done, keptBack };
+  return { reap, done, keptBack, pruned };
 }
 
 describe('pane.reap', () => {
   it('kills every kept shell of a project the session never named, then stops its scope, and says how many', async () => {
-    const { reap, done } = reaping([survivor('/work/api', 1, 'agent-api-1.scope'), survivor('/work/api', -1), survivor('/work/web', 2)]);
+    const { reap, done, pruned } = reaping([survivor('/work/api', 1, 'agent-api-1.scope'), survivor('/work/api', -1), survivor('/work/web', 2)]);
     const output = 'Ended the shells kept for projects not in the session: 2 in /work/api, 1 in /work/web';
     expect(await reap.call({})).toEqual({ output });
+    // The port leases pruned once the shells are ended, so the ended ones' ranges go with them.
+    expect(pruned).toEqual([4]);
     expect(done).toEqual([
       `kill ${paneKey('/work/api', 1)}`, 'stop agent-api-1.scope', `kill ${paneKey('/work/api', -1)}`, `kill ${paneKey('/work/web', 2)}`,
       `info ${output}`,

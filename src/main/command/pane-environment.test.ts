@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { environmentForPanes, keptCommands, paneCommands } from './pane-environment';
+import { environmentForPanes, keptCommands, paneCommands, leasedPaneEnvironment } from './pane-environment';
+import type { PanePortLeases } from './pane-ports';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 function build(stamp: string): string {
@@ -54,5 +55,22 @@ describe('environmentForPanes', () => {
   // A development run's executable is Electron's own: started bare, it opens nothing.
   it('names no app to start when there is none to name', () => {
     expect(environmentForPanes({}, commands, '/run/s.sock', '/data', null)).not.toHaveProperty('DASHBOARD_APP');
+  });
+});
+
+describe('leasedPaneEnvironment', () => {
+  const leasing = (port: number | null): PanePortLeases => ({ take: () => port, release: () => undefined, releaseProject: () => undefined, prune: () => undefined });
+
+  it('hands a pane its id, its project and the port range it leases', () => {
+    const taken: [string, number][] = [];
+    const leases = { ...leasing(20_030), take: (projectPath: string, index: number) => (taken.push([projectPath, index]), 20_030) };
+    expect(leasedPaneEnvironment({ HOME: '/home/ann' }, '1:2', '/work/app', leases)).toEqual({
+      HOME: '/home/ann', DASHBOARD_PANE: '1:2', DASHBOARD_PANE_PROJECT: '/work/app', PORT: '20030', DASHBOARD_PORTS: '20030-20039',
+    });
+    expect(taken).toEqual([['/work/app', 2]]);
+  });
+
+  it('names no port when every range is leased', () => {
+    expect(leasedPaneEnvironment({}, '1:2', '/work/app', leasing(null))).not.toHaveProperty('PORT');
   });
 });
