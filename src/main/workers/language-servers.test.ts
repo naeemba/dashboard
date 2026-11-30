@@ -62,6 +62,17 @@ describe('languageServerPlugins', () => {
     write(path.join(damaged, 'plugins', 'installed_plugins.json'), '{ not json');
     expect(languageServerPlugins(damaged)).toEqual([]);
   });
+
+  it('skips a plugin with no folder, and reads one from an unknown marketplace by its own folder only', () => {
+    const folder = temporaryFolder('dashboard-claude-');
+    const own = path.join(folder, 'plugins', 'cache', 'own');
+    write(path.join(own, '.lsp.json'), SERVER);
+    write(path.join(folder, 'plugins', 'known_marketplaces.json'), { broken: { installLocation: 7 } });
+    write(path.join(folder, 'plugins', 'installed_plugins.json'), {
+      plugins: { 'own@nowhere': [{ installPath: own }], 'own@broken': [{ installPath: own }], 'gone@nowhere': [], 'odd@nowhere': 'x', 'bare': [{}] },
+    });
+    expect(languageServerPlugins(folder).sort()).toEqual(['own@broken', 'own@nowhere']);
+  });
 });
 
 describe('languageServersOff', () => {

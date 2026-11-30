@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
-import { readText } from '../app/missing-file';
+import { readRecord } from '../app/string-record-file';
 
 // Claude Code's language servers come from plugins (typescript-lsp and its kind), and each session
 // starts its own over stdio: a new-crm worker's tsserver held 1.4-1.7G, the largest share of a
@@ -24,15 +24,6 @@ export function servesOnlyLanguages(manifest: Record<string, unknown>, folderHas
   return servers && !OTHER_PARTS.some((part) => manifest[part] !== undefined) && !DEFAULT_PARTS.some(folderHas);
 }
 
-function readJson(file: string): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(readText(file) ?? '{}');
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 // Where Claude Code keeps its plugins: CLAUDE_CONFIG_DIR, or .claude in the home folder.
 export function claudeFolder(environment: Readonly<Record<string, string | undefined>>, home: string): string {
   return environment.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
@@ -43,14 +34,22 @@ export function claudeFolder(environment: Readonly<Record<string, string | undef
 // a marketplace may declare the servers itself (claude-plugins-official does, with no plugin.json).
 // Anything unreadable is no plugin: a worker then starts as it would without this.
 export function languageServerPlugins(folder: string): string[] {
-  const installed = readJson(path.join(folder, 'plugins', 'installed_plugins.json')).plugins;
-  const marketplaces = readJson(path.join(folder, 'plugins', 'known_marketplaces.json'));
+  const installed = readRecord(path.join(folder, 'plugins', 'installed_plugins.json')).plugins;
+  const marketplaces = readRecord(path.join(folder, 'plugins', 'known_marketplaces.json'));
   if (!isRecord(installed)) return [];
-  const entryOf = (name: string, marketplace: string): Record<string, unknown> => {
+  // Each marketplace's list read once, however many of its plugins are installed.
+  const lists = new Map<string, unknown[]>();
+  const listOf = (marketplace: string): unknown[] => {
     const known = marketplaces[marketplace];
-    if (!isRecord(known) || typeof known.installLocation !== 'string') return {};
-    const listed = readJson(path.join(known.installLocation, '.claude-plugin', 'marketplace.json')).plugins;
-    const entry = Array.isArray(listed) ? listed.find((plugin: unknown) => isRecord(plugin) && plugin.name === name) : undefined;
+    if (!lists.has(marketplace)) {
+      const listed = isRecord(known) && typeof known.installLocation === 'string'
+        ? readRecord(path.join(known.installLocation, '.claude-plugin', 'marketplace.json')).plugins : [];
+      lists.set(marketplace, Array.isArray(listed) ? listed : []);
+    }
+    return lists.get(marketplace) ?? [];
+  };
+  const entryOf = (name: string, marketplace: string): Record<string, unknown> => {
+    const entry = listOf(marketplace).find((plugin) => isRecord(plugin) && plugin.name === name);
     return isRecord(entry) ? entry : {};
   };
   return Object.entries(installed).filter(([id, installs]) => {
@@ -58,7 +57,7 @@ export function languageServerPlugins(folder: string): string[] {
     const install: unknown = Array.isArray(installs) ? installs[0] : undefined;
     if (!isRecord(install) || typeof install.installPath !== 'string') return false;
     const folderOf = install.installPath;
-    const manifest = { ...entryOf(name, marketplace), ...readJson(path.join(folderOf, '.claude-plugin', 'plugin.json')) };
+    const manifest = { ...entryOf(name, marketplace), ...readRecord(path.join(folderOf, '.claude-plugin', 'plugin.json')) };
     return servesOnlyLanguages(manifest, (part) => existsSync(path.join(folderOf, part)));
   }).map(([id]) => id);
 }

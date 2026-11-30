@@ -223,7 +223,7 @@ export function registerChatSessions(
         hooks: withReportsHeard(worker?.hooks ?? signingHooks((told, waiting) => host.signed(slot, told, waiting)), (sender) => host.heard(slot, sender)),
         // The board guard as a command hook, so a hosted worker's session runs it too, the app's
         // commands allowed, and a worker's prompts denied and idle compaction off (appSessionSettings).
-        settings: appSessionSettings(host.userData, worker ? 'worker' : 'main', host.languageServersOff()),
+        settings: appSessionSettings(host.userData, worker ? 'worker' : 'main', worker ? host.languageServersOff() : []),
         env: environment,
         // The dashboard command as tools; its process inherits this environment, so it knows the pane
         // (command-decision-9).

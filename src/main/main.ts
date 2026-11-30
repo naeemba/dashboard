@@ -190,7 +190,7 @@ const commands = keptCommands(buildFolder, path.join(app.getPath('userData'), 'c
 const sessionSocket = sessionSocketPath(process.platform, app.getPath('temp'), process.pid);
 const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, app.getPath('userData'), app.isPackaged ? process.execPath : null);
 // Read at each worker's start, so a change in the settings reaches the next one.
-const workerLanguageServersOff = () => languageServersOff(settings.workers.languageServers, claudeFolder(paneEnvironment, app.getPath('home')));
+const workerLanguageServersOff = () => languageServersOff(settings.workers.languageServers, claudeFolder(process.env, app.getPath('home')));
 // Each pane's own ports, one table for every copy of the app on the machine (pane-ports.ts).
 const portLeases = panePortLeases(path.join(configFolder(process.env, app.getPath('home')), 'pane-ports.json'), app.getPath('userData'));
 // Where every pane's shell runs, so it outlives this process: pane-host-client.ts and panes-decision-1.
