@@ -7,7 +7,8 @@ import { readOnce } from '../app/read-once';
 import { fastForwardCheckout } from './fast-forward-checkout';
 import { failureLine } from './failure-line';
 import { answering } from './gh-answer';
-import { conflictedFiles, type Conflicts, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
+import { conflictedFiles, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
+import { type Conflicts } from './pull-request-head';
 import { writePullRequest } from './pull-request-write-cli';
 import { askCiSlot, askConflicted, askLanded } from '../workers/session-socket';
 
@@ -21,15 +22,19 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
     return 1;
   }
   const gh = (words: string[]) => answering('gh')(project.project, words);
+  const git = answering('git');
+  // Asked once, and only by a conflict or a merge.
+  const remote = readOnce(() => projectRemote(project.project));
+  // A conflict is printed as the files it conflicts on, in place of the answer's own line.
+  const filesOr = (output: string, conflicts: Conflicts | undefined) => conflicts === undefined
+    ? output
+    : remote().then((name) => conflictedFiles(git, project.project, name, conflicts));
   try {
     if ('write' in parsed) {
       const written = await writePullRequest({ gh, wait: delay }, parsed.write);
-      (written.ok ? process.stdout : process.stderr).write(`${written.output}\n`);
+      (written.ok ? process.stdout : process.stderr).write(`${await filesOr(written.output, written.conflicts)}\n`);
       return written.ok ? 0 : 1;
     }
-    const git = answering('git');
-    // Asked once, and only by a conflict or a merge.
-    const remote = readOnce(() => projectRemote(project.project));
     // What resolves a conflict is said at once, since the wait then goes on for the new head.
     const said = ({ handed, line }: { handed: boolean; line: string }) => {
       if (line !== '') process.stdout.write(`${line}\n`);
@@ -43,10 +48,7 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
       ? await landPullRequest({ gh, wait: delay, slot }, parsed.target, { cleanMerge, agent })
       : await waitOnPullRequest({ gh, wait: delay, slot }, parsed.target, cleanMerge);
     // The verdict is the last line printed, so the session that ran it reads its end and nothing more.
-    const { conflicts } = answer;
-    const found = conflicts === undefined
-      ? answer.output
-      : await remote().then((name) => conflictedFiles(git, project.project, name, conflicts));
+    const found = await filesOr(answer.output, answer.conflicts);
     const verdict = answer.pull === undefined ? found : `${found}; ${answer.pull}`;
     const { base } = answer;
     // The merge has gone through: a git that throws (none installed) is a line, never the exit code.
