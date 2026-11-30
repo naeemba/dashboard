@@ -86,9 +86,10 @@ ending together never wake more workers than the cap.
 ## jobs-decision-5: One job per worktree, and the same command joins
 
 The worktree is the repository top of the job's folder. A second registration
-of the same command there, queued or running, answers the job already
-registered and adds its pane to those told; a different command waits until the
-worktree's job ends. Two runs in one worktree fight over its build output and
+of the same command in the same folder, queued or running, answers the job
+already registered and adds its pane to those told; a different command, or the
+same one in another folder of the worktree (a monorepo's package), waits until
+the worktree's job ends. Two runs in one worktree fight over its build output and
 its caches, which is what the per-worktree refusal (workflow-decision-12)
 stopped.
 
@@ -101,9 +102,13 @@ beside `runsHeavy`: a package manager's `dev`, `start`, `serve`, `preview` or `w
 bundler bare or serving, `--watch`), naming it, and sends it to the background of the agent's own
 call.
 
-It does not refuse a run that is not heavy: `job run -- pnpm verify` is how an agent queues a check
-wrapped under a name `runsHeavy` misses, which the guard lets through. That gap is the pane box's to
-backstop (card 9663b614).
+It refuses a run that is not heavy too, and anything beside one but the `cd`s before it: a
+redirect, a `$( )`, `sudo`, a launcher's `--eval` (`onlyHeavyRuns`). The `job` command is allowed
+with no auto mode verdict (dispatch.ts) and the guards read only the outer line, so `job run --
+'pnpm check && git push --force origin main'` would have pushed minutes later with nobody judging
+it. The guard hands back only the heavy part of a compound line (`heavyPart`). A check wrapped
+under a name `runsHeavy` misses, `pnpm verify`, runs in the agent's own call, which the guard lets
+through; that gap is the pane box's to backstop (card 9663b614).
 
 Anything else that never ends, a hang or a server under a script name no rule reads, is stopped at
 `jobs.ceilingMinutes` (60) from its start, its scope with it, and told as `stopped at the ceiling`.

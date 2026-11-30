@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { JobSettings } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
-import { startsForever } from '../../workflow/heavy-runs';
+import { onlyHeavyRuns, startsForever } from '../../workflow/heavy-runs';
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
@@ -129,6 +129,10 @@ function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>):
 const NEVER_ENDS = 'job run takes a run that ends: a dev server, a watcher or `docker compose up` without -d never does,'
   + ' and would hold a machine-wide slot for good. Run it in the background of your own call, and stop it before you report.';
 
+// The door is allowed with no classifier verdict (dispatch.ts), so it runs nothing but heavy runs.
+const ONLY_HEAVY = 'job run takes only whole suites, builds, typechecks and lints, and the cd before them: no other'
+  + ' command, redirect, $( ) or sudo. Run the rest in your own call.';
+
 type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker };
 
 function runInput(raw: Record<string, unknown>): RunInput | Refused {
@@ -137,6 +141,7 @@ function runInput(raw: Record<string, unknown>): RunInput | Refused {
   if (!isFilledText(folder) || !isFilledText(pane) || !isFilledText(paneProject)) return { refused: 'job run runs only in a pane the app opened' };
   if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
   if (startsForever(command)) return { refused: NEVER_ENDS };
+  if (!onlyHeavyRuns(command)) return { refused: ONLY_HEAVY };
   return { command: command.trim(), folder, environment: textValues(environment), asker: { pane, paneProject, gone: false } };
 }
 
@@ -146,7 +151,7 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
   input: runInput,
   async run(ports, { command, folder, environment, asker }) {
     const worktree = ports.worktreeOf(folder);
-    let job = sameJob(ports.state.jobs, { command, worktree });
+    let job = sameJob(ports.state.jobs, { command, folder });
     const joined = job !== undefined;
     if (job === undefined) {
       const id = `j${ports.state.next}`;

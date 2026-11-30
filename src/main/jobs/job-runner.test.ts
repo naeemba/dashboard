@@ -10,14 +10,19 @@ import { writeJobs } from './job-store';
 import type { Job } from './jobs';
 import { jobRunner, type JobRunnerMain } from './job-runner';
 
-// A shell the test ends by hand.
-function fakeShell(pid: number): PaneShell & { exit(code: number): void } {
+// A shell the test ends by hand: `exit` as the wrapper does, its code written to the exit file, and
+// `lose` as a lost pane host does, with none written.
+function fakeShell(pid: number, exitPath: string): PaneShell & { exit(code: number): void; lose(): void } {
   let onExit: ((event: { exitCode: number }) => void) | undefined;
   return {
     pid, process: 'sh', cols: 80, rows: 24, write: () => undefined, resize: () => undefined, kill: () => undefined,
     pause: () => undefined, resume: () => undefined, onData: () => undefined,
     onExit: (listener) => { onExit = listener; },
-    exit: (code) => onExit?.({ exitCode: code }),
+    exit: (code) => {
+      writeFileSync(exitPath, `${code}\n`);
+      onExit?.({ exitCode: code });
+    },
+    lose: () => onExit?.({ exitCode: 1 }),
   };
 }
 
@@ -34,7 +39,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
     machine: () => ({ cores: 16, load: 0, availableGigabytes: 20, outside: [] }),
     host: {
       spawn(request) {
-        const shell = fakeShell(100 + spawned.length);
+        const shell = fakeShell(100 + spawned.length, request.args[4]);
         spawned.push({ request, shell });
         return shell;
       },
@@ -42,7 +47,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
       killKept: (key) => { said.push(`kill ${key}`); },
     },
     scoped: async (request) => ({ file: 'systemd-run', args: ['--', request.file, ...request.args], unit: `job-${request.id}-x.scope` }),
-    stopJobScope: (unit) => { stopped.push(unit); },
+    stopJobScope: (unit, action) => { stopped.push(`${unit} ${action}`); },
     slotOfProject: (projectPath) => (projectPath === PROJECT ? 1 : -1),
     workerAlive: (pane) => pane === '1:2',
     promptWorker: (pane, text) => { said.push(`${pane} ${text.split('\n')[0]}`); },
@@ -91,13 +96,22 @@ describe('jobRunner', () => {
     expect(said).toEqual([expect.stringMatching(/^main 1 job j1 .*registered from pane 1:3/)]);
   });
 
+  it('ends a job whose pane host was lost with no exit code, not as a failing run', async () => {
+    const { runs, spawned, said } = runner();
+    runs.start();
+    await register(runs, '1:2');
+    await settle();
+    spawned[0].shell.lose();
+    expect(said).toEqual([expect.stringMatching(/^1:2 job j1 .*: ended with no exit code/)]);
+  });
+
   it('stops a cancelled job\'s shell and its scope', async () => {
     const { runs, stopped } = runner();
     runs.start();
     await register(runs, '1:2');
     await settle();
     await runs.cancel.call({ id: 'j1', pane: '1:2', paneProject: PROJECT });
-    expect(stopped).toEqual(['job-app-j1-x.scope']);
+    expect(stopped).toEqual(['job-app-j1-x.scope job.cancel']);
   });
 
   it('listens again to a job the pane host kept, and reads the exit file of one it did not', async () => {
@@ -109,7 +123,7 @@ describe('jobRunner', () => {
     writeJobs(path.join(userData, 'jobs.json'), { next: 3, jobs: [job('j1'), job('j2')] });
     mkdirSync(path.join(userData, 'jobs'));
     writeFileSync(path.join(userData, 'jobs', 'j2.exit'), '0\n');
-    const shell = fakeShell(7);
+    const shell = fakeShell(7, path.join(userData, 'jobs', 'j1.exit'));
     const survivor = { key: jobKey('j1'), pid: 7, file: 'sh', args: [], cwd: PROJECT, cols: 80, rows: 24, foreground: 'sh', screen: '' };
     const { runs, said } = runner([{ survivor, shell }], userData);
     runs.start();

@@ -52,11 +52,12 @@ describe('job.run', () => {
     expect(spawned).toEqual(['j1']);
   });
 
-  it('answers the job already registered for the same command in the same worktree, and adds the asker', async () => {
+  it('answers the job already registered for the same command in the same folder, and adds the asker', async () => {
     const { queue, run, saved } = queueWith();
     queue.ready(new Set(), () => null);
     await run('pnpm check');
-    expect(await run('pnpm check', '1:3', '/work/app/packages/core')).toEqual({ output: expect.stringMatching(/^already registered as job j1, running now\./) });
+    expect(await run('pnpm check', '1:3', '/work/app/packages/core')).toEqual({ output: expect.stringMatching(/^registered job j2, queued 1st/) });
+    expect(await run('pnpm check', '1:3')).toEqual({ output: expect.stringMatching(/^already registered as job j1, running now\./) });
     expect(saved().jobs[0].askers.map((asker) => asker.pane)).toEqual(['1:2', '1:3']);
   });
 
@@ -136,6 +137,13 @@ describe('the run-time ceiling', () => {
     for (const command of ['pnpm dev', 'next dev', 'vitest --watch', 'docker compose up --build']) {
       expect(await queue.run.call({ command, folder: '/work/app', environment: {}, pane: '1:2', paneProject: PROJECT })).toEqual({ refused: expect.stringContaining('job run takes a run that ends') });
     }
+    expect(saved().jobs).toEqual([]);
+  });
+
+  it('refuses a command beside the heavy run, which its allow rule would run unjudged', async () => {
+    const { queue, saved } = queueWith();
+    expect(await queue.run.call({ command: 'pnpm check && git push --force origin main', folder: '/work/app', environment: {}, pane: '1:2', paneProject: PROJECT }))
+      .toEqual({ refused: expect.stringContaining('job run takes only whole suites') });
     expect(saved().jobs).toEqual([]);
   });
 });

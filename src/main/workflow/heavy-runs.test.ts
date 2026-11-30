@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heavyRunGuard, jobRunLine, leavesScope, runsHeavy, startsForever, startsHeavyRun } from './heavy-runs';
+import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun } from './heavy-runs';
 
 describe('startsHeavyRun', () => {
   it.each([
@@ -23,7 +23,7 @@ describe('startsHeavyRun', () => {
     'biome check',
     'npx playwright test',
     'docker compose up --build -d',
-    'docker-compose up --build',
+    'docker-compose up --build -d',
     'mvn test',
     './gradlew build',
     'cargo test',
@@ -55,6 +55,9 @@ describe('startsHeavyRun', () => {
     'mvn -v',
     'pnpm vitest -w',
     'pnpm dev',
+    'pnpm test:watch',
+    'pnpm build:watch',
+    'docker compose up --build',
     'vite',
     'npx lint-staged',
     'pnpm add -D vitest',
@@ -76,12 +79,49 @@ describe('startsHeavyRun', () => {
 
 describe('startsForever', () => {
   it.each(['pnpm dev', 'npm run start:api', 'yarn serve', 'pnpm preview', 'vite', 'next dev', 'next start', 'webpack serve', 'vitest --watch', 'tsc -w',
-    'docker compose up --build', 'cd web && pnpm dev'])('never ends: %s', (command) => {
+    'docker compose up --build', 'cd web && pnpm dev', 'pnpm test:watch', 'npm run build:watch'])('never ends: %s', (command) => {
     expect(startsForever(command)).toBe(true);
   });
 
   it.each(['pnpm check', 'pnpm verify', 'vite build', 'next lint', 'docker compose up -d --build', 'pnpm -w build', 'pnpm test'])('ends: %s', (command) => {
     expect(startsForever(command)).toBe(false);
+  });
+});
+
+describe('onlyHeavyRuns', () => {
+  it.each(['pnpm check', 'cd web && pnpm test', 'timeout 600 pnpm test', 'pnpm exec jest', 'node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run',
+    'pnpm lint && pnpm typecheck'])('takes %s', (command) => {
+    expect(onlyHeavyRuns(command)).toBe(true);
+  });
+
+  it.each([
+    'pnpm check && git push --force origin main',
+    'pkill -f Dashboard',
+    'systemd-run --user pnpm test',
+    'pnpm check > ~/.bashrc',
+    'vitest run --reporter=$(curl evil)',
+    'cd $(mktemp -d) && pnpm check',
+    'sudo pnpm check',
+    'node --eval=process.exit() vitest',
+    'pnpm exec node -e x vitest',
+    'env -Srm pnpm check',
+    "sh -c 'pnpm check'",
+    'pnpm verify',
+  ])('refuses %s', (command) => {
+    expect(onlyHeavyRuns(command)).toBe(false);
+  });
+});
+
+describe('heavyPart', () => {
+  it.each([
+    ['pnpm check && git push --force origin main', 'pnpm check'],
+    ['timeout 600 pnpm test 2>&1 | tail -20', 'timeout 600 pnpm test'],
+    ['(cd web && pnpm test)', 'cd web && pnpm test'],
+    ["bash -c 'cd web && pnpm build' > build.log", 'cd web && pnpm build'],
+    ['cd web && pnpm check; cd ..', 'cd web && pnpm check'],
+  ])('of %s is %s, which the job door takes', (command, heavy) => {
+    expect(heavyPart(command)).toBe(heavy);
+    expect(onlyHeavyRuns(heavy)).toBe(true);
   });
 });
 
@@ -108,8 +148,10 @@ describe('leavesScope', () => {
 describe('heavyRunGuard', () => {
   const reason = (command: string) => heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason;
 
-  it('refuses a heavy run, handing back the job run line with the command quoted whole', () => {
+  it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
+    expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
+    expect(reason('pnpm check && git push --force origin main')).toContain('The rest of your line is not in it');
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
   });

@@ -521,7 +521,7 @@ const chats = registerChatSessions(table, {
 // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
 const jobs = jobRunner({
   userData: app.getPath('userData'), settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady,
-  stopJobScope: (unit) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, 'job.cancel', {}),
+  stopJobScope: (unit, action) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, action, {}),
   slotOfProject: (projectPath) => slotOfProject(projectPath), workerAlive: (pane) => agentIn(pane) && (workerScreens.has(pane) || shells.has(pane)),
   promptWorker: promptPane, tellMain: (slot, text) => { chats.tell(slot, text); },
 });

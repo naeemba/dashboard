@@ -38,10 +38,11 @@ export type Job = {
   ceilingMinutes?: number;
 };
 
-// The job already queued or running for this command in this worktree, which a second registration
-// joins rather than running it twice: a worker that asks again, or two panes in one worktree.
-export function sameJob(jobs: readonly Job[], wanted: Pick<Job, 'command' | 'worktree'>): Job | undefined {
-  return jobs.find((job) => job.state !== 'done' && job.worktree === wanted.worktree && job.command === wanted.command);
+// The job already queued or running for this command in this folder, which a second registration
+// joins rather than running it twice: a worker that asks again, or two panes in one folder. Another
+// folder of the worktree (a monorepo's package) is another run.
+export function sameJob(jobs: readonly Job[], wanted: Pick<Job, 'command' | 'folder'>): Job | undefined {
+  return jobs.find((job) => job.state !== 'done' && job.folder === wanted.folder && job.command === wanted.command);
 }
 
 // A heavy run going on the machine outside the queue: a terminal of your own, a pre-commit hook's tsc.

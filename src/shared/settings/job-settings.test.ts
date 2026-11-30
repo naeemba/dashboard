@@ -14,4 +14,9 @@ describe('the job settings', () => {
     expect(jobSetting('loadPerCore', 0.5)).toBe(0.5);
     expect(jobSetting('memoryGigabytes', Number.NaN)).toBeUndefined();
   });
+
+  it('cap the ceiling at a day, past which a timer would fire at once', () => {
+    expect(jobSetting('ceilingMinutes', 1440)).toBe(1440);
+    expect(jobSetting('ceilingMinutes', 99_999)).toBeUndefined();
+  });
 });

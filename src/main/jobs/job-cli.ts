@@ -25,8 +25,10 @@ it, or told to the project's main once that pane is another agent's. Never wait,
 The same command again in the same worktree answers the job already registered; one worktree runs one
 job at a time. ${DEFAULT_JOB_SETTINGS.slots} jobs run at once by default (settings jobs.slots), a heavy run outside the queue
 counted as one, and a further one starts only while the load is under jobs.loadPerCore per core
-(${DEFAULT_JOB_SETTINGS.loadPerCore}) and jobs.memoryGigabytes (${DEFAULT_JOB_SETTINGS.memoryGigabytes}) of memory is available. Quote a command
-with && or | in it whole: job run -- 'cd web && pnpm test'.`;
+(${DEFAULT_JOB_SETTINGS.loadPerCore}) and jobs.memoryGigabytes (${DEFAULT_JOB_SETTINGS.memoryGigabytes}) of memory is available. run takes only heavy runs and
+the cd before them, quoted whole: job run -- 'cd web && pnpm test'. It refuses a server, a watcher
+or docker compose up without -d, which never end, and a job still running after jobs.ceilingMinutes
+(${DEFAULT_JOB_SETTINGS.ceilingMinutes}) is stopped.`;
 
 // Said by the work-card skill, the review's prompt and every session's system prompt (dispatch.ts):
 // eight panes running their own checks at once took the load to 57-80 on 16 cores and OOM-killed tsc

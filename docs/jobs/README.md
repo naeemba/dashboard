@@ -15,16 +15,17 @@ a heavy call for up to nine minutes, then let every waiter start at once.
 Now:
 
 - **The guard refuses a heavy run** in the Bash call of any session the app
-  starts, main and workers, and hands back the line that registers it
-  (jobs-decision-1). It refuses and never rewrites the call. It also refuses
+  starts, main and workers, and hands back the line that registers its heavy
+  part (jobs-decision-1). It refuses and never rewrites the call. It also refuses
   `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
   scope. One test file, a filter, `--watch`, `--version`, `lint-staged` and
   git's own hooks still run in the call.
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
   command with the folder and the environment of the call that ran it, and
   answers at once with the job's id and place. The agent ends its turn. The same
-  command again in the same worktree answers the job already registered
-  (jobs-decision-5).
+  command again in the same folder answers the job already registered
+  (jobs-decision-5). It takes only heavy runs and the `cd` before them
+  (jobs-decision-6).
 - **The queue starts a job** while fewer than `jobs.slots` (2) run, a heavy run
   outside the queue counting as one, and, once something runs, only while the
   1-minute load is under `jobs.loadPerCore` (1) per core and
@@ -82,7 +83,7 @@ own Bash does.
   use. It registers, gets `registered job j4, queued 2nd, waiting: all 2 slots
   taken: j2, j3`, ends its turn. Main hears nothing. Minutes later
   ``job j4 `pnpm check` ... exit 0 after 3m40s`` is typed into it and it goes on.
-- Two workers in one worktree register `pnpm check`: both get `j4`, both are
+- Two workers in one folder register `pnpm check`: both get `j4`, both are
   told when it ends.
 - The app is quit while `j4` runs: the job goes on in the pane host. At the next
   launch it is picked up, or, if it ended meanwhile, its exit file is read and

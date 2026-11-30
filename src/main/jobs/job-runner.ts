@@ -10,7 +10,7 @@ import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import { livePane } from '../workers/own-pane';
 import { repositoryTop } from '../workflow/hook-answer';
 import { projectName } from '../workers/project-names';
-import { exitFile, JOB_HOST_FOLDER, jobArguments, jobKey, lastLines, writtenExit } from './job-command';
+import { exitFile, JOB_HOST_FOLDER, jobArguments, jobKey, jobLog, lastLines, writtenExit } from './job-command';
 import { JOBS_FILE, readJobs, writeJobs } from './job-store';
 import { RESULT_LINES, type Job, type MachineReading } from './jobs';
 
@@ -25,8 +25,9 @@ export type JobRunnerMain = {
   machine(jobPids: ReadonlySet<number>): MachineReading;
   host: { spawn(request: SpawnRequest): PaneShell; adopt(projectPath: string): { survivor: Survivor; shell: PaneShell }[]; killKept(key: string): void };
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
-  // A cancelled job's scope stopped, through stopOrWarn as every scope stop is (pane close's).
-  stopJobScope(unit: string): void;
+  // A stopped job's scope stopped, through stopOrWarn as every scope stop is (pane close's), logged
+  // as `action`: job.cancel, or job.ceiling for one stopped at the run-time ceiling.
+  stopJobScope(unit: string, action: string): void;
   slotOfProject(projectPath: string): number;
   // Whether a worker pane's agent still runs: a Claude screen, or Claude Code in a shell that is up.
   workerAlive(pane: string): boolean;
@@ -66,9 +67,11 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
     shells.set(id, shell);
     // The output goes to the log, so the pane's own stream is only drained, never kept.
     shell.onData(() => undefined);
-    shell.onExit(({ exitCode }) => {
+    // The code the wrapper wrote, not the shell's: a shell the pane host was lost under exits too, with
+    // no file written, and its job ended with no code rather than as a failing run.
+    shell.onExit(() => {
       shells.delete(id);
-      queue.ended(id, exitCode);
+      queue.ended(id, writtenExit(readText(exitFile(jobLog(logFolder, id)))));
     });
   }
 
@@ -94,7 +97,7 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
       const shell = shells.get(job.id);
       if (shell === undefined) main.host.killKept(jobKey(job.id));
       else shell.kill();
-      if (job.unit) main.stopJobScope(job.unit);
+      if (job.unit) main.stopJobScope(job.unit, job.ceilingMinutes === undefined ? 'job.cancel' : 'job.ceiling');
     },
     tail: tailOf,
     askerPane(asker) {

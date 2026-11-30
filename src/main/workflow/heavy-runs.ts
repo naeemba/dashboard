@@ -54,10 +54,11 @@ const ASKS = /^(?:--version|-v|-V|--help|-h)$/;
 // board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light; `go test
 // ./...` is the whole module, and `eslint .` the whole repository.
 // ponytail: a flag's value given apart from it (`--reporter dot`) reads as a target.
+// What never ends is no heavy run either (runsForever): one rule, so the guard never sends the queue a
+// run the queue refuses.
 export function runsHeavy(words: readonly string[]): boolean {
   const program = commandProgram(words);
-  if (program === null || words.some((word) => WATCH.test(word) || ASKS.test(word))) return false;
-  if (!program.manager && program.after.includes('-w')) return false;
+  if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return false;
   const { name, rest } = program;
   if (program.runner) return rest.filter((word) => word !== 'run').length === 0;
   if (TYPECHECKER.test(name)) return true;
@@ -74,8 +75,9 @@ export function runsHeavy(words: readonly string[]): boolean {
   return HEAVY_SCRIPT.test(rest[0]) ? rest.length === 1 : runsHeavy(program.after);
 }
 
-// A package manager's script that serves and never ends: `pnpm dev`, `npm run start:api`.
-const SERVING_SCRIPT = /^(?:dev|start|serve|preview|watch)(?::|$)/;
+// A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,
+// `pnpm test:watch`.
+const SERVING_SCRIPT = /^(?:dev|start|serve|preview)(?::|$)|(?:^|:)watch(?::|$)/;
 
 // Whether these words run something that never ends by design: a server, a watcher. The job queue
 // refuses one (job-queue.ts): it would hold a machine-wide slot for good. A bundler bare or told to
@@ -125,6 +127,51 @@ export function leavesScope(command: string): boolean {
   });
 }
 
+// What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
+// substitution, sudo or launcher flag that evaluates code (`node --eval=…`). The job run door refuses
+// anything else (job-queue.ts): its allow rule skips auto mode's classifier and the guards read only
+// the outer line, so a job holding `git push --force` would run unjudged.
+const SUBSTITUTES = /[<>`]|\$\(/;
+const EVALUATES = /^-(?:[a-zA-Z]*[ecprS][a-zA-Z]*|-(?:eval|print|require|import|loader|experimental-loader|command|call|split-string))(?:=|$)/;
+
+// The words before the program a heavy run runs, through a package manager's `exec` or `dlx` too:
+// `pnpm exec node --eval=… vitest` holds `--eval=…`.
+function launcherWords(words: readonly string[]): readonly string[] {
+  const program = commandProgram(words);
+  if (program === null) return words;
+  const before = words.slice(0, words.length - program.after.length - 1);
+  const [first] = program.rest;
+  if (!program.manager || first === undefined || first === 'run' || first === 'run-script' || HEAVY_SCRIPT.test(first)) return before;
+  return [...before, ...launcherWords(program.after)];
+}
+
+function holdsOnlyHeavyRuns(part: string): boolean {
+  if (SUBSTITUTES.test(part)) return false;
+  if (invocation(part, 'cd') !== null) return true;
+  const words = wordsOf(part);
+  return !words.includes('sudo') && !launcherWords(words).some((word) => EVALUATES.test(word)) && runsHeavy(words);
+}
+
+export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(holdsOnlyHeavyRuns);
+
+// The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
+// `sh -c` and its subshell, its redirects dropped (the job's log takes its output), joined by `&&`:
+// the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
+function heavyParts(command: string): string[] {
+  return simpleCommands(command).flatMap((part) => {
+    const body = shellBody(part);
+    if (body !== null) return heavyParts(body);
+    const bare = part.replace(REDIRECT, '').replace(/^[({\s]+|[)}\s]+$/g, '');
+    return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
+  });
+}
+
+export function heavyPart(command: string): string {
+  const parts = heavyParts(command);
+  while (parts.length > 0 && invocation(parts[parts.length - 1], 'cd') !== null) parts.pop();
+  return parts.join(' && ');
+}
+
 // The line an agent registers the command with: its folder and environment go with it.
 export const jobRunLine = (command: string) => `node "$DASHBOARD_COMMAND" job run -- ${posixQuoted(command)}`;
 
@@ -140,8 +187,10 @@ export function heavyRunGuard(toolName: string, toolInput: unknown) {
       + ` goes to the app's job queue: ${jobRunLine('<command>')}, ${END_TURN}`);
   }
   if (!startsHeavyRun(command)) return undefined;
+  const heavy = heavyPart(command);
+  const rest = heavy === command ? '' : ' The rest of your line is not in it: run that in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
-    + ` the machine, never in your own call. Register it with ${jobRunLine(command)}, ${END_TURN} One test`
+    + ` the machine, never in your own call. Register it with ${jobRunLine(heavy)}, ${END_TURN}${rest} One test`
     + ' file or a filter runs here as before.');
 }
 

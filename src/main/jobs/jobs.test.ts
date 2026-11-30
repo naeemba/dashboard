@@ -48,11 +48,16 @@ describe('nextJob', () => {
 });
 
 describe('sameJob', () => {
-  it('is the queued or running job of the same command in the same worktree, never a done one', () => {
-    const jobs = [job('j1', { state: 'done', worktree: '/w' }), job('j2', { state: 'running', worktree: '/w' })];
-    expect(sameJob(jobs, { command: 'pnpm check', worktree: '/w' })?.id).toBe('j2');
-    expect(sameJob(jobs, { command: 'pnpm test', worktree: '/w' })).toBeUndefined();
-    expect(sameJob([jobs[0]], { command: 'pnpm check', worktree: '/w' })).toBeUndefined();
+  it('is the queued or running job of the same command in the same folder, never a done one', () => {
+    const jobs = [job('j1', { state: 'done', folder: '/w' }), job('j2', { state: 'running', folder: '/w' })];
+    expect(sameJob(jobs, { command: 'pnpm check', folder: '/w' })?.id).toBe('j2');
+    expect(sameJob(jobs, { command: 'pnpm test', folder: '/w' })).toBeUndefined();
+    expect(sameJob([jobs[0]], { command: 'pnpm check', folder: '/w' })).toBeUndefined();
+  });
+
+  it('is no job of another folder in the same worktree', () => {
+    const api = job('j1', { folder: '/w/packages/api', worktree: '/w' });
+    expect(sameJob([api], { command: 'pnpm check', folder: '/w/packages/web' })).toBeUndefined();
   });
 });
 

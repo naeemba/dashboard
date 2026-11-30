@@ -8,4 +8,3 @@ export const LONG_RUNS = 'A dev server, or anything else that can run past two m
   + ' one stopped at its time limit, read its output file before running it again. Stop any server you'
   + ' started before you report: one still running keeps your pane paused, and a review the app would'
   + ' start on your pull request waits on it.';
-
