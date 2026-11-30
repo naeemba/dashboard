@@ -27,9 +27,14 @@ named after it, a test runner with nothing named, `tsc`, a bundler's build,
 given only build goals (`test`, `verify`, `build`, `lint`, with a task path or
 variant such as `:app:test` or `testDebugUnitTest`, and to Maven at most one
 prefix, never a `group:plugin:goal`; not `deploy` or `publish`), `cargo
-test|build|check` and `go test ./...`. A run naming a file, folder or filter is
-the rerun that tells a failure from load and stays in the call, as do watch mode
-and `--version`.
+test|build|check` and `go test ./...`. A run naming files, a filter or one
+folder is the rerun that tells a failure from load and stays in the call, as do
+watch mode and `--version`. Two folders or more are most of a suite and heavy:
+`vitest run` given three feature folders got past the guard on 2026-12-01. A
+package manager's workspace or folder option and its value (`npm -w
+crm-backend`, `pnpm --filter web`, `--dir`, `--prefix`, `--cwd`) name where the
+script runs, not what it runs, so `npm run type-check -w crm-backend` is heavy
+too.
 
 The pane's scope is no wall: a process in it can start an uncapped scope with
 `systemd-run --user`, or write its pid into another cgroup's `cgroup.procs`

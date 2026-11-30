@@ -36,6 +36,14 @@ describe('startsHeavyRun', () => {
     "sh -c 'pnpm check'",
     'pnpm check > check.log 2>/dev/null',
     'pnpm -w build',
+    'npm run type-check -w crm-backend',
+    'npm --workspace crm-backend run type-check',
+    'pnpm --filter web test',
+    'pnpm -F web build',
+    'npx jest --maxWorkers=2 src/leads src/deals src/contacts',
+    'timeout 900 npx vitest run src/features/board src/features/jobs src/features/panes',
+    'nice -n 10 pnpm test',
+    'env CI=1 time pnpm test',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -44,6 +52,10 @@ describe('startsHeavyRun', () => {
     'pnpm test src/main/a.test.ts',
     'pnpm test -- board',
     'npx vitest run src/a.test.ts src/b.test.ts',
+    'npx vitest run src/features/board',
+    'npx jest src/leads/a.spec.ts src/deals/b.spec.ts',
+    'pnpm --filter web test src/a.test.ts',
+    'npm run test -w crm-backend -- leads',
     'pytest tests/test_board.py::test_move',
     'cargo test move_card',
     'go test ./internal/board',
@@ -77,11 +89,24 @@ describe('startsHeavyRun', () => {
     // Bare vitest runs once with no terminal, as an agent's call has; on one it is watch (job-gate.ts).
     expect(runsHeavy(['node', '/app/node_modules/vitest/vitest.mjs'])).toBe(true);
   });
+
+  // The guard, the job run door and the gate's reading of /proc all go through runsHeavy: a run seen
+  // in real use getting past one is refused by the guard, taken by the door and counted by the gate.
+  it.each([
+    ['npm run type-check -w crm-backend', ['node', '/usr/lib/node_modules/npm/bin/npm-cli.js', 'run', 'type-check', '-w', 'crm-backend']],
+    ['npx jest --maxWorkers=2 src/leads src/deals src/contacts', ['node', '/app/node_modules/.bin/jest', '--maxWorkers=2', 'src/leads', 'src/deals', 'src/contacts']],
+    ['timeout 900 npx vitest run src/features/board src/features/jobs src/features/panes',
+      ['node', '/app/node_modules/vitest/vitest.mjs', 'run', 'src/features/board', 'src/features/jobs', 'src/features/panes']],
+  ])('every reader agrees %s is heavy', (command, argv) => {
+    expect(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason).toContain(`Register it with ${jobRunLine(command)}`);
+    expect(onlyHeavyRuns(command)).toBe(true);
+    expect(runsHeavy(argv)).toBe(true);
+  });
 });
 
 describe('startsForever', () => {
   it.each(['pnpm dev', 'npm run start:api', 'yarn serve', 'pnpm preview', 'vite', 'next dev', 'next start', 'webpack serve', 'vitest --watch', 'tsc -w',
-    'docker compose up --build', 'cd web && pnpm dev', 'pnpm test:watch', 'npm run build:watch'])('never ends: %s', (command) => {
+    'docker compose up --build', 'cd web && pnpm dev', 'pnpm test:watch', 'npm run build:watch', 'pnpm --filter web dev'])('never ends: %s', (command) => {
     expect(startsForever(command)).toBe(true);
   });
 

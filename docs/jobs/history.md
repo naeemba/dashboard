@@ -6,3 +6,7 @@ One line per merged change: date and why.
   their results typed into the asking session; the guard refuses them in an
   agent's own call, after eight panes' checks at once reached a load of 57-80
   (jobs-decision-1)
+- 2026-12-01 — A package manager's workspace option (`-w api`, `--filter web`)
+  no longer reads as a target, and two folders or more are a whole run: a
+  backend typecheck and three-folder test runs got past the guard on its first
+  day (jobs-decision-1)

@@ -18,8 +18,9 @@ Now:
   starts, main and workers, and hands back the line that registers its heavy
   part (jobs-decision-1). It refuses and never rewrites the call. It also refuses
   `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
-  scope. One test file, a filter, `--watch`, `--version`, `lint-staged` and
-  git's own hooks still run in the call.
+  scope. Test files, a filter or one folder, `--watch`, `--version`,
+  `lint-staged` and git's own hooks still run in the call; two folders or more,
+  or a script given a workspace (`npm run type-check -w api`), are heavy.
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
   command with the folder and the environment of the call that ran it, but a
   temporary folder of its own, removed when it ends (command-decision-15), and
