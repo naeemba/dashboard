@@ -15,7 +15,7 @@ import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/mana
 import type { ManagerReads } from './manager-reads';
 import { isBareCharacter } from '../keys/shortcuts';
 import { paneTokens, projectTokens, TOKEN_COLUMNS } from '../../shared/usage/usage';
-import { memoryText, nearHigh } from '../../shared/processes/scope-memory';
+import { memoryText, nearCap } from '../../shared/processes/scope-memory';
 import { dirtyLabel, worktreePaneText } from '../../shared/ship/worktree-rows';
 import type { JumpToWorktree } from '../ship/worktree-view';
 
@@ -143,7 +143,7 @@ function writeMemory(cell: Element | null | undefined, pane: PaneSummary): void 
   if (!cell) return;
   const text = memoryText(pane.memory);
   if (cell.textContent !== text) cell.textContent = text;
-  cell.classList.toggle('manager-memory-near', nearHigh(pane.memory));
+  cell.classList.toggle('manager-memory-near', nearCap(pane.memory));
 }
 
 export function createManagerView(options: ManagerOptions): ManagerView {

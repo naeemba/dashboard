@@ -7,7 +7,7 @@ import { capShown, cgroupFile, killCounts, type KillCounts } from './out-of-memo
 
 // The memory each recorded scope holds, read from its memory.current every few seconds and handed to
 // the window by terminal id, and each agent scope's kills for memory (memory.events), told to its
-// project's main. Small files per scope (memory.current, memory.high, memory.events); a scope that has
+// project's main. Small files per scope (memory.current, memory.max, memory.events); a scope that has
 // ended, or that a pane host from an older build never started, has no file and is left out.
 // docs/processes/README.md.
 
@@ -45,18 +45,18 @@ export async function readMemory(root: string, units: Iterable<[string, string]>
     if (slice === null) return;
     const folder = path.join(root, slice, unit);
     let bytes: number;
-    let high: number | null;
+    let cap: number | null;
     try {
-      // memory.high is the cap the kernel holds the scope to now, `max` for none.
-      const [current, cap] = await Promise.all(['memory.current', 'memory.high'].map(async (file) => (await readFile(path.join(folder, file), 'utf8')).trim()));
+      // memory.max is the cap the kernel kills at in the scope now, `max` for none.
+      const [current, max] = await Promise.all(['memory.current', 'memory.max'].map(async (file) => (await readFile(path.join(folder, file), 'utf8')).trim()));
       bytes = Number(current);
-      high = cap === 'max' ? null : Number(cap);
+      cap = max === 'max' ? null : Number(max);
     } catch {
       return;
     }
     if (!Number.isFinite(bytes)) return;
     const before = snapshot[id];
-    snapshot[id] = { bytes: (before?.bytes ?? 0) + bytes, high: before?.high ?? (Number.isFinite(high) ? high : null) };
+    snapshot[id] = { bytes: (before?.bytes ?? 0) + bytes, cap: before?.cap ?? (Number.isFinite(cap) ? cap : null) };
   }));
   return snapshot;
 }

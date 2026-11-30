@@ -22,11 +22,11 @@ export type ScopeKind = 'agent' | 'main' | 'task' | 'shell' | 'job';
 // slice's own caps are in its unit file (install-slices.ts), where a drop-in tunes them.
 type Caps = Omit<AgentCaps, 'tasksMax'> & Partial<Pick<AgentCaps, 'tasksMax'>>;
 // A job's: new-crm's tsc held 3.6G and the worst agent scope peaked at 6.4G on 2026-11-30, so a
-// whole suite has room under 8G before it is reclaimed from (jobs-decision-3).
-const JOB_CAPS: Caps = { memoryHighGigabytes: 8, memoryMaxGigabytes: 10 };
+// whole suite has room under 10G (jobs-decision-3).
+const JOB_CAPS: Caps = { memoryMaxGigabytes: 10 };
 // A task's: the manager's build or test, heavy by design and started by you, keeps what every agent had
 // before agents were boxed for light work (processes-decision-1).
-const TASK_CAPS: Caps = { memoryHighGigabytes: 6, memoryMaxGigabytes: 8 };
+const TASK_CAPS: Caps = { memoryMaxGigabytes: 8 };
 
 // A figure of gigabytes as systemd reads a size: whole ones as written, a fraction in megabytes.
 const size = (gigabytes: number) => (Number.isInteger(gigabytes) ? `${gigabytes}G` : `${Math.round(gigabytes * 1024)}M`);
@@ -38,16 +38,18 @@ function capsOf(request: ScopeRequest, support: ScopeSupport): Caps | null {
   return { task: TASK_CAPS, job: JOB_CAPS, shell: null }[request.kind];
 }
 
-// OOMPolicy=continue: a process the kernel kills at the cap is the one killed, the largest in the
-// scope, and the rest go on; systemd's default, stop, ended the whole scope with it, Claude included,
-// when one tsc reached MemoryMax (processes-decision-7). Its node processes get a heap that fits the
-// high mark (node-heap.ts), set by systemd-run as it starts the command.
+// MemorySwapMax=0 and no MemoryHigh: a scope that reaches its cap has its largest process killed
+// there, at once, rather than swapped and slowed between a high mark and the cap on the disk every
+// scope shares (processes-decision-11). OOMPolicy=continue: that process is the one killed and the
+// rest go on; systemd's default, stop, ended the whole scope with it, Claude included, when one tsc
+// reached MemoryMax (processes-decision-7). Its node processes get a heap that fits the cap
+// (node-heap.ts), set by systemd-run as it starts the command.
 function cappedProperties(caps: Caps | null, environment: Environment): string[] {
   if (caps === null) return [];
   return [
-    '-p', `MemoryHigh=${size(caps.memoryHighGigabytes)}`, '-p', `MemoryMax=${size(caps.memoryMaxGigabytes)}`, '-p', 'OOMPolicy=continue',
+    '-p', `MemoryMax=${size(caps.memoryMaxGigabytes)}`, '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue',
     ...(caps.tasksMax === undefined ? [] : ['-p', `TasksMax=${caps.tasksMax}`]),
-    ...Object.entries(nodeHeapEnvironment(caps.memoryHighGigabytes, environment)).map(([name, value]) => `--setenv=${name}=${value}`),
+    ...Object.entries(nodeHeapEnvironment(caps.memoryMaxGigabytes, environment)).map(([name, value]) => `--setenv=${name}=${value}`),
   ];
 }
 

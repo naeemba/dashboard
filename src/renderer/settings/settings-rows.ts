@@ -4,7 +4,7 @@ import {
   TOGGLES, workerCap, type BudgetLimit, type Settings, type ToggleName,
 } from '../../shared/settings/settings';
 import { DEFAULT_JOB_SETTINGS, JOB_SETTING_TAKES, jobSetting, type JobSettingField } from '../../shared/settings/job-settings';
-import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, highAboveMax, type AgentCapField } from '../../shared/settings/agent-caps';
+import { AGENT_CAP_TAKES, agentCap, DEFAULT_AGENT_CAPS, type AgentCapField } from '../../shared/settings/agent-caps';
 
 // The settings with one toggle turned over. The section is spread so a field beside the toggle survives.
 export function toggled(settings: Settings, name: ToggleName): Settings {
@@ -84,10 +84,7 @@ export function editedSettings(settings: Settings, row: EditableRow, typed: stri
       // Read when an agent's scope starts: one running keeps the caps it started with. Empty is the default.
       const value = text === '' ? DEFAULT_AGENT_CAPS[row.field] : agentCap(row.field, Number(text));
       if (value === undefined) return { refused: `"${text}" is not ${AGENT_CAP_TAKES[row.field]}, or empty for the default.` };
-      const agents = { ...settings.agents, [row.field]: value };
-      return highAboveMax(agents)
-        ? { refused: `That puts the ${agents.memoryHighGigabytes}G slowing mark above the ${agents.memoryMaxGigabytes}G kill mark, where it gives no room: change the other row first.` }
-        : { settings: { ...settings, agents } };
+      return { settings: { ...settings, agents: { ...settings.agents, [row.field]: value } } };
     }
     case 'shell':
       // Empty is the file saying "work it out from the environment", which is a real answer rather
@@ -205,7 +202,6 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   rows.push({ kind: 'job-setting', field: 'ceilingMinutes', label: 'Stop a job still running after this many minutes', value: String(settings.jobs.ceilingMinutes) });
   if (platform === 'linux') {
     rows.push({ kind: 'heading', label: 'Agents (a project\'s agents entry in projects.yaml wins)' });
-    rows.push({ kind: 'agent-cap', field: 'memoryHighGigabytes', label: 'Gigabytes an agent holds before it is slowed', value: String(settings.agents.memoryHighGigabytes) });
     rows.push({ kind: 'agent-cap', field: 'memoryMaxGigabytes', label: 'Gigabytes at which its largest process is killed', value: String(settings.agents.memoryMaxGigabytes) });
     rows.push({ kind: 'agent-cap', field: 'tasksMax', label: 'Processes and threads it may run', value: String(settings.agents.tasksMax) });
   } else {

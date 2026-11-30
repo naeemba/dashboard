@@ -2,6 +2,9 @@
 
 One line per merged change: date and why.
 
+- 2026-12-01 — Capped scopes and the slices lose MemoryHigh and swap, so a pane
+  over its share is killed at its cap instead of swapped for minutes while
+  every other pane stalls on the same disk (processes-decision-11)
 - 2026-11-30 — Every capped scope gives node a heap of 75% of its MemoryHigh, so
   a job's tsc no longer aborts at node's 2G default under an 8G cap
   (processes-decision-10)

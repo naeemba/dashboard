@@ -69,8 +69,10 @@ environment, so the node, pnpm and PATH it ran with are the job's.
 
 On Linux it runs in `job-<project>-<id>-<random>.scope` under `jobs.slice`:
 `CPUWeight=50` (more than the agents' 30: an agent waits on it),
-`MemoryHigh=10G`, `MemoryMax=12G` for all of them, and per job `MemoryHigh=8G`,
-`MemoryMax=10G`, `OOMPolicy=continue`.
+`MemoryMax=12G` for all of them, and per job `MemoryMax=10G`,
+`MemorySwapMax=0`, `OOMPolicy=continue`: no high mark and no swap, so a job over
+its share is killed rather than swapped while every pane waits on the disk
+(processes-decision-11).
 
 ## jobs-decision-4: The result is typed into the asking session, a pause it wakes from
 

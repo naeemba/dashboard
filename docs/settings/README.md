@@ -102,15 +102,14 @@ on the machine, a heavy run outside the queue counted as one; `jobs.loadPerCore`
 running after that long (jobs-decision-6). On the screen they are the four Jobs rows, empty for the
 default; a change holds or frees the next start at once.
 
-`agents.memoryHighGigabytes` (default 3), `agents.memoryMaxGigabytes` (default
-4) and `agents.tasksMax` (default 1024) box each agent and main on Linux: the
-memory past which the kernel slows it, the memory at which it kills its largest
-process, and the processes and threads it may run (docs/processes,
-processes-decision-1). A project's `agents` entry in projects.yaml wins field by
-field. On the screen they are the three Agents rows, empty for the default; a
-row that would put the slowing mark above the kill mark is refused, and one
-settings.json already holds above it reads as the kill mark; a change applies
-to the next agent started, never to one running. Off Linux the heading says
+`agents.memoryMaxGigabytes` (default 4) and `agents.tasksMax` (default 1024)
+box each agent and main on Linux: the memory at which the kernel kills its
+largest process, with no swap and no slowing before it, and the processes and
+threads it may run (docs/processes, processes-decision-1 and 11). A project's
+`agents` entry in projects.yaml wins field by field. On the screen they are the
+two Agents rows, empty for the default; a change applies to the next agent
+started, never to one running. An `agents.memoryHighGigabytes` left from before
+is ignored. Off Linux the heading says
 there is no cap and the job queue is the only limit (processes-decision-9).
 
 The window's opacity (`opacity`, default 1) is written in the file by hand only:

@@ -38,12 +38,12 @@ describe('processes.install-slices', () => {
   });
 
   it('caps the agents slice and leaves the panes slice uncapped', () => {
-    expect(SLICE_UNITS['agents.slice']).toMatch(/CPUWeight=30\nMemoryHigh=16G\nMemoryMax=20G\nMemorySwapMax=6G/);
+    expect(SLICE_UNITS['agents.slice']).toMatch(/CPUWeight=30\nMemoryMax=20G\n$/);
     expect(SLICE_UNITS['panes.slice']).not.toMatch(/Memory|CPU/);
   });
 
   it('caps the jobs slice as one, with more CPU weight than the agents it serves', () => {
-    expect(SLICE_UNITS['jobs.slice']).toMatch(/CPUWeight=50\nMemoryHigh=10G\nMemoryMax=12G/);
+    expect(SLICE_UNITS['jobs.slice']).toMatch(/CPUWeight=50\nMemoryMax=12G\n$/);
   });
 });
 

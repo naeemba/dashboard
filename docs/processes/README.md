@@ -19,10 +19,11 @@ manager's tasks starts in a scope of its own:
 
 - An agent's pane (Claude Code run as the pane's command, as pane.dispatch's
   terminal half starts it) runs in `agent-<project>-<pane>-<random>.scope` under
-  `agents.slice`, with its own `MemoryHigh=3G`, `MemoryMax=4G` and
-  `TasksMax=1024`, settings.json's `agents` under the project's own in
-  projects.yaml (processes-decision-1), and `OOMPolicy=continue`
-  (processes-decision-7). No CPU quota (processes-decision-9).
+  `agents.slice`, with its own `MemoryMax=4G` and `TasksMax=1024`,
+  settings.json's `agents` under the project's own in projects.yaml
+  (processes-decision-1), `MemorySwapMax=0` and no `MemoryHigh`
+  (processes-decision-11), and `OOMPolicy=continue` (processes-decision-7). No
+  CPU quota (processes-decision-9).
 - A Claude screen's session, a page's main or a worker screen, runs in
   `agent-<session name>-<random>.scope` under `agents.slice` with the same caps,
   its project's:
@@ -35,12 +36,12 @@ manager's tasks starts in a scope of its own:
   stopped at quit, and a launch stops what an earlier one left before any main
   starts (processes-decision-6).
 - A command the manager runs across projects runs in
-  `task-<project>-<random>.scope` under `agents.slice` with `MemoryHigh=6G` and
-  `MemoryMax=8G`, a build's room rather than an agent's: a build or a test
+  `task-<project>-<random>.scope` under `agents.slice` with `MemoryMax=8G`, a
+  build's room rather than an agent's: a build or a test
   suite is what a task is for.
 - A job of the job queue (docs/jobs) runs in
-  `job-<project>-<id>-<random>.scope` under `jobs.slice`, with `MemoryHigh=8G`,
-  `MemoryMax=10G` and `OOMPolicy=continue` of its own (jobs-decision-3).
+  `job-<project>-<id>-<random>.scope` under `jobs.slice`, with `MemoryMax=10G`
+  and `OOMPolicy=continue` of its own (jobs-decision-3), and no swap either.
 - Every other pane, the user's own shells and the editor, and the plain shell
   under a Claude screen, runs in `pane-<project>-<pane>-<random>.scope` under
   `panes.slice`, uncapped.
@@ -84,9 +85,9 @@ sweep that throws is held on the status bar and the next one runs anyway. The
 figures are added up by the pane the window draws: a pane's shell under its own
 id, a worker screen's session under its pane, a page's main session on main.
 The manager's pane rows show it in a Memory column (`2.1 GB`) and the status bar
-ends on the focused pane's. From 80% of a scope's MemoryHigh (an agent's is 3G)
-the figure names the cap (`2.5 GB of 3.0 GB`) and the row turns yellow: past
-MemoryHigh the kernel slows the agent. Off Linux nothing is read and nothing is
+ends on the focused pane's. From 80% of a scope's MemoryMax (an agent's is 4G)
+the figure names the cap (`3.3 GB of 4.0 GB`) and the row turns yellow: at
+MemoryMax the kernel kills the scope's largest process. Off Linux nothing is read and nothing is
 shown.
 
 When a pane closes, by its close key or `pane release`, pane.close kills its
@@ -139,15 +140,18 @@ then `systemctl --user daemon-reload` (processes-decision-2).
 
 Every capped scope (an agent's, a main's, a task's, a job's) runs with
 `OOMPolicy=continue`: a process that takes the scope to `MemoryMax` is killed
-by the kernel, the largest in the scope, and the rest go on. An agent whose
-`tsc` was killed sees its Bash call end with 137 and keeps working. systemd's
+by the kernel, the largest in the scope, and the rest go on. The scope has no
+swap and no `MemoryHigh`, so the kill comes as the scope reaches its cap,
+rather than the scope being swapped and slowed short of it for minutes while
+every other pane waits on the same swap disk (processes-decision-11). An agent
+whose `tsc` was killed sees its Bash call end with 137 and keeps working. systemd's
 default, `stop`, ended the whole scope with it, Claude included, and nothing
 said why (processes-decision-7).
 
 Every capped scope also gives its node processes a heap that fits it:
-`systemd-run --setenv` starts the command with `--max-old-space-size` at 75% of
-the scope's `MemoryHigh` first in `NODE_OPTIONS` (6144M in a job, 4608M in a
-task, 2304M in a default agent), and `DASHBOARD_NODE_HEAP` naming that flag.
+`systemd-run --setenv` starts the command with `--max-old-space-size` at 60% of
+the scope's `MemoryMax` first in `NODE_OPTIONS` (6144M in a job, 4915M in a
+task, 2457M in a default agent), and `DASHBOARD_NODE_HEAP` naming that flag.
 The environment's own `NODE_OPTIONS` follows it, so a heap the asker set wins;
 an outer scope's flag, named by `DASHBOARD_NODE_HEAP`, is dropped, so a job asked
 from an agent's pane gets the job's heap. `ScopeRequest` makes every door name
@@ -250,9 +254,14 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 
 - Given Linux with a user manager, when an agent is started in a pane, then
   `systemctl --user status 'agent-*'` lists its scope under agents.slice with
-  MemoryHigh 3G, MemoryMax 4G, TasksMax 1024 and OOMPolicy continue; with
+  MemoryMax 4G, MemorySwapMax 0, no MemoryHigh, TasksMax 1024 and OOMPolicy
+  continue; with
   `agents: { memoryMaxGigabytes: 6 }` in the project's projects.yaml entry, the
   next agent started there has MemoryMax 6G.
+- Given an agent's test run that grows past its pane's 4G cap, when it reaches
+  4G, then the kernel kills its largest process at once: the scope's
+  `memory.swap.current` stays 0, its `memory.events` counts an `oom_kill`, and
+  idle panes' memory pressure does not rise.
 - Given a worker whose Bash call is killed at its pane's 4G cap, when the call
   returns 137, then the worker reads beside it that it was killed at the cap
   and the `job run` line, and its main is told within seconds which pane.

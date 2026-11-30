@@ -4,7 +4,7 @@ import { dashboardPath } from '../app/dashboard-folder';
 import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import { readText } from '../app/missing-file';
 import { wholePath } from '../app/whole-path';
-import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, underMax, type AgentCaps } from '../../shared/settings/agent-caps';
+import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, type AgentCaps } from '../../shared/settings/agent-caps';
 
 // ~/.dashboard/projects.yaml: every project the manager can be asked about, one entry each, written
 // by hand. Read here, and only here, into Project values; the `project` command and whatever opens a
@@ -142,12 +142,13 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
   };
 
   // An optional map of agent caps: each field a figure its settings row would take, anything else a
-  // problem and left out.
+  // problem and left out. The retired high mark is taken and dropped (RETIRED_AGENT_CAP_FIELD).
   const caps = (found: Fields): Partial<AgentCaps> => {
     const field = found.get('agents');
     if (field === undefined || isEmpty(field.value)) return {};
-    const capFields = fields(field.value, AGENT_CAP_FIELDS, 'agents');
+    const capFields = fields(field.value, [...AGENT_CAP_FIELDS, RETIRED_AGENT_CAP_FIELD], 'agents');
     if (capFields === null) return {};
+    capFields.delete(RETIRED_AGENT_CAP_FIELD);
     return Object.fromEntries([...capFields].flatMap(([key, { value, line }]) => {
       const capField = key as keyof AgentCaps;
       const figure = agentCap(capField, isScalar(value) ? value.value : undefined);
@@ -236,10 +237,9 @@ function entryOf(read: () => string | null, folder: string, home: string, realPa
 // The caps of an agent working in the folder: its entry's `agents` fields over `settings`, settings.json's
 // own. No file, a file that does not read, or a folder it does not list is the settings whole: a broken
 // file starts every agent under the caps the settings screen shows rather than refusing to start it.
-// An entry's high mark above the max it ends up with is held to that max (underMax).
 export function agentCapsFor(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string, settings: AgentCaps): AgentCaps {
   const entry = entryOf(read, folder, home, realPath);
-  return entry === 'unreadable' ? settings : underMax({ ...settings, ...entry?.agents });
+  return entry === 'unreadable' ? settings : { ...settings, ...entry?.agents };
 }
 
 // The projects a word finds, best first. Name and every aka are fuzzy-matched each on its own, so a

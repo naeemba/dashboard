@@ -255,7 +255,7 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 8ch 13ch 8ch 16ch;
 }
 
-/* A scope near its MemoryHigh, where the kernel starts slowing the agent down. */
+/* A scope near its MemoryMax, where the kernel kills its largest process. */
 .manager-memory-near {
   color: var(--yellow);
 }
