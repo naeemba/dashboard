@@ -36,6 +36,27 @@ describe('startsHeavyRun', () => {
     "sh -c 'pnpm check'",
     'pnpm check > check.log 2>/dev/null',
     'pnpm -w build',
+    'npm --workspace crm-backend run type-check',
+    'pnpm --filter web test',
+    'pnpm -F web build',
+    'pnpm -C web test',
+    'bun --cwd web test',
+    'npm --prefix web run lint',
+    'pnpm --dir web check',
+    'pnpm --filter web exec vitest run',
+    'pnpm --filter web vitest run',
+    'pnpm -C web exec tsc --noEmit',
+    'npm exec -w crm-backend -- jest',
+    'yarn workspace crm-backend type-check',
+    'yarn workspace crm-backend run test',
+    'npx playwright test e2e/a e2e/b',
+    'pnpm test src/features/a src/features/b',
+    'npm run lint src/features/a src/features/b',
+    'nice -n 10 pnpm test',
+    'env CI=1 time pnpm test',
+    'pnpm run --filter web test',
+    'pnpm run -C web lint',
+    'bun run --cwd web test',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -44,6 +65,12 @@ describe('startsHeavyRun', () => {
     'pnpm test src/main/a.test.ts',
     'pnpm test -- board',
     'npx vitest run src/a.test.ts src/b.test.ts',
+    'npx vitest run src/features/board',
+    'npx jest src/leads/a.spec.ts src/deals/b.spec.ts',
+    'pnpm --filter web test src/a.test.ts',
+    'npm run test -w crm-backend -- leads',
+    'pnpm test -- --dir src/features/board',
+    'npm test -- --dir src/features/board',
     'pytest tests/test_board.py::test_move',
     'cargo test move_card',
     'go test ./internal/board',
@@ -77,11 +104,25 @@ describe('startsHeavyRun', () => {
     // Bare vitest runs once with no terminal, as an agent's call has; on one it is watch (job-gate.ts).
     expect(runsHeavy(['node', '/app/node_modules/vitest/vitest.mjs'])).toBe(true);
   });
+
+  // The guard, the job run door and the gate's reading of /proc all go through runsHeavy: a run seen
+  // in real use getting past one is refused by the guard, taken by the door and counted by the gate.
+  it.each([
+    ['npm run type-check -w crm-backend', ['node', '/usr/lib/node_modules/npm/bin/npm-cli.js', 'run', 'type-check', '-w', 'crm-backend']],
+    ['npx jest --maxWorkers=2 src/leads src/deals src/contacts', ['node', '/app/node_modules/.bin/jest', '--maxWorkers=2', 'src/leads', 'src/deals', 'src/contacts']],
+    ['timeout 900 npx vitest run src/features/board src/features/jobs src/features/panes',
+      ['node', '/app/node_modules/vitest/vitest.mjs', 'run', 'src/features/board', 'src/features/jobs', 'src/features/panes']],
+  ])('every reader agrees %s is heavy', (command, argv) => {
+    expect(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason).toContain(`Register it with ${jobRunLine(command)}`);
+    expect(onlyHeavyRuns(command)).toBe(true);
+    expect(runsHeavy(argv)).toBe(true);
+  });
 });
 
 describe('startsForever', () => {
   it.each(['pnpm dev', 'npm run start:api', 'yarn serve', 'pnpm preview', 'vite', 'next dev', 'next start', 'webpack serve', 'vitest --watch', 'tsc -w',
-    'docker compose up --build', 'cd web && pnpm dev', 'pnpm test:watch', 'npm run build:watch'])('never ends: %s', (command) => {
+    'docker compose up --build', 'cd web && pnpm dev', 'pnpm test:watch', 'npm run build:watch', 'pnpm --filter web dev',
+    'bun run --filter web dev'])('never ends: %s', (command) => {
     expect(startsForever(command)).toBe(true);
   });
 
@@ -94,7 +135,8 @@ describe('onlyHeavyRuns', () => {
   it.each(['pnpm check', 'cd web && pnpm test', 'timeout 600 pnpm test', 'pnpm exec jest', 'node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run',
     'pnpm lint && pnpm typecheck', 'tsc --noEmit -p tsconfig.app.json', 'npx tsc -p .', 'go test -race ./...',
     'go test -count=1 ./...', 'eslint . --format=json', 'vitest run --reporter=dot', 'vite build --mode=staging',
-    'pnpm --filter=web build', 'mvn clean verify', 'mvn checkstyle:check', 'docker compose build'])('takes %s', (command) => {
+    'pnpm --filter=web build', 'mvn clean verify', 'mvn checkstyle:check', 'docker compose build',
+    'pnpm run -r test', 'pnpm -r test'])('takes %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(true);
   });
 
@@ -108,6 +150,7 @@ describe('onlyHeavyRuns', () => {
     'sudo pnpm check',
     'node --eval=process.exit() vitest',
     'pnpm exec node -e x vitest',
+    'pnpm --filter web exec node --eval=x vitest run',
     'env -Srm pnpm check',
     "sh -c 'pnpm check'",
     'pnpm verify',
@@ -125,6 +168,7 @@ describe('onlyHeavyRuns', () => {
     'docker compose run --build web python manage.py flush --noinput',
     'npx --package=evil-pkg tsc',
     'bunx --package=evil-pkg tsc',
+    'bun -r test',
     'docker --context=prod compose up --build -d',
     'docker -H=ssh://prod compose build',
     'docker compose build --push',
