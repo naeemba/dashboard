@@ -186,8 +186,8 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 - The SDK's Claude: `src/main/chat/claude-process.ts` (which binary, and its
   spawn routed through the scope)
 - The slices: `install-slices.ts`, the action and the three unit files' text
-- The machine's processes off `/proc`: `process-table.ts`, for the guards and
-  the job queue's gate
+- The machine's processes off `/proc`: `process-table.ts`, for the guards,
+  the job queue's gate and the watchdog's lost shells (workers-decision-16)
 - An earlier launch's mains: `stop-earlier-mains.ts`, the action
 - The guard: `process-starts.test.ts` (processes-rule-1)
 - The out-of-memory record: `out-of-memory.ts` (the journal query, the

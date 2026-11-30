@@ -55,6 +55,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     boardLog: { latest: () => null },
     pool: { board } as Pick<PoolPorts, 'board'> as PoolPorts,
     stallMinutes: () => 20,
+    interrupt: () => undefined,
     jobsWaiting: () => [],
   };
   return { main, dispatched, taken, given, forgotten, sent, logged };

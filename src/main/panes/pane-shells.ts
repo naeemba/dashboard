@@ -44,6 +44,8 @@ export function paneShells(main: {
   // What a Claude in the pane said of itself that its hooks do not: program-status.ts. Any pane's, so
   // a claude started by hand in a plain shell is marked too.
   workerState(id: string, state: WorkerState): void;
+  // Its turn ended, as the same status says, whatever ended it.
+  turnOver(id: string): void;
 }) {
   const shells = new Map<string, PaneShell>();
   const screenCopies = new Map<string, PaneScreenCopy>();
@@ -133,7 +135,7 @@ export function paneShells(main: {
     let pastTheRunner = false;
     // The end of what it printed, for its main's notice should it die (dead-agent.ts).
     let output = '';
-    const status = programStatusReader((answer) => shell.write(answer), (state) => main.workerState(id, state));
+    const status = programStatusReader((answer) => shell.write(answer), (state) => main.workerState(id, state), () => main.turnOver(id));
     shell.onData((data) => {
       if (!pastTheRunner) pastTheRunner = foregroundName(shell) !== undefined;
       // Answered before the output reaches the pane, so the answer beats the pane's own reply to the

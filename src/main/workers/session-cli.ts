@@ -70,6 +70,9 @@ export type HookTold = {
   lastMessage?: string; promptSource?: string; handed?: boolean; appAsks?: boolean;
   // A tool hook's call (stall.ts): the one PreToolUse says starts, or the id PostToolUse says ended.
   toolStarted?: ToolCall; toolEnded?: string;
+  // The session's transcript, beside which a workflow's agents write theirs (watchdog.ts). A terminal
+  // worker sends it with its stop only.
+  transcript?: string;
 };
 // Claude Code's tool_use_id, its tool_name, and what its tool_input says the call does.
 export type ToolCall = { id: string; name: string; about: string };
@@ -233,7 +236,15 @@ const TOOL_ABOUT_FLAG = '--tool-about';
 const TOOL_ENDED_FLAG = '--tool-ended';
 // The background tasks' names, one a line: a flag holds one value, and each name is one line already.
 const TASKS_FLAG = '--tasks';
-const GROWN_FLAGS = [LAST_MESSAGE_FLAG, PROMPT_SOURCE_FLAG, HANDED_FLAG, APP_ASKS_FLAG, TOOL_STARTED_FLAG, TOOL_NAME_FLAG, TOOL_ABOUT_FLAG, TOOL_ENDED_FLAG, TASKS_FLAG];
+// What the watchdog reads of a pause (watchdog.ts): its shell tasks' count, its workflow tasks' ids one
+// a line, and the session's transcript.
+const SHELLS_FLAG = '--shells';
+const WORKFLOWS_FLAG = '--workflows';
+const TRANSCRIPT_FLAG = '--transcript';
+const GROWN_FLAGS = [
+  LAST_MESSAGE_FLAG, PROMPT_SOURCE_FLAG, HANDED_FLAG, APP_ASKS_FLAG, TOOL_STARTED_FLAG, TOOL_NAME_FLAG, TOOL_ABOUT_FLAG, TOOL_ENDED_FLAG,
+  TASKS_FLAG, SHELLS_FLAG, WORKFLOWS_FLAG, TRANSCRIPT_FLAG,
+];
 
 // Whether a refused notify is sent again in an older app's words (session-socket.ts): only when the
 // app refused it for its words, not for the pane or for being unreachable, and only when the older
@@ -260,6 +271,8 @@ function parseNotify(id: string, state: WorkerState, words: readonly string[]): 
   const lastMessage = flags.get(LAST_MESSAGE_FLAG);
   const promptSource = flags.get(PROMPT_SOURCE_FLAG);
   if (lastMessage !== undefined && state === 'done') told.lastMessage = lastMessage;
+  const transcript = flags.get(TRANSCRIPT_FLAG);
+  if (isFilledText(transcript) && state === 'done') told.transcript = transcript;
   if (promptSource !== undefined && state === 'running') told.promptSource = promptSource;
   if (flags.get(HANDED_FLAG) === 'yes' && state === 'running') told.handed = true;
   if (flags.get(APP_ASKS_FLAG) === 'yes' && state === 'running') told.appAsks = true;
@@ -269,8 +282,17 @@ function parseNotify(id: string, state: WorkerState, words: readonly string[]): 
   const ended = flags.get(TOOL_ENDED_FLAG);
   if (ended !== undefined && state === 'running') told.toolEnded = ended;
   const command: SessionCommand = { kind: 'notify', id, state };
-  const tasks = flags.get(TASKS_FLAG)?.split('\n').filter(Boolean) ?? [];
-  if (counts) command.waiting = { background: Number(background), scheduled: Number(scheduled), ...(tasks.length > 0 && { tasks }) };
+  const lines = (flag: string) => flags.get(flag)?.split('\n').filter(Boolean) ?? [];
+  const tasks = lines(TASKS_FLAG);
+  const workflows = lines(WORKFLOWS_FLAG);
+  const shells = flags.get(SHELLS_FLAG);
+  if (counts) {
+    command.waiting = {
+      background: Number(background), scheduled: Number(scheduled), ...(tasks.length > 0 && { tasks }),
+      ...(shells !== undefined && COUNT.test(shells) && { shells: Number(shells) }),
+      ...(workflows.length > 0 && { workflows }),
+    };
+  }
   if (Object.keys(told).length > 0) command.told = told;
   return { ok: true, command };
 }
@@ -305,12 +327,16 @@ function parsedInput(input: string): unknown {
 export function stopInputArguments(input: string): string[] {
   const parsed = parsedInput(input);
   const waiting = stopWaiting(parsed);
-  const { lastMessage } = hookTold(parsed);
+  const { lastMessage, transcript } = hookTold(parsed);
+  const option = (flag: string, value: string | undefined): string[] => (value === undefined ? [] : [flag, value]);
   return [
     ...(waiting === undefined ? [] : ['--background', String(waiting.background), '--scheduled', String(waiting.scheduled)]),
-    ...(waiting?.tasks === undefined ? [] : [TASKS_FLAG, waiting.tasks.join('\n')]),
+    ...option(TASKS_FLAG, waiting?.tasks?.join('\n')),
+    ...option(SHELLS_FLAG, waiting?.shells?.toString()),
+    ...option(WORKFLOWS_FLAG, waiting?.workflows?.join('\n')),
+    ...option(TRANSCRIPT_FLAG, transcript),
     // Cut here too, so a long final message is not sent whole only for the app to keep its end.
-    ...(lastMessage === undefined ? [] : [LAST_MESSAGE_FLAG, tail(lastMessage, LAST_MESSAGE_KEPT)]),
+    ...option(LAST_MESSAGE_FLAG, lastMessage === undefined ? undefined : tail(lastMessage, LAST_MESSAGE_KEPT)),
   ];
 }
 
@@ -353,8 +379,19 @@ export function stopWaiting(input: unknown): StopWaiting | undefined {
   const { background_tasks: background, session_crons: scheduled } = input;
   if (!Array.isArray(background) || !Array.isArray(scheduled)) return undefined;
   const tasks = background.map(taskName).filter((name) => name !== '');
-  return { background: background.length, scheduled: scheduled.length, ...(tasks.length > 0 && { tasks }) };
+  const records = background.filter(isRecord);
+  const ofType = (types: readonly string[]) => records.filter((task) => types.includes(String(task.type)));
+  const shells = ofType(SHELL_TASKS).length;
+  const workflows = ofType(['workflow']).map((task) => task.id).filter(isFilledText);
+  return {
+    background: background.length, scheduled: scheduled.length, ...(tasks.length > 0 && { tasks }),
+    ...(shells > 0 && { shells }), ...(workflows.length > 0 && { workflows }),
+  };
 }
+
+// The background task types Claude Code runs as a process of the session's: a Bash call sent to the
+// background, and a monitor's command. Claude Code calls the type `shell` and `monitor`.
+const SHELL_TASKS = ['shell', 'monitor'];
 
 // A background task as a pause names it: a shell's command, else its description, on one line and
 // short. Claude Code calls them `command` and `description`; a task with neither is left unnamed.
@@ -369,7 +406,7 @@ function taskName(task: unknown): string {
 // `tool_input`.
 export function hookTold(input: unknown): HookTold {
   if (!isRecord(input)) return {};
-  const { last_assistant_message: lastMessage, source: promptSource, prompt, hook_event_name: event, tool_use_id: call, tool_name: tool } = input;
+  const { last_assistant_message: lastMessage, source: promptSource, prompt, hook_event_name: event, tool_use_id: call, tool_name: tool, transcript_path: transcript } = input;
   const isCall = isFilledText(call);
   return {
     ...(isCall && event === 'PreToolUse' && typeof tool === 'string' && { toolStarted: { id: call, name: tool, about: toolAbout(input.tool_input) } }),
@@ -378,6 +415,7 @@ export function hookTold(input: unknown): HookTold {
     ...(typeof promptSource === 'string' && { promptSource }),
     ...(typeof prompt === 'string' && asksForReport(prompt) && { handed: true }),
     ...(typeof prompt === 'string' && isAppQuestion(prompt) && { appAsks: true }),
+    ...(isFilledText(transcript) && { transcript }),
   };
 }
 

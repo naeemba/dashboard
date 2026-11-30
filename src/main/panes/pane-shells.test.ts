@@ -56,7 +56,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
     temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
     projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, death) => { ended.push([id, death]); },
-    workerState: (id, state) => { told.push(`${id} ${state}`); },
+    workerState: (id, state) => { told.push(`${id} ${state}`); }, turnOver: (id) => { told.push(`${id} over`); },
   });
   return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent, released, spawned };
 }

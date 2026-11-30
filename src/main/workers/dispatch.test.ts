@@ -1,3 +1,4 @@
+import { CLOCK_HOOKS } from './stall';
 import { describe, expect, it } from 'vitest';
 import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
@@ -155,6 +156,12 @@ describe('workerSettings', () => {
     const groups: { hooks: { command: string }[] }[] = Object.values(JSON.parse(workerSettings('2:3', USER_DATA)).hooks).flat() as never;
     const verbs = groups.flatMap((group) => group.hooks).map((hook) => /"\$DASHBOARD_SESSION" (\w+)/.exec(hook.command)?.[1]);
     expect(new Set(verbs.filter((verb) => verb !== undefined))).toEqual(new Set(HOOK_VERBS));
+  });
+  // Without one of them the watchdog cannot tell a hang from a long call (stall.ts).
+  it('runs every hook the session\'s clock is kept by', () => {
+    const { hooks } = JSON.parse(workerSettings('2:3', USER_DATA));
+    const commands = (event: string): string[] => hooks[event].flatMap((group: { hooks: { command: string }[] }) => group.hooks.map((hook) => hook.command));
+    for (const event of CLOCK_HOOKS) expect(commands(event).some((command) => command.includes('"$DASHBOARD_SESSION" notify 2:3'))).toBe(true);
   });
   // Stop reports done whatever the worker remembered to say; the permission prompt reports blocked.
   it('hooks the end of the turn and the permission prompt to the session command', () => {

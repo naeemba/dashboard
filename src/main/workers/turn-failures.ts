@@ -8,7 +8,10 @@ import { after } from './stop-notices';
 // What a StopFailure hook names a failure a wait can outlive. A dropped connection, a stalled stream,
 // a timeout and an API at capacity are all `server_error` to Claude Code; `overloaded` is the 529. An
 // auth, billing, request or rate limit error comes back the same however long the wait.
-const TRANSIENT_ERRORS: ReadonlySet<string> = new Set(['server_error', 'overloaded']);
+// `unanswered` is the app's own: a turn the watchdog interrupted, its model request unanswered for 15
+// minutes (watchdog.ts).
+export const UNANSWERED_ERROR = 'unanswered';
+const TRANSIENT_ERRORS: ReadonlySet<string> = new Set(['server_error', 'overloaded', UNANSWERED_ERROR]);
 
 // The wait before each `continue`, one per try: past the last, the app gives up.
 const RESUME_DELAYS_MS = [1, 2, 5, 10].map((minutes) => minutes * 60 * 1000);

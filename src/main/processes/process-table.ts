@@ -46,3 +46,13 @@ export function parentOf(pid: number): number | null {
     return null;
   }
 }
+
+// A process's environment, `NAME=value` each, or none where /proc hides it (another user's, or one
+// ended while read).
+export function environmentOf(pid: number): string[] {
+  try {
+    return readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0').filter(Boolean);
+  } catch {
+    return [];
+  }
+}

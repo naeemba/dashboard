@@ -178,11 +178,23 @@ describe('stopInputArguments', () => {
   });
 
   it('counts what the session still waits on, and sends its last message', () => {
-    expect(stopInputArguments(input)).toEqual(['--background', '1', '--scheduled', '0', '--tasks', 'sleep 25', '--last-message', 'started']);
+    expect(stopInputArguments(input)).toEqual(['--background', '1', '--scheduled', '0', '--tasks', 'sleep 25', '--shells', '1', '--last-message', 'started']);
     // A task is named by its command, else its description, one line; one with neither is counted only.
     expect(stopWaiting({ background_tasks: [{ command: 'pnpm  dev\n' }, { description: 'Review loop' }, {}], session_crons: [{}] }))
       .toEqual({ background: 3, scheduled: 1, tasks: ['pnpm dev', 'Review loop'] });
     expect(stopWaiting({ background_tasks: [{}], session_crons: [] })).toEqual({ background: 1, scheduled: 0 });
+  });
+
+  // What the watchdog reads of a pause, carried through the command's words (watchdog.ts).
+  it('sends the shell and workflow tasks and the transcript, and reads them back', () => {
+    const stop = JSON.stringify({
+      hook_event_name: 'Stop', transcript_path: '/t/s.jsonl', session_crons: [],
+      background_tasks: [{ id: 'b1', type: 'shell', command: 'pnpm check' }, { id: 'm1', type: 'monitor', description: 'tail' }, { id: 'w7', type: 'workflow', description: 'review' }, { id: 'a1', type: 'subagent', description: 'look' }],
+    });
+    const sent = ['notify', '2:3', 'done', ...stopInputArguments(stop)];
+    expect(parseSessionCommand(sent)).toEqual({ ok: true, command: { kind: 'notify', id: '2:3', state: 'done', waiting: {
+      background: 4, scheduled: 0, tasks: ['pnpm check', 'tail', 'review', 'look'], shells: 2, workflows: ['w7'],
+    }, told: { transcript: '/t/s.jsonl' } } });
   });
 
   it('sends who put a prompt in', () => {
@@ -235,7 +247,7 @@ describe('stopInputArguments', () => {
 
   it('sends the app the counts in place of the flag, and a notify the parser takes', () => {
     const sent = hookArguments(['notify', '2:3', 'done', '--stop-input'], input);
-    expect(sent).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0', '--tasks', 'sleep 25', '--last-message', 'started']);
+    expect(sent).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0', '--tasks', 'sleep 25', '--shells', '1', '--last-message', 'started']);
     expect(parseSessionCommand(sent)).toMatchObject({ ok: true, command: { waiting: { background: 1, scheduled: 0, tasks: ['sleep 25'] } } });
     // An app from before the names is sent the counts alone.
     expect(olderNotifyArguments(sent)).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0']);

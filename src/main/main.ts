@@ -54,7 +54,7 @@ import { readMarket } from './markets/markets-fetch';
 import { boardWatchers } from './board/board-watch';
 import { failureReporter, failureText } from '../shared/errors/failure';
 import { dropWrittenFiles } from './nvim/nvim-remote';
-import { landOnPane, panePrompt, raiseWindow, registerPaneChannels } from './panes/pane-channels';
+import { landOnPane, paneInterrupt, panePrompt, raiseWindow, registerPaneChannels } from './panes/pane-channels';
 import { registerChatSessions } from './chat/chat-sessions';
 import { registerSessionChannels, sessionActions } from './actions/session/session-actions';
 import { startHost, type HeldByMain } from './remote-host/host-wiring';
@@ -239,7 +239,7 @@ const panes = paneShells({
       replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id),
     });
   },
-  workerState: (id, state) => { workerAnswers.notify(id, state); },
+  workerState: (id, state) => { workerAnswers.notify(id, state); }, turnOver: (id) => workerAnswers.turnOver(id),
 });
 const { shells, screenCopies } = panes;
 
@@ -489,7 +489,7 @@ registerPaneChannels(table, {
 const workerScreens = screenWorkers({
   // The screen host runs their sessions, so they outlive this process too (workers-decision-6).
   file: path.join(app.getPath('userData'), 'screen-workers.json'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(app.getPath('userData'), buildFolder, app.getPath('home')),
-  tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: (id, why) => { workerAnswers.ended(id, why); },
+  tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: (id, why) => { workerAnswers.ended(id, why); }, turnOver: (id) => workerAnswers.turnOver(id),
 });
 // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
 // a pane opened, closed, typed into, and each one back after a restart.
@@ -519,6 +519,8 @@ const chats = registerChatSessions(table, {
   // Called only once a session runs, by which time the session command's answers are set up below.
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
   mainTurn: (slot, midTurn) => workerAnswers.mainTurn(slot, midTurn),
+  signed: (slot, told, waiting) => workerAnswers.mainSigned(slot, told, waiting),
+  mainStopped: (slot, asked) => workerAnswers.mainStopped(slot, asked),
 });
 // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
 // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
@@ -689,6 +691,10 @@ const workerAnswers = sessionRequests(sessionRequestPorts({
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
   hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change')),
   stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor,
+  interrupt: paneInterrupt({
+    shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),
+    interrupt: (key) => chats.interrupt(key),
+  }),
 }));
 // The stall sweep, which also redraws the workers popup when stallRedraws says (stall.ts).
 const redraws = stallRedraws();

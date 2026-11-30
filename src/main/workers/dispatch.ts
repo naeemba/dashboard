@@ -222,8 +222,9 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
 // stall names (stall.ts). None of them reads the pane's screen. PreToolUse is also the board guard
 // (board-guard.ts).
 // The calls that can run long enough to stall in, the only ones whose start is worth a process: a
-// Read or a Grep would wait on a node start before every call for nothing.
-const LONG_TOOLS = 'Bash|Task|Agent|TaskOutput|Monitor|WebFetch|mcp__.*';
+// Read or a Grep would wait on a node start before every call for nothing. A question to you is one: a
+// worker waiting on its answer is a call running, never a model request unanswered (watchdog.ts).
+const LONG_TOOLS = 'Bash|Task|Agent|TaskOutput|Monitor|WebFetch|AskUserQuestion|ExitPlanMode|mcp__.*';
 export function workerSettings(id: string, userData: string): string {
   const notify = (state: string) => ({ type: 'command', command: `node "$DASHBOARD_SESSION" notify ${id} ${state}` });
   // The space after the brace is outside every string, which is what makes Windows PowerShell wrap the

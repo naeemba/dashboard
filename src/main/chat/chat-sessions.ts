@@ -2,6 +2,9 @@ import type { Options, PermissionResult, Query, SDKUserMessage } from '@anthropi
 import { appSessionSettings, mainPrompt, mainSessionName, WORKER_INSTRUCTIONS } from '../workers/dispatch';
 import { turnUnderWay } from '../../shared/chat/chat-events';
 import { withReportsHeard } from './reports-heard';
+import { signingHooks } from './main-hooks';
+import type { HookTold } from '../workers/session-cli';
+import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { loginShellPathOnce } from '../app/shell-path';
 import { randomUUID } from 'node:crypto';
 import { replaceFile } from '../app/replace-file';
@@ -95,6 +98,10 @@ export type ChatHost = {
   heard(slot: number, sender: string): void;
   // The main session in `slot` began a turn (true) or ended one (false), from its session state.
   mainTurn(slot: number, midTurn: boolean): void;
+  // A hook of the main session in `slot` ran, with the tool call it starts or ends (main-hooks.ts).
+  signed(slot: number, told: HookTold, waiting?: StopWaiting): void;
+  // The main session in `slot` was stopped (`asked`), or ended on its own: what the watchdog kept of it goes.
+  mainStopped(slot: number, asked: boolean): void;
 };
 
 // `stopped` is a close the app asked for — a project closed, a new conversation — which ends the
@@ -114,7 +121,7 @@ type Session = {
 export function registerChatSessions(
   table: Channels,
   host: ChatHost,
-): { open(slot: number, adopt?: string): void; actionPorts: ChatActionPorts; stop(slot: number): void; stopAll(): void; tell(slot: number, text: string): string; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
+): { open(slot: number, adopt?: string): void; actionPorts: ChatActionPorts; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; tell(slot: number, text: string): string; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
   // Promises, so a second prompt sent while the SDK is still loading joins the session the first one
   // is starting rather than starting a second process.
   const sessions = new Map<number, Promise<Session>>();
@@ -208,7 +215,7 @@ export function registerChatSessions(
         // Every settings file loads, on main's screen and a worker's, as in the terminal, so the
         // user's allow rules apply before auto mode decides (workers-decision-5).
         settingSources: ['user', 'project', 'local'],
-        hooks: withReportsHeard(worker?.hooks, (sender) => host.heard(slot, sender)),
+        hooks: withReportsHeard(worker?.hooks ?? signingHooks((told, waiting) => host.signed(slot, told, waiting)), (sender) => host.heard(slot, sender)),
         // The board guard as a command hook, so a hosted worker's session runs it too, the app's
         // commands allowed, and a worker's prompts denied and idle compaction off (appSessionSettings).
         settings: appSessionSettings(host.userData, worker ? 'worker' : 'main'),
@@ -294,6 +301,8 @@ export function registerChatSessions(
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
+      // A stop forgot it already, and a session started since may have signed.
+      if (!worker && !session.stopped) host.mainStopped(slot, false);
       turns.ended(slot, session.stopped);
       for (const { resolve } of session.asks.values()) resolve({ behavior: 'deny', message: 'The session ended.' });
       // An end nobody asked for is not restarted here: a session that dies on start would die again
@@ -356,10 +365,15 @@ export function registerChatSessions(
     query?.catch(() => undefined);
     return query;
   }
+  // Escape on the screen, and the watchdog's interrupt of a turn whose request had no answer.
+  function interrupt(slot: number): void {
+    query(slot)?.then((running) => running.interrupt()).catch(() => undefined);
+  }
   registerChatChannels(table, {
     host, send, withdraw, conversation, working: turns.has,
     running: (slot, projectPath) => running(slot, projectPath).then((session) => session.query),
     session: query,
+    interrupt,
     asks: async (slot) => [...(await sessions.get(slot)?.catch(() => undefined))?.asks.values() ?? []].map((pending) => pending.ask),
     // Every screen is told the question is gone, so the one it was not answered on stops showing it.
     answer(slot, id, result) {
@@ -387,6 +401,7 @@ export function registerChatSessions(
     sessions.delete(slot);
     endings.drop(slot);
     turns.stopped(slot);
+    if (host.worker(slot) === undefined) host.mainStopped(slot, true);
     void session?.then((running) => {
       running.stopped = true;
       running.input.close();
@@ -475,6 +490,7 @@ export function registerChatSessions(
     },
     // The scope of every session running now, by slot or screen key.
     units: () => runningUnits(sessions),
+    interrupt,
     // A message the app writes to the page's main, as a prompt: a worker's report (session-requests.ts).
     tell: (slot, text) => send(slot, [{ type: 'text', text }]),
     // One of those taken back while it still waits in the queue: a worker's report read after its notice.

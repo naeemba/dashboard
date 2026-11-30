@@ -9,9 +9,10 @@ const status = (fields: string, end = '\x07') => `\x1b]7501;${fields}:app=claude
 function reading(...chunks: string[]) {
   const answers: string[] = [];
   const told: string[] = [];
-  const reader = programStatusReader((text) => answers.push(text), (state) => told.push(state));
+  const overs: number[] = [];
+  const reader = programStatusReader((text) => answers.push(text), (state) => told.push(state), () => overs.push(told.length));
   for (const chunk of chunks) reader.read(chunk);
-  return { answers, told };
+  return { answers, told, overs: overs.length };
 }
 
 describe('programStatusReader', () => {
@@ -35,6 +36,11 @@ describe('programStatusReader', () => {
 
   it('leaves running and done to the hooks', () => {
     expect(reading(status('state=working'), status('state=done'), status('state=idle'), status('state=working')).told).toEqual([]);
+  });
+
+  // A turn stopped with Escape runs no hook: only the status says it is over (watchdog.ts).
+  it('says the turn is over on a done or an idle, and on nothing else', () => {
+    expect(reading(status('state=working'), status('state=done'), status('state=idle'), status('state=error:msg=eA==')).overs).toBe(2);
   });
 
   it('blocks again after a done', () => {

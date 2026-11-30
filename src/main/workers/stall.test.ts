@@ -155,6 +155,53 @@ describe('stallWatch', () => {
   });
 });
 
+describe('unanswered', () => {
+  const watch = () => {
+    const clock = { now: 0 };
+    return { clock, stalls: stallWatch(() => 20, () => clock.now) };
+  };
+
+  it('is a silence of 15 minutes with no call running, before the stall\'s 20', () => {
+    const { clock, stalls } = watch();
+    stalls.sign('2:0');
+    // Read each minute, as the sweep does: a longer gap is the machine asleep.
+    const read = () => {
+      clock.now += MINUTE;
+      return stalls.unanswered('2:0');
+    };
+    for (let minute = 1; minute < 15; minute++) expect(read()).toBeNull();
+    expect(read()).toEqual({ minutes: 15, since: 0 });
+    expect(stalls.silentFor('2:0')).toBeNull();
+  });
+
+  // A long check, or a question to you, is a call running: its silence is the tool's.
+  it('is never a silence inside a tool call, nor one with no clock', () => {
+    const { clock, stalls } = watch();
+    stalls.sign('2:1', { toolStarted: { id: 'c1', name: 'AskUserQuestion', about: '' } });
+    clock.now = 60 * MINUTE;
+    expect(stalls.unanswered('2:1')).toBeNull();
+    expect(stalls.unanswered('2:2')).toBeNull();
+  });
+});
+
+describe('over', () => {
+  // A worker you stopped with Escape waits on you: neither stalled nor a request unanswered.
+  it('stops the clock until the next hook', () => {
+    const clock = { now: 0 };
+    const stalls = stallWatch(() => 20, () => clock.now);
+    stalls.sign('2:1');
+    stalls.over('2:1');
+    for (; clock.now < 30 * MINUTE; clock.now += MINUTE) expect([stalls.silentFor('2:1'), stalls.unanswered('2:1')]).toEqual([null, null]);
+    stalls.sign('2:1');
+    let stall = null;
+    for (let minute = 0; minute < 20; minute++) {
+      clock.now += MINUTE;
+      stall = stalls.silentFor('2:1');
+    }
+    expect(stall?.minutes).toBe(20);
+  });
+});
+
 describe('stalledState', () => {
   it('says the silence, and the call still running when there is one', () => {
     expect(stalledState({ minutes: 20, since: 0 })).toBe('stalled, silent 20 minutes');

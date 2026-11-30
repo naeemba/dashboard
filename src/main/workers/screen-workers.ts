@@ -52,6 +52,8 @@ export type ScreenPorts = {
   // The worker's session ended at work with an error, which chat-sessions.ts has already said was
   // memory when the kernel killed it (session-requests.ts's ended).
   ended(id: string, why: string): void;
+  // The worker's turn ended, whatever ended it: an interrupt runs no Stop hook (watchdog.ts).
+  turnOver(id: string): void;
   // A new conversation id for the project, in the session index the drawer lists as a screen's.
   newSession(projectPath: string, directory: string, card: string | null, kind: 'screen'): string;
   // A conversation picked in a screen's /resume, which the next resume of it opens on a screen.
@@ -213,6 +215,7 @@ export function screenWorkers(ports: ScreenPorts) {
       if (signal === 'turn-over') {
         const atWork = !worker.done;
         worker.done = true;
+        ports.turnOver(worker.id);
         // A session that failed at work, a start the screen host refused among them, ran no Stop hook and
         // took no prompt: main is told it stopped, and why, or it waits on a report that never comes. A
         // finished worker already reported, so the host dying under it says nothing more.

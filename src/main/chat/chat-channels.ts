@@ -37,6 +37,8 @@ export type ChatChannelPorts = {
   running(slot: number, projectPath: string): Promise<Query>;
   // The slot's session if one is running or starting, never started for the asking.
   session(slot: number): Promise<Query> | undefined;
+  // The slot's turn stopped, if a session is running.
+  interrupt(slot: number): void;
   // The questions the slot's session waits on, and one of them answered.
   asks(slot: number): Promise<PermissionAsk[]>;
   answer(slot: number, id: string, result: PermissionResult): void;
@@ -134,9 +136,7 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
     return [...read.values()].map(({ prompts }) => prompts);
   });
 
-  table.on('chat:interrupt', (_screen, slot: number) => {
-    session(slot)?.then((query) => query.interrupt()).catch(() => undefined);
-  });
+  table.on('chat:interrupt', (_screen, slot: number) => ports.interrupt(slot));
 
   // Only a running session has tasks, so neither starts one. The session reports the change itself,
   // as a task_notification or task_updated, and the strip follows that.

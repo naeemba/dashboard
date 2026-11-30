@@ -22,6 +22,7 @@ import type { PoolPorts } from './pane-pool-ports';
 import { checkRunFolder, holdsWorktree } from './run-folder';
 import { projectOfFolder, type SessionPorts } from './session-requests';
 import { paneCardIn } from './status-lines';
+import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
 
 // The `session` command's ports, built from what main holds. Every decision is session-requests.ts's;
 // what is handed over here is the panes and the git that only main holds. Git runs on the project's
@@ -46,6 +47,7 @@ export type SessionRequestMain = {
   log(draft: LogDraft): void;
   pool: PoolPorts;
   stallMinutes(): number;
+  interrupt: SessionPorts['interrupt'];
   // The job queue's jobs a pane's agent waits on (job-queue.ts's waitingFor).
   jobsWaiting(pane: string): string[];
 };
@@ -124,6 +126,12 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     realPath,
     pool: main.pool,
     stallMinutes: main.stallMinutes,
+    interrupt: main.interrupt,
+    shellsAlive(id) {
+      const projectPath = projectIn(paneFromId(id).slot)?.path;
+      return projectPath === undefined ? null : shellsOfPane(id, projectPath);
+    },
+    lastWorkflowRun,
     jobsWaiting: main.jobsWaiting,
   };
 }

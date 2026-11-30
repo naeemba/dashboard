@@ -791,9 +791,10 @@ ends sat in Doing holding a pool slot (workers-decision-11) with nothing to say 
 - **The workers popup is redrawn each minute while one is stalled**, and once on the minute after
   the last stall ends: a stall begins with no hook to mark the pane, and a raised
   `workers.stallMinutes` ends one with none either.
-- **Shown and told, never acted on.** It keeps its pane and its slot and is never released: a long
-  build looks the same as a hang from the hooks, and killing one loses work. The user or main
-  decides.
+- **Shown and told, never acted on**, except a silence with no tool call running, past 15 minutes,
+  which the watchdog interrupts and resumes (workers-decision-16). It keeps its pane and its slot
+  and is never released: a long build looks the same as a hang from the hooks, and killing one
+  loses work. The user or main decides.
 - **A worker no hook has spoken for since the launch is never stalled.** One resumed after a
   restart gets no prompt, so no hook runs and it reads as at work (workers-decision-1); starting
   its clock at the first look only told main of every resumed worker at once twenty minutes later.
@@ -838,7 +839,9 @@ session-minutes, one pull request sitting with green CI.
   and a reset that came second would retry for ever. The cost: a resumed turn that works 20
   minutes and then fails counts as a try, and its main hears sooner.
 - **A prompt in between calls the wait off**: a worker's prompt or tool hook, or main beginning a
-  turn, means somebody else resumed it.
+  turn, means somebody else resumed it. A stop of main's session you asked for calls it off too:
+  the `continue` would land in the next conversation. An end nobody asked for keeps it, and it
+  starts the same conversation again.
 - **A main's worker on main's turn is sent it as `pane send` would**, typed into a terminal or
   handed to a screen, and main gets it queued as a worker's report is. Any other pane, a screen
   opened by hand or a worker on a turn you typed, gets the bare text: through `pane send` it would
@@ -877,3 +880,52 @@ report; each time its CI was only queued behind the one self-hosted runner.
   30-minute ceiling at pane.ci-resume (`recheck` in `stop-notices.ts`), and so does one still held
   for main's turn end. Not told at once: a `pr wait` ends right after its ci-resume and wakes the
   worker, and main would hear of every long CI wait again.
+
+## workers-decision-16: The app's watchdog resumes what a stall left with nothing to wake it
+
+**Each minute the app looks at every session it runs for three stalls nothing else ends, and hands
+each back to the session the way a person would** (`src/main/workers/watchdog.ts`). On 2026-11-28
+dashboard main's request went out at 00:23 and its answer came at 02:35, below every timer of the
+CLI's; on 2026-11-30 a review loop's workflow agent sat silent 58 minutes, and three workers paused
+on background tasks whose processes were gone sat idle 4.5 hours until main typed into each.
+
+- **A model request with no answer is a turn silent 15 minutes with no tool call running.** The
+  clock is the hooks' (stall.ts): a prompt going in or a tool's result is the request out, and any
+  hook after it is the answer. Main runs the same hooks in process (`main-hooks.ts`), a terminal
+  worker and a screen theirs, and each one's test holds it to `CLOCK_HOOKS`. A question to you
+  (AskUserQuestion, ExitPlanMode) is a call running, in a terminal worker's PreToolUse matcher too.
+  Reading the transcript for the last request was the other choice: a third clock, beside the
+  hooks', for the same silence. API_TIMEOUT_MS was tested and left (card 17f24de6): it bounds only
+  the wait for headers, and a low value cuts a long answer's non-streaming retry.
+- **Interrupted, then resumed by the API error path**: Escape for a terminal, the session's
+  interrupt for a screen or main, then turn-failures.ts's `failed` with `unanswered`, so the 1, 2,
+  5 and 10 minute tries, the count and the notice to main are one schedule for both
+  (workers-decision-14). 15 minutes sits above the CLI's own timers (about 6) and below the
+  stall's 20, so a worker it resumes is never also told stalled. One silence is interrupted once:
+  an interrupt that does not take leaves the stall's notice to tell main, not an interrupt each
+  minute. "Once" holds until the silence reads as none, not by its start, which a machine's sleep
+  moves on. A main paused on a background agent, a Monitor or a workflow is held mid-turn by the CLI
+  (workers-decision-1) and waits on that work, not the model, so it is never interrupted; its pause
+  and clock go when its session stops, so a new conversation is never told of the old one's
+  shells.
+- **A turn you stopped is over, though no hook says so.** Escape runs no Stop hook, so a worker you
+  stopped would read as a request unanswered and be sent `continue` 16 minutes later, and as
+  stalled at 20. A terminal's OSC 7501 `done` or `idle` (program-status.ts) and a screen's result
+  or end stop its clock (stall.ts's `over`) until its next hook, which both readers go by; main's
+  turn end is its own.
+- **A pause on shells with no shell left is told to read their output.** A shell or monitor task is
+  a `<shell> -c` process carrying the pane's `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT`, read
+  off `/proc` through `process-table.ts`; a pause the Stop hook says waits on one, with none left
+  on two sweeps a minute apart, had its completion notice lost. Once per pause. Seen once only, it
+  may be a task that ended a moment ago. No `/proc`, a mac, reads nothing and tells nothing.
+- **A workflow whose run wrote nothing for an hour is told to resume from its run id.** Claude Code
+  keeps a run's agent transcripts in `<session>/subagents/workflows/<run id>/`, beside the Stop
+  hook's `transcript_path`; resuming from it replays the agents that finished and restarts only the
+  stuck one, which is what fixed the 2026-11-30 loop by hand. The pause must be an hour old too: a
+  workflow just started has not written its first agent beside an older run that finished. Once per
+  pause, as the lost shells are: neither the folders nor `/proc` is read again for a pause told.
+- **Only what the Stop hook says.** The task kinds travel as `--shells` and `--workflows`, and the
+  session's transcript, kept per pane, as `--transcript`, each read past by an older app. A job of
+  the job queue is no shell task, so a pause on one is never called lost. Main's pauses are watched
+  the same: its in-process Stop hook says what it waits on (`main-hooks.ts`), kept apart from the
+  workers' `states` until its next hook, and its notice goes into its own queue.

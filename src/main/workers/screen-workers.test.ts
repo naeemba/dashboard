@@ -3,6 +3,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screenKey } from '../../shared/workers/screen-key';
 import { savedScreens, screenSignal, screenWorkers } from './screen-workers';
+import { CLOCK_HOOKS } from './stall';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 let folder: string;
@@ -15,6 +16,8 @@ const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt
 
 function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<string, { busy: boolean }> = {}) {
   const said: string[] = [];
+  // The turns ended, for the watchdog, which tell main nothing.
+  const over: string[] = [];
   const screens = screenWorkers({
     file,
     changed: () => said.push('changed'),
@@ -24,10 +27,11 @@ function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<s
     host: { ready: Promise.resolve(), kept: (session) => (session in kept ? { key: session, ...kept[session] } : undefined), query: () => Promise.resolve(null) },
     notify: (id, state, waiting) => said.push(`${id} ${state}${waiting ? ` ${waiting.background}/${waiting.scheduled}` : ''}`),
     ended: (id, why) => said.push(`${id} ended: ${why}`),
+    turnOver: (id) => over.push(id),
     newSession: (projectPath) => { said.push(`new ${projectPath}`); return `new-${said.length}`; },
     ranAs: (session, kind) => said.push(`${session} ran as ${kind}`),
   });
-  return { screens, said, file };
+  return { screens, said, over, file };
 }
 
 // What the SDK hands a hook callback; the abort signal is never read here.
@@ -54,6 +58,13 @@ describe('screenWorkers', () => {
     expect(screens.folder('2:1')).toBe('/work/api.worktrees/fix');
     expect(screens.session(screenKey('2:1'))).toMatchObject({ session: SESSION, resume: false, name: 'api-terminal-2' });
     expect(screens.session(screenKey('2:2'))).toBeUndefined();
+  });
+
+  // Without one of them the watchdog cannot tell a hang from a long call (stall.ts).
+  it('runs every hook the session\'s clock is kept by', () => {
+    const { screens } = workers();
+    screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
+    expect(Object.keys(screens.session(screenKey('2:1'))?.hooks ?? {})).toEqual(expect.arrayContaining([...CLOCK_HOOKS]));
   });
 
   // The Stop hook's input is what PR #211 reads from stdin; here it arrives as an object.
@@ -93,13 +104,14 @@ describe('screenWorkers', () => {
   // Stop does not run for an interrupted turn or a session that dies; left working, the review sweep
   // would never start that card's review.
   it('ends the turn on the session result or its end, without telling main', async () => {
-    const { screens, said } = workers();
+    const { screens, said, over } = workers();
     screens.start('2:1', '/work/api', '/work/api', START, null, '/work/api');
     const hooks = screens.session(screenKey('2:1'))?.hooks ?? {};
     await hooks.UserPromptSubmit?.[0].hooks[0]({ hook_event_name: 'UserPromptSubmit' } as never, undefined, hookOptions);
     screens.observe(screenKey('2:1'), { kind: 'message', message: { type: 'result', subtype: 'error_during_execution' } });
     expect(screens.working('2:1')).toBe(false);
     expect(said.at(-1)).toBe('2:1 running');
+    expect(over).toEqual(['2:1']);
   });
 
   it('tells main a worker whose session failed, a refused start among them, has ended, and why', () => {
