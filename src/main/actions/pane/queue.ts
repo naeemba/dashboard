@@ -141,7 +141,10 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
   const started = ports.begin(entry).catch((error: unknown): Refused => ({ refused: failureText(error) }));
   void started.then((result) => {
     ports.pool.starting.delete(entry.id);
-    if (!quiet) ports.tell(entry.dispatcherPath, isRefused(result) ? `${entry.id} did not start: ${result.refused}` : `${entry.id} started: ${result.output}`);
+    // A review that started says so to its project's main itself, whichever door started it
+    // (review-flow.ts), so it is not said twice here.
+    const toldElsewhere = entry.work.kind === 'review' && !isRefused(result);
+    if (!quiet && !toldElsewhere) ports.tell(entry.dispatcherPath, isRefused(result) ? `${entry.id} did not start: ${result.refused}` : `${entry.id} started: ${result.output}`);
     drainQueue(ports);
   });
   return started;

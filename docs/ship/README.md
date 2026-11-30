@@ -143,6 +143,14 @@ Whether its loop already finished is read off the merge request's notes through 
 - Given a review start stopped on a changed tracked file with its worker idle, when five minutes
   pass, then the project's main is told once, naming the folder and the files (ship-decision-8,
   `dirty-wait.test.ts`, `review-flow.test.ts`).
+- Given a review starts, through any door (the sweep's move, `board review`, the key, a queued
+  start), then the project's main is told `The review of "<title>" started on pull request #12.`,
+  once: the pane queue leaves a review's start to it (`review-notices.test.ts`).
+- Given a finished card whose worker ended its turn but is paused on a background task it left
+  running, when the sweep looks, then main is told once that the review is held and on what
+  (`waiting on 1 background task (pnpm dev)`), and `board review` is refused naming the pane and
+  the same tasks; any other hold of a start the sweep made is told to main once per reason too
+  (`review-notices.test.ts`).
 - Given the sweep saw a card's agent stopped, when the review start finds it back at work (it
   stopped for its background agents), then nothing is marked and a later tick starts the review,
   after its pane closes too (#300, #313; `review-flow.test.ts`).

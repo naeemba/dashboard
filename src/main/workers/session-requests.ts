@@ -183,6 +183,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   notify(id: string, state: WorkerState, waiting?: StopWaiting, told?: HookTold): SessionReply;
   // worker-roster.ts's pausedAtWork for the pane's last stop: the review sweep counts it as working.
   pausedAtWork(id: string, now: number): boolean;
+  // What that pause waits on, as `pane list` says it, or null when pausedAtWork is false.
+  pausedOn(id: string, now: number): string | null;
   // The pane is gone, closed by hand or with its project rather than released: its throwaway is let
   // go of as release would (throwaway.ts).
   dropped(id: string): Promise<void>;
@@ -648,6 +650,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     pausedAtWork(id: string, now: number) {
       const said = states.get(id);
       return said !== undefined && pausedAtWork(said.waiting, said.since, now);
+    },
+    pausedOn(id: string, now: number) {
+      const said = states.get(id);
+      return said?.waiting !== undefined && pausedAtWork(said.waiting, said.since, now) ? waitingText(said.waiting) : null;
     },
     mainOf,
     pool,

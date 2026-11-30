@@ -254,6 +254,7 @@ table.on('panes:report', (_screen, ids: string[]) => { agentsAtWork.report(ids, 
 const slotReadings = slotPanes({
   projects, commands: terminalCommands, shells, foregroundOf: panes.foregroundOf, startedWith: panes.startedWith,
   workerScreens: () => workerScreens, agentsAtWork, pausedAtWork: (id, now) => workerAnswers.pausedAtWork(id, now),
+  pausedOn: (id, now) => workerAnswers.pausedOn(id, now),
 });
 const { slotOfProject, openPanes, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, openProjects } = slotReadings;
 
@@ -600,6 +601,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   slotOf: slotOfProject,
   agentAtWorkIn: slotReadings.agentAtWorkIn,
   agentWorksIn,
+  pausedOn: slotReadings.pausedOn,
   shellLivesIn,
   recordWorktree: worktrees.record,
   makeWorktree: worktree.makeForShip,

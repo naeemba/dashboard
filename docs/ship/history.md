@@ -92,3 +92,6 @@ One line per merged change: date and why.
   changes what the branch adds (a conflict resolved by taking either side, or both) or merges a
   branch that is not the base still does: an empty `git diff-tree --cc` read a one-sided resolution
   as clean
+- 2026-11-30 — Main is told when a review starts, and once what holds one: kamandsystem's main
+  polled six wakeups for a `Review loop started.` comment while PR #91's worker sat paused on a
+  dev server it left running, and `board review` said only that the agent was still working

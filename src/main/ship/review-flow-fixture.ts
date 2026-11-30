@@ -70,6 +70,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       worktrees: () => [entry],
       slotOf: () => 0,
       agentWorksIn: () => false,
+      pausedOn: () => null,
       agentAtWorkIn: () => undefined,
       shellLivesIn: async () => false,
       removeWorktree: async (worktreePath) => {
