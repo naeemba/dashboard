@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:48:04.720Z",
-  "updatedAt": "2026-11-30T11:50:10.401Z",
+  "updatedAt": "2026-11-30T13:19:30.882Z",
   "branch": "command-answers-ship-names-its-pane-pane-qu",
   "pullRequest": 496,
   "comments": [
     {
       "at": "2026-11-30T11:50:10.375Z",
       "body": "Pull request #496 opened: Command answers: ship names its pane, pane queue <id> says where it went, pr comment takes --body-file https://github.com/naeemba/dashboard/pull/496"
+    },
+    {
+      "at": "2026-11-30T13:19:30.882Z",
+      "body": "Review loop: converged, ready to merge. 1 round, floor-addressed (floor low): 4 below-floor threads (QUEUED_NEXT hint leaking to the board's status notice on a drag into Review; swap result as a union; usage line wrapped; docs cite log-entry.test.ts) all fixed in 40081cb8 2bcf49e9 55bf6575 78adabf8, final check accepted all 4. No conflicts with main, nothing open. CI green on the head commit."
     }
   ],
   "column": "Review",
