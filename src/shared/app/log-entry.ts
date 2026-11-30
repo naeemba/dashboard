@@ -170,7 +170,7 @@ export function agentStartEntry(project: string | undefined, index: number): Log
 export function shipEntry(request: ShipRequest, result: ShipResult): LogDraft {
   const project = request.projectPath;
   const context = { slot: request.slot, card: request.cardId };
-  if (result.ok) return { level: 'info', kind: 'ship', project, context, message: `"${request.title}" shipped on ${result.entry.branch}` };
+  if (result.ok) return { level: 'info', kind: 'ship', project, context, message: `"${request.title}" shipped on ${result.entry.branch} in pane ${result.pane}` };
   // Some of main's refusals already name the card, and naming it again reads `"Fix login" not shipped:
   // "Fix login" is on…`.
   const title = `"${request.title}"`;

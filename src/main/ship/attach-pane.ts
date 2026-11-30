@@ -30,10 +30,11 @@ export function paneAttacher(ports: AttachPanePorts): (entry: WorktreeEntry, slo
     }
     const index = ports.freePane(slot);
     const given = ports.givePane(entry, index);
+    const pane = terminalId(slot, index);
     const started = await ports.dispatch.call({
-      id: terminalId(slot, index), projectPath: project.path, directory: entry.worktreePath, prompt, resume: null, cardId: entry.cardId, dispatcherPath: project.path, as: null,
+      id: pane, projectPath: project.path, directory: entry.worktreePath, prompt, resume: null, cardId: entry.cardId, dispatcherPath: project.path, as: null,
     });
     if (isRefused(started)) return { ok: false, message: started.refused };
-    return { ok: true, entry: given };
+    return { ok: true, entry: given, pane };
   };
 }

@@ -30,12 +30,12 @@ describe('review notices', () => {
     const swept = flight(12);
     const bySweep = ports(swept.entry);
     await sweepWith(bySweep.ports).run();
-    expect(bySweep.log.told).toEqual(['The review of "Ship it" started on pull request #12.']);
+    expect(bySweep.log.told).toEqual(['The review of "Ship it" started on pull request #12 in pane 0:0.']);
     const asked = flight(12);
     writeBoard(asked.projectPath, intoReview(boardWithCard(12), CARD) as Board);
     const byHand = ports(asked.entry);
-    await expect(reviewSweep(byHand.ports).review(CARD)).resolves.toEqual({ output: 'review started for "Ship it", pull request #12' });
-    expect(byHand.log.told).toEqual(['The review of "Ship it" started on pull request #12.']);
+    await expect(reviewSweep(byHand.ports).review(CARD)).resolves.toEqual({ output: 'review started for "Ship it", pull request #12, in pane 0:0' });
+    expect(byHand.log.told).toEqual(['The review of "Ship it" started on pull request #12 in pane 0:0.']);
   });
 
   // PR #91: the worker reported, left a dev server running, and its pause held the review while main
@@ -52,7 +52,7 @@ describe('review notices', () => {
     expect(log.started).toEqual([]);
     paused = false;
     await sweep.run();
-    expect(log.told.at(-1)).toBe('The review of "Ship it" started on pull request #12.');
+    expect(log.told.at(-1)).toBe('The review of "Ship it" started on pull request #12 in pane 0:0.');
   });
 
   it('tells main nothing of an agent in a turn, a review\'s own agent paused, or a card with no pull request', async () => {

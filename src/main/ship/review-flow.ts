@@ -169,8 +169,9 @@ function editProjectBoard(ports: ReviewPorts, projectPath: string, edit: (board:
 // once more.
 //
 // Those are two questions rather than one because a dirty worktree answers them differently from
-// every other refusal: it is not a review that failed, it is a review that is early.
-type Swap = { message: string; dirty: readonly string[] };
+// every other refusal: it is not a review that failed, it is a review that is early. `pane` is the
+// pane the review started in, there only when it did.
+type Swap = { message: string; dirty: readonly string[]; pane?: string };
 
 // What a refused removal says on the card: the branch and its files when git refused on uncommitted
 // files, the removal's own words otherwise. `then` and `otherwise` are what happens next in each case,
@@ -234,7 +235,7 @@ async function swapWorktree(
     slot,
     reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), await ports.forgeOf(entry.projectPath), ports.workflow),
   );
-  return { message: started.ok ? '' : started.message, dirty: [] };
+  return started.ok ? { message: '', dirty: [], pane: started.pane } : { message: started.message, dirty: [] };
 }
 
 // The worktree of a card whose pull request merged, removed and the branch kept. Not forced: anything
@@ -521,10 +522,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       }
       // Main is told of every start, whichever door made it, so nothing has to poll for one; the pane
       // queue leaves a review's start to this line (queue.ts).
-      if (swap.message === '') {
+      if (swap.pane !== undefined) {
         held.clear(id);
-        ports.tellMain(entry.projectPath, reviewStartedNotice(entry.title, pullRequest));
-        return { output: `review started for "${entry.title}", pull request #${pullRequest}` };
+        ports.tellMain(entry.projectPath, reviewStartedNotice(entry.title, pullRequest, swap.pane));
+        return { output: `review started for "${entry.title}", pull request #${pullRequest}, in pane ${swap.pane}` };
       }
       // On the card as well as in the answer. A review the sweep started has nobody waiting on the
       // answer and no status bar it belongs to, so the card and main are the only places it is said.

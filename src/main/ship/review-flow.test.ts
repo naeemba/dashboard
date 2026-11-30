@@ -448,7 +448,7 @@ describe('reviewSweep', () => {
     expect(arrivals).toBe(1);
     expect(columnOfCard(projectPath)).toBe('Review');
     expect(log.started).toEqual([]);
-    await expect(sweep.review(CARD)).resolves.toEqual({ output: 'review started for "Ship it", pull request #12' });
+    await expect(sweep.review(CARD)).resolves.toEqual({ output: 'review started for "Ship it", pull request #12, in pane 0:0' });
     expect(log.started).toHaveLength(1);
   });
 
@@ -629,7 +629,7 @@ describe('reviewSweep', () => {
         return { output: 'Ship it  →  Review', ran: 'nothing' };
       },
     });
-    await expect(reviewSweep(made).review(CARD)).resolves.toEqual({ output: 'review started for "Ship it", pull request #12' });
+    await expect(reviewSweep(made).review(CARD)).resolves.toEqual({ output: 'review started for "Ship it", pull request #12, in pane 0:0' });
     expect(followed).toEqual([CARD]);
     expect(log.started).toHaveLength(1);
   });
