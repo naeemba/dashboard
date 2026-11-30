@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-29T20:47:23.029Z",
-  "updatedAt": "2026-11-30T09:40:34.051Z",
+  "updatedAt": "2026-11-30T09:42:25.371Z",
   "branch": "pr-land-and-pr-wait-a-pull-request-no-workf",
   "pullRequest": 488,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-11-30T09:40:34.051Z",
       "body": "Converged, ready to merge. A fresh review loop ran 3 rounds on #488: 8 threads fixed in 1af513b2 and 85542d8b, 0 rejected, 0 left open. CI passed on head 85542d8b. Card rule restored and pinned by a test: a head whose checks all skipped is 'no run yet', never a pass. After the minute it passes only if no workflow's filters take the changed files; otherwise it is refused, naming the workflow. 425cd5d3 had reversed this (a ready PR passed with skipped-only checks); 1cf59de2 and the loop's commits put it back."
+    },
+    {
+      "at": "2026-11-30T09:42:25.313Z",
+      "body": "Pull request #488 merged: pr land and pr wait: a pull request no workflow runs on is merged, and skipped-only checks are no run https://github.com/naeemba/dashboard/pull/488"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 411
 }
