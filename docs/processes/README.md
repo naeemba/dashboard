@@ -150,14 +150,17 @@ The agent is told what the 137 was (processes-decision-8). `board guard
 `/proc/self/cgroup`; a call that ended with exit 137 while the journal holds a
 kill in that scope since the call started gets a note beside its result:
 killed at this pane's cap (`4G`, its `memory.max`) when the scope's
-`memory.peak` reached it, or else under the cap with the agents' shared memory
-full, and what the job queue takes or what else holds less. A run the guard
+`memory.events` counts an `oom`, under the cap with the agents' shared memory
+full when it counts none, and neither when the file cannot be read; then what
+the job queue takes or what else holds less. A run the guard
 knows is heavy never gets here: it is refused before it starts. And the
 memory sweep reads each agent scope's `memory.events` beside its
 `memory.current`: a rise in `oom_kill` since the last sweep tells that
 project's main which pane, which scope and, when `oom` rose with it, which
 cap; with `oom` still, the kill was the agents slice's or the machine's, and
-main reads that the agents together filled it. Either way it names whether
+main reads that the agents together filled it. An `oom` read a sweep before
+its `oom_kill` (the kernel counts one before its killer runs, the other after)
+is held for the kill that follows. Either way it names whether
 the process killed was the call's or the agent's own (its language server, an
 MCP server).
 A scope's first reading is its starting count, so a kill while the app was

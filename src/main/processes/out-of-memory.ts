@@ -46,24 +46,21 @@ export function capShown(memoryMax: string | null): string | null {
   return memoryMax === null || !Number.isFinite(bytes) || bytes <= 0 ? null : gigabytes(bytes / 2 ** 30);
 }
 
-// One of a scope's cgroup files (`memory.max`, `memory.peak`), trimmed, or null where it cannot be
-// read: a scope that has ended, a kernel without the file.
+// One of a scope's cgroup files (`memory.max`, `memory.events`), trimmed, or null where it cannot be
+// read: a scope that has ended.
 export async function cgroupFile(folder: string, file: string): Promise<string | null> {
   return readFile(path.join(folder, file), 'utf8').then((text) => text.trim(), () => null);
 }
 
-// How near its memory.max a scope's memory.peak counts as having reached it: the kernel reclaims and
-// kills when a charge would cross the max, so usage stops a few pages short of it.
-const REACHED = 0.98;
+// A scope's memory.events counts: `kills` (oom_kill) counts every process killed in it for memory,
+// whichever limit was reached, the agents slice's or the machine's included; `atCap` (oom) counts only
+// the scope's own memory.max being reached. Both are in memory.events on every cgroup v2 kernel.
+export type KillCounts = { kills: number; atCap: number };
 
-// Whether a kill in a scope was its own cap's: its peak reached its max. A kill forced by the agents
-// slice's MemoryMax, or a machine-wide one, counts in the scope's journal lines and its oom_kill too,
-// with the scope's own usage under its cap.
-// ponytail: the peak is the scope's lifetime one, so a slice-full kill after an earlier one at the cap
-// still reads as the cap's; a memory.peak reset per call would tell them apart.
-export function reachedCap(peak: string | null, memoryMax: string | null): boolean {
-  const [held, cap] = [Number(peak), Number(memoryMax)];
-  return peak !== null && memoryMax !== null && Number.isFinite(held) && Number.isFinite(cap) && cap > 0 && held >= cap * REACHED;
+// The counts in a scope's memory.events text, or null where it could not be read.
+export function killCounts(events: string | null): KillCounts | null {
+  const [kills, atCap] = ['oom_kill', 'oom'].map((field) => new RegExp(`^${field} (\\d+)$`, 'm').exec(events ?? '')?.[1]);
+  return kills === undefined || atCap === undefined ? null : { kills: Number(kills), atCap: Number(atCap) };
 }
 
 // A session's error as its screen shows it and its main's notice carries it: what it `said`, then the

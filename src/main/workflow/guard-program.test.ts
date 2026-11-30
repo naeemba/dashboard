@@ -51,7 +51,7 @@ describe('board guard', () => {
 
   // Only the app's sessions register the `--jobs` entry for failures; the user's own entry never sees one.
   it('answers a failed call with the kill notice, as the jobs entry only', async () => {
-    const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', cgroupFile: async () => '4294967296', kills: async () => 1, now: () => 0 };
+    const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', cgroupFile: async (_folder: string, file: string) => (file === 'memory.max' ? '4294967296' : 'oom 1\noom_kill 1'), kills: async () => 1, now: () => 0 };
     const failure = JSON.stringify({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'pnpm build' }, error: 'Exit code 137' });
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true)).toContain('at its 4G cap');
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false)).toBe('');

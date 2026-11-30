@@ -141,6 +141,13 @@ describe('risenKills', () => {
     expect([...first.seen.keys()]).toEqual(['agent-a', 'agent-new', 'agent-b']);
     expect(risenKills(first.seen, now).risen).toEqual([]);
   });
+
+  // A sweep between the kernel raising `oom` and raising `oom_kill` sees the cap reached with no kill yet.
+  it('tells a kill at the cap whose oom was read a sweep before its oom_kill', () => {
+    const between = risenKills(new Map([['agent-a', { kills: 0, atCap: 0 }]]), [['3:1', 'agent-a', { kills: 0, atCap: 1 }]]);
+    expect(between.risen).toEqual([]);
+    expect(risenKills(between.seen, [['3:1', 'agent-a', { kills: 1, atCap: 1 }]]).risen).toEqual([{ id: '3:1', unit: 'agent-a', kills: 1, atCap: true }]);
+  });
 });
 
 describe('capKillText', () => {

@@ -5,11 +5,15 @@ const SCOPE = '/user.slice/user-1000.slice/user@1000.service/agents.slice/agent-
 
 const CAP = String(4 * 2 ** 30);
 
-// A machine whose hook runs in an agent's scope capped at 4G that has held `peak` at most, with `kills`
-// kills in the journal since the time asked, and the time it was asked from.
-function machine(kills: number, cgroup = `0::${SCOPE}\n`, peak = CAP) {
+// A scope's memory.events with its own cap reached `atCap` times.
+const events = (atCap: number) => `low 0\nhigh 0\nmax ${atCap}\noom ${atCap}\noom_kill 1\noom_group_kill 0`;
+
+// A machine whose hook runs in an agent's scope capped at 4G whose memory.events reads `memoryEvents`
+// (null for a file it cannot read), with `kills` kills in the journal since the time asked, and
+// the time it was asked from.
+function machine(kills: number, cgroup = `0::${SCOPE}\n`, memoryEvents: string | null = events(1)) {
   const asked: number[] = [];
-  const files: Record<string, string> = { 'memory.max': CAP, 'memory.peak': peak };
+  const files: Record<string, string | null> = { 'memory.max': CAP, 'memory.events': memoryEvents };
   const reading: KilledMachine = {
     cgroup: () => cgroup,
     cgroupFile: async (folder, file) => (folder === `/sys/fs/cgroup${SCOPE}` ? files[file] ?? null : null),
@@ -36,9 +40,14 @@ describe('killedAnswer', () => {
   });
 
   it('claims no cap for a kill with the pane under it: the agents filled their shared memory', async () => {
-    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, String(2.5 * 2 ** 30)).reading)).additionalContext;
+    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, events(0)).reading)).additionalContext;
     expect(text).not.toContain('cap while');
     expect(text).toContain('under its own cap');
+  });
+
+  it('claims neither the cap nor the shared memory where the scope\'s memory.events cannot be read', async () => {
+    const text = notice(await killedAnswer(failed('pnpm verify'), machine(1, `0::${SCOPE}\n`, null).reading)).additionalContext;
+    expect(text).toMatch(/^Killed for memory: the kernel killed a process in this pane's scope while this ran \(exit 137\)\. If it runs/);
   });
 
   it('adds nothing to a call killed by anything but the memory cap, or that did not end on SIGKILL', async () => {

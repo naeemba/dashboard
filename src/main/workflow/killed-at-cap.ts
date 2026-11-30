@@ -1,6 +1,6 @@
 import { END_TURN, jobRunLine } from './heavy-runs';
 import { AGENTS_SLICE, sliceOf } from '../processes/scope';
-import { capShown, reachedCap } from '../processes/out-of-memory';
+import { capShown, killCounts } from '../processes/out-of-memory';
 
 // The PostToolUseFailure half of `board guard --jobs` (processes-decision-8): a Bash call that came
 // back killed (exit 137) while the kernel killed a process in the agent's own scope for memory gets a
@@ -33,15 +33,17 @@ export function agentScopeOf(cgroupLine: string): { unit: string; path: string }
   return cgroupPath === undefined || unit === undefined || sliceOf(unit) !== AGENTS_SLICE ? null : { unit, path: cgroupPath };
 }
 
-// What the agent reads beside its killed call: at the pane's `cap`, or, for null, under it, when every
-// agent together filled the agents slice. The guard refuses a run it knows is heavy before it starts,
-// so a call killed here is one it let through.
-function killedNotice(cap: string | null): string {
-  const killed = cap === null
-    ? 'Killed for memory: the kernel killed a process in this pane\'s scope while this ran (exit 137), with the pane under'
-      + ' its own cap: the agents together filled the memory they share, so the same command may pass once others finish.'
-    : `Killed for memory: the kernel killed a process in this pane's scope at its ${cap} cap while this ran (exit 137).`
-      + ' A pane is boxed for light work, so the same command here is killed again.';
+// What the agent reads beside its killed call: at the pane's `cap`, under it when every agent together
+// filled the agents slice, or, where the scope's memory.events could not be read, neither. The guard
+// refuses a run it knows is heavy before it starts, so a call killed here is one it let through.
+function killedNotice(where: { cap: string } | 'under' | 'unknown'): string {
+  const ran = 'Killed for memory: the kernel killed a process in this pane\'s scope';
+  const killed = where === 'unknown'
+    ? `${ran} while this ran (exit 137).`
+    : where === 'under'
+      ? `${ran} while this ran (exit 137), with the pane under its own cap: the agents together filled the memory they share,`
+        + ' so the same command may pass once others finish.'
+      : `${ran} at its ${where.cap} cap while this ran (exit 137). A pane is boxed for light work, so the same command here is killed again.`;
   return `${killed} If it runs a whole suite, build, typecheck or lint, or a script that wraps one (\`verify\`, \`ci\`), register`
     + ` that run with ${jobRunLine('<command>')}, ${END_TURN} Otherwise make it hold less: one test file, a smaller input.`;
 }
@@ -55,7 +57,11 @@ export async function killedAnswer(input: Record<string, unknown>, machine: Kill
   const duration = typeof input.duration_ms === 'number' ? input.duration_ms : 0;
   if (await machine.kills(scope.unit, machine.now() - duration - START_SLACK_MS) === 0) return '';
   const folder = `/sys/fs/cgroup${scope.path}`;
-  const [memoryMax, peak] = await Promise.all([machine.cgroupFile(folder, 'memory.max'), machine.cgroupFile(folder, 'memory.peak')]);
-  const additionalContext = killedNotice(reachedCap(peak, memoryMax) ? capShown(memoryMax) : null);
+  // The scope's `oom` counts only its own memory.max being reached, over its whole life.
+  // ponytail: a slice-full kill after an earlier one at the cap still reads as the cap's; a count kept
+  // from before the call would tell them apart.
+  const [memoryMax, events] = await Promise.all([machine.cgroupFile(folder, 'memory.max'), machine.cgroupFile(folder, 'memory.events')]);
+  const counts = killCounts(events);
+  const additionalContext = killedNotice(counts === null ? 'unknown' : counts.atCap > 0 ? { cap: capShown(memoryMax) ?? 'memory' } : 'under');
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext } });
 }

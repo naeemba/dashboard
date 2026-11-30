@@ -25,15 +25,16 @@ export function agentCap(field: AgentCapField, stored: unknown): number | undefi
   return field === 'tasksMax' && !Number.isInteger(stored) ? undefined : stored;
 }
 
-// settings.json's section over the defaults, field by field.
+// settings.json's section over the defaults, field by field, a hand-edited high mark above the max
+// held to it (underMax), so the settings screen never starts from a pair its rows would refuse.
 export function parseAgentCaps(stored: Record<string, unknown>): AgentCaps {
   const read = (field: AgentCapField) => agentCap(field, stored[field]) ?? DEFAULT_AGENT_CAPS[field];
-  return { memoryHighGigabytes: read('memoryHighGigabytes'), memoryMaxGigabytes: read('memoryMaxGigabytes'), tasksMax: read('tasksMax') };
+  return underMax({ memoryHighGigabytes: read('memoryHighGigabytes'), memoryMaxGigabytes: read('memoryMaxGigabytes'), tasksMax: read('tasksMax') });
 }
 
 // A high mark above the max gives no room: the kernel kills at the max before it would slow the agent.
-// The settings screen's rows refuse it; a project's entry, which may give one figure over the settings'
-// other, is held to it by underMax.
+// The settings screen's rows refuse it; settings.json's section as read, and a project's entry, which
+// may give one figure over the settings' other, are held to it by underMax.
 export function highAboveMax(caps: AgentCaps): boolean {
   return caps.memoryHighGigabytes > caps.memoryMaxGigabytes;
 }

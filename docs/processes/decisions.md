@@ -154,10 +154,12 @@ a run as `job run` would take it.
 Both readers count a kill in the scope whichever limit forced it: the journal's
 line and `oom_kill` count one forced by agents.slice's own 20G as well. Telling
 the agent "at your 4G cap" then has it cut down a command that fits its box
-while the slice is what is full. So the note claims the cap only when the
-scope's `memory.peak` reached its `memory.max`, and the sweep only when the
-scope's `oom`, which counts its own limit alone, rose with `oom_kill`; any
-other kill is told as the agents together filling their shared memory.
+while the slice is what is full. So both claim the cap only from the scope's
+`oom` in `memory.events`, which counts its own limit alone: the note when it
+is above 0, the sweep when it rose with `oom_kill`; any other kill is told as
+the agents together filling their shared memory. `oom` is on every cgroup v2
+kernel; `memory.peak`, which needs 5.19, told a cap kill on Ubuntu 22.04 as
+the slice's.
 
 The card asked for a rise in the scope's `memory.events`. The hook reads the
 journal instead (`outOfMemoryKills`, the one reader deaths already use): a

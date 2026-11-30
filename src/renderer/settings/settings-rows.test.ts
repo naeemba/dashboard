@@ -226,6 +226,11 @@ describe('editedSettings', () => {
     const aboveMax = { refused: 'That puts the 5G slowing mark above the 4G kill mark, where it gives no room: change the other row first.' };
     expect(edited(rowOf('agent-cap', 'memoryHighGigabytes'), '5')).toEqual(aboveMax);
     expect(edited(rowOf('agent-cap', 'memoryMaxGigabytes'), '2')).toMatchObject({ refused: expect.stringContaining('above the 2G kill mark') });
+    // settings.json edited by hand to a slowing mark above the kill mark reads as the kill mark, so
+    // the Tasks row is not refused for the memory rows' pair.
+    const handEdited = parseSettings({ agents: { memoryHighGigabytes: 5, memoryMaxGigabytes: 4 } }, true);
+    expect(handEdited.agents).toEqual({ memoryHighGigabytes: 4, memoryMaxGigabytes: 4, tasksMax: 1024 });
+    expect(editedSettings(handEdited, rowOf('agent-cap', 'tasksMax'), '2048')).toMatchObject({ settings: { agents: { tasksMax: 2048 } } });
   });
 
   it('says off Linux that no cap holds an agent and the job queue is the only limit', () => {
