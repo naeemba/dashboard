@@ -21,11 +21,12 @@ export type PaneShell = {
   pause(): void;
   resume(): void;
   onData(listener: (data: string) => void): unknown;
-  // `lost` is why a shell ended with no exit of its own: the pane host holding it went (pane-host-client.ts).
+  // `signal` is the one that killed it, 0 or absent when none did. `lost` is why a shell ended with no
+  // exit of its own: the pane host holding it went (pane-host-client.ts).
   onExit(listener: (event: ShellExit) => void): unknown;
 };
 
-export type ShellExit = { exitCode: number; lost?: string };
+export type ShellExit = { exitCode: number; signal?: number; lost?: string };
 
 // The one spawn of a pane's pty, in the pane host and in the app when there is no host, so a shell
 // started either way sees the same terminal.

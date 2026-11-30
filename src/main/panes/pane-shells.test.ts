@@ -6,11 +6,12 @@ import type { PaneHost } from './pane-host-client';
 import { foregroundName, type PaneShell, type ShellExit } from './pane-shell';
 import type { SpawnRequest } from './pane-host-protocol';
 import { paneShells } from './pane-shells';
+import type { Death } from './dead-agent';
 import { editorSocket, keptEditorSocket } from '../nvim/nvim-remote';
 import type { ScopeRequest } from '../processes/scope';
 
 // A shell that runs nothing until a test prints from it or ends it, kept or not.
-type FakeShell = PaneShell & { print(data: string): void; exit(code: number, lost?: string): void };
+type FakeShell = PaneShell & { print(data: string): void; exit(event: ShellExit): void };
 function fakeShell(kept?: boolean): FakeShell {
   let printed: (data: string) => void = () => undefined;
   let exited: (event: ShellExit) => void = () => undefined;
@@ -18,7 +19,7 @@ function fakeShell(kept?: boolean): FakeShell {
     pid: 1, process: 'zsh', cols: 80, rows: 24, kept,
     write: () => undefined, resize: () => undefined, kill: () => undefined, pause: () => undefined, resume: () => undefined,
     onData: (listener) => { printed = listener; }, onExit: (listener) => { exited = listener; },
-    print: (data) => { printed(data); }, exit: (exitCode, lost) => { exited({ exitCode, lost }); },
+    print: (data) => { printed(data); }, exit: (event) => { exited(event); },
   };
 }
 
@@ -31,7 +32,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
   let hostSpawned = 0;
   const told: string[] = [];
   const requests: SpawnRequest[] = [];
-  const ended: [string, number, string, string?][] = [];
+  const ended: [string, Death][] = [];
   const spawned: FakeShell[] = [];
   const sent: unknown[][] = [];
   const released: string[] = [];
@@ -54,7 +55,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
     screens: screens(), environment: {}, portLeases: { take: () => null, release: (projectPath, index) => { released.push(`${projectPath} ${index}`); }, releaseProject: () => undefined, prune: () => undefined },
     temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
-    projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode, output, lost) => { ended.push(lost === undefined ? [id, exitCode, output] : [id, exitCode, output, lost]); },
+    projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, death) => { ended.push([id, death]); },
     workerState: (id, state) => { told.push(`${id} ${state}`); },
   });
   return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent, released, spawned };
@@ -65,7 +66,7 @@ describe('paneShells', () => {
   it('ends an agent pane whose shell failed to spawn, exit 127', () => {
     const made = shells({ spawnFails: true });
     made.spawn(AGENT);
-    expect(made.ended).toEqual([[AGENT, 127, 'no such file']]);
+    expect(made.ended).toEqual([[AGENT, { code: 127, output: '', unstarted: 'no such file' }]]);
   });
 
   // Its main's notice says why it died from what it printed last (dead-agent.ts).
@@ -74,15 +75,23 @@ describe('paneShells', () => {
     made.spawn(AGENT);
     made.spawned[0].print('Error: ');
     made.spawned[0].print('x'.repeat(20_000));
-    made.spawned[0].exit(1);
-    expect(made.ended).toEqual([[AGENT, 1, 'x'.repeat(8000)]]);
+    made.spawned[0].exit({ exitCode: 1 });
+    expect(made.ended).toEqual([[AGENT, { code: 1, output: 'x'.repeat(8000) }]]);
+  });
+
+  // The pane execs claude, so a kill -9 reaches it as node-pty's exit code 0 and the signal apart.
+  it('ends a pane whose shell was killed with the signal', () => {
+    const made = shells();
+    made.spawn(AGENT);
+    made.spawned[0].exit({ exitCode: 0, signal: 9 });
+    expect(made.ended).toEqual([[AGENT, { code: 0, signal: 9, output: '' }]]);
   });
 
   it('ends a pane lost with its host with why', () => {
     const made = shells();
     made.spawn(AGENT);
-    made.spawned[0].exit(1, 'its connection closed');
-    expect(made.ended).toEqual([[AGENT, 1, '', 'its connection closed']]);
+    made.spawned[0].exit({ exitCode: 1, lost: 'its connection closed' });
+    expect(made.ended).toEqual([[AGENT, { code: 1, output: '', lost: 'its connection closed' }]]);
   });
 
   // A pane let go of is no death: its exit arrives after the drop and says nothing.
@@ -90,7 +99,7 @@ describe('paneShells', () => {
     const made = shells();
     made.spawn(AGENT);
     made.drop(AGENT);
-    made.spawned[0].exit(143);
+    made.spawned[0].exit({ exitCode: 143 });
     expect(made.ended).toEqual([]);
   });
 

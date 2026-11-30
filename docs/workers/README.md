@@ -493,9 +493,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   it stopped, with the error, which names the kernel's out-of-memory kill when
   that was it (docs/processes, Out of memory); a terminal worker whose Claude
   dies at work of anything (a crash, a signal, `/exit`, its pane host lost) is
-  told the same way, the notice naming the kernel's kill, its exit code and
-  signal, or `pane host lost: <why>`, with the last lines its pane printed
-  (`dead-agent.ts`); a question it asks (only on a Claude Code before
+  told the same way, the notice naming the kernel's kill, its exit code or
+  the signal that killed it, `pane host lost: <why>` or `could not start:
+  <why>`, then the last lines its pane printed, capped so the cause always
+  fits the notice (`dead-agent.ts`); a question it asks (only on a Claude Code before
   2.1.319, workers-decision-12) marks the pane blocked until answered, and
   arriving in the screen clears the pane's bell.
 - Given a worker on a Claude screen, when a ship, the review sweep, the command

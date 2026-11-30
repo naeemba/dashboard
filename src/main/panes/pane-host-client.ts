@@ -216,6 +216,7 @@ export function hostShell(
   let { pid, cols, rows, foreground } = start;
   let unheard = screen;
   let exitCode: number | undefined;
+  let signal: number | undefined;
   let dataListener: ((data: string) => void) | undefined;
   let lost: string | undefined;
   let exitListener: ((event: ShellExit) => void) | undefined;
@@ -228,7 +229,7 @@ export function hostShell(
     if (exitListener !== undefined && exitCode !== undefined) {
       const listener = exitListener;
       exitListener = undefined;
-      listener({ exitCode, lost });
+      listener({ exitCode, signal, lost });
     }
   }
   return {
@@ -258,7 +259,7 @@ export function hostShell(
       if (message.type === 'spawned') pid = message.pid;
       if (message.type === 'foreground') foreground = message.name;
       if (message.type === 'data') unheard += message.data;
-      if (message.type === 'exit') exitCode = message.code;
+      if (message.type === 'exit') ({ code: exitCode, signal } = message);
       flush();
     },
     lose(why) {

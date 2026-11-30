@@ -14,7 +14,7 @@ import { leasedPaneEnvironment } from '../command/pane-environment';
 import type { PanePortLeases } from '../command/pane-ports';
 import { pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
-import { DEATH_OUTPUT_KEPT } from './dead-agent';
+import { DEATH_OUTPUT_KEPT, type Death } from './dead-agent';
 import { failureText } from '../../shared/errors/failure';
 import type { WorkerState } from '../../shared/app/bridge';
 
@@ -39,9 +39,8 @@ export function paneShells(main: {
   // Whether anything will read a pane's screen copy: pane-screen-copy.ts's screenCopyWhile.
   keepsScreens(): boolean;
   // A pane's own shell ended: what main logs and releases for it, and tells an agent's main
-  // (dead-agent.ts). `output` is the end of what it printed, raw; `lost` why it ended with no exit of
-  // its own.
-  ended(id: string, exitCode: number, output: string, lost?: string): void;
+  // (dead-agent.ts).
+  ended(id: string, death: Death): void;
   // What a Claude in the pane said of itself that its hooks do not: program-status.ts. Any pane's, so
   // a claude started by hand in a plain shell is marked too.
   workerState(id: string, state: WorkerState): void;
@@ -107,8 +106,8 @@ export function paneShells(main: {
       // ends, so an agent's pane is released rather than counted as working under its exit line. A
       // plain shell is not ended: under a screen it is started after main claims the worker, and
       // ending it would drop the screen's worker from its main before the screen starts.
-      // Its main is told the spawn's own error, in place of output it never printed.
-      if (runsAnAgent(entry)) main.ended(id, 127, failureText(error));
+      // Its main is told the spawn's own error, as why it never started.
+      if (runsAnAgent(entry)) main.ended(id, { code: 127, output: '', unstarted: failureText(error) });
       screenCopies.get(id)?.exit(127);
       main.send('pty:exit', id, 127);
       return;
@@ -146,14 +145,14 @@ export function paneShells(main: {
       if (output.length > 2 * DEATH_OUTPUT_KEPT) output = output.slice(-DEATH_OUTPUT_KEPT);
       main.send('pty:data', id, data);
     });
-    shell.onExit(({ exitCode, lost }) => {
+    shell.onExit(({ exitCode, signal, lost }) => {
       // Only when this is still the pane's shell. A ship kills the shell in the pane it takes and
       // starts the agent in the same tick, and the killed shell's exit arrives after that: without the
       // check it would drop the agent out of the map, leaving nothing for your keystrokes to reach, and
       // tell the renderer a pane that is busy working had died.
       if (shells.get(id) !== shell) return;
       shells.delete(id);
-      main.ended(id, exitCode, output.slice(-DEATH_OUTPUT_KEPT), lost);
+      main.ended(id, { code: exitCode, signal, output: output.slice(-DEATH_OUTPUT_KEPT), lost });
       copy.exit(exitCode);
       main.send('pty:exit', id, exitCode);
     });

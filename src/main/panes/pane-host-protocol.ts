@@ -191,7 +191,7 @@ export type FromHost =
   | { type: 'busy'; proof?: string }
   | { type: 'spawned'; key: string; pid: number }
   | { type: 'data'; key: string; data: string }
-  | { type: 'exit'; key: string; code: number }
+  | { type: 'exit'; key: string; code: number; signal?: number }
   | { type: 'foreground'; key: string; name: string };
 
 // Cuts a stream into its lines and hands each one on parsed. A chunk ends wherever the socket put it,

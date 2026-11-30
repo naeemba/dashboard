@@ -153,10 +153,10 @@ and every death of an agent asks it for the minute before the end:
   main within the report settle, the notice naming why its session ended
   (docs/workers). A worker whose stop ended its work is not told again: a
   `/exit` a minute after a killed `tsc` is no death from memory. A terminal
-  worker's death of any other cause is told too, by its exit code (or the pane
-  host lost under it) and the last lines its pane printed; its pane is let go
-  once the journal answers, unless an agent started in it meanwhile
-  (`src/main/panes/dead-agent.ts`).
+  worker's death of any other cause is told too, by its exit code or the
+  signal that killed it (or the pane host lost under it) and the last lines
+  its pane printed; its pane is let go once the journal answers, unless an
+  agent started in it meanwhile (`src/main/panes/dead-agent.ts`).
 
 Off Linux, unscoped, or with a journal that will not answer, nothing is added.
 
