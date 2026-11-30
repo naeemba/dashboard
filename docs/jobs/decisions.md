@@ -22,8 +22,9 @@ A heavy run is `runsHeavy` in `workflow/heavy-runs.ts`, the one predicate the
 guard refuses by and the gate counts by: a package manager's `test`, `check`,
 `build`, `typecheck`, `lint` or `test:*`/`build:*`/`lint:*` script with nothing
 named after it, a test runner with nothing named, `tsc`, a bundler's build,
-`eslint .` and `biome check`, `playwright test`, `docker compose ... --build`,
-`mvn` and `gradle`, `cargo test|build|check` and `go test ./...`. A run naming a
+`eslint .` and `biome check`, `playwright test`, `docker compose build` and `up
+--build`, `mvn` and `gradle` given only build goals (`test`, `verify`, `build`, not
+`deploy` or `publish`), `cargo test|build|check` and `go test ./...`. A run naming a
 file, folder or filter is the rerun that tells a failure from load and stays in
 the call, as do watch mode and `--version`.
 
@@ -104,8 +105,11 @@ call.
 
 It refuses a run that is not heavy too, and anything beside one but the `cd`s before it: a
 redirect, a `$( )`, `sudo`, `env` or a `VAR=` assignment (`NODE_OPTIONS=--import=…` loads code into
-every node the check starts), a flag that runs code (`--eval`) or takes a value but a number
-(`--node-options=…`, `--config=…`) (`onlyHeavyRuns`). The `job` command is allowed with no auto
+every node the check starts), a flag before the program that runs code (`--eval`), or a flag
+anywhere naming a config, a code file or a flag of its own (`--config=…`,
+`--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc -p
+tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked what
+to check. The `job` command is allowed with no auto
 mode verdict (dispatch.ts) and the guards read only the outer line, so `job run -- 'pnpm check &&
 git push --force origin main'` would have pushed minutes later with nobody judging it. Leaving
 `job run` to the classifier instead would leave a worker, denied rather than asked, no way to run

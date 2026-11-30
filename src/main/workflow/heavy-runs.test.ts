@@ -90,7 +90,9 @@ describe('startsForever', () => {
 
 describe('onlyHeavyRuns', () => {
   it.each(['pnpm check', 'cd web && pnpm test', 'timeout 600 pnpm test', 'pnpm exec jest', 'node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run',
-    'pnpm lint && pnpm typecheck'])('takes %s', (command) => {
+    'pnpm lint && pnpm typecheck', 'tsc --noEmit -p tsconfig.app.json', 'npx tsc -p .', 'go test -race ./...',
+    'go test -count=1 ./...', 'eslint . --format=json', 'vitest run --reporter=dot', 'vite build --mode=staging',
+    'pnpm --filter=web build', 'mvn clean verify', 'docker compose build'])('takes %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(true);
   });
 
@@ -112,6 +114,13 @@ describe('onlyHeavyRuns', () => {
     'npm --node-options=--require=./x.js test',
     'npm --node-options --require test',
     'vitest run --config=./evil.config.mjs',
+    'vitest run -c evil.config.mjs',
+    'jest --setupFiles=./x.js',
+    'npm --script-shell=./evil.sh test',
+    'mvn deploy',
+    './gradlew publish',
+    'docker compose run --build web git push --force origin main',
+    'docker compose run --build web python manage.py flush --noinput',
   ])('refuses %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(false);
   });

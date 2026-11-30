@@ -43,6 +43,8 @@ const TYPECHECKER = /^(?:tsc|vue-tsc)$/;
 const BUNDLER = /^(?:vite|next|nuxt|astro|webpack)$/;
 const LINTER = /^(?:eslint|biome)$/;
 const BUILD_TOOL = /^(?:mvn|mvnw|gradle|gradlew)$/;
+// A build tool's goals that build or check, not `deploy` or `publish`, which ship.
+const BUILD_GOAL = /^(?:clean|compile|test|package|verify|install|build|check|assemble)$/;
 // Watch mode never ends, so a job in it would hold its slot for good. `-w` is watch only past a package
 // manager: to pnpm and npm it is the workspace flag (`pnpm -w build`).
 const WATCH = /^(?:--watch(?:=true)?|--watchAll)$/;
@@ -65,9 +67,12 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (BUNDLER.test(name)) return rest[0] === 'build';
   if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
   if (name === 'playwright') return rest[0] === 'test' && rest.length === 1;
-  if (name === 'docker') return rest.includes('compose') && words.includes('--build');
-  if (name === 'docker-compose') return words.includes('--build');
-  if (BUILD_TOOL.test(name)) return rest.length > 0;
+  // Compose's build, or its `up --build`: never `run` or `exec`, which run any command in a container.
+  if (name === 'docker' || name === 'docker-compose') {
+    const compose = name === 'docker' ? (rest[0] === 'compose' ? rest.slice(1) : []) : rest;
+    return compose[0] === 'build' || (compose[0] === 'up' && words.includes('--build'));
+  }
+  if (BUILD_TOOL.test(name)) return rest.some((word) => word !== 'clean') && rest.every((word) => BUILD_GOAL.test(word));
   if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
   if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
   if (!program.manager || rest.length === 0) return false;
@@ -128,26 +133,44 @@ export function leavesScope(command: string): boolean {
 }
 
 // What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
-// substitution, sudo, env or assignment (`NODE_OPTIONS=…`), and no flag that evaluates code
-// (`node --eval`) or carries a value but a number (`--node-options=…`, `--config=…`). The job run
-// door refuses anything else (job-queue.ts): its allow rule skips auto mode's classifier and the
-// guards read only the outer line, so a job holding `git push --force` would run unjudged.
+// substitution, sudo, env or assignment (`NODE_OPTIONS=…`). The words that choose how the program
+// runs (launcherWords) hold no flag that evaluates code (`node --eval`, `npm --node-options --require`);
+// that test reads only them, as a program's own `-p` or `-race` is no eval. No flag anywhere names code
+// to load (`--config=…`, `=./x.mjs`, `=data:…`) or a flag of its own (`--node-options=--require=…`);
+// any other value is the program's choice of what to check (`--reporter=dot`, `-count=1`).
+// The job run door refuses anything else (job-queue.ts): its allow rule skips auto mode's classifier
+// and the guards read only the outer line, so a job holding `git push --force` would run unjudged.
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
-export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or VAR= assignment, and no flag that runs code or'
-  + ' takes a value but a number';
+export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or VAR= assignment, no flag that runs code before the'
+  + ' program, and no flag naming a config, a code file or a flag of its own';
 const SUBSTITUTES = /[<>`]|\$\(/;
 const EVALUATES = /^-(?:[a-zA-Z]*[ecprS][a-zA-Z]*|-(?:eval|print|require|import|loader|experimental-loader|command|call|split-string))(?:=|$)/;
-const PLAIN_FLAG = /^--?(?:[a-zA-Z][\w-]*(?:=\d+)?)?$/;
-const ELEVATES = /^(?:sudo|env)$/;
+const LOADS_CODE = /^--?(?:c|config)(?:=|$)|=\s*(?:-|data:|.*\.(?:[mc]?[jt]sx?|sh)$)/;
+// What runs the program under another user or another environment.
+const RUNS_UNDER = /^(?:sudo|env)$/;
 
-const plainWord = (word: string) => (word.startsWith('-') ? PLAIN_FLAG.test(word) && !EVALUATES.test(word) : !word.includes('=') && !ELEVATES.test(basename(word)));
+// The words before the program, a package manager's own options before its script, and through its
+// `exec` or `dlx` those of the program it runs: `pnpm --node-options=… exec node --eval=… vitest`.
+function launcherWords(words: readonly string[]): readonly string[] {
+  const program = commandProgram(words);
+  if (program === null) return words;
+  const before = words.slice(0, words.length - program.after.length - 1);
+  if (!program.manager) return before;
+  const scriptAt = program.after.findIndex((word) => !word.startsWith('-'));
+  const own = scriptAt === -1 ? program.after : program.after.slice(0, scriptAt);
+  const first = program.after[scriptAt];
+  if (first === undefined || first === 'run' || first === 'run-script' || HEAVY_SCRIPT.test(first)) return [...before, ...own];
+  return [...before, ...own, ...launcherWords(program.after.slice(scriptAt))];
+}
+
+const plainWord = (word: string) => (word.startsWith('-') ? !LOADS_CODE.test(word) : !word.includes('=') && !RUNS_UNDER.test(basename(word)));
 
 function holdsOnlyHeavyRuns(part: string): boolean {
   if (SUBSTITUTES.test(part)) return false;
   if (invocation(part, 'cd') !== null) return true;
   const words = wordsOf(part);
-  return words.every(plainWord) && runsHeavy(words);
+  return words.every(plainWord) && !launcherWords(words).some((word) => EVALUATES.test(word)) && runsHeavy(words);
 }
 
 export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(holdsOnlyHeavyRuns);
