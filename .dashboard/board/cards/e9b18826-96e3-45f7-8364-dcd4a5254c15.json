@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-30T19:18:38.038Z",
-  "updatedAt": "2026-11-30T19:18:54.554Z",
+  "updatedAt": "2026-11-30T19:25:13.502Z",
   "branch": "worker-panes-run-without-claude-code-s-type",
+  "comments": [
+    {
+      "at": "2026-11-30T19:25:13.502Z",
+      "body": "Overlap check: card 1f86fb72 (Each pane's temp folder lives on disk; branch each-pane-s-temp-folder-lives-on-disk-not-i, uncommitted) edits src/main/chat/chat-sessions.ts, src/main/main.ts, src/main/command/pane-environment.ts. This card's fix lands in src/main/workers/dispatch.ts (appSessionSettings, the one settings object every worker session, terminal or screen, is started with), src/shared/settings/settings.ts and a new module; it aims to leave chat-sessions.ts and pane-environment.ts untouched, so at most a small main.ts overlap. Finding so far: the tsserver comes from the typescript-lsp plugin (user settings enabledPlugins); ENABLE_LSP_TOOL=0 does not stop it (tested, 2 servers still load); a --settings layer with enabledPlugins {<lsp plugin>: false} does (0 servers). Claude Code has no shared-server option: each session spawns its own over stdio."
+    }
+  ],
   "column": "Doing",
   "order": 1
 }
