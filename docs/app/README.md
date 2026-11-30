@@ -22,7 +22,9 @@ A pane's end is logged by its cause, the way a dead worker's notice words it:
 scope, the pane host lost. A screen session's end is logged by its error the
 same way. Only a clean end (exit code 0, a session with no error) is info; the
 rest are warnings (`settlePaneDeath` in `src/main/panes/dead-agent.ts`,
-`settleSessionEnd` beside it for a screen).
+`settleSessionEnd` beside it for a screen). A line that waited on the journal
+is written up to two seconds late, so its `context.ended` says when the pane
+or session really ended.
 
 Enter, or a click on a row, opens the entry in a popup: the drawer's JSON
 viewer, foldable, with the row's fields first and an error's stack (and each

@@ -37,7 +37,7 @@ describe('parseLogLine', () => {
   it('reads the detail fields, and leaves off a wrong-typed one rather than the line', () => {
     const detailed: LogEntry = {
       ...entry, source: 'renderer', action: 'project.close', channel: 'projects:close', build: '1.0.0+abcdef123456',
-      context: { slot: 1, pane: 2, card: 'c1', session: 's1' },
+      context: { slot: 1, pane: 2, card: 'c1', session: 's1', ended: '2026-11-30T09:00:00.000Z' },
       error: { name: 'TypeError', message: 'boom', stack: 'TypeError: boom\n    at close', code: 'ENOENT', cause: { message: 'below' } },
     };
     expect(parseLogLine(JSON.stringify(detailed))).toEqual(detailed);
@@ -133,18 +133,18 @@ describe('matchesLogFilter', () => {
 
 describe('entry wording', () => {
   it('reads a clean pane exit as info and any other end as a warning', () => {
-    expect(paneExitEntry('/work/shop', 2, 'exit code 0', true, false)).toEqual({
-      level: 'info', kind: 'pane', project: '/work/shop', message: 'terminal 3 ended: exit code 0', context: { pane: 2 },
+    expect(paneExitEntry('/work/shop', 2, 'exit code 0', true, false, 0)).toEqual({
+      level: 'info', kind: 'pane', project: '/work/shop', message: 'terminal 3 ended: exit code 0', context: { pane: 2, ended: '1970-01-01T00:00:00.000Z' },
     });
-    expect(paneExitEntry('/work/shop', 2, 'exit code 1', false, false).level).toBe('warn');
+    expect(paneExitEntry('/work/shop', 2, 'exit code 1', false, false, 0).level).toBe('warn');
   });
   it('files an agent pane end under agent, by its cause', () => {
-    expect(paneExitEntry('/work/shop', 1, 'killed by SIGKILL', false, true)).toEqual({
-      level: 'warn', kind: 'agent', project: '/work/shop', message: 'agent in terminal 2 ended: killed by SIGKILL', context: { pane: 1 },
+    expect(paneExitEntry('/work/shop', 1, 'killed by SIGKILL', false, true, 0)).toEqual({
+      level: 'warn', kind: 'agent', project: '/work/shop', message: 'agent in terminal 2 ended: killed by SIGKILL', context: { pane: 1, ended: '1970-01-01T00:00:00.000Z' },
     });
   });
   it('leaves the project out when the pane has none', () => {
-    expect(paneExitEntry(undefined, 0, 'exit code 0', true, false)).not.toHaveProperty('project');
+    expect(paneExitEntry(undefined, 0, 'exit code 0', true, false, 0)).not.toHaveProperty('project');
   });
   it('says where an agent started', () => {
     expect(agentStartEntry('/work/shop', 1)).toEqual({

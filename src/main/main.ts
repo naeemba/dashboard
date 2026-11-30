@@ -237,8 +237,9 @@ const panes = paneShells({
     const projectPath = projectIn(slot)?.path;
     if (!agent) releaseAgentPane(id);
     // Every pane's death is logged by its cause, and every terminal agent's told to its main (dead-agent.ts).
-    void settlePaneDeath(panes.scopeUnits.get(id) ?? null, Date.now(), death, {
-      log: (cause, clean) => logStore.log(paneExitEntry(projectPath, index, cause, clean, agent)),
+    const endedAt = Date.now();
+    void settlePaneDeath(panes.scopeUnits.get(id) ?? null, endedAt, death, {
+      log: (cause, clean) => logStore.log(paneExitEntry(projectPath, index, cause, clean, agent, endedAt)),
       agent: agent ? { replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id) } : undefined,
     });
   },

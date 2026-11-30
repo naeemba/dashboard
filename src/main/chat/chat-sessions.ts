@@ -316,8 +316,9 @@ export function registerChatSessions(
       // session is out of the map, so a prompt sent while the journal answers starts a new one, once
       // the screen has been told this one ended. Logged as a terminal agent's death is (dead-agent.ts).
       const said = error;
-      await endings.ending(slot, () => settleSessionEnd(said, session.unit, Date.now(), {
-        log: (cause, clean) => host.log(paneExitEntry(paneProject, paneFromId(paneId).index, cause, clean, true)),
+      const endedAt = Date.now();
+      await endings.ending(slot, () => settleSessionEnd(said, session.unit, endedAt, {
+        log: (cause, clean) => host.log(paneExitEntry(paneProject, paneFromId(paneId).index, cause, clean, true, endedAt)),
         told: (why) => host.send(slot, { kind: 'ended', error: why }),
       }));
     })();

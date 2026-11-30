@@ -16,7 +16,9 @@ export type LogKind = typeof LOG_KINDS[number];
 export type LogSource = 'main' | 'renderer';
 // The ids the writer had to hand, so a line can be matched to the slot, pane, card or session it was
 // about. Each only when known.
-export type LogContext = { slot?: number; pane?: number; card?: string; session?: string };
+// `ended` is when a pane or session ended: its line is written once the journal answers, up to seconds
+// later, so the line's own time can fall after the next agent's start.
+export type LogContext = { slot?: number; pane?: number; card?: string; session?: string; ended?: string };
 
 // What a writer hands over. The time and the build are stamped where the line is written, so every
 // entry in the file is on main's clock whichever side of the wire it came from. `message` is the one
@@ -70,6 +72,7 @@ function readContext(value: unknown): LogContext | undefined {
   if (typeof value.pane === 'number') context.pane = value.pane;
   if (typeof value.card === 'string') context.card = value.card;
   if (typeof value.session === 'string') context.session = value.session;
+  if (typeof value.ended === 'string') context.ended = value.ended;
   return Object.keys(context).length === 0 ? undefined : context;
 }
 
@@ -155,11 +158,11 @@ function inProject(project: string | undefined): { project?: string } {
 // A pane's or a screen session's end by its cause: `exit code 1`, `killed by SIGKILL`, a session's
 // error, the memory, the pane host lost. Anything but a clean end is a warning, not an error: a shell
 // you typed `exit 1` into is not the app failing.
-export function paneExitEntry(project: string | undefined, index: number, cause: string, clean: boolean, wasAgent: boolean): LogDraft {
+export function paneExitEntry(project: string | undefined, index: number, cause: string, clean: boolean, wasAgent: boolean, endedAt: number): LogDraft {
   const pane = wasAgent ? `agent in ${paneLabel(index)}` : paneLabel(index);
   return {
     level: clean ? 'info' : 'warn', kind: wasAgent ? 'agent' : 'pane', ...inProject(project),
-    message: `${pane} ended: ${cause}`, context: { pane: index },
+    message: `${pane} ended: ${cause}`, context: { pane: index, ended: new Date(endedAt).toISOString() },
   };
 }
 
