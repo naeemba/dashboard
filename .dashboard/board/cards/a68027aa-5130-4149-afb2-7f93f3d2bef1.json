@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-30T08:54:25.425Z",
-  "updatedAt": "2026-11-30T08:54:25.426Z",
-  "column": "Backlog",
-  "order": 14
+  "updatedAt": "2026-11-30T11:17:28.108Z",
+  "branch": "each-pane-gets-its-own-port-range-in-its-en",
+  "column": "Doing",
+  "order": 0
 }
