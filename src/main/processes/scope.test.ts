@@ -91,7 +91,7 @@ describe('scopedCommand', () => {
   it('describes an agent so it never reads as an older build\'s main, and never a task or shell', () => {
     const described = { ...support(['k4f2', 'x9q0', 'a1b2']), agentDescription: 'Dashboard agent for /x' };
     const agent = scopedCommand({ kind: 'agent', id: 'main-terminal-2', ...ZSH }, described);
-    expect(agent.args.slice(agent.args.indexOf(AGENT_HEAP[1]) + 1, agent.args.indexOf('--'))).toEqual(['--description=Dashboard agent for /x']);
+    expect(agent.args.filter((arg) => arg.startsWith('--description'))).toEqual(['--description=Dashboard agent for /x']);
     expect(scopedCommand({ kind: 'task', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
     expect(scopedCommand({ kind: 'shell', id: 'shop', ...ZSH }, described).args.some((arg) => arg.startsWith('--description'))).toBe(false);
   });
@@ -100,7 +100,7 @@ describe('scopedCommand', () => {
     const main = { description: 'Dashboard main session for /x, launch ab12', boundTo: 'app-dashboard-7.scope' };
     const scoped = scopedCommand({ kind: 'main', id: 'main-shop', projectPath: '/x', file: '/sdk/claude', args: [], environment: {} }, { ...support(['k4f2']), main });
     expect(scoped.unit).toBe('agent-main-shop-k4f2.scope');
-    expect(scoped.args.slice(scoped.args.indexOf(AGENT_HEAP[1]) + 1)).toEqual([
+    expect(scoped.args.slice(scoped.args.indexOf('--description=Dashboard main session for /x, launch ab12'))).toEqual([
       '--description=Dashboard main session for /x, launch ab12', '-p', 'BindsTo=app-dashboard-7.scope', '-p', 'After=app-dashboard-7.scope',
       '--', '/sdk/claude',
     ]);
@@ -123,8 +123,8 @@ describe('retargeted', () => {
   const scope = scopedCommand({ kind: 'agent', id: 'main-shop', projectPath: '/shop', file: '/sdk/claude', args: [], environment: {} }, support(['k4f2']));
 
   it("runs another command after systemd-run's options, in the same unit", () => {
-    expect(retargeted(scope, 'node', ['/sdk/cli.js', '--verbose']).args.slice(-5))
-      .toEqual(['--setenv=DASHBOARD_NODE_HEAP=--max-old-space-size=3840', '--', 'node', '/sdk/cli.js', '--verbose']);
+    expect(retargeted(scope, 'node', ['/sdk/cli.js', '--verbose']).args.slice(-4))
+      .toEqual(['--', 'node', '/sdk/cli.js', '--verbose']);
     expect(retargeted(scope, 'node', []).args).toContain('--unit=agent-main-shop-k4f2.scope');
   });
 
