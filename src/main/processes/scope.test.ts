@@ -66,6 +66,11 @@ describe('scopedCommand', () => {
       const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: { NODE_OPTIONS: '--max-old-space-size=9000' } }, support(['k4f2']));
       expect(args.slice(0, args.indexOf('--'))).toContain(`--setenv=NODE_OPTIONS=--max-old-space-size=${heaps[kind]} --max-old-space-size=9000`);
     }
+    // A project's own agent caps (/shop's 5G high, as new-crm's override) size its heap, not the default's.
+    for (const kind of ['agent', 'main'] as const) {
+      const { args } = scopedCommand({ kind, id: 'x', ...ZSH, projectPath: '/shop' }, support(['k4f2']));
+      expect(args).toContain('--setenv=NODE_OPTIONS=--max-old-space-size=3840');
+    }
     const shell = scopedCommand({ kind: 'shell', id: 'x', ...ZSH }, support(['k4f2']));
     expect(shell.args.some((arg) => arg.startsWith('--setenv'))).toBe(false);
   });
