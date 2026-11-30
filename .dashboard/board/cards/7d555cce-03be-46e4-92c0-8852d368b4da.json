@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-29T20:48:18.005Z",
-  "updatedAt": "2026-11-30T09:30:15.825Z",
-  "column": "Backlog",
-  "order": 13
+  "updatedAt": "2026-11-30T11:25:36.138Z",
+  "branch": "panes-on-one-machine-test-runs-wait-instead",
+  "column": "Doing",
+  "order": 2
 }
