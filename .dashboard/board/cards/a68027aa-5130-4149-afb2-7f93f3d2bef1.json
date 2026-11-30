@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-11-30T08:54:25.425Z",
-  "updatedAt": "2026-11-30T14:00:05.300Z",
+  "updatedAt": "2026-11-30T14:01:29.915Z",
   "branch": "each-pane-gets-its-own-port-range-in-its-en",
   "pullRequest": 495,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-30T14:00:05.300Z",
       "body": "Review loop converged, ready to merge. 2 rounds: round 1 found 7 issues, all fixed in e992db56 and none rejected; round 2 found nothing new. GitHub said the PR conflicted with main, but merging main went through cleanly (1f049e09) and pnpm check passed on the merge. CI passed on the head commit. Nothing left open."
+    },
+    {
+      "at": "2026-11-30T14:01:28.859Z",
+      "body": "Pull request #495 merged: Each pane gets its own port range in its environment https://github.com/naeemba/dashboard/pull/495"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 417
 }
