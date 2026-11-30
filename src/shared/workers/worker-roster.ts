@@ -15,7 +15,14 @@ export type WorkerStatus = 'working' | 'stalled' | 'paused' | 'blocked' | 'done'
 // Code's StopHookInput carries both as `background_tasks` and `session_crons`; an older one, neither.
 // `tasks` names each background task, its command or else its description, one line each, so a pause
 // says what it waits on (`pnpm dev`, `pr wait 12`) and not only how many; a hook from before it, none.
-export type StopWaiting = { background: number; scheduled: number; tasks?: readonly string[] };
+// `shells` counts the shell and monitor tasks among them, each a process of the session's, and
+// `workflows` names the workflow tasks by id; `transcript` is the session's transcript, beside which a
+// workflow's agents write theirs. The watchdog reads all three (watchdog.ts); a hook from before them
+// sends none.
+export type StopWaiting = {
+  background: number; scheduled: number; tasks?: readonly string[];
+  shells?: number; workflows?: readonly string[]; transcript?: string;
+};
 
 // Anything in either is a turn that ends to be woken again, not the worker done. A stop that did not
 // say is not a pause.
