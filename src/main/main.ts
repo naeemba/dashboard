@@ -44,7 +44,7 @@ import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '..
 import { installSkills } from './skills/install-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
-import { settleDeadAgent } from './processes/out-of-memory';
+import { settleDeadAgent } from './panes/dead-agent';
 import { boardChanges } from './board/board-changes';
 import { peekBoard } from './board/board-store';
 import { readMarket } from './markets/markets-fetch';
@@ -226,14 +226,13 @@ const panes = paneShells({
   host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, portLeases,
   temporary: app.getPath('temp'), userData: app.getPath('userData'), shellCommand: () => shellCommand, scoped: scopes.scoped, projectPath: (slot) => projectIn(slot)?.path,
   send: sendToRenderer, keepsScreens: () => keepsScreenCopies(remoteHost !== null, remote.reachesWindow()),
-  ended(id, exitCode) {
+  ended(id, death) {
     const { slot, index } = paneFromId(id);
     const agent = agentRunsIn(slot, index);
-    logStore.log(paneExitEntry(projectIn(slot)?.path, index, exitCode, agent));
-    const unit = panes.scopeUnits.get(id) ?? null;
-    if (!agent || unit === null) return releaseAgentPane(id);
-    // A terminal agent the kernel killed at its scope's cap is told to its main as that.
-    void settleDeadAgent(unit, Date.now(), {
+    logStore.log(paneExitEntry(projectIn(slot)?.path, index, death.code, agent));
+    if (!agent) return releaseAgentPane(id);
+    // Every terminal agent's death is told to its main, and why (dead-agent.ts).
+    void settleDeadAgent(panes.scopeUnits.get(id) ?? null, Date.now(), death, {
       replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id),
     });
   },
