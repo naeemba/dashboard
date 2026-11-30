@@ -39,4 +39,18 @@ describe('slotEndings', () => {
     await second;
     expect(order).toEqual(['prompt']);
   });
+
+  it('skips what was held for a slot stopped before its end was told', async () => {
+    const endings = slotEndings();
+    let answer = (): void => undefined;
+    const told = endings.ending(2, () => new Promise<void>((resolve) => { answer = resolve; }));
+    const order: string[] = [];
+    endings.after(2, () => order.push('dropped'));
+    endings.drop(2);
+    endings.after(2, () => order.push('prompt'));
+    answer();
+    await told;
+    await Promise.resolve();
+    expect(order).toEqual(['prompt']);
+  });
 });

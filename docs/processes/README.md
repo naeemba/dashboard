@@ -147,7 +147,8 @@ and every death of an agent asks it for the minute before the end:
   `(out of memory: the kernel killed processes in its scope (<unit>) at its 8G
   cap)` added to the error its screen shows. A prompt sent while the journal
   answers waits for that, so it starts the next session after the screen says
-  the last one ended (`slot-endings.ts`).
+  the last one ended (`slot-endings.ts`); a page closed or a screen stopped in
+  that time drops the held prompt, so no session starts unseen.
 - A worker's death at work, on a screen or in a terminal pane, is told to its
   main within the report settle, the notice naming why its session ended
   (docs/workers). A worker whose stop ended its work is not told again: a

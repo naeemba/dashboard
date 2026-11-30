@@ -383,6 +383,7 @@ export function registerChatSessions(
   function stop(slot: number): void {
     const session = sessions.get(slot);
     sessions.delete(slot);
+    endings.drop(slot);
     turns.stopped(slot);
     void session?.then((running) => {
       running.stopped = true;
