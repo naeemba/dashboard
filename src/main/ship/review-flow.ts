@@ -164,14 +164,13 @@ function editProjectBoard(ports: ReviewPorts, projectPath: string, edit: (board:
   }
 }
 
-// How a swap ended. `message` is what to say on the card, empty when there is nothing to say, and
-// `dirty` the uncommitted files it stopped on, which is whether the next tick should try this card
-// once more.
+// How a swap ended: the pane the review started in, or why it did not. `message` is what to say on
+// the card, and `dirty` the uncommitted files it stopped on, which is whether the next tick should try
+// this card once more.
 //
 // Those are two questions rather than one because a dirty worktree answers them differently from
-// every other refusal: it is not a review that failed, it is a review that is early. `pane` is the
-// pane the review started in, there only when it did.
-type Swap = { message: string; dirty: readonly string[]; pane?: string };
+// every other refusal: it is not a review that failed, it is a review that is early.
+type Swap = { pane: string } | { message: string; dirty: readonly string[] };
 
 // What a refused removal says on the card: the branch and its files when git refused on uncommitted
 // files, the removal's own words otherwise. `then` and `otherwise` are what happens next in each case,
@@ -235,7 +234,7 @@ async function swapWorktree(
     slot,
     reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), await ports.forgeOf(entry.projectPath), ports.workflow),
   );
-  return started.ok ? { message: '', dirty: [], pane: started.pane } : { message: started.message, dirty: [] };
+  return started.ok ? { pane: started.pane } : { message: started.message, dirty: [] };
 }
 
 // The worktree of a card whose pull request merged, removed and the branch kept. Not forced: anything
@@ -511,7 +510,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // The mark comes back off for a card that was only early. Everything else keeps it: a locked
       // repository, a pane that went, a git step that threw — none of those pass by themselves, and
       // the card carries the line saying so until somebody acts on it.
-      if (swap.dirty.length > 0) {
+      if ('dirty' in swap && swap.dirty.length > 0) {
         reviewed.delete(id);
         if (!bySweep) byHand.add(id);
         if (waits.waited(id, ports.now())) {
@@ -522,7 +521,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       }
       // Main is told of every start, whichever door made it, so nothing has to poll for one; the pane
       // queue leaves a review's start to this line (queue.ts).
-      if (swap.pane !== undefined) {
+      if ('pane' in swap) {
         held.clear(id);
         ports.tellMain(entry.projectPath, reviewStartedNotice(entry.title, pullRequest, swap.pane));
         return { output: `review started for "${entry.title}", pull request #${pullRequest}, in pane ${swap.pane}` };
