@@ -4,6 +4,7 @@ import { BROWSER_USAGE } from '../browser/browser-cli';
 import { PROJECT_USAGE } from '../projects/project-cli';
 import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
+import { JOB_USAGE } from '../jobs/job-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { allowedToolRules, COMMAND_ONLY, DASHBOARD_TOOLS, inputSchema, toolArguments, toolNamed } from './mcp-tools';
 
@@ -36,7 +37,7 @@ describe('toolArguments', () => {
 
 describe('the tools against the usages', () => {
   const usages: Record<string, string> = {
-    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, budget: BUDGET_USAGE,
+    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, budget: BUDGET_USAGE, job: JOB_USAGE,
   };
   // `  board list ...`, `  browser back|forward|reload <tab>`: the verbs each usage lists.
   const usageVerbs = Object.entries(usages).flatMap(([noun, usage]) => [...usage.matchAll(new RegExp(`^  ${noun} ([a-z|]+)`, 'gm'))]

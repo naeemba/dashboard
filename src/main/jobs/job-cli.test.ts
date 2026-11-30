@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { JOB_USAGE, parseJobCommand } from './job-cli';
+
+describe('parseJobCommand', () => {
+  it('reads run\'s words as the command, after a -- or not', () => {
+    expect(parseJobCommand(['run', '--', 'pnpm', 'check'])).toEqual({ ok: true, command: { verb: 'run', command: 'pnpm check' } });
+    expect(parseJobCommand(['run', 'cd web && pnpm test'])).toEqual({ ok: true, command: { verb: 'run', command: 'cd web && pnpm test' } });
+    expect(parseJobCommand(['run', '--'])).toEqual({ ok: false, message: 'job run needs a command: job run -- <command>' });
+  });
+
+  it('reads list and cancel, and answers anything else with the usage', () => {
+    expect(parseJobCommand(['list'])).toEqual({ ok: true, command: { verb: 'list' } });
+    expect(parseJobCommand(['cancel', 'j12'])).toEqual({ ok: true, command: { verb: 'cancel', id: 'j12' } });
+    expect(parseJobCommand(['cancel', '12'])).toMatchObject({ ok: false });
+    expect(parseJobCommand(['list', 'all'])).toMatchObject({ ok: false });
+    expect(parseJobCommand(['wait', 'j1'])).toEqual({ ok: false, message: JOB_USAGE });
+  });
+});

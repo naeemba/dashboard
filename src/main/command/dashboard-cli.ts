@@ -4,6 +4,7 @@ import { PROJECT_USAGE } from '../projects/project-cli';
 import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
+import { JOB_USAGE } from '../jobs/job-cli';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
 // the app's own. One command, `dashboard <noun> <verb> ...`, run from any terminal through the launcher
@@ -18,7 +19,7 @@ import { PULL_REQUEST_USAGE } from './pull-request-cli';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'budget' | 'browser' | 'mcp';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'budget' | 'browser' | 'job' | 'mcp';
 
 const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -28,6 +29,7 @@ const NOUNS = new Map<string, Noun>([
   ['pr', 'pr'],
   ['budget', 'budget'],
   ['browser', 'browser'],
+  ['job', 'job'],
   ['mcp', 'mcp'],
 ]);
 
@@ -44,6 +46,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard pr land <n>         wait for a pull request's checks, then merge the commit they passed on
   dashboard budget [<flags>]    the 7-day usage against the cap or daily pace you set once; exits 1 at it
   dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane
+  dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
   dashboard mcp                 serve these commands as MCP tools on stdin and stdout
   dashboard <noun> --help       what a noun takes
   dashboard --<app flag>        start the app with that flag (--remote), or hand it to the running one
@@ -87,12 +90,18 @@ ${PULL_REQUEST_USAGE}`,
 Only in a pane: a tab is held by the pane that opened or claimed it. The words after \`browser\` are these:
 
 ${BROWSER_USAGE}`,
+  job: `dashboard job — the app's machine-wide queue of heavy runs, from a pane
+
+Only in a pane: a job's result is typed into the session of the pane that registered it. The words
+after \`job\` are these:
+
+${JOB_USAGE}`,
   mcp: `dashboard mcp — the commands above as MCP tools, over stdio
 
 Every Claude screen the app starts has it as the dashboard server. Each tool runs this command with
 its words, so it answers and refuses as the command does; a screenshot answers with the picture.
 Outside the app: claude mcp add dashboard -- dashboard mcp. board, project and budget work there;
-pane and browser need a pane's environment.`,
+pane, browser and job need a pane's environment.`,
 };
 
 const HELP = new Set(['--help', '-h', 'help']);

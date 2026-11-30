@@ -114,10 +114,11 @@ describe('paneShells', () => {
     expect(failed.sent).toEqual([['pty:exit', WORKER, 127]]);
   });
 
-  // Every door into a dead pane reaches the renderer's reset because spawn is the one place a shell is
-  // started: a second host.spawn would start shells the renderer is never told about.
+  // Every door into a dead pane reaches the renderer's reset because spawn is the one place a pane's
+  // shell is started: a second host.spawn would start shells the renderer is never told about. The job
+  // runner's is a job's headless shell (docs/jobs), which no pane shows.
   it('starts a shell in one place only', () => {
-    expect(callsOf('host.spawn(')).toEqual({ 'src/main/panes/pane-shells.ts': 1 });
+    expect(callsOf('host.spawn(')).toEqual({ 'src/main/panes/pane-shells.ts': 1, 'src/main/jobs/job-runner.ts': 1 });
   });
 
   // A screen's plain shell is spawned after main claims the worker: ending it would let the worker go.

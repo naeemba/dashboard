@@ -15,6 +15,7 @@
 // pull request opens. Off, nothing does, so the agent waits on CI itself.
 import { LONGEST_BACKGROUND_RUN } from '../ship/review';
 import { LONG_RUNS } from './background-runs';
+import { HEAVY_RUNS } from '../jobs/job-cli';
 
 export const BUMP_VERSION = 'bump-version';
 export const KEEP_VERSION = 'keep-version';
@@ -149,16 +150,16 @@ conflict after review, and one of them is thrown away.
 - Run the project's checks: the ones its \`CLAUDE.md\` names, else its test,
   type-check and lint scripts. A project with a \`check\` script that runs them
   all and prints a summary (\`pnpm check\`) is checked with that, once: read the
-  log it names for a failure rather than running the suite again. Never run
-  tests in parallel, or start a second run while one is going. To tell a
-  failure from load, rerun only the failed files, never the whole suite. All
-  of them must pass. If one fails and you cannot fix it, stop: do not open the pull
+  log it names for a failure rather than running the suite again. Each goes
+  through the job queue: ${HEAVY_RUNS} Never register a second run of a check
+  while one is queued or going. To tell a failure from load, rerun only the
+  failed files, never the whole suite. All of them must pass. If one fails and you cannot fix it, stop: do not open the pull
   request, and say what failed and why in a comment on the card.
 - When the checks list changed files a test leaves partly unrun (a coverage
   line, like \`pnpm check\`'s), each one gets a test for what it leaves
   unrun, or a line in the pull request's body saying why not; run the new
-  test files on their own, then the project's type-check and lint once, not
-  the whole check again. A file left on that line with neither is the
+  test files on their own, then register the project's type-check and lint
+  once, not the whole check again. A file left on that line with neither is the
   review's first round of work.
 - ${LONG_RUNS}
 - Commit in small pieces with messages that say what changed and why.

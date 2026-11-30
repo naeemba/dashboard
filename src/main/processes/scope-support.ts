@@ -55,7 +55,7 @@ export type ProcessScopes = {
 
 export function processScopes(ports: ProcessScopesPorts): ProcessScopes {
   let available = false;
-  // For collisions only, never a list of the scopes there are: systemd has that, under the two slices.
+  // For collisions only, never a list of the scopes there are: systemd has that, under the three slices.
   // ponytail: only the names this run handed out; a name a previous run's pane host still holds
   // collides one time in 36^4 for the same pane, and that start's systemd-run exits with an error.
   // Each with its kind, so the quit can stop the mains among them.
@@ -83,7 +83,7 @@ export function processScopes(ports: ProcessScopesPorts): ProcessScopes {
     try {
       await ports.prepare();
     } catch (error: unknown) {
-      ports.warn(`The agents and panes slices were not installed, so they run uncapped: ${failureText(error)}`);
+      ports.warn(`The agents, panes and jobs slices were not installed, so they run uncapped: ${failureText(error)}`);
     }
     available = true;
   }

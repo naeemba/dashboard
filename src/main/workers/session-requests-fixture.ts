@@ -120,6 +120,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       alive: () => true,
     },
     stallMinutes: () => 20,
+    jobsWaiting: () => [],
     ...overrides,
   };
   const answer = readyRequests(ports);

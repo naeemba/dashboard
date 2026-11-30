@@ -73,3 +73,5 @@ One line per merged change: date and why.
   worker's `pr comment 1347 --body-file /tmp/x.md` was refused three times, and once the refusal hid
   behind `| tail -1` while a chained command ran on. `board_add`'s tool says to ship with the id it
   prints after it answers: main shipped `PLACEHOLDER` in the same batch
+- 2026-11-30 — A `job` noun and job_ tools: a heavy run is registered with the app's job queue
+  and its result typed back into the session (jobs-decision-1)

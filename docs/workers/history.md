@@ -186,3 +186,5 @@ One line per merged change: date and why.
   it started in included, with exit 0, and a queued answer says main is told when it starts: main
   looked each shipped pane up with guessed greps of `pane list`, and polled `pane queue | grep q12`
   four times after a merge, meeting exit 1 once the entry had started
+- 2026-11-30 — Every session's prompt says heavy runs go to the job queue, and a worker that ends
+  its turn on a job it registered is paused on it, never told to main as stopped (jobs-decision-4)

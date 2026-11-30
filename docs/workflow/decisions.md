@@ -307,6 +307,9 @@ time to read its counts; and a review round on #331 went to rewrapping markdown 
 
 ## workflow-decision-12: One test run at a time per worktree, held by a hook
 
+Superseded on 2026-11-30 by jobs-decision-1 and jobs-decision-5: a session the app starts sends
+a whole run to the job queue, which runs one job per worktree; the refusal below is deleted.
+
 Agreed on 2026-11-20, after a new-crm worker ran three `vitest run --maxWorkers=2` at once
 (about 1.7 GB each) in one worktree: the machine hit a load of 83 and 13.6 of 16 GB of swap, and
 the `agents.slice` caps (`install-slices.ts`) did not stop it. The user chose to cap concurrent test
@@ -359,6 +362,9 @@ ran `pnpm lint` again, and 4 of 21 findings in a pr-loop were new branches with 
   those from a decision module that owes a test.
 
 ## workflow-decision-14: One full test, build or typecheck run at a time on the machine
+
+Superseded on 2026-11-30 by jobs-decision-1 and jobs-decision-2: the wait below let every waiter
+start at once after nine minutes, and is deleted for the job queue, which never gives up.
 
 Agreed on 2026-11-26, from a retro: with several panes at once the load reached 22-50 on 16
 cores, and whole suites timed out at random; one new-crm worker ran vitest four times, and every

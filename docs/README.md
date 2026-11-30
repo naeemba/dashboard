@@ -42,7 +42,8 @@ lint or CI step that holds it.
 | [updates](updates/README.md) | A newer release said on the status bar, downloaded and installed from the UI |
 | [keys](keys/README.md) | The shortcut table, modes, help dialog and which-key strip |
 | [errors](errors/README.md) | Refusals, failures nothing caught, failures at launch |
-| [processes](processes/README.md) | The systemd scope each pane runs in, and the agents and panes slices |
+| [processes](processes/README.md) | The systemd scope each pane runs in, and the agents, panes and jobs slices |
+| [jobs](jobs/README.md) | The machine-wide queue of heavy runs, and the guard that sends them there |
 
 ## Cross-cutting
 

@@ -23,8 +23,18 @@ export function isPaused(waiting: StopWaiting | undefined): waiting is StopWaiti
   return waiting !== undefined && (waiting.background > 0 || waiting.scheduled > 0);
 }
 
+// A stop's waits with the dashboard jobs the worker registered and waits on added, as background tasks
+// named `job <id> (<command>)`: the app types each one's result into the worker when it ends, so its
+// turn ending is a pause, and one counted with its CI waits below (session-requests.ts's sureWakes).
+export function withJobs(waiting: StopWaiting | undefined, jobs: readonly string[]): StopWaiting | undefined {
+  if (jobs.length === 0) return waiting;
+  const said = waiting ?? { background: 0, scheduled: 0 };
+  return { ...said, background: said.background + jobs.length, tasks: [...(said.tasks ?? []), ...jobs] };
+}
+
 // A pause whose every background task is one of its own `pr wait` or `pr land` runs still waiting on
-// the checks, queued or running (`ciWaits`, pane.ci-wait): a scheduled wake-up beside them is no work.
+// the checks, queued or running (`ciWaits`, pane.ci-wait), or one of its jobs (withJobs): a scheduled
+// wake-up beside them is no work.
 // The pool gives its slot back (holdsSlot), and no ceiling ends it, since the wait ends in the
 // worker's wake whenever CI does: new-crm's main was told twice in an hour of a worker "paused 30
 // minutes" while its checks sat queued behind the one self-hosted runner (workers-decision-15).

@@ -10,8 +10,9 @@ import { SCOPE_RUNNER } from './scope-runner';
 // tests): under agents.slice with the same caps, named `task-*` so it reads apart from a session. A
 // shell is the user's own pane or the editor: under panes.slice, uncapped. A main is a project's main
 // session, an agent whose scope also says which launch started it and stops with the app
-// (main-scopes.ts).
-export type ScopeKind = 'agent' | 'main' | 'task' | 'shell';
+// (main-scopes.ts). A job is one heavy run of the job queue (jobs/), under jobs.slice with caps of its
+// own, larger than an agent's: a whole suite or a typecheck is what it is for.
+export type ScopeKind = 'agent' | 'main' | 'task' | 'shell' | 'job';
 
 // What one agent may hold before the kernel reclaims from it (high) and before it is killed (max).
 // The slice's own caps are in its unit file (install-slices.ts), where a drop-in tunes them.
@@ -20,10 +21,16 @@ export const AGENT_MEMORY_MAX = '8G';
 // What a capped scope runs with. OOMPolicy=continue: a process the kernel kills at the cap is the one
 // killed, the largest in the scope, and the rest go on; systemd's default, stop, ended the whole scope
 // with it, Claude included, when one tsc reached MemoryMax (processes-decision-7).
-const CAPS = ['-p', `MemoryHigh=${AGENT_MEMORY_HIGH}`, '-p', `MemoryMax=${AGENT_MEMORY_MAX}`, '-p', 'OOMPolicy=continue'];
+const capped = (high: string, max: string) => ['-p', `MemoryHigh=${high}`, '-p', `MemoryMax=${max}`, '-p', 'OOMPolicy=continue'];
+// A job's: new-crm's tsc held 3.6G and the worst agent scope peaked at 6.4G on 2026-11-30, so a
+// whole suite has room under 8G before it is reclaimed from (jobs-decision-3).
+const JOB_MEMORY_HIGH = '8G';
+const JOB_MEMORY_MAX = '10G';
+const AGENT_CAPS = capped(AGENT_MEMORY_HIGH, AGENT_MEMORY_MAX);
+const CAPS: Record<ScopeKind, string[]> = { agent: AGENT_CAPS, main: AGENT_CAPS, task: AGENT_CAPS, job: capped(JOB_MEMORY_HIGH, JOB_MEMORY_MAX), shell: [] };
 
-const SLICES: Record<ScopeKind, string> = { agent: 'agents.slice', main: 'agents.slice', task: 'agents.slice', shell: 'panes.slice' };
-const PREFIXES: Record<ScopeKind, string> = { agent: 'agent', main: 'agent', task: 'task', shell: 'pane' };
+const SLICES: Record<ScopeKind, string> = { agent: 'agents.slice', main: 'agents.slice', task: 'agents.slice', shell: 'panes.slice', job: 'jobs.slice' };
+const PREFIXES: Record<ScopeKind, string> = { agent: 'agent', main: 'agent', task: 'task', shell: 'pane', job: 'job' };
 
 // What the edge knows: whether scopes work on this machine at all, a fresh random suffix, and
 // whether a unit name is already in use. `main` is what a main's scope carries, once known: its
@@ -54,7 +61,7 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
     file: SCOPE_RUNNER,
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
-      ...(request.kind !== 'shell' ? CAPS : []),
+      ...CAPS[request.kind],
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
       ...(request.kind === 'agent' && support.agentDescription !== undefined ? [`--description=${support.agentDescription}`] : []),
       '--', request.file, ...request.args,

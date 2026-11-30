@@ -3,7 +3,7 @@ import { guardAnswer } from './guard-program';
 import { runningProcess } from './running-app-guard';
 
 describe('board guard', () => {
-  const nothing = { listProcesses: () => null, workingFolder: () => null, exists: () => false, listWorktrees: () => null };
+  const nothing = { listProcesses: () => null, exists: () => false, listWorktrees: () => null };
   const write = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/p/.dashboard/board/cards/a.json' } });
 
   it('names $DASHBOARD_BOARD in a pane the app opened, and its own path outside one', () => {
@@ -13,13 +13,6 @@ describe('board guard', () => {
 
   it('prints nothing for a call it lets through', () => {
     expect(guardAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'cat .dashboard/board/cards/a.json' } }), undefined, 'board.js', nothing, undefined)).toBe('');
-  });
-
-  it('refuses a second test run in the worktree of the hook\'s cwd', () => {
-    const test = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm test' }, cwd: '/work/app' });
-    const vitest = () => [runningProcess(4300, 'node', ['node', 'vitest.mjs', 'run'])];
-    const machine = { ...nothing, listProcesses: vitest, workingFolder: () => '/work/app', exists: (path: string) => path.replaceAll('\\', '/') === '/work/app/.git' };
-    expect(JSON.parse(guardAnswer(test, undefined, 'board.js', machine, undefined)).hookSpecificOutput.permissionDecisionReason).toContain('pid 4300');
   });
 
   it('refuses killing the running app, with its own reason', () => {
@@ -36,24 +29,13 @@ describe('board guard', () => {
     expect(guardAnswer(install, undefined, 'board.js', nothing, undefined)).toBe('');
   });
 
-  it('waits for a heavy run only as the pane\'s entry, and only for a call it lets through', () => {
-    let now = 0;
-    const heavyRuns = {
-      listProcesses: () => (now < 4_000 ? [runningProcess(4300, 'node', ['pnpm', 'test'])] : []),
-      claim: () => true,
-      now: () => now,
-      sleep: (milliseconds: number) => { now += milliseconds; },
-      terminal: () => null,
-    };
-    const build = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build' }, tool_use_id: 'call-1' });
+  it('sends a heavy run to the job queue only as the entry of a session the app started', () => {
+    const build = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
     expect(guardAnswer(build, undefined, 'board.js', nothing, undefined)).toBe('');
-    expect(now).toBe(0);
-    expect(guardAnswer(build, '/app/board.js', 'board.js', nothing, undefined, heavyRuns)).toBe('');
-    expect(now).toBe(4_000);
-    now = 0;
+    expect(JSON.parse(guardAnswer(build, '/app/board.js', 'board.js', nothing, undefined, true)).hookSpecificOutput.permissionDecisionReason).toContain('job run');
+    // The board's own refusal first, whichever entry asks.
     const write = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build > .dashboard/board/cards/a.json' } });
-    expect(guardAnswer(write, '/app/board.js', 'board.js', nothing, undefined, heavyRuns)).toContain('deny');
-    expect(now).toBe(0);
+    expect(guardAnswer(write, '/app/board.js', 'board.js', nothing, undefined, true)).toContain('board command');
   });
 
   it("refuses an edit in another worktree, read from the hook's cwd", () => {
