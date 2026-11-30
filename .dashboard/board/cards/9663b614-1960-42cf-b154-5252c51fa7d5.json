@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T08:57:59.814Z",
-  "updatedAt": "2026-11-30T16:39:28.993Z",
+  "updatedAt": "2026-11-30T16:43:49.433Z",
   "branch": "cap-each-pane-s-cpu-and-memory",
   "pullRequest": 502,
   "comments": [
     {
       "at": "2026-11-30T16:39:28.926Z",
       "body": "Pull request #502 opened: Box each agent at 3G/4G with per-project caps, and say when the box kills a command https://github.com/naeemba/dashboard/pull/502"
+    },
+    {
+      "at": "2026-11-30T16:43:49.430Z",
+      "body": "User approved (2026-11-30): new-crm gets agents: { memoryHighGigabytes: 5, memoryMaxGigabytes: 6 } in ~/.dashboard/projects.yaml. Not applied yet: the installed 2.62.0 refuses the unknown 'agents' field and every project command fails, so main adds it right after the rebuild that carries #502 (check the key names against the merged code)."
     }
   ],
   "column": "Review",
