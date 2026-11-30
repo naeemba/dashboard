@@ -1,5 +1,5 @@
 // Per page slot, the end of a session that died still being told to its screen: its `ended` waits on
-// the journal (endedWith), and a prompt or a new session in that time would land before it, and the
+// the journal (memoryEnding), and a prompt or a new session in that time would land before it, and the
 // `ended` would wipe them. What comes after is held until the end is told, unless the slot is
 // stopped first (drop): a prompt held for a page closed in that time never starts a session.
 export function slotEndings(): {

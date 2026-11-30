@@ -19,9 +19,10 @@ import { forkFrom } from '../../shared/chat/chat-rewind';
 import { homedir } from 'node:os';
 import { failureText } from '../../shared/errors/failure';
 import { runningUnits } from '../processes/memory-sweep';
-import { endedWith } from '../processes/out-of-memory';
+import { settleSessionEnd } from '../panes/dead-agent';
+import { paneExitEntry, type LogDraft } from '../../shared/app/log-entry';
 import { slotEndings } from './slot-endings';
-import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
+import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { leasedPaneEnvironment } from '../command/pane-environment';
 import type { PanePortLeases } from '../command/pane-ports';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
@@ -102,6 +103,8 @@ export type ChatHost = {
   signed(slot: number, told: HookTold, waiting?: StopWaiting): void;
   // The main session in `slot` was stopped (`asked`), or ended on its own: what the watchdog kept of it goes.
   mainStopped(slot: number, asked: boolean): void;
+  // The app's log, for a session's end.
+  log(draft: LogDraft): void;
 };
 
 // `stopped` is a close the app asked for — a project closed, a new conversation — which ends the
@@ -182,9 +185,9 @@ export function registerChatSessions(
     const opened = conversation(slot, projectPath);
     const worker = opened.screen;
     // The pane the session is, as every terminal pane is told: a page's main is its place 0.
-    const environment = leasedPaneEnvironment(
-      { ...host.environment, PATH: await shellPath }, worker?.id ?? terminalId(slot, MAIN_INDEX), worker?.projectPath ?? projectPath, host.portLeases,
-    );
+    const paneId = worker?.id ?? terminalId(slot, MAIN_INDEX);
+    const paneProject = worker?.projectPath ?? projectPath;
+    const environment = leasedPaneEnvironment({ ...host.environment, PATH: await shellPath }, paneId, paneProject, host.portLeases);
     const executable = claudeExecutable();
     // Every session's turns begin and end on its stream: main's, so a worker's stop notice can wait
     // for the end (workers-decision-1), and a screen's, so a change of conversation is refused mid-turn.
@@ -311,12 +314,13 @@ export function registerChatSessions(
       sessions.delete(slot);
       // A Claude the kernel killed at its scope's cap says only that it was killed. Asked once the
       // session is out of the map, so a prompt sent while the journal answers starts a new one, once
-      // the screen has been told this one ended.
+      // the screen has been told this one ended. Logged as a terminal agent's death is (dead-agent.ts).
       const said = error;
-      await endings.ending(slot, async () => {
-        const why = said === null ? null : await endedWith(said, session.unit, Date.now());
-        host.send(slot, { kind: 'ended', error: why });
-      });
+      const endedAt = Date.now();
+      await endings.ending(slot, () => settleSessionEnd(said, session.unit, endedAt, {
+        log: (cause, clean) => host.log(paneExitEntry(paneProject, paneFromId(paneId).index, cause, clean, true, endedAt)),
+        told: (why) => host.send(slot, { kind: 'ended', error: why }),
+      }));
     })();
     return session;
   }

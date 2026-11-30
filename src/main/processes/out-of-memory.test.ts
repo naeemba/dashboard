@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capShown, endedWith, OUT_OF_MEMORY_MESSAGE, outOfMemoryEnding, outOfMemoryKills } from './out-of-memory';
+import { capShown, memoryEnding, withEnding, OUT_OF_MEMORY_MESSAGE, outOfMemoryEnding, outOfMemoryKills } from './out-of-memory';
 import type { Probe } from './scope-support';
 
 const KILL = 'agent-shop-1-k4f2.scope: The kernel OOM killer killed some processes in this unit.';
@@ -44,11 +44,23 @@ describe('outOfMemoryEnding', () => {
   });
 });
 
-describe('endedWith', () => {
+describe('memoryEnding and withEnding', () => {
   it("adds the memory to a session's error, and leaves any other error as it was", async () => {
-    expect(await endedWith('Claude Code process terminated by signal SIGKILL', 'agent-shop-1-k4f2.scope', 120_000, journal(KILL)))
-      .toBe('Claude Code process terminated by signal SIGKILL (out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its memory cap)');
-    expect(await endedWith('The screen host stopped', 'agent-shop-1-k4f2.scope', 120_000, journal(''))).toBe('The screen host stopped');
+    const said = 'Claude Code process terminated by signal SIGKILL';
+    expect(withEnding(said, await memoryEnding(false, 'agent-shop-1-k4f2.scope', 120_000, journal(KILL))))
+      .toBe(`${said} (out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its memory cap)`);
+    expect(withEnding('The screen host stopped', await memoryEnding(false, 'agent-shop-1-k4f2.scope', 120_000, journal('')))).toBe('The screen host stopped');
+  });
+
+  // A plain shell's `exit` would otherwise run journalctl, and a /exit after a killed tsc read as memory.
+  it('never asks the journal of a clean end', async () => {
+    let asked = false;
+    expect(await memoryEnding(true, 'agent-shop-1-k4f2.scope', 120_000, async () => { asked = true; return KILL; })).toBeNull();
+    expect(asked).toBe(false);
+  });
+
+  it('reads a journal that failed as no memory', async () => {
+    expect(await memoryEnding(false, 'agent-shop-1-k4f2.scope', 120_000, async () => { throw new Error('gone'); })).toBeNull();
   });
 });
 

@@ -48,7 +48,7 @@ import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '..
 import { installSkills } from './skills/install-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
-import { settleDeadAgent } from './panes/dead-agent';
+import { settlePaneDeath } from './panes/dead-agent';
 import { boardChanges } from './board/board-changes';
 import { peekBoard } from './board/board-store';
 import { readMarket } from './markets/markets-fetch';
@@ -234,11 +234,13 @@ const panes = paneShells({
   ended(id, death) {
     const { slot, index } = paneFromId(id);
     const agent = agentRunsIn(slot, index);
-    logStore.log(paneExitEntry(projectIn(slot)?.path, index, death.code, agent));
-    if (!agent) return releaseAgentPane(id);
-    // Every terminal agent's death is told to its main, and why (dead-agent.ts).
-    void settleDeadAgent(panes.scopeUnits.get(id) ?? null, Date.now(), death, {
-      replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id),
+    const projectPath = projectIn(slot)?.path;
+    if (!agent) releaseAgentPane(id);
+    // Every pane's death is logged by its cause, and every terminal agent's told to its main (dead-agent.ts).
+    const endedAt = Date.now();
+    void settlePaneDeath(panes.scopeUnits.get(id) ?? null, endedAt, death, {
+      log: (cause, clean) => logStore.log(paneExitEntry(projectPath, index, cause, clean, agent, endedAt)),
+      agent: agent ? { replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id) } : undefined,
     });
   },
   workerState: (id, state) => { workerAnswers.notify(id, state); }, turnOver: (id) => workerAnswers.turnOver(id),
@@ -522,7 +524,7 @@ const chats = registerChatSessions(table, {
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },
   mainTurn: (slot, midTurn) => workerAnswers.mainTurn(slot, midTurn),
   signed: (slot, told, waiting) => workerAnswers.mainSigned(slot, told, waiting),
-  mainStopped: (slot, asked) => workerAnswers.mainStopped(slot, asked),
+  mainStopped: (slot, asked) => workerAnswers.mainStopped(slot, asked), log: (draft) => logStore.log(draft),
 });
 // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
 // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.

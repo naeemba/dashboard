@@ -5,7 +5,7 @@
 export const LOG_FIXTURE_LINES = [
   '{"level":"info","kind":"app","message":"started v1.16.0","time":"2026-10-26T07:17:21.985Z"}',
   '{"level":"info","kind":"project","project":"/home/user/projects/alpha","message":"opened","time":"2026-10-26T07:17:22.154Z"}',
-  '{"level":"warn","kind":"pane","project":"/home/user/projects/dashboard","message":"terminal 3 exited (code 129)","time":"2026-10-29T12:12:05.074Z"}',
+  '{"level":"warn","kind":"pane","project":"/home/user/projects/dashboard","message":"terminal 3 ended: exit code 129","time":"2026-10-29T12:12:05.074Z"}',
   '{"level":"error","kind":"error","message":"there is no file /boot here","time":"2026-10-30T09:01:44.210Z"}',
   '{"source":"main","level":"info","kind":"app","message":"started v2.45.0+cc807141cc73","time":"2026-11-08T22:42:14.982Z","build":"2.45.0+cc807141cc73"}',
   '{"source":"main","level":"info","kind":"agent","project":"/home/user/projects/dotfiles","message":"agent started in terminal 2","context":{"pane":1},"time":"2026-11-08T22:45:18.043Z","build":"2.45.0+cc807141cc73"}',

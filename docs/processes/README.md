@@ -170,7 +170,7 @@ When the process killed is Claude itself, its death says so. The user manager
 logs one line per kill with the scope's name (`USER_UNIT`, message id
 `fe6faa94e7774663a0da52717891d8ef`), which outlives the scope's collection;
 `outOfMemoryKills` in `out-of-memory.ts` reads it with `journalctl --user`,
-and every death of an agent asks it for the minute before the end:
+and every end that was not clean asks it for the minute before the end:
 
 - A Claude screen's session, main's or a worker's, that ends with an error has
   `(out of memory: the kernel killed processes in its scope (<unit>) at its
@@ -186,6 +186,11 @@ and every death of an agent asks it for the minute before the end:
   signal that killed it (or the pane host lost under it) and the last lines
   its pane printed; its pane is let go once the journal answers, unless an
   agent started in it meanwhile (`src/main/panes/dead-agent.ts`).
+- Every pane's death, a plain shell's too, and every screen session's end is
+  logged by the same cause with the memory sentence after it, at warn for
+  anything but a clean exit. A clean end (exit code 0, a session with no error)
+  never asks the journal (`memoryEnding`), so a plain `exit` costs no
+  `journalctl`.
 
 Off Linux, unscoped, or with a journal that will not answer, nothing is added.
 
