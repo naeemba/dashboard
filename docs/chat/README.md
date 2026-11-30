@@ -267,6 +267,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
   the page's remembered one with its cut, or a worker screen's own),
   `mid-turns.ts` (which slots are mid-turn, the refusal's state),
+  `slot-endings.ts` (a prompt held behind the slot's last session's end),
   `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
