@@ -11,7 +11,7 @@ import { temporaryEnvironment, type TemporaryFolders } from '../command/pane-tem
 import { livePane } from '../workers/own-pane';
 import { repositoryTop } from '../workflow/hook-answer';
 import { projectName } from '../workers/project-names';
-import { exitFile, JOB_HOST_FOLDER, jobArguments, jobId, jobIndex, jobKey, jobLog, lastLines, writtenExit } from './job-command';
+import { exitFile, JOB_HOST_FOLDER, jobArguments, jobKey, jobLog, lastLines, writtenExit } from './job-command';
 import { JOBS_FILE, readJobs, writeJobs } from './job-store';
 import { RESULT_LINES, type Job, type MachineReading } from './jobs';
 
@@ -75,7 +75,7 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
     // no file written, and its job ended with no code rather than as a failing run.
     shell.onExit(() => {
       shells.delete(id);
-      main.temporary.release(JOB_HOST_FOLDER, jobIndex(id));
+      main.temporary.release(jobKey(id));
       queue.ended(id, writtenExit(readText(exitFile(jobLog(logFolder, id)))));
     });
   }
@@ -93,7 +93,7 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
       const scoped = await main.scoped({ kind: 'job', id: `${projectName(job.askers[0].paneProject)}-${job.id}`, projectPath: job.askers[0].paneProject, file: program, args });
       listen(job.id, main.host.spawn({
         key: jobKey(job.id), file: program, args, scope: scoped.unit === null ? undefined : scoped,
-        cwd: job.folder, env: { ...job.environment, ...temporaryEnvironment(main.temporary.take(JOB_HOST_FOLDER, jobIndex(job.id))) }, cols: 160, rows: 48,
+        cwd: job.folder, env: { ...job.environment, ...temporaryEnvironment(main.temporary.take(jobKey(job.id))) }, cols: 160, rows: 48,
       }));
       return scoped.unit;
     },
@@ -126,7 +126,7 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
     // Once the pane host has said what it kept: the jobs it kept running are listened to again.
     start() {
       const kept = main.host.adopt(JOB_HOST_FOLDER).map(({ survivor, shell }) => {
-        const id = jobId(paneOfKey(survivor.key).index);
+        const id = `j${paneOfKey(survivor.key).index}`;
         listen(id, shell);
         return id;
       });

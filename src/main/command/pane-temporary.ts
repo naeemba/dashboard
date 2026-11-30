@@ -17,9 +17,10 @@ import { paneOfKey } from '../panes/pane-host-protocol';
 // the pane taken again in the same breath gets a fresh folder under the same name.
 
 export type TemporaryFolders = {
-  // The holder's folder, made now if it is missing, or null where panes keep the platform's own.
-  take(projectPath: string, index: number): string | null;
-  release(projectPath: string, index: number): void;
+  // The folder of the holder with this pane host key, made now if it is missing, or null where panes
+  // keep the platform's own.
+  take(key: string): string | null;
+  release(key: string): void;
   // Every pane of a project closing, its main among them.
   releaseProject(projectPath: string): void;
   // Removes every folder but those of the keys given and those taken since launch: what a crash left.
@@ -28,7 +29,10 @@ export type TemporaryFolders = {
 
 const hashed = (text: string, length: number) => createHash('sha256').update(text).digest('hex').slice(0, length);
 const projectPrefix = (projectPath: string) => `${hashed(projectPath, 10)}-`;
-const folderName = (projectPath: string, index: number) => `${projectPrefix(projectPath)}${index}`;
+const folderName = (key: string) => {
+  const { projectPath, index } = paneOfKey(key);
+  return `${projectPrefix(projectPath)}${index}`;
+};
 const GONE = '.gone-';
 
 // Where this copy's folders live, or null on Windows, whose temporary folder is on disk already. The
@@ -67,27 +71,23 @@ export function temporaryFolders(root: string | null): TemporaryFolders {
     rm(path.join(root, gone), { recursive: true, force: true }, () => undefined);
   };
   return {
-    take(projectPath, index) {
+    take(key) {
       if (root === null) return null;
-      const name = folderName(projectPath, index);
+      const name = folderName(key);
       takenThisRun.add(name);
       const folder = path.join(root, name);
       mkdirSync(folder, { recursive: true, mode: 0o700 });
       return folder;
     },
-    release(projectPath, index) {
-      remove(folderName(projectPath, index));
+    release(key) {
+      remove(folderName(key));
     },
     releaseProject(projectPath) {
       const prefix = projectPrefix(projectPath);
       for (const name of entries()) if (name.startsWith(prefix)) remove(name);
     },
     prune(liveKeys) {
-      const live = new Set(takenThisRun);
-      for (const key of liveKeys) {
-        const { projectPath, index } = paneOfKey(key);
-        live.add(folderName(projectPath, index));
-      }
+      const live = new Set([...takenThisRun, ...[...liveKeys].map(folderName)]);
       for (const name of entries()) if (!live.has(name)) remove(name);
     },
   };

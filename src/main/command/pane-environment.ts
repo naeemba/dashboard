@@ -3,6 +3,7 @@ import path from 'node:path';
 import { markCommonJs, replaceFileIfChanged } from '../app/replace-file';
 import { failureText } from '../../shared/errors/failure';
 import { paneFromId } from '../../shared/panes/terminals';
+import { paneKey } from '../panes/pane-host-protocol';
 import { PORTS_PER_PANE, type PanePortLeases } from './pane-ports';
 import { temporaryEnvironment, type TemporaryFolders } from './pane-temporary';
 
@@ -64,7 +65,7 @@ export function paneLeases(ports: PanePortLeases, temporary: TemporaryFolders): 
     temporary,
     release(projectPath, index) {
       ports.release(projectPath, index);
-      temporary.release(projectPath, index);
+      temporary.release(paneKey(projectPath, index));
     },
     releaseProject(projectPath) {
       ports.releaseProject(projectPath);
@@ -89,7 +90,7 @@ export function leasedPaneEnvironment(shared: Record<string, string>, pane: stri
   return {
     ...shared, DASHBOARD_PANE: pane, DASHBOARD_PANE_PROJECT: projectPath,
     ...(port === null ? {} : { PORT: String(port), DASHBOARD_PORTS: `${port}-${port + PORTS_PER_PANE - 1}` }),
-    ...temporaryEnvironment(leases.temporary.take(projectPath, index)),
+    ...temporaryEnvironment(leases.temporary.take(paneKey(projectPath, index))),
   };
 }
 

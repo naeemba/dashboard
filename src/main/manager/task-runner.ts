@@ -3,6 +3,7 @@ import { projectName } from '../workers/project-names';
 import { spawnScoped } from '../processes/spawn-scoped';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import { temporaryEnvironment, type TemporaryFolders } from '../command/pane-temporary';
+import { paneKey } from '../panes/pane-host-protocol';
 import { tailLines } from '../../shared/manager/manager';
 import { taskArguments } from '../../shared/panes/shell';
 import { finishedTasks, lastPrintableLine, printableLines, type RunningTask, type TaskResult } from '../../shared/manager/tasks';
@@ -118,13 +119,13 @@ export function taskRunner(ports: TaskPorts): TaskRunner {
       // would block on an answer that cannot arrive, leaving the row on `running` with nothing on screen
       // saying a question was asked; closed, the same command fails at once and the row shows what it said.
       // systemd-run --scope runs the shell as itself, so the process group killTask stops is the task's.
-      const number = ++started;
+      const folderKey = paneKey(TASK_FOLDER, ++started);
       const child = spawnScoped(scoped, {
         cwd: projectPath, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, ...temporaryEnvironment(ports.temporary.take(TASK_FOLDER, number)) },
+        env: { ...process.env, ...temporaryEnvironment(ports.temporary.take(folderKey)) },
       });
       const end = (result: TaskResult): void => {
-        ports.temporary.release(TASK_FOLDER, number);
+        ports.temporary.release(folderKey);
         finishTask(child, runNumber, result);
       };
       // Both streams into one buffer. A tool that reports on stderr — most of them, for a summary — would

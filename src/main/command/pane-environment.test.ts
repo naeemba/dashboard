@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { environmentForPanes, keptCommands, paneCommands, leasedPaneEnvironment, paneLeases } from './pane-environment';
 import type { PanePortLeases } from './pane-ports';
 import type { TemporaryFolders } from './pane-temporary';
+import { paneKey } from '../panes/pane-host-protocol';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 function build(stamp: string): string {
@@ -62,13 +63,21 @@ describe('environmentForPanes', () => {
 describe('leasedPaneEnvironment', () => {
   // Leases that note every call as `<kind> <arguments>`, answering a port and a folder or null.
   function leasing(port: number | null, folder: string | null, calls: string[] = []) {
-    const lease = <T>(kind: string, taken: T) => ({
-      take: (projectPath: string, index: number) => (calls.push(`${kind} take ${projectPath} ${index}`), taken),
-      release: (projectPath: string, index: number) => { calls.push(`${kind} release ${projectPath} ${index}`); },
+    const releases = (kind: string) => ({
       releaseProject: (projectPath: string) => { calls.push(`${kind} releaseProject ${projectPath}`); },
       prune: (liveKeys: Iterable<string>) => { calls.push(`${kind} prune ${[...liveKeys].join(',')}`); },
     });
-    return paneLeases(lease<number | null>('ports', port) as PanePortLeases, lease<string | null>('folder', folder) as TemporaryFolders);
+    const ports: PanePortLeases = {
+      ...releases('ports'),
+      take: (projectPath, index) => (calls.push(`ports take ${projectPath} ${index}`), port),
+      release: (projectPath, index) => { calls.push(`ports release ${projectPath} ${index}`); },
+    };
+    const folders: TemporaryFolders = {
+      ...releases('folder'),
+      take: (key) => (calls.push(`folder take ${key}`), folder),
+      release: (key) => { calls.push(`folder release ${key}`); },
+    };
+    return paneLeases(ports, folders);
   }
 
   it('hands a pane its id, its project, the port range it leases and its temporary folder', () => {
@@ -77,7 +86,7 @@ describe('leasedPaneEnvironment', () => {
       HOME: '/home/ann', DASHBOARD_PANE: '1:2', DASHBOARD_PANE_PROJECT: '/work/app', PORT: '20030', DASHBOARD_PORTS: '20030-20039',
       TMPDIR: '/cache/t/a-2', TMP: '/cache/t/a-2', TEMP: '/cache/t/a-2',
     });
-    expect(calls).toEqual(['ports take /work/app 2', 'folder take /work/app 2']);
+    expect(calls).toEqual(['ports take /work/app 2', `folder take ${paneKey('/work/app', 2)}`]);
   });
 
   it('names no port when every range is leased, and keeps the inherited temporary folder without one', () => {
@@ -94,7 +103,7 @@ describe('leasedPaneEnvironment', () => {
     leases.releaseProject('/work/app');
     leases.prune(new Set(['k']));
     expect(calls).toEqual([
-      'ports release /work/app 2', 'folder release /work/app 2', 'ports releaseProject /work/app', 'folder releaseProject /work/app',
+      'ports release /work/app 2', `folder release ${paneKey('/work/app', 2)}`, 'ports releaseProject /work/app', 'folder releaseProject /work/app',
       'ports prune k', 'folder prune k',
     ]);
   });
