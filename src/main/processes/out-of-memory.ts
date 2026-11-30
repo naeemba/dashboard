@@ -67,6 +67,10 @@ export function killCounts(events: string | null): KillCounts | null {
 // memory when the kernel killed in its scope as it ended. The CLI's own error says only that it was
 // killed.
 export async function endedWith(said: string, unit: string | null, endedAt: number, journal?: Probe): Promise<string> {
-  const ending = await outOfMemoryEnding(unit, endedAt, journal);
+  return withEnding(said, await outOfMemoryEnding(unit, endedAt, journal));
+}
+
+// What was `said` of an end, with the memory after it when outOfMemoryEnding found one.
+export function withEnding(said: string, ending: string | null): string {
   return ending === null ? said : `${said} (${ending})`;
 }

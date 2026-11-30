@@ -50,7 +50,7 @@ describe('settlePaneDeath', () => {
     const done: string[] = [];
     await settlePaneDeath(unit, 120_000, { code, signal, output: '', ...(lost === undefined ? {} : { lost }) }, {
       log: (cause, clean) => done.push(`${clean ? 'info' : 'warn'} ${cause}`),
-      ...(agent ? { agent: { replaced: () => replaced, ended: (why: string) => done.push(`ended ${why}`), release: () => done.push('released') } } : {}),
+      agent: agent ? { replaced: () => replaced, ended: (why) => done.push(`ended ${why}`), release: () => done.push('released') } : undefined,
     }, journal(output));
     return done;
   }

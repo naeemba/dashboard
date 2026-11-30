@@ -239,7 +239,7 @@ const panes = paneShells({
     // Every pane's death is logged by its cause, and every terminal agent's told to its main (dead-agent.ts).
     void settlePaneDeath(panes.scopeUnits.get(id) ?? null, Date.now(), death, {
       log: (cause, clean) => logStore.log(paneExitEntry(projectPath, index, cause, clean, agent)),
-      ...(agent ? { agent: { replaced: () => panes.shells.has(id), ended: (why: string) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id) } } : {}),
+      agent: agent ? { replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id) } : undefined,
     });
   },
   workerState: (id, state) => { workerAnswers.notify(id, state); }, turnOver: (id) => workerAnswers.turnOver(id),
