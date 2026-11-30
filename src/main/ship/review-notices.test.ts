@@ -77,6 +77,38 @@ describe('review notices', () => {
     await expect(sweep.review(CARD)).resolves.toMatchObject({ refused: expect.stringContaining('start the review again once it ends') });
   });
 
+  // A card the sweep already tried is not tried again, so its worker's pause promises nothing.
+  it('tells main nothing of a pause on a card the sweep already marked', async () => {
+    const { entry } = flight(12);
+    let paused = false;
+    const { ports: made, log } = ports(entry, {
+      loopMissing: () => '/pr-loop is not installed',
+      agentWorksIn: () => paused,
+      pausedOn: () => (paused ? PAUSE : null),
+    });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    paused = true;
+    await sweep.run();
+    expect(log.told).toEqual(['The review of "Ship it" (pull request #12) is held: /pr-loop is not installed.']);
+  });
+
+  // With the loop off, a start by hand that met a dirty worktree is still retried by the sweep.
+  it('promises a start for a pause on a review started by hand that met a dirty worktree, with the loop off', async () => {
+    const { entry } = flight(12);
+    let paused = false;
+    const { ports: made } = ports(entry, {
+      autoLoop: () => false,
+      removeWorktree: async () => ({ ok: false, message: '', dirty: ['src/a.ts'] }),
+      agentWorksIn: () => paused,
+      pausedOn: () => (paused ? PAUSE : null),
+    });
+    const sweep = sweepWith(made);
+    await expect(sweep.review(CARD)).resolves.toMatchObject({ refused: expect.stringContaining('waiting for the commit') });
+    paused = true;
+    await expect(sweep.review(CARD)).resolves.toMatchObject({ refused: expect.stringContaining('the review starts once that ends') });
+  });
+
   it('tells main once of a sweep-started review held by another agent in its worktree', async () => {
     const { entry } = flight(12);
     const { ports: made, log } = ports(entry, { agentAtWorkIn: () => '0:7' });
