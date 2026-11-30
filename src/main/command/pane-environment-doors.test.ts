@@ -13,5 +13,7 @@ describe('withPaneId', () => {
     // The screen host runs a screen's session on the options chat-sessions.ts built and sent it.
     expect(callsOf('{ query }')).toEqual({ 'src/main/chat/chat-sessions.ts': 1, 'src/main/workers/screen-host-entry.ts': 1 });
     expect(callsOf('paneEnvironment')).toEqual({ 'src/main/main.ts': 3 });
+    // A pane's lease is freed where main drops a pane and where it closes a project, nowhere else.
+    expect(callsOf('portLeases.release')).toEqual({ 'src/main/main.ts': 2 });
   });
 });

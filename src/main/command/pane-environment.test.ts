@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { environmentForPanes, keptCommands, paneCommands, firstPanePort, withPaneId } from './pane-environment';
+import { environmentForPanes, keptCommands, paneCommands, withPaneId } from './pane-environment';
+import type { PanePortLeases } from './pane-ports';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 function build(stamp: string): string {
@@ -58,22 +59,18 @@ describe('environmentForPanes', () => {
 });
 
 describe('withPaneId', () => {
-  it('hands a pane its id, its project and a port range of its own', () => {
-    expect(withPaneId({ HOME: '/home/ann' }, '1:2', '/work/app')).toEqual({
-      HOME: '/home/ann', DASHBOARD_PANE: '1:2', DASHBOARD_PANE_PROJECT: '/work/app', PORT: '20530', DASHBOARD_PORTS: '20530-20539',
+  const leasing = (port: number | null): PanePortLeases => ({ take: () => port, release: () => undefined, releaseProject: () => undefined });
+
+  it('hands a pane its id, its project and the port range it leases', () => {
+    const taken: [string, number][] = [];
+    const leases = { ...leasing(20_030), take: (projectPath: string, index: number) => (taken.push([projectPath, index]), 20_030) };
+    expect(withPaneId({ HOME: '/home/ann' }, '1:2', '/work/app', leases)).toEqual({
+      HOME: '/home/ann', DASHBOARD_PANE: '1:2', DASHBOARD_PANE_PROJECT: '/work/app', PORT: '20030', DASHBOARD_PORTS: '20030-20039',
     });
+    expect(taken).toEqual([['/work/app', 2]]);
   });
 
-  it('gives no two panes of the app an overlapping range', () => {
-    const firsts = [0, 1, 7].flatMap((slot) => [-1, 0, 1, 2, 48].map((index) => firstPanePort(`${slot}:${index}`)));
-    expect(firsts).not.toContain(null);
-    expect(new Set(firsts).size).toBe(firsts.length);
-  });
-
-  it('gives none to the manager\'s page or a pane past the page\'s range', () => {
-    expect(firstPanePort('-1:1')).toBeNull();
-    expect(firstPanePort('0:49')).toBeNull();
-    expect(firstPanePort('200:1')).toBeNull();
-    expect(withPaneId({}, '-1:1', '/work/app')).not.toHaveProperty('PORT');
+  it('names no port when every range is leased', () => {
+    expect(withPaneId({}, '1:2', '/work/app', leasing(null))).not.toHaveProperty('PORT');
   });
 });

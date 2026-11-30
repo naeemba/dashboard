@@ -11,6 +11,7 @@ import { projectName } from '../workers/project-names';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import type { Screens } from '../../shared/remote-host/screens';
 import { withPaneId } from '../command/pane-environment';
+import type { PanePortLeases } from '../command/pane-ports';
 import { pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
 import type { WorkerState } from '../../shared/app/bridge';
@@ -24,6 +25,7 @@ export function paneShells(main: {
   commands: ReadonlyMap<string, PaneCommand>;
   screens: Screens;
   environment: Record<string, string>;
+  portLeases: PanePortLeases;
   temporary: string;
   // Where a kept editor's socket goes (nvim-remote.ts's keptEditorSocket).
   userData: string;
@@ -91,7 +93,7 @@ export function paneShells(main: {
       const { cols, rows } = sizeOfPane(main.screens, id);
       shell = main.host.spawn({
         key: paneKey(projectPath, index),
-        file: shellCommand, args: paneArguments, cwd: entry.directory, env: withPaneId(main.environment, id, projectPath), cols, rows,
+        file: shellCommand, args: paneArguments, cwd: entry.directory, env: withPaneId(main.environment, id, projectPath, main.portLeases), cols, rows,
         scope: scoped.unit === null ? undefined : scoped,
       });
     } catch {

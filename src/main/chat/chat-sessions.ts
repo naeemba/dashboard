@@ -18,6 +18,7 @@ import { failureText } from '../../shared/errors/failure';
 import { runningUnits } from '../processes/memory-sweep';
 import { MAIN_INDEX, terminalId } from '../../shared/panes/terminals';
 import { withPaneId } from '../command/pane-environment';
+import type { PanePortLeases } from '../command/pane-ports';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
 import { readStringRecord } from '../app/string-record-file';
 import { claudeExecutable, scopedQuery } from './claude-process';
@@ -76,6 +77,7 @@ export type ChatHost = {
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
   // The environment every pane gets, so the agent's own shell can find the board command too.
   environment: Record<string, string>;
+  portLeases: PanePortLeases;
   userData: string;
   // The conversation the main session is running now, for the app's session index: on every init,
   // a resume of the remembered one included, and undefined once it is cleared or the session ends.
@@ -171,7 +173,7 @@ export function registerChatSessions(
     const worker = opened.screen;
     // The pane the session is, as every terminal pane is told: a page's main is its place 0.
     const environment = withPaneId(
-      { ...host.environment, PATH: await shellPath }, worker?.id ?? terminalId(slot, MAIN_INDEX), worker?.projectPath ?? projectPath,
+      { ...host.environment, PATH: await shellPath }, worker?.id ?? terminalId(slot, MAIN_INDEX), worker?.projectPath ?? projectPath, host.portLeases,
     );
     const executable = claudeExecutable();
     // Every session's turns begin and end on its stream: main's, so a worker's stop notice can wait

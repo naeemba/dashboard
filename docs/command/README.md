@@ -188,10 +188,13 @@ and `unqueue`, whose queue id names no pane, is refused there for the folder.
 
 Each pane is also given ports of its own, so two worktrees' dev servers never
 meet on 3000: `PORT`, which most dev servers read, and `DASHBOARD_PORTS`, its
-range of ten (`20530-20539`), counted from the pane's place from 20000, below
-every platform's ephemeral range. The manager's page and a worker numbered
-past 48 get none. The work-card and dashboard-browser skills tell workers to
-listen there.
+range of ten (`20030-20039`). A pane leases the first free range from 20000 up,
+below every platform's ephemeral range, and holds it by its project and place,
+the key the pane host keeps its shell by: a shell kept through a restart keeps
+it, and a closed pane or project frees it. The table, `pane-ports.json` beside
+the settings file, is shared by every copy of the app, so a second copy skips
+the first's ranges; full, a pane gets no range rather than a shared one. The
+work-card and dashboard-browser skills tell workers to listen there.
 
 ## Security
 
@@ -284,7 +287,8 @@ Folders: `src/main/command/`.
   `reach-app.test.ts`, `start-app.ts`, `start-app.test.ts`
 - Where the app says its socket is: `app-address.ts`, `app-address.test.ts`
 - What every pane is handed to reach the app, and its ports: `pane-environment.ts`,
-  `pane-environment.test.ts`, `pane-environment-doors.test.ts`
+  `pane-environment.test.ts`, `pane-environment-doors.test.ts`, `pane-ports.ts`,
+  `pane-ports.test.ts`
 - The launcher: `scripts/rebuild.sh`
 - What a program prints when it throws: `failure-line.ts`, `failure-line.test.ts`
 - Ending quietly when the reader of the output goes away (`| head`):

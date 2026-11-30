@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { markCommonJs, replaceFileIfChanged } from '../app/replace-file';
 import { failureText } from '../../shared/errors/failure';
-import { EDITOR_INDEX, paneFromId } from '../../shared/panes/terminals';
+import { paneFromId } from '../../shared/panes/terminals';
+import { PORTS_PER_PANE, type PanePortLeases } from './pane-ports';
 
 // What every pane's shell is handed so an agent in it can reach this app: the command files and the
 // socket. Built once in main.ts; every pane gets the same object, and the values that are each pane's
@@ -45,37 +46,17 @@ export function keptCommands(buildFolder: string, folder: string, warn: (line: s
   }
 }
 
-// One pane's environment: the shared one, its own id, which the browser command acts for, and the
-// project it is a pane of. A shell the pane host keeps through a restart keeps both, and its id may
-// name another pane by then (a project closed before the restart moves the ones after it); the door
-// reads the live id off the project and the pane's place in it (browser-requests.ts).
-export function withPaneId(shared: Record<string, string>, pane: string, projectPath: string): Record<string, string> {
-  const port = firstPanePort(pane);
+// One pane's environment: the shared one, its own id, which the browser command acts for, the
+// project it is a pane of, and the ports it leases (pane-ports.ts). A shell the pane host keeps
+// through a restart keeps all of them, and its id may name another pane by then (a project closed
+// before the restart moves the ones after it); the door reads the live id off the project and the
+// pane's place in it (browser-requests.ts). Its lease is held by its project and place, so it stays.
+export function withPaneId(shared: Record<string, string>, pane: string, projectPath: string, leases: PanePortLeases): Record<string, string> {
+  const port = leases.take(projectPath, paneFromId(pane).index);
   return {
     ...shared, DASHBOARD_PANE: pane, DASHBOARD_PANE_PROJECT: projectPath,
     ...(port === null ? {} : { PORT: String(port), DASHBOARD_PORTS: `${port}-${port + PORTS_PER_PANE - 1}` }),
   };
-}
-
-// Each pane's own ports, so two worktrees' dev servers never meet on 3000 (retro 2.62.0: a worker
-// found it taken and nearly killed the other's server). PORT, which most dev servers read, is the
-// first; DASHBOARD_PORTS names the whole range for a second server or a test run. Counted from the
-// pane's place, so no two open panes of this app share one; below every platform's ephemeral range
-// (32768 on Linux), so an outgoing connection never takes one. Null where the place has no range: the
-// manager's page (MANAGER_SLOT), or a worker numbered past PANES_PER_PAGE. A closed project leaves its
-// slot empty, so a live pane's place never moves under it; two limits stay: a shell the pane host kept
-// through a restart keeps its range while its place may have moved (withPaneId above), and a second
-// copy of the app (another userData) counts the same ranges.
-const FIRST_PANE_PORT = 20_000;
-const PORTS_PER_PANE = 10;
-const PANES_PER_PAGE = 50;
-
-export function firstPanePort(pane: string): number | null {
-  const { slot, index } = paneFromId(pane);
-  const place = index - EDITOR_INDEX;
-  if (slot < 0 || place < 0 || place >= PANES_PER_PAGE) return null;
-  const first = FIRST_PANE_PORT + (slot * PANES_PER_PAGE + place) * PORTS_PER_PANE;
-  return first + PORTS_PER_PANE - 1 > 65_535 ? null : first;
 }
 
 // `appExecutable` is what `dashboard` starts when no app answers (start-app.ts), or null for a
