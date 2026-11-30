@@ -1,0 +1,11 @@
+{
+  "id": "e9b18826-96e3-45f7-8364-dcd4a5254c15",
+  "title": "Worker panes run without Claude Code's TypeScript language server, or share one",
+  "notes": "Measured 2026-11-30: every new-crm worker pane runs its own tsserver (node .../typescript/lib/tsserver.js --useInferred, started by Claude Code's LSP integration), 1.4-1.7G each, 3 at once = ~4.5G; the research (d3662716) measured 1.7G too. That is the largest share of a light new-crm pane. Ask: find how Claude Code starts the LSP (setting, plugin, env) and decide with evidence between (a) turning it off for worker panes (keep it for main and for panes the person opens by hand) and (b) a cap or shared server; measure what workers lose without it (diagnostics after edits?) on a real card. Make it a setting with the chosen default. Quality bar: engineer it properly; every door (pane-shells, chat-sessions/screen host, job-runner, task-runner — withPaneId / scopedCommand are the shared points), docs, settings, no dead code, pnpm check green; list what only a hand check in the rebuilt app proves. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-30T19:18:38.038Z",
+  "updatedAt": "2026-11-30T19:18:38.039Z",
+  "column": "Backlog",
+  "order": 1
+}
