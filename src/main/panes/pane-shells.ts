@@ -14,6 +14,8 @@ import { leasedPaneEnvironment } from '../command/pane-environment';
 import type { PanePortLeases } from '../command/pane-ports';
 import { pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
+import { DEATH_OUTPUT_KEPT } from './dead-agent';
+import { failureText } from '../../shared/errors/failure';
 import type { WorkerState } from '../../shared/app/bridge';
 
 // Every pane's shell as main holds it, the editor's included: spawned through the pane host or taken
@@ -36,8 +38,9 @@ export function paneShells(main: {
   send(channel: string, ...payload: unknown[]): void;
   // Whether anything will read a pane's screen copy: pane-screen-copy.ts's screenCopyWhile.
   keepsScreens(): boolean;
-  // A pane's own shell ended: what main logs and releases for it.
-  ended(id: string, exitCode: number): void;
+  // A pane's own shell ended: what main logs and releases for it, and tells an agent's main
+  // (dead-agent.ts). `output` is the end of what it printed, raw.
+  ended(id: string, exitCode: number, output: string): void;
   // What a Claude in the pane said of itself that its hooks do not: program-status.ts. Any pane's, so
   // a claude started by hand in a plain shell is marked too.
   workerState(id: string, state: WorkerState): void;
@@ -96,14 +99,15 @@ export function paneShells(main: {
         file: shellCommand, args: paneArguments, cwd: entry.directory, env: leasedPaneEnvironment(main.environment, id, projectPath, main.portLeases), cols, rows,
         scope: scoped.unit === null ? undefined : scoped,
       });
-    } catch {
+    } catch (error: unknown) {
       // The shell itself may be missing — a stale SHELL_COMMAND, say. The pane shows the same exit line
       // a dead shell shows, rather than the spawn taking the window down. A missing nvim is not this
       // case: the shell starts, fails to find it, and exits 127 on its own. Ended the way a dead shell
       // ends, so an agent's pane is released rather than counted as working under its exit line. A
       // plain shell is not ended: under a screen it is started after main claims the worker, and
       // ending it would drop the screen's worker from its main before the screen starts.
-      if (runsAnAgent(entry)) main.ended(id, 127);
+      // Its main is told the spawn's own error, in place of output it never printed.
+      if (runsAnAgent(entry)) main.ended(id, 127, failureText(error));
       screenCopies.get(id)?.exit(127);
       main.send('pty:exit', id, 127);
       return;
@@ -127,6 +131,8 @@ export function paneShells(main: {
     // reading there marks the shell as past its scope runner (pane-shell.ts's foregroundName) even when
     // nothing asks for one before you start a systemd-run of your own. Nothing polls an in-process pane.
     let pastTheRunner = false;
+    // The end of what it printed, for its main's notice should it die (dead-agent.ts).
+    let output = '';
     const status = programStatusReader((answer) => shell.write(answer), (state) => main.workerState(id, state));
     shell.onData((data) => {
       if (!pastTheRunner) pastTheRunner = foregroundName(shell) !== undefined;
@@ -134,6 +140,9 @@ export function paneShells(main: {
       // query Claude sends after its probe, which Claude reads as no.
       status.read(data);
       copy.push(data);
+      // Trimmed once it is twice what is kept, not at every chunk: a slice copies the whole tail.
+      output += data;
+      if (output.length > 2 * DEATH_OUTPUT_KEPT) output = output.slice(-DEATH_OUTPUT_KEPT);
       main.send('pty:data', id, data);
     });
     shell.onExit(({ exitCode }) => {
@@ -143,7 +152,7 @@ export function paneShells(main: {
       // tell the renderer a pane that is busy working had died.
       if (shells.get(id) !== shell) return;
       shells.delete(id);
-      main.ended(id, exitCode);
+      main.ended(id, exitCode, output.slice(-DEATH_OUTPUT_KEPT));
       copy.exit(exitCode);
       main.send('pty:exit', id, exitCode);
     });

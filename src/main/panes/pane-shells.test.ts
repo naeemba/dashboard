@@ -9,12 +9,16 @@ import { paneShells } from './pane-shells';
 import { editorSocket, keptEditorSocket } from '../nvim/nvim-remote';
 import type { ScopeRequest } from '../processes/scope';
 
-// A shell that never runs anything, kept or not.
-function fakeShell(kept?: boolean): PaneShell {
+// A shell that runs nothing until a test prints from it or ends it, kept or not.
+type FakeShell = PaneShell & { print(data: string): void; exit(code: number): void };
+function fakeShell(kept?: boolean): FakeShell {
+  let printed: (data: string) => void = () => undefined;
+  let exited: (event: { exitCode: number }) => void = () => undefined;
   return {
     pid: 1, process: 'zsh', cols: 80, rows: 24, kept,
     write: () => undefined, resize: () => undefined, kill: () => undefined, pause: () => undefined, resume: () => undefined,
-    onData: () => undefined, onExit: () => undefined,
+    onData: (listener) => { printed = listener; }, onExit: (listener) => { exited = listener; },
+    print: (data) => { printed(data); }, exit: (exitCode) => { exited({ exitCode }); },
   };
 }
 
@@ -27,14 +31,17 @@ function shells({ holds = true, spawnFails = false } = {}) {
   let hostSpawned = 0;
   const told: string[] = [];
   const requests: SpawnRequest[] = [];
-  const ended: [string, number][] = [];
+  const ended: [string, number, string][] = [];
+  const spawned: FakeShell[] = [];
   const sent: unknown[][] = [];
   const released: string[] = [];
   const host = {
     spawn: (request: SpawnRequest) => {
       hostSpawned += 1; requests.push(request);
       if (spawnFails) throw new Error('no such file');
-      return fakeShell(true);
+      const shell = fakeShell(true);
+      spawned.push(shell);
+      return shell;
     },
     holds: () => holds,
   } as unknown as PaneHost;
@@ -47,10 +54,10 @@ function shells({ holds = true, spawnFails = false } = {}) {
     screens: screens(), environment: {}, portLeases: { take: () => null, release: (projectPath, index) => { released.push(`${projectPath} ${index}`); }, releaseProject: () => undefined, prune: () => undefined },
     temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
-    projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode) => { ended.push([id, exitCode]); },
+    projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, exitCode, output) => { ended.push([id, exitCode, output]); },
     workerState: (id, state) => { told.push(`${id} ${state}`); },
   });
-  return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent, released };
+  return { ...made, hostSpawned: () => hostSpawned, requests, ended, told, sent, released, spawned };
 }
 
 describe('paneShells', () => {
@@ -58,7 +65,26 @@ describe('paneShells', () => {
   it('ends an agent pane whose shell failed to spawn, exit 127', () => {
     const made = shells({ spawnFails: true });
     made.spawn(AGENT);
-    expect(made.ended).toEqual([[AGENT, 127]]);
+    expect(made.ended).toEqual([[AGENT, 127, 'no such file']]);
+  });
+
+  // Its main's notice says why it died from what it printed last (dead-agent.ts).
+  it('ends a pane whose shell exited with the end of what it printed', () => {
+    const made = shells();
+    made.spawn(AGENT);
+    made.spawned[0].print('Error: ');
+    made.spawned[0].print('x'.repeat(20_000));
+    made.spawned[0].exit(1);
+    expect(made.ended).toEqual([[AGENT, 1, 'x'.repeat(8000)]]);
+  });
+
+  // A pane let go of is no death: its exit arrives after the drop and says nothing.
+  it('does not end a pane it dropped', () => {
+    const made = shells();
+    made.spawn(AGENT);
+    made.drop(AGENT);
+    made.spawned[0].exit(143);
+    expect(made.ended).toEqual([]);
   });
 
   // The renderer clears a dead pane on pty:start (page.ts's restartPane), so a failed spawn sends only

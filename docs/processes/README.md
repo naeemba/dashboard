@@ -153,8 +153,9 @@ and every death of an agent asks it for the minute before the end:
   main within the report settle, the notice naming why its session ended
   (docs/workers). A worker whose stop ended its work is not told again: a
   `/exit` a minute after a killed `tsc` is no death from memory. A terminal
-  pane is let go once the journal answers, unless an agent started in it
-  meanwhile (`settleDeadAgent`).
+  worker's death of any other cause is told too, by its exit code and the last
+  lines its pane printed; its pane is let go once the journal answers, unless
+  an agent started in it meanwhile (`src/main/panes/dead-agent.ts`).
 
 Off Linux, unscoped, or with a journal that will not answer, nothing is added.
 
@@ -184,7 +185,8 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 - An earlier launch's mains: `stop-earlier-mains.ts`, the action
 - The guard: `process-starts.test.ts` (processes-rule-1)
 - The out-of-memory record: `out-of-memory.ts` (the journal query, the
-  sentence a death carries, and a dead terminal agent settled),
+  sentence a death carries), `src/main/panes/dead-agent.ts` (a dead
+  terminal agent told to its main and settled),
   `src/main/chat/slot-endings.ts` (a page's prompt held behind its last
   session's end)
 - The readout: `memory-sweep.ts` (which scopes, read where, added up by pane),
