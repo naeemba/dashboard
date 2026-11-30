@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { callsOf } from '../testing/source-files';
-import { deathText, settleDeadAgent } from './dead-agent';
+import { deathText, settlePaneDeath } from './dead-agent';
 import type { Probe } from '../processes/scope-support';
 
 const UNIT = 'agent-shop-1-k4f2.scope';
@@ -44,38 +44,52 @@ describe('deathText', () => {
   });
 });
 
-describe('settleDeadAgent', () => {
-  function settled(output: string | null, { replaced = false, unit = UNIT as string | null, code = 0, signal = 9 } = {}): Promise<string[]> {
+describe('settlePaneDeath', () => {
+  type Settled = { output: string | null; replaced?: boolean; unit?: string | null; code?: number; signal?: number; lost?: string; agent?: boolean };
+  async function settled({ output, replaced = false, unit = UNIT, code = 0, signal = 9, lost, agent = true }: Settled): Promise<string[]> {
     const done: string[] = [];
-    return settleDeadAgent(unit, 120_000, { code, signal, output: '' }, {
-      replaced: () => replaced, ended: (why) => done.push(`ended ${why}`), release: () => done.push('released'),
-    }, journal(output)).then(() => done);
+    await settlePaneDeath(unit, 120_000, { code, signal, output: '', ...(lost === undefined ? {} : { lost }) }, {
+      log: (cause, clean) => done.push(`${clean ? 'info' : 'warn'} ${cause}`),
+      ...(agent ? { agent: { replaced: () => replaced, ended: (why: string) => done.push(`ended ${why}`), release: () => done.push('released') } } : {}),
+    }, journal(output));
+    return done;
   }
 
-  it('tells the memory, then lets the pane go', async () => {
-    expect(await settled(KILL)).toEqual([`ended killed by SIGKILL (${MEMORY})`, 'released']);
+  it('logs and tells the memory, then lets the pane go', async () => {
+    expect(await settled({ output: KILL })).toEqual([`warn killed by SIGKILL (${MEMORY})`, `ended killed by SIGKILL (${MEMORY})`, 'released']);
   });
 
   // Before, only memory was told: a crash left main waiting on a report that never came.
   it('tells any other death by its signal or exit code, then lets the pane go', async () => {
-    expect(await settled('')).toEqual(['ended killed by SIGKILL', 'released']);
+    expect(await settled({ output: '' })).toEqual(['warn killed by SIGKILL', 'ended killed by SIGKILL', 'released']);
   });
 
   it('tells a death with no scope, or a journal that would not answer', async () => {
-    expect(await settled(null)).toEqual(['ended killed by SIGKILL', 'released']);
-    expect(await settled('', { unit: null, code: 127, signal: 0 })).toEqual(['ended exit code 127', 'released']);
+    expect(await settled({ output: null })).toEqual(['warn killed by SIGKILL', 'ended killed by SIGKILL', 'released']);
+    expect(await settled({ output: '', unit: null, code: 127, signal: 0 })).toEqual(['warn exit code 127', 'ended exit code 127', 'released']);
   });
 
-  // Enter on the dead pane before the journal answered: the new agent is not the dead one.
-  it('neither tells nor lets go a pane an agent started in meanwhile', async () => {
-    expect(await settled(KILL, { replaced: true })).toEqual([]);
+  // Enter on the dead pane before the journal answered: the new agent is not the dead one, but the old
+  // one still died.
+  it('logs, but neither tells nor lets go, a pane an agent started in meanwhile', async () => {
+    expect(await settled({ output: KILL, replaced: true })).toEqual([`warn killed by SIGKILL (${MEMORY})`]);
   });
 
-  // Every door a terminal agent dies through reaches pane-shells.ts's `ended`, and main.ts settles it
-  // here once: a second door settling a death of its own would skip telling main, as the pane exit did
-  // for every death but memory.
-  it('is the one place a terminal agent death is settled', () => {
-    expect(callsOf('settleDeadAgent(')).toEqual({ 'src/main/main.ts': 1, 'src/main/panes/dead-agent.ts': 1 });
+  // Before, a pane's log line took only its exit code, and an agent killed by SIGKILL, which node-pty
+  // reports as code 0, read `exited (code 0)` at info.
+  it('logs a plain shell by its cause, clean only for exit code 0 with no memory killed', async () => {
+    expect(await settled({ output: '', agent: false, signal: 0 })).toEqual(['info exit code 0']);
+    expect(await settled({ output: KILL, agent: false, signal: 0 })).toEqual([`warn exit code 0 (${MEMORY})`]);
+    expect(await settled({ output: '', agent: false })).toEqual(['warn killed by SIGKILL']);
+    expect(await settled({ output: '', agent: false, lost: 'its connection closed' })).toEqual(['warn pane host lost: its connection closed']);
+  });
+
+  // Every door a pane dies through reaches pane-shells.ts's `ended`, and main.ts settles it here once: a
+  // second door settling or logging a death of its own would skip telling main, as the pane exit did for
+  // every death but memory, or log a killed agent as a clean exit.
+  it('is the one place a pane death is settled and logged', () => {
+    expect(callsOf('settlePaneDeath(')).toEqual({ 'src/main/main.ts': 1, 'src/main/panes/dead-agent.ts': 1 });
+    expect(callsOf('paneExitEntry(')).toEqual({ 'src/main/main.ts': 1 });
     expect(callsOf('main.ended(')).toEqual({ 'src/main/panes/pane-shells.ts': 2 });
   });
 });

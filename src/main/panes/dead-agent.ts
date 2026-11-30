@@ -2,15 +2,16 @@ import { constants } from 'node:os';
 import { tailLines } from '../../shared/manager/manager';
 import { printableLines } from '../../shared/manager/tasks';
 import { tail } from '../../shared/workers/done-report';
-import { endedWith } from '../processes/out-of-memory';
+import { outOfMemoryEnding } from '../processes/out-of-memory';
 import type { Probe } from '../processes/scope-support';
 
-// A terminal agent pane's death, from every way one dies: its shell exiting (Claude crashed, was killed,
-// or was /exited), a shell that would not spawn, the pane host lost under it. All of them reach
-// pane-shells.ts's `ended`, and main.ts hands each one here; a death the app asked for (a close, a
-// release, a worktree removal) takes the pane out of the shells map or off its agent first, so it never
-// arrives. Its main is told why through session-requests.ts's `ended`, the door a screen worker's death
-// takes too, which says nothing of a worker whose work had already ended.
+// A pane's death, from every way one dies: its shell exiting (a crash, a kill, an `exit` or a /exit), a
+// shell that would not spawn, the pane host lost under it. All of them reach pane-shells.ts's `ended`,
+// and main.ts hands each one here; a death the app asked for (a close, a release, a worktree removal)
+// takes the pane out of the shells map or off its agent first, so it never arrives. Every one is
+// logged by its cause; a terminal agent's main is also told why through session-requests.ts's `ended`,
+// the door a screen worker's death takes too, which says nothing of a worker whose work had already
+// ended.
 
 // How much of the pane's raw output pane-shells.ts keeps for this: enough for the error a crashing CLI
 // prints after its last screen, escape codes and all.
@@ -35,28 +36,39 @@ const PRINTED_KEPT = 400;
 
 // Why the agent died, as its main's notice says it: its exit code or signal, the pane host lost under
 // it, which gives none of its own and ends every pane at once, or the spawn that failed, with the last
-// lines the pane printed. The kernel's out-of-memory kill is added after it by endedWith, as a
-// screen's error has it.
+// lines the pane printed. The kernel's out-of-memory kill is added after it by settlePaneDeath, as
+// endedWith adds it to a screen's error.
 export function deathText(death: Death): string {
   // A pty ends a line with \r\n, which printableLines would read as a carriage return over the line.
   const lines = tailLines(printableLines(death.output.replaceAll('\r\n', '\n')));
   const said = lines.length === 0 ? '' : `; the pane last printed: ${tail(lines.join(' / '), PRINTED_KEPT)}`;
-  const cause = death.lost !== undefined ? `pane host lost: ${death.lost}`
-    : death.unstarted !== undefined ? `could not start: ${death.unstarted}` : exitText(death.code, death.signal);
-  return `${cause}${said}`;
+  return `${deathCause(death)}${said}`;
 }
 
-// The dead agent settled once the journal says whether it was memory: told to its main, then its pane
-// let go. Its main is known only while the pane still runs the agent, so both wait for the journal.
-// Enter on the dead pane or a `pane run` into it may have started an agent there meanwhile
-// (`replaced`): that one is neither dead nor to be let go.
-export async function settleDeadAgent(
+// Why a pane's shell ended, in a few words: the log's line for every pane and the start of an agent's
+// notice. Exit code 0 is the only cause read as clean.
+function deathCause(death: Death): string {
+  if (death.lost !== undefined) return `pane host lost: ${death.lost}`;
+  return death.unstarted !== undefined ? `could not start: ${death.unstarted}` : exitText(death.code, death.signal);
+}
+const CLEAN = exitText(0);
+
+// Every pane's death settled once the journal says whether it was memory: logged, by its cause alone,
+// and, for an agent (`agent`), told to its main, then its pane let go. Its main is known only while the
+// pane still runs the agent, so both wait for the journal. Enter on the dead pane or a `pane run` into
+// it may have started an agent there meanwhile (`replaced`): that one is neither dead nor to be let go.
+// A plain shell asks the journal too: one killed, or exited with its `tsc` killed, is logged as memory.
+export async function settlePaneDeath(
   unit: string | null, endedAt: number, death: Death,
-  ports: { replaced(): boolean; ended(why: string): void; release(): void }, journal?: Probe,
+  ports: { log(cause: string, clean: boolean): void; agent?: { replaced(): boolean; ended(why: string): void; release(): void } },
+  journal?: Probe,
 ): Promise<void> {
-  const said = deathText(death);
-  const why = await endedWith(said, unit, endedAt, journal).catch(() => said);
-  if (ports.replaced()) return;
-  ports.ended(why);
-  ports.release();
+  const ending = await outOfMemoryEnding(unit, endedAt, journal).catch(() => null);
+  const memory = ending === null ? '' : ` (${ending})`;
+  const cause = deathCause(death);
+  ports.log(`${cause}${memory}`, cause === CLEAN && ending === null);
+  const { agent } = ports;
+  if (agent === undefined || agent.replaced()) return;
+  agent.ended(`${deathText(death)}${memory}`);
+  agent.release();
 }

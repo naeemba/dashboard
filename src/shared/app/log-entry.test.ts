@@ -132,19 +132,19 @@ describe('matchesLogFilter', () => {
 });
 
 describe('entry wording', () => {
-  it('reads a clean pane exit as info and a failed one as a warning', () => {
-    expect(paneExitEntry('/work/shop', 2, 0, false)).toEqual({
-      level: 'info', kind: 'pane', project: '/work/shop', message: 'terminal 3 exited (code 0)', context: { pane: 2 },
+  it('reads a clean pane exit as info and any other end as a warning', () => {
+    expect(paneExitEntry('/work/shop', 2, 'exit code 0', true, false)).toEqual({
+      level: 'info', kind: 'pane', project: '/work/shop', message: 'terminal 3 ended: exit code 0', context: { pane: 2 },
     });
-    expect(paneExitEntry('/work/shop', 2, 1, false).level).toBe('warn');
+    expect(paneExitEntry('/work/shop', 2, 'exit code 1', false, false).level).toBe('warn');
   });
-  it('files an agent pane exit under agent', () => {
-    expect(paneExitEntry('/work/shop', 1, 0, true)).toEqual({
-      level: 'info', kind: 'agent', project: '/work/shop', message: 'agent in terminal 2 exited (code 0)', context: { pane: 1 },
+  it('files an agent pane end under agent, by its cause', () => {
+    expect(paneExitEntry('/work/shop', 1, 'killed by SIGKILL', false, true)).toEqual({
+      level: 'warn', kind: 'agent', project: '/work/shop', message: 'agent in terminal 2 ended: killed by SIGKILL', context: { pane: 1 },
     });
   });
   it('leaves the project out when the pane has none', () => {
-    expect(paneExitEntry(undefined, 0, 0, false)).not.toHaveProperty('project');
+    expect(paneExitEntry(undefined, 0, 'exit code 0', true, false)).not.toHaveProperty('project');
   });
   it('says where an agent started', () => {
     expect(agentStartEntry('/work/shop', 1)).toEqual({

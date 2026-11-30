@@ -152,12 +152,14 @@ function inProject(project: string | undefined): { project?: string } {
   return project === undefined ? {} : { project };
 }
 
-// A non-zero exit is a warning, not an error: a shell you typed `exit 1` into is not the app failing.
-export function paneExitEntry(project: string | undefined, index: number, exitCode: number, wasAgent: boolean): LogDraft {
+// A pane's end by its cause, as dead-agent.ts's settlePaneDeath words it: `exit code 1`, `killed by
+// SIGKILL`, the memory, the pane host lost. Anything but a clean exit is a warning, not an error: a shell
+// you typed `exit 1` into is not the app failing.
+export function paneExitEntry(project: string | undefined, index: number, cause: string, clean: boolean, wasAgent: boolean): LogDraft {
   const pane = wasAgent ? `agent in ${paneLabel(index)}` : paneLabel(index);
   return {
-    level: exitCode === 0 ? 'info' : 'warn', kind: wasAgent ? 'agent' : 'pane', ...inProject(project),
-    message: `${pane} exited (code ${exitCode})`, context: { pane: index },
+    level: clean ? 'info' : 'warn', kind: wasAgent ? 'agent' : 'pane', ...inProject(project),
+    message: `${pane} ended: ${cause}`, context: { pane: index },
   };
 }
 

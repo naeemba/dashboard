@@ -186,6 +186,8 @@ and every death of an agent asks it for the minute before the end:
   signal that killed it (or the pane host lost under it) and the last lines
   its pane printed; its pane is let go once the journal answers, unless an
   agent started in it meanwhile (`src/main/panes/dead-agent.ts`).
+- Every pane's death, a plain shell's too, is logged by the same cause with the
+  memory sentence after it, at warn for anything but a clean exit.
 
 Off Linux, unscoped, or with a journal that will not answer, nothing is added.
 
