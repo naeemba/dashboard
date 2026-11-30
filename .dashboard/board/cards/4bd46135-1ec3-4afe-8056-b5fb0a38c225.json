@@ -5,8 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T09:28:39.261Z",
-  "updatedAt": "2026-11-30T09:35:03.521Z",
+  "updatedAt": "2026-11-30T09:39:47.019Z",
   "branch": "agent-scopes-oompolicy-continue-so-one-out",
+  "comments": [
+    {
+      "at": "2026-11-30T09:39:47.019Z",
+      "body": "Overlap check: #491 (card 058a82c0, Main is told when a review starts) also edits src/main/workers/session-requests.ts (hunks near lines 181 and 658) and src/main/main.ts (near 253 and 600). This card will touch session-requests.ts (the stop notice at ~282, a new ended() entry) and main.ts (pane ended at ~225, chat-session wiring), different hunks; no file overlap with #488. Plan: scope.ts adds OOMPolicy=continue for agent/main/task; a death of an agent (screen session ending with an error, or a terminal agent pane exiting) asks the user journal for the kernel's OOM record on its unit (MESSAGE_ID fe6faa94..., verified here: present the moment the scope exits) and the screen's ended line and main's stop notice name it."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
