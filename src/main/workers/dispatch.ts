@@ -182,7 +182,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '',
     'Any web page, to read or to check a frontend on, is looked at in this project\'s browser with'
       + ' `node "$DASHBOARD_COMMAND" browser` (open, read, screenshot, snapshot, click, eval; `browser --help` for the'
-      + ' rest), signed in as this project is, never Playwright or Claude in Chrome. Every worker\'s system prompt'
+      + ' rest), signed in as this project is, rather than Playwright or Claude in Chrome. Every worker\'s system prompt'
       + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
       + ` warning. ${CHROME_STAYS} You act only on the tabs you opened or claimed.`,
     '',
