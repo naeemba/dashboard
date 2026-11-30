@@ -56,11 +56,11 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board list', 'Cards on the board, Done and Cancelled left out unless all or column names them', [
     flag('all', 'every column', 'boolean'), flag('column', 'only this column'), PROJECT]),
   tool('board show', 'One card: description, subtasks, trail', [CARD, PROJECT]),
-  tool('board add', 'Add a card; prints its id', [
+  tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
     word('title', 'title'), flag('column', 'column, Backlog when left out'), PRIORITY, NOTES, PROJECT]),
   tool('board move', 'Move a card; into Ship ships it, into Review starts its review, Cancelled for one not to be done', [
     CARD, word('column', 'column name'), PROJECT]),
-  tool('board ship', 'Ship a card to an agent in its own worktree, or queue it while the worker cap is full; a ship answers once packages are installed, minutes', [
+  tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [
     CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), PROJECT]),
   tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
   tool('board set', 'Change a card\'s fields; an empty branch or pull-request clears it', [
@@ -73,7 +73,8 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'),
     flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled')]),
-  tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all', []),
+  tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all; with a queue id, where that one went, the pane it started in included', [
+    optionalWord('queue-id', 'queue id, as pane_start or board_ship printed it')]),
   tool('pane unqueue', 'Withdraw a queued start', [word('queue-id', 'queue id, as pane_start or pane_queue prints it')]),
   tool('pane claim', 'Open a worker pane; prints its id', [flag('project', 'open it on that project\'s page, opening the project')]),
   tool('pane run', 'Start Claude in a claimed pane with the prompt; worktree and card answer once packages are installed', [

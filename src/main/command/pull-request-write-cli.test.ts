@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { fakeGitHub } from '../testing/fake-github';
-import { MERGEABILITY_WAITS_MS, parseWriteCommand, writePullRequest } from './pull-request-write-cli';
+import { MERGEABILITY_WAITS_MS, parseWriteCommand, readCommentBody, writePullRequest } from './pull-request-write-cli';
 
 const badGateway = { ok: false, output: 'non-200 OK status code: 502 Bad Gateway body: ""' };
 const lost = { ok: false, output: 'Post "https://api.github.com/graphql": unexpected EOF' };
 const none = { ok: false, output: 'no pull requests found for branch "fix-it"' };
 const url = 'https://github.com/acme/api/pull/12';
 const tries = (github: { asked: string[] }, verb: string) => github.asked.filter((each) => each.startsWith(`pr ${verb}`)).length;
+
+describe('readCommentBody', () => {
+  it('reads a --body-file into the body, and leaves every other write as it is', async () => {
+    const read = async (file: string) => `text of ${file}`;
+    await expect(readCommentBody({ verb: 'comment', target: '12', bodyFile: 'x.md' }, read)).resolves.toEqual({ verb: 'comment', target: '12', body: 'text of x.md' });
+    await expect(readCommentBody({ verb: 'comment', target: '12', body: 'hi' }, read)).resolves.toEqual({ verb: 'comment', target: '12', body: 'hi' });
+  });
+});
 
 describe('parseWriteCommand', () => {
   it('reads each verb and refuses what it cannot', () => {
@@ -19,6 +27,10 @@ describe('parseWriteCommand', () => {
     expect(parseWriteCommand('ready', ['--help'])).toMatchObject({ ok: false });
     expect(parseWriteCommand('comment', ['12'])).toMatchObject({ ok: false });
     expect(parseWriteCommand('comment', ['12', '13', '-b', 'hi'])).toMatchObject({ ok: false });
+    // A worker's `pr comment 1347 --body-file /tmp/x.md` was refused three times.
+    expect(parseWriteCommand('comment', ['1347', '--body-file', '/tmp/x.md'])).toEqual({ ok: true, write: { verb: 'comment', target: '1347', bodyFile: '/tmp/x.md' } });
+    expect(parseWriteCommand('comment', ['12', '-F', '-'])).toEqual({ ok: true, write: { verb: 'comment', target: '12', bodyFile: '-' } });
+    expect(parseWriteCommand('comment', ['12', '-b', 'hi', '-F', 'x.md'])).toMatchObject({ ok: false });
     expect(parseWriteCommand('create', ['-R', 'acme/api', '--fill'])).toMatchObject({ ok: false });
     expect(parseWriteCommand('create', ['--repo=acme/api', '-H', 'fix-it'])).toMatchObject({ ok: true });
   });

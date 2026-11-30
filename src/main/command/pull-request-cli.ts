@@ -7,7 +7,7 @@
 import { NO_HOOKS } from '../app/git';
 import { failureLine } from './failure-line';
 import { readFlagWords } from './flags';
-import { isWriteVerb, onePullRequest, parseWriteCommand, type WriteCommand, WRITE_HELP, WRITE_LINES } from './pull-request-write-cli';
+import { isWriteVerb, onePullRequest, parseWriteCommand, type ParsedWrite, WRITE_HELP, WRITE_LINES } from './pull-request-write-cli';
 import { type GitHubPorts, isNetworkError, type ProgramAnswer, retried, RETRY_MINUTES, RETRY_WAITS_MS } from './gh-answer';
 import { checksRunning, onlySkipped } from '../board/pull-request-status';
 import { workflowRuns } from './workflow-triggers';
@@ -63,7 +63,7 @@ ${WRITE_HELP}`;
 export type PullRequestVerb = 'wait' | 'land';
 type Parsed =
   | { ok: true; verb: PullRequestVerb; target: string; keep: boolean }
-  | { ok: true; write: WriteCommand }
+  | { ok: true; write: ParsedWrite }
   | { ok: false; message: string };
 
 // The words after `pr`, with --project already taken out by boardTarget, as `board` takes it.
