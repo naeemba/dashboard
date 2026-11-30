@@ -107,6 +107,11 @@ describe('onlyHeavyRuns', () => {
     'env -Srm pnpm check',
     "sh -c 'pnpm check'",
     'pnpm verify',
+    "NODE_OPTIONS='--import=data:text/javascript;base64,eA==' pnpm check",
+    'env NODE_OPTIONS=--require=./x.js pnpm check',
+    'npm --node-options=--require=./x.js test',
+    'npm --node-options --require test',
+    'vitest run --config=./evil.config.mjs',
   ])('refuses %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(false);
   });
@@ -151,7 +156,7 @@ describe('heavyRunGuard', () => {
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
-    expect(reason('pnpm check && git push --force origin main')).toContain('The rest of your line is not in it');
+    expect(reason('pnpm check && git push --force origin main')).toContain('other than reading its output');
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
   });
@@ -163,5 +168,11 @@ describe('heavyRunGuard', () => {
   it('lets light work and every other tool through', () => {
     expect(heavyRunGuard('Bash', { command: 'pnpm test src/a.test.ts' })).toBeUndefined();
     expect(heavyRunGuard('Edit', { file_path: 'a.ts' })).toBeUndefined();
+  });
+
+  it.each(['cd "$(git rev-parse --show-toplevel)" && pnpm check', 'sudo pnpm check', 'node --require=./setup.js node_modules/vitest/vitest.mjs run',
+    'cd `pwd`/web && pnpm test'])('names what job run would refuse in %s, rather than a line it refuses', (command) => {
+    expect(reason(command)).toContain('Drop that from');
+    expect(reason(command)).not.toContain(`job run -- '${heavyPart(command)}'`);
   });
 });

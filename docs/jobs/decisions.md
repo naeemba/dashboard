@@ -103,12 +103,16 @@ bundler bare or serving, `--watch`), naming it, and sends it to the background o
 call.
 
 It refuses a run that is not heavy too, and anything beside one but the `cd`s before it: a
-redirect, a `$( )`, `sudo`, a launcher's `--eval` (`onlyHeavyRuns`). The `job` command is allowed
-with no auto mode verdict (dispatch.ts) and the guards read only the outer line, so `job run --
-'pnpm check && git push --force origin main'` would have pushed minutes later with nobody judging
-it. The guard hands back only the heavy part of a compound line (`heavyPart`). A check wrapped
-under a name `runsHeavy` misses, `pnpm verify`, runs in the agent's own call, which the guard lets
-through; that gap is the pane box's to backstop (card 9663b614).
+redirect, a `$( )`, `sudo`, `env` or a `VAR=` assignment (`NODE_OPTIONS=--import=…` loads code into
+every node the check starts), a flag that runs code (`--eval`) or takes a value but a number
+(`--node-options=…`, `--config=…`) (`onlyHeavyRuns`). The `job` command is allowed with no auto
+mode verdict (dispatch.ts) and the guards read only the outer line, so `job run -- 'pnpm check &&
+git push --force origin main'` would have pushed minutes later with nobody judging it. Leaving
+`job run` to the classifier instead would leave a worker, denied rather than asked, no way to run
+its checks. The guard hands back only the heavy part of a compound line (`heavyPart`), and when
+the door would refuse even that, names what to drop rather than a line that is refused again. A
+check wrapped under a name `runsHeavy` misses, `pnpm verify`, runs in the agent's own call, which
+the guard lets through; that gap is the pane box's to backstop (card 9663b614).
 
 Anything else that never ends, a hang or a server under a script name no rule reads, is stopped at
 `jobs.ceilingMinutes` (60) from its start, its scope with it, and told as `stopped at the ceiling`.

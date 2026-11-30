@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
 import type { SpawnRequest, Survivor } from '../panes/pane-host-protocol';
 import type { PaneShell } from '../panes/pane-shell';
@@ -112,6 +112,20 @@ describe('jobRunner', () => {
     await settle();
     await runs.cancel.call({ id: 'j1', pane: '1:2', paneProject: PROJECT });
     expect(stopped).toEqual(['job-app-j1-x.scope job.cancel']);
+  });
+
+  it('stops a job past the ceiling, its scope logged as job.ceiling', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    try {
+      const { runs, stopped } = runner();
+      runs.start();
+      await register(runs, '1:2');
+      await settle();
+      vi.advanceTimersByTime(DEFAULT_JOB_SETTINGS.ceilingMinutes * 60_000);
+      expect(stopped).toEqual(['job-app-j1-x.scope job.ceiling']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('listens again to a job the pane host kept, and reads the exit file of one it did not', async () => {

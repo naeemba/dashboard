@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { JobSettings } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
-import { onlyHeavyRuns, startsForever } from '../../workflow/heavy-runs';
+import { JOB_HOLDS, onlyHeavyRuns, startsForever } from '../../workflow/heavy-runs';
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
@@ -130,8 +130,8 @@ const NEVER_ENDS = 'job run takes a run that ends: a dev server, a watcher or `d
   + ' and would hold a machine-wide slot for good. Run it in the background of your own call, and stop it before you report.';
 
 // The door is allowed with no classifier verdict (dispatch.ts), so it runs nothing but heavy runs.
-const ONLY_HEAVY = 'job run takes only whole suites, builds, typechecks and lints, and the cd before them: no other'
-  + ' command, redirect, $( ) or sudo. Run the rest in your own call.';
+const ONLY_HEAVY = `job run takes only whole suites, builds, typechecks and lints, and the cd before them: ${JOB_HOLDS}.`
+  + ' Run the rest in your own call.';
 
 type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker };
 

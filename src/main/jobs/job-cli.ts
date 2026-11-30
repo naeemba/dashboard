@@ -22,7 +22,7 @@ An agent of a session the app started never runs a heavy command in its own call
 it, naming the job run line. run answers at once with the job's id and place: end your turn there.
 When the job ends its exit code, last lines and log path are typed into the session that registered
 it, or told to the project's main once that pane is another agent's. Never wait, poll or sleep for one.
-The same command again in the same worktree answers the job already registered; one worktree runs one
+The same command again in the same folder answers the job already registered; one worktree runs one
 job at a time. ${DEFAULT_JOB_SETTINGS.slots} jobs run at once by default (settings jobs.slots), a heavy run outside the queue
 counted as one, and a further one starts only while the load is under jobs.loadPerCore per core
 (${DEFAULT_JOB_SETTINGS.loadPerCore}) and jobs.memoryGigabytes (${DEFAULT_JOB_SETTINGS.memoryGigabytes}) of memory is available. run takes only heavy runs and

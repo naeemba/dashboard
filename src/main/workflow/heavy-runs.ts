@@ -128,28 +128,26 @@ export function leavesScope(command: string): boolean {
 }
 
 // What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
-// substitution, sudo or launcher flag that evaluates code (`node --eval=…`). The job run door refuses
-// anything else (job-queue.ts): its allow rule skips auto mode's classifier and the guards read only
-// the outer line, so a job holding `git push --force` would run unjudged.
+// substitution, sudo, env or assignment (`NODE_OPTIONS=…`), and no flag that evaluates code
+// (`node --eval`) or carries a value but a number (`--node-options=…`, `--config=…`). The job run
+// door refuses anything else (job-queue.ts): its allow rule skips auto mode's classifier and the
+// guards read only the outer line, so a job holding `git push --force` would run unjudged.
+// ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
+// wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
+export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or VAR= assignment, and no flag that runs code or'
+  + ' takes a value but a number';
 const SUBSTITUTES = /[<>`]|\$\(/;
 const EVALUATES = /^-(?:[a-zA-Z]*[ecprS][a-zA-Z]*|-(?:eval|print|require|import|loader|experimental-loader|command|call|split-string))(?:=|$)/;
+const PLAIN_FLAG = /^--?(?:[a-zA-Z][\w-]*(?:=\d+)?)?$/;
+const ELEVATES = /^(?:sudo|env)$/;
 
-// The words before the program a heavy run runs, through a package manager's `exec` or `dlx` too:
-// `pnpm exec node --eval=… vitest` holds `--eval=…`.
-function launcherWords(words: readonly string[]): readonly string[] {
-  const program = commandProgram(words);
-  if (program === null) return words;
-  const before = words.slice(0, words.length - program.after.length - 1);
-  const [first] = program.rest;
-  if (!program.manager || first === undefined || first === 'run' || first === 'run-script' || HEAVY_SCRIPT.test(first)) return before;
-  return [...before, ...launcherWords(program.after)];
-}
+const plainWord = (word: string) => (word.startsWith('-') ? PLAIN_FLAG.test(word) && !EVALUATES.test(word) : !word.includes('=') && !ELEVATES.test(basename(word)));
 
 function holdsOnlyHeavyRuns(part: string): boolean {
   if (SUBSTITUTES.test(part)) return false;
   if (invocation(part, 'cd') !== null) return true;
   const words = wordsOf(part);
-  return !words.includes('sudo') && !launcherWords(words).some((word) => EVALUATES.test(word)) && runsHeavy(words);
+  return words.every(plainWord) && runsHeavy(words);
 }
 
 export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(holdsOnlyHeavyRuns);
@@ -188,7 +186,12 @@ export function heavyRunGuard(toolName: string, toolInput: unknown) {
   }
   if (!startsHeavyRun(command)) return undefined;
   const heavy = heavyPart(command);
-  const rest = heavy === command ? '' : ' The rest of your line is not in it: run that in a call of its own.';
+  if (!onlyHeavyRuns(heavy)) {
+    return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
+      + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
+      + ` folder in a call of its own first), then register the rest with ${jobRunLine('<command>')}, ${END_TURN}`);
+  }
+  const rest = heavy === command ? '' : ' Anything else your line runs, other than reading its output, goes in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${jobRunLine(heavy)}, ${END_TURN}${rest} One test`
     + ' file or a filter runs here as before.');
