@@ -39,6 +39,8 @@ export type PaneDispatchPorts = {
   shellCommand(): string;
   // The folder the app saves into, whose screenshots a worker is allowed to read (dispatch.ts).
   userData: string;
+  // The plugins a worker starts with off, asked at each start (language-servers.ts).
+  languageServersOff(): readonly string[];
   // A new conversation id, recorded in the session index the drawer lists with what it runs as.
   newSession(projectPath: string, directory: string, cardId: string | null, kind: PaneKind): string;
   // A conversation carried on as `kind`, recorded for the next resume of it.
@@ -119,9 +121,9 @@ export const paneDispatch = action<PaneDispatchPorts, PaneDispatchInput, { outpu
 function terminalArguments(ports: PaneDispatchPorts, input: PaneDispatchInput, index: number): string[] {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath } = input;
   const shell = ports.shellCommand();
-  if (resume !== null) return dispatcherPath === null ? agentResumeArguments(shell, resume) : workerResumeArguments(shell, id, resume, ports.userData);
+  if (resume !== null) return dispatcherPath === null ? agentResumeArguments(shell, resume) : workerResumeArguments(shell, id, resume, ports.userData, ports.languageServersOff());
   if (prompt === null) throw new Error(`${id} was to start Claude Code with no prompt`);
   const session = ports.newSession(projectPath, directory, cardId, 'terminal');
   if (dispatcherPath === null) return agentArguments(shell, prompt, session);
-  return workerArguments(shell, projectPath, id, index, prompt, dispatcherPath, session, ports.userData);
+  return workerArguments(shell, projectPath, id, index, prompt, dispatcherPath, session, ports.userData, ports.languageServersOff());
 }

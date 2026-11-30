@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog } from 'electron';
 import { whenLaunchedAgain } from './app/launch-gate';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { claudeFolder, languageServersOff } from './workers/language-servers';
 import { existingProjects, projectFromPath, readRecentPaths, RECENTS_FILE, rememberRecentPath, replacesProject } from './app/projects';
 import { proxyMoved } from '../shared/browser/proxy';
 import { holdProjectName, readProjectNames } from './workers/project-names';
@@ -188,6 +189,8 @@ const buildFolder = unpacked(path.join(app.getAppPath(), '.vite', 'build'));
 const commands = keptCommands(buildFolder, path.join(app.getPath('userData'), 'commands'), (message) => logStore.log({ level: 'warn', kind: 'app', message }));
 const sessionSocket = sessionSocketPath(process.platform, app.getPath('temp'), process.pid);
 const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket, app.getPath('userData'), app.isPackaged ? process.execPath : null);
+// Read at each worker's start, so a change in the settings reaches the next one.
+const workerLanguageServersOff = () => languageServersOff(settings.workers.languageServers, claudeFolder(process.env, app.getPath('home')));
 // Each pane's own ports, one table for every copy of the app on the machine (pane-ports.ts).
 const portLeases = panePortLeases(path.join(configFolder(process.env, app.getPath('home')), 'pane-ports.json'), app.getPath('userData'));
 // Where every pane's shell runs, so it outlives this process: pane-host-client.ts and panes-decision-1.
@@ -498,7 +501,7 @@ const workerScreens = screenWorkers({
 // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
 // a pane opened, closed, typed into, and each one back after a restart.
 const pane = paneActions({
-  platform: process.platform, shellCommand: () => shellCommand, userData: app.getPath('userData'), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs,
+  platform: process.platform, shellCommand: () => shellCommand, userData: app.getPath('userData'), languageServersOff: workerLanguageServersOff, newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs,
   forgetAnswers: forgetPane, mainsWorkers,
   commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
   agentStarted: (id) => agentsAtWork.started(id, Date.now()), startScreen: workerScreens.start,
@@ -518,7 +521,7 @@ registerDrawer(table, {
 });
 const chats = registerChatSessions(table, {
   send: (slot, event) => { sendToRenderer('chat:receive', slot, event); workerScreens.observe(slot, event); },
-  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, portLeases, userData: app.getPath('userData'), scoped: scopes.whenReady,
+  projectPath: (slot) => workerScreens.directoryOf(slot) ?? projectIn(slot)?.path, worker: workerScreens.session, hosted: workerScreens.host.query, kept: workerScreens.host.kept, environment: paneEnvironment, portLeases, userData: app.getPath('userData'), languageServersOff: workerLanguageServersOff, scoped: scopes.whenReady,
   conversation: sessionIndex.mainIs, remembered: sessionIndex.mainRemembers, runningInPane: sessionIndex.inPane,
   // Called only once a session runs, by which time the session command's answers are set up below.
   heard: (slot, sender) => { workerAnswers.heard(slot, sender); followPullRequests(slot); },

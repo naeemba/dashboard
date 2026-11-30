@@ -192,3 +192,6 @@ One line per merged change: date and why.
   (workers-decision-16)
 - 2026-11-30 — Every session's prompt says heavy runs go to the job queue, and a worker that ends
   its turn on a job it registered is paused on it, never told to main as stopped (jobs-decision-4)
+- 2026-11-30 — Workers start without Claude Code's language-server plugins: a new-crm worker's
+  tsserver held 1.4-1.7G of its pane; `workers.languageServers` turns them back on
+  (workers-decision-17)
