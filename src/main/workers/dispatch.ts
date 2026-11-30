@@ -8,7 +8,7 @@ import { BOARD_GUARD_HOOKS } from '../board/board-guard';
 import { reportAsk } from '../../shared/workers/done-report';
 import { LONGEST_BACKGROUND_RUN } from '../ship/review';
 import { browserFileReadRule } from '../browser/browser-page';
-import { allowedToolRules } from '../command/mcp-tools';
+import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 
@@ -184,7 +184,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ' `node "$DASHBOARD_COMMAND" browser` (open, read, screenshot, snapshot, click, eval; `browser --help` for the'
       + ' rest), signed in as this project is, never Playwright or Claude in Chrome. Every worker\'s system prompt'
       + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
-      + ' warning. You act only on the tabs you opened or claimed.',
+      + ` warning. ${CHROME_STAYS} You act only on the tabs you opened or claimed.`,
     '',
     `Each worker is told to SendMessage you, as ${mainSessionName(projectPath)}, when it is done. When a`
       + " worker stops with nothing left running and has not written, the app tells you so, with the end of its"

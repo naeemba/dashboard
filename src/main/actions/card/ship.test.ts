@@ -53,6 +53,7 @@ describe('card.ship', () => {
   it('warns main when the card names another browser', async () => {
     const chrome = () => { const board = boardWithCard(); board.columns[0].cards[0].notes = 'Search in Claude in Chrome'; return board; };
     await expect(ship({ board: chrome }).call({ projectPath: '/work/api', id: 'card' })).resolves.toMatchObject({ output: expect.stringContaining('names Claude in Chrome') });
+    await expect(ship({ board: chrome, ship: async () => ({ refused: 'full' }) }).call({ projectPath: '/work/api', id: 'card' })).resolves.toEqual({ refused: 'full' });
   });
 
   it('refuses an unknown card, a closed project and flags it cannot read', async () => {

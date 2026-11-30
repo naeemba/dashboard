@@ -1,5 +1,5 @@
 import { CHROME_STAYS } from '../command/mcp-tools';
-import type { SessionCommand, SessionReply } from './session-cli';
+import { answered, type SessionCommand, type SessionReply } from './session-cli';
 
 // In every worker's own system prompt (WORKER_INSTRUCTIONS in dispatch.ts), not only the MCP server's
 // blurb: on 2.62 two job-search workers made ~175 Claude in Chrome calls and no browser_ call, sent
@@ -21,8 +21,7 @@ export function otherBrowserWarning(brief: string): string {
   const named = OTHER_BROWSERS.filter(({ pattern }) => pattern.test(brief)).map(({ name }) => name);
   if (named.length === 0) return '';
   return `\nwarning: the brief names ${named.join(' and ')}; the worker is told to use this project's browser`
-    + ' (the browser_ tools) unless a page needs the person\'s own Chrome profile or the project\'s tests run on'
-    + ' Playwright, so brief it on those.';
+    + ' (the browser_ tools) but where its system prompt says the other stays right, so brief it on those.';
 }
 
 // A session command's answer, with the warning when it handed a worker a brief: run's and start's
@@ -30,5 +29,5 @@ export function otherBrowserWarning(brief: string): string {
 // answered through here (session-requests.ts).
 export function briefWarned(command: SessionCommand, reply: SessionReply): SessionReply {
   const brief = 'prompt' in command ? command.prompt : command.kind === 'send' ? command.text : '';
-  return reply.ok ? { ok: true, output: reply.output + otherBrowserWarning(brief) } : reply;
+  return reply.ok ? answered(reply.output + otherBrowserWarning(brief)) : reply;
 }

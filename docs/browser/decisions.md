@@ -180,8 +180,8 @@ new way to start a worker cannot append it without the rule. The review prompt's
 its worker carries the rule. The work-card skill keeps its line, because it is also run by hand
 in a session the app did not start.
 
-Main is warned, not refused: a `pane run`, `start` or `send` whose text names either, or a ship of
-a card whose title or description does, answers with a warning line. Every session command is
-answered through `briefWarned` and every ship through card.ship, so each door is covered. A brief
-that only points at a file is not read: the worker's rule covers the file. Claude in Chrome stays
-for the cases browser-decision-8 names. (2026-11-30)
+Main is warned, not refused: a `pane run`, `start` or `send` whose text names either, or a ship
+of a card whose title, description or comments do, answers with a warning line. Every session
+command is answered through `briefWarned` and every ship through card.ship, so each door is
+covered. A brief that only points at a file is not read: the worker's rule covers the file. Claude
+in Chrome stays for the cases browser-decision-8 names. (2026-11-30)

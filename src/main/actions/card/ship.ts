@@ -45,7 +45,7 @@ export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>
     const card = cardAt(board, at)!;
     if (ports.slotOf(input.projectPath) === -1) return { refused: notOpenRefusal(card.title) };
     const shipped = await ports.ship({ ...input, id: card.id, title: card.title });
-    // The card is the shipped agent's brief: main is warned when it names another browser.
-    return isRefused(shipped) ? shipped : { output: shipped.output + otherBrowserWarning(`${card.title}\n${card.notes}`) };
+    // The card, its comments included, is the shipped agent's brief: main is warned when it names another browser.
+    return isRefused(shipped) ? shipped : { output: shipped.output + otherBrowserWarning([card.title, card.notes, ...(card.comments ?? []).map(({ body }) => body)].join('\n')) };
   },
 });
