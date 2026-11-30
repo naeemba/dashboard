@@ -901,7 +901,11 @@ on background tasks whose processes were gone sat idle 4.5 hours until main type
   (workers-decision-14). 15 minutes sits above the CLI's own timers (about 6) and below the
   stall's 20, so a worker it resumes is never also told stalled. One silence is interrupted once:
   an interrupt that does not take leaves the stall's notice to tell main, not an interrupt each
-  minute.
+  minute. "Once" holds until the silence reads as none, not by its start, which a machine's sleep
+  moves on. A main paused on a background agent, a Monitor or a workflow is held mid-turn by the CLI
+  (workers-decision-1) and waits on that work, not the model, so it is never interrupted; its pause
+  and clock go when its session stops, so a new conversation is never told of the old one's
+  shells.
 - **A turn you stopped is over, though no hook says so.** Escape runs no Stop hook, so a worker you
   stopped would read as a request unanswered and be sent `continue` 16 minutes later, and as
   stalled at 20. A terminal's OSC 7501 `done` or `idle` (program-status.ts) and a screen's result

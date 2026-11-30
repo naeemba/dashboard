@@ -223,6 +223,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // A hook of the main session in `slot` ran: a sign of life on its clock, which the watchdog reads, and
   // for a stop what main still waits on, a pause the watchdog watches as a worker's.
   mainSigned(slot: number, told: HookTold, waiting?: StopWaiting): void;
+  // The main session in `slot` stopped or ended: its pause, transcript and clock go with it, so the next
+  // conversation is never told of the old one's shells or workflows.
+  mainStopped(slot: number): void;
 };
 
 export function sessionRequests(ports: SessionPorts): SessionAnswers {
@@ -644,7 +647,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     panes: openPaneIds,
     inTurn(id) {
       const { slot, index } = paneFromId(id);
-      if (index === MAIN_INDEX) return busyMains.has(slot);
+      // A main paused on a background agent, a Monitor or a workflow is held mid-turn by the CLI
+      // (workers-decision-1), waiting on that work, not on the model.
+      if (index === MAIN_INDEX) return busyMains.has(slot) && !mainPauses.has(id);
       return ports.agentIn(id) && states.get(id) === undefined && !appTurns.has(id);
     },
     unanswered: stalls.unanswered,
@@ -772,6 +777,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (told.transcript !== undefined) transcripts.set(id, told.transcript);
       if (isPaused(waiting)) mainPauses.set(id, { waiting, since: Date.now() });
       else mainPauses.delete(id);
+    },
+    mainStopped(slot: number) {
+      const id = terminalId(slot, MAIN_INDEX);
+      mainPauses.delete(id);
+      transcripts.delete(id);
+      stalls.forget(id);
+      watch.forget(id);
     },
     async dropped(id: string) {
       pool.drain();

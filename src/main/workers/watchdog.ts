@@ -49,9 +49,10 @@ export type Watchdog = { sweep(): void; forget(id: string): void };
 
 export function watchdog(ports: WatchdogPorts): Watchdog {
   const now = ports.now ?? Date.now;
-  // Per pane, the silence already interrupted, by its last sign: an interrupt that did not take is
-  // left to the stall's notice, not sent again every minute.
-  const interrupted = new Map<string, number>();
+  // The panes whose silence was interrupted, until it reads as no silence: an interrupt that did not
+  // take is left to the stall's notice, not sent again every minute. Not keyed on the silence's start,
+  // which stall.ts's catchUp moves on by a sleep, so one silence would come back as another.
+  const interrupted = new Set<string>();
   // Per pane, the pause whose shells were seen gone on the last sweep.
   const goneAt = new Map<string, number>();
   // Per pane and kind, the pause already told: neither is read again for it, the /proc scan and the
@@ -61,8 +62,9 @@ export function watchdog(ports: WatchdogPorts): Watchdog {
 
   function unanswered(id: string): void {
     const stall = ports.inTurn(id) ? ports.unanswered(id) : null;
-    if (stall === null || interrupted.get(id) === stall.since) return;
-    interrupted.set(id, stall.since);
+    if (stall === null) return void interrupted.delete(id);
+    if (interrupted.has(id)) return;
+    interrupted.add(id);
     ports.log(id, `had no answer to its model request for ${stall.minutes} minutes: interrupted`);
     ports.interrupt(id);
     ports.failed(id, UNANSWERED_ERROR);

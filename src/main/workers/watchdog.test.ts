@@ -40,7 +40,13 @@ describe('a model request with no answer', () => {
     facts.stall = { minutes: 16, since: 0 };
     dog.sweep();
     expect(did).toHaveLength(2);
-    facts.stall = { minutes: 15, since: 20 * MINUTE };
+    // A sleep moves the silence's start on (stall.ts's catchUp): still the same silence.
+    facts.stall = { minutes: 16, since: 60 * MINUTE };
+    dog.sweep();
+    expect(did).toHaveLength(2);
+    facts.stall = null;
+    dog.sweep();
+    facts.stall = { minutes: 15, since: 80 * MINUTE };
     dog.sweep();
     expect(did).toHaveLength(4);
   });

@@ -100,6 +100,8 @@ export type ChatHost = {
   mainTurn(slot: number, midTurn: boolean): void;
   // A hook of the main session in `slot` ran, with the tool call it starts or ends (main-hooks.ts).
   signed(slot: number, told: HookTold, waiting?: StopWaiting): void;
+  // The main session in `slot` was stopped, or ended on its own: what the watchdog kept of it goes.
+  mainStopped(slot: number): void;
 };
 
 // `stopped` is a close the app asked for — a project closed, a new conversation — which ends the
@@ -299,6 +301,8 @@ export function registerChatSessions(
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
+      // A stop forgot it already, and a session started since may have signed.
+      if (!worker && !session.stopped) host.mainStopped(slot);
       turns.ended(slot, session.stopped);
       for (const { resolve } of session.asks.values()) resolve({ behavior: 'deny', message: 'The session ended.' });
       // An end nobody asked for is not restarted here: a session that dies on start would die again
@@ -397,6 +401,7 @@ export function registerChatSessions(
     sessions.delete(slot);
     endings.drop(slot);
     turns.stopped(slot);
+    if (host.worker(slot) === undefined) host.mainStopped(slot);
     void session?.then((running) => {
       running.stopped = true;
       running.input.close();

@@ -70,6 +70,24 @@ describe('the watchdog', () => {
     expect(interrupted).toEqual([]);
   });
 
+  // The CLI holds main's turn while a background agent, a Monitor or a workflow runs (workers-decision-1).
+  it('leaves main mid-turn and paused on its background work', async () => {
+    const { answer, sweeps, interrupted } = await worker();
+    answer.mainTurn(2, true);
+    answer.mainSigned(2, {}, { background: 1, scheduled: 0, shells: 1 });
+    sweeps(17);
+    expect(interrupted).toEqual([]);
+  });
+
+  // A new conversation has run no hook yet: it is never told of the old one's shells.
+  it('forgets main paused once its session stops', async () => {
+    const { answer, sweeps, told } = await worker({ shellsAlive: () => 0 });
+    answer.mainSigned(2, {}, { background: 1, scheduled: 0, tasks: ['pnpm check'], shells: 1 });
+    answer.mainStopped(2);
+    sweeps(3);
+    expect(told).toEqual([]);
+  });
+
   // Main's pause is its in-process Stop hook's, read the same way as a worker's.
   it('tells main paused on shells that are gone to read their output, into its queue', async () => {
     const { answer, sweeps, told } = await worker({ shellsAlive: () => 0 });
