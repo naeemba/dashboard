@@ -38,6 +38,20 @@ export async function outOfMemoryEnding(unit: string | null, endedAt: number, jo
   return kills === 0 ? null : `out of memory: the kernel killed processes in its scope (${unit}) at its ${AGENT_MEMORY_MAX} cap`;
 }
 
+// A terminal agent that died, settled once the journal says why: told to its main when it was memory,
+// then its pane let go. Its main is known only while the pane still runs the agent, so both wait for
+// the journal. Enter on the dead pane or a `pane run` into it may have started an agent there
+// meanwhile (`replaced`): that one is neither dead nor to be let go.
+export async function settleDeadAgent(
+  unit: string, endedAt: number,
+  ports: { replaced(): boolean; ended(why: string): void; release(): void }, journal?: Probe,
+): Promise<void> {
+  const why = await outOfMemoryEnding(unit, endedAt, journal).catch(() => null);
+  if (ports.replaced()) return;
+  if (why !== null) ports.ended(why);
+  ports.release();
+}
+
 // A session's error as its screen shows it and its main's notice carries it: what it `said`, then the
 // memory when the kernel killed in its scope as it ended. The CLI's own error says only that it was
 // killed.

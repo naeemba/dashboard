@@ -145,11 +145,15 @@ and every death of an agent asks it for the minute before the end:
 
 - A Claude screen's session, main's or a worker's, that ends with an error has
   `(out of memory: the kernel killed processes in its scope (<unit>) at its 8G
-  cap)` added to the error its screen shows.
+  cap)` added to the error its screen shows. A prompt sent while the journal
+  answers waits for that, so it starts the next session after the screen says
+  the last one ended (`slot-endings.ts`).
 - A worker's death at work, on a screen or in a terminal pane, is told to its
   main within the report settle, the notice naming why its session ended
-  (docs/workers). A worker whose stop was already heard is not told again: a
-  `/exit` a minute after a killed `tsc` is no death from memory.
+  (docs/workers). A worker whose stop ended its work is not told again: a
+  `/exit` a minute after a killed `tsc` is no death from memory. A terminal
+  pane is let go once the journal answers, unless an agent started in it
+  meanwhile (`settleDeadAgent`).
 
 Off Linux, unscoped, or with a journal that will not answer, nothing is added.
 
@@ -178,8 +182,10 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
 - The slices: `install-slices.ts`, the action and both unit files' text
 - An earlier launch's mains: `stop-earlier-mains.ts`, the action
 - The guard: `process-starts.test.ts` (processes-rule-1)
-- The out-of-memory record: `out-of-memory.ts` (the journal query, and the
-  sentence a death carries)
+- The out-of-memory record: `out-of-memory.ts` (the journal query, the
+  sentence a death carries, and a dead terminal agent settled),
+  `src/main/chat/slot-endings.ts` (a page's prompt held behind its last
+  session's end)
 - The readout: `memory-sweep.ts` (which scopes, read where, added up by pane),
   `src/shared/processes/scope-memory.ts` (the figure and the near-cap mark),
   `src/main/workers/screen-host-server.ts` (each kept session's unit)

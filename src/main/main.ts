@@ -43,7 +43,7 @@ import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '..
 import { installSkills } from './skills/install-skills';
 import { launchScopes, stopMainsNow, stopScope } from './processes/launch-scopes';
 import { memorySweep, recordedUnits, userServiceCgroup } from './processes/memory-sweep';
-import { outOfMemoryEnding } from './processes/out-of-memory';
+import { settleDeadAgent } from './processes/out-of-memory';
 import { boardChanges } from './board/board-changes';
 import { peekBoard } from './board/board-store';
 import { readMarket } from './markets/markets-fetch';
@@ -229,14 +229,9 @@ const panes = paneShells({
     logStore.log(paneExitEntry(projectIn(slot)?.path, index, exitCode, agent));
     const unit = panes.scopeUnits.get(id) ?? null;
     if (!agent || unit === null) return releaseAgentPane(id);
-    // A terminal agent the kernel killed at its scope's cap is told to its main as that. Released once
-    // the journal answers, since its main is known only while the pane still runs the agent. Enter on
-    // the dead pane or a `pane run` into it may have started an agent there meanwhile: that one is
-    // neither dead nor to be released.
-    void outOfMemoryEnding(unit, Date.now()).catch(() => null).then((why) => {
-      if (panes.shells.has(id)) return;
-      if (why !== null) workerAnswers.ended(id, why);
-      releaseAgentPane(id);
+    // A terminal agent the kernel killed at its scope's cap is told to its main as that.
+    void settleDeadAgent(unit, Date.now(), {
+      replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id),
     });
   },
   workerState: (id, state) => { workerAnswers.notify(id, state); },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endedWith, OUT_OF_MEMORY_MESSAGE, outOfMemoryEnding, outOfMemoryKills } from './out-of-memory';
+import { endedWith, OUT_OF_MEMORY_MESSAGE, outOfMemoryEnding, outOfMemoryKills, settleDeadAgent } from './out-of-memory';
 import type { Probe } from './scope-support';
 
 const KILL = 'agent-shop-1-k4f2.scope: The kernel OOM killer killed some processes in this unit.';
@@ -49,5 +49,29 @@ describe('endedWith', () => {
     expect(await endedWith('Claude Code process terminated by signal SIGKILL', 'agent-shop-1-k4f2.scope', 120_000, journal(KILL)))
       .toBe('Claude Code process terminated by signal SIGKILL (out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its 8G cap)');
     expect(await endedWith('The screen host stopped', 'agent-shop-1-k4f2.scope', 120_000, journal(''))).toBe('The screen host stopped');
+  });
+});
+
+describe('settleDeadAgent', () => {
+  function settled(output: string | null, replaced = false): Promise<string[]> {
+    const done: string[] = [];
+    return settleDeadAgent('agent-shop-1-k4f2.scope', 120_000, {
+      replaced: () => replaced, ended: (why) => done.push(`ended ${why}`), release: () => done.push('released'),
+    }, journal(output)).then(() => done);
+  }
+
+  it('tells the memory, then lets the pane go', async () => {
+    expect(await settled(KILL)).toEqual([
+      'ended out of memory: the kernel killed processes in its scope (agent-shop-1-k4f2.scope) at its 8G cap', 'released',
+    ]);
+  });
+
+  it('only lets the pane go when it was not memory', async () => {
+    expect(await settled('')).toEqual(['released']);
+  });
+
+  // Enter on the dead pane before the journal answered: the new agent is not the dead one.
+  it('neither tells nor lets go a pane an agent started in meanwhile', async () => {
+    expect(await settled(KILL, true)).toEqual([]);
   });
 });
