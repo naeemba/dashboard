@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-11-30T22:00:48.132Z",
-  "updatedAt": "2026-11-30T22:22:22.655Z",
+  "updatedAt": "2026-11-30T22:23:25.903Z",
   "branch": "an-agent-pane-over-its-memory-share-is-stop",
   "pullRequest": 508,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-11-30T22:22:22.655Z",
       "body": "Review loop: converged, ready to merge. 2 rounds; round 1 fixed 3 findings in 11f2f6c2 (older slice files keep MemoryHigh, so the launch writes agents.slice.d/jobs.slice.d drop-ins lifting MemoryHigh and MemorySwapMax; retired memoryHighGigabytes named in the projects.yaml refusal; README names memory.max as the swept cap). Round 2 clean. CI green on the head commit. Nothing open."
+    },
+    {
+      "at": "2026-11-30T22:23:25.867Z",
+      "body": "Pull request #508 merged: Kill a capped scope at its cap instead of swapping it past a high mark https://github.com/naeemba/dashboard/pull/508"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 428
 }
