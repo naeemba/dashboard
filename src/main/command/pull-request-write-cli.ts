@@ -4,6 +4,7 @@
 
 import { type GitHubPorts, isNetworkError, type Look, type ProgramAnswer, retried, RETRY_MINUTES } from './gh-answer';
 import { readFlagWords } from './flags';
+import { conflictAnswer, type ConflictAnswer, conflicting, readHead, stateAndHead } from './pull-request-head';
 
 export const WRITE_LINES = `  pr create <gh pr create's flags>
   pr ready <number|url|branch> [--undo] [--project <name|aka>]
@@ -11,7 +12,8 @@ export const WRITE_LINES = `  pr create <gh pr create's flags>
 
 export const WRITE_HELP = `create, ready and comment are gh's, made safe to run again: create prints the branch's open
 pull request when it has one (its --head branch, in its --repo), and ready says when it is ready
-already (a draft already, with --undo). On a network error or a 5xx from GitHub each looks at the
+already (a draft already, with --undo). ready refuses a draft GitHub says conflicts with its base,
+naming the files, so the merge of the base is pushed while it is still a draft and CI runs once. On a network error or a 5xx from GitHub each looks at the
 pull request before trying again, for about ${RETRY_MINUTES} minutes, so a lost answer never opens a
 second pull request or posts a comment twice. create runs in the folder you are in, never with
 --project, whose folder is the project's main checkout and not the branch's worktree, and takes
@@ -96,7 +98,19 @@ const postedSince = (ports: GitHubPorts, target: string, body: string, before: s
     return Array.isArray(posted) && posted.some((each) => typeof each === 'string' && each.trim() === body.trim()) ? `commented on ${target}` : undefined;
   });
 
-export async function writePullRequest(ports: GitHubPorts, command: WriteCommand): Promise<ProgramAnswer> {
+// A draft marked ready that conflicts gets no CI and is waited on for nothing: new-crm #1353 was marked
+// ready 17 minutes after its review's check said MERGEABLE, a merge into main having come between, and
+// the merge pushed after had to be approved by hand since the pull request was no longer a draft.
+// Read at the moment of marking, so no gate before it is trusted to still hold.
+async function markReady(ports: GitHubPorts, target: string): Promise<ConflictAnswer> {
+  const head = await retried(ports, stateAndHead(target));
+  const { draft, base, sha, branch } = readHead(head);
+  if (head.ok && !draft) return { ok: true, output: `${target} is ready for review already` };
+  if (conflicting(head)) return conflictAnswer(target, { base, sha, branch });
+  return safely(ports, ['pr', 'ready', target], () => readiness(ports, target, false), `marking ${target}`);
+}
+
+export async function writePullRequest(ports: GitHubPorts, command: WriteCommand): Promise<ConflictAnswer> {
   if (command.verb === 'create') {
     const before = await branchOpenPullRequest(ports, command.words);
     if (typeof before === 'object') return { ok: true, output: before.done };
@@ -104,9 +118,10 @@ export async function writePullRequest(ports: GitHubPorts, command: WriteCommand
   }
   if (command.verb === 'ready') {
     const { target, undo } = command;
-    const before = await readiness(ports, target, undo);
+    if (!undo) return markReady(ports, target);
+    const before = await readiness(ports, target, true);
     if (typeof before === 'object') return { ok: true, output: `${before.done} already` };
-    return safely(ports, ['pr', 'ready', target, ...(undo ? ['--undo'] : [])], () => readiness(ports, target, undo), `marking ${target}`);
+    return safely(ports, ['pr', 'ready', target, '--undo'], () => readiness(ports, target, true), `marking ${target}`);
   }
   // Not looked for first: the same words posted twice on purpose, a round apart, are two comments. The
   // count before is what tells this post from an earlier one with the same words.
