@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-11-30T20:46:29.857Z",
-  "updatedAt": "2026-11-30T21:22:26.082Z",
+  "updatedAt": "2026-11-30T22:06:57.671Z",
   "branch": "heavy-runs-that-got-past-the-job-guard-in-t",
   "pullRequest": 507,
   "comments": [
     {
       "at": "2026-11-30T21:22:26.052Z",
       "body": "Pull request #507 opened: Read a workspace flag's value and several folders as a heavy run https://github.com/naeemba/dashboard/pull/507"
+    },
+    {
+      "at": "2026-11-30T22:06:57.671Z",
+      "body": "Review loop converged, ready to merge. 4 rounds, 8 findings addressed, 0 rejected, commits 243fb265 f4139226 a7ff3946 9bc89bef 8d058bbd. Fixes: one place now finds where a package manager's own options end, for every reader (yarn workspace included); options between run and the script are the manager's; pnpm -r reads as --recursive and bun -r stays --preload, with a refusal row for it. CI green on 8d058bbd after the windows job was rerun (its first run hit an expired-JWT download error from GitHub's CDN). Step 1 printed: was ready. Nothing open."
     }
   ],
   "column": "Review",
