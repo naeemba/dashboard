@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heavyRunGuard, jobRunLine, leavesScope, runsHeavy, startsHeavyRun } from './heavy-runs';
+import { heavyRunGuard, jobRunLine, leavesScope, runsHeavy, startsForever, startsHeavyRun } from './heavy-runs';
 
 describe('startsHeavyRun', () => {
   it.each([
@@ -71,6 +71,17 @@ describe('startsHeavyRun', () => {
     expect(runsHeavy(['node', '/app/node_modules/vitest/dist/workers/forks.js'])).toBe(false);
     // Bare vitest runs once with no terminal, as an agent's call has; on one it is watch (job-gate.ts).
     expect(runsHeavy(['node', '/app/node_modules/vitest/vitest.mjs'])).toBe(true);
+  });
+});
+
+describe('startsForever', () => {
+  it.each(['pnpm dev', 'npm run start:api', 'yarn serve', 'pnpm preview', 'vite', 'next dev', 'next start', 'webpack serve', 'vitest --watch', 'tsc -w',
+    'docker compose up --build', 'cd web && pnpm dev'])('never ends: %s', (command) => {
+    expect(startsForever(command)).toBe(true);
+  });
+
+  it.each(['pnpm check', 'pnpm verify', 'vite build', 'next lint', 'docker compose up -d --build', 'pnpm -w build', 'pnpm test'])('ends: %s', (command) => {
+    expect(startsForever(command)).toBe(false);
   });
 });
 

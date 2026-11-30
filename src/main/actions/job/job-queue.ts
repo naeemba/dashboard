@@ -2,6 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { JobSettings } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
+import { startsForever } from '../../workflow/heavy-runs';
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
@@ -44,6 +45,8 @@ export type JobQueuePorts = {
   // A notice to the main of the project at that path, when its page is open.
   tellMain(projectPath: string, text: string): void;
   now(): number;
+  // Runs `run` once after `ms`, a real timer unless a test moves its own clock.
+  after(ms: number, run: () => void): void;
 };
 
 // `ready` is false until the pane host has said which running jobs it kept: nothing starts before.
@@ -72,10 +75,24 @@ function begin(ports: Ports, job: Job): void {
   job.state = 'running';
   job.startedAt = isoNow(ports);
   save(ports);
+  watchCeiling(ports, job);
   ports.spawn(job).then((unit) => {
     job.unit = unit;
     save(ports);
   }, (error: unknown) => end(ports, job.id, null, failureText(error)));
+}
+
+// The run-time ceiling (settings jobs.ceilingMinutes), from the job's start, so one a restart kept
+// keeps its own: past it the job is stopped, scope and all, and told as stopped at the ceiling.
+function watchCeiling(ports: Ports, job: Job): void {
+  const minutes = ports.settings().ceilingMinutes;
+  const left = Date.parse(job.startedAt ?? '') + minutes * 60_000 - ports.now();
+  ports.after(Math.max(0, left), () => {
+    if (job.state !== 'running') return;
+    job.ceilingMinutes = minutes;
+    save(ports);
+    ports.kill(job);
+  });
 }
 
 // The job's result to each pane that asked, but the one that cancelled it: typed in while its agent is
@@ -108,6 +125,10 @@ function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>):
   drain(ports);
 }
 
+// A server or a watcher would hold a slot every other pane's checks wait on, for good.
+const NEVER_ENDS = 'job run takes a run that ends: a dev server, a watcher or `docker compose up` without -d never does,'
+  + ' and would hold a machine-wide slot for good. Run it in the background of your own call, and stop it before you report.';
+
 type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker };
 
 function runInput(raw: Record<string, unknown>): RunInput | Refused {
@@ -115,6 +136,7 @@ function runInput(raw: Record<string, unknown>): RunInput | Refused {
   if (!isFilledText(command) || command.trim() === '') return { refused: NO_COMMAND };
   if (!isFilledText(folder) || !isFilledText(pane) || !isFilledText(paneProject)) return { refused: 'job run runs only in a pane the app opened' };
   if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
+  if (startsForever(command)) return { refused: NEVER_ENDS };
   return { command: command.trim(), folder, environment: textValues(environment), asker: { pane, paneProject, gone: false } };
 }
 
@@ -208,7 +230,10 @@ export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
     ready(kept, writtenExit) {
       if (ports.state.ready) return;
       ports.state.ready = true;
-      for (const job of ports.state.jobs.filter((each) => each.state === 'running' && !kept.has(each.id))) end(ports, job.id, writtenExit(job));
+      for (const job of ports.state.jobs.filter((each) => each.state === 'running')) {
+        if (kept.has(job.id)) watchCeiling(ports, job);
+        else end(ports, job.id, writtenExit(job));
+      }
       drain(ports);
       setInterval(() => { if (ports.state.jobs.some((job) => job.state === 'queued')) drain(ports); }, LOOK_EVERY_MS).unref();
     },

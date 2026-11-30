@@ -74,6 +74,32 @@ export function runsHeavy(words: readonly string[]): boolean {
   return HEAVY_SCRIPT.test(rest[0]) ? rest.length === 1 : runsHeavy(program.after);
 }
 
+// A package manager's script that serves and never ends: `pnpm dev`, `npm run start:api`.
+const SERVING_SCRIPT = /^(?:dev|start|serve|preview|watch)(?::|$)/;
+
+// Whether these words run something that never ends by design: a server, a watcher. The job queue
+// refuses one (job-queue.ts): it would hold a machine-wide slot for good. A bundler bare or told to
+// serve (`vite`, `next dev`, `next start`, `astro preview`); `docker compose up` until it is told -d.
+export function runsForever(words: readonly string[]): boolean {
+  const program = commandProgram(words);
+  if (program === null) return false;
+  if (words.some((word) => WATCH.test(word)) || (!program.manager && program.after.includes('-w'))) return true;
+  const { name, rest } = program;
+  if (BUNDLER.test(name)) return rest.length === 0 || /^(?:dev|start|serve|preview)$/.test(rest[0]);
+  if (name === 'docker' || name === 'docker-compose') return rest.includes('up') && !words.some((word) => word === '-d' || word === '--detach');
+  if (!program.manager || rest.length === 0) return false;
+  if (rest[0] === 'run' || rest[0] === 'run-script') return SERVING_SCRIPT.test(rest[1] ?? '');
+  return SERVING_SCRIPT.test(rest[0]) || runsForever(program.after);
+}
+
+// Whether a command line starts something that never ends, in any simple command or `sh -c` body.
+export function startsForever(command: string): boolean {
+  return simpleCommands(command).some((part) => {
+    const body = shellBody(part);
+    return body === null ? runsForever(wordsOf(part.replace(REDIRECT, ''))) : startsForever(body);
+  });
+}
+
 // A redirect and its file, which no target is: `> out.log`, `2>/dev/null`, and the `2>` the line's
 // split leaves of `2>&1`.
 const REDIRECT = /\s*\d*[<>]+(?:&\d*)?(?:\s*[^\s<>]+)?/g;

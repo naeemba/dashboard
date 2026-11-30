@@ -203,8 +203,9 @@ describe('editedSettings', () => {
       ['Heavy runs at once on the machine', '2'],
       ['Start another only under this load per core', '1'],
       ['And with this many gigabytes of memory available', '6'],
+      ['Stop a job still running after this many minutes', '60'],
     ]);
-    expect(edited(rowOf('job-setting', 'slots'), '3')).toMatchObject({ settings: { jobs: { slots: 3, loadPerCore: 1, memoryGigabytes: 6 } } });
+    expect(edited(rowOf('job-setting', 'slots'), '3')).toMatchObject({ settings: { jobs: { slots: 3, loadPerCore: 1, memoryGigabytes: 6, ceilingMinutes: 60 } } });
     expect(edited(rowOf('job-setting', 'loadPerCore'), '0.75')).toMatchObject({ settings: { jobs: { loadPerCore: 0.75 } } });
     expect(edited(rowOf('job-setting', 'memoryGigabytes'), '')).toMatchObject({ settings: { jobs: { memoryGigabytes: 6 } } });
     expect(edited(rowOf('job-setting', 'slots'), '1.5')).toEqual({ refused: '"1.5" is not a whole number from 1, or empty for the default.' });

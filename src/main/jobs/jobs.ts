@@ -34,6 +34,8 @@ export type Job = {
   cancelledBy?: string;
   // Why it never started, when it did not.
   failure?: string;
+  // The run-time ceiling it was stopped at, in minutes, when it was.
+  ceilingMinutes?: number;
 };
 
 // The job already queued or running for this command in this worktree, which a second registration
@@ -103,6 +105,7 @@ const took = (job: Job) => (job.startedAt === undefined || job.endedAt === undef
 function endedText(job: Job): string {
   if (job.cancelledBy !== undefined) return `cancelled by pane ${job.cancelledBy}${job.startedAt === undefined ? ' before it started' : ''}`;
   if (job.failure !== undefined) return `did not start: ${job.failure}`;
+  if (job.ceilingMinutes !== undefined) return `stopped at the ceiling of ${job.ceilingMinutes} minutes (settings jobs.ceilingMinutes), still running`;
   if (job.exitCode === null || job.exitCode === undefined) return 'ended with no exit code: the app\'s pane host stopped under it';
   return `exit ${job.exitCode}${took(job)}`;
 }

@@ -95,8 +95,9 @@ workers-decision-13); any number above 0, written in settings.json by hand.
 on the machine, a heavy run outside the queue counted as one; `jobs.loadPerCore`
 (default 1) and `jobs.memoryGigabytes` (default 6) hold a further one until the
 1-minute load is under that per core and that much memory is available
-(docs/jobs, jobs-decision-2). On the screen they are the three Jobs rows, empty
-for the default; a change holds or frees the next start at once.
+(docs/jobs, jobs-decision-2). `jobs.ceilingMinutes` (default 60) stops a job still
+running after that long (jobs-decision-6). On the screen they are the four Jobs rows, empty for the
+default; a change holds or frees the next start at once.
 
 The window's opacity (`opacity`, default 1) is written in the file by hand only:
 0.7 lets the desktop show through behind the text, from 0.2 up; anything else

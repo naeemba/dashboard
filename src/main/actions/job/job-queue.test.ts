@@ -15,6 +15,8 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
   const prompts: [string, string][] = [];
   const mains: [string, string][] = [];
   const alive = new Set(['1:2', '1:3', '1:0']);
+  // Each timer the queue set, by when it was asked for: a test fires them by hand.
+  const timers: { ms: number; run: () => void }[] = [];
   let latest: SavedJobs = saved;
   const ports: JobQueuePorts = {
     save: (next) => { latest = next; },
@@ -31,11 +33,12 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
     prompt: (pane, text) => { prompts.push([pane, text]); },
     tellMain: (projectPath, text) => { mains.push([projectPath, text]); },
     now: () => Date.parse('2026-11-30T10:00:00.000Z'),
+    after: (ms, run) => { timers.push({ ms, run }); },
     ...overrides,
   };
   const queue = jobQueue(saved, ports);
   const run = (command: string, pane = '1:2', folder = '/work/app') => queue.run.call({ command, folder, environment: { PATH: '/bin' }, pane, paneProject: PROJECT });
-  return { queue, run, spawned, killed, prompts, mains, alive, saved: () => latest };
+  return { queue, run, spawned, killed, prompts, mains, alive, timers, saved: () => latest };
 }
 
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
@@ -107,6 +110,36 @@ describe('a job ending', () => {
   });
 });
 
+describe('the run-time ceiling', () => {
+  it('stops a job still running at it, and says so to the pane that asked', async () => {
+    const { queue, run, killed, prompts, timers } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    expect(timers.map((timer) => timer.ms)).toEqual([60 * 60_000]);
+    timers[0].run();
+    expect(killed).toEqual(['j1']);
+    queue.ended('j1', 143);
+    expect(prompts).toEqual([['1:2', expect.stringContaining(': stopped at the ceiling of 60 minutes (settings jobs.ceilingMinutes), still running. Last 1 lines:')]]);
+  });
+
+  it('does nothing to a job that ended first', async () => {
+    const { queue, run, killed, timers } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    queue.ended('j1', 0);
+    timers[0].run();
+    expect(killed).toEqual([]);
+  });
+
+  it('refuses a run that never ends, before it is queued', async () => {
+    const { queue, saved } = queueWith();
+    for (const command of ['pnpm dev', 'next dev', 'vitest --watch', 'docker compose up --build']) {
+      expect(await queue.run.call({ command, folder: '/work/app', environment: {}, pane: '1:2', paneProject: PROJECT })).toEqual({ refused: expect.stringContaining('job run takes a run that ends') });
+    }
+    expect(saved().jobs).toEqual([]);
+  });
+});
+
 describe('job.cancel', () => {
   it('withdraws a queued job, telling every other pane that asked', async () => {
     const { queue, run, prompts } = queueWith();
@@ -145,8 +178,10 @@ describe('a restart', () => {
   });
 
   it('keeps a job the pane host kept, and ends one it did not with the code its exit file holds', async () => {
-    const { queue, prompts, saved } = queueWith({ next: 3, jobs: [running('j1'), running('j2')] });
+    const { queue, prompts, saved, timers } = queueWith({ next: 3, jobs: [running('j1'), running('j2')] });
     queue.ready(new Set(['j1']), (job) => (job.id === 'j2' ? 0 : null));
+    // The kept job's ceiling runs from its own start, an hour before now: it is due at once.
+    expect(timers.map((timer) => timer.ms)).toEqual([0]);
     expect(saved().jobs.map((job) => [job.id, job.state, job.exitCode])).toEqual([['j1', 'running', undefined], ['j2', 'done', 0]]);
     expect(prompts).toEqual([['1:2', expect.stringContaining('job j2 `pnpm check` in /work/j2: exit 0')]]);
   });

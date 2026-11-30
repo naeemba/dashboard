@@ -40,6 +40,7 @@ function job(stored: unknown): Job[] {
     id, command, folder, worktree, environment: variables, askers, queuedAt, log, state,
     startedAt: optionalText(stored.startedAt), endedAt: optionalText(stored.endedAt), unit, exitCode,
     cancelledBy: optionalText(stored.cancelledBy), failure: optionalText(stored.failure),
+    ceilingMinutes: typeof stored.ceilingMinutes === 'number' ? stored.ceilingMinutes : undefined,
   }];
 }
 

@@ -109,6 +109,8 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
       if (slot !== -1) main.tellMain(slot, text);
     },
     now: Date.now,
+    // Unref'd: a ceiling an hour off holds no quit.
+    after: (ms, run) => { setTimeout(run, ms).unref(); },
   });
 
   return {

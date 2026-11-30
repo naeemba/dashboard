@@ -91,3 +91,22 @@ registered and adds its pane to those told; a different command waits until the
 worktree's job ends. Two runs in one worktree fight over its build output and
 its caches, which is what the per-worktree refusal (workflow-decision-12)
 stopped.
+
+## jobs-decision-6: A job ends: a never-ending run is refused, and a run past an hour stopped
+
+Asked by main on 2026-11-30, in the same pull request. A dev server, a watcher or a `docker compose
+up` without `-d` registered as a job would hold one of the machine's slots for good, and every other
+pane's checks behind it. `job run` refuses one (`startsForever` in `workflow/heavy-runs.ts`,
+beside `runsHeavy`: a package manager's `dev`, `start`, `serve`, `preview` or `watch` script, a
+bundler bare or serving, `--watch`), naming it, and sends it to the background of the agent's own
+call.
+
+It does not refuse a run that is not heavy: `job run -- pnpm verify` is how an agent queues a check
+wrapped under a name `runsHeavy` misses, which the guard lets through. That gap is the pane box's to
+backstop (card 9663b614).
+
+Anything else that never ends, a hang or a server under a script name no rule reads, is stopped at
+`jobs.ceilingMinutes` (60) from its start, its scope with it, and told as `stopped at the ceiling`.
+The ceiling runs from the job's own start, so a job a restart kept keeps its own. The longest whole
+suite measured on 2026-11-30 ran minutes, not tens of them.
+

@@ -187,6 +187,7 @@ export function settingsRows(settings: Settings): SettingsRow[] {
   rows.push({ kind: 'job-setting', field: 'slots', label: 'Heavy runs at once on the machine', value: String(settings.jobs.slots) });
   rows.push({ kind: 'job-setting', field: 'loadPerCore', label: 'Start another only under this load per core', value: String(settings.jobs.loadPerCore) });
   rows.push({ kind: 'job-setting', field: 'memoryGigabytes', label: 'And with this many gigabytes of memory available', value: String(settings.jobs.memoryGigabytes) });
+  rows.push({ kind: 'job-setting', field: 'ceilingMinutes', label: 'Stop a job still running after this many minutes', value: String(settings.jobs.ceilingMinutes) });
   rows.push({ kind: 'heading', label: 'Updates' });
   rows.push(toggleRow(settings, 'updates', 'Check for a newer release on launch and every six hours'));
   rows.push({ kind: 'heading', label: 'Errors' });

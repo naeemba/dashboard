@@ -39,11 +39,14 @@ Now:
   it, as `pane send` types (jobs-decision-4). Once that pane is another agent's,
   or has none, the project's main is told instead. A worker that ended its turn
   on a job is paused, not stopped: main is told nothing of it.
+- **A job must end.** `job run` refuses a dev server, a watcher or `docker compose up` without `-d`,
+  and a job still running after `jobs.ceilingMinutes` (60) is stopped, its scope with it, and told
+  as stopped at the ceiling (jobs-decision-6).
 - **`job list`** prints what runs, what is queued with why each waits, and the
   last 20 done; **`job cancel <id>`** withdraws a queued job or stops a running
   one, from any pane of the project it was registered in.
-- The settings screen's **Jobs** rows set the three figures; the file's `jobs`
-  section holds them (`slots`, `loadPerCore`, `memoryGigabytes`).
+- The settings screen's **Jobs** rows set the four figures; the file's `jobs`
+  section holds them (`slots`, `loadPerCore`, `memoryGigabytes`, `ceilingMinutes`).
 
 Off Linux the same queue runs, unscoped: no cgroups on a mac, and Windows has no
 scope the app starts. There the guard and the queue are the only limit. A
