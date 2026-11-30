@@ -1,0 +1,11 @@
+{
+  "id": "5c93eda5-635b-4cac-a3e7-491206f84fc7",
+  "title": "A terminal agent pane that dies tells main why, whatever the cause",
+  "notes": "Found by #493 (card 4bd46135, 2026-11-30): a terminal agent pane whose Claude dies of anything but an out-of-memory kill tells main nothing; screen workers already report their end. Ask: the terminal pane exit path in main.ts reports every agent death to the pane's main with the exit code/signal and the end of its output, through the same ended() path #493 added for screen workers. \nROOT FIX, REQUIRED: before writing code, (a) look for an earlier fix or decision on this (git log -S on the key strings, the feature's docs decisions.md and history.md, the board's Done cards) and read it; (b) find every other place that does the same job: every door (board command, pane command, MCP tools in mcp-tools.ts, keys, IPC, the sweeps) and every copy of the logic. Fix it once at the point they all route through, delete the per-caller copies, and add a test that fails if a new door skips it. The report lists each sibling place found and what was done with it. A fix of only the path named here is not done.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-11-30T10:13:21.627Z",
+  "updatedAt": "2026-11-30T10:13:21.628Z",
+  "column": "Backlog",
+  "order": 17
+}
