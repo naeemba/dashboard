@@ -75,3 +75,6 @@ One line per merged change: date and why.
   prints after it answers: main shipped `PLACEHOLDER` in the same batch
 - 2026-11-30 — A `job` noun and job_ tools: a heavy run is registered with the app's job queue
   and its result typed back into the session (jobs-decision-1)
+- 2026-11-30 — every pane, screen and main runs with `TMPDIR`, `TMP` and `TEMP` at a folder of its
+  own under the cache home, freed with its ports; each job and manager task gets one of its own:
+  the tmpfs `/tmp` held 9.4G of caches no memory cap counted (command-decision-15)

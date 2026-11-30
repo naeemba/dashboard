@@ -208,6 +208,18 @@ of the app, so a second copy skips the first's ranges; full, a pane gets no
 range rather than a shared one. The work-card and dashboard-browser skills tell
 workers to listen there.
 
+Each pane, screen and main also gets a temporary folder of its own on disk:
+`TMPDIR`, `TMP` and `TEMP` point at it, under the cache home
+(`$XDG_CACHE_HOME/dashboard/tmp`, `~/Library/Caches/dashboard/tmp` on macOS)
+in a folder for this copy's userData (command-decision-15). On Linux `/tmp` is
+often a tmpfs, whose files are memory no pane's cap counts: jest's cache, node's
+compile cache and tsx's all go where `TMPDIR` says. The folder is held by the
+same project and place as the ports and goes when they do: the pane's close, its
+project's, or the launch's prune of what a crash left. A job and a manager task
+each run in a folder of their own, removed when they end, since a job outlives
+the pane that asked for it and a task has no pane. Windows keeps its own
+temporary folder, already on disk.
+
 ## Security
 
 The socket lets anything that reaches it start Claude in any project with any
@@ -300,7 +312,7 @@ Folders: `src/main/command/`.
 - Where the app says its socket is: `app-address.ts`, `app-address.test.ts`
 - What every pane is handed to reach the app, and its ports: `pane-environment.ts`,
   `pane-environment.test.ts`, `pane-environment-doors.test.ts`, `pane-ports.ts`,
-  `pane-ports.test.ts`
+  `pane-ports.test.ts`, `pane-temporary.ts`, `pane-temporary.test.ts`
 - The launcher: `scripts/rebuild.sh`
 - What a program prints when it throws: `failure-line.ts`, `failure-line.test.ts`
 - Ending quietly when the reader of the output goes away (`| head`):
