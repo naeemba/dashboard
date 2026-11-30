@@ -183,8 +183,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   told `q12 started: "<title>" shipped on <branch> in pane 0:3` (a run says
   `started a Claude screen in 0:3`), and `pane queue q12` answers that same line
   with exit 0; before it starts it answers its place and why it waits, and an id
-  this run never queued answers `q12 is gone: …`, never an exit 1. A ship that
-  starts at once answers with its pane the same way (`queue.test.ts`).
+  this run never queued answers `q12 is gone: …`, never an exit 1
+  (`queue.test.ts`). A ship that starts at once answers with its pane the same
+  way (`log-entry.test.ts`).
 - Given a weekly cap set and the 7-day usage at or over it, when a slot frees,
   then nothing starts and `pane queue` says why; with no limit set, the budget
   never holds the queue.
