@@ -9,6 +9,8 @@ import { paneShells } from './pane-shells';
 import type { Death } from './dead-agent';
 import { editorSocket, keptEditorSocket } from '../nvim/nvim-remote';
 import type { ScopeRequest } from '../processes/scope';
+import { paneLeases } from '../command/pane-environment';
+import { temporaryFolders } from '../command/pane-temporary';
 
 // A shell that runs nothing until a test prints from it or ends it, kept or not.
 type FakeShell = PaneShell & { print(data: string): void; exit(event: ShellExit): void };
@@ -52,7 +54,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
       [EDITOR, { args: 'editor', directory: '/work' }], [WORKER, { args: [], directory: '/work' }],
       [AGENT, { args: ['-ilc', 'claude'], directory: '/work' }],
     ]),
-    screens: screens(), environment: {}, portLeases: { take: () => null, release: (projectPath, index) => { released.push(`${projectPath} ${index}`); }, releaseProject: () => undefined, prune: () => undefined },
+    screens: screens(), environment: {}, leases: paneLeases({ take: () => null, release: (projectPath, index) => { released.push(`${projectPath} ${index}`); }, releaseProject: () => undefined, prune: () => undefined }, temporaryFolders(null)),
     temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
     projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, death) => { ended.push([id, death]); },

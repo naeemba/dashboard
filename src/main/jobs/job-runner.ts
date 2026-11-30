@@ -7,6 +7,7 @@ import { readText } from '../app/missing-file';
 import { paneOfKey, type SpawnRequest, type Survivor } from '../panes/pane-host-protocol';
 import type { PaneShell } from '../panes/pane-shell';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
+import { temporaryEnvironment, type TemporaryFolders } from '../command/pane-temporary';
 import { livePane } from '../workers/own-pane';
 import { repositoryTop } from '../workflow/hook-answer';
 import { projectName } from '../workers/project-names';
@@ -25,6 +26,9 @@ export type JobRunnerMain = {
   machine(jobPids: ReadonlySet<number>): MachineReading;
   host: { spawn(request: SpawnRequest): PaneShell; adopt(projectPath: string): { survivor: Survivor; shell: PaneShell }[]; killKept(key: string): void };
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
+  // Each job's own temporary folder, held by its key until it ends: not the asking pane's, which goes
+  // when that pane closes, and a job outlives the pane that asked for it (pane-temporary.ts).
+  temporary: TemporaryFolders;
   // A stopped job's scope stopped, through stopOrWarn as every scope stop is (pane close's), logged
   // as `action`: job.cancel, or job.ceiling for one stopped at the run-time ceiling.
   stopJobScope(unit: string, action: string): void;
@@ -71,6 +75,7 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
     // no file written, and its job ended with no code rather than as a failing run.
     shell.onExit(() => {
       shells.delete(id);
+      main.temporary.release(jobKey(id));
       queue.ended(id, writtenExit(readText(exitFile(jobLog(logFolder, id)))));
     });
   }
@@ -88,7 +93,7 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
       const scoped = await main.scoped({ kind: 'job', id: `${projectName(job.askers[0].paneProject)}-${job.id}`, projectPath: job.askers[0].paneProject, file: program, args });
       listen(job.id, main.host.spawn({
         key: jobKey(job.id), file: program, args, scope: scoped.unit === null ? undefined : scoped,
-        cwd: job.folder, env: job.environment, cols: 160, rows: 48,
+        cwd: job.folder, env: { ...job.environment, ...temporaryEnvironment(main.temporary.take(jobKey(job.id))) }, cols: 160, rows: 48,
       }));
       return scoped.unit;
     },

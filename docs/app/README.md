@@ -131,8 +131,9 @@ its own side. `eslint.config.test.ts` pins each of those.
   reading anywhere else in src/main
 - A read run on the first ask and shared by every caller after, a failure included: `read-once.ts`;
   its test fails a `let x: Promise<…> | undefined` memo anywhere else in src/main
-- The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from:
-  `config-home.ts`; its test fails a second reading anywhere else in src/main
+- The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from, and
+  the cache base (`XDG_CACHE_HOME`, else `~/.cache`) the panes' temporary folders sit under:
+  `config-home.ts`; its test fails a second reading of either anywhere else in src/main
 - Whether a socket is listening (the nvim server, the `dashboard` command
   finding the app): `can-connect.ts`
 - Project files: `dashboard-folder.ts` (the `.dashboard` name and which folder holds it),

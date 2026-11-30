@@ -10,7 +10,7 @@ import { paneKey } from '../panes/pane-host-protocol';
 // carries its absolute path, which this never is.
 export const JOB_HOST_FOLDER = 'dashboard-jobs';
 
-// The pane host key of job `j<n>`.
+// The pane host key of job `j<n>`, its temporary folder's too.
 export const jobKey = (id: string) => paneKey(JOB_HOST_FOLDER, Number(id.slice(1)));
 
 // The job's log, and the file its exit code is written to, in the jobs folder of the app's user data.

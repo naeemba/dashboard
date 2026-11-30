@@ -23,8 +23,7 @@ import { settleSessionEnd } from '../panes/dead-agent';
 import { paneExitEntry, type LogDraft } from '../../shared/app/log-entry';
 import { slotEndings } from './slot-endings';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
-import { leasedPaneEnvironment } from '../command/pane-environment';
-import type { PanePortLeases } from '../command/pane-ports';
+import { leasedPaneEnvironment, type PaneLeases } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
 import { readStringRecord } from '../app/string-record-file';
 import { claudeExecutable, scopedQuery } from './claude-process';
@@ -83,7 +82,7 @@ export type ChatHost = {
   scoped(request: ScopeRequest): Promise<ScopedCommand>;
   // The environment every pane gets, so the agent's own shell can find the board command too.
   environment: Record<string, string>;
-  portLeases: PanePortLeases;
+  leases: PaneLeases;
   userData: string;
   // The plugins a worker screen starts with off (language-servers.ts).
   languageServersOff(): readonly string[];
@@ -189,7 +188,7 @@ export function registerChatSessions(
     // The pane the session is, as every terminal pane is told: a page's main is its place 0.
     const paneId = worker?.id ?? terminalId(slot, MAIN_INDEX);
     const paneProject = worker?.projectPath ?? projectPath;
-    const environment = leasedPaneEnvironment({ ...host.environment, PATH: await shellPath }, paneId, paneProject, host.portLeases);
+    const environment = leasedPaneEnvironment({ ...host.environment, PATH: await shellPath }, paneId, paneProject, host.leases);
     const executable = claudeExecutable();
     // Every session's turns begin and end on its stream: main's, so a worker's stop notice can wait
     // for the end (workers-decision-1), and a screen's, so a change of conversation is refused mid-turn.
