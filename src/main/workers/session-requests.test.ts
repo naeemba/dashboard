@@ -334,6 +334,26 @@ describe('sessionRequests', () => {
     expect(told).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1', 'paused, waiting on 2 background tasks'), true)}`, `2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'))}`]);
   });
 
+  // new-crm's main was told twice in an hour that a worker was paused 30 minutes, each time on its
+  // own `pr wait` with the checks queued behind the one self-hosted runner (workers-decision-15).
+  it('tells nothing of a pause past the ceiling while its only background work is waiting on CI', async () => {
+    const { ports, told } = project();
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
+    await answer({ directory: '/work/api', args: ['ci', '2:1', 'wait', '41'] });
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '1', '--scheduled', '0'] });
+    vi.advanceTimersByTime(2 * PAUSE_CEILING_MS);
+    expect(told).toEqual([]);
+    expect(answer.pausedAtWork('2:1', Date.now())).toBe(true);
+    // A second task beside the wait is work no CI wait vouches for: its pause is told at the ceiling.
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'running'] });
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '2', '--scheduled', '0'] });
+    vi.advanceTimersByTime(PAUSE_CEILING_MS);
+    expect(told).toHaveLength(1);
+    expect(answer.pausedAtWork('2:1', Date.now())).toBe(false);
+  });
+
   // A follow-up typed into a finished worker, or a permission answered, puts it back to work.
   it('lists a worker as running again once its hooks say so', async () => {
     const { ports } = project();

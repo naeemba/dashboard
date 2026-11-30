@@ -23,13 +23,24 @@ export function isPaused(waiting: StopWaiting | undefined): waiting is StopWaiti
   return waiting !== undefined && (waiting.background > 0 || waiting.scheduled > 0);
 }
 
+// A pause whose every background task is one of its own `pr wait` or `pr land` runs still waiting on
+// the checks, queued or running (`ciWaits`, pane.ci-wait): a scheduled wake-up beside them is no work.
+// The pool gives its slot back (holdsSlot), and no ceiling ends it, since the wait ends in the
+// worker's wake whenever CI does: new-crm's main was told twice in an hour of a worker "paused 30
+// minutes" while its checks sat queued behind the one self-hosted runner (workers-decision-15).
+export function pausedOnlyOnCi(waiting: StopWaiting | undefined, ciWaits: number): boolean {
+  return isPaused(waiting) && ciWaits > 0 && waiting.background <= ciWaits;
+}
+
 // A pause that began at `since` still counts as the worker at work: its turn ended to be woken by
 // its own checks, so its pane and worktree are not free. Only up to the pause ceiling, past which
-// main is told anyway (stop-notices.ts), so a pause nothing wakes does not hold them forever. It
-// answers apart from holdsSlot (pane-pool.ts) on purpose: a pause only on `pr wait` gives its slot
-// back but keeps its worktree, where the wait runs (ship-decision-9).
-export function pausedAtWork(waiting: StopWaiting | undefined, since: number, now: number): boolean {
-  return isPaused(waiting) && now - since < PAUSE_CEILING_MS;
+// main is told anyway (stop-notices.ts), so a pause nothing wakes does not hold them forever, unless
+// it waits only on CI (pausedOnlyOnCi), which always wakes it. The pause notice reads this too, so the
+// pause main is told of is the one nothing counts as at work. It answers apart from holdsSlot
+// (pane-pool.ts) on purpose: a pause only on `pr wait` gives its slot back but keeps its worktree,
+// where the wait runs (ship-decision-9).
+export function pausedAtWork(waiting: StopWaiting | undefined, since: number, now: number, ciWaits: number): boolean {
+  return isPaused(waiting) && (now - since < PAUSE_CEILING_MS || pausedOnlyOnCi(waiting, ciWaits));
 }
 
 const counted = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;

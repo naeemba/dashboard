@@ -273,10 +273,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const notices = stopNotices({
     midTurn: (id) => midTurn(mainOf(id)),
     // Not for a turn you typed into the worker yourself (prompt-source.ts), nor a pause of one that
-    // already reported or whose work is in: what it waits on is moot.
+    // already reported or whose work is in: what it waits on is moot. Nor a pause still at work at the
+    // ceiling, one waiting only on CI (pausedAtWork), which the end of its wait wakes.
     notice(id, paused) {
       if (!onMainsTurn(id)) return;
-      if (paused && (reportsRead.has(id) || workIn(id))) return;
+      if (paused && (reportsRead.has(id) || workIn(id) || stillPausedAtWork(id, Date.now()))) return;
       return tellRow(id, (row) => doneReport(nameOfPane(id), id, row, paused, lastMessages.get(id)));
     },
   });
@@ -503,6 +504,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const said = states.get(id);
     return holdsSlot({ mainsWorker: mainsWorker(id), state: said?.state, waiting: said?.waiting, workIn: workIn(id), ciWaits: pool.ciWaits(id), quietFor: said === undefined ? 0 : Date.now() - said.since });
   };
+  // worker-roster.ts's pausedAtWork for the pane's last stop, which the review sweep, the pane's
+  // folder and the pause notice all read.
+  const stillPausedAtWork = (id: string, now: number): boolean => {
+    const said = states.get(id);
+    return said !== undefined && pausedAtWork(said.waiting, said.since, now, pool.ciWaits(id));
+  };
   // The project of the page a main's worker is on, the one its slot counts against. Main is never one.
   const workerPage = (id: string): string | null => (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id) ? paneProject(id) ?? null : null);
   // The open panes holding a slot, by the project of the page each is on.
@@ -645,10 +652,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return isRefused(dispatcherPath) ? Promise.resolve(dispatcherPath) : pool.unqueue.call({ queueId, dispatcherPath });
     },
     notify,
-    pausedAtWork(id: string, now: number) {
-      const said = states.get(id);
-      return said !== undefined && pausedAtWork(said.waiting, said.since, now);
-    },
+    pausedAtWork: stillPausedAtWork,
     mainOf,
     pool,
     startCard({ askedFrom, ...start }: CardStart) {

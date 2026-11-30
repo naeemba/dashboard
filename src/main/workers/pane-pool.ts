@@ -3,7 +3,7 @@ import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
-import { isPaused, workerAbout, type StopWaiting } from '../../shared/workers/worker-roster';
+import { isPaused, pausedOnlyOnCi, workerAbout, type StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
 import type { Settings, WorkerCaps } from '../../shared/settings/settings';
@@ -97,7 +97,7 @@ export function holdsSlot(look: SlotLook): boolean {
   if (!look.mainsWorker) return false;
   if (look.state !== 'done' || look.quietFor < STOP_SETTLE_MS) return true;
   if (!isPaused(look.waiting) || look.workIn) return false;
-  return look.ciWaits === 0 || look.waiting.background > look.ciWaits;
+  return !pausedOnlyOnCi(look.waiting, look.ciWaits);
 }
 
 // A CI wait is the `pr wait` or `pr land` process that asked for it (pane.ci-wait), by process id,
