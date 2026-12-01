@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
@@ -190,15 +191,16 @@ describe('onlyHeavyRuns', () => {
 });
 
 describe('missingFolder', () => {
-  const there = new Set(['/work/app', '/work/app/backend', '/work/app/backend/src', '/work/app/lib']);
-  const exists = (path: string) => there.has(path);
+  // resolveWord resolves as the platform does: on Windows `/work/app` is `D:\work\app`.
+  const there = new Set(['/work/app', '/work/app/backend', '/work/app/backend/src', '/work/app/lib'].map((folder) => resolve(folder)));
+  const exists = (folder: string) => there.has(folder);
 
   it.each([
     ['cd backend && npm run type-check', '/work/app/backend', '/work/app/backend/backend'],
     ['cd /work/gone && pnpm check', '/work/app', '/work/gone'],
     ['cd backend && cd lib && pnpm check', '/work/app', '/work/app/backend/lib'],
   ])('of %s from %s is %s', (command, folder, missing) => {
-    expect(missingFolder(command, folder, exists)).toBe(missing);
+    expect(missingFolder(command, folder, exists)).toBe(resolve(missing));
   });
 
   it.each(['pnpm check', 'cd backend && cd src && pnpm check', 'cd $SRC && pnpm check', 'cd - && pnpm check', 'cd -P backend && pnpm check',
