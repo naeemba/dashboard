@@ -18,9 +18,14 @@ export const runParent = (platform: NodeJS.Platform, temporary: string): string 
 export default function setup(): () => void {
   const folder = mkdtempSync(join(runParent(process.platform, tmpdir()), 'vitest-'));
   for (const name of ['TMPDIR', 'TEMP', 'TMP']) process.env[name] = folder;
+  // Ctrl-C or a cancelled job ends vitest with process.exit(), skipping the teardown below; /var/tmp is
+  // on disk, so without this the interrupted run's folder would stay there for weeks. Only SIGKILL leaks.
+  const remove = () => rmSync(folder, { recursive: true, force: true });
+  process.once('exit', remove);
   return () => {
+    process.off('exit', remove);
     const leftovers = leftoverTemporaryEntries(readdirSync(folder));
-    rmSync(folder, { recursive: true, force: true });
+    remove();
     if (leftovers.length > 0) {
       throw new Error(`The run left temporary folders behind: ${leftovers.join(', ')}. A test's own folder comes from temporaryFolder() in src/main/testing/temporary-folder.ts; one the code under test made and never removed is a bug in that code, and would stay in a user's /tmp too.`);
     }

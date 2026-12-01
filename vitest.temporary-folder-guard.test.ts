@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import setup, { runParent } from './vitest.temporary-folder-guard';
 
-// Runs the guard for real: setup() points the variables at a new folder (in /var/tmp, or inside the run's
-// own folder on Windows, where the run guard does not see it). Each case puts the variables back and removes that
+// Runs the guard for real: setup() points the variables at a new folder (inside the run's own folder on
+// Windows, or in /var/tmp elsewhere, where the run guard does not see it). Each case puts the variables back and removes that
 // folder afterwards, whether its assertions passed or not.
 const names = ['TMPDIR', 'TEMP', 'TMP'] as const;
 let saved: Record<string, string | undefined> = {};

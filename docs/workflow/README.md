@@ -86,7 +86,8 @@ every `os.tmpdir()` (a test's, the code under test's, a git or node it spawns) l
 Windows that folder is in `/var/tmp`, not the inherited `TMPDIR`: a pane's own temporary folder is
 54 bytes long, and the suite's sockets under it passed the 108-byte path limit and timed out. When
 the run ends it removes that folder, and fails the run naming what was left in it by the name it was
-made with, `dashboard-review- ×62`. A test that needs a folder takes it from
+made with, `dashboard-review- ×62`. A run stopped by Ctrl-C or a cancelled job removes it on exit
+too. A test that needs a folder takes it from
 `temporaryFolder(prefix)` in `src/main/testing/temporary-folder.ts`, which removes it after the test
 file (workflow-rule-4). A leftover the code under test made is that code's bug, not the test's: it
 would stay in a user's `/tmp` too, so fix the code rather than wrapping it. Node's own compile
