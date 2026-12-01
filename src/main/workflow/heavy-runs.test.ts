@@ -1,5 +1,7 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun } from './heavy-runs';
+import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun } from './heavy-runs';
+import { JOB_HEAP_FLAG } from '../processes/scope';
 
 describe('startsHeavyRun', () => {
   it.each([
@@ -136,7 +138,8 @@ describe('onlyHeavyRuns', () => {
     'pnpm lint && pnpm typecheck', 'tsc --noEmit -p tsconfig.app.json', 'npx tsc -p .', 'go test -race ./...',
     'go test -count=1 ./...', 'eslint . --format=json', 'vitest run --reporter=dot', 'vite build --mode=staging',
     'pnpm --filter=web build', 'mvn clean verify', 'mvn checkstyle:check', 'docker compose build',
-    'pnpm run -r test', 'pnpm -r test'])('takes %s', (command) => {
+    'pnpm run -r test', 'pnpm -r test', 'npm run type-check:backend', 'BUILD_PATH=/tmp/x npm run build -w frontend',
+    'CI=1 FORCE_COLOR=0 pnpm test'])('takes %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(true);
   });
 
@@ -177,9 +180,35 @@ describe('onlyHeavyRuns', () => {
     'mvn evilgroup:evil-plugin:test',
     'mvn evilgroup:evil-plugin:1:test',
     'node --inspect=0.0.0.0:9229 node_modules/vitest/vitest.mjs run',
+    'NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit',
+    'NODE_OPTIONS= pnpm check',
+    'SETUP=./x.mjs pnpm check',
+    'pnpm check FOO=bar',
+    'pnpm check && CI=1',
   ])('refuses %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(false);
   });
+});
+
+describe('missingFolder', () => {
+  // resolveWord resolves as the platform does: on Windows `/work/app` is `D:\work\app`.
+  const there = new Set(['/work/app', '/work/app/backend', '/work/app/backend/src', '/work/app/lib'].map((folder) => resolve(folder)));
+  const exists = (folder: string) => there.has(folder);
+
+  it.each([
+    ['cd backend && npm run type-check', '/work/app/backend', '/work/app/backend/backend'],
+    ['cd /work/gone && pnpm check', '/work/app', '/work/gone'],
+    ['cd backend && cd lib && pnpm check', '/work/app', '/work/app/backend/lib'],
+  ])('of %s from %s is %s', (command, folder, missing) => {
+    expect(missingFolder(command, folder, exists)).toBe(resolve(missing));
+  });
+
+  it.each(['pnpm check', 'cd backend && cd src && pnpm check', 'cd $SRC && pnpm check', 'cd - && pnpm check', 'cd -P backend && pnpm check',
+    'cd backend && cd - && cd lib && pnpm check', 'pnpm build && cd dist && pnpm test',
+    'cd gone || cd backend && pnpm check'])(
+    'finds every folder of %s, or does not read it', (command) => {
+      expect(missingFolder(command, '/work/app', exists)).toBeNull();
+    });
 });
 
 describe('heavyPart', () => {
@@ -221,9 +250,13 @@ describe('heavyRunGuard', () => {
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
-    expect(reason('pnpm check && git push --force origin main')).toContain('other than reading its output');
+    expect(reason('pnpm check && git push --force origin main')).toContain('The rest of your line did not run either');
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
+  });
+
+  it('names the heap each job already has when it refuses a NODE_OPTIONS', () => {
+    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
 
   it('refuses leaving the scope, naming the queue', () => {

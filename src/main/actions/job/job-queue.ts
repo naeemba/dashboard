@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { JobSettings } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
-import { JOB_HOLDS, onlyHeavyRuns, startsForever } from '../../workflow/heavy-runs';
+import { JOB_HOLDS, missingFolder, onlyHeavyRuns, startsForever } from '../../workflow/heavy-runs';
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
@@ -24,6 +24,8 @@ export type JobQueuePorts = {
   machine(jobPids: ReadonlySet<number>): MachineReading;
   // The repository top of the folder, which one job at a time holds; the folder itself outside one.
   worktreeOf(folder: string): string;
+  // Whether a folder is there, for a `cd` the job would start with.
+  exists(path: string): boolean;
   // Where the jobs' logs go.
   logFolder: string;
   // The run itself, in the pane host: answers the job's systemd scope, or null for none, and calls
@@ -150,6 +152,8 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
   words: [],
   input: runInput,
   async run(ports, { command, folder, environment, asker }) {
+    const missing = missingFolder(command, folder, ports.exists);
+    if (missing !== null) return { refused: `job run starts in ${folder}, the folder it was registered from, where its cd finds no ${missing}. Nothing was registered: fix or drop the cd.` };
     const worktree = ports.worktreeOf(folder);
     let job = sameJob(ports.state.jobs, { command, folder });
     const joined = job !== undefined;

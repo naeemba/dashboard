@@ -1,3 +1,4 @@
+import { basename, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
@@ -24,6 +25,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
     settings: () => DEFAULT_JOB_SETTINGS,
     machine: () => idle,
     worktreeOf: (folder) => folder.replace(/\/packages\/.*$/, ''),
+    exists: (folder) => basename(folder) !== 'missing',
     logFolder: '/data/jobs',
     spawn: async (job) => { spawned.push(job.id); return `job-app-${job.id}.scope`; },
     pidOf: () => null,
@@ -147,6 +149,13 @@ describe('the run-time ceiling', () => {
     expect(await queue.run.call({ command: 'pnpm check && git push --force origin main', folder: '/work/app', environment: {}, pane: '1:2', paneProject: PROJECT }))
       .toEqual({ refused: expect.stringContaining('job run takes only whole suites') });
     expect(saved().jobs).toEqual([]);
+  });
+
+  it('refuses a cd to a folder that is not there from where it was registered, rather than a job that ends at once', async () => {
+    const { run, saved } = queueWith();
+    expect(await run('cd missing && npm run type-check')).toEqual({ refused: expect.stringContaining(`its cd finds no ${resolve('/work/app/missing')}`) });
+    expect(saved().jobs).toEqual([]);
+    expect(await run('cd backend && npm run type-check')).toEqual({ output: expect.stringMatching(/^registered job j1/) });
   });
 });
 

@@ -14,11 +14,14 @@ export const HEAP_MARK = 'DASHBOARD_NODE_HEAP';
 
 export type Environment = Readonly<Record<string, string | undefined>>;
 
+// The heap flag a scope with this MemoryMax sets.
+export const nodeHeapFlag = (maxGigabytes: number) => `--max-old-space-size=${Math.floor(maxGigabytes * 1024 * HEAP_SHARE)}`;
+
 // What a scope with this MemoryMax starts its command with: the heap flag first in NODE_OPTIONS,
 // so a --max-old-space-size the environment already carries, later in it, wins; an outer scope's
 // flag, named by HEAP_MARK, dropped.
 export function nodeHeapEnvironment(maxGigabytes: number, environment: Environment): Record<string, string> {
-  const flag = `--max-old-space-size=${Math.floor(maxGigabytes * 1024 * HEAP_SHARE)}`;
+  const flag = nodeHeapFlag(maxGigabytes);
   const words = (environment.NODE_OPTIONS ?? '').split(' ');
   const inherited = environment[HEAP_MARK] === undefined ? -1 : words.indexOf(environment[HEAP_MARK]);
   const own = words.filter((_, index) => index !== inherited).join(' ').trim();

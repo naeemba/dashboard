@@ -10,3 +10,7 @@ One line per merged change: date and why.
   no longer reads as a target, and two folders or more are a whole run: a
   backend typecheck and three-folder test runs got past the guard on its first
   day (jobs-decision-1)
+- 2026-12-01 — A job takes a plain `VAR=value` and a `type-check:backend`
+  script, names the heap each job has when it refuses `NODE_OPTIONS`, and
+  refuses a `cd` to a missing folder: 13 registrations were refused and
+  registered again in one day (jobs-decision-8)
