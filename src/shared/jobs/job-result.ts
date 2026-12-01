@@ -48,7 +48,7 @@ export function endedText(job: EndedJob): string {
 // Whether endedText says the job passed: its command exited 0. Anything else, a cancel or a stop
 // among them, is a failure on the card.
 export function passedEnding(ended: string): boolean {
-  return /^exit 0(?: after |$)/.test(ended);
+  return ended.startsWith(`${EXITED}0`) && /^(?: after |$)/.test(ended.slice(EXITED.length + 1));
 }
 
 // How many lines of a finished job's log its notice carries.
