@@ -279,7 +279,8 @@ body *:not(.xterm, .xterm *) {
    around the whole page says nothing useful, so the tab strip is what marks it instead. */
 .view-manager,
 .view-command,
-.view-log {
+.view-log,
+.view-queues {
   padding: 20px 24px;
   overflow-y: auto;
   background: var(--layer-background);
@@ -287,7 +288,8 @@ body *:not(.xterm, .xterm *) {
 
 .view-manager:focus,
 .view-command:focus,
-.view-log:focus {
+.view-log:focus,
+.view-queues:focus {
   outline: none;
 }
 
@@ -560,6 +562,53 @@ body *:not(.xterm, .xterm *) {
 
 .log-row.level-warn {
   color: var(--yellow);
+}
+
+/* The queues: two lists of log-like lines, each under a muted heading, the page scrolling as one. */
+.queues-heading {
+  margin: 0 0 4px;
+  color: var(--brightWhite);
+  font-weight: 600;
+}
+
+.queues-note {
+  margin: 0 0 4px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Two classes, to outrank .command-list's margin and prose cap, which come later in this file. */
+.queues-list.command-list {
+  max-width: none;
+  margin: 0 0 16px;
+  font-family: var(--mono-font);
+  font-size: 12px;
+}
+
+/* A line, not the command row's card, as the log's are; the highlight still outranks it. */
+.queues-list .queues-row {
+  margin: 0;
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+}
+
+.queues-text {
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queues-log {
+  max-height: 70vh;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--mono-font);
+  font-size: 12px;
+  white-space: pre-wrap;
 }
 
 /* Room under the command box before the project rows start; the rows themselves are styled with

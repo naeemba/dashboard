@@ -77,6 +77,8 @@ export function modeLabel(page: StatusPage): string {
   // The filter box is the whole of what this screen takes, as the notes box is, so it is named and
   // nothing more rather than falling through to a pane you are not looking at.
   if (page.mode === 'log') return 'log';
+  // A list with no box, named for the same reason.
+  if (page.mode === 'queues') return 'queues';
   if (page.mode === 'command') return page.commandStatusLabel;
   if (page.paneCount === 0) return '';
   const label = paneLabel(page.focused, branchOfPane(page.worktrees, page.focusedDirectory), page.focusedName);

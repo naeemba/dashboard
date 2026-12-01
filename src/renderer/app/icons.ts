@@ -5,7 +5,7 @@ import {
   ArrowDownWideNarrow, Ban, Bitcoin, Bot, Calendar, Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, Cloud,
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
   DollarSign, Droplet, Eye, FilePen, Folder, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, Inbox, Keyboard, LayoutDashboard,
-  MessageSquare, NotebookPen, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Settings, Square, SquareCheck, SquareTerminal, Sun,
+  ListOrdered, MessageSquare, NotebookPen, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Settings, Square, SquareCheck, SquareTerminal, Sun,
   Terminal, Trees, X,
   type IconNode,
 } from 'lucide';
@@ -49,6 +49,7 @@ const ICONS = {
   parent: CornerLeftUp,
   plug: Plug,
   pullRequest: GitPullRequest,
+  queues: ListOrdered,
   rain: CloudRain,
   refresh: RefreshCw,
   reset: X,
@@ -99,7 +100,7 @@ export function labelled(
 // Complete on purpose, so a new mode does not compile until it has one.
 export const MODE_GLYPHS: Record<Mode, IconName> = {
   terminals: 'terminal', nvim: 'editor', board: 'board', notes: 'notes', manager: 'general', command: 'command',
-  log: 'log', browser: 'globe',
+  log: 'log', queues: 'queues', browser: 'globe',
 };
 
 // A button holding an icon and a name, the shape every bar of tabs in the app is built from.

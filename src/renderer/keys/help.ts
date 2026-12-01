@@ -15,7 +15,7 @@ export type Section = { title: string; blurb: string; shortcuts: Shortcut[] };
 
 export const MODE_NAMES: Record<Mode, string> = {
   terminals: 'Terminals', nvim: 'nvim', board: 'Board', notes: 'Notes', browser: 'Browser',
-  manager: 'Manager', command: 'Command', log: 'Log',
+  manager: 'Manager', command: 'Command', log: 'Log', queues: 'Queues',
 };
 
 // What each screen and each group is, for the person who has not been told: the things that are not
@@ -56,7 +56,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'commands, @ files; the agents and workflow keys open them. The workers key lists workers, then '
     + 'queued starts the withdraw key takes out. The foot shows usage and cache warmth, the context '
     + 'key lists it; a click changes model, mode or effort.',
-  sections: 'The manager is five screens under one strip of names; two of these keys walk it from any '
+  sections: 'The manager is six screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. The refresh key reads the four '
     + 'cards above the strip now rather than at the next half hour.',
   modes: 'A project is shown five ways and remembers the one you left it on. The five are named along '
@@ -69,6 +69,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',
+  queues: 'Every project\'s queued pane starts in the order they start, each with why it waits, and '
+    + 'the held line when one thing holds them all; then the machine\'s jobs: running, queued, the last '
+    + 'few finished. Enter opens a job\'s log. The withdraw key takes a start out or cancels a job, as '
+    + 'pane unqueue and job cancel do.',
   app: 'Hold Ctrl, Cmd or Alt alone and a panel names every key that modifier can still start here. '
     + 'Settings live in ~/.config/dashboard/settings.json, only what you changed, applied live. The worktree list asks before losing unsynced board edits. What\'s new '
     + 'lists what an update brought. The updates key checks for a release. Bar messages fade; '
@@ -113,7 +117,7 @@ function groupShortcuts(
 
 // The group named after the screen, then whatever that screen takes without a binding. nvim and notes
 // have no group at all, so their lists are only the second half.
-// The manager's five screens get one more, and only there: `onManagerPage` is the same question
+// The manager's six screens get one more, and only there: `onManagerPage` is the same question
 // `hears` asks before firing a manager-page action, asked here so the dialog never lists a key that
 // question would refuse. A project's own board and its own notes are `isSection(mode)` too, and must
 // not get these rows.
