@@ -77,3 +77,5 @@ One line per merged change: date and why.
 - 2026-11-29 — `chat-sessions.ts` split three ways: the pure rules to `chat-preferences.ts`, the
   screen's channels to `chat-channels.ts` behind one folder guard, so finding how a /model choice
   survives a resume no longer means paging past the SDK start and every channel
+- 2026-12-01 — A launch that fails before init keeps the remembered conversation; only a resume
+  Claude found no conversation for forgets it, after a broken install emptied four pages' chats

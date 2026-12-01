@@ -25,8 +25,8 @@ export type SlotConversation = {
   // page itself, which is main.
   mains: string | undefined;
   // The page's main: its conversation is the project's, remembered for the next launch (forgotten
-  // when its resume fails to start) and reported to the session index. A screen's is saved by
-  // screen-workers.ts through carryOnIn, and touches neither.
+  // when the conversation it resumes is gone: resume-failure.ts) and reported to the session index.
+  // A screen's is saved by screen-workers.ts through carryOnIn, and touches neither.
   remembers: boolean;
   // What the session opens on. A screen resumes once its session has written the conversation, and
   // otherwise starts under the id the app chose. Swapped, a worker brought back after a restart starts
