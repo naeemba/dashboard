@@ -45,8 +45,11 @@ The app keeps the conversation's id per project in `chat-sessions.json` in the a
 never in `.dashboard/`, since a conversation is personal and the board is tracked. The id is the one
 each turn's `init` message reports, not one the app picks: `/clear` moves the session to a new
 conversation with a new id, and only `init` says which. The next launch reads it back with
-`getSessionMessages` and resumes it on the next prompt. A resume that fails forgets the id, so the
-prompt after it starts fresh instead of failing the same way again.
+`getSessionMessages` and resumes it on the next prompt. A resume of a conversation that is gone,
+which the CLI says as "No conversation found" before its first `init`, forgets the id, so the prompt
+after it starts fresh instead of failing the same way again. Any other failure before `init` keeps
+it: a missing executable or a spawn error says nothing about the conversation, and forgetting on one
+brought four pages back on an empty chat after a broken install (`resume-failure.ts`).
 
 `@path` is passed through as typed: the CLI expands it into the file's contents the way it does in a
 terminal, checked against the pinned SDK by asking for `@package.json`'s version with no tools used.

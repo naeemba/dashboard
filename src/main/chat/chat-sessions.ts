@@ -35,6 +35,7 @@ import { onScreen, slotConversation, type SlotConversation } from './slot-conver
 import { midTurns } from './mid-turns';
 import { afterReport, conversationReporter, mainSessionStart, nextConversation, relayed, replayedFlagSettings, runningConversation, shownPreferences } from './chat-preferences';
 import { registerChatChannels } from './chat-channels';
+import { resumeIsGone } from './resume-failure';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
 import type { ChatActionPorts } from '../actions/session/session-actions';
@@ -299,9 +300,9 @@ export function registerChatSessions(
         }
       } catch (thrown: unknown) {
         error = failureText(thrown);
-        // A resume that cannot start — the file was deleted, the folder moved — would fail the same
-        // way on every prompt after it, so the next one starts a new conversation instead.
-        if (opened.remembers && opened.live && !started) remember(projectPath, undefined);
+        // A resume of a conversation that is gone would fail the same way on every prompt after it, so
+        // the next one starts a new conversation instead. A launch that failed keeps it (resume-failure.ts).
+        if (opened.remembers && opened.live && !started && resumeIsGone(error)) remember(projectPath, undefined);
       }
       if (reporters.ended(projectPath, session)) host.conversation(projectPath, undefined);
       if (!worker) host.mainTurn(slot, false);
