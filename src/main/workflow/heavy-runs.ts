@@ -12,7 +12,8 @@
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { basename } from 'node:path';
-import { hookRefusal, invocation, shellBody, simpleCommands, SHELL_REDIRECT, textField, wordsOf } from './hook-answer';
+import { cdTarget, hookRefusal, invocation, partsWithFolders, shellBody, simpleCommands, SHELL_REDIRECT, textField, wordsOf } from './hook-answer';
+import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
 
@@ -83,8 +84,8 @@ export function commandProgram(words: readonly string[]) {
 }
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
-// build:web`, `yarn type-check`, `pnpm lint`.
-const HEAVY_SCRIPT = /^(?:t|test|check|build|typecheck|type-check|tsc|lint)$|^(?:test|build|lint):/;
+// build:web`, `yarn type-check`, `pnpm lint`, `npm run type-check:backend`.
+const HEAVY_SCRIPT = /^(?:t|test|check|build|typecheck|type-check|tsc|lint)$|^(?:test|check|build|typecheck|type-check|tsc|lint):/;
 const TYPECHECKER = /^(?:tsc|vue-tsc)$/;
 const BUNDLER = /^(?:vite|next|nuxt|astro|webpack)$/;
 const LINTER = /^(?:eslint|biome)$/;
@@ -199,7 +200,10 @@ export function leavesScope(command: string): boolean {
 }
 
 // What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
-// substitution, sudo, env or assignment (`NODE_OPTIONS=…`). The words that choose how the program
+// substitution, sudo or env. A `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run
+// build`) when its value is no flag and names no code, as a flag's is read, and its name is not
+// NODE_OPTIONS: that loads code into every node the run starts, and the job's scope already sets the
+// heap an agent reaches for it to give (JOB_HEAP_FLAG), which the refusal names. The words that choose how the program
 // runs (launcherWords) hold no flag that evaluates code (`node --eval`, `npm --node-options --require`,
 // `npx --package=…`, which fetches the program); that test reads only them, as a program's own `-p` or
 // `-race` is no eval. A flag before the program gives it no value but a number (`--max-old-space-size=4096`,
@@ -210,7 +214,8 @@ export function leavesScope(command: string): boolean {
 // and the guards read only the outer line, so a job holding `git push --force` would run unjudged.
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
-export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or VAR= assignment, no flag before the program that runs'
+export const JOB_HOLDS = 'no other command, redirect, $( ), sudo or env, no NODE_OPTIONS= (each job\'s node already has'
+  + ` ${JOB_HEAP_FLAG}), no VAR= whose value is a flag or a code file, no flag before the program that runs`
   + ' code or gives a value other than a number, and no flag naming a config, a code file or a flag of its own';
 const SUBSTITUTES = /[<>`]|\$\(/;
 const EVALUATES = /^-(?:[a-zA-Z]*[ecprS][a-zA-Z]*|-(?:eval|print|require|import|loader|experimental-loader|command|call|split-string|package))(?:=|$)/;
@@ -238,16 +243,33 @@ const NUMBER_VALUE = /=\d+(?:\.\d+)?$/;
 
 const plainWord = (word: string) => (word.startsWith('-') ? !LOADS_CODE.test(word) : !word.includes('=') && !RUNS_UNDER.test(basename(word)));
 
+const ASSIGNMENT = /^[A-Za-z_]\w*=/;
+const plainAssignment = (word: string) => !word.startsWith('NODE_OPTIONS=') && !LOADS_CODE.test(word);
+
 function holdsOnlyHeavyRuns(part: string): boolean {
   if (SUBSTITUTES.test(part)) return false;
   if (invocation(part, 'cd') !== null) return true;
-  const words = wordsOf(part);
+  const all = wordsOf(part);
+  const program = all.findIndex((word) => !ASSIGNMENT.test(word));
+  const words = program === -1 ? [] : all.slice(program);
   const { before, own } = launcherWords(words);
-  return words.every(plainWord) && ![...before, ...own].some((word) => EVALUATES.test(word))
+  return all.slice(0, all.length - words.length).every(plainAssignment) && words.every(plainWord)
+    && ![...before, ...own].some((word) => EVALUATES.test(word))
     && before.every((word) => !word.includes('=') || NUMBER_VALUE.test(word)) && runsHeavy(words);
 }
 
 export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(holdsOnlyHeavyRuns);
+
+// The folder a `cd` of the command moves to that is not there, from the folder the job starts in, or
+// null. `cd backend && npm run type-check` registered from inside backend ended at once with exit 1
+// (j90, 2026-12-01). A `cd` to a `$VAR` or to `-` is not known here, so not read.
+export function missingFolder(command: string, folder: string, exists: (path: string) => boolean): string | null {
+  for (const { part, folder: from } of partsWithFolders(command, folder)) {
+    const target = /\$|\s-(?:\s|$)/.test(part) ? null : cdTarget(part, from);
+    if (target !== null && !exists(target)) return target;
+  }
+  return null;
+}
 
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
 // `sh -c` and its subshell, its redirects dropped (the job's log takes its output), joined by `&&`:
@@ -288,7 +310,7 @@ export function heavyRunGuard(toolName: string, toolInput: unknown) {
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${jobRunLine('<command>')}, ${END_TURN}`);
   }
-  const rest = heavy === command ? '' : ' Anything else your line runs, other than reading its output, goes in a call of its own.';
+  const rest = heavy === command ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${jobRunLine(heavy)}, ${END_TURN}${rest} One test`
     + ' file or a filter runs here as before.');

@@ -85,6 +85,7 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
     settings: main.settings,
     machine: main.machine,
     worktreeOf: (folder) => repositoryTop(folder, existsSync) ?? folder,
+    exists: existsSync,
     logFolder,
     async spawn(job) {
       mkdirSync(logFolder, { recursive: true });

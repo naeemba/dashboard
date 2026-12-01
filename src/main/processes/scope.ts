@@ -1,6 +1,6 @@
 import { slug } from '../../shared/app/slug';
 import type { AgentCaps } from '../../shared/settings/agent-caps';
-import { nodeHeapEnvironment, type Environment } from './node-heap';
+import { nodeHeapEnvironment, nodeHeapFlag, type Environment } from './node-heap';
 import { SCOPE_RUNNER } from './scope-runner';
 
 // Which systemd scope a process the app starts runs in, as a command: the decision only, nothing
@@ -24,6 +24,8 @@ type Caps = Omit<AgentCaps, 'tasksMax'> & Partial<Pick<AgentCaps, 'tasksMax'>>;
 // A job's: new-crm's tsc held 3.6G and the worst agent scope peaked at 6.4G on 2026-11-30, so a
 // whole suite has room under 10G (jobs-decision-3).
 const JOB_CAPS: Caps = { memoryMaxGigabytes: 10 };
+// The heap every node of a job grows to: the job run door names it when it refuses a NODE_OPTIONS.
+export const JOB_HEAP_FLAG = nodeHeapFlag(JOB_CAPS.memoryMaxGigabytes);
 // A task's: the manager's build or test, heavy by design and started by you, keeps what every agent had
 // before agents were boxed for light work (processes-decision-1).
 const TASK_CAPS: Caps = { memoryMaxGigabytes: 8 };

@@ -117,22 +117,22 @@ beside `runsHeavy`: a package manager's `dev`, `start`, `serve`, `preview` or `w
 bundler bare or serving, `--watch`), naming it, and sends it to the background of the agent's own
 call.
 
-It refuses a run that is not heavy too, and anything beside one but the `cd`s before it: a
-redirect, a `$( )`, `sudo`, `env` or a `VAR=` assignment (`NODE_OPTIONS=--import=…` loads code into
-every node the check starts), a flag before the program that runs or fetches code (`--eval`,
-`npx --package=…`) or gives a value other than a number (`--inspect=0.0.0.0:9229`), or a flag
-anywhere naming a config, a code file or a flag of its own (`--config=…`,
-`--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc -p
-tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked what
-to check. pnpm's `-r` is `--recursive` and stays (`pnpm run -r test`); bun's is `--preload`.
-The `job` command is allowed with no auto
-mode verdict (dispatch.ts) and the guards read only the outer line, so `job run -- 'pnpm check &&
-git push --force origin main'` would have pushed minutes later with nobody judging it. Leaving
-`job run` to the classifier instead would leave a worker, denied rather than asked, no way to run
-its checks. The guard hands back only the heavy part of a compound line (`heavyPart`), and when
-the door would refuse even that, names what to drop rather than a line that is refused again. A
-check wrapped under a name `runsHeavy` misses, `pnpm verify`, runs in the agent's own call, which
-the guard lets through; that gap is the pane box's to backstop (card 9663b614).
+It refuses a run that is not heavy too, and anything beside one but the `cd`s before it: a redirect,
+a `$( )`, `sudo`, `env` or a `NODE_OPTIONS=` assignment (`NODE_OPTIONS=--import=…` loads code into
+every node the check starts; any other `VAR=` is jobs-decision-8's), a flag before the program that
+runs or fetches code (`--eval`, `npx --package=…`) or gives a value other than a number
+(`--inspect=0.0.0.0:9229`), or a flag anywhere naming a config, a code file or a flag of its own
+(`--config=…`, `--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc
+-p tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked
+what to check. pnpm's `-r` is `--recursive` and stays (`pnpm run -r test`); bun's is `--preload`.
+The `job` command is allowed with no auto mode verdict (dispatch.ts) and the guards read only the
+outer line, so `job run -- 'pnpm check && git push --force origin main'` would have pushed minutes
+later with nobody judging it. Leaving `job run` to the classifier instead would leave a worker,
+denied rather than asked, no way to run its checks. The guard hands back only the heavy part of a
+compound line (`heavyPart`), and when the door would refuse even that, names what to drop rather
+than a line that is refused again. A check wrapped under a name `runsHeavy` misses, `pnpm verify`,
+runs in the agent's own call, which the guard lets through; that gap is the pane box's to backstop
+(card 9663b614).
 
 Anything else that never ends, a hang or a server under a script name no rule reads, is stopped at
 `jobs.ceilingMinutes` (60) from its start, its scope with it, and told as `stopped at the ceiling`.
@@ -153,3 +153,27 @@ So a way past the check is not a bug. A review finds one when the check sends a 
 heavy to the agent's own call, or refuses one that should go to the queue; never when a crafted
 command could carry code into a job. A list of allowed flags for each program was turned down for
 the same reason: it would refuse ordinary checks to close a hole that is not there.
+
+
+## jobs-decision-8: A plain `VAR=value` is taken, `NODE_OPTIONS` named, a missing folder refused
+
+Decided on 2026-12-01, from the 2.64.0 retro: 13 registrations refused in a day, each registered
+again. Nine carried `NODE_OPTIONS=--max-old-space-size=N`, a habit from before the scope set the
+heap (processes-decision-10); the refusal never said so, so each agent guessed at the fix.
+`NODE_OPTIONS=` stays refused, by name, and the refusal (`JOB_HOLDS`, which the guard and the door
+both print) names the flag each job's scope already sets (`JOB_HEAP_FLAG`, 6144M of 10G).
+Accepting the flag and dropping it was turned down: the door would rewrite the command, which the
+guard never does (jobs-decision-1), and a second rule beside `onlyHeavyRuns` would decide the same
+words. Any other `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run build -w
+frontend` was refused, and a build that needs one had no way through the queue), when its value is
+no flag and names no code, as a flag's value is read; the check is no security boundary
+(jobs-decision-7). A `VAR=` after the program is still refused.
+
+A `cd` to a folder that is not there, from the folder the job was registered in, is refused at
+registration (`missingFolder`): `cd backend && npm run type-check` registered from inside `backend`
+ran 0s and ended exit 1 with `no such file or directory`, a slot and a turn spent to learn it. A
+`cd` to a `$VAR` or to `-` is not read. `type-check:backend`, a script name with a colon after a
+typecheck, was not read as heavy and the door refused it; every heavy script name now takes a
+`:suffix`, as `test:` and `build:` already did. The guard's refusal of a heavy run in a longer line
+says the rest of the line did not run either, so an edit chained before it (`sed -i … && npx tsc`)
+is run again rather than taken as done.

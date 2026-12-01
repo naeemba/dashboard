@@ -108,11 +108,16 @@ export function invocation(part: string, verbs: string): { verb: string; words: 
   return match ? { verb: match[1], words: wordsOf(match[2] ?? '') } : null;
 }
 
+// The folder a `cd` moves to from `base`, or null when the part is no `cd`. Its flags (`-P`, `-L`) are
+// skipped; a bare `-`, the previous folder, is read as a path since that folder is not known.
+export function cdTarget(part: string, base: string): string | null {
+  const changed = invocation(part, 'cd');
+  return changed && resolveWord(changed.words.find((word) => word === '-' || !word.startsWith('-')) ?? '~', base);
+}
+
 // Each simple command of `command` with the folder it runs in: `folder`, or where a `cd` earlier in
 // the line moved to. A `cd` inside a `( … )` subshell holds until the subshell closes, which puts the
 // folder back where the line's own shell is: `shell`, which only a `cd` outside a subshell moves.
-// A `cd`'s flags (`-P`, `-L`) are skipped; a bare `-`, the previous folder, is read as a path since
-// that folder is not known.
 // ponytail: parentheses are counted without reading quotes; `$( … )` balances itself.
 export function partsWithFolders(command: string, folder: string) {
   const parts: { part: string; folder: string; shell: string }[] = [];
@@ -124,9 +129,9 @@ export function partsWithFolders(command: string, folder: string) {
     const opening = /^[(\s]*/.exec(part)?.[0] ?? '';
     depth += count(opening, '(');
     parts.push({ part, folder: base, shell });
-    const changed = invocation(part, 'cd');
-    if (changed) base = resolveWord(changed.words.find((word) => word === '-' || !word.startsWith('-')) ?? '~', base);
-    if (changed && depth === 0) shell = base;
+    const target = cdTarget(part, base);
+    if (target !== null) base = target;
+    if (target !== null && depth === 0) shell = base;
     depth += count(part.slice(opening.length), '(') - count(part, ')');
     if (depth <= 0) [depth, base] = [0, shell];
   }
