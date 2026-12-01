@@ -130,6 +130,9 @@ describe('jobRunner', () => {
     // Past what is read: the line the read began in is cut, here mid-character, and left out.
     writeFileSync(log, `${'é'.repeat(600_000)}\nlast\n`);
     expect(runs.logTail('j1')).toEqual({ log, lines: ['last'] });
+    // One line longer than what is read: its tail, without the cut character.
+    writeFileSync(log, `${'é'.repeat(600_000)}x`);
+    expect(runs.logTail('j1')).toEqual({ log, lines: [`${'é'.repeat(511_999)}x`] });
   });
 
   it('tells main when the worker\'s agent is gone', async () => {

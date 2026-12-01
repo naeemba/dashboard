@@ -46,9 +46,10 @@ export type JobRunnerMain = {
 // How many of a log's last lines the queues screen opens.
 const SHOWN_LINES = 500;
 
-// How much of a log's end is read per line wanted: 64 KB for RESULT_LINES, about 1 MB for SHOWN_LINES,
+// How much of a log's end is read per line wanted: 60 KB for RESULT_LINES, about 1 MB for SHOWN_LINES,
 // far more than any real output's lines. A read that began mid-log drops the line it began in, which
-// is cut, maybe mid-character.
+// is cut, maybe mid-character; when that line is all it read, its tail is kept, the cut character's
+// U+FFFD stripped.
 const BYTES_PER_LINE = 2 * 1024;
 
 function tailOf(log: string, count = RESULT_LINES): string[] {
@@ -60,7 +61,9 @@ function tailOf(log: string, count = RESULT_LINES): string[] {
     const buffer = Buffer.alloc(length);
     readSync(descriptor, buffer, 0, length, size - length);
     const text = buffer.toString('utf8');
-    return lastLines(length < size ? text.slice(text.indexOf('\n') + 1) : text, count);
+    const cut = text.indexOf('\n');
+    const whole = length === size ? text : cut === -1 ? text.replace(/^\uFFFD+/, '') : text.slice(cut + 1);
+    return lastLines(whole, count);
   } catch {
     return [];
   } finally {
