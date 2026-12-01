@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.66.0 (2026-12-01)
+
+### What's new
+
+- Keep the remembered main conversation when Claude fails to launch
+- The manager shows the pane start queue and the job queue across every project
+- A job shows in the Claude screen as a status card: waiting, running, passed or failed, its output a click away
+
+### What's Changed
+* Keep the remembered main conversation when Claude fails to launch by @naeemba in https://github.com/naeemba/dashboard/pull/512
+* The manager shows the pane start queue and the job queue across every project by @naeemba in https://github.com/naeemba/dashboard/pull/513
+* Draw a job on the Claude screen as a live status card by @naeemba in https://github.com/naeemba/dashboard/pull/514
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.65.1...v2.66.0
+
 ## v2.65.1 (2026-12-01)
 
 ### What's Changed
