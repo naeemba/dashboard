@@ -1,11 +1,11 @@
 {
   "id": "378dbf11-f7ee-4445-b676-b53db079370b",
-  "title": "A job registration refused for a heap flag or a build's env var, the same check twice",
+  "title": "A job registration with a heap flag or a build's env var is refused, and the agent registers it again",
   "notes": "Retro of 2.64.0 sessions (2026-12-01, 02:09-12:15): 13 job run registrations refused.\n- 9 of 13 carried NODE_OPTIONS=--max-old-space-size=N (habit from before #506). The app already sets the job's heap (6144M), but the refusal never says so, so each agent rewrote and re-registered. Fix where the refusal is decided: either accept a NODE_OPTIONS heap flag and drop it (the app's heap wins), or name the heap the app sets in the refusal text. Pick the one that keeps the rule a single predicate (errors-rule-1).\n- 'npm run type-check:backend' (new-crm root script, a typecheck) was refused; find why, likely the colon in the script name. Fix it.\n- 'BUILD_PATH=/tmp/x npm run build -w frontend' was refused: a build that needs an env var it cannot run through the queue. Decide whether a plain VAR=value before the program (not NODE_OPTIONS code flags, not a code path) is allowed, and record the decision.\n- j90: 'cd backend && npm run type-check' registered from inside backend ran 0s and exit 1; check whether a cd into a folder that does not exist from the job's folder could be refused at registration instead.\nAlso: the pane guard's refusal for a chained 'sed -i ... && npx tsc' drops the edit too (14 times); make the refusal say the whole call did not run, so the edit is redone or split off, if it does not already.\nEvidence: /tmp/retro264/ scans. Docs: jobs feature docs.",
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T09:06:41.755Z",
-  "updatedAt": "2026-12-01T09:06:41.755Z",
+  "updatedAt": "2026-12-01T09:06:53.377Z",
   "column": "Backlog",
   "order": 0
 }
