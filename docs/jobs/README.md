@@ -52,7 +52,9 @@ Now:
   as stopped at the ceiling (jobs-decision-6).
 - **`job list`** prints what runs, what is queued with why each waits, and the
   last 20 done; **`job cancel <id>`** withdraws a queued job or stops a running
-  one, from any pane of the project it was registered in.
+  one, from any pane of the project it was registered in. The manager's queues
+  section (docs/manager) lists the same, the newest five done, and opens a
+  job's log; its D cancels any project's job.
 - The settings screen's **Jobs** rows set the four figures; the file's `jobs`
   section holds them (`slots`, `loadPerCore`, `memoryGigabytes`, `ceilingMinutes`).
 

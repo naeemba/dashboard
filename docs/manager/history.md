@@ -31,3 +31,6 @@ One line per merged change: date and why.
   under main-manager (manager-decision-2)
 - 2026-11-29 — Needs you calls an agent gone quiet off main's stall, not its own
   30 minutes of pane output: a hung worker's spinner kept the old rule from ever firing
+- 2026-12-01 — A queues section lists every project's queued pane starts and the
+  machine's jobs, which only `pane queue`, a Claude screen's workers popup and
+  `job list` showed

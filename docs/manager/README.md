@@ -113,8 +113,8 @@ and the Projects screen, docs/projects/README.md, says both.
 
 ### The manager's sections
 
-The manager is five screens with one strip of names above them. The previous and
-next section keys walk it, from any of the five, and a click on a name goes
+The manager is six screens with one strip of names above them. The previous and
+next section keys walk it, from any of the six, and a click on a name goes
 there. The names take no keyboard focus: Tab skips them, and a click leaves the
 keyboard on the section it lands on. The arrows are deliberately not
 those keys: on the board they move between cards, and in the notes they move the
@@ -123,6 +123,24 @@ toman and gold, each read again every half hour. The refresh key reads all four
 now; the round arrow in a card's corner, clicked or reached with Tab and pressed
 with Enter, reads that card alone. It spins while the read runs, and a card
 keeps its last good numbers on screen until the new ones land.
+
+### Queues
+
+The queues section is every project's queued pane starts, then the machine's
+jobs, one list the arrows walk. A start reads as `pane queue` prints it: its
+project and queue id, its place in the whole queue, why it waits and what it
+starts (a card shipped or reviewed, or the prompt's head). A reason that holds
+every entry, the total cap or the budget, is said once, as the `held:` line
+above them, and left off each row. Then the jobs, as `job list` reads them:
+running, queued in the order they start with why each waits, and the newest
+five finished, each with how it ended, how long it waited, the panes that
+registered it, its folder and its command. Times are clock times, since the
+screen redraws when a queue changes, not on a timer.
+
+Enter on a job, or a click on it, opens the end of its log. D withdraws a queued
+start as its main would with `pane unqueue`, or cancels a queued or running job
+through `job cancel`: from here any project's job, told to every pane that
+registered it as cancelled by you.
 
 ## Files
 
@@ -137,6 +155,10 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   project's run in its own `task-<project>-*.scope` under agents.slice on Linux,
   docs/processes, with its own `TMPDIR` on disk, removed when the task ends:
   `command/pane-temporary.ts`)
+- Queues section: `queues-view.ts`; its rows and what Enter and D take,
+  `shared/manager/queues.ts`, tested beside it. The queue is read through the
+  workers popup's `followQueue` (`chat/chat-workers-view.ts`), the jobs through
+  main's `jobs:read`, `jobs:change` and `jobs:log`
 - Log section: `log-view.ts`; what its popup and copy make of an entry,
   `log-popup.ts`, tested against `log-popup.fixture.ts` (scrubbed real lines,
   old and new)
@@ -146,6 +168,13 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   `MANAGER_BROWSER_PATH` in `manager.ts`
 
 ## Scenarios
+
+- Given two pane starts queued behind the budget and a job running, when you
+  open the queues section, then it shows `held:` with the budget's reason over
+  both starts, and the job with the clock time it started; when the job ends,
+  the row turns to done with its exit code without leaving the section.
+- Given a queued job in the queues section, when you press D on it, then it is
+  withdrawn, and the pane that registered it is told it was cancelled by you.
 
 - Given the log section, when you press Enter on an entry or click it, then it
   opens formatted in the drawer's JSON viewer, a stack one frame to a line;
