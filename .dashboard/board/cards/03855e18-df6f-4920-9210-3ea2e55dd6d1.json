@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T12:42:09.980Z",
-  "updatedAt": "2026-12-01T12:57:19.396Z",
+  "updatedAt": "2026-12-01T13:31:49.170Z",
   "branch": "the-manager-shows-the-pane-start-queue-and",
   "pullRequest": 513,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-01T12:57:19.337Z",
       "body": "Pull request #513 opened: The manager shows the pane start queue and the job queue across every project https://github.com/naeemba/dashboard/pull/513"
+    },
+    {
+      "at": "2026-12-01T13:31:49.170Z",
+      "body": "Review loop: floor-addressed after 2 rounds, CI green on the head commit. Converged above the floor; it can be merged. Left open (low/nit): a listedJobs place/waits test in job-queue.test.ts; a test for drain's waits-key branch; job-runner.ts:63 can keep a cut line starting with U+FFFD, and its BYTES_PER_LINE comment says 64 KB where 30 x 2 KB is 60 KB. Still needs a hand check in a rebuilt app."
     }
   ],
   "column": "Review",
