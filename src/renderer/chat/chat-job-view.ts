@@ -4,20 +4,27 @@ import type { ListedJob } from '../../shared/jobs/listed-job';
 import { EMPTY_LOG } from '../../shared/jobs/job-result';
 import { viewerOverlay } from '../app/overlay';
 
-// The job queue as the window last read it, which a job's card on a Claude screen draws from, and the
+// The job queue as the window last read it, which a job's card on a Claude screen and the manager's
+// queues screen draw from, and the
 // viewer of a job's log, the queues screen's and a card's alike.
 
 let listed: readonly ListedJob[] = [];
 
 export const listedJobs = (): readonly ListedJob[] => listed;
 
-// Reads the queue now and again on every jobs:change, then redraws the cards: once for the window. A
-// read that works clears what a failed one said.
+// What draws from the list, told after each read: the cards, and the manager's queues screen.
+const readers: Array<() => void> = [];
+
+export const whenJobsRead = (redraw: () => void): void => void readers.push(redraw);
+
+// Reads the queue now and again on every jobs:change, then tells every reader, `redraw` the first: once
+// for the window. A read that works clears what a failed one said.
 export function followJobs(bridge: DashboardBridge, onError: (message: string) => void, redraw: () => void): void {
+  whenJobsRead(redraw);
   const read = () => bridge.readJobs().then((jobs) => {
     listed = jobs;
     onError('');
-    redraw();
+    for (const redraw of readers) redraw();
   }, (error: unknown) => onError(`Jobs not read: ${failureText(error)}`));
   bridge.onJobsChange(() => void read());
   void read();

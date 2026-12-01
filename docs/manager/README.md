@@ -159,7 +159,8 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Queues section: `queues-view.ts`; its rows and what Enter and D take,
   `queues.ts`, tested beside it. The queue is read through the
   workers popup's `followQueue` (`chat/chat-workers-view.ts`), the jobs through
-  main's `jobs:read`, `jobs:change` and `jobs:log`
+  the window's one read of them, `followJobs` (`chat/chat-job-view.ts`), over
+  main's `jobs:read` and `jobs:change`; a log through `jobs:log`
 - Log section: `log-view.ts`; what its popup and copy make of an entry,
   `log-popup.ts`, tested against `log-popup.fixture.ts` (scrubbed real lines,
   old and new)

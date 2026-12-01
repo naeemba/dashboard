@@ -3,11 +3,10 @@ import type { DashboardBridge, Refused } from '../../shared/app/bridge';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { clockTime } from '../../shared/chat/chat-status';
 import { failureText } from '../../shared/errors/failure';
-import type { ListedJob } from '../../shared/jobs/listed-job';
 import { queuesScreen, withdrawOf, type QueuesRow } from './queues';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { followQueue } from '../chat/chat-workers-view';
-import { showJobLog } from '../chat/chat-job-view';
+import { listedJobs, showJobLog, whenJobsRead } from '../chat/chat-job-view';
 import { isActionOf } from '../keys/action-of';
 
 export type QueuesOptions = {
@@ -20,7 +19,7 @@ export type QueuesOptions = {
 
 export type QueuesView = {
   element: HTMLElement;
-  // Takes the keyboard; arriving (`entering`) reads the jobs again too.
+  // Takes the keyboard; arriving (`entering`) draws the jobs as last read too.
   focus(entering: boolean): void;
   runAction(action: Action): void;
 };
@@ -36,7 +35,8 @@ function paragraph(className: string, text = ''): HTMLParagraphElement {
 
 // The manager's queues section (docs/manager): every project's queued pane starts, then the machine's
 // jobs, one list the arrows walk. What the rows say and what a key takes on one is queues.ts's. The
-// queue is followed through the workers popup's own reads; the jobs through main's jobs:change.
+// queue is followed through the workers popup's own reads; the jobs through the window's one read of
+// them (chat-job-view.ts).
 export function createQueuesView(options: QueuesOptions): QueuesView {
   const { bridge } = options;
   const element = document.createElement('div');
@@ -51,7 +51,6 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
   const noJobs = paragraph('queues-note', 'No job is queued, running or kept.');
   element.append(paragraph('queues-heading', 'Pane starts'), held, startList, noStarts, paragraph('queues-heading', 'Jobs'), jobList, noJobs);
 
-  let jobs: ListedJob[] = [];
   let rows: QueuesRow[] = [];
   let selected = 0;
   // The roster's reads tell this too, far more often than the queue changes: only a new queue redraws.
@@ -75,7 +74,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
   function draw(scroll: boolean): void {
     if (element.closest('[hidden]')) return;
     drawnStanding = standing();
-    const screen = queuesScreen(drawnStanding, jobs, clock);
+    const screen = queuesScreen(drawnStanding, listedJobs(), clock);
     const previous = rows[selected]?.key;
     rows = [...screen.starts, ...screen.jobs];
     selected = heldIndex(rows.map((row) => row.key), previous, selected);
@@ -86,14 +85,6 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
     noStarts.hidden = screen.starts.length > 0;
     noJobs.hidden = screen.jobs.length > 0;
     if (scroll) element.querySelectorAll('.queues-row')[selected]?.scrollIntoView({ block: 'nearest' });
-  }
-
-  function readJobs(scroll: boolean): void {
-    bridge.readJobs().then((listed) => {
-      jobs = listed;
-      options.onError('');
-      draw(scroll);
-    }, (error: unknown) => options.onError(`Jobs not read: ${failureText(error)}`));
   }
 
   function openLog(): void {
@@ -126,13 +117,13 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
     openLog();
   });
 
-  bridge.onJobsChange(() => { if (!element.closest('[hidden]')) readJobs(false); });
+  whenJobsRead(() => draw(false));
 
   return {
     element,
     focus(entering) {
       element.focus();
-      if (entering) readJobs(true);
+      if (entering) draw(true);
     },
     runAction(action) {
       if (!isActionOf(action, 'queues')) return;
