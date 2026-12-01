@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.65.0 (2026-12-01)
+
+### What's new
+
+- A job registration with a heap flag or a build's env var is refused, and the agent registers it again
+- A pane's temp folder path is long enough to break unix sockets made under it
+
+### What's Changed
+* A job takes a plain VAR=value and type-check:backend, names the heap when it refuses NODE_OPTIONS, refuses a cd to a missing folder by @naeemba in https://github.com/naeemba/dashboard/pull/509
+* Run the test suite's temporary folder in /var/tmp, so its sockets fit in a pane by @naeemba in https://github.com/naeemba/dashboard/pull/510
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.64.0...v2.65.0
+
 ## v2.64.0 (2026-11-30)
 
 ### What's new
