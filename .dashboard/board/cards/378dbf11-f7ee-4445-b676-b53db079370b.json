@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T09:06:41.755Z",
-  "updatedAt": "2026-12-01T09:41:07.218Z",
+  "updatedAt": "2026-12-01T09:42:06.834Z",
   "branch": "a-job-registration-with-a-heap-flag-or-a-bu",
   "pullRequest": 509,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-01T09:41:07.218Z",
       "body": "Review loop: floor-addressed after 2 rounds; converged, ready to merge. Round 1 fixed 5 threads (missingFolder reads only cds before the first run; NODE_OPTIONS refusal names the heap on Linux plus a by-hand form). Round 2 fixed 4 low/nit threads (by-hand heap hint shows a .js path, cd a || cd b not refused, README matches jobs-decision-8, comment width); final check accepted all. CI then failed on windows: the new missingFolder tests used POSIX paths; d1eb00a7 makes them resolve per platform. CI green on d1eb00a7. Nothing open."
+    },
+    {
+      "at": "2026-12-01T09:42:06.798Z",
+      "body": "Pull request #509 merged: A job takes a plain VAR=value and type-check:backend, names the heap when it refuses NODE_OPTIONS, refuses a cd to a missing folder https://github.com/naeemba/dashboard/pull/509"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 429
 }
