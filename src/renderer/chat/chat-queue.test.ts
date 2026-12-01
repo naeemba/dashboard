@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { promptParts, withdrawable } from './chat-queue';
+import { promptParts, queuedText, withdrawable } from './chat-queue';
 import { doneReport } from '../../shared/workers/done-report';
 import { resultText } from '../../shared/jobs/job-result';
 
@@ -30,5 +30,13 @@ describe('withdrawable', () => {
   it('skips a job\'s result', () => {
     const result = { id: 'd', content: [{ type: 'text' as const, text: resultText({ id: 'j7', command: 'pnpm test', folder: '/w', log: '/l' }, []) }] };
     expect(withdrawable([...queued, result], '', 0)?.id).toBe('b');
+  });
+});
+
+describe('queuedText', () => {
+  it('draws a job\'s result as its title, anything else as it is', () => {
+    const job = { id: 'j7', command: 'pnpm test', folder: '/w', log: '/l', startedAt: '2026-11-30T10:00:00.000Z', endedAt: '2026-11-30T10:00:58.000Z', exitCode: 1 };
+    expect(queuedText(resultText(job, ['FAIL a.test.ts']))).toBe('job j7 pnpm test: exit 1 after 58s');
+    expect(queuedText('first')).toBe('first');
   });
 });

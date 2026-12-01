@@ -1,7 +1,7 @@
 import type { ChatContent } from '../../shared/app/bridge';
 import type { ChatImage, QueuedPrompt } from '../../shared/chat/chat-transcript';
 import { isDoneReport } from '../../shared/workers/done-report';
-import { jobResult } from '../../shared/jobs/job-result';
+import { jobResult, resultTitle } from '../../shared/jobs/job-result';
 
 // What a queued prompt is drawn as and what withdrawing it puts back: its text, and its images for
 // the row of thumbnails over the box.
@@ -10,6 +10,13 @@ export function promptParts(content: ChatContent): { text: string; images: ChatI
     text: content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
     images: content.flatMap((block) => (block.type === 'image' ? [{ mediaType: block.source.media_type, data: block.source.data }] : [])),
   };
+}
+
+// What the queue strip draws of a queued prompt's text: a job's result as its one-line title, the one
+// the conversation gives it, rather than the whole notice; anything else as it is.
+export function queuedText(text: string): string {
+  const result = jobResult(text);
+  return result === null ? text : resultTitle(result);
 }
 
 // Up in an empty box takes the last queued prompt back, as Claude Code's does; the box must be empty

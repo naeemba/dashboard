@@ -12,7 +12,7 @@ import type { PermissionAsk } from './chat-elicitation';
 import { cacheUseOf, type CacheUse } from '../usage/cache-warmth';
 import { tokensOf } from '../usage/usage';
 import { isDoneReport } from '../workers/done-report';
-import { jobResult, type JobResult } from '../jobs/job-result';
+import { jobResult, resultTitle, type JobResult } from '../jobs/job-result';
 import { withJobResult } from './chat-jobs';
 
 // A prompt sent while Claude was busy, waiting in the session's own queue under the id main stamped
@@ -271,7 +271,7 @@ function user(transcript: Transcript, content: unknown, stamp: Stamp): Transcrip
       const job = jobResult(body);
       if (job) {
         const taken = withJobResult(entries, job);
-        entries = [...(taken ?? entries), { kind: 'event', title: `job ${job.id} ${job.command}: ${job.ended}`, body, startsTurn: true, job, ...(taken ? { taken: true as const } : {}) }];
+        entries = [...(taken ?? entries), { kind: 'event', title: resultTitle(job), body, startsTurn: true, job, ...(taken ? { taken: true as const } : {}) }];
         continue;
       }
       const shell = shellExchange(text(block.text));
