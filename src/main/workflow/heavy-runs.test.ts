@@ -183,6 +183,7 @@ describe('onlyHeavyRuns', () => {
     'NODE_OPTIONS= pnpm check',
     'SETUP=./x.mjs pnpm check',
     'pnpm check FOO=bar',
+    'pnpm check && CI=1',
   ])('refuses %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(false);
   });
