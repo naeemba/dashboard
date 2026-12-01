@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T11:08:50.944Z",
-  "updatedAt": "2026-12-01T11:18:04.871Z",
+  "updatedAt": "2026-12-01T11:30:49.176Z",
   "branch": "keep-the-remembered-main-conversation-when",
   "pullRequest": 512,
   "comments": [
     {
       "at": "2026-12-01T11:18:04.819Z",
       "body": "Pull request #512 opened: Keep the remembered main conversation when Claude fails to launch https://github.com/naeemba/dashboard/pull/512"
+    },
+    {
+      "at": "2026-12-01T11:30:49.175Z",
+      "body": "Review loop: converged, ready to merge. 1 round; the one finding was low: the stale field comment at slot-conversation.ts:27-28 now says the remembered conversation is forgotten only when the conversation it resumes is gone, and points to resume-failure.ts (0c1e1411). Final check accepted it; no conflicts with main; CI passed on the head commit."
     }
   ],
   "column": "Review",
