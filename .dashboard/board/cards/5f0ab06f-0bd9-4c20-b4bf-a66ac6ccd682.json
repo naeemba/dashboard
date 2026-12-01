@@ -1,0 +1,11 @@
+{
+  "id": "5f0ab06f-0bd9-4c20-b4bf-a66ac6ccd682",
+  "title": "Keep the remembered main conversation when Claude fails to launch",
+  "notes": "src/main/chat/chat-sessions.ts:304 forgets the project's remembered main conversation whenever the session throws before its first init (`opened.remembers && opened.live && !started`). That was meant for a resume that cannot start (transcript deleted, folder moved), but a launch failure takes the same path.\n\nWhat happened on 2026-12-01: an install had no app.asar.unpacked/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude, so every main crashed with \"Failed to find executable …/claude\" before its init. The app then forgot the remembered conversation for dashboard (43c16374), new-crm (cb89e511), dotfiles (f0462308) and insta-experiences (610a2bd2), and each page came back on an empty chat. A reinstall later did it again to dashboard's stand-in chat 2b4f744b.\n\nAsk: forget the remembered conversation only when the failure shows the resume itself is bad: the conversation's transcript is missing, or Claude says it found no conversation with that id. A launch failure keeps it: executable missing, spawn error, exit before init with any other stderr. Put the decision in a small module beside a .test.ts covering both kinds, and update the chat docs that describe forget-on-failure in the same PR.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-01T11:08:50.944Z",
+  "updatedAt": "2026-12-01T11:08:50.944Z",
+  "column": "Backlog",
+  "order": 0
+}
