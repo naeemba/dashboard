@@ -182,7 +182,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   than refusing itself as already queued.
 - Given main ran `board move <id> Ship` from Todo and the ship is queued as q7, when main runs
   `pane unqueue q7`, then it answers `withdrew q7; card … back in Todo` and the card is in Todo.
-  D on q7 in main's workers popup, or on its row in the manager's queues section, does the same.
+  D on q7 in main's workers popup does the same. D on its row in the manager's queues section
+  does too, for any project's entry, and main is told `q7 withdrawn by you on the manager`.
 - Given a card dragged on the board from Todo into Ship and the ship queued, when main withdraws
   it, then the card is back in Todo, the same as a move made with the command.
 - Given `board ship` or `pane start` queued as q12, when q12 starts, then main is

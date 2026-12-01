@@ -83,6 +83,8 @@ own Bash does.
 - `src/main/workflow/heavy-runs.ts`: what a heavy run is (`runsHeavy`, the one
   predicate) and the guard's refusal.
 - `src/shared/settings/job-settings.ts`: the `jobs` settings.
+- `src/shared/jobs/listed-job.ts`: a job as `job list` reads it, for the
+  manager's queues section.
 - `src/main/processes/process-table.ts`: the machine's processes off `/proc`,
   for the guards and the gate.
 

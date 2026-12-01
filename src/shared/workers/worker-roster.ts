@@ -154,6 +154,10 @@ export function workerRows(workers: readonly DispatchedWorker[], caches: Readonl
 // what holds every entry (QueueStanding's `held`) stands in for when it has none.
 export type QueuedWorker = { id: string; dispatcher: number; project: string; place: string; about: string; waits: string | null };
 
+// The pane pool's queue as `pane queue` has it: the entries in the order they start, each with its own
+// reason to wait, and what holds every entry, its `held:` line, or null.
+export type QueueStanding = { entries: QueuedWorker[]; held: string | null };
+
 // The popup's queued rows, in the order main gave them, which is the order they start. Keyed by the
 // entry's id, which the withdraw key hands to pane.unqueue; they have no pane for Enter to go to.
 export function queuedRows(queued: readonly QueuedWorker[]): { key: string; name: string; detail: string }[] {

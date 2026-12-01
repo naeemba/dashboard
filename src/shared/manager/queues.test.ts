@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueuedWorker } from '../workers/worker-roster';
-import { DONE_SHOWN, queuesScreen, withdrawOf, type ListedJob } from './queues';
+import type { ListedJob } from '../jobs/listed-job';
+import { DONE_SHOWN, queuesScreen, withdrawOf } from './queues';
 
 const clock = (time: string) => time.slice(11, 16);
 
@@ -19,7 +20,7 @@ describe('queuesScreen', () => {
       ['api · q2', '1st in line · run fix the bug'],
     ]);
     expect(screen.held).toBe('budget at 95%');
-    expect(screen.starts[0].target).toEqual({ kind: 'start', id: 'q1', dispatcher: 2 });
+    expect(screen.starts[0].target).toEqual({ kind: 'start', id: 'q1' });
   });
 
   it('says no held line over an empty queue', () => {
@@ -44,10 +45,13 @@ describe('queuesScreen', () => {
 });
 
 describe('withdrawOf', () => {
-  const [running, finished] = queuesScreen({ entries: [], held: null }, [job('j1', 'running'), job('j2', 'done')], clock).jobs;
+  const screen = queuesScreen({ entries: [start('q1', null)], held: null }, [job('j1', 'running'), job('j3', 'queued', { place: '1st' }), job('j2', 'done')], clock);
+  const [running, queued, finished] = screen.jobs;
 
   it('takes a queued start or a job not done', () => {
+    expect(withdrawOf(screen.starts[0])).toEqual({ kind: 'start', id: 'q1' });
     expect(withdrawOf(running)).toEqual({ kind: 'job', job: job('j1', 'running') });
+    expect(withdrawOf(queued)).toEqual({ kind: 'job', job: job('j3', 'queued', { place: '1st' }) });
   });
 
   it('refuses a finished job and nothing selected', () => {

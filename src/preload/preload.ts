@@ -123,6 +123,7 @@ const bridge: DashboardBridge = {
   workers: () => ipcRenderer.invoke('workers:read'),
   workerQueue: () => ipcRenderer.invoke('workers:queue'),
   unqueueWorker: (slot, queueId) => ipcRenderer.invoke('workers:unqueue', slot, queueId),
+  withdrawStart: (queueId) => ipcRenderer.invoke('pane:unqueue', { queueId }),
   readJobs: () => ipcRenderer.invoke('jobs:read'),
   jobLog: (id) => ipcRenderer.invoke('jobs:log', id),
   cancelJob: (id) => ipcRenderer.invoke('job:cancel', { id }),

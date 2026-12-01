@@ -1,39 +1,18 @@
 import { duration, timeOf } from '../app/age';
-import { queuedRows, type QueuedWorker } from '../workers/worker-roster';
+import type { ListedJob } from '../jobs/listed-job';
+import { queuedRows, type QueueStanding } from '../workers/worker-roster';
 
 // The manager's queues screen (docs/manager): every project's queued pane starts, then the machine's
 // jobs. What it lists is what `pane queue` and `job list` read; the rows' text and order, and what
 // Enter and the withdraw key take on one, are decided here. The view (queues-view.ts) is wiring.
 
-// The pane pool's queue as `pane queue` has it: the entries in the order they start, each with its own
-// reason to wait, and what holds every entry, its `held:` line, or null.
-export type QueueStanding = { entries: QueuedWorker[]; held: string | null };
-
-// A job as `job list` reads it (jobs.ts's listedJobs), in its order. `place` is a queued job's `2nd`,
-// `waits` why it has not started, `ended` how a done one ended, in `job list`'s words.
-export type ListedJob = {
-  id: string;
-  state: 'queued' | 'running' | 'done';
-  command: string;
-  folder: string;
-  // The panes that registered it.
-  panes: string[];
-  queuedAt: string;
-  startedAt: string | null;
-  endedAt: string | null;
-  log: string;
-  place: string | null;
-  waits: string | null;
-  ended: string | null;
-};
-
 // How many finished jobs the screen lists, the newest: `job list` keeps more (DONE_KEPT).
 export const DONE_SHOWN = 5;
 
-// What a row is: a queued start, withdrawn through pane.unqueue as its main (dispatcher), or a job,
+// What a row is: a queued start, withdrawn through pane.unqueue as you, or a job,
 // whose log Enter opens and which the withdraw key cancels through job.cancel while not done.
 export type QueuesTarget =
-  | { kind: 'start'; id: string; dispatcher: number }
+  | { kind: 'start'; id: string }
   | { kind: 'job'; job: ListedJob };
 
 export type QueuesRow = { key: string; name: string; detail: string; target: QueuesTarget };
@@ -43,7 +22,7 @@ export type QueuesScreen = { starts: QueuesRow[]; held: string | null; jobs: Que
 // Each with only its own reason beside it, as `pane queue` prints it: the held line says the rest.
 function startRows({ entries }: QueueStanding): QueuesRow[] {
   return queuedRows(entries).map((row, at) => ({
-    ...row, target: { kind: 'start', id: entries[at].id, dispatcher: entries[at].dispatcher },
+    ...row, target: { kind: 'start', id: entries[at].id },
   }));
 }
 
@@ -67,8 +46,7 @@ function jobDetail(job: ListedJob, clock: (time: string) => string): string {
 
 // In `job list`'s order already: only the finished are cut, to the newest DONE_SHOWN.
 function jobRows(jobs: readonly ListedJob[], clock: (time: string) => string): QueuesRow[] {
-  let done = 0;
-  const shown = jobs.filter((job) => job.state !== 'done' || (done += 1) <= DONE_SHOWN);
+  const shown = [...jobs.filter((job) => job.state !== 'done'), ...jobs.filter((job) => job.state === 'done').slice(0, DONE_SHOWN)];
   return shown.map((job) => ({
     key: `job:${job.id}`,
     name: `${job.id} ${job.state === 'queued' ? `queued ${job.place ?? ''}`.trim() : job.state}`,

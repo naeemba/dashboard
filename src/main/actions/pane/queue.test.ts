@@ -413,4 +413,15 @@ describe('the pool\'s other doors', () => {
     expect(saves).toEqual([{ next: 8, entries: [] }]);
     await expect(actions.queue.call({})).resolves.toEqual({ output: 'nothing queued' });
   });
+
+  it('withdraws any entry for you on the manager, and tells the main that queued it', async () => {
+    const queued = { next: 8, entries: [{
+      id: 'q7', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, queuedAt: '2026-11-26T11:00:00.000Z',
+      work: { kind: 'review' as const }, returnTo: null,
+    }] };
+    const { actions, told } = pool({}, queued);
+    await expect(actions.unqueue.call({ queueId: 'q7', source: 'user' })).resolves.toEqual({ output: 'withdrew q7' });
+    expect(told).toEqual(['/work/api: q7 withdrawn by you on the manager']);
+    await expect(actions.queue.call({ queueId: 'q7' })).resolves.toEqual({ output: 'q7 withdrawn by you on the manager' });
+  });
 });

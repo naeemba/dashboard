@@ -20,8 +20,10 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
   // Each timer the queue set, by when it was asked for: a test fires them by hand.
   const timers: { ms: number; run: () => void }[] = [];
   let latest: SavedJobs = saved;
+  let changes = 0;
   const ports: JobQueuePorts = {
     save: (next) => { latest = next; },
+    changed: () => { changes += 1; },
     settings: () => DEFAULT_JOB_SETTINGS,
     machine: () => idle,
     worktreeOf: (folder) => folder.replace(/\/packages\/.*$/, ''),
@@ -41,7 +43,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
   };
   const queue = jobQueue(saved, ports);
   const run = (command: string, pane = '1:2', folder = '/work/app') => queue.run.call({ command, folder, environment: { PATH: '/bin' }, pane, paneProject: PROJECT });
-  return { queue, run, spawned, killed, prompts, mains, alive, timers, saved: () => latest };
+  return { queue, run, spawned, killed, prompts, mains, alive, timers, saved: () => latest, changes: () => changes };
 }
 
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });

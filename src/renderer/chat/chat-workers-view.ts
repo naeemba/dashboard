@@ -2,7 +2,7 @@ import { failureText } from '../../shared/errors/failure';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { matchesBinding } from '../../shared/keys/binding';
 import { queuedRows, workerCount, workerRows, workersHeading, withdrawTarget, type DispatchedWorker } from '../../shared/workers/worker-roster';
-import type { QueueStanding } from '../../shared/manager/queues';
+import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { anchoredPopup } from '../app/anchored-popup';
 import { piece } from './chat-foot-view';
 import type { UsageSnapshot } from '../../shared/usage/usage';

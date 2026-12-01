@@ -46,18 +46,21 @@ export type JobRunnerMain = {
 // How many of a log's last lines the queues screen opens.
 const SHOWN_LINES = 500;
 
-// How much of a log's end is read for its last lines: far more than RESULT_LINES of any real output.
-const TAIL_BYTES = 64 * 1024;
+// How much of a log's end is read per line wanted: 64 KB for RESULT_LINES, about 1 MB for SHOWN_LINES,
+// far more than any real output's lines. A read that began mid-log drops the line it began in, which
+// is cut, maybe mid-character.
+const BYTES_PER_LINE = 2 * 1024;
 
 function tailOf(log: string, count = RESULT_LINES): string[] {
   let descriptor: number | null = null;
   try {
     descriptor = openSync(log, 'r');
     const size = statSync(log).size;
-    const length = Math.min(size, TAIL_BYTES);
+    const length = Math.min(size, count * BYTES_PER_LINE);
     const buffer = Buffer.alloc(length);
     readSync(descriptor, buffer, 0, length, size - length);
-    return lastLines(buffer.toString('utf8'), count);
+    const text = buffer.toString('utf8');
+    return lastLines(length < size ? text.slice(text.indexOf('\n') + 1) : text, count);
   } catch {
     return [];
   } finally {
@@ -96,6 +99,7 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
       writeJobs(file, saved);
       main.changed();
     },
+    changed: main.changed,
     settings: main.settings,
     machine: main.machine,
     worktreeOf: (folder) => repositoryTop(folder, existsSync) ?? folder,

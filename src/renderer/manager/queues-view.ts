@@ -3,7 +3,9 @@ import type { DashboardBridge, Refused } from '../../shared/app/bridge';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { clockTime } from '../../shared/chat/chat-status';
 import { failureText } from '../../shared/errors/failure';
-import { queuesScreen, withdrawOf, type ListedJob, type QueueStanding, type QueuesRow } from '../../shared/manager/queues';
+import type { ListedJob } from '../../shared/jobs/listed-job';
+import { queuesScreen, withdrawOf, type QueuesRow } from '../../shared/manager/queues';
+import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { viewerOverlay } from '../app/overlay';
 import { followQueue } from '../chat/chat-workers-view';
 import { isActionOf } from '../keys/action-of';
@@ -104,7 +106,8 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
       shown.className = 'queues-log';
       shown.textContent = [tail.log, '', ...(tail.lines.length === 0 ? ['The log is empty.'] : tail.lines)].join('\n');
       viewerOverlay('queues-log-viewer', shown);
-      shown.scrollTop = shown.scrollHeight;
+      const dialog = shown.parentElement;
+      if (dialog !== null) dialog.scrollTop = dialog.scrollHeight;
     }, (error: unknown) => options.onError(`Log of ${id} not read: ${failureText(error)}`));
   }
 
@@ -113,7 +116,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
     if ('refused' in target) return options.onNotice(target.refused);
     const id = target.kind === 'start' ? target.id : target.job.id;
     const answer: Promise<{ output: string } | Refused> = target.kind === 'start'
-      ? bridge.unqueueWorker(target.dispatcher, id)
+      ? bridge.withdrawStart(id)
       : bridge.cancelJob(id);
     answer.then(
       (said) => options.onNotice('refused' in said ? said.refused : said.output),

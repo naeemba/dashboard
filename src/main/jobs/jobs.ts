@@ -1,5 +1,5 @@
 import { duration, relativeAge } from '../../shared/app/age';
-import type { ListedJob } from '../../shared/manager/queues';
+import type { ListedJob } from '../../shared/jobs/listed-job';
 import type { JobSettings } from '../../shared/settings/job-settings';
 import { ordinal } from '../workers/pane-pool';
 import { gigabytes } from '../../shared/processes/scope-memory';

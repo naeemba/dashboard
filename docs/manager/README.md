@@ -138,9 +138,10 @@ registered it, its folder and its command. Times are clock times, since the
 screen redraws when a queue changes, not on a timer.
 
 Enter on a job, or a click on it, opens the end of its log. D withdraws a queued
-start as its main would with `pane unqueue`, or cancels a queued or running job
-through `job cancel`: from here any project's job, told to every pane that
-registered it as cancelled by you.
+start through `pane unqueue`, or cancels a queued or running job through `job
+cancel`. From here either is any project's, even one whose page is closed: the
+main that queued the start is told `withdrawn by you on the manager`, and every
+pane that registered the job that you cancelled it.
 
 ## Files
 

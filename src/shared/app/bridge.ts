@@ -24,7 +24,8 @@ import type { UsageSnapshot } from '../usage/usage';
 import type { MemorySnapshot } from '../processes/scope-memory';
 import type { FileLink } from '../panes/links';
 import type { DispatchedWorker } from '../workers/worker-roster';
-import type { ListedJob, QueueStanding } from '../manager/queues';
+import type { ListedJob } from '../jobs/listed-job';
+import type { QueueStanding } from '../workers/worker-roster';
 import type { DocEntry, DocReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
 import type { UpdateState } from './update';
@@ -387,6 +388,8 @@ export type DashboardBridge = {
   // entry's withdrawal by that slot's main, as `pane unqueue`; a refusal is the action's.
   workerQueue(): Promise<QueueStanding>;
   unqueueWorker(slot: number, queueId: string): Promise<{ output: string } | Refused>;
+  // Any project's entry withdrawn by you, from the manager's queues screen, its main told.
+  withdrawStart(queueId: string): Promise<{ output: string } | Refused>;
   // The machine's jobs as `job list` reads them, for the manager's queues screen; the end of one's log,
   // null once the queue keeps it no more; your cancel of one, through job.cancel; and each change.
   readJobs(): Promise<ListedJob[]>;

@@ -6,7 +6,7 @@ import { JOB_HOLDS, missingFolder, onlyHeavyRuns, startsForever } from '../../wo
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
-import type { ListedJob } from '../../../shared/manager/queues';
+import type { ListedJob } from '../../../shared/jobs/listed-job';
 import { CANCELLED_BY_YOU, listedJobs, listText, nextJob, registeredText, resultText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
 import { action, bind, type BoundAction } from '../action';
 import { isFilledText } from '../input';
@@ -20,6 +20,9 @@ import { isFilledText } from '../input';
 export type JobQueuePorts = {
   // Also what tells the manager's queues screen the jobs changed.
   save(saved: SavedJobs): void;
+  // Tells the screen what save does when only why a job waits changed: the load, the memory, an
+  // outside run, none of which saves.
+  changed(): void;
   // settings.jobs, read at each look.
   settings(): JobSettings;
   // The machine now (job-gate.ts's readMachine), `jobPids` being the running jobs' own shells.
@@ -54,7 +57,8 @@ export type JobQueuePorts = {
 };
 
 // `ready` is false until the pane host has said which running jobs it kept: nothing starts before.
-type JobQueueState = { next: number; jobs: Job[]; ready: boolean };
+// `waits` is why each queued job waited at the last drain, as a key.
+type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string };
 type Ports = JobQueuePorts & { state: JobQueueState };
 
 const save = (ports: Ports) => {
@@ -69,10 +73,16 @@ function look(ports: Ports) {
   return nextJob(ports.state.jobs, () => ports.machine(new Set(pids)), ports.settings());
 }
 
-// Every job the gate allows started, one look each, so the second sees the first running.
+// Every job the gate allows started, one look each, so the second sees the first running. Then the
+// screen is told when why a job waits changed, as the pane queue's drain does (reasonsKey).
 function drain(ports: Ports): void {
   if (!ports.state.ready) return;
-  for (let step = look(ports); step.start !== null; step = look(ports)) begin(ports, step.start);
+  let step = look(ports);
+  for (; step.start !== null; step = look(ports)) begin(ports, step.start);
+  const waits = JSON.stringify([...step.waits]);
+  if (waits === ports.state.waits) return;
+  ports.state.waits = waits;
+  ports.changed();
 }
 
 function begin(ports: Ports, job: Job): void {
@@ -236,7 +246,7 @@ export type JobQueue = {
 };
 
 export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
-  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false } };
+  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: '[]' } };
   const waiting = (pane: string) => ports.state.jobs.filter((job) => job.state !== 'done'
     && job.askers.some((asker) => !asker.gone && ports.askerPane(asker) === pane));
   return {
