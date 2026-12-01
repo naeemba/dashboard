@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T09:06:41.755Z",
-  "updatedAt": "2026-12-01T09:07:01.885Z",
+  "updatedAt": "2026-12-01T09:19:06.583Z",
   "branch": "a-job-registration-with-a-heap-flag-or-a-bu",
-  "column": "Doing",
+  "pullRequest": 509,
+  "comments": [
+    {
+      "at": "2026-12-01T09:19:06.529Z",
+      "body": "Pull request #509 opened: A job takes a plain VAR=value and type-check:backend, names the heap when it refuses NODE_OPTIONS, refuses a cd to a missing folder https://github.com/naeemba/dashboard/pull/509"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
