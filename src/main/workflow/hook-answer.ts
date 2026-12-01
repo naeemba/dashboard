@@ -116,11 +116,11 @@ export function cdTarget(part: string, base: string): string | null {
 }
 
 // Each simple command of `command` with the folder it runs in: `folder`, or where a `cd` earlier in
-// the line moved to. A `cd` inside a `( … )` subshell holds until the subshell closes, which puts the
+// the line moved to, and where it moves to itself when it is a `cd` (`target`). A `cd` inside a `( … )` subshell holds until the subshell closes, which puts the
 // folder back where the line's own shell is: `shell`, which only a `cd` outside a subshell moves.
 // ponytail: parentheses are counted without reading quotes; `$( … )` balances itself.
 export function partsWithFolders(command: string, folder: string) {
-  const parts: { part: string; folder: string; shell: string }[] = [];
+  const parts: { part: string; folder: string; shell: string; target: string | null }[] = [];
   let base = folder;
   let shell = folder;
   let depth = 0;
@@ -128,8 +128,8 @@ export function partsWithFolders(command: string, folder: string) {
   for (const part of simpleCommands(command)) {
     const opening = /^[(\s]*/.exec(part)?.[0] ?? '';
     depth += count(opening, '(');
-    parts.push({ part, folder: base, shell });
     const target = cdTarget(part, base);
+    parts.push({ part, folder: base, shell, target });
     if (target !== null) base = target;
     if (target !== null && depth === 0) shell = base;
     depth += count(part.slice(opening.length), '(') - count(part, ')');

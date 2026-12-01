@@ -12,7 +12,7 @@
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { basename } from 'node:path';
-import { cdTarget, hookRefusal, invocation, partsWithFolders, shellBody, simpleCommands, SHELL_REDIRECT, textField, wordsOf } from './hook-answer';
+import { hookRefusal, invocation, partsWithFolders, shellBody, simpleCommands, SHELL_REDIRECT, textField, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -20,7 +20,9 @@ import { posixQuoted } from '../../shared/panes/shell';
 // What may stand before the program a command line runs, with its flags, assignments and timeout's
 // duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`.
 const LAUNCHER = /^(?:sudo|env|command|exec|nohup|nice|time|timeout|node|nodejs|npx|pnpx|bunx|python[\d.]*)$/;
-const SKIPPED = /^(?:-.*|\w+=.*|\d+(?:\.\d+)?[smhd]?)$/;
+const SKIPPED = /^(?:-.*|\d+(?:\.\d+)?[smhd]?)$/;
+// A shell assignment before the program: `BUILD_PATH=/tmp/x npm run build`.
+const ASSIGNMENT = /^\w+=/;
 const RUNNER = /^(?:vitest|jest|pytest|py\.test)$/;
 const MANAGER = /^(?:npm|pnpm|yarn|bun)$/;
 
@@ -73,7 +75,7 @@ function managerWords(name: string, after: readonly string[]) {
 // name and `manager` a package manager's.
 export function commandProgram(words: readonly string[]) {
   let index = 0;
-  while (index < words.length && (SKIPPED.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
+  while (index < words.length && (SKIPPED.test(words[index]) || ASSIGNMENT.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
   if (index >= words.length) return null;
   const name = programName(words[index]);
   const after = words.slice(index + 1);
@@ -85,7 +87,7 @@ export function commandProgram(words: readonly string[]) {
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
 // build:web`, `yarn type-check`, `pnpm lint`, `npm run type-check:backend`.
-const HEAVY_SCRIPT = /^(?:t|test|check|build|typecheck|type-check|tsc|lint)$|^(?:test|check|build|typecheck|type-check|tsc|lint):/;
+const HEAVY_SCRIPT = /^(?:t|test|check|build|typecheck|type-check|tsc|lint)(?::|$)/;
 const TYPECHECKER = /^(?:tsc|vue-tsc)$/;
 const BUNDLER = /^(?:vite|next|nuxt|astro|webpack)$/;
 const LINTER = /^(?:eslint|biome)$/;
@@ -243,17 +245,17 @@ const NUMBER_VALUE = /=\d+(?:\.\d+)?$/;
 
 const plainWord = (word: string) => (word.startsWith('-') ? !LOADS_CODE.test(word) : !word.includes('=') && !RUNS_UNDER.test(basename(word)));
 
-const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const plainAssignment = (word: string) => !word.startsWith('NODE_OPTIONS=') && !LOADS_CODE.test(word);
 
 function holdsOnlyHeavyRuns(part: string): boolean {
   if (SUBSTITUTES.test(part)) return false;
   if (invocation(part, 'cd') !== null) return true;
   const all = wordsOf(part);
-  const program = all.findIndex((word) => !ASSIGNMENT.test(word));
-  const words = program === -1 ? [] : all.slice(program);
+  const found = all.findIndex((word) => !ASSIGNMENT.test(word));
+  const program = found === -1 ? all.length : found;
+  const words = all.slice(program);
   const { before, own } = launcherWords(words);
-  return all.slice(0, all.length - words.length).every(plainAssignment) && words.every(plainWord)
+  return all.slice(0, program).every(plainAssignment) && words.every(plainWord)
     && ![...before, ...own].some((word) => EVALUATES.test(word))
     && before.every((word) => !word.includes('=') || NUMBER_VALUE.test(word)) && runsHeavy(words);
 }
@@ -264,11 +266,8 @@ export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(
 // null. `cd backend && npm run type-check` registered from inside backend ended at once with exit 1
 // (j90, 2026-12-01). A `cd` to a `$VAR` or to `-` is not known here, so not read.
 export function missingFolder(command: string, folder: string, exists: (path: string) => boolean): string | null {
-  for (const { part, folder: from } of partsWithFolders(command, folder)) {
-    const target = /\$|\s-(?:\s|$)/.test(part) ? null : cdTarget(part, from);
-    if (target !== null && !exists(target)) return target;
-  }
-  return null;
+  const known = (target: string | null): target is string => target !== null && !target.includes('$') && basename(target) !== '-';
+  return partsWithFolders(command, folder).map(({ target }) => target).find((target) => known(target) && !exists(target)) ?? null;
 }
 
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
