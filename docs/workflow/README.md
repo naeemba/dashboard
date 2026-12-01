@@ -108,7 +108,8 @@ while CI is still running on that commit, and stops as soon as a run has failed.
 Release with the bump, watches the run, and once the release is published stops if an app is running
 out of this checkout (`scripts/no-running-app.mjs`, before anything there is rewritten), then pulls
 main, runs `pnpm install --frozen-lockfile`, the three checks and `scripts/rebuild.sh`, which stops
-unless the installed `app.asar` carries the new `<version>+<commit>` stamp, and prints the version,
+unless the installed `app.asar` carries the new `<version>+<commit>` stamp and has its
+`app.asar.unpacked` beside it, and prints the version,
 the release URL and "restart the app when ready". It never quits or restarts the running app. A
 failed leg stops it with the leg's name and leaves the release a draft; re-run the failed jobs in
 the Actions tab, then `scripts/release.sh --resume <run id>` watches that run and installs it; a
