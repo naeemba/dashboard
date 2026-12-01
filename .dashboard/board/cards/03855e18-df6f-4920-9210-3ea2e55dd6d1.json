@@ -1,0 +1,11 @@
+{
+  "id": "03855e18-df6f-4920-9210-3ea2e55dd6d1",
+  "title": "The manager shows the pane start queue and the job queue across every project",
+  "notes": "User ask 2026-12-01: see both queues in the app. Today the pane start queue shows only per project in a Claude screen's workers popup (chat-workers-view.ts, worker-roster.ts), and the job queue (src/main/actions/job/job-queue.ts) shows nowhere but 'job list'.\n\nBuild: a new manager screen beside manager, command and log (MANAGER_MODES in src/shared/keys/modes.ts; follow keys-rule-1 and keys-rule-2: ACTIONS row, page wiring, help.ts blurb within BLURB_WORD_LIMIT, feature README).\n- Pane starts: every queued start across projects, in order: project, card or prompt head, position, and why it waits (cap, --after card, budget hold; the same reason text 'pane queue' prints, from the one place that decides it, errors-rule-1). The 'held:' line when one holds every entry.\n- Jobs: running, then queued, then the last few finished: command, folder, asking pane, waited/ran for, exit code. Same data 'job list' reads.\n- Keyboard first (conventions-rule-1): arrows walk rows, a click selects then acts like Enter; Enter on a job opens its log; the withdraw key unqueues a start or cancels a queued/running job, through the existing actions (actions-rule-1), never a second copy.\n- Live: redraw on the events that already move the queue and the jobs (the queue's change event the workers popup listens to; add one for jobs if none exists), no polling.\n- Row text and ordering decisions in a small module with a test (workflow-rule-2); the view is wiring.\nHand check in the app, since there is no DOM test environment.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-01T12:42:09.980Z",
+  "updatedAt": "2026-12-01T12:42:09.980Z",
+  "column": "Backlog",
+  "order": 0
+}
