@@ -35,6 +35,13 @@ describe('jobResult', () => {
     });
   });
 
+  it('reads a folder that holds a colon of its own, and a command over several lines', () => {
+    expect(jobResult(resultText({ ...ended, folder: '/work/My: Project', exitCode: 0 }, []))).toMatchObject({
+      folder: '/work/My: Project', ended: 'exit 0 after 4m12s',
+    });
+    expect(jobResult(resultText({ ...ended, command: 'cat a\nb' }, ['x']))).toMatchObject({ command: 'cat a\nb', folder: '/work/j7', lines: ['x'] });
+  });
+
   it('reads nothing else, a person quoting a notice inside a message among them', () => {
     expect(jobResult('job j7 is done')).toBeNull();
     expect(jobResult(`look: ${resultText(ended, [])}`)).toBeNull();

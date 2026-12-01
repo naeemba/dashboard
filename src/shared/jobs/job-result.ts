@@ -28,16 +28,21 @@ export const CANCELLED_BY_YOU = 'you';
 
 const took = (job: EndedJob) => (job.startedAt === undefined || job.endedAt === undefined ? '' : ` after ${duration(Date.parse(job.endedAt) - Date.parse(job.startedAt))}`);
 
+// The words every ending endedText writes opens with, which jobResult anchors on to tell the folder from
+// the ending when the folder holds a `: ` of its own.
+const [EXITED, CANCELLED, NOT_STARTED, CEILING, NO_EXIT] = ['exit ', 'cancelled by ', 'did not start: ', 'stopped at the ceiling ', 'ended with no exit code'];
+const ENDING_OPENINGS = [EXITED, CANCELLED, NOT_STARTED, CEILING, NO_EXIT];
+
 // How a job ended, in a few words.
 export function endedText(job: EndedJob): string {
   if (job.cancelledBy !== undefined) {
     const by = job.cancelledBy === CANCELLED_BY_YOU ? 'you on the manager' : `pane ${job.cancelledBy}`;
-    return `cancelled by ${by}${job.startedAt === undefined ? ' before it started' : ''}`;
+    return `${CANCELLED}${by}${job.startedAt === undefined ? ' before it started' : ''}`;
   }
-  if (job.failure !== undefined) return `did not start: ${job.failure}`;
-  if (job.ceilingMinutes !== undefined) return `stopped at the ceiling of ${job.ceilingMinutes} minutes (settings jobs.ceilingMinutes), still running`;
-  if (job.exitCode === null || job.exitCode === undefined) return 'ended with no exit code: the app\'s pane host stopped under it';
-  return `exit ${job.exitCode}${took(job)}`;
+  if (job.failure !== undefined) return `${NOT_STARTED}${job.failure}`;
+  if (job.ceilingMinutes !== undefined) return `${CEILING}of ${job.ceilingMinutes} minutes (settings jobs.ceilingMinutes), still running`;
+  if (job.exitCode === null || job.exitCode === undefined) return `${NO_EXIT}: the app's pane host stopped under it`;
+  return `${EXITED}${job.exitCode}${took(job)}`;
 }
 
 // Whether endedText says the job passed: its command exited 0. Anything else, a cancel or a stop
@@ -66,7 +71,9 @@ export function resultText(job: EndedJob, lastLines: readonly string[], forMain:
 // notice carries neither.
 export type JobResult = { id: string; command: string; folder: string; ended: string; lines: string[] | null; log: string | null };
 
-const RESULT = new RegExp('^job (\\S+) `(.*?)` in ([^\\n]+?)(?: \\(registered from pane \\S+, which is no longer that agent\'s\\))?: ([^\\n]+?)\\.'
+// The command may span lines; the folder ends at the `: ` an ending opens after, not at its own.
+const RESULT = new RegExp('^job (\\S+) `([\\s\\S]*?)` in ([^\\n]+?)(?: \\(registered from pane \\S+, which is no longer that agent\'s\\))?: ((?:'
+  + ENDING_OPENINGS.join('|') + ')[^\\n]*?)\\.'
   + `(?: (?:${EMPTY_LOG.replace('.', '\\.')}|Last \\d+ lines:\\n([\\s\\S]*))\\nFull log: (.+))?$`);
 
 export function jobResult(text: string): JobResult | null {
@@ -76,6 +83,9 @@ export function jobResult(text: string): JobResult | null {
   const ran = log !== undefined;
   return { id, command, folder, ended, lines: ran ? (lines === undefined ? [] : lines.split('\n')) : null, log: ran ? log : null };
 }
+
+// A result's one line, the title the Claude screen gives it in the conversation and in the queue strip.
+export const resultTitle = (result: JobResult): string => `job ${result.id} ${result.command}: ${result.ended}`;
 
 // The first words of a registration's answer (registeredText in main/jobs/jobs.ts), naming the job.
 const [JOINED, REGISTERED] = ['already registered as', 'registered'];
