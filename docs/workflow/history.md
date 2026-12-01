@@ -100,3 +100,5 @@ One line per merged change: date and why.
 - 2026-11-30 — The heavy-run wait and the one-test-run-per-worktree refusal are deleted for the
   job queue, which the guard sends a heavy run to (workflow-decision-12 and workflow-decision-14
   superseded by jobs-decision-1)
+- 2026-12-01 — The test run's temporary folder moves to `/var/tmp` off Windows: under a pane's own
+  temporary folder, five socket test files timed out on the 108-byte socket path limit
