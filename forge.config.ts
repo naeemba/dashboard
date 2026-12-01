@@ -45,11 +45,11 @@ const config: ForgeConfig = {
     // unpacked copies. create-task-cli-entry.js is never run from the bundle: main copies it to
     // ~/.claude, and it is unpacked only because main finds it in the unpacked build folder. Every *-worker.js is unpacked because a worker thread is started from a path on
     // disk; usage-thread.ts points at the unpacked copy.
+    asar: { unpack: '{**/node_modules/node-pty/**,**/node_modules/@anthropic-ai/claude-agent-sdk-*/**,**/.vite/build/*-cli-entry.js,**/.vite/build/pane-host-entry.js,**/.vite/build/screen-host-entry.mjs,**/.vite/build/*-worker.js}' },
     // Staged under out/, not the system temp folder. asar matches `unpack` against absolute paths
     // and `**` never crosses a dot folder, so a TMPDIR under ~/.cache (every pane's, since panes got
     // their own temp folder) unpacked nothing: no Claude binary, no spawn-helper, no CLI entries.
     tmpdir: path.join(__dirname, 'out'),
-    asar: { unpack: '{**/node_modules/node-pty/**,**/node_modules/@anthropic-ai/claude-agent-sdk-*/**,**/.vite/build/*-cli-entry.js,**/.vite/build/pane-host-entry.js,**/.vite/build/screen-host-entry.mjs,**/.vite/build/*-worker.js}' },
     // Re-sign the bundle. A packaged app otherwise keeps the prebuilt Electron binary's signature,
     // which still calls itself com.github.Electron while Info.plist says com.electron.dashboard.
     // macOS files an app with Notification Center under the *signing* name, so a Dashboard that
