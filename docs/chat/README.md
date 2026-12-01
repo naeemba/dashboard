@@ -119,9 +119,10 @@ lines) and the result draws nothing of its own, though its turn still starts
 there for /copy and the context levels. Only a result whose registration is not
 in the conversation, one registered from a terminal or before a resume, draws a
 card of its own. Either way it is never a prompt you typed: Up, the queue
-strip's withdraw and /rewind skip it. The unfold key or a click opens a card to its last lines
-and a link to its full log, which the link key or a click opens over the app as
-the queues screen does. The session is sent the whole text either way, and a
+strip's withdraw and /rewind skip it, and the strip draws it as its one-line
+title (`queuedText`, `chat-queue.ts`). The unfold key or a click opens a card to
+its last lines and a link to its full log, which the link key or a click opens
+over the app as the queues screen does. The session is sent the whole text either way, and a
 terminal pane shows it as text.
 
 When Claude wants to use a tool that needs your say, a box over the prompt names
