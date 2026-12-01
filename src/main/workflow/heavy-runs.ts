@@ -269,8 +269,10 @@ export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(
 // starts in, or null. `cd backend && npm run type-check` registered from inside backend ended at once
 // with exit 1 (j90, 2026-12-01). Reading stops at the first part that is no `cd`, as a build may make
 // the folder (`pnpm build && cd dist && pnpm test`), and at a `cd` to a `$VAR` or through `-`, whose
-// folder is not known here.
+// folder is not known here. A line with `||` is not read: `cd a || cd b` runs on in b when a is
+// not there.
 export function missingFolder(command: string, folder: string, exists: (path: string) => boolean): string | null {
+  if (command.includes('||')) return null;
   for (const { target } of partsWithFolders(command, folder)) {
     if (target === null || target.includes('$') || target.split(/[\\/]/).includes('-')) return null;
     if (!exists(target)) return target;

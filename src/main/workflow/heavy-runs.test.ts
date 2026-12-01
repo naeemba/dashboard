@@ -202,7 +202,8 @@ describe('missingFolder', () => {
   });
 
   it.each(['pnpm check', 'cd backend && cd src && pnpm check', 'cd $SRC && pnpm check', 'cd - && pnpm check', 'cd -P backend && pnpm check',
-    'cd backend && cd - && cd lib && pnpm check', 'pnpm build && cd dist && pnpm test'])(
+    'cd backend && cd - && cd lib && pnpm check', 'pnpm build && cd dist && pnpm test',
+    'cd gone || cd backend && pnpm check'])(
     'finds every folder of %s, or does not read it', (command) => {
       expect(missingFolder(command, '/work/app', exists)).toBeNull();
     });
