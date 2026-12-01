@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T13:06:56.772Z",
-  "updatedAt": "2026-12-01T13:47:18.258Z",
+  "updatedAt": "2026-12-01T14:11:39.004Z",
   "branch": "a-job-shows-in-the-claude-screen-as-a-statu",
   "pullRequest": 514,
   "comments": [
     {
       "at": "2026-12-01T13:47:18.227Z",
       "body": "Pull request #514 opened: Draw a job on the Claude screen as a live status card https://github.com/naeemba/dashboard/pull/514"
+    },
+    {
+      "at": "2026-12-01T14:11:39.004Z",
+      "body": "Review loop: converged, ready to merge. 2 rounds (floor-addressed at low): round 1 fixed 6 findings in 5 commits, round 2 fixed 3 low/nit threads in 3 commits (queue-strip docs clause, a shadowed loop variable in chat-job-view.ts, passedEnding regex built from EXITED). Nothing rejected, nothing blocked on a person, no conflicts with main. CI passed on the head commit. Hand check in the app still due after release."
     }
   ],
   "column": "Review",
