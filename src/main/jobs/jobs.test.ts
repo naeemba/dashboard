@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
 import { duration } from '../../shared/app/age';
-import { DONE_KEPT, listText, machineHold, nextJob, registeredText, resultText, sameJob, trimmed, type Job, type MachineReading } from './jobs';
+import { DONE_KEPT, listText, machineHold, nextJob, registeredText, sameJob, trimmed, type Job, type MachineReading } from './jobs';
 
 const job = (id: string, fields: Partial<Job> = {}): Job => ({
   id, command: 'pnpm check', folder: `/work/${id}`, worktree: `/work/${id}`, environment: {},
@@ -59,23 +59,6 @@ describe('sameJob', () => {
   it('is no job of another folder in the same worktree', () => {
     const api = job('j1', { folder: '/w/packages/api', worktree: '/w' });
     expect(sameJob([api], { command: 'pnpm check', folder: '/w/packages/web' })).toBeUndefined();
-  });
-});
-
-describe('resultText', () => {
-  const ended = job('j7', { state: 'done', startedAt: '2026-11-30T10:00:00.000Z', endedAt: '2026-11-30T10:04:12.000Z', exitCode: 1 });
-
-  it('says how the job ended, its last lines and its log', () => {
-    expect(resultText(ended, ['FAIL a.test.ts', '1 failed'])).toBe(
-      'job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Last 2 lines:\nFAIL a.test.ts\n1 failed\nFull log: /data/jobs/j7.log',
-    );
-  });
-
-  it('names the pane it was for when it reaches main, and says what never ran', () => {
-    expect(resultText(ended, [], '1:2')).toContain('(registered from pane 1:2, which is no longer that agent\'s): exit 1 after 4m12s. The log is empty.');
-    expect(resultText(job('j8', { state: 'done', cancelledBy: '1:0' }), [])).toBe('job j8 `pnpm check` in /work/j8: cancelled by pane 1:0 before it started.');
-    expect(resultText(job('j9', { state: 'done', startedAt: ended.startedAt, failure: 'no shell' }), ['x'])).toBe('job j9 `pnpm check` in /work/j9: did not start: no shell.');
-    expect(resultText(job('j10', { state: 'done', startedAt: ended.startedAt, exitCode: null }), [])).toContain('ended with no exit code');
   });
 });
 

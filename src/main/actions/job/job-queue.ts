@@ -7,7 +7,8 @@ import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
 import type { ListedJob } from '../../../shared/jobs/listed-job';
-import { CANCELLED_BY_YOU, listedJobs, listText, nextJob, registeredText, resultText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
+import { listedJobs, listText, nextJob, registeredText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
+import { CANCELLED_BY_YOU, resultText } from '../../../shared/jobs/job-result';
 import { action, bind, type BoundAction } from '../action';
 import { isFilledText } from '../input';
 
