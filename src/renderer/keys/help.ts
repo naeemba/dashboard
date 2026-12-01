@@ -71,7 +71,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',
   queues: 'Every project\'s queued pane starts in the order they start, each with why it waits, and '
     + 'the held line when one thing holds them all; then the machine\'s jobs: running, queued, the last '
-    + 'few finished. Enter opens a job\'s log. The withdraw key takes a start out or cancels a job, as '
+    + 'few finished. The open key shows a job\'s log; the withdraw key takes a start out or cancels a job, as '
     + 'pane unqueue and job cancel do.',
   app: 'Hold Ctrl, Cmd or Alt alone and a panel names every key that modifier can still start here. '
     + 'Settings live in ~/.config/dashboard/settings.json, only what you changed, applied live. The worktree list asks before losing unsynced board edits. What\'s new '
