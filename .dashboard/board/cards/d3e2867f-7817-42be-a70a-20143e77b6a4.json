@@ -5,14 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-01T09:18:39.301Z",
-  "updatedAt": "2026-12-01T09:24:18.147Z",
+  "updatedAt": "2026-12-01T09:25:55.220Z",
   "branch": "a-pane-s-temp-folder-path-is-long-enough-to",
+  "pullRequest": 510,
   "comments": [
     {
       "at": "2026-12-01T09:24:18.147Z",
       "body": "Fixed in the test guard, not in #504's TMPDIR. The failing path was TMPDIR(54) + the guard's vitest-XXXXXX(14) + session-socket's socket-test-XXXXXX/dashboard-XXXXXX/session.sock(49) = 117 > 107. Shortening the pane folder can save ~10 bytes at most (home and cache home are the user's), and a job folder j1234 under /home/sharp would still land at ~108; any longer home breaks it. The guard already rooted the run at /tmp on a mac for the same reason; it now roots at /var/tmp off Windows (on disk, ext4 here, fixed length), so the suite's sockets are ~71 bytes whatever TMPDIR is. No socket sits under a pane TMPDIR today (find -type s found none); Claude Code's task dirs there are 214 bytes long already, so no TMPDIR shortening would let a socket fit there."
+    },
+    {
+      "at": "2026-12-01T09:25:55.144Z",
+      "body": "Pull request #510 opened: Run the test suite's temporary folder in /var/tmp, so its sockets fit in a pane https://github.com/naeemba/dashboard/pull/510"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 1
 }
