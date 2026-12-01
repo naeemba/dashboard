@@ -69,6 +69,8 @@ $copy "$built" "$staged"
 # replaces the installed one.
 stamp="$(node -p 'require("./package.json").version')+$(git rev-parse --short=12 HEAD)"
 grep -a -q -F "$stamp" "$staged/$resources/app.asar" || { rm -rf "$staged"; echo "Stopped: the build does not carry $stamp; $installed is unchanged."; exit 1; }
+# Without app.asar.unpacked the build has no Claude binary, spawn-helper or commands to run.
+[ -d "$staged/$resources/app.asar.unpacked" ] || { rm -rf "$staged"; echo "Stopped: the build has no app.asar.unpacked (asar unpacks nothing when the build path holds a dot folder: $repo); $installed is unchanged."; exit 1; }
 # Windows refuses to rename a folder whose Dashboard.exe is running; stop then, with the installed build in place.
 if [ -d "$installed" ]; then
   mv "$installed" "$previous" || { rm -rf "$staged"; echo "Stopped: could not move $installed aside (on Windows, a Dashboard running from it holds it); it is unchanged. Quit it yourself and run this again."; exit 1; }

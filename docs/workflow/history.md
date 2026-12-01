@@ -102,3 +102,5 @@ One line per merged change: date and why.
   superseded by jobs-decision-1)
 - 2026-12-01 — The test run's temporary folder moves to `/var/tmp` off Windows: under a pane's own
   temporary folder, five socket test files timed out on the 108-byte socket path limit
+- 2026-12-01 — The package is staged under out/, not the system temp folder: under a pane's
+  TMPDIR in ~/.cache, asar unpacked nothing; rebuild.sh refuses a build without app.asar.unpacked
