@@ -227,4 +227,17 @@ describe('job.list', () => {
     await run('pnpm check');
     expect(await queue.list.call({})).toEqual({ output: 'j1 queued 1st, pane 1:2 in /work/app: pnpm check (waits: all 2 slots taken: pid 9 outside the queue (pnpm test), pid 10 outside the queue (tsc))' });
   });
+
+  it('numbers each queued job for the queues screen, with why it waits', async () => {
+    const { queue, run } = queueWith(undefined, { machine: () => ({ ...idle, outside: [{ pid: 9, command: 'pnpm test' }] }) });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm build');
+    await run('pnpm check', '1:3', '/work/other');
+    expect(queue.listed().map((job) => [job.id, job.state, job.place, job.waits])).toEqual([
+      ['j1', 'running', null, null],
+      ['j2', 'queued', '1st', 'j1 runs in this worktree'],
+      ['j3', 'queued', '2nd', 'all 2 slots taken: j1, pid 9 outside the queue (pnpm test)'],
+    ]);
+  });
 });
