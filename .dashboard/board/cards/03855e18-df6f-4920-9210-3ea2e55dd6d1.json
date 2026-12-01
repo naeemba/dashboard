@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T12:42:09.980Z",
-  "updatedAt": "2026-12-01T13:31:49.170Z",
+  "updatedAt": "2026-12-01T13:32:35.007Z",
   "branch": "the-manager-shows-the-pane-start-queue-and",
   "pullRequest": 513,
   "comments": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-12-01T13:31:49.170Z",
       "body": "Review loop: floor-addressed after 2 rounds, CI green on the head commit. Converged above the floor; it can be merged. Left open (low/nit): a listedJobs place/waits test in job-queue.test.ts; a test for drain's waits-key branch; job-runner.ts:63 can keep a cut line starting with U+FFFD, and its BYTES_PER_LINE comment says 64 KB where 30 x 2 KB is 60 KB. Still needs a hand check in a rebuilt app."
+    },
+    {
+      "at": "2026-12-01T13:32:35.007Z",
+      "body": "Correction: the three lows I listed as open were already fixed by round 2's commits: 765d64e1 (place/waits test), 177c9384 (waits-key test) and 66a4a7e8 (U+FFFD strip, 60 KB comment). No new commit. The head is still 66a4a7e8 and CI passed on it. The place test fails when ordinal(at + 1) is changed to ordinal(at). Converged, ready to merge."
     }
   ],
   "column": "Review",
