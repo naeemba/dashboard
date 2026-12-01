@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { registeredLead, resultText, jobResult } from '../jobs/job-result';
-import { registeredBy, screenEntries, withJobResult } from './chat-jobs';
+import { registeredBy, screenEntries, withJobResult } from './chat-job-results';
 import { applyEvent, EMPTY_TRANSCRIPT, type ChatEntry } from './chat-transcript';
 
 type ToolEntry = Extract<ChatEntry, { kind: 'tool' }>;
@@ -43,7 +43,7 @@ describe('a job in the conversation', () => {
     const { entries } = applyEvent({ ...EMPTY_TRANSCRIPT, entries: [registered('j7')] }, prompted(typed('j7')));
     expect(entries).toHaveLength(2);
     expect(entries[0]).toMatchObject({ kind: 'tool', job: { id: 'j7', ended: 'exit 0 after 58s' } });
-    expect(entries[1]).toMatchObject({ kind: 'event', startsTurn: true, taken: true });
+    expect(entries[1]).toMatchObject({ kind: 'event', startsTurn: true, drawnOnCall: true });
     expect(screenEntries(entries)).toEqual([entries[0]]);
   });
 
@@ -51,6 +51,6 @@ describe('a job in the conversation', () => {
     const alone = applyEvent(EMPTY_TRANSCRIPT, prompted(typed('j7'))).entries;
     expect(screenEntries(alone)).toBe(alone);
     expect(alone[0]).toMatchObject({ kind: 'event', job: { id: 'j7' } });
-    expect(alone[0]).not.toHaveProperty('taken');
+    expect(alone[0]).not.toHaveProperty('drawnOnCall');
   });
 });

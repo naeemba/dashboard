@@ -24,7 +24,7 @@ export function withJobResult(entries: ChatEntry[], result: JobResult): ChatEntr
 // What the screen draws of a conversation: everything but a result a registration card took, which is
 // kept in the transcript only to mark where its turn starts, for /copy and the context levels.
 export function screenEntries(entries: ChatEntry[]): ChatEntry[] {
-  return entries.some(isTaken) ? entries.filter((entry) => !isTaken(entry)) : entries;
+  return entries.some(isDrawnOnCall) ? entries.filter((entry) => !isDrawnOnCall(entry)) : entries;
 }
 
-const isTaken = (entry: ChatEntry) => entry.kind === 'event' && entry.taken === true;
+const isDrawnOnCall = (entry: ChatEntry) => entry.kind === 'event' && entry.drawnOnCall === true;

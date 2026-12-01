@@ -9,7 +9,7 @@ import { linkPanes } from './chat-pane-links';
 import { usageParts } from '../../shared/chat/chat-tasks';
 import { imageDataUrl, type ChatEntry, type ChatImage, type Stamp, type ToolResult } from '../../shared/chat/chat-transcript';
 import { EMPTY_LOG } from '../../shared/jobs/job-result';
-import { registeredBy, screenEntries } from '../../shared/chat/chat-jobs';
+import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results';
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
 
