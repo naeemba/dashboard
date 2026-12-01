@@ -219,8 +219,8 @@ export function leavesScope(command: string): boolean {
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
 export const JOB_HOLDS = 'no other command, redirect, $( ), sudo or env, no NODE_OPTIONS= (on Linux each job\'s node'
-  + ` already has ${JOB_HEAP_FLAG}; to set a heap, put it before the program: node --max-old-space-size=N`
-  + ' <program>), no VAR= whose value is a flag or a code file, no flag before the program that runs'
+  + ` already has ${JOB_HEAP_FLAG}; to set a heap, put it before the program's .js file: node`
+  + ' --max-old-space-size=N node_modules/typescript/bin/tsc), no VAR= whose value is a flag or a code file, no flag before the program that runs'
   + ' code or gives a value other than a number, and no flag naming a config, a code file or a flag of its own';
 const SUBSTITUTES = /[<>`]|\$\(/;
 const EVALUATES = /^-(?:[a-zA-Z]*[ecprS][a-zA-Z]*|-(?:eval|print|require|import|loader|experimental-loader|command|call|split-string|package))(?:=|$)/;

@@ -162,8 +162,9 @@ again. Nine carried `NODE_OPTIONS=--max-old-space-size=N`, a habit from before t
 heap (processes-decision-10); the refusal never said so, so each agent guessed at the fix.
 `NODE_OPTIONS=` stays refused, by name, and the refusal (`JOB_HOLDS`, which the guard and the door
 both print) names the flag each job's scope already sets on Linux (`JOB_HEAP_FLAG`, 6144M of 10G;
-off Linux a job runs unscoped) and the way to set a heap by hand, `node --max-old-space-size=N
-<program>`.
+off Linux a job runs unscoped) and the way to set a heap by hand, before the program's `.js` file:
+`node --max-old-space-size=N node_modules/typescript/bin/tsc` (a bin name such as `tsc` is read as a
+file in the job's folder, and pnpm's `node_modules/.bin/tsc` is a shell script).
 Accepting the flag and dropping it was turned down: the door would rewrite the command, which the
 guard never does (jobs-decision-1), and a second rule beside `onlyHeavyRuns` would decide the same
 words. Any other `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run build -w
