@@ -4,7 +4,7 @@ import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { clockTime } from '../../shared/chat/chat-status';
 import { failureText } from '../../shared/errors/failure';
 import type { ListedJob } from '../../shared/jobs/listed-job';
-import { queuesScreen, withdrawOf, type QueuesRow } from '../../shared/manager/queues';
+import { queuesScreen, withdrawOf, type QueuesRow } from './queues';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { viewerOverlay } from '../app/overlay';
 import { followQueue } from '../chat/chat-workers-view';

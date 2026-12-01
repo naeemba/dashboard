@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { QueuedWorker } from '../workers/worker-roster';
-import type { ListedJob } from '../jobs/listed-job';
+import type { QueuedWorker } from '../../shared/workers/worker-roster';
+import type { ListedJob } from '../../shared/jobs/listed-job';
 import { DONE_SHOWN, queuesScreen, withdrawOf } from './queues';
 
 const clock = (time: string) => time.slice(11, 16);

@@ -157,7 +157,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   docs/processes, with its own `TMPDIR` on disk, removed when the task ends:
   `command/pane-temporary.ts`)
 - Queues section: `queues-view.ts`; its rows and what Enter and D take,
-  `shared/manager/queues.ts`, tested beside it. The queue is read through the
+  `queues.ts`, tested beside it. The queue is read through the
   workers popup's `followQueue` (`chat/chat-workers-view.ts`), the jobs through
   main's `jobs:read`, `jobs:change` and `jobs:log`
 - Log section: `log-view.ts`; what its popup and copy make of an entry,

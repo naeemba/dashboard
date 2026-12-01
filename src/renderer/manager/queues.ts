@@ -1,6 +1,6 @@
-import { duration, timeOf } from '../app/age';
-import type { ListedJob } from '../jobs/listed-job';
-import { queuedRows, type QueueStanding } from '../workers/worker-roster';
+import { duration, timeOf } from '../../shared/app/age';
+import type { ListedJob } from '../../shared/jobs/listed-job';
+import { queuedRows, type QueueStanding } from '../../shared/workers/worker-roster';
 
 // The manager's queues screen (docs/manager): every project's queued pane starts, then the machine's
 // jobs. What it lists is what `pane queue` and `job list` read; the rows' text and order, and what
