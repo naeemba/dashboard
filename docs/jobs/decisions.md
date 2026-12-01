@@ -161,7 +161,9 @@ Decided on 2026-12-01, from the 2.64.0 retro: 13 registrations refused in a day,
 again. Nine carried `NODE_OPTIONS=--max-old-space-size=N`, a habit from before the scope set the
 heap (processes-decision-10); the refusal never said so, so each agent guessed at the fix.
 `NODE_OPTIONS=` stays refused, by name, and the refusal (`JOB_HOLDS`, which the guard and the door
-both print) names the flag each job's scope already sets (`JOB_HEAP_FLAG`, 6144M of 10G).
+both print) names the flag each job's scope already sets on Linux (`JOB_HEAP_FLAG`, 6144M of 10G;
+off Linux a job runs unscoped) and the way to set a heap by hand, `node --max-old-space-size=N
+<program>`.
 Accepting the flag and dropping it was turned down: the door would rewrite the command, which the
 guard never does (jobs-decision-1), and a second rule beside `onlyHeavyRuns` would decide the same
 words. Any other `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run build -w
@@ -171,8 +173,10 @@ no flag and names no code, as a flag's value is read; the check is no security b
 
 A `cd` to a folder that is not there, from the folder the job was registered in, is refused at
 registration (`missingFolder`): `cd backend && npm run type-check` registered from inside `backend`
-ran 0s and ended exit 1 with `no such file or directory`, a slot and a turn spent to learn it. A
-`cd` to a `$VAR` or to `-` is not read. `type-check:backend`, a script name with a colon after a
+ran 0s and ended exit 1 with `no such file or directory`, a slot and a turn spent to learn it. Only
+the `cd`s before the line's first run are read, since a build may make the folder a later `cd`
+reaches (`pnpm build && cd dist && pnpm test`), and reading stops at a `cd` to a `$VAR` or through
+`-`. `type-check:backend`, a script name with a colon after a
 typecheck, was not read as heavy and the door refused it; every heavy script name now takes a
 `:suffix`, as `test:` and `build:` already did. The guard's refusal of a heavy run in a longer line
 says the rest of the line did not run either, so an edit chained before it (`sed -i … && npx tsc`)

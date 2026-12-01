@@ -190,7 +190,7 @@ describe('onlyHeavyRuns', () => {
 });
 
 describe('missingFolder', () => {
-  const there = new Set(['/work/app', '/work/app/backend', '/work/app/backend/src']);
+  const there = new Set(['/work/app', '/work/app/backend', '/work/app/backend/src', '/work/app/lib']);
   const exists = (path: string) => there.has(path);
 
   it.each([
@@ -201,7 +201,8 @@ describe('missingFolder', () => {
     expect(missingFolder(command, folder, exists)).toBe(missing);
   });
 
-  it.each(['pnpm check', 'cd backend && cd src && pnpm check', 'cd $SRC && pnpm check', 'cd - && pnpm check', 'cd -P backend && pnpm check'])(
+  it.each(['pnpm check', 'cd backend && cd src && pnpm check', 'cd $SRC && pnpm check', 'cd - && pnpm check', 'cd -P backend && pnpm check',
+    'cd backend && cd - && cd lib && pnpm check', 'pnpm build && cd dist && pnpm test'])(
     'finds every folder of %s, or does not read it', (command) => {
       expect(missingFolder(command, '/work/app', exists)).toBeNull();
     });
