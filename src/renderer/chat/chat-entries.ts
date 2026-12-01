@@ -223,7 +223,12 @@ export const JOB_LOG = 'chat-job-log';
 
 // A job as its card: a mark for where it stands, its command, then its folder and its place in the
 // queue or how it ended; unfolded, why it waits, the last lines its result carried, and its log.
+// A card already drawn as it stands is left alone, so a running card's spinner keeps turning and a
+// selection in it stays through a queue change that does not touch it.
 function fillJobCard(element: HTMLDetailsElement, card: JobCard): void {
+  const drawn = JSON.stringify(card);
+  if (element.dataset.card === drawn) return;
+  element.dataset.card = drawn;
   const summary = document.createElement('summary');
   const look = card.state === 'running' ? 'running chat-spinner' : card.state;
   summary.append(...lineParts(look, JOB_MARKS[card.state], card.command, [card.folder, card.standing].filter(Boolean).join(' · ')));
