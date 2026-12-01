@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.65.1 (2026-12-01)
+
+### What's Changed
+* Stage the package under out/, so a pane's TMPDIR no longer empties app.asar.unpacked by @naeemba in https://github.com/naeemba/dashboard/pull/511
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.65.0...v2.65.1
+
 ## v2.65.0 (2026-12-01)
 
 ### What's new
