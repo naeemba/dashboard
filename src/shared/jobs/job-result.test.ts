@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { jobResult, passedEnding, registeredJob, registeredLead, resultText, type EndedJob } from './job-result';
+
+const job = (id: string, fields: Partial<EndedJob> = {}): EndedJob => ({ id, command: 'pnpm check', folder: `/work/${id}`, log: `/data/jobs/${id}.log`, ...fields });
+const ended = job('j7', { startedAt: '2026-11-30T10:00:00.000Z', endedAt: '2026-11-30T10:04:12.000Z', exitCode: 1 });
+
+describe('resultText', () => {
+  it('says how the job ended, its last lines and its log', () => {
+    expect(resultText(ended, ['FAIL a.test.ts', '1 failed'])).toBe(
+      'job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Last 2 lines:\nFAIL a.test.ts\n1 failed\nFull log: /data/jobs/j7.log',
+    );
+  });
+
+  it('names the pane it was for when it reaches main, and says what never ran', () => {
+    expect(resultText(ended, [], '1:2')).toContain('(registered from pane 1:2, which is no longer that agent\'s): exit 1 after 4m12s. The log is empty.');
+    expect(resultText(job('j8', { cancelledBy: '1:0' }), [])).toBe('job j8 `pnpm check` in /work/j8: cancelled by pane 1:0 before it started.');
+    expect(resultText(job('j9', { startedAt: ended.startedAt, failure: 'no shell' }), ['x'])).toBe('job j9 `pnpm check` in /work/j9: did not start: no shell.');
+    expect(resultText(job('j10', { startedAt: ended.startedAt, exitCode: null }), [])).toContain('ended with no exit code');
+  });
+});
+
+describe('jobResult', () => {
+  it('reads back what resultText wrote, the last lines and log apart', () => {
+    expect(jobResult(resultText(ended, ['FAIL a.test.ts', 'Full log: is a line too']))).toEqual({
+      id: 'j7', command: 'pnpm check', folder: '/work/j7', ended: 'exit 1 after 4m12s',
+      lines: ['FAIL a.test.ts', 'Full log: is a line too'], log: '/data/jobs/j7.log',
+    });
+    const passed = { ...ended, command: 'pnpm test -- `a b`. c', exitCode: 0 };
+    expect(jobResult(resultText(passed, [], '1:2'))).toMatchObject({ command: 'pnpm test -- `a b`. c', ended: 'exit 0 after 4m12s', lines: [] });
+  });
+
+  it('reads a job that never ran, whatever its ending says, with no lines or log', () => {
+    expect(jobResult(resultText(job('j9', { startedAt: ended.startedAt, failure: 'the folder /a: b. is gone' }), []))).toMatchObject({
+      folder: '/work/j9', ended: 'did not start: the folder /a: b. is gone', lines: null, log: null,
+    });
+  });
+
+  it('reads a folder that holds a colon of its own, and a command over several lines', () => {
+    expect(jobResult(resultText({ ...ended, folder: '/work/My: Project', exitCode: 0 }, []))).toMatchObject({
+      folder: '/work/My: Project', ended: 'exit 0 after 4m12s',
+    });
+    expect(jobResult(resultText({ ...ended, command: 'cat a\nb' }, ['x']))).toMatchObject({ command: 'cat a\nb', folder: '/work/j7', lines: ['x'] });
+  });
+
+  it('reads nothing else, a person quoting a notice inside a message among them', () => {
+    expect(jobResult('job j7 is done')).toBeNull();
+    expect(jobResult(`look: ${resultText(ended, [])}`)).toBeNull();
+  });
+});
+
+describe('passedEnding', () => {
+  it('passes an exit 0 alone', () => {
+    expect(passedEnding('exit 0')).toBe(true);
+    expect(passedEnding('exit 0 after 3s')).toBe(true);
+    expect(passedEnding('exit 01 after 3s')).toBe(false);
+    expect(passedEnding('cancelled by you on the manager')).toBe(false);
+  });
+});
+
+describe('registeredJob', () => {
+  it('reads the job a registration names, alone or among other output', () => {
+    expect(registeredJob(`${registeredLead('j4', false)}queued 2nd, waiting: j1 runs in this worktree. End your turn now`)).toBe('j4');
+    expect(registeredJob(`warning: x\n${registeredLead('j12', true)}running now.`)).toBe('j12');
+    expect(registeredJob('I registered job j4, see above')).toBeNull();
+    expect(registeredJob('refused: no such folder')).toBeNull();
+  });
+});

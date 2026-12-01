@@ -66,6 +66,8 @@ import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
+import { followJobs } from './chat/chat-job-view';
+import { redrawJobCards } from './chat/chat-entries';
 
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
 // is the seam it had named for itself. What is left is plumbing: which page is in front, what the
@@ -112,6 +114,8 @@ const statusVoices = (owner: string): HandoverVoices => (
 );
 watchUpdates(bridge, (message) => showNotice('update', message, { stays: true }), () => bindingName(settings, 'updates'));
 statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
+// The job queue every Claude screen's job cards draw from (chat-job-view.ts).
+followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
 const addPaneButton = createAddPaneButton((claude) => addPane(pages[activeIndex], claude));
 const pagesElement = document.getElementById('pages') as HTMLElement;

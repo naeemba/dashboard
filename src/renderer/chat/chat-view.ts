@@ -39,6 +39,7 @@ import { imageOverlay, pdfOverlay, searchOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
+import { showJobLog } from './chat-job-view';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
 // chat-sessions.ts in main. The keys it answers through the window's lookup are rows in actions.ts and
@@ -478,7 +479,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
 
   // A link anywhere on the screen, the log or a plan in the ask box, and an image, in the log or
   // attached, or a PDF's tile (chat-screen-click.ts).
-  element.addEventListener('click', (event) => screenClick(event, { openPdf, goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url) }));
+  element.addEventListener('click', (event) => screenClick(event, {
+    openPdf, goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, options),
+  }));
 
   // A click on an entry moves the selection there; a tool call's own summary unfolds it, which is what
   // the unfold key does on a selected one.

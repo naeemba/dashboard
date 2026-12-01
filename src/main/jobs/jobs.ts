@@ -1,12 +1,14 @@
-import { duration, relativeAge } from '../../shared/app/age';
+import { relativeAge } from '../../shared/app/age';
+import { endedText, registeredLead } from '../../shared/jobs/job-result';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import type { JobSettings } from '../../shared/settings/job-settings';
 import { ordinal } from '../workers/pane-pool';
 import { gigabytes } from '../../shared/processes/scope-memory';
 
 // What the job queue decides, with nothing read or run here (docs/jobs): which job a registration is,
-// which queued job starts next and why each other waits, and what `job list` and a finished job's
-// notice say. The queue itself, its file and its runs are actions/job/job-queue.ts's.
+// which queued job starts next and why each other waits, and what `job list` says. A finished job's
+// notice is shared/jobs/job-result.ts's, which the Claude screen reads back. The queue itself, its
+// file and its runs are actions/job/job-queue.ts's.
 
 // The session a job's result is typed into: the pane it was registered from, as that pane's shell named
 // itself (DASHBOARD_PANE) and the project it is a pane of, which maps a pane a restart moved to its id
@@ -93,37 +95,6 @@ export function nextJob(jobs: readonly Job[], machine: () => MachineReading, set
   return { start, waits };
 }
 
-const took = (job: Job) => (job.startedAt === undefined || job.endedAt === undefined ? '' : ` after ${duration(Date.parse(job.endedAt) - Date.parse(job.startedAt))}`);
-
-// The canceller of a job withdrawn or stopped on the manager's queues screen: no pane, so every pane
-// that asked is told. A pane id is `<slot>:<index>`, never this.
-export const CANCELLED_BY_YOU = 'you';
-
-// How a job ended, in a few words.
-function endedText(job: Job): string {
-  if (job.cancelledBy !== undefined) {
-    const by = job.cancelledBy === CANCELLED_BY_YOU ? 'you on the manager' : `pane ${job.cancelledBy}`;
-    return `cancelled by ${by}${job.startedAt === undefined ? ' before it started' : ''}`;
-  }
-  if (job.failure !== undefined) return `did not start: ${job.failure}`;
-  if (job.ceilingMinutes !== undefined) return `stopped at the ceiling of ${job.ceilingMinutes} minutes (settings jobs.ceilingMinutes), still running`;
-  if (job.exitCode === null || job.exitCode === undefined) return 'ended with no exit code: the app\'s pane host stopped under it';
-  return `exit ${job.exitCode}${took(job)}`;
-}
-
-// How many lines of a finished job's log its notice carries.
-export const RESULT_LINES = 30;
-
-// What is typed into the asking session when the job ends: what it was, how it ended, the end of its
-// log and where the rest is. `lastLines` is the log's end, RESULT_LINES at most. `forMain` names the
-// pane it was for, when it reaches the project's main because that pane is gone.
-export function resultText(job: Job, lastLines: readonly string[], forMain: string | null = null): string {
-  const about = forMain === null ? '' : ` (registered from pane ${forMain}, which is no longer that agent's)`;
-  if (job.startedAt === undefined || job.failure !== undefined) return `job ${job.id} \`${job.command}\` in ${job.folder}${about}: ${endedText(job)}.`;
-  const tail = lastLines.length === 0 ? 'The log is empty.' : `Last ${lastLines.length} lines:\n${lastLines.join('\n')}`;
-  return `job ${job.id} \`${job.command}\` in ${job.folder}${about}: ${endedText(job)}. ${tail}\nFull log: ${job.log}`;
-}
-
 // The job's line in `job list`: its id, where it stands, the pane and folder it is for, its command,
 // and for a queued one why it waits.
 function jobLine(job: Job, place: number, why: string | undefined, now: number): string {
@@ -181,6 +152,6 @@ export function trimmed(jobs: readonly Job[]): Job[] {
 // What the job's registration answers: the job and its place, said so the agent ends its turn.
 export function registeredText(job: Job, place: number, why: string | undefined, joined: boolean): string {
   const standing = job.state === 'running' ? 'running now' : `queued ${ordinal(place)}${why === undefined ? '' : `, waiting: ${why}`}`;
-  return `${joined ? 'already registered as' : 'registered'} job ${job.id}, ${standing}. End your turn now: its exit code, last lines`
+  return `${registeredLead(job.id, joined)}${standing}. End your turn now: its exit code, last lines`
     + ' and log are typed into this session when it ends. Do not wait, poll or sleep for it.';
 }

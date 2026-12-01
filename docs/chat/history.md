@@ -79,3 +79,6 @@ One line per merged change: date and why.
   survives a resume no longer means paging past the SDK start and every channel
 - 2026-12-01 — A launch that fails before init keeps the remembered conversation; only a resume
   Claude found no conversation for forgets it, after a broken install emptied four pages' chats
+- 2026-12-01 — A job the conversation registers, and its result, are drawn as a live card rather
+  than the call and a wall of text, one card per job that takes the result when it arrives: a job's
+  result typed in was hard to read and looked typed by you

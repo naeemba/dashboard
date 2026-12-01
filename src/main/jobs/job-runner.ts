@@ -13,7 +13,8 @@ import { repositoryTop } from '../workflow/hook-answer';
 import { projectName } from '../workers/project-names';
 import { exitFile, JOB_HOST_FOLDER, jobArguments, jobKey, jobLog, lastLines, writtenExit } from './job-command';
 import { JOBS_FILE, readJobs, writeJobs } from './job-store';
-import { RESULT_LINES, type Job, type MachineReading } from './jobs';
+import type { Job, MachineReading } from './jobs';
+import { RESULT_LINES } from '../../shared/jobs/job-result';
 
 // The job queue (actions/job/job-queue.ts) on main's pieces: its file and logs in the app's user data,
 // each run a headless pane of the pane host in a `job` scope (jobs-decision-3), and its result typed

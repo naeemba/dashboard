@@ -260,6 +260,14 @@ describe('applyMessage', () => {
     expect(fold([{ type: 'user', parent_tool_use_id: null, message: { content: saved } }]).entries).toEqual([{ kind: 'notice', text: saved }]);
   });
 
+  it('draws a job\'s result the app typed in as that job, a turn nobody typed, as sent and as read back', () => {
+    const result = 'job j7 `pnpm test` in /work/app: exit 1 after 58s. Last 1 lines:\nFAIL a.test.ts\nFull log: /data/jobs/j7.log';
+    const job = { id: 'j7', command: 'pnpm test', folder: '/work/app', ended: 'exit 1 after 58s', lines: ['FAIL a.test.ts'], log: '/data/jobs/j7.log' };
+    const drawn = { kind: 'event', title: 'job j7 pnpm test: exit 1 after 58s', body: result, startsTurn: true, job };
+    expect(prompted(result).entries).toEqual([drawn]);
+    expect(fold([{ type: 'user', parent_tool_use_id: null, message: { content: result } }]).entries).toEqual([drawn]);
+  });
+
   it('folds a skill\'s instructions under the call that loaded it, never as something you said', () => {
     const call = { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', id: 't1', name: 'Skill', input: { skill: 'simplify' } }] } };
     const body = { type: 'user', parent_tool_use_id: null, isMeta: true, sourceToolUseID: 't1', message: { content: [{ type: 'text', text: 'Review the diff.' }] } };

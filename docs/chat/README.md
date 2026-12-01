@@ -109,6 +109,22 @@ the conversation one entry at a time, scrolling as they go, and the unfold key
 opens the call under the selection to show its command or its diff and what came
 back; a click does the same.
 
+A job the conversation registers with the app's queue (`job run`, or the
+`job_run` tool) is drawn as a card instead of its call: a mark for where it
+stands (waiting, a spinner while it runs, a tick once it passed, a cross once it
+failed or was cancelled), its command, its folder and its place in the queue or
+how it ended, kept live as the queue changes. It is one card per job: when the
+result is typed in, the registering card takes it (its mark, duration and last
+lines) and the result draws nothing of its own, though its turn still starts
+there for /copy and the context levels. Only a result whose registration is not
+in the conversation, one registered from a terminal or before a resume, draws a
+card of its own. Either way it is never a prompt you typed: Up, the queue
+strip's withdraw and /rewind skip it, and the strip draws it as its one-line
+title (`queuedText`, `chat-queue.ts`). The unfold key or a click opens a card to
+its last lines and a link to its full log, which the link key or a click opens
+over the app as the queues screen does. The session is sent the whole text either way, and a
+terminal pane shows it as text.
+
 When Claude wants to use a tool that needs your say, a box over the prompt names
 it and shows what it would do, and the arrows and Enter answer it. A tool asked
 about often offers a row that stops it asking again this session, and every one

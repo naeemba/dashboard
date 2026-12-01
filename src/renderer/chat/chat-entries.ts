@@ -8,6 +8,10 @@ import { stampText } from './chat-stamp';
 import { linkPanes } from './chat-pane-links';
 import { usageParts } from '../../shared/chat/chat-tasks';
 import { imageDataUrl, type ChatEntry, type ChatImage, type Stamp, type ToolResult } from '../../shared/chat/chat-transcript';
+import { EMPTY_LOG } from '../../shared/jobs/job-result';
+import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results';
+import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
+import { listedJobs } from './chat-job-view';
 
 // One entry of the conversation as DOM. What it draws was decided in chat-transcript.ts, chat-tools.ts
 // and chat-markdown.ts; this only builds the elements.
@@ -184,21 +188,26 @@ export function toolBody(name: string, input: Record<string, unknown>, result: T
   return parts;
 }
 
+// A call's or a job's mark, name and what it is about, the start of its one line.
+function lineParts(look: string, mark: string, name: string, about: string): HTMLElement[] {
+  const state = document.createElement('span');
+  state.className = `chat-tool-state ${look}`.trim();
+  state.textContent = mark;
+  const named = document.createElement('b');
+  named.textContent = name;
+  const summary = document.createElement('span');
+  summary.className = 'chat-tool-summary';
+  summary.textContent = about;
+  return [state, named, summary];
+}
+
 // A call's one line: whether it finished, its name, what it was about, and for an Agent call what its
 // agent has done, live while it runs and kept once it ends.
 function toolLine(tag: 'summary' | 'div', entry: Extract<ChatEntry, { kind: 'tool' }>): HTMLElement {
   const line = document.createElement(tag);
   if (tag === 'div') line.className = 'chat-step-tool';
   const [look, mark] = entry.result === null ? ['running', '…'] : entry.result.isError ? ['failed', '✗'] : ['', '✓'];
-  const state = document.createElement('span');
-  state.className = `chat-tool-state ${look}`.trim();
-  state.textContent = mark;
-  const name = document.createElement('b');
-  name.textContent = entry.name;
-  const about = document.createElement('span');
-  about.className = 'chat-tool-summary';
-  about.textContent = toolSummary(entry.name, entry.input);
-  line.append(state, name, about);
+  line.append(...lineParts(look, mark, entry.name, toolSummary(entry.name, entry.input)));
   const usage = entry.usage ? usageParts(entry.usage).join(' · ') : '';
   if (usage) {
     const done = document.createElement('span');
@@ -209,7 +218,67 @@ function toolLine(tag: 'summary' | 'div', entry: Extract<ChatEntry, { kind: 'too
   return line;
 }
 
+// The link in a job's card that opens its log, which the screen's click handler reads.
+export const JOB_LOG = 'chat-job-log';
+
+// A job as its card: a mark for where it stands, its command, then its folder and its place in the
+// queue or how it ended; unfolded, why it waits, the last lines its result carried, and its log.
+// A card already drawn as it stands is left alone, so a running card's spinner keeps turning and a
+// selection in it stays through a queue change that does not touch it.
+function fillJobCard(element: HTMLDetailsElement, card: JobCard): void {
+  const drawn = JSON.stringify(card);
+  if (element.dataset.card === drawn) return;
+  element.dataset.card = drawn;
+  const summary = document.createElement('summary');
+  const look = card.state === 'running' ? 'running chat-spinner' : card.state;
+  summary.append(...lineParts(look, JOB_MARKS[card.state], card.command, [card.folder, card.standing].filter(Boolean).join(' · ')));
+  const body: HTMLElement[] = [];
+  if (card.waits !== null) body.push(paragraph(`Waits: ${card.waits}`));
+  if (card.lines !== null) body.push(card.lines.length === 0 ? paragraph(EMPTY_LOG) : withCopy(preformatted('chat-output', card.lines.join('\n'))));
+  if (card.log !== null) {
+    const link = document.createElement('a');
+    link.href = '#';
+    link.className = JOB_LOG;
+    link.dataset.job = card.id;
+    link.dataset.log = card.log;
+    link.textContent = `Full log: ${card.log}`;
+    body.push(link);
+  }
+  element.replaceChildren(summary, ...body);
+}
+
+// A registered job's card is followed (`data-following`) until it ends; one that has ended stays as is.
+function followed(element: HTMLDetailsElement, card: JobCard): void {
+  if (card.state === 'passed' || card.state === 'failed') delete element.dataset.following;
+  else element.dataset.following = card.id;
+}
+
+function jobEntry(entry: ChatEntry, card: JobCard): DrawnEntry {
+  const element = document.createElement('details');
+  element.className = 'chat-entry chat-tool chat-job';
+  fillJobCard(element, card);
+  return { entry, element, fill: null };
+}
+
+// Every card of a job still followed, on any screen, drawn again from the queue as last read.
+export function redrawJobCards(): void {
+  for (const element of document.querySelectorAll<HTMLDetailsElement>('details.chat-job[data-following]')) {
+    const card = registeredCard(element.dataset.following ?? '', listedJobs());
+    fillJobCard(element, card);
+    followed(element, card);
+  }
+}
+
 function toolEntry(entry: Extract<ChatEntry, { kind: 'tool' }>): DrawnEntry {
+  // A call that registered a job is that job's card, kept live as it waits and runs, then holding its
+  // result once it is typed in.
+  const job = registeredBy(entry);
+  if (job !== null) {
+    const card = entry.job ? resultCard(entry.job) : registeredCard(job, listedJobs());
+    const drawn = jobEntry(entry, card);
+    followed(drawn.element as HTMLDetailsElement, card);
+    return drawn;
+  }
   const element = document.createElement('details');
   element.className = 'chat-entry chat-tool';
   element.append(toolLine('summary', entry));
@@ -226,6 +295,7 @@ function toolEntry(entry: Extract<ChatEntry, { kind: 'tool' }>): DrawnEntry {
 // A message Claude Code injected, or Claude's thinking: one line with its title, unfolding to what it
 // said in markdown; a failed hook's output unfolds as the terminal text it is.
 function eventEntry(entry: Extract<ChatEntry, { kind: 'event' }>): DrawnEntry {
+  if (entry.job) return jobEntry(entry, resultCard(entry.job));
   const element = document.createElement('details');
   element.className = 'chat-entry chat-event';
   const summary = document.createElement('summary');
@@ -299,7 +369,8 @@ export function redrawEntries(
   insert: (element: HTMLElement) => void, later: (fresh: DrawnEntry & { fill: () => void }) => void,
 ): void {
   let previousAt: number | undefined;
-  entries.forEach((entry, index) => {
+  const shown = screenEntries(entries);
+  shown.forEach((entry, index) => {
     const before = previousAt;
     if ('at' in entry && entry.at !== undefined) previousAt = entry.at;
     if (drawn[index]?.entry === entry) return;
@@ -317,7 +388,7 @@ export function redrawEntries(
     drawn[index] = fresh;
   });
   // A list shorter than what is drawn, an agent's conversation gone with a reset, takes the rest away.
-  for (const gone of drawn.splice(entries.length)) gone.element.remove();
+  for (const gone of drawn.splice(shown.length)) gone.element.remove();
 }
 
 // `previousAt` is the time of the last stamped entry above this one, for the date on its stamp.

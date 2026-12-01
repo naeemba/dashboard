@@ -1,5 +1,5 @@
 import { piece } from './chat-foot-view';
-import { promptParts } from './chat-queue';
+import { promptParts, queuedText } from './chat-queue';
 import type { QueuedPrompt } from '../../shared/chat/chat-transcript';
 
 // The prompts sent while Claude was busy, under the conversation and grey until the session takes
@@ -19,7 +19,7 @@ export function createQueueStrip(): { element: HTMLElement; render(queued: Queue
       const scrolled = element.scrollTop;
       element.replaceChildren(...queued.map(({ content }) => {
         const { text, images } = promptParts(content);
-        const row = piece('chat-queued-prompt', text);
+        const row = piece('chat-queued-prompt', queuedText(text));
         if (images.length > 0) row.append(` + ${images.length} image${images.length === 1 ? '' : 's'}`);
         return row;
       }));

@@ -1,6 +1,7 @@
 import type { ChatContent } from '../../shared/app/bridge';
 import type { ChatImage, QueuedPrompt } from '../../shared/chat/chat-transcript';
 import { isDoneReport } from '../../shared/workers/done-report';
+import { jobResult, resultTitle } from '../../shared/jobs/job-result';
 
 // What a queued prompt is drawn as and what withdrawing it puts back: its text, and its images for
 // the row of thumbnails over the box.
@@ -11,10 +12,21 @@ export function promptParts(content: ChatContent): { text: string; images: ChatI
   };
 }
 
+// What the queue strip draws of a queued prompt's text: a job's result as its one-line title, the one
+// the conversation gives it, rather than the whole notice; anything else as it is.
+export function queuedText(text: string): string {
+  const result = jobResult(text);
+  return result === null ? text : resultTitle(result);
+}
+
 // Up in an empty box takes the last queued prompt back, as Claude Code's does; the box must be empty
 // so a draft is never overwritten, and with nothing queued Up walks the history as before. The app's
-// notice that a worker stopped is skipped: nobody typed it, and taking it back means main never hears.
+// notice that a worker stopped, or a job's result, is skipped: nobody typed it, and taking it back means
+// the session never hears.
 export function withdrawable(queued: QueuedPrompt[], box: string, attached: number): QueuedPrompt | null {
   if (box !== '' || attached !== 0) return null;
-  return queued.findLast((each) => !isDoneReport(promptParts(each.content).text)) ?? null;
+  return queued.findLast((each) => {
+    const text = promptParts(each.content).text;
+    return !isDoneReport(text) && jobResult(text) === null;
+  }) ?? null;
 }
