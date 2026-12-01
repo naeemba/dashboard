@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T12:42:09.980Z",
-  "updatedAt": "2026-12-01T13:32:35.007Z",
+  "updatedAt": "2026-12-01T13:33:44.569Z",
   "branch": "the-manager-shows-the-pane-start-queue-and",
   "pullRequest": 513,
   "comments": [
@@ -24,8 +24,12 @@
     {
       "at": "2026-12-01T13:32:35.007Z",
       "body": "Correction: the three lows I listed as open were already fixed by round 2's commits: 765d64e1 (place/waits test), 177c9384 (waits-key test) and 66a4a7e8 (U+FFFD strip, 60 KB comment). No new commit. The head is still 66a4a7e8 and CI passed on it. The place test fails when ordinal(at + 1) is changed to ordinal(at). Converged, ready to merge."
+    },
+    {
+      "at": "2026-12-01T13:33:44.540Z",
+      "body": "Pull request #513 merged: The manager shows the pane start queue and the job queue across every project https://github.com/naeemba/dashboard/pull/513"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 432
 }
