@@ -1,5 +1,5 @@
 import { basename, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
 import type { SavedJobs } from '../../jobs/job-store';
@@ -239,5 +239,23 @@ describe('job.list', () => {
       ['j2', 'queued', '1st', 'j1 runs in this worktree'],
       ['j3', 'queued', '2nd', 'all 2 slots taken: j1, pid 9 outside the queue (pnpm test)'],
     ]);
+  });
+
+  it('tells the screen on a timed look only when why a job waits changed', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval'] });
+    try {
+      let outside = [{ pid: 9, command: 'pnpm test' }, { pid: 10, command: 'tsc' }];
+      const { queue, run, changes } = queueWith(undefined, { machine: () => ({ ...idle, outside }) });
+      queue.ready(new Set(), () => null);
+      await run('pnpm check');
+      const before = changes();
+      vi.advanceTimersByTime(5_000);
+      expect(changes()).toBe(before);
+      outside = [{ pid: 9, command: 'pnpm test' }, { pid: 11, command: 'eslint' }];
+      vi.advanceTimersByTime(5_000);
+      expect(changes()).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
