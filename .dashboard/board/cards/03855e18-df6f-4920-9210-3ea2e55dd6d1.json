@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T12:42:09.980Z",
-  "updatedAt": "2026-12-01T12:57:07.358Z",
+  "updatedAt": "2026-12-01T12:57:19.396Z",
   "branch": "the-manager-shows-the-pane-start-queue-and",
+  "pullRequest": 513,
   "comments": [
     {
       "at": "2026-12-01T12:57:07.358Z",
       "body": "PR #513: queues section on the manager (pane starts with held line, jobs running/queued/last 5 done), Enter opens a job's log, D unqueues or cancels through pane.unqueue and job.cancel (job.cancel now takes a user cancel from the screen). Not hand-checked in the app: needs a rebuild."
+    },
+    {
+      "at": "2026-12-01T12:57:19.337Z",
+      "body": "Pull request #513 opened: The manager shows the pane start queue and the job queue across every project https://github.com/naeemba/dashboard/pull/513"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 0
 }
