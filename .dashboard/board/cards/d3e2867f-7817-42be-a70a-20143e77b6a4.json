@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-01T09:18:39.301Z",
-  "updatedAt": "2026-12-01T09:25:55.220Z",
+  "updatedAt": "2026-12-01T09:45:39.823Z",
   "branch": "a-pane-s-temp-folder-path-is-long-enough-to",
   "pullRequest": 510,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-01T09:25:55.144Z",
       "body": "Pull request #510 opened: Run the test suite's temporary folder in /var/tmp, so its sockets fit in a pane https://github.com/naeemba/dashboard/pull/510"
+    },
+    {
+      "at": "2026-12-01T09:45:39.823Z",
+      "body": "Review loop: converged, ready to merge. 2 rounds, ended floor-addressed. Round 1 (57f3505d): the run's temporary folder under /var/tmp is now also removed on exit, so an interrupted run leaves nothing behind. Round 2 (5c637061): a test for that exit listener. The final check accepted it, nothing was rejected and nothing is open. CI passed on the head commit 5c637061. The fix's design is unchanged: the guard roots the run at /var/tmp, and the pane TMPDIR is untouched."
     }
   ],
   "column": "Review",
