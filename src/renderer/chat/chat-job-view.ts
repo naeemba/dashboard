@@ -5,8 +5,7 @@ import { EMPTY_LOG } from '../../shared/jobs/job-result';
 import { viewerOverlay } from '../app/overlay';
 
 // The job queue as the window last read it, which a job's card on a Claude screen and the manager's
-// queues screen draw from, and the
-// viewer of a job's log, the queues screen's and a card's alike.
+// queues screen draw from, and the viewer of a job's log, the queues screen's and a card's alike.
 
 let listed: readonly ListedJob[] = [];
 
@@ -24,7 +23,7 @@ export function followJobs(bridge: DashboardBridge, onError: (message: string) =
   const read = () => bridge.readJobs().then((jobs) => {
     listed = jobs;
     onError('');
-    for (const redraw of readers) redraw();
+    for (const reader of readers) reader();
   }, (error: unknown) => onError(`Jobs not read: ${failureText(error)}`));
   bridge.onJobsChange(() => void read());
   void read();
