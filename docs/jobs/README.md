@@ -109,6 +109,7 @@ own Bash does.
   not read as heavy: the guard lets it through and the gate does not count it.
 - The manager's command runner (manager/task-runner.ts) runs the user's own
   commands across projects at once, outside the queue: the user asked for them.
-- Hand check only: the result typed into a terminal worker and a Claude screen,
+- Hand check only: the result typed into a terminal worker and a Claude screen
+  (drawn there as the job's card, docs/chat),
   a job kept through a real restart, `jobs.slice` written on a machine that has
   none.

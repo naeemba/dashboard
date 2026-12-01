@@ -12,6 +12,7 @@ import type { PermissionAsk } from './chat-elicitation';
 import { cacheUseOf, type CacheUse } from '../usage/cache-warmth';
 import { tokensOf } from '../usage/usage';
 import { isDoneReport } from '../workers/done-report';
+import { jobResult, type JobResult } from '../jobs/job-result';
 
 // A prompt sent while Claude was busy, waiting in the session's own queue under the id main stamped
 // it with. The session reports each one's lifecycle by that id: queued, then started (the next turn
@@ -79,8 +80,9 @@ export type ChatEntry =
   | { kind: 'shell'; text: string }
   // A message Claude Code put in the conversation rather than a person (chat-events.ts), or Claude's
   // thinking, folded to its title. `startsTurn` when the message opens a turn, as a prompt does.
-  // `verbatim` is a failed hook's: what it printed, drawn as terminal text rather than markdown.
-  | { kind: 'event'; title: string; body: string; startsTurn?: true; verbatim?: true };
+  // `verbatim` is a failed hook's: what it printed, drawn as terminal text rather than markdown. `job`
+  // is a job's result the app typed in, drawn as that job's card.
+  | { kind: 'event'; title: string; body: string; startsTurn?: true; verbatim?: true; job?: JobResult };
 
 // When a message was written and the model that wrote it, as far as the message says: drawn above
 // it (chat-stamp.ts). A saved line and a live message both carry the time; only Claude's carry a model.
@@ -259,6 +261,12 @@ function user(transcript: Transcript, content: unknown, stamp: Stamp): Transcrip
       const printed = localCommandOutput(body) ?? (isDoneReport(body) ? body : null);
       if (printed !== null) {
         if (printed) entries = [...entries, { kind: 'notice', text: printed }];
+        continue;
+      }
+      // A job's result opens a turn as a prompt does, though nobody typed it.
+      const job = jobResult(body);
+      if (job) {
+        entries = [...entries, { kind: 'event', title: `job ${job.id} ${job.command}: ${job.ended}`, body, startsTurn: true, job }];
         continue;
       }
       const shell = shellExchange(text(block.text));

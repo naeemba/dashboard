@@ -6,8 +6,8 @@ import { failureText } from '../../shared/errors/failure';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import { queuesScreen, withdrawOf, type QueuesRow } from './queues';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
-import { viewerOverlay } from '../app/overlay';
 import { followQueue } from '../chat/chat-workers-view';
+import { showJobLog } from '../chat/chat-job-view';
 import { isActionOf } from '../keys/action-of';
 
 export type QueuesOptions = {
@@ -100,15 +100,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
     const target = rows[selected]?.target;
     if (target?.kind !== 'job') return;
     const { id, log } = target.job;
-    bridge.jobLog(id).then((tail) => {
-      if (tail === null) return options.onNotice(`${id} is no longer kept; its log was ${log}`);
-      const shown = document.createElement('pre');
-      shown.className = 'queues-log';
-      shown.textContent = [tail.log, '', ...(tail.lines.length === 0 ? ['The log is empty.'] : tail.lines)].join('\n');
-      viewerOverlay('queues-log-viewer', shown);
-      const dialog = shown.parentElement;
-      if (dialog !== null) dialog.scrollTop = dialog.scrollHeight;
-    }, (error: unknown) => options.onError(`Log of ${id} not read: ${failureText(error)}`));
+    showJobLog(bridge, id, log, options);
   }
 
   function withdraw(): void {

@@ -9,6 +9,7 @@ import { nearBottom } from './chat-scroll';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay, viewerOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
+import { showJobLog } from './chat-job-view';
 
 // The agents key's list of what ran this conversation, running first, then finished, and one agent's
 // whole conversation over the screen, drawn like the main one and kept up while it runs. Up and Down
@@ -105,6 +106,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
       screenClick(event, {
         openPdf: say.openPdf,
         openExternal: (url) => say.bridge.openExternal(url),
+        openJobLog: (id, log) => showJobLog(say.bridge, id, log, say),
         goToPane: (pane) => {
           leaving = true;
           close();
