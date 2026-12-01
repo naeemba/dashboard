@@ -8,7 +8,8 @@ import { stampText } from './chat-stamp';
 import { linkPanes } from './chat-pane-links';
 import { usageParts } from '../../shared/chat/chat-tasks';
 import { imageDataUrl, type ChatEntry, type ChatImage, type Stamp, type ToolResult } from '../../shared/chat/chat-transcript';
-import { EMPTY_LOG, registeredJob } from '../../shared/jobs/job-result';
+import { EMPTY_LOG } from '../../shared/jobs/job-result';
+import { registeredBy, screenEntries } from '../../shared/chat/chat-jobs';
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
 
@@ -264,12 +265,11 @@ export function redrawJobCards(): void {
 }
 
 function toolEntry(entry: Extract<ChatEntry, { kind: 'tool' }>): DrawnEntry {
-  // A command or the job_run tool that registered a job is that job's card, kept live as it waits,
-  // runs and ends.
-  const asked = entry.name === 'Bash' || entry.name.endsWith('job_run');
-  const job = asked && entry.result && !entry.result.isError ? registeredJob(entry.result.text) : null;
+  // A call that registered a job is that job's card, kept live as it waits and runs, then holding its
+  // result once it is typed in.
+  const job = registeredBy(entry);
   if (job !== null) {
-    const card = registeredCard(job, listedJobs());
+    const card = entry.job ? resultCard(entry.job) : registeredCard(job, listedJobs());
     const drawn = jobEntry(entry, card);
     followed(drawn.element as HTMLDetailsElement, card);
     return drawn;
@@ -364,7 +364,8 @@ export function redrawEntries(
   insert: (element: HTMLElement) => void, later: (fresh: DrawnEntry & { fill: () => void }) => void,
 ): void {
   let previousAt: number | undefined;
-  entries.forEach((entry, index) => {
+  const shown = screenEntries(entries);
+  shown.forEach((entry, index) => {
     const before = previousAt;
     if ('at' in entry && entry.at !== undefined) previousAt = entry.at;
     if (drawn[index]?.entry === entry) return;
@@ -382,7 +383,7 @@ export function redrawEntries(
     drawn[index] = fresh;
   });
   // A list shorter than what is drawn, an agent's conversation gone with a reset, takes the rest away.
-  for (const gone of drawn.splice(entries.length)) gone.element.remove();
+  for (const gone of drawn.splice(shown.length)) gone.element.remove();
 }
 
 // `previousAt` is the time of the last stamped entry above this one, for the date on its stamp.
