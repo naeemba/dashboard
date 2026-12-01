@@ -39,3 +39,11 @@ export function relativeAge(when: string | number, now: number = Date.now()): st
   }
   return 'just now';
 }
+
+// How long a run took, as `4m12s`: a job's wait or run (docs/jobs), in main's notices and the manager's
+// queues screen alike.
+export function duration(milliseconds: number): string {
+  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return minutes === 0 ? `${seconds}s` : `${minutes}m${String(seconds % 60).padStart(2, '0')}s`;
+}

@@ -180,6 +180,18 @@ describe('job.cancel', () => {
     expect(prompts).toEqual([['1:2', expect.stringContaining(': cancelled by pane 1:0.')]]);
   });
 
+  it('takes any project\'s job from you on the manager, telling every pane that asked', async () => {
+    const { queue, run, prompts } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm build');
+    expect(await queue.cancel.call({ id: 'j2', source: 'user' })).toEqual({ output: 'withdrew j2' });
+    expect(prompts).toEqual([['1:2', 'job j2 `pnpm build` in /work/app: cancelled by you on the manager before it started.']]);
+    expect(queue.listed().map((job) => [job.id, job.state, job.ended])).toEqual([
+      ['j1', 'running', null], ['j2', 'done', 'cancelled by you on the manager before it started'],
+    ]);
+  });
+
   it('refuses another project\'s job, and one that is over', async () => {
     const { queue, run } = queueWith();
     queue.ready(new Set(), () => null);

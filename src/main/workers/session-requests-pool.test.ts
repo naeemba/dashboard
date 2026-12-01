@@ -167,10 +167,13 @@ describe('pane start', () => {
   it('lists the queue for the popup by the slot that queued it, and withdraws for that slot only', async () => {
     const { ask, answer } = capped(0);
     await ask(['start', 'task']);
-    expect(answer.queued()).toEqual([{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', waits: '0 running, the total cap is 0' }]);
+    expect(answer.queued()).toEqual({
+      entries: [{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', waits: null }],
+      held: '0 running, the total cap is 0',
+    });
     expect(await answer.unqueue(9, 'q1')).toEqual({ refused: NO_PROJECT_FOLDER });
     expect(await answer.unqueue(2, 'q1')).toEqual({ output: 'withdrew q1' });
-    expect(answer.queued()).toEqual([]);
+    expect(answer.queued()).toEqual({ entries: [], held: null });
   });
 });
 

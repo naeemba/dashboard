@@ -10,7 +10,8 @@ import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
-import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueuedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import type { QueueStanding } from '../../shared/manager/queues';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice, tail } from '../../shared/workers/done-report';
@@ -176,7 +177,7 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   workers(): DispatchedWorker[];
   // Every start waiting in the pane pool, in the order they start, each naming the slot of the main
   // that queued it, for the same popup; and its withdrawal by that slot's main, as `pane unqueue`.
-  queued(): QueuedWorker[];
+  queued(): QueueStanding;
   unqueue(slot: number, queueId: string): Promise<{ output: string } | Refused>;
   // The pane stopped being that worker's for good: it closed, or something else started in it. Pane
   // numbers are reused, so without this the next pane at the number is listed as main's worker. Not
@@ -743,10 +744,16 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
   }, {
     workers: lines.workers,
-    queued: () => pool.entries().map(({ entry, waits }, at) => ({
-      id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
-      place: ordinal(at + 1), about: entryAbout(entry), waits,
-    })),
+    queued() {
+      const { entries, held } = pool.entries();
+      return {
+        entries: entries.map(({ entry, waits }, at) => ({
+          id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
+          place: ordinal(at + 1), about: entryAbout(entry), waits,
+        })),
+        held,
+      };
+    },
     unqueue(slot: number, queueId: string) {
       const dispatcherPath = pageFolder(ports, slot);
       return isRefused(dispatcherPath) ? Promise.resolve(dispatcherPath) : pool.unqueue.call({ queueId, dispatcherPath });

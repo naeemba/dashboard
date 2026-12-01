@@ -303,8 +303,9 @@ export type PanePoolActions = {
   start: BoundAction;
   queue: BoundAction;
   unqueue: BoundAction;
-  // What waits, in the order it starts, each with why it waits (waitOf), for the workers popup.
-  entries(): readonly { entry: QueueEntry; waits: string | null }[];
+  // What waits, in the order it starts, each with its own reason to wait, and what holds them all, as
+  // `pane queue` prints them, for the workers popup and the manager's queues screen.
+  entries(): { entries: readonly { entry: QueueEntry; waits: string | null }[]; held: string | null };
   drain(): void;
   // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
   // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
@@ -334,7 +335,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     unqueue: bind(paneUnqueue, ports),
     entries() {
       const waits = waitsNow(ports);
-      return ports.pool.entries.map((entry) => ({ entry, waits: waitOf(waits, entry.id) }));
+      return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all };
     },
     drain,
     ciWait: bind(paneCiWait, ports),

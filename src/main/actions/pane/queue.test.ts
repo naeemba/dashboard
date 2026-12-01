@@ -290,7 +290,7 @@ describe('the pool\'s other doors', () => {
     await expect(start()).resolves.toEqual({ output: `queued q2, 2nd: ${forSlot}\n${QUEUED_NEXT}` });
     const listed = await actions.queue.call({});
     expect('output' in listed && listed.output.split('\n').map((line) => line.split('\t').at(-1))).toEqual([onCard, forSlot]);
-    expect(actions.entries().map(({ entry, waits }) => [entry.id, waits])).toEqual([['q1', onCard], ['q2', forSlot]]);
+    expect(actions.entries().entries.map(({ entry, waits }) => [entry.id, waits])).toEqual([['q1', onCard], ['q2', forSlot]]);
   });
 
   // The popup reads the queue again only on a save: card a finishing while the cap is still full
@@ -306,7 +306,7 @@ describe('the pool\'s other doors', () => {
     board.columns[5].cards.push(board.columns[0].cards.splice(0, 1)[0]);
     actions.drain();
     expect(saves.length).toBe(before + 1);
-    expect(actions.entries().map(({ waits }) => waits)).toEqual(['waits for a slot: 1 running in api, the cap per project is 1']);
+    expect(actions.entries().entries.map(({ waits }) => waits)).toEqual(['waits for a slot: 1 running in api, the cap per project is 1']);
   });
 
   // Between a slot freeing and the drain that fills it, pane queue says nothing holds the entry.
@@ -318,7 +318,7 @@ describe('the pool\'s other doors', () => {
     counts.running = 0;
     const listed = await actions.queue.call({});
     expect('output' in listed && listed.output).toBe('q1\t1st\tapi\trun fix it\tqueued just now');
-    expect(actions.entries().map(({ waits }) => waits)).toEqual([null]);
+    expect(actions.entries().entries.map(({ waits }) => waits)).toEqual([null]);
   });
 
   it('refuses to withdraw an entry already starting', async () => {
