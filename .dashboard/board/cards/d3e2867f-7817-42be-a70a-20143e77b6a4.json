@@ -1,0 +1,11 @@
+{
+  "id": "d3e2867f-7817-42be-a70a-20143e77b6a4",
+  "title": "A pane's temp folder path is long enough to break unix sockets made under it",
+  "notes": "Found by the 378dbf11 worker (#509), 2026-12-01: in a pane, 5 socket test files time out (host-socket, pane-host, pane-host-older, screen-host, session-socket) because the per-pane TMPDIR from #504 (~/.cache/dashboard/tmp/<8 hex>/<10 hex>-1, 54 chars) pushes socket paths past the 108-byte sun_path limit; with TMPDIR=/tmp they pass. Same hits any tool a worker runs that makes a socket under TMPDIR (Claude Code's own task dirs sit under it too: .../claude-1000/<project dir>/<session>/tasks). Fix at the root, where #504 builds the TMPDIR: a short on-disk path, and a test that the longest socket path the app's own tests build under it stays under 108 bytes. Keep it on disk, not tmpfs (#504's reason).",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-01T09:18:39.301Z",
+  "updatedAt": "2026-12-01T09:18:39.301Z",
+  "column": "Backlog",
+  "order": 0
+}
