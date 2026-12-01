@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-01T09:06:41.755Z",
-  "updatedAt": "2026-12-01T09:06:53.377Z",
-  "column": "Backlog",
+  "updatedAt": "2026-12-01T09:07:01.885Z",
+  "branch": "a-job-registration-with-a-heap-flag-or-a-bu",
+  "column": "Doing",
   "order": 0
 }
