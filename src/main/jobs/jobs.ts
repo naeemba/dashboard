@@ -1,4 +1,5 @@
-import { relativeAge } from '../../shared/app/age';
+import { duration, relativeAge } from '../../shared/app/age';
+import type { ListedJob } from '../../shared/jobs/listed-job';
 import type { JobSettings } from '../../shared/settings/job-settings';
 import { ordinal } from '../workers/pane-pool';
 import { gigabytes } from '../../shared/processes/scope-memory';
@@ -31,7 +32,7 @@ export type Job = {
   endedAt?: string;
   unit?: string | null;
   exitCode?: number | null;
-  // Who cancelled it, a pane id, when it was.
+  // Who cancelled it, a pane id or CANCELLED_BY_YOU, when it was.
   cancelledBy?: string;
   // Why it never started, when it did not.
   failure?: string;
@@ -92,18 +93,18 @@ export function nextJob(jobs: readonly Job[], machine: () => MachineReading, set
   return { start, waits };
 }
 
-// How long a run took, as `4m12s`.
-export function duration(milliseconds: number): string {
-  const seconds = Math.max(0, Math.round(milliseconds / 1000));
-  const minutes = Math.floor(seconds / 60);
-  return minutes === 0 ? `${seconds}s` : `${minutes}m${String(seconds % 60).padStart(2, '0')}s`;
-}
-
 const took = (job: Job) => (job.startedAt === undefined || job.endedAt === undefined ? '' : ` after ${duration(Date.parse(job.endedAt) - Date.parse(job.startedAt))}`);
+
+// The canceller of a job withdrawn or stopped on the manager's queues screen: no pane, so every pane
+// that asked is told. A pane id is `<slot>:<index>`, never this.
+export const CANCELLED_BY_YOU = 'you';
 
 // How a job ended, in a few words.
 function endedText(job: Job): string {
-  if (job.cancelledBy !== undefined) return `cancelled by pane ${job.cancelledBy}${job.startedAt === undefined ? ' before it started' : ''}`;
+  if (job.cancelledBy !== undefined) {
+    const by = job.cancelledBy === CANCELLED_BY_YOU ? 'you on the manager' : `pane ${job.cancelledBy}`;
+    return `cancelled by ${by}${job.startedAt === undefined ? ' before it started' : ''}`;
+  }
   if (job.failure !== undefined) return `did not start: ${job.failure}`;
   if (job.ceilingMinutes !== undefined) return `stopped at the ceiling of ${job.ceilingMinutes} minutes (settings jobs.ceilingMinutes), still running`;
   if (job.exitCode === null || job.exitCode === undefined) return 'ended with no exit code: the app\'s pane host stopped under it';
@@ -134,17 +135,37 @@ function jobLine(job: Job, place: number, why: string | undefined, now: number):
   return `${job.id} ${endedText(job)},${since(job.endedAt)}, ${where}, log ${job.log}`;
 }
 
-// `job list`: running, then queued in the order they start, then the latest done, newest first.
+// Running, then queued in the order they start, then the latest done, newest first: `job list`'s
+// order and the queues screen's.
+function inListOrder(jobs: readonly Job[]): { running: Job[]; queued: Job[]; done: Job[] } {
+  return {
+    running: jobs.filter((job) => job.state === 'running'),
+    queued: jobs.filter((job) => job.state === 'queued'),
+    done: jobs.filter((job) => job.state === 'done').reverse(),
+  };
+}
+
+// `job list`.
 export function listText(jobs: readonly Job[], waits: ReadonlyMap<string, string>, now: number): string {
-  const running = jobs.filter((job) => job.state === 'running');
-  const queued = jobs.filter((job) => job.state === 'queued');
-  const done = jobs.filter((job) => job.state === 'done').reverse();
+  const { running, queued, done } = inListOrder(jobs);
   if (jobs.length === 0) return 'no jobs';
   return [
     ...running.map((job) => jobLine(job, 0, undefined, now)),
     ...queued.map((job, index) => jobLine(job, index + 1, waits.get(job.id), now)),
     ...done.map((job) => jobLine(job, 0, undefined, now)),
   ].join('\n');
+}
+
+// What `job list` reads, for the manager's queues screen, in its order: each queued job's place and why
+// it waits, and how a done one ended, in `job list`'s words.
+export function listedJobs(jobs: readonly Job[], waits: ReadonlyMap<string, string>): ListedJob[] {
+  const { running, queued, done } = inListOrder(jobs);
+  const listed = (job: Job, place: string | null): ListedJob => ({
+    id: job.id, state: job.state, command: job.command, folder: job.folder, panes: job.askers.map((asker) => asker.pane),
+    queuedAt: job.queuedAt, startedAt: job.startedAt ?? null, endedAt: job.endedAt ?? null, log: job.log, place,
+    waits: waits.get(job.id) ?? null, ended: job.state === 'done' ? endedText(job) : null,
+  });
+  return [...running.map((job) => listed(job, null)), ...queued.map((job, at) => listed(job, ordinal(at + 1))), ...done.map((job) => listed(job, null))];
 }
 
 // How many finished jobs the queue keeps for `job list`, the oldest dropped first. Their logs stay.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
-import { DONE_KEPT, duration, listText, machineHold, nextJob, registeredText, resultText, sameJob, trimmed, type Job, type MachineReading } from './jobs';
+import { duration } from '../../shared/app/age';
+import { DONE_KEPT, listText, machineHold, nextJob, registeredText, resultText, sameJob, trimmed, type Job, type MachineReading } from './jobs';
 
 const job = (id: string, fields: Partial<Job> = {}): Job => ({
   id, command: 'pnpm check', folder: `/work/${id}`, worktree: `/work/${id}`, environment: {},

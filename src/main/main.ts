@@ -31,7 +31,7 @@ import { EDITOR_INDEX, MAIN_INDEX, paneFromId, terminalId } from '../shared/pane
 import { paneActions } from './actions/pane/pane-actions';
 import { stopOrWarn } from './actions/pane/close';
 import { projectActions, registerProjectChannels } from './actions/project/project-actions';
-import { actionRequests, isRefused } from './actions/action';
+import { actionRequests, isRefused, registerActions } from './actions/action';
 import { updateActions } from './actions/update/update-actions';
 import { sessionRequests } from './workers/session-requests';
 import { STALL_SWEEP_MS, stallRedraws } from './workers/stall';
@@ -531,14 +531,20 @@ const chats = registerChatSessions(table, {
   signed: (slot, told, waiting) => workerAnswers.mainSigned(slot, told, waiting),
   mainStopped: (slot, asked) => workerAnswers.mainStopped(slot, asked), log: (draft) => logStore.log(draft),
 });
+// One jobs:change per burst of saves: a job ending saves two or three times.
+let jobsChangeDue = false;
 // The machine-wide job queue (docs/jobs): every heavy run an agent of the app's would make, run here a
 // few at a time, in the pane host so it outlives the app, its result typed into the pane that asked.
 const jobs = jobRunner({
   userData: app.getPath('userData'), settings: () => settings.jobs, machine: readMachine, host: shellHost, scoped: scopes.whenReady, temporary: leases.temporary,
   stopJobScope: (unit, action) => void stopOrWarn({ stopScope, log: (draft) => logStore.log(draft) }, unit, action, {}),
   slotOfProject: (projectPath) => slotOfProject(projectPath), workerAlive: (pane) => agentIn(pane) && (workerScreens.has(pane) || shells.has(pane)),
-  promptWorker: promptPane, tellMain: (slot, text) => { chats.tell(slot, text); },
+  promptWorker: promptPane, tellMain: (slot, text) => { chats.tell(slot, text); }, changed: () => { if (!jobsChangeDue) { jobsChangeDue = true; setImmediate(() => { jobsChangeDue = false; sendToRenderer('jobs:change'); }); } },
 });
+// The manager's queues screen: the jobs as `job list` reads them, the end of one's log, and your cancel.
+table.handle('jobs:read', () => jobs.listed());
+table.handle('jobs:log', (_screen, id: string) => jobs.logTail(id));
+registerActions(table, [jobs.cancel]);
 // What each open project's pane and session scopes hold, every few seconds, for the manager's rows and
 // the status bar (docs/processes), and a kill at an agent's cap told to its main. The handler is the
 // window's first read; everything after it arrives unasked on memory:change.
@@ -714,6 +720,8 @@ setInterval(() => {
 table.handle('workers:read', () => workerAnswers.workers());
 table.handle('workers:queue', () => workerAnswers.queued());
 table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
+// The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
+registerActions(table, [workerAnswers.pool.unqueue]);
 const answerSession = jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers))));
 // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
 // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),

@@ -1,7 +1,8 @@
 import { failureText } from '../../shared/errors/failure';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { matchesBinding } from '../../shared/keys/binding';
-import { queuedRows, workerCount, workerRows, workersHeading, withdrawTarget, type DispatchedWorker, type QueuedWorker } from '../../shared/workers/worker-roster';
+import { queuedRows, workerCount, workerRows, workersHeading, withdrawTarget, type DispatchedWorker } from '../../shared/workers/worker-roster';
+import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { anchoredPopup } from '../app/anchored-popup';
 import { piece } from './chat-foot-view';
 import type { UsageSnapshot } from '../../shared/usage/usage';
@@ -18,13 +19,15 @@ import type { UsageSnapshot } from '../../shared/usage/usage';
 // One read per change serves every page: each watcher picks out its own slot's.
 const watchers = new Set<() => void>();
 let roster: DispatchedWorker[] = [];
-let queue: QueuedWorker[] = [];
+let queue: QueueStanding = { entries: [], held: null };
 // Each pane's last use of the prompt cache, from the usage sweep, for the popup's warm or cold.
 let caches: UsageSnapshot['caches'] = {};
 let listening = false;
 
 const ofSlot = (slot: number): DispatchedWorker[] => roster.filter((worker) => worker.dispatcher === slot);
-const queuedOf = (slot: number): QueuedWorker[] => queue.filter((entry) => entry.dispatcher === slot);
+// Each with its own reason, else what holds them all, as waitOf answers it.
+const queuedOf = (slot: number) => queue.entries.filter((entry) => entry.dispatcher === slot)
+  .map((entry) => ({ ...entry, waits: entry.waits ?? queue.held }));
 
 function tellWatchers(): void {
   for (const each of watchers) each();
@@ -79,6 +82,14 @@ export function followWorkers(bridge: DashboardBridge, slot: number, drawn: (cou
   watch(bridge, () => drawn(workerCount(ofSlot(slot), queuedOf(slot).length)));
   read(bridge);
   readQueue(bridge);
+}
+
+// The whole queue with its held line, for the manager's queues screen: the answer reads it as main
+// last sent it, and `changed` is told on every change from now on.
+export function followQueue(bridge: DashboardBridge, changed: () => void): () => QueueStanding {
+  watch(bridge, changed);
+  readQueue(bridge);
+  return () => queue;
 }
 
 // Every main's workers, as main last sent them, for the manager's Needs you (manager.ts's

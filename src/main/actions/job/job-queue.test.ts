@@ -1,5 +1,5 @@
 import { basename, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_JOB_SETTINGS } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
 import type { SavedJobs } from '../../jobs/job-store';
@@ -20,8 +20,10 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
   // Each timer the queue set, by when it was asked for: a test fires them by hand.
   const timers: { ms: number; run: () => void }[] = [];
   let latest: SavedJobs = saved;
+  let changes = 0;
   const ports: JobQueuePorts = {
     save: (next) => { latest = next; },
+    changed: () => { changes += 1; },
     settings: () => DEFAULT_JOB_SETTINGS,
     machine: () => idle,
     worktreeOf: (folder) => folder.replace(/\/packages\/.*$/, ''),
@@ -41,7 +43,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
   };
   const queue = jobQueue(saved, ports);
   const run = (command: string, pane = '1:2', folder = '/work/app') => queue.run.call({ command, folder, environment: { PATH: '/bin' }, pane, paneProject: PROJECT });
-  return { queue, run, spawned, killed, prompts, mains, alive, timers, saved: () => latest };
+  return { queue, run, spawned, killed, prompts, mains, alive, timers, saved: () => latest, changes: () => changes };
 }
 
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
@@ -180,6 +182,18 @@ describe('job.cancel', () => {
     expect(prompts).toEqual([['1:2', expect.stringContaining(': cancelled by pane 1:0.')]]);
   });
 
+  it('takes any project\'s job from you on the manager, telling every pane that asked', async () => {
+    const { queue, run, prompts } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm build');
+    expect(await queue.cancel.call({ id: 'j2', source: 'user' })).toEqual({ output: 'withdrew j2' });
+    expect(prompts).toEqual([['1:2', 'job j2 `pnpm build` in /work/app: cancelled by you on the manager before it started.']]);
+    expect(queue.listed().map((job) => [job.id, job.state, job.ended])).toEqual([
+      ['j1', 'running', null], ['j2', 'done', 'cancelled by you on the manager before it started'],
+    ]);
+  });
+
   it('refuses another project\'s job, and one that is over', async () => {
     const { queue, run } = queueWith();
     queue.ready(new Set(), () => null);
@@ -212,5 +226,36 @@ describe('job.list', () => {
     queue.ready(new Set(), () => null);
     await run('pnpm check');
     expect(await queue.list.call({})).toEqual({ output: 'j1 queued 1st, pane 1:2 in /work/app: pnpm check (waits: all 2 slots taken: pid 9 outside the queue (pnpm test), pid 10 outside the queue (tsc))' });
+  });
+
+  it('numbers each queued job for the queues screen, with why it waits', async () => {
+    const { queue, run } = queueWith(undefined, { machine: () => ({ ...idle, outside: [{ pid: 9, command: 'pnpm test' }] }) });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm build');
+    await run('pnpm check', '1:3', '/work/other');
+    expect(queue.listed().map((job) => [job.id, job.state, job.place, job.waits])).toEqual([
+      ['j1', 'running', null, null],
+      ['j2', 'queued', '1st', 'j1 runs in this worktree'],
+      ['j3', 'queued', '2nd', 'all 2 slots taken: j1, pid 9 outside the queue (pnpm test)'],
+    ]);
+  });
+
+  it('tells the screen on a timed look only when why a job waits changed', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval'] });
+    try {
+      let outside = [{ pid: 9, command: 'pnpm test' }, { pid: 10, command: 'tsc' }];
+      const { queue, run, changes } = queueWith(undefined, { machine: () => ({ ...idle, outside }) });
+      queue.ready(new Set(), () => null);
+      await run('pnpm check');
+      const before = changes();
+      vi.advanceTimersByTime(5_000);
+      expect(changes()).toBe(before);
+      outside = [{ pid: 9, command: 'pnpm test' }, { pid: 11, command: 'eslint' }];
+      vi.advanceTimersByTime(5_000);
+      expect(changes()).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

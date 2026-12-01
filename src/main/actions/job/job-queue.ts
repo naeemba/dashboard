@@ -6,7 +6,8 @@ import { JOB_HOLDS, missingFolder, onlyHeavyRuns, startsForever } from '../../wo
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
-import { listText, nextJob, registeredText, resultText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
+import type { ListedJob } from '../../../shared/jobs/listed-job';
+import { CANCELLED_BY_YOU, listedJobs, listText, nextJob, registeredText, resultText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
 import { action, bind, type BoundAction } from '../action';
 import { isFilledText } from '../input';
 
@@ -17,7 +18,11 @@ import { isFilledText } from '../input';
 // timer, and never gives up on a job.
 
 export type JobQueuePorts = {
+  // Also what tells the manager's queues screen the jobs changed.
   save(saved: SavedJobs): void;
+  // Tells the screen what save does when only why a job waits changed: the load, the memory, an
+  // outside run, none of which saves.
+  changed(): void;
   // settings.jobs, read at each look.
   settings(): JobSettings;
   // The machine now (job-gate.ts's readMachine), `jobPids` being the running jobs' own shells.
@@ -52,7 +57,8 @@ export type JobQueuePorts = {
 };
 
 // `ready` is false until the pane host has said which running jobs it kept: nothing starts before.
-type JobQueueState = { next: number; jobs: Job[]; ready: boolean };
+// `waits` is why each queued job waited at the last drain, as a key.
+type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string };
 type Ports = JobQueuePorts & { state: JobQueueState };
 
 const save = (ports: Ports) => {
@@ -67,10 +73,16 @@ function look(ports: Ports) {
   return nextJob(ports.state.jobs, () => ports.machine(new Set(pids)), ports.settings());
 }
 
-// Every job the gate allows started, one look each, so the second sees the first running.
+// Every job the gate allows started, one look each, so the second sees the first running. Then the
+// screen is told when why a job waits changed, as the pane queue's drain does (reasonsKey).
 function drain(ports: Ports): void {
   if (!ports.state.ready) return;
-  for (let step = look(ports); step.start !== null; step = look(ports)) begin(ports, step.start);
+  let step = look(ports);
+  for (; step.start !== null; step = look(ports)) begin(ports, step.start);
+  const waits = JSON.stringify([...step.waits]);
+  if (waits === ports.state.waits) return;
+  ports.state.waits = waits;
+  ports.changed();
 }
 
 function begin(ports: Ports, job: Job): void {
@@ -179,17 +191,25 @@ const jobList = action<Ports, Record<string, never>, { output: string }>('job.li
   run: async (ports) => ({ output: listText(ports.state.jobs, look(ports).waits, ports.now()) }),
 });
 
-type CancelInput = { id: string; pane: string; paneProject: string };
+// A pane's cancel names it and its project; the manager's queues screen (source 'user', which only the
+// screen's door sets) is you, and needs neither.
+// You are CANCELLED_BY_YOU of no project.
+type CancelInput = { id: string; pane: string; paneProject: string | null };
 
-// Only from the project the job was registered in. A queued job is withdrawn; a running one is stopped,
-// its end told to every other pane that asked.
+function cancelInput({ id, pane, paneProject, source }: Record<string, unknown>): CancelInput | Refused {
+  if (isFilledText(id) && source === 'user') return { id, pane: CANCELLED_BY_YOU, paneProject: null };
+  return isFilledText(id) && isFilledText(pane) && isFilledText(paneProject) ? { id, pane, paneProject } : { refused: 'job cancel needs the id job list prints' };
+}
+
+// A pane cancels only a job its own project registered; you cancel any. A queued job is withdrawn; a
+// running one is stopped, its end told to every other pane that asked.
 const jobCancel = action<Ports, CancelInput, { output: string }>('job.cancel', {
   words: [],
-  input: ({ id, pane, paneProject }) => (isFilledText(id) && isFilledText(pane) && isFilledText(paneProject) ? { id, pane, paneProject } : { refused: 'job cancel needs the id job list prints' }),
+  input: cancelInput,
   async run(ports, { id, pane, paneProject }) {
     const job = ports.state.jobs.find((each) => each.id === id);
     if (job === undefined || job.state === 'done') return { refused: `no job ${id} is queued or running` };
-    if (!job.askers.some((asker) => asker.paneProject === paneProject)) return { refused: `${id} was registered in another project` };
+    if (paneProject !== null && !job.askers.some((asker) => asker.paneProject === paneProject)) return { refused: `${id} was registered in another project` };
     job.cancelledBy = pane;
     if (job.state === 'running') {
       ports.kill(job);
@@ -207,6 +227,10 @@ export type JobQueue = {
   run: BoundAction;
   list: BoundAction;
   cancel: BoundAction;
+  // Every job as `job list` reads it, for the manager's queues screen.
+  listed(): ListedJob[];
+  // The job's log file, while the queue keeps the job.
+  logOf(id: string): string | null;
   // The job's shell exited (job-runner.ts), with its code, null for none.
   ended(id: string, exitCode: number | null): void;
   // The pane's agent is no longer the one that asked: closed, released or run again. Its jobs' results
@@ -222,13 +246,15 @@ export type JobQueue = {
 };
 
 export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
-  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false } };
+  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: '[]' } };
   const waiting = (pane: string) => ports.state.jobs.filter((job) => job.state !== 'done'
     && job.askers.some((asker) => !asker.gone && ports.askerPane(asker) === pane));
   return {
     run: bind(jobRun, ports),
     list: bind(jobList, ports),
     cancel: bind(jobCancel, ports),
+    listed: () => listedJobs(ports.state.jobs, look(ports).waits),
+    logOf: (id) => ports.state.jobs.find((job) => job.id === id)?.log ?? null,
     ended: (id, exitCode) => end(ports, id, exitCode),
     forget(pane) {
       const askers = waiting(pane).flatMap((job) => job.askers).filter((asker) => !asker.gone && ports.askerPane(asker) === pane);

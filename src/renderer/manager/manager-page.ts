@@ -8,6 +8,7 @@ import { MANAGER_BROWSER_PATH, MANAGER_PROJECT, MANAGER_SLOT } from '../../share
 import { createLogView } from './log-view';
 import { createManagerReads } from './manager-reads';
 import { createManagerView } from './manager-view';
+import { createQueuesView } from './queues-view';
 import { createMarketsView } from '../markets/markets-view';
 import type { Mode } from '../../shared/keys/modes';
 import type { Need } from '../../shared/manager/needs-you';
@@ -19,9 +20,9 @@ import { removeWorktreeAsking } from '../ship/worktree-removal';
 import type { JumpToWorktree } from '../ship/worktree-view';
 
 // The one page with no folder behind it, so none of what page.ts's builder makes: no shells and no
-// editor. It has five views — the list of what every project's panes want, a board of its own above
-// every project's board, the command screen, a page of notes, and the app's log — and the mode keys for the two it
-// does not have do nothing here.
+// editor. It has six views — the list of what every project's panes want, a board of its own above
+// every project's board, the command screen, a page of notes, the app's log, and the pane starts and
+// jobs waiting — and the mode keys for the two it does not have do nothing here.
 //
 // Its board is a board like any other as far as the renderer is concerned: same field, same mode,
 // same four functions. What is behind it is one real board per open project, and one more over the
@@ -159,6 +160,11 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onNotice: (message) => options.onNotice('log', message),
     binding: options.binding,
   });
+  const queues = createQueuesView({
+    bridge: options.bridge,
+    onError: (message) => options.onError('queues', message),
+    onNotice: (message) => options.onNotice('queues', message),
+  });
   // The manager's own browser, signed in apart from every project's, for its main and its workers. Not
   // a section, as the terminals are not: Ctrl+Shift+B gets there, and the strip draws it after them.
   const browser = createBrowserView({
@@ -176,16 +182,16 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   const markets = createMarketsView(options.bridge);
   element.append(
     markets.element, strip.element, manager.element, cards.element, command.element,
-    notesView, log.element, browserView,
+    notesView, log.element, queues.element, browserView,
   );
   const page: Page = {
     project: MANAGER_PROJECT, element,
     views: {
       manager: manager.element, board: cards.element, command: command.element, notes: notesView,
-      log: log.element, browser: browserView,
+      log: log.element, queues: queues.element, browser: browserView,
     },
     mode: 'manager', panes: [], focused: 0, slot: MANAGER_SLOT, editor: null, editorStarted: false,
-    board: cards, notes, ink, inkShowing: false, manager, command, strip, markets, log, chat: null, browser, workers: null,
+    board: cards, notes, ink, inkShowing: false, manager, command, strip, markets, log, queues, chat: null, browser, workers: null,
   };
   // Which view is on screen and which mode the page is in are one fact, and showMode is where they are
   // set together — including here, where the page has not been arrived at yet.

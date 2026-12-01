@@ -14,3 +14,5 @@ One line per merged change: date and why.
   script, names the heap each job has when it refuses `NODE_OPTIONS`, and
   refuses a `cd` to a missing folder: 13 registrations were refused and
   registered again in one day (jobs-decision-8)
+- 2026-12-01 — The manager's queues section lists the jobs, opens a job's log
+  and cancels any project's job: the queue showed nowhere but `job list`

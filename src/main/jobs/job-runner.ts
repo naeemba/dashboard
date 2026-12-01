@@ -39,20 +39,31 @@ export type JobRunnerMain = {
   promptWorker(pane: string, text: string): void;
   // A message into the main session of the page in that slot, queued behind its turn.
   tellMain(slot: number, text: string): void;
+  // The jobs changed, for the manager's queues screen.
+  changed(): void;
 };
 
-// How much of a log's end is read for its last lines: far more than RESULT_LINES of any real output.
-const TAIL_BYTES = 64 * 1024;
+// How many of a log's last lines the queues screen opens.
+const SHOWN_LINES = 500;
 
-function tailOf(log: string): string[] {
+// How much of a log's end is read per line wanted: 60 KB for RESULT_LINES, about 1 MB for SHOWN_LINES,
+// far more than any real output's lines. A read that began mid-log drops the line it began in, which
+// is cut, maybe mid-character; when that line is all it read, its tail is kept, the cut character's
+// U+FFFD stripped.
+const BYTES_PER_LINE = 2 * 1024;
+
+function tailOf(log: string, count = RESULT_LINES): string[] {
   let descriptor: number | null = null;
   try {
     descriptor = openSync(log, 'r');
     const size = statSync(log).size;
-    const length = Math.min(size, TAIL_BYTES);
+    const length = Math.min(size, count * BYTES_PER_LINE);
     const buffer = Buffer.alloc(length);
     readSync(descriptor, buffer, 0, length, size - length);
-    return lastLines(buffer.toString('utf8'), RESULT_LINES);
+    const text = buffer.toString('utf8');
+    const cut = text.indexOf('\n');
+    const whole = length === size ? text : cut === -1 ? text.replace(/^\uFFFD+/, '') : text.slice(cut + 1);
+    return lastLines(whole, count);
   } catch {
     return [];
   } finally {
@@ -60,7 +71,13 @@ function tailOf(log: string): string[] {
   }
 }
 
-export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
+export type JobRunner = JobQueue & {
+  start(): void;
+  // The end of a job's log for the queues screen's Enter, or null for a job the queue no longer keeps.
+  logTail(id: string): { log: string; lines: string[] } | null;
+};
+
+export function jobRunner(main: JobRunnerMain): JobRunner {
   const logFolder = path.join(main.userData, 'jobs');
   const file = path.join(main.userData, JOBS_FILE);
   // Each running job's shell, by job id.
@@ -81,7 +98,11 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
   }
 
   const queue = jobQueue(readJobs(file), {
-    save: (saved) => writeJobs(file, saved),
+    save(saved) {
+      writeJobs(file, saved);
+      main.changed();
+    },
+    changed: main.changed,
     settings: main.settings,
     machine: main.machine,
     worktreeOf: (folder) => repositoryTop(folder, existsSync) ?? folder,
@@ -125,6 +146,10 @@ export function jobRunner(main: JobRunnerMain): JobQueue & { start(): void } {
 
   return {
     ...queue,
+    logTail(id) {
+      const log = queue.logOf(id);
+      return log === null ? null : { log, lines: tailOf(log, SHOWN_LINES) };
+    },
     // Once the pane host has said what it kept: the jobs it kept running are listened to again.
     start() {
       const kept = main.host.adopt(JOB_HOST_FOLDER).map(({ survivor, shell }) => {

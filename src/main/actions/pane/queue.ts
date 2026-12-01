@@ -275,17 +275,27 @@ const paneQueue = action<PaneQueuePorts, { queueId: string | null }, { output: s
   },
 });
 
-// Only by the main it would tell: another project's entry is its main's to withdraw. A card a move
-// queued goes back to the column it came from, through card.move (withdrawnColumn).
-const paneUnqueue = action<PaneQueuePorts, { queueId: string; dispatcherPath: string }, { output: string }>('pane.unqueue', {
+// Only by the main it would tell: another project's entry is its main's to withdraw. You, from the
+// manager's queues screen (source 'user', which only the screen's door sets), withdraw any, and its main
+// is told, since it is not the one looking. A card a move queued goes back to the column it came from,
+// through card.move (withdrawnColumn).
+type UnqueueInput = { queueId: string; dispatcherPath: string | null };
+
+function unqueueInput({ queueId, dispatcherPath, source }: Record<string, unknown>): UnqueueInput | Refused {
+  if (isFilledText(queueId) && source === 'user') return { queueId, dispatcherPath: null };
+  return isFilledText(queueId) && isFilledText(dispatcherPath) ? { queueId, dispatcherPath } : { refused: 'pane unqueue needs the id pane queue prints' };
+}
+
+const paneUnqueue = action<PaneQueuePorts, UnqueueInput, { output: string }>('pane.unqueue', {
   words: [],
-  input: ({ queueId, dispatcherPath }) => (isFilledText(queueId) && isFilledText(dispatcherPath) ? { queueId, dispatcherPath } : { refused: 'pane unqueue needs the id pane queue prints' }),
+  input: unqueueInput,
   async run(ports, { queueId, dispatcherPath }) {
     const entry = ports.pool.entries.find((each) => each.id === queueId);
     if (entry === undefined) return { refused: ports.pool.starting.has(queueId) ? `${queueId} is already starting` : `nothing queued as ${queueId}` };
-    if (entry.dispatcherPath !== dispatcherPath) return { refused: `${queueId} was queued by another project's main` };
+    if (dispatcherPath !== null && entry.dispatcherPath !== dispatcherPath) return { refused: `${queueId} was queued by another project's main` };
     ports.pool.entries = ports.pool.entries.filter((each) => each !== entry);
-    settle(ports, entry, `${queueId} withdrawn`, false);
+    const byYou = dispatcherPath === null;
+    settle(ports, entry, byYou ? `${queueId} withdrawn by you on the manager` : `${queueId} withdrawn`, byYou);
     save(ports);
     ports.gone(entry);
     const column = withdrawnColumn(entry, ports.board(entry.projectPath));
@@ -303,8 +313,9 @@ export type PanePoolActions = {
   start: BoundAction;
   queue: BoundAction;
   unqueue: BoundAction;
-  // What waits, in the order it starts, each with why it waits (waitOf), for the workers popup.
-  entries(): readonly { entry: QueueEntry; waits: string | null }[];
+  // What waits, in the order it starts, each with its own reason to wait, and what holds them all, as
+  // `pane queue` prints them, for the workers popup and the manager's queues screen.
+  entries(): { entries: readonly { entry: QueueEntry; waits: string | null }[]; held: string | null };
   drain(): void;
   // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
   // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
@@ -334,7 +345,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     unqueue: bind(paneUnqueue, ports),
     entries() {
       const waits = waitsNow(ports);
-      return ports.pool.entries.map((entry) => ({ entry, waits: waitOf(waits, entry.id) }));
+      return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all };
     },
     drain,
     ciWait: bind(paneCiWait, ports),

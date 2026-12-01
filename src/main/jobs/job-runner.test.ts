@@ -58,6 +58,7 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
     workerAlive: (pane) => pane === '1:2',
     promptWorker: (pane, text) => { said.push(`${pane} ${text.split('\n')[0]}`); },
     tellMain: (slot, text) => { said.push(`main ${slot} ${text.split('\n')[0]}`); },
+    changed: () => undefined,
   };
   return { runs: jobRunner(main), spawned, said, stopped, scopes, userData };
 }
@@ -115,6 +116,23 @@ describe('jobRunner', () => {
       expect.stringMatching(/^1:2 job j1 `pnpm check` in \/work\/app: exit 0/),
       expect.stringMatching(/^main 1 job j2 `pnpm build` in \/work\/app: exit 2/),
     ]);
+  });
+
+  it('reads the end of a job\'s log for the queues screen, and nothing for a job it does not keep', async () => {
+    const userData = temporaryFolder('job-runner-');
+    const { runs } = runner([], userData);
+    runs.start();
+    await register(runs, '1:2');
+    const log = path.join(userData, 'jobs', 'j1.log');
+    writeFileSync(log, 'one\ntwo\n');
+    expect(runs.logTail('j1')).toEqual({ log, lines: ['one', 'two'] });
+    expect(runs.logTail('j9')).toBeNull();
+    // Past what is read: the line the read began in is cut, here mid-character, and left out.
+    writeFileSync(log, `${'é'.repeat(600_000)}\nlast\n`);
+    expect(runs.logTail('j1')).toEqual({ log, lines: ['last'] });
+    // One line longer than what is read: its tail, without the cut character.
+    writeFileSync(log, `${'é'.repeat(600_000)}x`);
+    expect(runs.logTail('j1')).toEqual({ log, lines: [`${'é'.repeat(511_999)}x`] });
   });
 
   it('tells main when the worker\'s agent is gone', async () => {
