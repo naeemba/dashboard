@@ -108,6 +108,9 @@ describe('projectRoot', () => {
     const deep = join(worktree, 'src');
     mkdirSync(deep);
     expect(projectRoot(deep)).toBe(checkout);
+    const moved = project();
+    writeFileSync(join(moved, '.git'), `gitdir: ${join(moved, 'gone', '.git', 'worktrees', 'card')}\n`);
+    expect(projectRoot(moved)).toBe(moved);
     mkdirSync(join(worktree, DASHBOARD_FOLDER_NAME));
     expect(projectRoot(deep)).toBe(worktree);
   });
