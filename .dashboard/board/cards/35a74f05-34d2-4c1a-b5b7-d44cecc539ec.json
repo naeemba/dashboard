@@ -1,0 +1,11 @@
+{
+  "id": "35a74f05-34d2-4c1a-b5b7-d44cecc539ec",
+  "title": "A worker pane cannot change the shared tooling under ~/.claude",
+  "notes": "Retro of 2.66 sessions (2026-12-02): the ledger-cli-ui monthly-check worker edited ~/.claude/workflows/pr-loop.js with sed (21:28-21:29 UTC 2026-12-01) to get its resumed review loop a cache hit, then reverted it. That file is every project's review loop (installed from the claude-pr-loop checkout); for that minute any loop starting anywhere ran the edit.\nFix in the pane guard (the PreToolUse hook every worker goes through): a worker's Edit, Write, NotebookEdit, or a Bash call that writes (sed -i, tee, >, cp/mv/rm onto, python open(...,'w') is out of reach: name what the guard can read) to a path under ~/.claude is refused with a line saying to report the need to its main instead. Resolve symlinks: ~/.claude/workflows, commands, skills, scripts point into other repos (claude-pr-loop, dotfiles), and those targets are refused too. Allowed: the worker's own project memory (~/.claude/projects/<its project>/memory), and reads. Main sessions are not changed by this card. One predicate, exported where the refusal is decided (errors-rule-1), with a test; docs in the feature that owns the guard.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-02T11:08:10.682Z",
+  "updatedAt": "2026-12-02T11:08:10.682Z",
+  "column": "Backlog",
+  "order": 0
+}

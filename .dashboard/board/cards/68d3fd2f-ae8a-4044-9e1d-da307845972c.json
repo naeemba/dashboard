@@ -1,0 +1,11 @@
+{
+  "id": "68d3fd2f-ae8a-4044-9e1d-da307845972c",
+  "title": "Research: a review loop running past a worker's memory cap, and who resumes it",
+  "notes": "Retro of 2.66 sessions (2026-12-02): ledger-cli-ui worker in pane 2 (scope agent-ledger-cli-ui-terminal-2-*) ran /pr-loop on PR #142; the kernel killed processes in its 4G scope 11 times between 00:24 and 00:57 local, Claude Code itself at 00:24 (the agent ended: dashboard.log 'agent in terminal 2 ended: ... SIGKILL (out of memory ...)'). A loop's subagents appear to run inside the worker's own Claude process, so a parallel review round grows the scope past 4G. Then resuming: a second ledger worker, to resume a loop that had stopped, sed-edited ~/.claude/workflows/pr-loop.js so cached prompts matched (JOB_RUNNER_RULE was added to prompts after the first run, so the resume missed its cache); separate card stops workers editing ~/.claude.\nResearch, no code: (1) measure a pr-loop's memory in a worker scope (memory.peak, per process, which process grows: the Claude process, subagent tool children, tsc/vitest children); (2) options: a larger share while a loop runs, loops in their own scope/pane, fewer parallel agents, or other; (3) who resumes a loop killed partway: the app (it already knows the agent died and the PR's loop state) rather than the agent; (4) the resume cache miss when pr-loop.js changes between runs is claude-pr-loop's, say what it should do. Evidence: kernel log of the previous boot (journalctl -k -b -1), dashboard.log, the ledger sessions. Output: a comment on this card with the measurement and a recommended design; move it to Done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-02T11:08:17.655Z",
+  "updatedAt": "2026-12-02T11:08:17.655Z",
+  "column": "Backlog",
+  "order": 1
+}
