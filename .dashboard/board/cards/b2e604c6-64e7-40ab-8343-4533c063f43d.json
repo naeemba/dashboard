@@ -1,0 +1,11 @@
+{
+  "id": "b2e604c6-64e7-40ab-8343-4533c063f43d",
+  "title": "Job-finished message lists what failed",
+  "notes": "From research card 5ba68c32 (sweep of 51 sessions after 2.66.0, 2026-12-02). #2: 26 greps of ~/.config/Dashboard/jobs/jN.log in 12 sessions (grep ^FAIL, grep -c 'error TS', grep -B4 ' error '), because a failing run's last lines are its summary. Want: the message leads with a capped Failed block pulled from the log (jest/vitest FAIL file lines, tsc error TSnnnn count and first few, eslint error lines), then the tail. src/shared/jobs/job-result.ts, src/main/jobs/job-runner.ts.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-02T11:21:31.294Z",
+  "updatedAt": "2026-12-02T11:21:31.295Z",
+  "column": "Backlog",
+  "order": 5
+}
