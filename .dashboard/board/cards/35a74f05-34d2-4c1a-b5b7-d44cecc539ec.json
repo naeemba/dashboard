@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-02T11:08:10.682Z",
-  "updatedAt": "2026-12-02T11:23:53.312Z",
+  "updatedAt": "2026-12-02T12:23:02.300Z",
   "branch": "a-worker-pane-cannot-change-the-shared-tool",
   "pullRequest": 515,
   "comments": [
     {
       "at": "2026-12-02T11:23:53.249Z",
       "body": "Pull request #515 opened: Refuse a worker's writes to ~/.claude and the repositories its links point into https://github.com/naeemba/dashboard/pull/515"
+    },
+    {
+      "at": "2026-12-02T12:23:02.300Z",
+      "body": "Review loop: 5 rounds, 18 findings fixed, 0 rejected, CI green on 16c8a069. The low-floor thread left open is hook-answer.ts:150: its notes still name (( n > 3 )) read as a redirect, which refuses a worker a write it never makes. Also open, from an automated security pass the loop did not fix: (1) the board guard moved from a substring regex to shellWrites, so a board write through xargs, find -exec, time or stdbuf that used to be refused may now pass; (2) shared-tooling-guard.ts:58 accepts a memory folder's resolved path by its projects/<dashed>/memory tail alone; (3) the heredoc closing word is read as \\w+, which differs from bash for digit-led or quoted delimiters. Design unchanged from the card. Ready for the user to judge and merge."
     }
   ],
   "column": "Review",
