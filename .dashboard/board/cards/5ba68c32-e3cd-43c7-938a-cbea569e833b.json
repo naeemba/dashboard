@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:08:50.333Z",
-  "updatedAt": "2026-12-02T11:08:50.333Z",
-  "column": "Backlog",
+  "updatedAt": "2026-12-02T11:09:36.199Z",
+  "branch": "research-what-agents-still-do-by-hand-that",
+  "column": "Doing",
   "order": 2
 }
