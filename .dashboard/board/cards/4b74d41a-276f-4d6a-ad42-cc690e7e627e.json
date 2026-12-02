@@ -1,0 +1,11 @@
+{
+  "id": "4b74d41a-276f-4d6a-ad42-cc690e7e627e",
+  "title": "board in a worktree of a project whose board is not committed reads the checkout's board",
+  "notes": "From research card 5ba68c32 (sweep of 51 sessions after 2.66.0, 2026-12-02). #5 bug: all 3 ledger-cli-ui worktree sessions got 'no card with id' from board show: that repository does not commit .dashboard/, so projectRoot stops at the worktree and reads an empty board; each spent 2-3 calls finding --project, one commented from the main checkout. Want: a worktree with no .dashboard resolves to its checkout's (git common dir) board. src/main/board/board-target.ts.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-02T11:21:45.968Z",
+  "updatedAt": "2026-12-02T11:21:45.969Z",
+  "column": "Backlog",
+  "order": 6
+}
