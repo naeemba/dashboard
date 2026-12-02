@@ -34,9 +34,12 @@ export function worktreeCheckoutOf(folder: string): string | undefined {
 // where a move into Ship or Review asks the app. Not when the project is a worktree's own board, and
 // not when the command ran in a worktree of the project: a worktree with no `.dashboard` works on its
 // checkout's board (projectRoot), and its worker's move there stays a file edit that starts nothing,
-// as it does in a project that commits `.dashboard/`.
+// as it does in a project that commits `.dashboard/`. Both sides go through realPath: projects.yaml
+// keeps a path as written (a trailing slash, a symlinked folder) and git writes a real one.
 export function onProjectBoard(project: string, directory: string): boolean {
-  return !isLinkedWorktree(project) && checkoutAbove(directory) !== project;
+  if (isLinkedWorktree(project)) return false;
+  const checkout = checkoutAbove(directory);
+  return checkout === undefined || realPath(checkout) !== realPath(project);
 }
 
 // The checkout of the linked worktree the directory is in, from the first `.git` above it, or undefined.
