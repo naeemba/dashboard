@@ -401,6 +401,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
 
 - Given a plain terminal in a folder with no `.dashboard` and no git repository above it, when
   `dashboard board list` runs, then it is refused naming `--project` and no board is seeded there.
+- Given a worktree of a project that does not commit `.dashboard/`, when `board show <id>` runs
+  there, then it reads the checkout's board, not an empty one of the worktree's
+  (`board-store.test.ts`).
 - Given a board with cards in Done, when `board list` runs, then they are left out and a last line
   says how many, naming `--all`; `board show ba02cf00` shows the one card whose id starts with it,
   and a start two cards share is refused naming both (`board-cli.test.ts`).
