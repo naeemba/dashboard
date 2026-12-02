@@ -86,3 +86,6 @@ One line per merged change: date and why.
   deleting the card. A card whose ask was rewritten kept its old title, with no door but the
   board's box to change it. `mcp-tools.test.ts` now fails on a flag a verb's usage lists that its
   tool lacks
+- 2026-12-02 — The `board` command run in a linked worktree with no `.dashboard` of its own works
+  on its checkout's board. A project that does not commit `.dashboard/` has none in its worktrees,
+  so every worker's `board show <id>` answered `no card with id` until it found `--project`

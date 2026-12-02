@@ -184,7 +184,8 @@ a ship by mistake.
 
 A move carries its source: `user` from the screen, `command` from the command,
 `automatic` from the review sweep. The door sets it; a caller cannot. An agent
-editing its worktree's board is not a move request and starts nothing.
+editing its worktree's board, or its checkout's from the worktree, is not a move request
+and starts nothing.
 
 ## The setting
 
@@ -257,7 +258,8 @@ Folder: `src/main/actions/`.
 - Given an agent moving its card on its worktree's board, when the move lands,
   then nothing starts (`column-entry.test.ts`), and `board move <id> Review`
   there is a file edit that exits 0 without asking the app (`board-cli.test.ts`,
-  `linked-worktree.test.ts`).
+  `linked-worktree.test.ts`). So is the same move run in a worktree with no `.dashboard`, on its
+  checkout's board (`onProjectBoard` in `linked-worktree.test.ts`).
 - Given a conversation on the Claude screen, when you `/rename` it, then the
   drawer lists it by that name too; renamed in the drawer, `/resume` lists it by
   the drawer's name (`rename.test.ts`).
