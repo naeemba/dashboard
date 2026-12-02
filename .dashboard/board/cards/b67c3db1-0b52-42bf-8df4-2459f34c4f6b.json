@@ -1,0 +1,11 @@
+{
+  "id": "b67c3db1-0b52-42bf-8df4-2459f34c4f6b",
+  "title": "Board and shared-tooling guards: catch writes through xargs, find -exec and time",
+  "notes": "Follow-up from PR #515. board-guard.ts now reads the shell through shellWrites (hook-answer.ts), which catches mv/cp over a card and writes behind a cd, but a write wrapped in xargs, find -exec or time may get through where the old substring regex refused it. Make shellWrites see through those wrappers and add a test per command. Leftovers from the same review: shared-tooling-guard.ts:58 accepts a memory folder by its path tail only; the heredoc delimiter is read as \\w+ (quoted or dashed delimiters); the R5 commit notes still describe (( n > 3 )) as a redirect.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-02T13:17:47.627Z",
+  "updatedAt": "2026-12-02T13:17:47.627Z",
+  "column": "Backlog",
+  "order": 12
+}
