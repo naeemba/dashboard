@@ -142,6 +142,13 @@ describe('appSessionSettings', () => {
     expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', []).permissions.allow)).toContain('job *');
   });
 
+  // The shared-tooling guard is a worker's only (shared-tooling-guard.ts): main changes ~/.claude itself.
+  it("refuses a worker, terminal or screen, the tooling every session shares, and leaves main's alone", () => {
+    expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', []).hooks.PreToolUse)).toContain('guard --jobs --worker');
+    expect(workerSettings('2:3', USER_DATA, [])).toContain('guard --jobs --worker');
+    expect(JSON.stringify(appSessionSettings(USER_DATA, 'main', []).hooks)).not.toContain('--worker');
+  });
+
   // A worker paused on CI must not come back compacted; main keeps Claude Code's default.
   it('turns idle compaction off for a worker only', () => {
     expect(appSessionSettings(USER_DATA, 'worker', [])).toHaveProperty('idleCompaction', false);

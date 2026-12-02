@@ -4,7 +4,7 @@ import { paneLabel } from '../../shared/panes/terminals';
 import { projectName } from './project-names';
 import { MANAGER_FOLDER } from '../manager/manager-terminals';
 import { defaultPaneKind } from './pane-kind';
-import { BOARD_GUARD_HOOKS } from '../board/board-guard';
+import { BOARD_GUARD_HOOKS, WORKER_GUARD_HOOKS } from '../board/board-guard';
 import { reportAsk } from '../../shared/workers/done-report';
 import { LONGEST_BACKGROUND_RUN } from '../ship/review';
 import { browserFileReadRule } from '../browser/browser-page';
@@ -81,9 +81,10 @@ const appCommandPermissions = (userData: string) => ({
 const TURN_FAILED_HOOK = { type: 'command' as const, command: 'node "$DASHBOARD_SESSION" failed "$DASHBOARD_PANE" --project "$DASHBOARD_PANE_PROJECT" --failure-input' };
 
 // What every session the app starts carries in its settings, whatever else its own adds: the board
-// guard (board-guard.ts) and the app's commands allowed. One object, so a screen and a terminal worker
-// cannot drift apart. A worker, terminal or screen, is denied a call that would wait on a permission
-// prompt rather than sit on it holding a pool slot: the model is told and its turn goes on, so the
+// guard (board-guard.ts), a worker's refusing it the tooling every session shares, and the app's
+// commands allowed. One object, so a screen and a terminal worker cannot drift apart. A worker,
+// terminal or screen, is denied a call that would wait on a permission prompt rather than sit on it
+// holding a pool slot: the model is told and its turn goes on, so the
 // refusal is in its report (workers-decision-12). Main is asked, as a session you typed into is.
 // Claude Code reads that setting from --settings, which is what the SDK passes these as, and on a
 // screen it skips canUseTool too. A worker is never compacted while idle either (idleCompaction):
@@ -96,7 +97,7 @@ const TURN_FAILED_HOOK = { type: 'command' as const, command: 'node "$DASHBOARD_
 // (language-servers.ts): its tsserver is the largest share of its pane, and its type errors reach
 // it through the typecheck job. Main keeps them, as a claude started by hand does.
 export const appSessionSettings = (userData: string, kind: 'main' | 'worker', languageServers: readonly string[]) => ({
-  hooks: { ...BOARD_GUARD_HOOKS, StopFailure: [{ hooks: [TURN_FAILED_HOOK] }] },
+  hooks: { ...(kind === 'worker' ? WORKER_GUARD_HOOKS : BOARD_GUARD_HOOKS), StopFailure: [{ hooks: [TURN_FAILED_HOOK] }] },
   ...(kind === 'worker' && { idleCompaction: false }),
   ...(kind === 'worker' && languageServers.length > 0 && { enabledPlugins: pluginsTurnedOff(languageServers) }),
   permissions: { ...appCommandPermissions(userData), ...(kind === 'worker' && { denyInsteadOfPrompting: true }) },

@@ -1,9 +1,16 @@
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { guardAnswer, hookAnswer } from './guard-program';
+import { existingRealPath, guardAnswer, hookAnswer, linkTargets } from './guard-program';
+import { mkdirSync, realpathSync, symlinkSync } from 'node:fs';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { runningProcess } from './running-app-guard';
 
 describe('board guard', () => {
-  const nothing = { listProcesses: () => null, exists: () => false, listWorktrees: () => null };
+  const nothing = {
+    listProcesses: () => null, exists: () => false, listWorktrees: () => null,
+    tooling: { claude: path.join(os.homedir(), '.claude'), realPath: (file: string) => file, linkTargets: () => [] },
+  };
   const write = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/p/.dashboard/board/cards/a.json' } });
 
   it('names $DASHBOARD_BOARD in a pane the app opened, and its own path outside one', () => {
@@ -49,13 +56,31 @@ describe('board guard', () => {
     expect(guardAnswer(removal, undefined, 'board.js', nothing, '/p')).toBe('');
   });
 
+  it("refuses a worker's write under ~/.claude, and only a worker's", () => {
+    const edit = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: path.join(os.homedir(), '.claude', 'workflows', 'pr-loop.js') }, cwd: '/p' });
+    expect(JSON.parse(guardAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true, true)).hookSpecificOutput.permissionDecisionReason).toContain('your main');
+    expect(guardAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true)).toBe('');
+  });
+
   // Only the app's sessions register the `--jobs` entry for failures; the user's own entry never sees one.
   it('answers a failed call with the kill notice, as the jobs entry only', async () => {
     const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', cgroupFile: async (_folder: string, file: string) => (file === 'memory.max' ? '4294967296' : 'oom 1\noom_kill 1'), kills: async () => 1, now: () => 0 };
     const failure = JSON.stringify({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'pnpm build' }, error: 'Exit code 137' });
-    expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true)).toContain('at its 4G cap');
-    expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false)).toBe('');
+    expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('at its 4G cap');
+    expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false, false)).toBe('');
     const build = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
-    expect(await hookAnswer(build, '/app/board.js', 'board.js', killed, undefined, true)).toContain('job run');
+    expect(await hookAnswer(build, '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run');
+  });
+});
+
+describe('the shared-tooling disk', () => {
+  it('follows a link to a file not there yet, and lists where the links in a folder point', () => {
+    const root = realpathSync(temporaryFolder('tooling-disk-'));
+    const tooling = path.join(root, 'claude');
+    mkdirSync(tooling);
+    symlinkSync(tooling, path.join(root, 'link'), 'junction');
+    expect(existingRealPath(path.join(root, 'link', 'new', 'a.md'))).toBe(path.join(tooling, 'new', 'a.md'));
+    expect(linkTargets(root)).toEqual([tooling]);
+    expect(linkTargets(path.join(root, 'missing'))).toEqual([]);
   });
 });

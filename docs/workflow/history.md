@@ -104,3 +104,6 @@ One line per merged change: date and why.
   temporary folder, five socket test files timed out on the 108-byte socket path limit
 - 2026-12-01 — The package is staged under out/, not the system temp folder: under a pane's
   TMPDIR in ~/.cache, asar unpacked nothing; rebuild.sh refuses a build without app.asar.unpacked
+- 2026-12-02 — A worker is refused writes to ~/.claude and the folders its links point
+  at: one that edited the review loop for a minute had every project's loop run its edit
+  (workflow-decision-16)

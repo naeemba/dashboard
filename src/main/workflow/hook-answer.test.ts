@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { partsWithFolders, resolveWord } from './hook-answer';
 
@@ -25,5 +27,9 @@ describe('resolveWord', () => {
     expect(resolveWord('/c', 'D:\\x', 'win32')).toBe('C:\\');
     expect(resolveWord('/cd/work', 'D:\\x', 'win32')).toBe('D:\\cd\\work');
     expect(resolveWord('/c/work', '/x', 'linux')).toBe('/c/work');
+  });
+
+  it('reads ~ and $HOME as the home folder', () => {
+    for (const word of ['~/a', '$HOME/a', '${HOME}/a']) expect(resolveWord(word, path.resolve('/x'))).toBe(path.join(os.homedir(), 'a'));
   });
 });

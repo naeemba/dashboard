@@ -1,5 +1,6 @@
 // The PreToolUse hook that keeps agents off the board's files (board-decision-8): an Edit, Write or
-// NotebookEdit of a card file, or a shell command that redirects, tees or `sed -i`s into one, is refused
+// NotebookEdit of a card file, or a shell command that writes one (`shellWrites`: a redirect, `tee`,
+// `sed -i`, an `mv` or `cp` over it, behind a `cd` too), is refused
 // with the command to use instead. What a hand edit costs is board-rule-1's: a card missing a field the
 // app expects, repaired silently on the next read.
 //
@@ -8,7 +9,7 @@
 // a terminal worker's, a Claude screen's, and the user's own ~/.claude/settings.json
 // (board-guard-install.ts).
 
-import { FILE_FIELDS, hookRefusal, SHELL_REDIRECT, textField } from '../workflow/hook-answer';
+import { FILE_FIELDS, hookRefusal, shellWrites, textField } from '../workflow/hook-answer';
 
 // What a hook's matcher has to let through for this to see every call it refuses.
 const GUARDED_TOOLS = [...Object.keys(FILE_FIELDS), 'Bash'].join('|');
@@ -32,22 +33,25 @@ const JOBS_ENTRY = { matcher: 'Bash', hooks: [{ type: 'command' as const, comman
 
 export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY], PostToolUseFailure: [JOBS_ENTRY] };
 
+// A worker's: the same, its PreToolUse entry also refusing a write to the tooling every session shares
+// (workflow/shared-tooling-guard.ts), so it hears the file tools too. Main and a session of your own
+// keep BOARD_GUARD_HOOKS: changing that tooling is theirs.
+const WORKER_ENTRY = { matcher: GUARDED_TOOLS, hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs --worker` }] };
+export const WORKER_GUARD_HOOKS = { ...BOARD_GUARD_HOOKS, PreToolUse: [GUARD_ENTRY, WORKER_ENTRY] };
+
 // A card file, the columns file, or the older board.json, at any depth and with either separator.
 // `.dashboard/notes.md` and `.dashboard/CLAUDE.md` are not the board and stay editable.
 const BOARD_TAIL = String.raw`\.dashboard[\\/]board(?:[\\/]|\.json(?![\w.]))`;
 const BOARD_FILE = new RegExp(String.raw`(?:^|[\\/])` + BOARD_TAIL);
 
-// A board path as the target of `>`, `>>`, `tee` or `sed -i`. A board file read (`cat`, `jq`, `git
-// show`) or put back from git (`git checkout origin/main -- .dashboard/`) is left alone: the first
-// changes nothing and the second is how a merge conflict on the board is resolved.
-// ponytail: an `mv tmp .dashboard/board/…`, a `python -c` or an editor in a pane still gets through;
-// matching those means parsing the shell, and the hook is a guard rail, not a sandbox.
-const TARGET = String.raw`\s*["']?(?:[^\s"';|&<>]*[\\/])?` + BOARD_TAIL;
-const SHELL_WRITE = new RegExp(String.raw`(?:${SHELL_REDIRECT}|\bsed\b[^;|&]*\s-i[^;|&]*\s)${TARGET}`);
-
-export function writesBoard(toolName: string, toolInput: unknown): boolean {
+// A board file read (`cat`, `jq`, `git show`) or put back from git (`git checkout origin/main --
+// .dashboard/`) is left alone: the first changes nothing and the second is how a merge conflict on the
+// board is resolved. `cwd` is the folder the command runs in.
+// ponytail: a `python -c` or an editor in a pane still gets through; the hook is a guard rail, not a
+// sandbox.
+export function writesBoard(toolName: string, toolInput: unknown, cwd: string): boolean {
   if (Object.hasOwn(FILE_FIELDS, toolName)) return BOARD_FILE.test(textField(toolInput, FILE_FIELDS[toolName]));
-  return toolName === 'Bash' && SHELL_WRITE.test(textField(toolInput, 'command'));
+  return toolName === 'Bash' && shellWrites(textField(toolInput, 'command'), cwd).some((file) => BOARD_FILE.test(file));
 }
 
 // The refusal Claude reads, naming the command as the caller can run it: `$DASHBOARD_BOARD` in a pane
@@ -58,6 +62,6 @@ function boardGuardReason(boardCommand: string): string {
 }
 
 // The hook's answer, as the command prints it on stdout; undefined lets the call through.
-export function boardGuard(toolName: string, toolInput: unknown, boardCommand: string) {
-  return writesBoard(toolName, toolInput) ? hookRefusal(boardGuardReason(boardCommand)) : undefined;
+export function boardGuard(toolName: string, toolInput: unknown, boardCommand: string, cwd: string) {
+  return writesBoard(toolName, toolInput, cwd) ? hookRefusal(boardGuardReason(boardCommand)) : undefined;
 }

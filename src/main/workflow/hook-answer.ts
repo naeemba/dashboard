@@ -6,8 +6,8 @@ import { isRecord } from '../../shared/app/is-record';
 // package-manager-guard.ts, worktree-guard.ts, heavy-runs.ts): a field of the tool's input, the
 // file tools, the shell's redirect or tee into a file, a command line cut into its simple commands, the
 // body of a `sh -c` or a Windows `cmd /c` or `powershell -Command`, a word matched in any case, the
-// folder each runs in and the verb each runs, a word of the command as a path, the repository a folder
-// is in, and the refusal they print.
+// folder each runs in and the verb each runs, the files a command writes, a word of the command as a
+// path, the repository a folder is in, and the refusal they print.
 
 export function textField(input: unknown, field: string): string {
   const value = isRecord(input) ? input[field] : undefined;
@@ -28,10 +28,10 @@ export function repositoryTop(folder: string, exists: (path: string) => boolean)
   }
 }
 
-// A word of the command as a path from `base`, with `$PWD` and `~` read. On Windows the shell is Git
+// A word of the command as a path from `base`, with `$PWD`, `~` and `$HOME` read. On Windows the shell is Git
 // Bash, whose `/c/work` is `C:\work`, where node would read `C:\c\work`.
 export function resolveWord(word: string, base: string, platform = process.platform): string {
-  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base).replace(/^~(?=\/|$)/, os.homedir());
+  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base).replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, os.homedir());
   if (platform !== 'win32') return path.posix.resolve(base, expanded);
   return path.win32.resolve(base, expanded.replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`));
 }
@@ -44,7 +44,8 @@ export function hookRefusal(reason: string) {
 // A command line's pipelines, split at `;`, `&&`, `||`, `&` and newlines, and a pipeline's simple
 // commands, split at `|` too. A separator inside quotes is part of its word: `pkill -f "vite|node"`.
 // Outside single quotes a `\` escapes the next character (`it\'s`), and outside quotes a `#` starting a
-// word comments out the rest of its line, so an apostrophe in either opens no quote.
+// word comments out the rest of its line, so an apostrophe in either opens no quote. The `|` of a `>|`
+// redirect cuts nothing.
 function split(command: string, atPipes: boolean): string[] {
   const parts: string[] = [];
   let current = '';
@@ -62,7 +63,8 @@ function split(command: string, atPipes: boolean): string[] {
       continue;
     }
     const doubled = (character === '|' || character === '&') && command[index + 1] === character;
-    const cuts = character === ';' || character === '\n' || character === '&' || (character === '|' && (atPipes || doubled));
+    const clobber = character === '|' && current.endsWith('>');
+    const cuts = character === ';' || character === '\n' || character === '&' || (character === '|' && !clobber && (atPipes || doubled));
     if (quote || !cuts) {
       if (quote === character) quote = '';
       else if (!quote && (character === '"' || character === "'")) quote = character;
@@ -81,6 +83,9 @@ export const simpleCommands = (command: string) => split(command, true);
 // A command's words, without their quotes or the `)` or `}` closing a subshell or group.
 export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).map((word) => word.replace(/^["']|["']?[)}]*$/g, ''));
 
+// A word without the quotes around it.
+export const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
+
 // A word matched in any case, for a Windows name: its filesystem and shells ignore case, Linux's do not.
 export const anyCase = (word: string) => [...word].map((letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`).join('');
 
@@ -93,7 +98,7 @@ export function shellBody(part: string): string | null {
   if (invocation(part, 'sh|bash|zsh|dash')) return /\s-\w*c\s+(["'])(.*)\1/.exec(part)?.[2] ?? null;
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
-  return body === undefined ? null : body.replace(/^(["'])(.*)\1$/, '$2');
+  return body === undefined ? null : unquoted(body);
 }
 
 // What may stand before a verb: a subshell or group opening, then sudo (with its flags), command,
@@ -115,6 +120,40 @@ function cdTarget(part: string, base: string): string | null {
   return changed && resolveWord(changed.words.find((word) => word === '-' || !word.startsWith('-')) ?? '~', base);
 }
 
+// Whether a line runs sh, bash, zsh or dash with no `-c`, so a heredoc it opens is read as the script.
+// ponytail: `bash setup.sh <<EOF` reads its script's answers as commands too, an extra refusal when one
+// names a path the guard keeps; telling a script file from a flag's value (`-o pipefail`) fails open.
+function feedsShell(line: string): boolean {
+  return simpleCommands(line).some((part) => shellBody(part) === null && invocation(part, 'sh|bash|zsh|dash') !== null);
+}
+
+// A command line without its heredocs' bodies and closing words: the text a command reads, not
+// commands. The body fed to a shell (`bash <<'EOF'`) is the script a child shell runs, so it is kept
+// as a `( … )` subshell: a `cd` in it holds only until its end. A `<<` that `maskTests` blanks is a
+// shift, so it opens no heredoc.
+// ponytail: a `<<WORD` inside quotes is read as one too.
+function withoutHeredocBodies(command: string): string {
+  const kept: string[] = [];
+  let closing: string | null = null;
+  let script = false;
+  for (const line of command.split('\n')) {
+    if (closing !== null) {
+      if (line.trim() !== closing) {
+        if (script) kept.push(line);
+      } else {
+        closing = null;
+        if (script) kept.push(')');
+      }
+      continue;
+    }
+    kept.push(line);
+    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(maskTests(line))?.[2] ?? null;
+    script = closing !== null && feedsShell(line);
+    if (script) kept.push('(');
+  }
+  return kept.join('\n');
+}
+
 // Each simple command of `command` with the folder it runs in: `folder`, or where a `cd` earlier in
 // the line moved to, and where it moves to itself when it is a `cd` (`target`). A `cd` inside a
 // `( … )` subshell holds until the subshell closes, which puts the folder back where the line's own
@@ -126,7 +165,7 @@ export function partsWithFolders(command: string, folder: string) {
   let shell = folder;
   let depth = 0;
   const count = (text: string, character: string) => text.split(character).length - 1;
-  for (const part of simpleCommands(command)) {
+  for (const part of simpleCommands(withoutHeredocBodies(command))) {
     const opening = /^[(\s]*/.exec(part)?.[0] ?? '';
     depth += count(opening, '(');
     const target = cdTarget(part, base);
@@ -137,4 +176,93 @@ export function partsWithFolders(command: string, folder: string) {
     if (depth <= 0) [depth, base] = [0, shell];
   }
   return parts;
+}
+
+// A redirect's target: `>`, `>>`, `&>`, `2>`, `>|`, never a `>&2` into another descriptor. Matched on
+// `maskQuotes` and `maskTests` of the command, so a `>` in a quoted message or a comparison is none.
+// ponytail: `>& file` is not read, since `simpleCommands` cuts the line at its `&`.
+const REDIRECT = /(?<![<>])\d*>>?\|?\s*(?!&)("[^"]*"|'[^']*'|[^\s;|&<>()]+)/g;
+// The verbs that change every path they are given: removed, moved away, made, changed in place.
+const CHANGES_EACH = 'rm|rmdir|mv|touch|mkdir|chmod|chown|truncate|tee|unlink|shred';
+// The verbs that write only their last path, copying the others into it.
+const WRITES_LAST = 'cp|install|ln|rsync';
+// The flag that edits in place, for each verb that has one. Perl's -I, -M, -m, -e, -x and -E take the
+// rest of their word, so an `i` after one is theirs: `-Ilib` only reads.
+const IN_PLACE: Record<string, RegExp> = { sed: /^-\w*i|^--in-place/, perl: /^-[^-IMmexE]*i/ };
+
+// `text` with every character inside quotes, and every `\`-escaped one, made `_`, the quotes kept.
+function maskQuotes(text: string): string {
+  let masked = '';
+  let quote = '';
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '\\' && quote !== "'") {
+      masked += '_'.repeat(text.slice(index, index + 2).length);
+      index += 1;
+    } else if (quote === character || (!quote && (character === '"' || character === "'"))) {
+      quote = quote ? '' : character;
+      masked += character;
+    } else masked += quote ? '_' : character;
+  }
+  return masked;
+}
+
+// Where a cp, install or ln writes: its `-t`/`--target-directory` folder (`-t` anywhere in a short-flag
+// cluster, the rest of the cluster its folder, unless after an -o, -g, -m or -S, whose value is the
+// rest of the word: `-oroot` is an owner), else its last path; a lone `ln` path makes a link of
+// its name in the folder. rsync's `-t` is `--times`, so only its last path is read.
+function copiedInto(copied: { verb: string; words: string[] } | null): string[] {
+  if (copied === null) return [];
+  const { verb, words } = copied;
+  const flag = verb === 'rsync' ? -1 : words.findIndex((word) => /^-[^-ogmS]*t|^--target-directory(?:=|$)/.test(word));
+  if (flag !== -1) {
+    const word = words[flag];
+    return [/^-[^-ogmS]*t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : word.replace(/^-[^-ogmS]*?t|^--target-directory=/, '')];
+  }
+  const operands = words.filter((word) => !word.startsWith('-'));
+  return verb === 'ln' && operands.length === 1 ? [path.basename(operands[0])] : operands.slice(-1);
+}
+
+// `text` with everything inside `(( … ))` (`$(( … ))` too) and `[[ … ]]` made `_`, nested brackets
+// counted: arithmetic and tests, where `<<` is a shift and `>` a comparison, never a heredoc or redirect.
+function maskTests(text: string): string {
+  let masked = '';
+  for (let index = 0; index < text.length; index += 1) {
+    const pair = text.slice(index, index + 2);
+    if (pair !== '((' && pair !== '[[') {
+      masked += text[index];
+      continue;
+    }
+    const [open, close] = pair === '((' ? ['(', ')'] : ['[', ']'];
+    let depth = 0;
+    let end = index;
+    for (; end < text.length; end += 1) {
+      if (text[end] === open) depth += 1;
+      else if (text[end] === close && (depth -= 1) === 0) break;
+    }
+    masked += pair + '_'.repeat(Math.max(0, end - index - 3)) + text.slice(end - 1, end + 1);
+    index = end;
+  }
+  return masked;
+}
+
+// The words of one simple command that name a file it writes, as written.
+function writtenWords(part: string): string[] {
+  const redirects = [...maskTests(maskQuotes(part)).matchAll(REDIRECT)].map((match) => ({ start: match.index, end: match.index + match[0].length, target: match[1].length }));
+  const redirected = redirects.map(({ end, target }) => unquoted(part.slice(end - target, end)));
+  const bare = redirects.reduceRight((text, { start, end }) => text.slice(0, start) + text.slice(end), part);
+  const operands = (words: readonly string[]) => words.filter((word) => !word.startsWith('-'));
+  const each = invocation(bare, CHANGES_EACH);
+  const inPlace = invocation(bare, Object.keys(IN_PLACE).join('|'));
+  const edited = inPlace?.words.some((word) => IN_PLACE[inPlace.verb].test(word)) ? operands(inPlace.words) : [];
+  return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited];
+}
+
+// Every file `command` writes (shared-tooling-guard.ts reads which verbs it follows), as an absolute path from where each of its simple commands runs.
+export function shellWrites(command: string, cwd: string): string[] {
+  return partsWithFolders(command, cwd).flatMap(({ part, folder }) => {
+    const body = shellBody(part);
+    if (body !== null) return shellWrites(body, folder);
+    return writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
+  });
 }
