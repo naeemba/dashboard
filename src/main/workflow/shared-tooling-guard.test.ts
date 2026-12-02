@@ -81,6 +81,7 @@ describe('shared-tooling guard', () => {
     expect(runs('x=$((1 << shift))\ncp a ~/.claude/x')).toBe(true);
     expect(runs("bash -s <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
     expect(runs('x=$(( (y & 3) << 2 ))\ncp a ~/.claude/x')).toBe(true);
+    expect(runs('x=$(( ((1+2)) << n ))\ncp a ~/.claude/x')).toBe(true);
     expect(runs("bash <<'EOF' 2>&1\nrm ~/.claude/x\nEOF")).toBe(true);
     expect(runs("bash -o pipefail <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
     expect(runs("bash scripts/setup.sh <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
@@ -99,6 +100,8 @@ describe('shared-tooling guard', () => {
     expect(runs("perl -Ilib s.pl ~/.claude/rules/x.md")).toBe(false);
     expect(runs('ln -s ~/.claude/rules')).toBe(false);
     expect(runs("bash <<'EOF'\ncd ~/.claude\nEOF\nrm -rf dist")).toBe(false);
+    expect(runs('cd ~/.claude/rules && (( n > 3 )) && ls')).toBe(false);
+    expect(runs('cd ~/.claude/rules && [[ "$a" > b ]] && ls')).toBe(false);
   });
 
   it('reads no write in a quoted message or a heredoc body', () => {

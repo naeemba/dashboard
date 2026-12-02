@@ -129,8 +129,8 @@ function feedsShell(line: string): boolean {
 
 // A command line without its heredocs' bodies and closing words: the text a command reads, not
 // commands. The body fed to a shell (`bash <<'EOF'`) is the script a child shell runs, so it is kept
-// as a `( … )` subshell: a `cd` in it holds only until its end. A `<<` inside `$(( … ))` or `(( … ))`
-// is a shift, so it opens no heredoc.
+// as a `( … )` subshell: a `cd` in it holds only until its end. A `<<` that `maskTests` blanks is a
+// shift, so it opens no heredoc.
 // ponytail: a `<<WORD` inside quotes is read as one too.
 function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
@@ -147,7 +147,7 @@ function withoutHeredocBodies(command: string): string {
       continue;
     }
     kept.push(line);
-    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(line.replace(/\$?\(\((?:[^()]|\([^()]*\))*\)\)/g, ''))?.[2] ?? null;
+    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(maskTests(line))?.[2] ?? null;
     script = closing !== null && feedsShell(line);
     if (script) kept.push('(');
   }
@@ -179,7 +179,7 @@ export function partsWithFolders(command: string, folder: string) {
 }
 
 // A redirect's target: `>`, `>>`, `&>`, `2>`, `>|`, never a `>&2` into another descriptor. Matched on
-// `maskQuotes` of the command, so a `>` in a quoted message is none.
+// `maskQuotes` and `maskTests` of the command, so a `>` in a quoted message or a comparison is none.
 // ponytail: `>& file` is not read, since `simpleCommands` cuts the line at its `&`.
 const REDIRECT = /(?<![<>])\d*>>?\|?\s*(?!&)("[^"]*"|'[^']*'|[^\s;|&<>()]+)/g;
 // The verbs that change every path they are given: removed, moved away, made, changed in place.
@@ -223,9 +223,32 @@ function copiedInto(copied: { verb: string; words: string[] } | null): string[] 
   return verb === 'ln' && operands.length === 1 ? [path.basename(operands[0])] : operands.slice(-1);
 }
 
+// `text` with everything inside `(( … ))` (`$(( … ))` too) and `[[ … ]]` made `_`, nested brackets
+// counted: arithmetic and tests, where `<<` is a shift and `>` a comparison, never a heredoc or redirect.
+function maskTests(text: string): string {
+  let masked = '';
+  for (let index = 0; index < text.length; index += 1) {
+    const pair = text.slice(index, index + 2);
+    if (pair !== '((' && pair !== '[[') {
+      masked += text[index];
+      continue;
+    }
+    const [open, close] = pair === '((' ? ['(', ')'] : ['[', ']'];
+    let depth = 0;
+    let end = index;
+    for (; end < text.length; end += 1) {
+      if (text[end] === open) depth += 1;
+      else if (text[end] === close && (depth -= 1) === 0) break;
+    }
+    masked += pair + '_'.repeat(Math.max(0, end - index - 3)) + text.slice(end - 1, end + 1);
+    index = end;
+  }
+  return masked;
+}
+
 // The words of one simple command that name a file it writes, as written.
 function writtenWords(part: string): string[] {
-  const redirects = [...maskQuotes(part).matchAll(REDIRECT)].map((match) => ({ start: match.index, end: match.index + match[0].length, target: match[1].length }));
+  const redirects = [...maskTests(maskQuotes(part)).matchAll(REDIRECT)].map((match) => ({ start: match.index, end: match.index + match[0].length, target: match[1].length }));
   const redirected = redirects.map(({ end, target }) => unquoted(part.slice(end - target, end)));
   const bare = redirects.reduceRight((text, { start, end }) => text.slice(0, start) + text.slice(end), part);
   const operands = (words: readonly string[]) => words.filter((word) => !word.startsWith('-'));
