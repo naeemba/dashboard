@@ -1,0 +1,11 @@
+{
+  "id": "e291fefd-e9fd-461a-a23a-168b0b3829ee",
+  "title": "A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers",
+  "notes": "From research card 68d3fd2f (2026-12-02 ledger OOMs). The heavy-run guard (src/main/workflow/heavy-runs.ts, startsHeavyRun) let these through, checked on the exact commands: '(pnpm exec vitest run 2>&1 | tail -8)', '(pnpm lint 2>&1 | tail -5); (pnpm exec vitest run 2>&1 | tail -8)', '(pnpm type-check 2>&1 | tail -5; echo TC=$?)' — a leading ( makes the program '(pnpm'; heavyParts already strips it, startsHeavyRun does not. And \"rg -l x -g '*.test.ts' . | xargs npx vitest run\" — xargs is no launcher. Add a test for each exact command. Also a false positive to keep in mind: 'V=$(ls -d .../node_modules/vitest)' is refused as a whole vitest run.\nSecond half: a targeted run is light by argv but not by memory — 'npx vitest run lib/journal' forked 9 workers at 400-450M and a 5-file run 4 at up to 877M, both OOM at the 4G cap. Set VITEST_MAX_WORKERS=2 in every agent scope's environment beside the NODE_OPTIONS heap (systemd-run --setenv, node-heap.ts); vitest 5 reads it. Job scopes do not set it. Jest has no such variable; out of scope.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-02T11:18:17.937Z",
+  "updatedAt": "2026-12-02T11:18:17.937Z",
+  "column": "Backlog",
+  "order": 1
+}
