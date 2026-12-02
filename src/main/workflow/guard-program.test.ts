@@ -1,7 +1,9 @@
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { guardAnswer, hookAnswer } from './guard-program';
+import { existingRealPath, guardAnswer, hookAnswer, linkTargets } from './guard-program';
+import { mkdirSync, realpathSync, symlinkSync } from 'node:fs';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { runningProcess } from './running-app-guard';
 
 describe('board guard', () => {
@@ -68,5 +70,17 @@ describe('board guard', () => {
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false, false)).toBe('');
     const build = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
     expect(await hookAnswer(build, '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run');
+  });
+});
+
+describe('the shared-tooling disk', () => {
+  it('follows a link to a file not there yet, and lists where the links in a folder point', () => {
+    const root = realpathSync(temporaryFolder('tooling-disk-'));
+    const tooling = path.join(root, 'claude');
+    mkdirSync(tooling);
+    symlinkSync(tooling, path.join(root, 'link'), 'junction');
+    expect(existingRealPath(path.join(root, 'link', 'new', 'a.md'))).toBe(path.join(tooling, 'new', 'a.md'));
+    expect(linkTargets(root)).toEqual([tooling]);
+    expect(linkTargets(path.join(root, 'missing'))).toEqual([]);
   });
 });

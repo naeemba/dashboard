@@ -7,12 +7,13 @@
 //
 // It runs inside `board guard --worker` (guard-program.ts), the entry only a worker's settings name
 // (board-guard.ts), so a main session and a Claude of your own are not refused.
-// ponytail: it reads the command's text. A redirect (`>`, `>>`, `&>`), `tee`, `sed -i`/`perl -i`, and
-// the paths of rm, rmdir, mv, touch, mkdir, chmod, chown, truncate, unlink and shred, and the last path
-// of cp, install, ln and rsync, are read, also behind a `cd` or inside `sh -c '…'`; `~`, `$HOME` and
-// `$PWD` are the only expansions read. A script that writes (`python -c "open(…, 'w')"`, `node -e`),
-// `dd of=`, a `git` run in one of those folders and any other variable are out of reach: matching
-// those means running them, and this is a guard rail.
+// ponytail: it reads the command's text. A redirect (`>`, `>>`, `&>`, `>|`) outside quotes, `tee`,
+// `sed -i`/`perl -i`, the paths of rm, rmdir, mv, touch, mkdir, chmod, chown, truncate, unlink and
+// shred, and the `-t` folder or last path of cp, install, ln and rsync are read, also behind a `cd` or
+// inside `sh -c '…'`, and a heredoc's body is not; `~`, `$HOME` and `$PWD` are the only expansions
+// read. A script that writes (`python -c "open(…, 'w')"`, `node -e`), `dd of=`, a write inside a
+// quoted `$( … )`, a `git` run in one of those folders and any other variable are out of reach:
+// matching those means running them, and this is a guard rail.
 
 import path from 'node:path';
 import { FILE_FIELDS, hookRefusal, shellWrites, textField } from './hook-answer';
@@ -47,9 +48,15 @@ function changesSharedTooling(files: readonly string[], disk: ToolingDisk): bool
   const roots = [claude, disk.realPath(claude), ...disk.linkTargets(claude)];
   const candidates = files.flatMap((file) => [file, disk.realPath(file)]).filter((candidate) => roots.some((root) => isInside(candidate, root)));
   if (candidates.length === 0) return false;
-  // Named under the folder and under where it really is, never through a link inside it: a memory
-  // folder made a link into the shared tooling is not let through.
-  const memories = disk.ownFolders().flatMap((folder) => [memoryFolder(claude, folder), memoryFolder(roots[1], folder)]);
+  // Named under the folder and under where it really is, never through a link of its own: a memory
+  // folder made a link into the shared tooling is not let through. Where it really is counts while that
+  // is still `projects/<dashed>/memory`, for a ~/.claude/projects kept in a dotfiles repository.
+  const memories = disk.ownFolders().flatMap((folder) => {
+    const named = memoryFolder(claude, folder);
+    const real = disk.realPath(named);
+    const kept = real.endsWith(path.join('projects', path.basename(path.dirname(named)), 'memory'));
+    return [named, memoryFolder(roots[1], folder), ...(kept ? [real] : [])];
+  });
   return candidates.some((candidate) => !memories.some((memory) => isInside(candidate, memory)));
 }
 

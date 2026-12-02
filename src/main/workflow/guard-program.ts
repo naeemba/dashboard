@@ -43,7 +43,7 @@ export function guardAnswer(
   const toolName = String(input.tool_name);
   const command = boardVariable === undefined ? programPath : '$DASHBOARD_BOARD';
   const folder = typeof input.cwd === 'string' ? input.cwd : undefined;
-  const refused = boardGuard(toolName, input.tool_input, command)
+  const refused = boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')
     ?? runningAppGuard(toolName, input.tool_input, machine.listProcesses)
     ?? packageManagerGuard(toolName, input.tool_input, folder, machine.exists)
     ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)
@@ -68,8 +68,8 @@ function toolingDisk(machine: GuardMachine, startFolder: string | undefined): To
   return { ...machine.tooling, ownFolders };
 }
 
-// Where `file` really is: the deepest part of it that is there, links followed, and the rest as written.
-function existingRealPath(file: string): string {
+// Exported for its test. Where `file` really is: the deepest part of it that is there, links followed, and the rest as written.
+export function existingRealPath(file: string): string {
   try {
     return realpathSync(file);
   } catch {
@@ -79,7 +79,7 @@ function existingRealPath(file: string): string {
 }
 
 // The real paths the links directly in `folder` point at; none when it cannot be read.
-function linkTargets(folder: string): string[] {
+export function linkTargets(folder: string): string[] {
   try {
     return readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isSymbolicLink()).map((entry) => existingRealPath(path.join(folder, entry.name)));
   } catch {

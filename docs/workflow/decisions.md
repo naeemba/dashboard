@@ -436,13 +436,17 @@ Write or NotebookEdit, or a shell command that writes, of a path in `~/.claude` 
 `CLAUDE_CONFIG_DIR`) or in a folder a link directly in it points at, reached through the link or
 by its own path; the path's links are followed too (`src/main/workflow/shared-tooling-guard.ts`).
 The refusal says to ask main in the report. What the shell guard reads (`shellWrites` in
-`hook-answer.ts`): a redirect, `tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`,
-`mkdir` and the like, and the `-t` folder or last path of `cp`, `install`, `ln` and `rsync`,
-behind a `cd` or inside `sh -c`, with `~`, `$HOME` and `$PWD` expanded. A script that writes
-(`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file` and a `git` run there get through:
-the guard reads the command's text, it does not run it.
+`hook-answer.ts`, which the board guard reads too): a redirect outside quotes (`>|` included),
+`tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like, and the `-t`
+folder or last path of `cp`, `install` and `ln` (only the last of `rsync`, whose `-t` is
+`--times`), behind a `cd` or inside `sh -c`, with `~`, `$HOME` and `$PWD` expanded. A quoted
+message and a heredoc's body are text, not commands: a commit message naming `~/.claude` goes
+through. A script that writes (`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file`, a
+write inside a quoted `$( … )` and a `git` run there get through: the guard reads the command's
+text, it does not run it.
 
 Let through: every read, and the session's own memory folder,
 `~/.claude/projects/<its folder, dashed>/memory`, for its start folder or any worktree of its
-repository, the main checkout's being the one Claude Code names. Main and a Claude of your own are
-not refused: the user changes that tooling, through main or by hand.
+repository, the main checkout's being the one Claude Code names. A `~/.claude/projects` that is
+itself a link, into a dotfiles repository, keeps that folder writable where it really is. Main and
+a Claude of your own are not refused: the user changes that tooling, through main or by hand.

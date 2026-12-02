@@ -11,7 +11,7 @@ describe('writesBoard', () => {
     ['Edit', { file_path: '/work/app/.dashboard/board.json' }],
     ['NotebookEdit', { notebook_path: '.dashboard/board/cards/a.json' }],
   ])('refuses %s of a board file', (tool, input) => {
-    expect(writesBoard(tool, input)).toBe(true);
+    expect(writesBoard(tool, input, '/work/app')).toBe(true);
   });
 
   it.each([
@@ -23,7 +23,7 @@ describe('writesBoard', () => {
     ['Edit', { notebook_path: card }],
     ['Write', null],
   ])('lets %s of anything else through', (tool, input) => {
-    expect(writesBoard(tool, input)).toBe(false);
+    expect(writesBoard(tool, input, '/work/app')).toBe(false);
   });
 
   it.each([
@@ -33,8 +33,10 @@ describe('writesBoard', () => {
     'cat x | tee -a ".dashboard/board/columns.json"',
     "sed -i 's/Doing/Done/' .dashboard/board/cards/a.json",
     "sed -E -i.bak -e 's/a b/c/' ./.dashboard/board.json",
+    'mv tmp.json .dashboard/board/cards/a.json',
+    'cd .dashboard/board && cp ../../a.json cards/',
   ])('refuses the shell writing a board file: %s', (command) => {
-    expect(writesBoard('Bash', { command })).toBe(true);
+    expect(writesBoard('Bash', { command }, '/work/app')).toBe(true);
   });
 
   it.each([
@@ -45,16 +47,17 @@ describe('writesBoard', () => {
     'node "$DASHBOARD_BOARD" move a Done 2>&1',
     'echo hi > .dashboard/notes.md',
     "sed -n '1p' .dashboard/board/cards/a.json",
+    'git commit -m "board: echo x > .dashboard/board/cards/a.json"',
   ])('lets the shell read the board: %s', (command) => {
-    expect(writesBoard('Bash', { command })).toBe(false);
+    expect(writesBoard('Bash', { command }, '/work/app')).toBe(false);
   });
 });
 
 describe('boardGuard', () => {
   it('denies with the board command named, and says nothing otherwise', () => {
-    const output = boardGuard('Edit', { file_path: card }, '$DASHBOARD_BOARD');
+    const output = boardGuard('Edit', { file_path: card }, '$DASHBOARD_BOARD', '/work/app');
     expect(output?.hookSpecificOutput.permissionDecision).toBe('deny');
     expect(output?.hookSpecificOutput.permissionDecisionReason).toContain('node "$DASHBOARD_BOARD"');
-    expect(boardGuard('Edit', { file_path: '/work/app/README.md' }, '$DASHBOARD_BOARD')).toBeUndefined();
+    expect(boardGuard('Edit', { file_path: '/work/app/README.md' }, '$DASHBOARD_BOARD', '/work/app')).toBeUndefined();
   });
 });

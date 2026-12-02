@@ -221,7 +221,7 @@ started (workflow-decision-5).
   the call is refused saying why; removing another worktree, a file outside the repository and a
   commit message naming the command go through (`worktree-guard.test.ts`).
 - Given a worker, terminal or screen, when it edits, writes, `sed -i`s, redirects, tees, copies,
-  moves or removes a file in `~/.claude` or in a repository a link there points into, then the call
+  moves or removes a file in `~/.claude` or in a folder a link there points at, then the call
   is refused saying to ask its main; a read, its own project's memory folder and its own worktree go
   through, and main is never refused (`shared-tooling-guard.test.ts`).
 - Given an agent of a session the app started, when it runs a whole `pnpm test`, `pnpm check`,

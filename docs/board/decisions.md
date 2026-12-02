@@ -283,15 +283,16 @@ on (ship-decision-1), and
 
 **An agent cannot hand-edit the board: a PreToolUse hook refuses an Edit, Write
 or NotebookEdit of a file under `.dashboard/board/` (or the older
-`.dashboard/board.json`), and a shell command that redirects, tees or `sed -i`s
-into one, with a message naming the board command.** Before, a line in the
+`.dashboard/board.json`), and a shell command that writes one (a redirect, `tee`,
+`sed -i`, an `mv` or `cp` over it, read by `shellWrites` in `hook-answer.ts`,
+workflow-decision-16), with a message naming the board command.** Before, a line in the
 global `CLAUDE.md` said to use the command and never edit the JSON; an agent
 that forgot wrote a card missing a field, and the app repaired it silently on
 the next read (board-rule-1). A hook holds whatever the agent read. A board
 file read, or put back from git (`git checkout origin/main -- .dashboard/`, how
-a conflict on the board is resolved), goes through. An `mv` of a temporary file
-over a card, a script, or an editor in a pane still does: matching those means
-parsing the shell, and the guard is a guard rail, not a sandbox.
+a conflict on the board is resolved), goes through. A script or an editor in a
+pane still does: matching those means running them, and the guard is a guard
+rail, not a sandbox.
 
 **One decision, one command, three doors.** `board-guard.ts` decides from the
 tool's name and input, with the test, and every door runs the same

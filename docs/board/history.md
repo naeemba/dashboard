@@ -86,3 +86,6 @@ One line per merged change: date and why.
   deleting the card. A card whose ask was rewritten kept its old title, with no door but the
   board's box to change it. `mcp-tools.test.ts` now fails on a flag a verb's usage lists that its
   tool lacks
+- 2026-12-02 — The board guard reads the shell through `shellWrites`, so an `mv` or `cp` over a
+  card, or a write behind a `cd`, is refused too, and a commit message naming a card file is not
+  (board-decision-8)

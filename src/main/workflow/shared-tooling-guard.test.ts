@@ -38,6 +38,13 @@ describe('shared-tooling guard', () => {
     expect(writesSharedTooling('Write', { file_path: memory(project) }, project, linked)).toBe(true);
   });
 
+  it('lets through its own memory when ~/.claude/projects is a link', () => {
+    const projects = path.resolve('/dotfiles/claude/projects');
+    const linked = { ...disk, realPath: (file: string) => file.replace(path.join(claude, 'projects'), projects), linkTargets: () => [projects] };
+    expect(writesSharedTooling('Write', { file_path: memory(project) }, project, linked)).toBe(false);
+    expect(writesSharedTooling('Write', { file_path: memory('/work/other') }, project, linked)).toBe(true);
+  });
+
   it("lets through the session's own memory, its project's files and every other tool", () => {
     expect(writes('Write', { file_path: memory(project) })).toBe(false);
     expect(writes('Edit', { file_path: memory(checkout) })).toBe(false);
@@ -63,6 +70,10 @@ describe('shared-tooling guard', () => {
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
     expect(runs('install -t~/.claude/rules a.md')).toBe(true);
     expect(runs('ln -s --target-directory ~/.claude/rules a.md')).toBe(true);
+    expect(runs('cp -rt ~/.claude/skills/x a b')).toBe(true);
+    expect(runs('rsync -t a.js ~/.claude/workflows/pr-loop.js')).toBe(true);
+    expect(runs('echo x >| ~/.claude/a')).toBe(true);
+    expect(runs('cd ~/.claude && ln -s /tmp/rules')).toBe(true);
   });
 
   it('lets a shell command read there, and write elsewhere what it read', () => {
@@ -74,5 +85,13 @@ describe('shared-tooling guard', () => {
     expect(runs('cp ~/.claude/workflows/pr-loop.js /tmp/')).toBe(false);
     expect(runs('ln -s ~/.claude/rules ./rules')).toBe(false);
     expect(runs('cp ~/.claude/a -t')).toBe(false);
+    expect(runs("perl -Ilib s.pl ~/.claude/rules/x.md")).toBe(false);
+    expect(runs('ln -s ~/.claude/rules')).toBe(false);
+  });
+
+  it('reads no write in a quoted message or a heredoc body', () => {
+    expect(runs('git commit -m "Refuse echo > ~/.claude/settings.json"')).toBe(false);
+    expect(runs("gh pr create --body \"$(cat <<'EOF'\n~/.claude/rules -> /dotfiles/claude/rules\nEOF\n)\"")).toBe(false);
+    expect(runs('cat <<EOF > notes.md\necho x > ~/.claude/a\nEOF\nrm ~/.claude/b')).toBe(true);
   });
 });
