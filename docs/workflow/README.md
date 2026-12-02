@@ -23,7 +23,9 @@ handlers and key reads the two key tests share), the running-app guard
 workflow-decision-7), the package-manager guard (`src/main/workflow/package-manager-guard.ts`,
 tested beside it, run by `board guard`; workflow-decision-9), the worktree guard
 (`src/main/workflow/worktree-guard.ts`, tested beside it, run by `board guard`;
-workflow-decision-10), `src/main/workflow/guard-program.ts` (`board guard` itself: the guards in
+workflow-decision-10), the shared-tooling guard (`src/main/workflow/shared-tooling-guard.ts`,
+tested beside it, run by `board guard --jobs --worker`, a worker's entry only;
+workflow-decision-16), `src/main/workflow/guard-program.ts` (`board guard` itself: the guards in
 order and what they read of the machine, `/proc` and `git worktree list`, tested beside it, and
 as `board guard --jobs` the heavy-run guard of docs/jobs),
 `src/main/workflow/hook-answer.ts` (what the guards share, tested beside it),
@@ -218,6 +220,10 @@ started (workflow-decision-5).
   Edit or Write of a file in another worktree of its repository, the main checkout included, then
   the call is refused saying why; removing another worktree, a file outside the repository and a
   commit message naming the command go through (`worktree-guard.test.ts`).
+- Given a worker, terminal or screen, when it edits, writes, `sed -i`s, redirects, tees, copies,
+  moves or removes a file in `~/.claude` or in a repository a link there points into, then the call
+  is refused saying to ask its main; a read, its own project's memory folder and its own worktree go
+  through, and main is never refused (`shared-tooling-guard.test.ts`).
 - Given an agent of a session the app started, when it runs a whole `pnpm test`, `pnpm check`,
   `tsc` or `eslint .`, then the call is refused with the `job run` line that queues it
   (docs/jobs); `pnpm test src/a.test.ts`, `vitest --watch` and `tsc --version` run

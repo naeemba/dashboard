@@ -32,6 +32,12 @@ const JOBS_ENTRY = { matcher: 'Bash', hooks: [{ type: 'command' as const, comman
 
 export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY], PostToolUseFailure: [JOBS_ENTRY] };
 
+// A worker's: the same, its PreToolUse entry also refusing a write to the tooling every session shares
+// (workflow/shared-tooling-guard.ts), so it hears the file tools too. Main and a session of your own
+// keep BOARD_GUARD_HOOKS: changing that tooling is theirs.
+const WORKER_ENTRY = { matcher: GUARDED_TOOLS, hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs --worker` }] };
+export const WORKER_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, WORKER_ENTRY], PostToolUseFailure: [JOBS_ENTRY] };
+
 // A card file, the columns file, or the older board.json, at any depth and with either separator.
 // `.dashboard/notes.md` and `.dashboard/CLAUDE.md` are not the board and stay editable.
 const BOARD_TAIL = String.raw`\.dashboard[\\/]board(?:[\\/]|\.json(?![\w.]))`;

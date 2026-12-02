@@ -337,7 +337,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `board-program.ts` to `src/main/workflow/guard-program.ts`, is the hook's command, and asks the
   running-app guard (workflow-decision-7), the package-manager guard (workflow-decision-9) and
   the worktree guard (workflow-decision-10) too, and as `board guard --jobs`, the entry of every
-  session the app starts, sends a heavy run to the job queue (jobs-decision-1);
+  session the app starts, sends a heavy run to the job queue (jobs-decision-1), and as
+  `board guard --jobs --worker`, a worker's, refuses a write to `~/.claude` (workflow-decision-16);
   `src/main/workflow/hook-answer.ts` is what the guards share
 - `/create-task` and its program: `create-task.ts`, `create-task-program.ts`,
   `create-task-cli-entry.ts` (built by `vite.create-task-cli.config.ts`), `create-task-install.ts`

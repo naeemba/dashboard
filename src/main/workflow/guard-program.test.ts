@@ -1,9 +1,14 @@
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { guardAnswer, hookAnswer } from './guard-program';
 import { runningProcess } from './running-app-guard';
 
 describe('board guard', () => {
-  const nothing = { listProcesses: () => null, exists: () => false, listWorktrees: () => null };
+  const nothing = {
+    listProcesses: () => null, exists: () => false, listWorktrees: () => null,
+    tooling: { home: os.homedir(), realPath: (file: string) => file, linkTargets: () => [] },
+  };
   const write = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/p/.dashboard/board/cards/a.json' } });
 
   it('names $DASHBOARD_BOARD in a pane the app opened, and its own path outside one', () => {
@@ -47,6 +52,12 @@ describe('board guard', () => {
   it('lets a session leave and remove the worktree it moved into, read from its start folder', () => {
     const removal = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'cd /p && git worktree remove /p/.adopt-docs' }, cwd: '/p/.adopt-docs' });
     expect(guardAnswer(removal, undefined, 'board.js', nothing, '/p')).toBe('');
+  });
+
+  it("refuses a worker's write under ~/.claude, and only a worker's", () => {
+    const edit = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: path.join(os.homedir(), '.claude', 'workflows', 'pr-loop.js') }, cwd: '/p' });
+    expect(JSON.parse(guardAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true, true)).hookSpecificOutput.permissionDecisionReason).toContain('your main');
+    expect(guardAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true)).toBe('');
   });
 
   // Only the app's sessions register the `--jobs` entry for failures; the user's own entry never sees one.

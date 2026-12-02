@@ -421,3 +421,27 @@ test reaches it:
   `eslint.config.test.ts` loads its config at the top, where the first test used to pay for it.
 
 A test timeout left anywhere says a test hung, not that the machine was busy.
+
+## workflow-decision-16: A worker does not change the tooling every session shares
+
+Agreed on 2026-12-02, from the retro of the 2.66 sessions. A worker edited the review loop in
+`~/.claude/workflows/pr-loop.js` with `sed` to get its own resumed loop a cache hit, then put it
+back: for that minute every review loop starting in any project ran its edit. `~/.claude` is read
+by every Claude session on the machine, and its links (`workflows`, `skills`, `rules`, ...) point
+into other repositories, so a change there is never one project's.
+
+`board guard --jobs --worker`, the entry only a worker's settings name (`WORKER_GUARD_HOOKS` in
+`src/main/board/board-guard.ts`, a terminal worker's and a worker screen's alike), refuses an Edit,
+Write or NotebookEdit, or a shell command that writes, of a path in `~/.claude` or in a folder a
+link directly in it points at, reached through the link or by its own path; the path's links are
+followed too (`src/main/workflow/shared-tooling-guard.ts`). The refusal says to ask main in the
+report. What the shell guard reads: a redirect, `tee`, `sed -i`/`perl -i`, the paths of `rm`,
+`mv`, `touch`, `mkdir` and the like, and the last path of `cp`, `install`, `ln` and `rsync`,
+behind a `cd` or inside `sh -c`, with `~`, `$HOME` and `$PWD` expanded. A script that writes
+(`python -c "open(..., 'w')"`, `node -e`), `dd of=` and a `git` run there get through: the guard
+reads the command's text, it does not run it.
+
+Let through: every read, and the session's own memory folder,
+`~/.claude/projects/<its folder, dashed>/memory`, for its start folder or any worktree of its
+repository, the main checkout's being the one Claude Code names. Main and a Claude of your own are
+not refused: the user changes that tooling, through main or by hand.

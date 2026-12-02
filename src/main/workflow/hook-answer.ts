@@ -28,10 +28,10 @@ export function repositoryTop(folder: string, exists: (path: string) => boolean)
   }
 }
 
-// A word of the command as a path from `base`, with `$PWD` and `~` read. On Windows the shell is Git
+// A word of the command as a path from `base`, with `$PWD`, `~` and `$HOME` read. On Windows the shell is Git
 // Bash, whose `/c/work` is `C:\work`, where node would read `C:\c\work`.
 export function resolveWord(word: string, base: string, platform = process.platform): string {
-  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base).replace(/^~(?=\/|$)/, os.homedir());
+  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base).replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, os.homedir());
   if (platform !== 'win32') return path.posix.resolve(base, expanded);
   return path.win32.resolve(base, expanded.replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`));
 }
