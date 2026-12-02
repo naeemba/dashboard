@@ -82,9 +82,9 @@ const TURN_FAILED_HOOK = { type: 'command' as const, command: 'node "$DASHBOARD_
 
 // What every session the app starts carries in its settings, whatever else its own adds: the board
 // guard (board-guard.ts), a worker's refusing it the tooling every session shares, and the app's
-// commands allowed. One object, so a screen and a terminal worker
-// cannot drift apart. A worker, terminal or screen, is denied a call that would wait on a permission
-// prompt rather than sit on it holding a pool slot: the model is told and its turn goes on, so the
+// commands allowed. One object, so a screen and a terminal worker cannot drift apart. A worker,
+// terminal or screen, is denied a call that would wait on a permission prompt rather than sit on it
+// holding a pool slot: the model is told and its turn goes on, so the
 // refusal is in its report (workers-decision-12). Main is asked, as a session you typed into is.
 // Claude Code reads that setting from --settings, which is what the SDK passes these as, and on a
 // screen it skips canUseTool too. A worker is never compacted while idle either (idleCompaction):

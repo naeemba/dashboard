@@ -6,8 +6,8 @@ import { isRecord } from '../../shared/app/is-record';
 // package-manager-guard.ts, worktree-guard.ts, heavy-runs.ts): a field of the tool's input, the
 // file tools, the shell's redirect or tee into a file, a command line cut into its simple commands, the
 // body of a `sh -c` or a Windows `cmd /c` or `powershell -Command`, a word matched in any case, the
-// folder each runs in and the verb each runs, a word of the command as a path, the repository a folder
-// is in, and the refusal they print.
+// folder each runs in and the verb each runs, the files a command writes, a word of the command as a
+// path, the repository a folder is in, and the refusal they print.
 
 export function textField(input: unknown, field: string): string {
   const value = isRecord(input) ? input[field] : undefined;
@@ -81,6 +81,9 @@ export const simpleCommands = (command: string) => split(command, true);
 // A command's words, without their quotes or the `)` or `}` closing a subshell or group.
 export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).map((word) => word.replace(/^["']|["']?[)}]*$/g, ''));
 
+// A word without the quotes around it.
+export const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
+
 // A word matched in any case, for a Windows name: its filesystem and shells ignore case, Linux's do not.
 export const anyCase = (word: string) => [...word].map((letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`).join('');
 
@@ -93,7 +96,7 @@ export function shellBody(part: string): string | null {
   if (invocation(part, 'sh|bash|zsh|dash')) return /\s-\w*c\s+(["'])(.*)\1/.exec(part)?.[2] ?? null;
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
-  return body === undefined ? null : body.replace(/^(["'])(.*)\1$/, '$2');
+  return body === undefined ? null : unquoted(body);
 }
 
 // What may stand before a verb: a subshell or group opening, then sudo (with its flags), command,
@@ -137,4 +140,44 @@ export function partsWithFolders(command: string, folder: string) {
     if (depth <= 0) [depth, base] = [0, shell];
   }
   return parts;
+}
+
+// A redirect's target: `>`, `>>`, `&>`, `2>`, `>|`, never a `>&2` into another descriptor.
+// ponytail: `>& file` is not read, since `simpleCommands` cuts the line at its `&`.
+const REDIRECT = /(?<![<>])\d*>>?\|?\s*(?!&)("[^"]*"|'[^']*'|[^\s;|&<>()]+)/g;
+// The verbs that change every path they are given: removed, moved away, made, changed in place.
+const CHANGES_EACH = 'rm|rmdir|mv|touch|mkdir|chmod|chown|truncate|tee|unlink|shred';
+// The verbs that write only their last path, copying the others into it.
+const WRITES_LAST = 'cp|install|ln|rsync';
+const IN_PLACE = 'sed|perl';
+
+// Where a cp, install, ln or rsync writes: its `-t`/`--target-directory` folder, else its last path.
+function copiedInto(words: readonly string[]): string[] {
+  const flag = words.findIndex((word) => /^(?:-t|--target-directory)(?:=|$)/.test(word) || /^-t./.test(word));
+  if (flag !== -1) {
+    const word = words[flag];
+    return [/^-t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : word.replace(/^(?:-t|--target-directory=)/, '')];
+  }
+  return words.filter((word) => !word.startsWith('-')).slice(-1);
+}
+
+// The words of one simple command that name a file it writes, as written.
+function writtenWords(part: string): string[] {
+  const redirected = [...part.matchAll(REDIRECT)].map((match) => unquoted(match[1]));
+  const bare = part.replace(REDIRECT, '');
+  const operands = (words: readonly string[]) => words.filter((word) => !word.startsWith('-'));
+  const each = invocation(bare, CHANGES_EACH);
+  const last = invocation(bare, WRITES_LAST);
+  const inPlace = invocation(bare, IN_PLACE);
+  const edited = inPlace?.words.some((word) => /^-\w*i|^--in-place/.test(word)) ? operands(inPlace.words) : [];
+  return [...redirected, ...operands(each?.words ?? []), ...copiedInto(last?.words ?? []), ...edited];
+}
+
+// Every file `command` writes (shared-tooling-guard.ts reads which verbs it follows), as an absolute path from where each of its simple commands runs.
+export function shellWrites(command: string, cwd: string): string[] {
+  return partsWithFolders(command, cwd).flatMap(({ part, folder }) => {
+    const body = shellBody(part);
+    if (body !== null) return shellWrites(body, folder);
+    return writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
+  });
 }

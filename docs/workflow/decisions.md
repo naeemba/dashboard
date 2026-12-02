@@ -432,14 +432,15 @@ into other repositories, so a change there is never one project's.
 
 `board guard --jobs --worker`, the entry only a worker's settings name (`WORKER_GUARD_HOOKS` in
 `src/main/board/board-guard.ts`, a terminal worker's and a worker screen's alike), refuses an Edit,
-Write or NotebookEdit, or a shell command that writes, of a path in `~/.claude` or in a folder a
-link directly in it points at, reached through the link or by its own path; the path's links are
-followed too (`src/main/workflow/shared-tooling-guard.ts`). The refusal says to ask main in the
-report. What the shell guard reads: a redirect, `tee`, `sed -i`/`perl -i`, the paths of `rm`,
-`mv`, `touch`, `mkdir` and the like, and the last path of `cp`, `install`, `ln` and `rsync`,
+Write or NotebookEdit, or a shell command that writes, of a path in `~/.claude` (or
+`CLAUDE_CONFIG_DIR`) or in a folder a link directly in it points at, reached through the link or
+by its own path; the path's links are followed too (`src/main/workflow/shared-tooling-guard.ts`).
+The refusal says to ask main in the report. What the shell guard reads (`shellWrites` in
+`hook-answer.ts`): a redirect, `tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`,
+`mkdir` and the like, and the `-t` folder or last path of `cp`, `install`, `ln` and `rsync`,
 behind a `cd` or inside `sh -c`, with `~`, `$HOME` and `$PWD` expanded. A script that writes
-(`python -c "open(..., 'w')"`, `node -e`), `dd of=` and a `git` run there get through: the guard
-reads the command's text, it does not run it.
+(`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file` and a `git` run there get through:
+the guard reads the command's text, it does not run it.
 
 Let through: every read, and the session's own memory folder,
 `~/.claude/projects/<its folder, dashed>/memory`, for its start folder or any worktree of its

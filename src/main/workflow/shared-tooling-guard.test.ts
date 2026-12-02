@@ -17,7 +17,7 @@ const realPath = (file: string) => {
   const link = Object.keys(links).find((each) => isInside(file, each));
   return link === undefined ? file : path.join(links[link], path.relative(link, file));
 };
-const disk = { home, realPath, linkTargets: () => Object.values(links), ownFolders: () => [project, checkout] };
+const disk = { claude, realPath, linkTargets: () => Object.values(links), ownFolders: () => [project, checkout] };
 const memory = (folder: string) => path.join(claude, 'projects', folder.replace(/[^a-zA-Z0-9]/g, '-'), 'memory', 'a.md');
 
 const writes = (toolName: string, toolInput: object) => writesSharedTooling(toolName, toolInput, project, disk);
@@ -31,6 +31,11 @@ describe('shared-tooling guard', () => {
     expect(writes('NotebookEdit', { notebook_path: path.join(claude, 'a.ipynb') })).toBe(true);
     expect(writes('Write', { file_path: memory('/work/other') })).toBe(true);
     expect(sharedToolingGuard('Write', { file_path: path.join(claude, 'settings.json') }, project, disk)?.hookSpecificOutput.permissionDecisionReason).toContain('your main');
+  });
+
+  it('refuses a memory folder that is a link into the shared tooling', () => {
+    const linked = { ...disk, realPath: (file: string) => (isInside(file, path.dirname(memory(project))) ? path.resolve('/loop/workflows/pr-loop.js') : file), linkTargets: () => [path.resolve('/loop/workflows')] };
+    expect(writesSharedTooling('Write', { file_path: memory(project) }, project, linked)).toBe(true);
   });
 
   it("lets through the session's own memory, its project's files and every other tool", () => {
@@ -53,6 +58,8 @@ describe('shared-tooling guard', () => {
     expect(runs(`rm -rf ${path.resolve('/loop/workflows/old.js')}`)).toBe(true);
     expect(runs("perl -pi -e 's/a/b/' ~/.claude/rules/x.md")).toBe(true);
     expect(runs("bash -c 'touch ~/.claude/a'")).toBe(true);
+    expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
+    expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
   });
 
   it('lets a shell command read there, and write elsewhere what it read', () => {

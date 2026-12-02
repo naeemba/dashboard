@@ -15,12 +15,13 @@
 // those means running them, and this is a guard rail.
 
 import path from 'node:path';
-import { FILE_FIELDS, hookRefusal, invocation, partsWithFolders, resolveWord, shellBody, textField } from './hook-answer';
+import { FILE_FIELDS, hookRefusal, shellWrites, textField } from './hook-answer';
 import { isInside } from '../panes/shell-directory';
 
 // What the guard reads of the disk, passed in so a test can stand in for it.
 export type ToolingDisk = {
-  home: string;
+  // Claude Code's folder, ~/.claude unless CLAUDE_CONFIG_DIR names another (claudeFolder).
+  claude: string;
   // Where `file` really is, links followed, a part not there yet kept as written.
   realPath: (file: string) => string;
   // The real paths the links directly in `folder` point at.
@@ -38,56 +39,28 @@ const REASON = 'That path is tooling every Claude session on this machine shares
 // a digit made a dash, under ~/.claude/projects.
 const memoryFolder = (claude: string, folder: string) => path.join(claude, 'projects', folder.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
 
-// Whether writing `file`, an absolute path, changes the shared tooling: it, or where it really is, is
-// in ~/.claude or a folder a link there points into, and not in the session's own memory folder.
-export function changesSharedTooling(file: string, disk: ToolingDisk): boolean {
-  const claude = path.join(disk.home, '.claude');
+// Whether writing any of `files`, absolute paths, changes the shared tooling: one, or where it really
+// is, is in ~/.claude or a folder a link there points into, and not in the session's own memory folder.
+function changesSharedTooling(files: readonly string[], disk: ToolingDisk): boolean {
+  if (files.length === 0) return false;
+  const { claude } = disk;
   const roots = [claude, disk.realPath(claude), ...disk.linkTargets(claude)];
-  const candidates = [file, disk.realPath(file)].filter((candidate) => roots.some((root) => isInside(candidate, root)));
+  const candidates = files.flatMap((file) => [file, disk.realPath(file)]).filter((candidate) => roots.some((root) => isInside(candidate, root)));
   if (candidates.length === 0) return false;
-  const memories = disk.ownFolders().map((folder) => memoryFolder(claude, folder)).flatMap((memory) => [memory, disk.realPath(memory)]);
+  // Named under the folder and under where it really is, never through a link inside it: a memory
+  // folder made a link into the shared tooling is not let through.
+  const memories = disk.ownFolders().flatMap((folder) => [memoryFolder(claude, folder), memoryFolder(roots[1], folder)]);
   return candidates.some((candidate) => !memories.some((memory) => isInside(candidate, memory)));
-}
-
-// A redirect's target: `>`, `>>`, `&>`, `2>`, `>|`, never a `>&2` into another descriptor.
-const REDIRECT = /(?<![<>])\d*>>?\|?\s*(?!&)("[^"]*"|'[^']*'|[^\s;|&<>()]+)/g;
-// The verbs that change every path they are given: removed, moved away, made, changed in place.
-const CHANGES_EACH = 'rm|rmdir|mv|touch|mkdir|chmod|chown|truncate|tee|unlink|shred';
-// The verbs that write only their last path, copying the others into it.
-const WRITES_LAST = 'cp|install|ln|rsync';
-const IN_PLACE = 'sed|perl';
-
-const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
-
-// The words of one simple command that name a file it writes, as written.
-function writtenWords(part: string): string[] {
-  const redirected = [...part.matchAll(REDIRECT)].map((match) => unquoted(match[1]));
-  const bare = part.replace(REDIRECT, '');
-  const operands = (words: readonly string[]) => words.filter((word) => !word.startsWith('-'));
-  const each = invocation(bare, CHANGES_EACH);
-  const last = invocation(bare, WRITES_LAST);
-  const inPlace = invocation(bare, IN_PLACE);
-  const edited = inPlace?.words.some((word) => /^-\w*i|^--in-place/.test(word)) ? operands(inPlace.words) : [];
-  return [...redirected, ...operands(each?.words ?? []), ...operands(last?.words ?? []).slice(-1), ...edited];
-}
-
-// Every file `command` writes, as an absolute path from where each of its simple commands runs.
-export function shellWrites(command: string, cwd: string): string[] {
-  return partsWithFolders(command, cwd).flatMap(({ part, folder }) => {
-    const body = shellBody(part);
-    if (body !== null) return shellWrites(body, folder);
-    return writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
-  });
 }
 
 // Whether the call writes the shared tooling: a file tool's file, or a file a shell command writes.
 export function writesSharedTooling(toolName: string, toolInput: unknown, cwd: string, disk: ToolingDisk): boolean {
   if (Object.hasOwn(FILE_FIELDS, toolName)) {
     const file = textField(toolInput, FILE_FIELDS[toolName]);
-    return file !== '' && changesSharedTooling(path.resolve(cwd, file), disk);
+    return file !== '' && changesSharedTooling([path.resolve(cwd, file)], disk);
   }
   if (toolName !== 'Bash') return false;
-  return shellWrites(textField(toolInput, 'command'), cwd).some((file) => changesSharedTooling(file, disk));
+  return changesSharedTooling(shellWrites(textField(toolInput, 'command'), cwd), disk);
 }
 
 // The hook's answer, as `board guard` prints it on stdout; undefined lets the call through.

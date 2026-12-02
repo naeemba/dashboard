@@ -11,6 +11,7 @@ import { killedAnswer, type KilledMachine } from './killed-at-cap';
 import { cgroupFile, outOfMemoryKills } from '../processes/out-of-memory';
 import { appCgroup } from '../processes/launch-scopes';
 import { sharedToolingGuard, type ToolingDisk } from './shared-tooling-guard';
+import { claudeFolder } from '../workers/language-servers';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -90,7 +91,7 @@ function linkTargets(folder: string): string[] {
 // registered for failures, in the sessions the app starts), every other event the guards' refusal.
 export async function hookAnswer(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine, startFolder: string | undefined,
-  jobs: boolean, worker = false,
+  jobs: boolean, worker: boolean,
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
@@ -102,7 +103,7 @@ export async function hookAnswer(
 export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<number> {
   const machine = {
     listProcesses: procProcesses, exists: existsSync, listWorktrees: gitWorktrees,
-    tooling: { home: os.homedir(), realPath: existingRealPath, linkTargets },
+    tooling: { claude: claudeFolder(process.env, os.homedir()), realPath: existingRealPath, linkTargets },
     cgroup: appCgroup, cgroupFile,
     kills: outOfMemoryKills,
     now: Date.now,
