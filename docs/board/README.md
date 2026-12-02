@@ -330,8 +330,9 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `board-publish-git.ts` (the fetch, commit and push it shares with `/create-task`),
   `board-sync-queue.ts` (the app's one sync per project), each beside its `.test.ts`
 - The `board` command: `board-cli.ts`, `board-cli-entry.ts`, `board-program.ts`, `board-usage.ts`,
-  `board-target.ts` (which project, `--project`), `linked-worktree.ts` (a worktree's board, where a
-  move asks the app nothing) (also `dashboard board`, see [command](../command/README.md))
+  `board-target.ts` (which project, `--project`), `linked-worktree.ts` (a worktree's board, or a
+  checkout's run from its worktree, where a move asks the app nothing; and which checkout a
+  board-less worktree works on) (also `dashboard board`, see [command](../command/README.md))
 - The guard: `board-guard.ts` (which tools and paths are refused), `board-guard-install.ts` (the
   program and the entry under `~/.claude`), each beside its `.test.ts`; `board guard`, handed by
   `board-program.ts` to `src/main/workflow/guard-program.ts`, is the hook's command, and asks the
@@ -402,6 +403,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
 
 - Given a plain terminal in a folder with no `.dashboard` and no git repository above it, when
   `dashboard board list` runs, then it is refused naming `--project` and no board is seeded there.
+- Given a worktree of a project that does not commit `.dashboard/`, when `board show <id>` runs
+  there, then it reads the checkout's board, not an empty one of the worktree's
+  (`board-store.test.ts`).
 - Given a board with cards in Done, when `board list` runs, then they are left out and a last line
   says how many, naming `--all`; `board show ba02cf00` shows the one card whose id starts with it,
   and a start two cards share is refused naming both (`board-cli.test.ts`).

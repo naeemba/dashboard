@@ -1,0 +1,11 @@
+{
+  "id": "8492c47d-cbb7-4734-9d26-73abb5c75b71",
+  "title": "job run --wait: a workflow subagent can wait on its job instead of polling",
+  "notes": "From research card 68d3fd2f. A workflow subagent cannot end its turn and be woken by a job's result (it is typed into the parent session), so a pr-loop subagent polled 'until job list | grep ...; sleep 5', which the refusal forbids. Add 'job run --wait': registers the job, blocks until it ends, prints exit code and log path; holds no memory in the agent scope. The guard's refusal names it when the caller is a subagent (the hook input carries agent_id).",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-02T11:18:28.233Z",
+  "updatedAt": "2026-12-02T11:18:28.233Z",
+  "column": "Backlog",
+  "order": 2
+}

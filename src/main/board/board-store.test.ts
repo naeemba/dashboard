@@ -98,6 +98,23 @@ describe('projectRoot', () => {
     expect(projectRoot(project())).toBeNull();
   });
 
+  // A project that does not commit .dashboard/ has no board in its worktrees: its workers read the
+  // checkout's, where the app keeps their cards, not an empty one that answers `no card with id`.
+  it('answers a linked worktree with no board of its own with its checkout', () => {
+    const checkout = project();
+    mkdirSync(join(checkout, '.git', 'worktrees', 'card'), { recursive: true });
+    const worktree = project();
+    writeFileSync(join(worktree, '.git'), `gitdir: ${join(checkout, '.git', 'worktrees', 'card')}\n`);
+    const deep = join(worktree, 'src');
+    mkdirSync(deep);
+    expect(projectRoot(deep)).toBe(checkout);
+    const moved = project();
+    writeFileSync(join(moved, '.git'), `gitdir: ${join(moved, 'gone', '.git', 'worktrees', 'card')}\n`);
+    expect(projectRoot(moved)).toBe(moved);
+    mkdirSync(join(worktree, DASHBOARD_FOLDER_NAME));
+    expect(projectRoot(deep)).toBe(worktree);
+  });
+
   // The manager's own .dashboard (dashboard-folder.ts) sits directly in the home directory. Without
   // this boundary, a folder under $HOME that is neither a repository nor has a board of its own would
   // climb all the way there and be handed the manager's folder as if it were its project.

@@ -1,0 +1,11 @@
+{
+  "id": "0822aac2-531c-4315-a1d1-653389dc61c1",
+  "title": "A review whose agent dies before the loop finishes is restarted once at re-review, then main is told",
+  "notes": "From research card 68d3fd2f. Lands after the card 'A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers': without it the restart OOMs again.\nOn 2026-12-02 00:24 the ledger review's agent was OOM-killed; main wrote a resume prompt by hand 36s later. The app has every input: card, PR, pane, the ending (memoryEnding), and whether 'Review loop finished:' is on the PR (review-finished.ts). review-flow restarts a review whose agent ends uncleanly before that comment once, with startAt: \"rereview\" when the PR already carries the loop's threads, telling main 'restarted after <ending>'; a second unclean end in the same review stops and tells main.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-02T11:18:44.915Z",
+  "updatedAt": "2026-12-02T11:18:44.916Z",
+  "column": "Backlog",
+  "order": 3
+}

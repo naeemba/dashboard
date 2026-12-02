@@ -9,7 +9,7 @@ import { failureText } from '../../shared/errors/failure';
 import type { Board } from '../../shared/board/board';
 import { askLanded, askRunningApp } from '../workers/session-socket';
 import { boardTarget } from './board-target';
-import { isLinkedWorktree } from './linked-worktree';
+import { onProjectBoard } from './linked-worktree';
 import { holdsWorktree } from '../workers/run-folder';
 import { runGuardProgram } from '../workflow/guard-program';
 
@@ -30,9 +30,10 @@ async function run(words: readonly string[]): Promise<number> {
   const { project, commandArguments } = target;
   // A ship, a review and a move into Ship or Review are the app's to do, so the screen, the command
   // and the sweep all mean the same thing by one; docs/actions/README.md says why. The app is started
-  // when none answers. asksApp says which; on a worktree's board a move is only a move.
+  // when none answers. asksApp says which; on a worktree's board, or run from a worktree, a move is
+  // only a move (onProjectBoard).
   // A prefix of a card's id goes as typed: the app makes it whole (wholeCardIds).
-  if (asksApp(commandArguments, !isLinkedWorktree(project))) {
+  if (asksApp(commandArguments, onProjectBoard(project, process.cwd()))) {
     const [verb, ...rest] = commandArguments;
     return askRunningApp([BOARD_REQUEST, verb, project, ...rest]);
   }

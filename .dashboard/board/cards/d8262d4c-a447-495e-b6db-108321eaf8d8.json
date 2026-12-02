@@ -1,0 +1,11 @@
+{
+  "id": "d8262d4c-a447-495e-b6db-108321eaf8d8",
+  "title": "docs next-id verb for the next free decision or rule id",
+  "notes": "From research card 5ba68c32 (sweep of 51 sessions after 2.66.0, 2026-12-02). #10: 8 calls in 4 sessions run the for n in $(gh pr list…); do gh pr diff $n; done | grep loop to number a docs id, one exiting 128 on FETCH_HEAD. Want: dashboard docs next-id <feature> <decision|rule>, over origin/main and open pull requests (GitHub and GitLab); the work-card skill names it. New file under src/main/command/.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-02T11:23:09.467Z",
+  "updatedAt": "2026-12-02T11:23:09.467Z",
+  "column": "Backlog",
+  "order": 11
+}

@@ -9,6 +9,7 @@ import { readText } from '../app/missing-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
 import { TEMPORARY_SUFFIX } from '../app/replace-file';
 import { rewritesStaleSeededDocsAt } from './seeded-docs-checkout';
+import { worktreeCheckoutOf } from './linked-worktree';
 import { isRecord } from '../../shared/app/is-record';
 import {
   BACKLOG_COLUMN,
@@ -116,10 +117,19 @@ export const SEEDED_FILES: Readonly<Record<string, string>> = {
 // write a stray card into it.
 // Called directly on the home directory the loop body never runs and the answer is null;
 // isManagerHomeDirectory below is still asked first, so that case is refused with its own line.
+// A linked worktree with no board of its own is its checkout's: a project that does not commit
+// .dashboard/ has none in its worktrees, and its workers' `board show <id>` read an empty board there
+// and answered `no card with id`. A checkout that is not at the path the worktree records (moved
+// without `git worktree repair`, or not mounted here) leaves the worktree its own, so no card is
+// written into a folder nobody looks in.
 export function projectRoot(directory: string): string | null {
   const home = homedir();
   for (let at = resolve(directory); at !== dirname(at) && at !== home; at = dirname(at)) {
-    if (existsSync(join(at, DASHBOARD_FOLDER_NAME)) || existsSync(join(at, '.git'))) return at;
+    if (existsSync(join(at, DASHBOARD_FOLDER_NAME))) return at;
+    if (existsSync(join(at, '.git'))) {
+      const checkout = worktreeCheckoutOf(at);
+      return checkout !== undefined && existsSync(join(checkout, '.git')) ? checkout : at;
+    }
   }
   return null;
 }
