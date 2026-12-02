@@ -37,6 +37,7 @@ describe('writesBoard', () => {
     'cd .dashboard/board && cp ../../a.json cards/',
     "bash <<'EOF'\necho {} > .dashboard/board/cards/a.json\nEOF",
     'x=$((1<<n))\necho {} > .dashboard/board/cards/a.json',
+    "bash -o pipefail <<'EOF'\necho {} > .dashboard/board/cards/a.json\nEOF",
   ])('refuses the shell writing a board file: %s', (command) => {
     expect(writesBoard('Bash', { command }, '/work/app')).toBe(true);
   });

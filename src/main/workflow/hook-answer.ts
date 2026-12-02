@@ -120,13 +120,11 @@ function cdTarget(part: string, base: string): string | null {
   return changed && resolveWord(changed.words.find((word) => word === '-' || !word.startsWith('-')) ?? '~', base);
 }
 
-// Whether a line runs sh, bash, zsh or dash on its standard input (no script file named, or `-s`), so a
-// heredoc it opens is the script. A `bash setup.sh <<EOF` heredoc is the script's input, not commands.
+// Whether a line runs sh, bash, zsh or dash with no `-c`, so a heredoc it opens is read as the script.
+// ponytail: `bash setup.sh <<EOF` reads its script's answers as commands too, an extra refusal when one
+// names a path the guard keeps; telling a script file from a flag's value (`-o pipefail`) fails open.
 function feedsShell(line: string): boolean {
-  return simpleCommands(line).some((part) => {
-    const shell = shellBody(part) === null ? invocation(part.replace(/\d*(?:<<-?|[<>]+[|&]?)\s*\S+/g, ''), 'sh|bash|zsh|dash') : null;
-    return shell !== null && (shell.words.includes('-s') || shell.words.every((word) => word.startsWith('-')));
-  });
+  return simpleCommands(line).some((part) => shellBody(part) === null && invocation(part, 'sh|bash|zsh|dash') !== null);
 }
 
 // A command line without its heredocs' bodies and closing words: the text a command reads, not
@@ -149,7 +147,7 @@ function withoutHeredocBodies(command: string): string {
       continue;
     }
     kept.push(line);
-    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(line.replace(/\$?\(\([^()]*\)\)/g, ''))?.[2] ?? null;
+    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(line.replace(/\$?\(\((?:[^()]|\([^()]*\))*\)\)/g, ''))?.[2] ?? null;
     script = closing !== null && feedsShell(line);
     if (script) kept.push('(');
   }
