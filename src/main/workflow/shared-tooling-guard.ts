@@ -9,10 +9,11 @@
 // (board-guard.ts), so a main session and a Claude of your own are not refused.
 // ponytail: it reads the command's text. A redirect (`>`, `>>`, `&>`, `>|`) outside quotes, `tee`,
 // `sed -i`/`perl -i`, the paths of rm, rmdir, mv, touch, mkdir, chmod, chown, truncate, unlink and
-// shred, and the `-t` folder or last path of cp, install, ln and rsync are read, also behind a `cd` or
-// inside `sh -c '…'` or a heredoc fed to `bash`, and any other heredoc's body is not; `~`, `$HOME` and `$PWD` are the only expansions
-// read. A script that writes (`python -c "open(…, 'w')"`, `node -e`), `dd of=`, a write inside a
-// quoted `$( … )`, a `git` run in one of those folders and any other variable are out of reach:
+// shred, and the `-t` folder or last path of cp, install, ln and rsync are read, also behind a `cd`
+// or inside `sh -c '…'` or a heredoc fed to `sh`, `bash`, `zsh` or `dash`, and any other heredoc's
+// body is not; `~`, `$HOME` and `$PWD` are the only expansions read. A script that writes
+// (`python -c "open(…, 'w')"`, `node -e`), `dd of=`, a write inside a quoted `$( … )`, a `git` run
+// in one of those folders and any other variable are out of reach:
 // matching those means running them, and this is a guard rail.
 
 import path from 'node:path';

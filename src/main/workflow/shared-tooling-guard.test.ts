@@ -77,6 +77,10 @@ describe('shared-tooling guard', () => {
     expect(runs('install -oroot a ~/.claude/x')).toBe(true);
     expect(runs("bash <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
     expect(runs('x=$((1<<3))\ncp a ~/.claude/x')).toBe(true);
+    expect(runs('x=$((1<<n))\ncp a ~/.claude/x')).toBe(true);
+    expect(runs('x=$((1 << shift))\ncp a ~/.claude/x')).toBe(true);
+    expect(runs("bash -s <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
+    expect(runs("cd ~/.claude && bash <<'EOF'\ncd /tmp\nEOF\nrm settings.json")).toBe(true);
   });
 
   it('lets a shell command read there, and write elsewhere what it read', () => {
@@ -90,6 +94,8 @@ describe('shared-tooling guard', () => {
     expect(runs('cp ~/.claude/a -t')).toBe(false);
     expect(runs("perl -Ilib s.pl ~/.claude/rules/x.md")).toBe(false);
     expect(runs('ln -s ~/.claude/rules')).toBe(false);
+    expect(runs("bash <<'EOF'\ncd ~/.claude\nEOF\nrm -rf dist")).toBe(false);
+    expect(runs("bash scripts/setup.sh <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(false);
   });
 
   it('reads no write in a quoted message or a heredoc body', () => {

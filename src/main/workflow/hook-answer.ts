@@ -120,12 +120,19 @@ function cdTarget(part: string, base: string): string | null {
   return changed && resolveWord(changed.words.find((word) => word === '-' || !word.startsWith('-')) ?? '~', base);
 }
 
-// Whether a line runs sh, bash, zsh or dash on its standard input, so a heredoc it opens is the script.
-const feedsShell = (line: string) => simpleCommands(line).some((part) => invocation(part, 'sh|bash|zsh|dash') !== null && shellBody(part) === null);
+// Whether a line runs sh, bash, zsh or dash on its standard input (no script file named, or `-s`), so a
+// heredoc it opens is the script. A `bash setup.sh <<EOF` heredoc is the script's input, not commands.
+function feedsShell(line: string): boolean {
+  return simpleCommands(line).some((part) => {
+    const shell = shellBody(part) === null ? invocation(part.replace(/\d*(?:<<-?|[<>]+[|&]?)\s*\S+/g, ''), 'sh|bash|zsh|dash') : null;
+    return shell !== null && (shell.words.includes('-s') || shell.words.every((word) => word.startsWith('-')));
+  });
+}
 
 // A command line without its heredocs' bodies and closing words: the text a command reads, not
-// commands. The body fed to a shell (`bash <<'EOF'`) is the script it runs, so it is kept. A closing
-// word starts with a letter, so the `<<` of `$((1<<3))` opens none.
+// commands. The body fed to a shell (`bash <<'EOF'`) is the script a child shell runs, so it is kept
+// as a `( … )` subshell: a `cd` in it holds only until its end. A `<<` inside `$(( … ))` or `(( … ))`
+// is a shift, so it opens no heredoc.
 // ponytail: a `<<WORD` inside quotes is read as one too.
 function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
@@ -133,13 +140,18 @@ function withoutHeredocBodies(command: string): string {
   let script = false;
   for (const line of command.split('\n')) {
     if (closing !== null) {
-      if (line.trim() === closing) closing = null;
-      else if (script) kept.push(line);
+      if (line.trim() !== closing) {
+        if (script) kept.push(line);
+      } else {
+        closing = null;
+        if (script) kept.push(')');
+      }
       continue;
     }
     kept.push(line);
-    closing = /(?<!<)<<-?\s*(["']?)([A-Za-z_]\w*)\1/.exec(line)?.[2] ?? null;
+    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(line.replace(/\$?\(\([^()]*\)\)/g, ''))?.[2] ?? null;
     script = closing !== null && feedsShell(line);
+    if (script) kept.push('(');
   }
   return kept.join('\n');
 }
