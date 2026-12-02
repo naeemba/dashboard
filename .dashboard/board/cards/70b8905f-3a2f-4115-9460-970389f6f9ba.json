@@ -1,0 +1,11 @@
+{
+  "id": "70b8905f-3a2f-4115-9460-970389f6f9ba",
+  "title": "Worker prompt carries the card and any in-flight overlap",
+  "notes": "From research card 5ba68c32 (sweep of 51 sessions after 2.66.0, 2026-12-02). #5+#6: 47 board show in 37 sessions (31 once) read back a card the app started the pane for; 22 in-flight checks (list Doing; list Review; gh pr list) in 16 sessions plus 9 gh pr view --json files and 8 git diff --stat, 39 calls. Want: the prompt carries title, priority, notes and subtasks, and the changed-file overlap with other in-flight cards' branches, computed at dispatch. src/main/ship/ship.ts, work-card skill.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-02T11:22:12.236Z",
+  "updatedAt": "2026-12-02T11:22:12.237Z",
+  "column": "Backlog",
+  "order": 7
+}
