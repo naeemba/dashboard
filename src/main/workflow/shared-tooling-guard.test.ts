@@ -42,6 +42,7 @@ describe('shared-tooling guard', () => {
     expect(writes('Write', { file_path: memory(project) })).toBe(false);
     expect(writes('Edit', { file_path: memory(checkout) })).toBe(false);
     expect(writes('Write', { file_path: path.join(project, 'src', 'a.ts') })).toBe(false);
+    expect(writes('Write', {})).toBe(false);
     expect(writes('Read', { file_path: path.join(claude, 'workflows', 'pr-loop.js') })).toBe(false);
     expect(runs(`mkdir -p ${path.dirname(memory(project))}`)).toBe(false);
   });
@@ -60,6 +61,8 @@ describe('shared-tooling guard', () => {
     expect(runs("bash -c 'touch ~/.claude/a'")).toBe(true);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
+    expect(runs('install -t~/.claude/rules a.md')).toBe(true);
+    expect(runs('ln -s --target-directory ~/.claude/rules a.md')).toBe(true);
   });
 
   it('lets a shell command read there, and write elsewhere what it read', () => {
@@ -70,5 +73,6 @@ describe('shared-tooling guard', () => {
     expect(runs("sed 's/a/b/' ~/.claude/rules/x.md")).toBe(false);
     expect(runs('cp ~/.claude/workflows/pr-loop.js /tmp/')).toBe(false);
     expect(runs('ln -s ~/.claude/rules ./rules')).toBe(false);
+    expect(runs('cp ~/.claude/a -t')).toBe(false);
   });
 });
