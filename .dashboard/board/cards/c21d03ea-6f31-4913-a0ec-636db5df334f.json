@@ -1,0 +1,11 @@
+{
+  "id": "c21d03ea-6f31-4913-a0ec-636db5df334f",
+  "title": "job run: drop a NODE_OPTIONS heap, and resolve a relative cd from the worktree root",
+  "notes": "From research card 5ba68c32 (sweep of 51 sessions after 2.66.0, 2026-12-02). #4: 8 job run refusals in 6 sessions; 4 for a NODE_OPTIONS heap (export NODE_OPTIONS=--max-old-space-size=6144 && …, NODE_OPTIONS=--max-old-space-size=12288 tsc): accept and drop it, the app's heap applies. 3 more for npm ci / pnpm install chained before the checks in a fresh worktree. Separately 3 jobs failed 'job run starts in <worktree>/backoffice … where its cd finds no …' after registering cd backend from a subfolder: try the cd against the worktree root. src/main/actions/job/job-queue.ts.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-02T11:22:37.520Z",
+  "updatedAt": "2026-12-02T11:22:37.520Z",
+  "column": "Backlog",
+  "order": 9
+}
