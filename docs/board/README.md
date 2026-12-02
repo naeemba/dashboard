@@ -330,8 +330,9 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
   `board-publish-git.ts` (the fetch, commit and push it shares with `/create-task`),
   `board-sync-queue.ts` (the app's one sync per project), each beside its `.test.ts`
 - The `board` command: `board-cli.ts`, `board-cli-entry.ts`, `board-program.ts`, `board-usage.ts`,
-  `board-target.ts` (which project, `--project`), `linked-worktree.ts` (a worktree's board, where a
-  move asks the app nothing) (also `dashboard board`, see [command](../command/README.md))
+  `board-target.ts` (which project, `--project`), `linked-worktree.ts` (a worktree's board, or a
+  checkout's run from its worktree, where a move asks the app nothing; and which checkout a
+  board-less worktree works on) (also `dashboard board`, see [command](../command/README.md))
 - The guard: `board-guard.ts` (which tools and paths are refused), `board-guard-install.ts` (the
   program and the entry under `~/.claude`), each beside its `.test.ts`; `board guard`, handed by
   `board-program.ts` to `src/main/workflow/guard-program.ts`, is the hook's command, and asks the

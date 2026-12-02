@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { realPath } from '../app/real-path';
 import { worktreesRoot } from '../ship/ship';
@@ -28,4 +28,21 @@ export function worktreeCheckoutOf(folder: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+// Whether a `board` command run in `directory` on `project`'s board is on the project's own board,
+// where a move into Ship or Review asks the app. Not when the project is a worktree's own board, and
+// not when the command ran in a worktree of the project: a worktree with no `.dashboard` works on its
+// checkout's board (projectRoot), and its worker's move there stays a file edit that starts nothing,
+// as it does in a project that commits `.dashboard/`.
+export function onProjectBoard(project: string, directory: string): boolean {
+  return !isLinkedWorktree(project) && checkoutAbove(directory) !== project;
+}
+
+// The checkout of the linked worktree the directory is in, from the first `.git` above it, or undefined.
+function checkoutAbove(directory: string): string | undefined {
+  for (let at = resolve(directory); at !== dirname(at); at = dirname(at)) {
+    if (existsSync(join(at, '.git'))) return worktreeCheckoutOf(at);
+  }
+  return undefined;
 }
