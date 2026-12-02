@@ -1,0 +1,11 @@
+{
+  "id": "392def1f-dec6-4a43-a286-8068ef106147",
+  "title": "release.sh re-runs a runnerless macOS leg once",
+  "notes": "From research card 5ba68c32 (sweep of 51 sessions after 2.66.0, 2026-12-02). #8: in 3 of the last 3 releases (all 2026-12-01) attempt 1's macOS leg got no runner (runner_name empty, 0 steps), was cancelled at 15:00 and re-run as attempt 2; the 6 before passed first time. release.sh stops with 'Re-run the failed jobs, then --resume'. Want: when the only failed leg is cancelled with zero steps, gh run rerun --failed once and keep watching. scripts/release.sh, scripts/release-checks-step.mjs.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-02T11:22:53.866Z",
+  "updatedAt": "2026-12-02T11:22:53.866Z",
+  "column": "Backlog",
+  "order": 10
+}
