@@ -441,7 +441,8 @@ The refusal says to ask main in the report. What the shell guard reads (`shellWr
 folder or last path of `cp`, `install` and `ln` (only the last of `rsync`, whose `-t` is
 `--times`), behind a `cd` or inside `sh -c`, with `~`, `$HOME` and `$PWD` expanded. A quoted
 message and a heredoc's body are text, not commands: a commit message naming `~/.claude` goes
-through. A script that writes (`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file`, a
+through. A heredoc fed to `sh`, `bash`, `zsh` or `dash` with no `-c` is the script it runs, and is
+read. A script that writes (`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file`, a
 write inside a quoted `$( … )` and a `git` run there get through: the guard reads the command's
 text, it does not run it.
 

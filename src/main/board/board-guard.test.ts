@@ -35,6 +35,7 @@ describe('writesBoard', () => {
     "sed -E -i.bak -e 's/a b/c/' ./.dashboard/board.json",
     'mv tmp.json .dashboard/board/cards/a.json',
     'cd .dashboard/board && cp ../../a.json cards/',
+    "bash <<'EOF'\necho {} > .dashboard/board/cards/a.json\nEOF",
   ])('refuses the shell writing a board file: %s', (command) => {
     expect(writesBoard('Bash', { command }, '/work/app')).toBe(true);
   });

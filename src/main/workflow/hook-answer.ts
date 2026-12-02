@@ -120,18 +120,26 @@ function cdTarget(part: string, base: string): string | null {
   return changed && resolveWord(changed.words.find((word) => word === '-' || !word.startsWith('-')) ?? '~', base);
 }
 
-// A command line without its heredocs' bodies and closing words: the text a command reads, not commands.
+// Whether a line runs sh, bash, zsh or dash on its standard input, so a heredoc it opens is the script.
+const feedsShell = (line: string) => simpleCommands(line).some((part) => invocation(part, 'sh|bash|zsh|dash') !== null && shellBody(part) === null);
+
+// A command line without its heredocs' bodies and closing words: the text a command reads, not
+// commands. The body fed to a shell (`bash <<'EOF'`) is the script it runs, so it is kept. A closing
+// word starts with a letter, so the `<<` of `$((1<<3))` opens none.
 // ponytail: a `<<WORD` inside quotes is read as one too.
 function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
   let closing: string | null = null;
+  let script = false;
   for (const line of command.split('\n')) {
     if (closing !== null) {
       if (line.trim() === closing) closing = null;
+      else if (script) kept.push(line);
       continue;
     }
     kept.push(line);
-    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(line)?.[2] ?? null;
+    closing = /(?<!<)<<-?\s*(["']?)([A-Za-z_]\w*)\1/.exec(line)?.[2] ?? null;
+    script = closing !== null && feedsShell(line);
   }
   return kept.join('\n');
 }
@@ -190,15 +198,16 @@ function maskQuotes(text: string): string {
 }
 
 // Where a cp, install or ln writes: its `-t`/`--target-directory` folder (`-t` anywhere in a short-flag
-// cluster, the rest of the cluster its folder), else its last path; a lone `ln` path makes a link of
+// cluster, the rest of the cluster its folder, unless after an -o, -g, -m or -S, whose value is the
+// rest of the word: `-oroot` is an owner), else its last path; a lone `ln` path makes a link of
 // its name in the folder. rsync's `-t` is `--times`, so only its last path is read.
 function copiedInto(copied: { verb: string; words: string[] } | null): string[] {
   if (copied === null) return [];
   const { verb, words } = copied;
-  const flag = verb === 'rsync' ? -1 : words.findIndex((word) => /^-[a-zA-Z]*t|^--target-directory(?:=|$)/.test(word));
+  const flag = verb === 'rsync' ? -1 : words.findIndex((word) => /^-[^-ogmS]*t|^--target-directory(?:=|$)/.test(word));
   if (flag !== -1) {
     const word = words[flag];
-    return [/^-[a-zA-Z]*t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : word.replace(/^-[a-zA-Z]*?t|^--target-directory=/, '')];
+    return [/^-[^-ogmS]*t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : word.replace(/^-[^-ogmS]*?t|^--target-directory=/, '')];
   }
   const operands = words.filter((word) => !word.startsWith('-'));
   return verb === 'ln' && operands.length === 1 ? [path.basename(operands[0])] : operands.slice(-1);

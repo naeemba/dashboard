@@ -74,6 +74,9 @@ describe('shared-tooling guard', () => {
     expect(runs('rsync -t a.js ~/.claude/workflows/pr-loop.js')).toBe(true);
     expect(runs('echo x >| ~/.claude/a')).toBe(true);
     expect(runs('cd ~/.claude && ln -s /tmp/rules')).toBe(true);
+    expect(runs('install -oroot a ~/.claude/x')).toBe(true);
+    expect(runs("bash <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
+    expect(runs('x=$((1<<3))\ncp a ~/.claude/x')).toBe(true);
   });
 
   it('lets a shell command read there, and write elsewhere what it read', () => {
