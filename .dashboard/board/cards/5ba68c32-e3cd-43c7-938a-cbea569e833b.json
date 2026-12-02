@@ -1,0 +1,11 @@
+{
+  "id": "5ba68c32-e3cd-43c7-938a-cbea569e833b",
+  "title": "Research: what agents still do by hand that the app could do for them",
+  "notes": "User ask 2026-12-02: take work off the agents' shoulders and put it on the app; make the CLI, MCP tools and their answers easier for an agent. Principle from the user: agents only register and wait; anything that is pure logic belongs to the app.\nSweep the sessions since 2.66.0 (Claude logs under ~/.claude/projects/*/ newer than 2026-12-01 22:02 local, 52 sessions; skip main-dashboard's 43c16374) for: retries after a refusal and what the second call changed; polling or sleep loops; multi-step dances (pr ready --undo, pane report then release, board show before work, pr wait then land); repeated lookups an answer could have carried; commands that failed for a wrong flag or folder; reading the app's own files or logs instead of a command; CLI/MCP answers an agent had to parse or misread.\nSeeds from main's retro, to confirm or drop with numbers: (a) a whole-suite Bash call is refused 32 times; could the guard register it as a job and answer 'registered jN' instead of refusing, when the call is that run and nothing else; (b) NODE_OPTIONS heap flags in job run, 7 of 13 refusals: accept and drop the flag, the app's heap applies; (c) a review loop killed partway is resumed by an agent by hand; (d) the release's macOS leg got no runner for 15 min and was cancelled twice; release.sh could re-run it itself.\nOutput: a ranked list on this card (comment), each with its count, what the agent does now, what the app would do, and the file it lives in; recommended cards. No code. Move to Done when posted.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-02T11:08:50.333Z",
+  "updatedAt": "2026-12-02T11:08:50.333Z",
+  "column": "Backlog",
+  "order": 2
+}
