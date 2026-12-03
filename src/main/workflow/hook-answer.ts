@@ -101,11 +101,12 @@ export function shellBody(part: string): string | null {
   return body === undefined ? null : unquoted(body);
 }
 
-// What may stand before a verb: a subshell or group opening, then sudo, nice, stdbuf or xargs (each
-// with its flags), command, exec, nohup, time, `timeout <duration>` (with its flags) or env (with its
-// assignments), in any order. Behind xargs the verb's own words are read; what it is fed is not.
+// What may stand before a verb: a subshell or group opening, then sudo, nice, stdbuf, xargs or time
+// (each with its flags, time by path too: /usr/bin/time -v), command, exec, nohup, `timeout
+// <duration>` (with its flags) or env (with its assignments), in any order, then an opening again
+// (`time ( … )`). Behind xargs the verb's own words are read; what it is fed is not.
 const FLAGS = String.raw`(?:\s+-\S+(?:\s+[^-\s]\S*)?)*`;
-const PREFIX = String.raw`(?:[({]\s*)?(?:(?:(?:sudo|nice|stdbuf|xargs)${FLAGS}|command|exec|nohup|time(?:\s+-p)?|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*`;
+const PREFIX = String.raw`(?:[({]\s*)?(?:(?:(?:sudo|nice|stdbuf|xargs|(?:\S*/)?time)${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
 
 // The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path).
 export function invocation(part: string, verbs: string): { verb: string; words: string[] } | null {
@@ -267,8 +268,8 @@ function writtenWords(part: string): string[] {
 
 // What a `find` writes: the paths it starts from, for a `-delete`, the file after an `-fprint`,
 // `-fprint0`, `-fprintf` or `-fls`, or once for each start path as `{}` in the command an `-exec`,
-// `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or `+`; an `-execdir` or `-okdir` one runs in
-// the start path. No start path, after the -H, -L, -P or -O options, is `.`.
+// `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or the `+` right after a `{}`; an `-execdir`
+// or `-okdir` one runs in the start path. No start path, after the -H, -L, -P or -O options, is `.`.
 // ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
 // is seen only by a guard that refuses dir itself (both do: the board folder, and ~/.claude).
 function foundWrites(part: string, folder: string): string[] {
@@ -280,7 +281,7 @@ function foundWrites(part: string, folder: string): string[] {
   const paths = starts.length > 0 ? starts : ['.'];
   const deleted = /\s-delete(?=\s|$)/.test(part) ? paths.map((each) => resolveWord(each, folder)) : [];
   const printed = [...part.matchAll(/\s-(?:fprint0?|fprintf|fls)\s+(\S+)/g)].map((match) => resolveWord(unquoted(match[1]), folder));
-  const executed = [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|\+)(?=\s|$)/g)]
+  const executed = [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=\{\}\s+)\+)(?=\s|$)/g)]
     .flatMap((match) => paths.flatMap((each) => {
       const runsIn = match[1].endsWith('dir') ? resolveWord(each, folder) : folder;
       return shellWrites(match[2].replaceAll('{}', each), runsIn);

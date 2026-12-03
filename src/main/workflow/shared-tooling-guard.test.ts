@@ -106,6 +106,13 @@ describe('shared-tooling guard', () => {
     expect(runs('cd ~/.claude && find -delete')).toBe(true);
     expect(runs('find ~/.claude/rules -name x -execdir rm x \\;')).toBe(true);
     expect(runs('find /tmp -fprint ~/.claude/list')).toBe(true);
+    expect(runs("find ~/.claude -name '*.md' -exec sed -i 's/a + b/c/' {} \\;")).toBe(true);
+    expect(runs("find ~/.claude -exec sh -c 'echo $((1 + 2)) > ~/.claude/x' \\;")).toBe(true);
+    expect(runs('time ( rm ~/.claude/x )')).toBe(true);
+    expect(runs('time { rm ~/.claude/x; }')).toBe(true);
+    expect(runs('time (cd ~/.claude && rm settings.json)')).toBe(true);
+    expect(runs('/usr/bin/time -v cp a ~/.claude/x')).toBe(true);
+    expect(runs('command time -v cp a ~/.claude/x')).toBe(true);
   });
 
   it('lets find, xargs and time read there', () => {

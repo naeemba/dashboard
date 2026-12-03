@@ -14,9 +14,9 @@
 // running one without stopping it, and any build into out/ or .vite/ (no-running-app.mjs refuses
 // that while an app runs out of the checkout).
 // ponytail: it reads the command's text. A script of your own, a `$(…)` built at run time, a
-// `python -c` or an `xargs`/`find -exec` running pkill still gets through, a heredoc line that starts
-// with a verb is refused, and a lone `'` in a heredoc body (`Don't`) hides every command after it;
-// matching those means running the shell, and this is a guard rail.
+// `python -c`, a `find -exec` running pkill or the process ids an `xargs` is fed still get through,
+// a heredoc line that starts with a verb is refused, and a lone `'` in a heredoc body (`Don't`) hides
+// every command after it; matching those means running the shell, and this is a guard rail.
 
 import { anyCase, hookRefusal, invocation, pipelines, SHELL_REDIRECT, shellBody, simpleCommands, textField, wordsOf } from './hook-answer';
 
@@ -142,7 +142,7 @@ function killedPids(words: string[]): number[] | 'everything' {
 
 // A pipeline that kills what a `pgrep` or `pidof` in it finds: `kill $(pgrep …)`, `pgrep … | xargs kill`.
 function foundAndKilled(pipeline: string): Selector[] {
-  const kills = simpleCommands(pipeline).some((part) => invocation(part, 'kill') || /^(?:sudo\s+)?xargs\b.*\bkill\b/.test(part));
+  const kills = simpleCommands(pipeline).some((part) => invocation(part, 'kill'));
   if (!kills) return [];
   return [...pipeline.matchAll(/(?:^|[|(`]\s*)(?:sudo\s+)?(pgrep|pidof)\b((?:"[^"]*"|'[^']*'|[^|;&)`"'])*)/g)]
     .flatMap((match) => selectors(match[1], wordsOf(match[2])));

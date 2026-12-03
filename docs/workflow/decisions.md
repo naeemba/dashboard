@@ -205,9 +205,10 @@ through.
   nothing new to `~/.claude/settings.json`. A second command would have been a second entry in every
   user's settings and a second process per Bash call.
 - **It reads the command's text**, as the board guard does. A script of your own, a command built at
-  run time, a `python -c` or an `xargs`/`find -exec` that runs `pkill` still gets through, a heredoc
-  line that starts with one of the verbs is refused, and a lone `'` in a heredoc body (`Don't`)
-  opens a quote that hides every command after it; the hook is a guard rail, not a sandbox.
+  run time, a `python -c`, a `find -exec` that runs `pkill` or the process ids an `xargs` is fed
+  still get through, a heredoc line that starts with one of the verbs is refused, and a lone `'` in
+  a heredoc body (`Don't`) opens a quote that hides every command after it; the hook is a guard
+  rail, not a sandbox.
 - **The refusal says what to do instead**: say the installed app needs a rebuild and restart, and
   stop.
 
@@ -456,5 +457,5 @@ Let through: every read, and the session's own memory folder,
 `~/.claude/projects/<its folder, dashed>/memory`, for its start folder or any worktree of its
 repository, the main checkout's being the one Claude Code names. A `~/.claude/projects` that is
 itself a link, into a dotfiles repository, keeps that folder writable where it really is; a
-memory folder that is a link of its own is refused, wherever it points. Main and
-a Claude of your own are not refused: the user changes that tooling, through main or by hand.
+memory folder that is a link of its own into the shared tooling is refused. Main and a Claude of
+your own are not refused: the user changes that tooling, through main or by hand.
