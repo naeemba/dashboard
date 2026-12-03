@@ -207,15 +207,15 @@ export function formatList(board: Board, columns: readonly number[] = board.colu
   ].join('\n');
 }
 
-// One card in full, for `show` and the brief a shipped card's agent starts on (card-brief.ts): the
-// line `list` prints for it, then its description, then its subtasks, then its trail oldest first. The trail is the half you cannot get from `list` — a line per card has nowhere
+// One card in full: the line `list` prints for it, then its description, then its subtasks, then its
+// trail oldest first. The trail is the half you cannot get from `list` — a line per card has nowhere
 // to put it — and reading it back is what stops the same finding being written twice. The subtasks
 // are here because `list` prints no parent: a worker told to read them had nothing to find them by.
 //
 // The body is indented two spaces so that only a separator ever sits hard against the left margin: a
 // comment recording a diff hunk starts its line `--- a/src/board.ts`, and unindented it would read
 // back as another entry, dated `a/src/board.ts`.
-export function formatCard(board: Board, column: string, card: Card): string {
+function formatCard(board: Board, column: string, card: Card): string {
   const flight = flightParts(card);
   const subtasks = board.columns.flatMap(({ name, cards }) => cards
     .filter((child) => child.parent === card.id)

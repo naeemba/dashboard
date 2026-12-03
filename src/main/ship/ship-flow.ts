@@ -47,11 +47,13 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
   // the app.
   const shippingCards = new Set<string>();
   // Read at each ship, so a hand edit of projects.yaml or the settings screen holds from the next one.
-  async function prompt(projectPath: string, cardId: string, base: BaseBranch): Promise<string> {
+  // Not async: a board that fails to read throws here, in the ship's try, rather than as a rejection
+  // nobody awaits while the worktree is made.
+  function prompt(projectPath: string, cardId: string, base: BaseBranch): Promise<string> {
     const board = ports.board(projectPath);
     const inFlight = inFlightBranches(board, cardId);
-    const changed = new Map(await Promise.all(inFlight.map(async ({ card, branch }) => [card.id, await branchFiles(projectPath, base, branch)] as const)));
-    return workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), cardBrief(board, cardId, base, inFlight, changed));
+    return Promise.all(inFlight.map(async (other) => ({ ...other, files: await branchFiles(projectPath, base, other.branch) })))
+      .then((withFiles) => workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), cardBrief(board, cardId, base, withFiles)));
   }
 
   // The whole ship, in the order the design doc sets out. Each step's failure stops the flow and comes
@@ -78,6 +80,8 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     const forwarded = await fastForwardCheckout(answering('git'), projectPath, base.remote, base.branch, { fetch: false });
     if (forwarded.behind) ports.log({ level: 'warn', kind: 'ship', project: projectPath, message: forwarded.line });
 
+    // Started beside the worktree rather than after it: the diffs only read objects, and the queue is held.
+    const brief = prompt(projectPath, cardId, base);
     const { branch, worktreePath } = await ports.makeWorktree({ projectPath, title, cardId, base });
 
     // Recorded the moment the folder is on disk, and before the pane, so a worktree that exists is always
@@ -91,7 +95,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
       cardId, title, projectPath, branch, worktreePath, pane: null, startedAt: new Date().toISOString(),
       reviewing: false,
     });
-    return ports.attachPane(entry, slot, await prompt(projectPath, cardId, base));
+    return ports.attachPane(entry, slot, await brief);
   }
 
   return async function shipCard(request: ShipRequest): Promise<ShipResult> {

@@ -142,9 +142,9 @@ describe('the prompt a ship starts its agent on', () => {
     await shipCard(request(projectPath));
     const brief = prompts[0];
     expect(brief).toContain('Todo  medium  card  the card');
-    expect(brief).toContain('Doing  local  the local card  (local-work)\n  local.ts');
-    expect(brief).toContain('Doing  pushed  the pushed card  (pushed-work)\n  pushed.ts');
-    expect(brief).toContain('Doing  gone  the gone card  (nowhere)\n  (its branch is not in this repository)');
+    expect(brief).toContain('Doing  medium  local  the local card  (local-work)\n  local.ts');
+    expect(brief).toContain('Doing  medium  pushed  the pushed card  (pushed-work)\n  pushed.ts');
+    expect(brief).toContain('Doing  medium  gone  the gone card  (nowhere)\n  (its branch is not in this repository)');
   });
 });
 

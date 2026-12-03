@@ -48,7 +48,7 @@ remote it is on. The fifth is settings `review.autoLoop`, read at each ship: wit
 waits on CI itself.
 
 After a blank line the prompt carries the card's brief, read at the ship
-(`card-brief.ts`): the card and each subtask as `board show` prints them, then every
+(`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every
 other card in Doing or Review with a branch and the files that branch changes off
 `<remote>/<base branch>` (the local branch, else the remote's; the first 15 named,
 the rest counted). The agent reads them there rather than asking the board and git.

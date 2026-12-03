@@ -1,8 +1,8 @@
-import { columnNamed, DOING_COLUMN, REVIEW_COLUMN, type Board, type Card } from '../../shared/board/board';
-import { findCard, formatCard } from '../board/board-cli';
+import { childrenOf, DOING_COLUMN, flightParts, isColumnNamed, REVIEW_COLUMN, type Board, type Card } from '../../shared/board/board';
+import { runBoardCommand } from '../board/board-cli';
 import type { BaseBranch } from '../app/base-branch';
 
-// What a shipped card's agent is handed besides the command: the card and its subtasks as `board
+// What a shipped card's agent is handed besides the command: the card and each subtask as `board
 // show` prints them, and every other card in flight with the files its branch changes. Read at
 // dispatch, so the agent does not ask again: a sweep of 51 sessions found 47 `board show` of the card
 // the pane was started for and 39 calls listing Doing and Review and reading branches' files
@@ -17,31 +17,27 @@ export type InFlight = { column: string; card: Card; branch: string };
 // The cards in Doing or Review with a branch, other than the one being shipped: the ones whose files
 // can conflict with it. A card with no branch has no files yet.
 export function inFlightBranches(board: Board, cardId: string): InFlight[] {
-  return [DOING_COLUMN, REVIEW_COLUMN].flatMap((name) => {
-    const column = board.columns[columnNamed(board, name)];
-    if (column === undefined) return [];
-    return column.cards.flatMap((card) => (card.id === cardId || card.branch === undefined ? [] : [{ column: column.name, card, branch: card.branch }]));
-  });
+  return board.columns
+    .filter(({ name }) => isColumnNamed(name, DOING_COLUMN) || isColumnNamed(name, REVIEW_COLUMN))
+    .flatMap(({ name, cards }) => cards.flatMap((card) => (card.id === cardId || card.branch === undefined ? [] : [{ column: name, card, branch: card.branch }])));
 }
 
-// The text after the command. `changed` holds each in-flight card's files off the base, or null for
-// a branch this repository does not have. A card no longer on the board gets no brief: the agent's
-// own `board show` says it is gone.
-export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlight: readonly InFlight[], changed: ReadonlyMap<string, readonly string[] | null>): string {
-  const at = findCard(board, cardId);
-  if ('message' in at) return '';
-  const column = board.columns[at.column];
-  const card = column.cards[at.card];
-  const subtasks = board.columns.flatMap(({ name, cards }) => cards.filter((child) => child.parent === card.id).map((child) => formatCard(board, name, child)));
-  const others = inFlight.flatMap(({ column: name, card: other, branch }) => [
+// The text after the command. Each in-flight card carries its files off the base, or null for a branch
+// this repository does not have. A card no longer on the board gets no brief: the agent's own `board
+// show` says it is gone.
+export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlight: readonly (InFlight & { files: readonly string[] | null })[]): string {
+  const shown = show(board, cardId);
+  if (shown === '') return '';
+  const subtasks = childrenOf(board, cardId).map((child) => show(board, child.id));
+  const others = inFlight.flatMap(({ column, card, files }) => [
     '',
-    `${name}  ${other.id}  ${other.title}  (${branch})`,
-    ...filesOf(changed.get(other.id) ?? null, base),
+    [column, card.priority, card.id, `${card.title}  (${flightParts(card).join(' · ')})`].join('  '),
+    ...filesOf(files, base),
   ]);
   return [
     'The card, as `board show` printed it at dispatch:',
     '',
-    formatCard(board, column.name, card),
+    shown,
     ...subtasks.flatMap((text) => ['', 'Subtask:', '', text]),
     '',
     others.length === 0
@@ -49,6 +45,12 @@ export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlig
       : `In flight beside it, with the files each branch changes off ${base.remote}/${base.branch}:`,
     ...others,
   ].join('\n');
+}
+
+// The `board show` command itself, not its formatter, so the brief cannot drift from what it prints.
+function show(board: Board, cardId: string): string {
+  const shown = runBoardCommand(board, ['show', cardId]);
+  return shown.ok ? shown.output : '';
 }
 
 function filesOf(files: readonly string[] | null, base: BaseBranch): string[] {
