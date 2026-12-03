@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-02T11:18:17.937Z",
-  "updatedAt": "2026-12-03T11:17:21.863Z",
+  "updatedAt": "2026-12-03T11:20:29.560Z",
   "branch": "a-whole-test-run-in-a-subshell-or-through-x",
   "pullRequest": 517,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-03T11:17:21.862Z",
       "body": "Review loop converged after 3 rounds, ready to merge. CI passed on ddebd4aa. Two changes from what the card asked for: (1) a vitest run fed by xargs is refused with a request for its files instead of going to the job queue, because the gate cannot see the files xargs passes; a typechecker behind xargs still goes to the queue. (2) An agent scope gets VITEST_MAX_WORKERS of one per 2G of its memory cap instead of a fixed 2, which is still 2 at the 4G cap. Nothing left open."
+    },
+    {
+      "at": "2026-12-03T11:20:29.525Z",
+      "body": "Pull request #517 merged: A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers https://github.com/naeemba/dashboard/pull/517"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 439
 }

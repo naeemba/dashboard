@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-02T11:21:17.511Z",
-  "updatedAt": "2026-12-03T11:10:14.254Z",
+  "updatedAt": "2026-12-03T11:20:31.079Z",
   "branch": "deliver-a-worker-s-last-message-to-main-whe",
   "pullRequest": 519,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-03T11:10:14.254Z",
       "body": "Review loop: converged, ready to merge (floor-addressed, 2 rounds). Fix commits e5c3d6cc, 2a97f994; final check accepted 2a97f994. No threads open, nothing blocked on a person, no conflict with main. CI green on the head commit. Step 1 printed 'was ready'."
+    },
+    {
+      "at": "2026-12-03T11:20:31.047Z",
+      "body": "Pull request #519 merged: Hand main a finished worker's last message as its report https://github.com/naeemba/dashboard/pull/519"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 440
 }
