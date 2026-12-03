@@ -229,22 +229,22 @@ export function leavesScope(command: string): boolean {
 // What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
 // substitution, sudo, env or xargs. A `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run
 // build`) when its value is no flag and names no code, as a flag's is read, and its name is not
-// NODE_OPTIONS: that loads code into every node the run starts, and on Linux the job's scope already
-// sets the heap an agent reaches for it to give (JOB_HEAP_FLAG), which the refusal names, with the
-// way to give one by hand. The words that choose how the program runs (launcherWords) hold no flag
-// that evaluates code (`node --eval`, `npm --node-options --require`, `npx --package=…`, which
-// fetches the program); that test reads only them, as a program's own `-p` or `-race` is no eval. A
-// flag before the program gives it no value but a number (`--max-old-space-size=4096`, not
-// `--inspect=0.0.0.0:9229`); a package manager's own (`--filter=web`) is not before it. No flag
-// anywhere names code to load (`--config=…`, `=./x.mjs`, `=data:…`) or a flag of its own
-// (`--node-options=--require=…`); any other value is the program's choice of what to check
-// (`--reporter=dot`, `-count=1`).
+// NODE_OPTIONS: that loads code into every node the run starts. One that sets only a heap is dropped
+// before this reads the line (withoutHeap), as on Linux the job's scope already sets one
+// (JOB_HEAP_FLAG); the refusal of any other names it, with the way to give one by hand. The words that
+// choose how the program runs (launcherWords) hold no flag that evaluates code (`node --eval`,
+// `npm --node-options --require`, `npx --package=…`, which fetches the program); that test reads only
+// them, as a program's own `-p` or `-race` is no eval. A flag before the program gives it no value but
+// a number (`--max-old-space-size=4096`, not `--inspect=0.0.0.0:9229`); a package manager's own
+// (`--filter=web`) is not before it. No flag anywhere names code to load (`--config=…`, `=./x.mjs`,
+// `=data:…`) or a flag of its own (`--node-options=--require=…`); any other value is the program's
+// choice of what to check (`--reporter=dot`, `-count=1`).
 // The job run door refuses anything else (job-queue.ts): its allow rule skips auto mode's classifier
 // and the guards read only the outer line, so a job holding `git push --force` would run unjudged.
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
-export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= (on Linux each job\'s node'
-  + ` already has ${JOB_HEAP_FLAG}; to set a heap, put it before the program's .js file: node`
+export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= but a heap, which is dropped (on Linux'
+  + ` each job's node already has ${JOB_HEAP_FLAG}; to set one anyway, put it before the program's .js file: node`
   + ' --max-old-space-size=N node_modules/typescript/bin/tsc), no VAR= whose value is a flag or a code file, no flag before the program that runs'
   + ' code or gives a value other than a number, and no flag naming a config, a code file or a flag of its own';
 const SUBSTITUTES = /[<>`]|\$\(/;
@@ -291,6 +291,16 @@ function holdsOnlyHeavyRuns(part: string): boolean {
 
 export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(holdsOnlyHeavyRuns);
 
+// A NODE_OPTIONS that sets only a heap, before a program (`NODE_OPTIONS=--max-old-space-size=12288 tsc`)
+// or exported ahead of the line (`export NODE_OPTIONS=--max-old-space-size=6144 && pnpm check`): 4 of 8
+// job run refusals in a sweep of 51 sessions (2026-12-02). It loads no code, and on Linux the job's own
+// heap (JOB_HEAP_FLAG) fits the scope where a bigger one is killed by it, so the line is taken without
+// it. Any other NODE_OPTIONS stays on the line, for onlyHeavyRuns to refuse.
+const HEAP_ONLY = String.raw`NODE_OPTIONS=(["']?)--max-old-space-size=\d+\1`;
+const EXPORTED_HEAP = new RegExp(String.raw`(?<=(?:^|[;&|(\n])\s*)export\s+${HEAP_ONLY}\s*(?:&&|;|\n|$)\s*`, 'g');
+const HEAP_ASSIGNMENT = new RegExp(String.raw`(?<=(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*)${HEAP_ONLY}\s+`, 'g');
+export const withoutHeap = (command: string) => command.replace(EXPORTED_HEAP, '').replace(HEAP_ASSIGNMENT, '').trim();
+
 // The folder a `cd` before the line's first run moves to that is not there, from the folder the job
 // starts in, or null. `cd backend && npm run type-check` registered from inside backend ended at once
 // with exit 1 (j90, 2026-12-01). Reading stops at the first part that is no `cd`, as a build may make
@@ -313,7 +323,7 @@ function heavyParts(command: string): string[] {
   return simpleCommands(command).flatMap((part) => {
     const body = shellBody(part);
     if (body !== null) return heavyParts(body);
-    const bare = bareCommand(part).replace(XARGS, '');
+    const bare = withoutHeap(bareCommand(part).replace(XARGS, ''));
     return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
   });
 }
@@ -350,7 +360,7 @@ export function heavyRunGuard(toolName: string, toolInput: unknown) {
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${jobRunLine('<command>')}, ${END_TURN}`);
   }
-  const rest = heavy === command ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
+  const rest = heavy === withoutHeap(command) ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${jobRunLine(heavy)}, ${END_TURN}${rest} One test`
     + ' file or a filter runs here as before.');

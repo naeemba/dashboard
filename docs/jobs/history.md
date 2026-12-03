@@ -21,3 +21,6 @@ One line per merged change: date and why.
   `FAIL` and `error TS` by hand, 26 times in 12 sessions
 - 2026-12-03 — The guard sees a heavy run inside a subshell or behind xargs,
   and no longer refuses `V=$(…vitest)`: whole runs in `( … | tail)` got past it
+- 2026-12-03 — job run drops a `NODE_OPTIONS` heap rather than refusing it, and
+  starts a `cd` that finds no folder from a subfolder at the worktree's top: 4
+  heap refusals and 3 failed `cd`s in a sweep of 51 sessions

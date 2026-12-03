@@ -35,8 +35,10 @@ Now:
   (jobs-decision-5). It takes only heavy runs and the `cd` before them
   (jobs-decision-6), with a `VAR=value` before the program but never
   `NODE_OPTIONS`, whose refusal names the heap each job has on Linux and how
-  to set one, and refuses a `cd`, before the first run, to a folder that is
-  not there (jobs-decision-8). The check
+  to set one (jobs-decision-8); one that sets only a heap is dropped instead.
+  A `cd`, before the first run, to a folder that is not there is tried from the
+  worktree's top, where the job then starts, and refused when not there either
+  (jobs-decision-9). The check
   routes work and is no security boundary: a run that gets past it has only the rights the agent had
   (jobs-decision-7).
 - **The queue starts a job** while fewer than `jobs.slots` (2) run, a heavy run
