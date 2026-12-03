@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T11:22:53.866Z",
-  "updatedAt": "2026-12-03T12:18:44.584Z",
+  "updatedAt": "2026-12-03T12:19:32.603Z",
   "branch": "release-sh-re-runs-a-runnerless-macos-leg-o",
   "pullRequest": 528,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-03T12:18:44.584Z",
       "body": "Review loop converged, ready to merge. 1 round, 3 low/nit findings fixed (ee830e8f, f73c969a, a3b83ead): runnerlessLegs returns '' unless the run's conclusion is 'failure' (a deliberately cancelled run is not re-run) with a test; workflow-decision-6 got its runnerlessLegs bullet; failedJobNames test in its own describe. None rejected, nothing open. CI passed on the head commit."
+    },
+    {
+      "at": "2026-12-03T12:19:32.543Z",
+      "body": "Pull request #528 merged: release.sh re-runs a runnerless macOS leg once https://github.com/naeemba/dashboard/pull/528"
     }
   ],
-  "column": "Review",
-  "order": 6
+  "column": "Done",
+  "order": 446
 }
