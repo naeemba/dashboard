@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:18:28.233Z",
-  "updatedAt": "2026-12-03T11:42:37.083Z",
+  "updatedAt": "2026-12-03T11:52:10.378Z",
   "branch": "job-run-wait-a-workflow-subagent-can-wait-o",
-  "column": "Doing",
+  "pullRequest": 525,
+  "comments": [
+    {
+      "at": "2026-12-03T11:52:10.351Z",
+      "body": "Pull request #525 opened: job run --wait: a workflow subagent waits on its job in its call https://github.com/naeemba/dashboard/pull/525"
+    }
+  ],
+  "column": "Review",
   "order": 4
 }
