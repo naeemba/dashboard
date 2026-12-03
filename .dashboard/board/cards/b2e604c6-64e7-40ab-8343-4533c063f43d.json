@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-02T11:21:31.294Z",
-  "updatedAt": "2026-12-03T10:45:53.468Z",
+  "updatedAt": "2026-12-03T10:57:06.140Z",
   "branch": "job-finished-message-lists-what-failed",
   "pullRequest": 518,
   "comments": [
     {
       "at": "2026-12-03T10:45:53.431Z",
       "body": "Pull request #518 opened: Lead a job's result with what its log says failed https://github.com/naeemba/dashboard/pull/518"
+    },
+    {
+      "at": "2026-12-03T10:57:06.140Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1: 3 findings, all fixed in b1ad1855 (each failing test file named once, singular count for one failure, a test for the runner's failing-log read). Round 2 re-review: 0 unresolved. CI green on the head commit."
     }
   ],
   "column": "Review",
