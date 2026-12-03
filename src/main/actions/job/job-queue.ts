@@ -139,12 +139,18 @@ function deliver(ports: Ports, job: Job): void {
   ports.state.waiters.delete(job.id);
 }
 
-// The latest done job of this command in this folder whose result the asker's pane waited on and never
-// took: it ended between the cap's answer and the same line run again, which answers with it rather
-// than running the job twice.
+// How long after its end a job's result still answers a cut wait: the gap is one subagent turn, the
+// cap's answer to the same line again. Past it the code may have changed, so the line runs anew.
+const UNANSWERED_FOR_MS = 5 * 60_000;
+
+// The latest done job of this command in this folder, ended within UNANSWERED_FOR_MS, whose result the
+// asker's pane waited on and never took: it ended between the cap's answer and the same line run
+// again, which answers with it rather than running the job twice.
 function endedUnanswered(ports: Ports, wanted: Pick<Job, 'command' | 'folder'>, asker: JobAsker): { job: Job; asker: JobAsker } | undefined {
+  const since = ports.now() - UNANSWERED_FOR_MS;
   for (const job of [...ports.state.jobs].reverse()) {
     if (job.state !== 'done' || job.command !== wanted.command || job.folder !== wanted.folder) continue;
+    if (Date.parse(job.endedAt ?? '') < since) continue;
     const waited = job.askers.find((each) => each.waits === true && each.pane === asker.pane && each.paneProject === asker.paneProject);
     if (waited !== undefined) return { job, asker: waited };
   }

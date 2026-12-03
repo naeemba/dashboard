@@ -115,6 +115,21 @@ describe('job.run --wait', () => {
     expect(spawned).toEqual(['j1', 'j2']);
   });
 
+  it('runs a cut wait anew once the job that ended meanwhile is more than 5 minutes old', async () => {
+    let now = Date.parse('2026-11-30T10:00:00.000Z');
+    const { queue, timers, spawned } = queueWith(undefined, { now: () => now });
+    queue.ready(new Set(), () => null);
+    const first = wait(queue, 'pnpm check');
+    await settle();
+    timers.find((timer) => timer.ms === 9 * 60_000)?.run();
+    await first;
+    queue.ended('j1', 0);
+    now += 5 * 60_000 + 1;
+    void wait(queue, 'pnpm check');
+    await settle();
+    expect(spawned).toEqual(['j1', 'j2']);
+  });
+
   it('marks a wait\'s asker gone once its pane is forgotten', async () => {
     const { queue, saved } = queueWith();
     queue.ready(new Set(), () => null);

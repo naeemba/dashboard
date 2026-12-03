@@ -214,7 +214,8 @@ for would wake it mid-loop. The pane's own registration of the same job turns ty
 
 The call answers by 9 minutes, under the Bash tool's 10-minute ceiling, saying the job is still
 going; the same line again joins the job, so nothing reruns. One that ended between the cap's answer
-and the line again answers with that job's result, once. A waiting command killed before then
+and the line again answers with that job's result, once, if it ended within 5 minutes: later, the
+code may have changed, so the line runs anew. A waiting command killed before then
 loses only its answer: the job runs on and `job list` names its log. The waiting mark is dropped
 when jobs.json is read, so after an app restart, which cut every waiting call, the result is typed
 in as for any asker. Releasing the pane marks a wait's asker gone like any other. The `job_run`
