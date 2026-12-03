@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T11:22:53.866Z",
-  "updatedAt": "2026-12-02T11:22:53.866Z",
-  "column": "Backlog",
-  "order": 10
+  "updatedAt": "2026-12-03T12:04:04.644Z",
+  "branch": "release-sh-re-runs-a-runnerless-macos-leg-o",
+  "column": "Doing",
+  "order": 2
 }
