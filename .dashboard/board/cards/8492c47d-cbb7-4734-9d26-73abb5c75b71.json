@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:18:28.233Z",
-  "updatedAt": "2026-12-03T11:52:10.378Z",
+  "updatedAt": "2026-12-03T12:15:11.543Z",
   "branch": "job-run-wait-a-workflow-subagent-can-wait-o",
   "pullRequest": 525,
   "comments": [
     {
       "at": "2026-12-03T11:52:10.351Z",
       "body": "Pull request #525 opened: job run --wait: a workflow subagent waits on its job in its call https://github.com/naeemba/dashboard/pull/525"
+    },
+    {
+      "at": "2026-12-03T12:15:11.543Z",
+      "body": "Review loop converged in 3 rounds (commits 4a356d8a, 3ca9d4c8). Windows CI then failed: the new --wait test expected a / log path. Fixed in c61e62da, and CI is green on it. Open: one out-of-scope thread at job-cli.ts:14 (old hand-written 600000 prompts, moved to the follow-up issue). The loop's local pnpm check never ran because the installed app predates --wait, so CI is the check. Converged, ready to merge."
     }
   ],
   "column": "Review",
