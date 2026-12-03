@@ -16,5 +16,8 @@ One line per merged change: date and why.
   registered again in one day (jobs-decision-8)
 - 2026-12-01 — The manager's queues section lists the jobs, opens a job's log
   and cancels any project's job: the queue showed nowhere but `job list`
+- 2026-12-03 — A job's result leads with what failed, pulled from the log: a
+  failing run's last lines are its summary, so sessions grepped the log for
+  `FAIL` and `error TS` by hand, 26 times in 12 sessions
 - 2026-12-03 — The guard sees a heavy run inside a subshell or behind xargs,
   and no longer refuses `V=$(…vitest)`: whole runs in `( … | tail)` got past it

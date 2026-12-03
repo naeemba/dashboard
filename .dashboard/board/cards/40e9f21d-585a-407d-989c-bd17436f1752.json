@@ -1,0 +1,11 @@
+{
+  "id": "40e9f21d-585a-407d-989c-bd17436f1752",
+  "title": "One set of failure matchers for pnpm check and the job-finished message",
+  "notes": "Follow-up from PR #518: src/main/jobs/job-failures.ts repeats the matchers in scripts/check.mjs (REASONS) because src/ cannot import from scripts/. Move them to one place both read (e.g. a plain .mjs or JSON under src/shared that check.mjs imports), so the two cannot drift.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-03T10:57:28.505Z",
+  "updatedAt": "2026-12-03T10:57:28.505Z",
+  "column": "Backlog",
+  "order": 14
+}

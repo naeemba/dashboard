@@ -50,9 +50,12 @@ Now:
   (jobs-decision-3). Its output goes to `<userData>/jobs/<id>.log`.
 - **When it ends**, ``job <id> `<command>` in <folder>: exit N after 4m12s``,
   its last 30 lines and the log's path are typed into the pane that registered
-  it, as `pane send` types (jobs-decision-4). Once that pane is another agent's,
-  or has none, the project's main is told instead. A worker that ended its turn
-  on a job is paused, not stopped: main is told nothing of it.
+  it, as `pane send` types (jobs-decision-4). A run that did not pass leads with
+  a `Failed:` block read from its log (`job-failures.ts`): the test files its
+  FAIL lines name, once each, the count and first 8 of tsc's `error TS` lines and of
+  eslint's errors. Once that pane is another agent's, or has none, the
+  project's main is told instead. A worker that ended its turn on a job is
+  paused, not stopped: main is told nothing of it.
 - **A job must end.** `job run` refuses a dev server, a watcher or `docker compose up` without `-d`,
   and a job still running after `jobs.ceilingMinutes` (60) is stopped, its scope with it, and told
   as stopped at the ceiling (jobs-decision-6).
