@@ -75,15 +75,17 @@ it lands the pull request with `dashboard pr land` ([command](../command/README.
 which merges the head commit whose checks it waited on (ship-decision-1).
 
 On GitHub the prompt runs `~/.claude/workflows/pr-loop.js` straight from the
-Workflow tool rather than through `/pr-loop`, and does that command's fixed
-steps itself in two calls: one, beside the Workflow call, marks the pull request
-a draft (when it was ready) and posts `Review loop started`; the other, after the
-loop, posts `Review loop finished: <status>`, marks it ready again and runs the
-wait or land, all in one background call. Both marks are `pr ready`, which
-refuses a pull request that conflicts with its base as it runs, so the worker
-merges the base while it is still a draft and runs the close again. Only a
-draft flag gh reads as `true` skips the wait or land: a flag gh could not read
-is read again at the close, and only a second failed read is treated as ready.
+Workflow tool rather than through `/pr-loop`. That command's opening steps are
+the app's, made just before the agent starts (`review-mark.ts`): it marks the
+pull request a draft (when it was ready) and posts `Review loop started`, and
+the prompt says what it found. A start that then fails marks it ready again, or
+the next start would take it for a person's draft. The close is the worker's,
+after the loop: `Review loop finished: <status>`, the ready mark and the wait or
+land, all in one background call. The ready is `pr ready`, which refuses a pull
+request that conflicts with its base as it runs, so the worker merges the base
+while it is still a draft and runs the close again. Only a pull request the app
+found a draft skips the wait or land: a flag gh could not read is read again at
+the close, and only a second failed read is treated as ready.
 The worker reads the card in that first message too, and
 arms no wakeup: the Workflow tool says when the loop ends. GitLab's `/mr-loop`
 has no such steps and runs as it is (ship-decision-6).
@@ -212,9 +214,10 @@ Whether its loop already finished is read off the merge request's notes through 
 - Given the claude-pr-loop checkout was pulled but `install.sh` not rerun, when the app starts or a
   review starts, then the status bar says the installed workflow differs and to run `./install.sh`
   in the checkout, and the review start is refused with that line (`review-loop-install.test.ts`).
-- Given a GitHub review, when its pane starts, then the draft flag, the start comment, the Workflow
-  call and the card read go in one message, and the finish comment, the ready
-  flag and the CI wait or land in one background call (`review.test.ts`).
+- Given a GitHub review, when its pane is about to start, then the app marks the draft flag and
+  posts the start comment, and undoes the mark if the start fails (`review-mark.test.ts`); the
+  Workflow call and the card read go in one message, and the finish comment, the ready flag and
+  the CI wait or land in one background call (`review.test.ts`).
 - Given a `worktrees.json` that does not parse, when the app reads it, then it is moved aside as
   `worktrees.json.broken` (`worktrees.json.2.broken` and on if that name is taken) and the list
   opens empty (`worktree-store.test.ts`).

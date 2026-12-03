@@ -15,6 +15,9 @@ import { runProgram } from '../../app/git';
 import { projectForge } from '../../app/forge';
 import { reviewFinished } from '../../ship/review-finished';
 import { pullRequestEnded } from '../../ship/pull-request-ended';
+import { markReviewStarted, unmarkReviewStarted } from '../../ship/review-mark';
+import { answering } from '../../command/gh-answer';
+import { setTimeout as delay } from 'node:timers/promises';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from '../../ship/review-flow';
 import { CLAUDE_FOLDER, loopWorkflow, reviewLoopMissing } from '../../ship/review-loop-install';
 import { entryForCard } from '../../ship/worktree-store';
@@ -35,7 +38,7 @@ import { cardStart } from './start';
 // What only main.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
 // decision is in the actions, ship-flow.ts and review-flow.ts.
 export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 'board'>
-  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'pullRequestEnded' | 'forgeOf' | 'loopMissing' | 'workflow' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
+  & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'pullRequestEnded' | 'forgeOf' | 'loopMissing' | 'workflow' | 'markStarted' | 'unmarkStarted' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
     table: Channels;
     boardLog: BoardChanges;
     // Every board write here goes to origin behind it (board-sync-queue.ts).
@@ -83,6 +86,8 @@ export function cardActions(main: CardActionsMain): CardActions {
   const projectBoard = (projectPath: string) =>
     isProjectBoard(projectPath, main.worktrees().map((entry) => entry.worktreePath), realPath, isLinkedWorktree);
 
+  // gh in the project's folder, as `dashboard pr` runs it there.
+  const github = (projectPath: string) => ({ gh: (words: string[]) => answering('gh')(projectPath, words), wait: delay });
   const reviews: ReviewSweep = reviewSweep({
     ...main,
     writeBoard: writeShown,
@@ -95,6 +100,8 @@ export function cardActions(main: CardActionsMain): CardActions {
     setAsideUntracked,
     now: Date.now,
     workflow: loopWorkflow(CLAUDE_FOLDER),
+    markStarted: (projectPath, pullRequest) => markReviewStarted(github(projectPath), pullRequest),
+    unmarkStarted: (projectPath, pullRequest, mark) => unmarkReviewStarted(github(projectPath), pullRequest, mark),
     follow: (projectPath, id) => follow.call({ projectPath, id }),
     retry: (id) => {
       const entry = entryForCard(main.worktrees(), id);

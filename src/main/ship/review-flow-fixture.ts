@@ -95,6 +95,8 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       loopMissing: () => null,
       autoLoop: () => true,
       workflow: '/home/u/.claude/workflows/pr-loop.js',
+      markStarted: async () => 'was ready',
+      unmarkStarted: async () => undefined,
       loopChecked: () => undefined,
       follow: async () => ({ output: 'ship-it has no pull request' }),
       retry: async () => undefined,

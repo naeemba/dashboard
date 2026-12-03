@@ -99,3 +99,6 @@ One line per merged change: date and why.
   agent started in: main looked each one up with guessed greps of `pane list`
 - 2026-12-03 — A ship's prompt carries the card, its subtasks and every other in-flight card's
   branch with the files it changes, read at dispatch, so the agent stops asking the board and git
+- 2026-12-03 — The app marks a GitHub review's pull request a draft and posts `Review loop
+  started` before the agent starts, and the prompt says what it found: 17 review sessions spent
+  their first turn on those same calls

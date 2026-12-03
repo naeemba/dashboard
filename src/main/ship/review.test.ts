@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import { awaitsReview, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
+import type { DraftMark } from './review-mark';
 
 const CARD = '7bd176c4-65d3-45b6-8237-58625797ea93';
 
@@ -150,16 +151,14 @@ describe('reviewPrompt', () => {
     for (const merge of [true, false]) {
       const github = reviewPrompt(CARD, 12, '/work/api', merge, 'github', WORKFLOW);
       expect(github).toContain('In one message, side by side');
-      expect(github).toContain('false) node "$DASHBOARD_COMMAND" pr ready 12 --undo && echo was ready');
-      // A gh error prints nothing, which is not a draft: only `true` skips the land.
-      expect(github).toContain('true) echo was a draft ;; *) echo could not read the draft flag');
-      expect(github).toContain('gh pr comment 12 --body "Review loop started.');
+      // The app marks the draft and posts the start comment before the agent starts (review-mark.ts).
+      expect(github).not.toContain('--undo');
+      expect(github).not.toContain('Review loop started');
+      expect(github).toContain('the app found it ready and marked it a draft');
       // The heading review-finished.ts reads to skip a loop already run at the head.
       expect(github).toContain("gh pr comment 12 --body-file - <<'END'");
       expect(github).toContain('Its first line is `Review loop finished: <status>`');
       expect(github).toContain('node "$DASHBOARD_COMMAND" pr ready 12 && <step 2\'s command>');
-      // An unread flag is read again at the close: a person's draft is never landed on a gh error.
-      expect(github).toContain('true) echo still a draft ;; *) node "$DASHBOARD_COMMAND" pr ready 12 && <step 2\'s command> ;; esac');
       expect(github).toContain('`conflicts with <base>: <files>` and leaving it a draft');
       expect(github).toContain(merge ? 'pr land 12`, the last command of step 1\'s closing call' : 'pr wait 12`, the last command');
       expect(github).toContain('do not run /pr-loop itself');
@@ -171,6 +170,16 @@ describe('reviewPrompt', () => {
       expect(forgePrompt).not.toContain('SendMessage');
     }
     expect(reviewPrompt(CARD, 7, '/work/insta', false, 'gitlab', WORKFLOW)).toContain('Run /mr-loop 7.');
+  });
+
+  // What the app's mark found decides the close: a person's draft is never marked ready, and an unread
+  // flag is read again so a gh error does not land a draft.
+  it('closes by what the app\'s draft mark found', () => {
+    const close = (mark: DraftMark) => reviewPrompt(CARD, 12, '/work/api', false, 'github', WORKFLOW, mark);
+    expect(close('was a draft')).not.toContain('pr ready 12');
+    expect(close('was a draft')).toContain('a pull request that was a draft stays one');
+    expect(close('could not read the draft flag')).toContain('true) echo still a draft ;; *) node "$DASHBOARD_COMMAND" pr ready 12 && <step 2\'s command> ;; esac');
+    expect(close('could not mark it a draft')).toContain('Say on the card that the app could not');
   });
 
   // The land steps copied out of a prompt had no second try on a network error and no reading back of

@@ -13,6 +13,7 @@ import { dirtyWaitNotice, dirtyWaits } from './dirty-wait';
 import { namedFiles } from '../../shared/ship/named-files';
 import { terminalId } from '../../shared/panes/terminals';
 import type { Ended } from './pull-request-ended';
+import type { DraftMark } from './review-mark';
 import { heldNotices, reviewHeldNotice, reviewStartedNotice, workingRefusal } from './review-notices';
 
 // The second half of a ship, in the order it happens. An agent that has put a pull request number on
@@ -92,6 +93,10 @@ export type ReviewPorts = {
   autoLoop: () => boolean;
   // The installed pr-loop.js a GitHub review calls by path (loopWorkflow).
   workflow: string;
+  // A GitHub review's draft flag and start comment, made before its agent starts (review-mark.ts), and
+  // undone when the start then fails.
+  markStarted: (projectPath: string, pullRequest: number) => Promise<DraftMark>;
+  unmarkStarted: (projectPath: string, pullRequest: number, mark: DraftMark) => Promise<void>;
   // A start under way: the installed review loop asked whether it is current, and the status bar told
   // when it is not (review-loop-install.ts). Not awaited; it never refuses.
   loopChecked: () => void;
@@ -229,11 +234,18 @@ async function swapWorktree(
   }
   await ports.addWorktree(entry);
   await carried.restore();
+  const forge = await ports.forgeOf(entry.projectPath);
+  // Last before the start, so a swap refused on a dirty worktree, tried again every tick, marks nothing.
+  // gh missing altogether is a flag not read, which the agent reads again at the close.
+  const mark = forge === 'github'
+    ? await ports.markStarted(entry.projectPath, pullRequest).catch((): DraftMark => 'could not read the draft flag')
+    : undefined;
   const started = await ports.startReview(
     { ...entry, pane: null, reviewing: true },
     slot,
-    reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), await ports.forgeOf(entry.projectPath), ports.workflow),
+    reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), forge, ports.workflow, mark),
   );
+  if (!started.ok && mark !== undefined) await ports.unmarkStarted(entry.projectPath, pullRequest, mark).catch(() => undefined);
   return started.ok ? { pane: started.pane } : { message: started.message, dirty: [] };
 }
 
