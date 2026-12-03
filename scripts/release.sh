@@ -87,8 +87,19 @@ echo "Watching $url"
 while :; do
   state=$(retry gh run view "$run" --json status,conclusion)
   outcome=$(node scripts/release-checks-step.mjs run "$state")
-  [ "$outcome" = pending ] || break
-  sleep 15
+  if [ "$outcome" = pending ]; then sleep 15; continue; fi
+  [ "$outcome" != green ] || break
+  # A first attempt failed only by legs GitHub gave no runner is re-run once (release-checks.mjs).
+  jobs=$(retry gh run view "$run" --json attempt,jobs)
+  legs=$(node scripts/release-checks-step.mjs runnerless "$jobs")
+  [ -n "$legs" ] || break
+  echo "GitHub gave $legs no runner; re-running the failed jobs once."
+  gh run rerun "$run" --failed || break
+  # The run reads as the finished first attempt until GitHub starts the second.
+  for _ in $(seq 30); do
+    [ "$(gh run view "$run" --json attempt --jq .attempt || echo 1)" = 1 ] || break
+    sleep 2
+  done
 done
 if [ "$outcome" != green ]; then
   failed=$(retry gh run view "$run" --json jobs --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != null) | .name] | join(", ")') || failed=

@@ -113,8 +113,10 @@ main, runs `pnpm install --frozen-lockfile`, the three checks and `scripts/rebui
 unless the installed `app.asar` carries the new `<version>+<commit>` stamp and has its
 `app.asar.unpacked` beside it, and prints the version,
 the release URL and "restart the app when ready". It never quits or restarts the running app. A
-failed leg stops it with the leg's name and leaves the release a draft; re-run the failed jobs in
-the Actions tab, then `scripts/release.sh --resume <run id>` watches that run and installs it; a
+first attempt failed only by legs GitHub gave no runner (cancelled with no step run, as the macOS
+leg was in three runs on 2026-12-01) is re-run once with `gh run rerun --failed` and watched on. Any
+other failed leg stops it with the leg's name and leaves the release a draft; re-run the failed jobs
+in the Actions tab, then `scripts/release.sh --resume <run id>` watches that run and installs it; a
 resume expects `origin/main` to be ahead by the release commit the run pushed and fast-forwards to
 it. It polls the run rather than trusting `gh run watch`, retries every GitHub read, and every stop
 prints `Stopped:` with what to run next (workflow-decision-6). Release → Run workflow in the Actions
@@ -167,6 +169,9 @@ started (workflow-decision-5).
   checkout is unchanged, and the last line names `--resume <run id>`.
 - Given `scripts/release.sh --resume <run id>` on a run with a failed job, when it runs, then it
   names the failed jobs, installs nothing, and the release stays a draft.
+- Given a Release run whose first attempt failed only because a leg got no runner and was cancelled
+  with no step run, when `scripts/release.sh` sees it finish, then it says so, re-runs the failed
+  jobs once and keeps watching; a second attempt that fails stops like any failed leg.
 - Given `scripts/release.sh --resume <run id>` on a clean main that `origin/main` is ahead of by the
   run's release commit, when it runs, then it watches the run and fast-forwards main to install it.
   With a commit `origin/main` lacks, or uncommitted changes, it stops and says which.

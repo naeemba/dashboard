@@ -37,3 +37,17 @@ export function ciOutcome(runs) {
   if (failed) return failed;
   return outcomes.includes('pending') ? 'pending' : 'green';
 }
+
+// The build legs to re-run when GitHub gave them no runner, or '' when the run has to stop. On
+// 2026-12-01 three Release runs in a row had their macOS leg sit without a runner until it was
+// cancelled, no step run, and each passed when re-run. So a first attempt whose failures are only
+// such legs, and the publish job that fails because a leg did, is re-run once; a second attempt
+// that fails stops like any other. From `gh run view --json attempt,jobs`.
+export function runnerlessLegs({ attempt, jobs }) {
+  if (attempt !== 1) return '';
+  const failed = jobs.filter((job) => job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped');
+  const runnerless = failed.filter((job) => job.conclusion === 'cancelled' && job.steps.length === 0);
+  const others = failed.filter((job) => !runnerless.includes(job) && job.name !== 'publish');
+  if (runnerless.length === 0 || others.length > 0) return '';
+  return runnerless.map((job) => job.name).join(', ');
+}

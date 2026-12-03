@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ciOutcome, mainRefusal, runOutcome } from './release-checks.mjs';
+import { ciOutcome, mainRefusal, runOutcome, runnerlessLegs } from './release-checks.mjs';
 
 describe('mainRefusal', () => {
   it('lets a bump and a resume through on a clean main equal to origin/main', () => {
@@ -68,5 +68,31 @@ describe('ciOutcome', () => {
   it('is green only when every run succeeded, and names a failed one otherwise', () => {
     expect(ciOutcome([green, green])).toBe('green');
     expect(ciOutcome([green, failed])).toBe('failed failure');
+  });
+});
+
+describe('runnerlessLegs', () => {
+  const steps = (count) => Array.from({ length: count }, () => ({}));
+  const passed = { name: 'build (linux)', conclusion: 'success', steps: steps(16) };
+  const runnerless = { name: 'build (macos)', conclusion: 'cancelled', steps: [] };
+  const publish = { name: 'publish', conclusion: 'failure', steps: steps(5) };
+
+  it('names a leg cancelled with no step run on the first attempt, the publish it failed aside', () => {
+    expect(runnerlessLegs({ attempt: 1, jobs: [passed, runnerless, publish] })).toBe('build (macos)');
+  });
+
+  it('re-runs only once: a second attempt stops', () => {
+    expect(runnerlessLegs({ attempt: 2, jobs: [passed, runnerless, publish] })).toBe('');
+  });
+
+  it('stops when a leg failed after it started, or was cancelled mid-way', () => {
+    const broke = { name: 'build (windows)', conclusion: 'failure', steps: steps(9) };
+    const cancelled = { name: 'build (macos)', conclusion: 'cancelled', steps: steps(3) };
+    expect(runnerlessLegs({ attempt: 1, jobs: [runnerless, broke, publish] })).toBe('');
+    expect(runnerlessLegs({ attempt: 1, jobs: [cancelled, publish] })).toBe('');
+  });
+
+  it('stops when only publish failed', () => {
+    expect(runnerlessLegs({ attempt: 1, jobs: [passed, publish] })).toBe('');
   });
 });
