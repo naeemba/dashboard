@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:22:12.236Z",
-  "updatedAt": "2026-12-03T11:32:26.057Z",
+  "updatedAt": "2026-12-03T11:52:05.690Z",
   "branch": "worker-prompt-carries-the-card-and-any-in-f",
   "pullRequest": 521,
   "comments": [
     {
       "at": "2026-12-03T11:32:26.030Z",
       "body": "Pull request #521 opened: Ship prompt carries the card and what else is in flight https://github.com/naeemba/dashboard/pull/521"
+    },
+    {
+      "at": "2026-12-03T11:52:05.690Z",
+      "body": "Review loop converged (floor-addressed), ready to merge. 2 rounds, 4 threads addressed, 0 rejected; commits 623dd0c2 (brief length cap, unfetched branch points at its PR, work-card lists open PRs) and 54dbaa88 (cut brief names each subtask's board show). Final check accepted 54dbaa88. No conflict with main, nothing blocked on a person. CI green on 54dbaa88 after one rerun of the windows job: the first run hit an unhandled EPIPE in src/main/panes/pane-host-older.test.ts, a file this PR does not touch."
     }
   ],
   "column": "Review",
