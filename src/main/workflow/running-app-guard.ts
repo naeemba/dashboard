@@ -142,7 +142,7 @@ function killedPids(words: string[]): number[] | 'everything' {
 
 // A pipeline that kills what a `pgrep` or `pidof` in it finds: `kill $(pgrep …)`, `pgrep … | xargs kill`.
 function foundAndKilled(pipeline: string): Selector[] {
-  const kills = simpleCommands(pipeline).some((part) => invocation(part, 'kill'));
+  const kills = simpleCommands(pipeline).some((part) => invocation(part, 'kill') || /^(?:sudo\s+)?xargs\b.*\bkill\b/.test(part));
   if (!kills) return [];
   return [...pipeline.matchAll(/(?:^|[|(`]\s*)(?:sudo\s+)?(pgrep|pidof)\b((?:"[^"]*"|'[^']*'|[^|;&)`"'])*)/g)]
     .flatMap((match) => selectors(match[1], wordsOf(match[2])));

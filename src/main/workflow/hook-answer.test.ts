@@ -16,6 +16,10 @@ describe('partsWithFolders', () => {
     ]);
   });
 
+  it('holds a cd to a subshell opened after a prefix such as time', () => {
+    expect(folders('time ( cd /tmp && ls ); echo hi > f')[2]).toEqual(['echo hi > f', '/work/crm', '/work/crm']);
+  });
+
   it('moves the shell for a cd outside a subshell, and skips a cd flag', () => {
     expect(folders('cd -P storefront && npm install')[1]).toEqual(['npm install', '/work/crm/storefront', '/work/crm/storefront']);
   });

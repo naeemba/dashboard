@@ -174,9 +174,10 @@ export function partsWithFolders(command: string, folder: string) {
   let depth = 0;
   const count = (text: string, character: string) => text.split(character).length - 1;
   for (const part of simpleCommands(withoutHeredocBodies(command))) {
-    const opening = /^[(\s]*/.exec(part)?.[0] ?? '';
-    depth += count(opening, '(');
+    // Everything before a cd's verb, so the `(` in `time ( cd x` counts before the shell moves.
     const target = cdTarget(part, base);
+    const opening = target === null ? '' : part.slice(0, Math.max(0, part.search(/(?<![\w-])cd\b/)));
+    depth += count(opening, '(');
     parts.push({ part, folder: base, shell, target });
     if (target !== null) base = target;
     if (target !== null && depth === 0) shell = base;
