@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ciOutcome, mainRefusal, runOutcome, runnerlessLegs } from './release-checks.mjs';
+import { ciOutcome, failedJobNames, mainRefusal, runOutcome, runnerlessLegs } from './release-checks.mjs';
 
 describe('mainRefusal', () => {
   it('lets a bump and a resume through on a clean main equal to origin/main', () => {
@@ -94,5 +94,11 @@ describe('runnerlessLegs', () => {
 
   it('stops when only publish failed', () => {
     expect(runnerlessLegs({ attempt: 1, jobs: [passed, publish] })).toBe('');
+  });
+
+  it('names every failed job for the stop line, never a passed, skipped or unfinished one', () => {
+    const skipped = { name: 'notes', conclusion: 'skipped', steps: [] };
+    const going = { name: 'build (windows)', conclusion: '', steps: [] };
+    expect(failedJobNames({ jobs: [passed, runnerless, skipped, going, publish] })).toBe('build (macos), publish');
   });
 });

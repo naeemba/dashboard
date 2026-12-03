@@ -38,6 +38,16 @@ export function ciOutcome(runs) {
   return outcomes.includes('pending') ? 'pending' : 'green';
 }
 
+// The jobs of `gh run view --json jobs` that failed: finished, and neither passed nor skipped.
+function failedJobs(jobs) {
+  return jobs.filter((job) => job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped');
+}
+
+// The names of a finished run's failed jobs, for the line release.sh stops with.
+export function failedJobNames({ jobs }) {
+  return failedJobs(jobs).map((job) => job.name).join(', ');
+}
+
 // The build legs to re-run when GitHub gave them no runner, or '' when the run has to stop. On
 // 2026-12-01 three Release runs in a row had their macOS leg sit without a runner until it was
 // cancelled, no step run, and each passed when re-run. So a first attempt whose failures are only
@@ -45,9 +55,8 @@ export function ciOutcome(runs) {
 // that fails stops like any other. From `gh run view --json attempt,jobs`.
 export function runnerlessLegs({ attempt, jobs }) {
   if (attempt !== 1) return '';
-  const failed = jobs.filter((job) => job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped');
-  const runnerless = failed.filter((job) => job.conclusion === 'cancelled' && job.steps.length === 0);
-  const others = failed.filter((job) => !runnerless.includes(job) && job.name !== 'publish');
-  if (runnerless.length === 0 || others.length > 0) return '';
-  return runnerless.map((job) => job.name).join(', ');
+  const failed = failedJobs(jobs);
+  const isRunnerless = (job) => job.conclusion === 'cancelled' && job.steps.length === 0;
+  if (failed.some((job) => job.name !== 'publish' && !isRunnerless(job))) return '';
+  return failed.filter(isRunnerless).map((job) => job.name).join(', ');
 }
