@@ -52,8 +52,9 @@ is cut to one line.
 The arrows walk the rows, Enter (or a click) opens a row whole: why, the call,
 the kind, project, card, branch, folder, pane, session and time. L, K and P walk
 the level, kind and project filters through each value and back to all; Escape
-shows every entry again. The file is read each time you arrive: the hook and the
-command write it from other processes.
+shows every entry again. The file is read each time you arrive, and again while
+you are there whenever it changes: main watches its data folder for it, since
+the hook and the command write it from other processes.
 
 ## Files
 
@@ -67,7 +68,8 @@ command write it from other processes.
   a pane call's context. Tested beside it.
 - `src/main/friction/feedback-cli.ts`, `feedback-program.ts`: the `feedback`
   command, and the prompt line every session gets. Tested beside it.
-- `src/main/friction/friction-ipc.ts`: `friction:read` for the screen.
+- `src/main/friction/friction-ipc.ts`: `friction:read` for the screen, and
+  `friction:change` from a watch on the data folder.
 - `src/renderer/manager/feedback-view.ts`: the Feedback section; its styles in
   `manager.css`.
 - The writers' call sites, each owned by its feature: `guardRefusal` and
@@ -91,5 +93,3 @@ command write it from other processes.
 
 - Two processes rotating the file at once can drop the older file early; a
   lock if that is ever seen.
-- The section reads on arrival and not while you sit on it; new entries show
-  the next time you come back.

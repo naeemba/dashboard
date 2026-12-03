@@ -129,6 +129,7 @@ const bridge: DashboardBridge = {
   cancelJob: (id) => ipcRenderer.invoke('job:cancel', { id }),
   onJobsChange: (listener) => ipcRenderer.on('jobs:change', () => listener()),
   readFriction: () => ipcRenderer.invoke('friction:read'),
+  onFrictionChange: (listener) => ipcRenderer.on('friction:change', () => listener()),
   onChat: (listener) => ipcRenderer.on('chat:receive', (_event, slot, chatEvent) => listener(slot, chatEvent)),
   browser: (verb, request) => ipcRenderer.invoke(`browser:${verb}`, request),
   readBrowser: (projectPath) => ipcRenderer.invoke('browser:read', projectPath),

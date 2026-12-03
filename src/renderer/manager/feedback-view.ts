@@ -40,8 +40,8 @@ function countBadge(level: FrictionLevel, count: number): HTMLElement {
 
 // The manager's feedback section (docs/friction): the friction log, newest first under each day, one
 // row an entry that the arrows walk and Enter opens. What a row says, how the entries group and what a
-// filter keeps are friction-list.ts's. Read on each arrival: the hook and the command write the file
-// from other processes, which tell nobody.
+// filter keeps are friction-list.ts's. Read on each arrival, and on each change to the file while the
+// section is showing (main watches it: the hook and the command write it from other processes).
 export function createFeedbackView(options: FeedbackOptions): FeedbackView {
   const view = element('div', 'view view-feedback');
   view.tabIndex = -1;
@@ -111,12 +111,13 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     if (scroll) view.querySelector('.feedback-row.highlighted')?.scrollIntoView({ block: 'nearest' });
   }
 
-  function read(): void {
+  // `scroll` on arrival only: an entry arriving must not drag a list you scrolled back.
+  function read(scroll: boolean): void {
     options.bridge.readFriction().then((read) => {
       entries = read;
       readFailed = false;
       options.onError('');
-      draw(true);
+      draw(scroll);
     }, (error: unknown) => {
       readFailed = true;
       options.onError(`Feedback not read: ${failureText(error)}`);
@@ -149,6 +150,8 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     draw(true);
   }
 
+  options.bridge.onFrictionChange(() => { if (!view.closest('[hidden]')) read(false); });
+
   // A click selects the row, then does what Enter does there.
   view.addEventListener('click', (event) => {
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>('.feedback-row') : null;
@@ -161,7 +164,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     element: view,
     focus(entering) {
       view.focus();
-      if (entering) read();
+      if (entering) read(true);
     },
     runAction(action) {
       if (!isActionOf(action, 'feedback')) return;

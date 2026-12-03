@@ -129,7 +129,7 @@ process.on('unhandledRejection', (error: unknown) => failures.report(error));
 const table = channels();
 const logStore = registerLog(table, app.getPath('userData'), sendToRenderer);
 registerWhatsNew(table, app.getPath('userData'));
-registerFriction(table, app.getPath('userData'));
+registerFriction(table, app.getPath('userData'), sendToRenderer);
 const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard);
 const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 
