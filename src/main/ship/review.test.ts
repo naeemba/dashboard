@@ -151,7 +151,7 @@ describe('reviewPrompt', () => {
     for (const merge of [true, false]) {
       const github = reviewPrompt(CARD, 12, '/work/api', merge, 'github', WORKFLOW, 'was ready');
       expect(github).toContain('In one message, side by side');
-      // The app marks the draft and posts the start comment before the agent starts (review-mark.ts).
+      // The app marks the draft before the agent starts and posts the start comment once it has (review-mark.ts).
       expect(github).not.toContain('--undo');
       expect(github).not.toContain('Review loop started');
       expect(github).toContain('the app found it ready and marked it a draft');
