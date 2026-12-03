@@ -5,13 +5,17 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T13:17:47.627Z",
-  "updatedAt": "2026-12-03T11:33:19.516Z",
+  "updatedAt": "2026-12-03T12:01:15.231Z",
   "branch": "board-and-shared-tooling-guards-catch-write",
   "pullRequest": 522,
   "comments": [
     {
       "at": "2026-12-03T11:33:19.484Z",
       "body": "Pull request #522 opened: Read writes behind time, stdbuf, xargs and find -exec in the board and shared-tooling guards https://github.com/naeemba/dashboard/pull/522"
+    },
+    {
+      "at": "2026-12-03T12:01:15.230Z",
+      "body": "Review loop converged in 4 rounds (8 findings addressed, 0 rejected; commits e9ad38c3, 1a7d9b2a, 95ff2ce9). A security review afterwards found two more guard bypasses, fixed with tests in f6127b58: a cd inside 'time ( … )' moved the shell for later commands, and 'xargs sh -c kill' was no longer read as a kill. CI green on f6127b58. Converged, ready to merge."
     }
   ],
   "column": "Review",
