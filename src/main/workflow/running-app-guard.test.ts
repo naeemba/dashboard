@@ -34,6 +34,7 @@ describe('stopsRunningApp', () => {
     'kill $(pgrep node)',
     'pgrep electron | xargs kill',
     'pgrep node | xargs kill',
+    "pgrep electron | xargs sh -c 'kill $0'",
     'kill -9 $(pidof dashboard)',
     'kill 4242',
     'kill -TERM 4243',

@@ -205,9 +205,10 @@ through.
   nothing new to `~/.claude/settings.json`. A second command would have been a second entry in every
   user's settings and a second process per Bash call.
 - **It reads the command's text**, as the board guard does. A script of your own, a command built at
-  run time, a `python -c` or an `xargs`/`find -exec` that runs `pkill` still gets through, a heredoc
-  line that starts with one of the verbs is refused, and a lone `'` in a heredoc body (`Don't`)
-  opens a quote that hides every command after it; the hook is a guard rail, not a sandbox.
+  run time, a `python -c`, a `find -exec` that runs `pkill` or the process ids an `xargs` is fed
+  still get through, a heredoc line that starts with one of the verbs is refused, and a lone `'` in
+  a heredoc body (`Don't`) opens a quote that hides every command after it; the hook is a guard
+  rail, not a sandbox.
 - **The refusal says what to do instead**: say the installed app needs a rebuild and restart, and
   stop.
 
@@ -439,12 +440,16 @@ The refusal says to ask main in the report. What the shell guard reads (`shellWr
 `hook-answer.ts`, which the board guard reads too): a redirect outside quotes (`>|` included),
 `tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like, and the `-t`
 folder or last path of `cp`, `install` and `ln` (only the last of `rsync`, whose `-t` is
-`--times`), behind a `cd` or inside `sh -c`, with `~`, `$HOME` and `$PWD` expanded. A quoted
-message and a heredoc's body are text, not commands: a commit message naming `~/.claude` goes
-through. A heredoc fed to `sh`, `bash`, `zsh` or `dash` with no `-c` is the script it runs, and
-is read as a subshell: a `cd` in it holds only until its end. So is one fed to a script file
-(`bash setup.sh <<EOF`): an answer naming `~/.claude` is refused, since telling a script file
-from a flag's value (`-o pipefail`) by text fails open.
+`--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or inside `sh -c`, with `~`, `$HOME` and
+`$PWD` expanded, and the report file of GNU `time -o`/`--output`. A `find` writes its start paths
+with `-delete`, and runs its `-exec` command once per start path standing for `{}`, up to its `\;`
+or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are read, not
+what it is fed. A quoted message and a heredoc's body are text, not commands: a commit message
+naming `~/.claude` goes through. A heredoc closes at its word as bash reads it, quotes and `\` taken
+off (`<<'END-X'` closes at `END-X`). A heredoc fed to `sh`, `bash`, `zsh` or `dash` with no `-c` is
+the script it runs, and is read as a subshell: a `cd` in it holds only until its end. So is one fed
+to a script file (`bash setup.sh <<EOF`): an answer naming `~/.claude` is refused, since telling a
+script file from a flag's value (`-o pipefail`) by text fails open.
 A script that writes (`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file`, a write
 inside a quoted `$( … )` and a `git` run there get through: the guard reads the command's text, it
 does not run it.
@@ -452,5 +457,6 @@ does not run it.
 Let through: every read, and the session's own memory folder,
 `~/.claude/projects/<its folder, dashed>/memory`, for its start folder or any worktree of its
 repository, the main checkout's being the one Claude Code names. A `~/.claude/projects` that is
-itself a link, into a dotfiles repository, keeps that folder writable where it really is. Main and
-a Claude of your own are not refused: the user changes that tooling, through main or by hand.
+itself a link, into a dotfiles repository, keeps that folder writable where it really is; a
+memory folder that is a link of its own into the shared tooling is refused. Main and a Claude of
+your own are not refused: the user changes that tooling, through main or by hand.

@@ -101,11 +101,12 @@ export function shellBody(part: string): string | null {
   return body === undefined ? null : unquoted(body);
 }
 
-// What may stand before a verb: a subshell or group opening, then sudo (with its flags), command,
-// exec, nohup, nice (with its flags), `timeout <duration>` (with its flags) or env (with its
-// assignments), in any order.
+// What may stand before a verb: a subshell or group opening, then sudo, nice, stdbuf, xargs or time
+// (each with its flags, time by path too: /usr/bin/time -v), command, exec, nohup, `timeout
+// <duration>` (with its flags) or env (with its assignments), in any order, then an opening again
+// (`time ( … )`). Behind xargs the verb's own words are read; what it is fed is not.
 const FLAGS = String.raw`(?:\s+-\S+(?:\s+[^-\s]\S*)?)*`;
-const PREFIX = String.raw`(?:[({]\s*)?(?:(?:sudo${FLAGS}|command|exec|nohup|nice${FLAGS}|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*`;
+const PREFIX = String.raw`(?:[({]\s*)?(?:(?:(?:sudo|nice|stdbuf|xargs|(?:\S*/)?time)${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
 
 // The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path).
 export function invocation(part: string, verbs: string): { verb: string; words: string[] } | null {
@@ -131,12 +132,18 @@ function feedsShell(line: string): boolean {
 // commands. The body fed to a shell (`bash <<'EOF'`) is the script a child shell runs, so it is kept
 // as a `( … )` subshell: a `cd` in it holds only until its end. A `<<` that `maskTests` blanks is a
 // shift, so it opens no heredoc.
-// ponytail: a `<<WORD` inside quotes is read as one too.
+// The closing word is the word after `<<` with its quotes and `\` taken off, as bash reads it:
+// `<<'END-X'`, `<<"EOF"` and `<<\EOF` all close at a line of `END-X` or `EOF`.
+// A `<<WORD` no later line closes opens nothing, so a `<<` in a quoted message never hides the lines
+// after it.
+// ponytail: a `<<WORD` inside quotes is read as one too when a line closes it, and a quoted word with
+// a space in it is cut there.
 function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
   let closing: string | null = null;
   let script = false;
-  for (const line of command.split('\n')) {
+  const lines = command.split('\n');
+  for (const [index, line] of lines.entries()) {
     if (closing !== null) {
       if (line.trim() !== closing) {
         if (script) kept.push(line);
@@ -147,7 +154,8 @@ function withoutHeredocBodies(command: string): string {
       continue;
     }
     kept.push(line);
-    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(maskTests(line))?.[2] ?? null;
+    const word = /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '');
+    closing = word !== undefined && lines.slice(index + 1).some((later) => later.trim() === word) ? word : null;
     script = closing !== null && feedsShell(line);
     if (script) kept.push('(');
   }
@@ -166,9 +174,10 @@ export function partsWithFolders(command: string, folder: string) {
   let depth = 0;
   const count = (text: string, character: string) => text.split(character).length - 1;
   for (const part of simpleCommands(withoutHeredocBodies(command))) {
-    const opening = /^[(\s]*/.exec(part)?.[0] ?? '';
-    depth += count(opening, '(');
+    // Everything before a cd's verb, so the `(` in `time ( cd x` counts before the shell moves.
     const target = cdTarget(part, base);
+    const opening = target === null ? '' : part.slice(0, Math.max(0, part.search(/(?<![\w-])cd\b/)));
+    depth += count(opening, '(');
     parts.push({ part, folder: base, shell, target });
     if (target !== null) base = target;
     if (target !== null && depth === 0) shell = base;
@@ -246,6 +255,22 @@ function maskTests(text: string): string {
   return masked;
 }
 
+// The file GNU time writes its report to: `-o FILE`, `-oFILE`, `--output=FILE` or `--output FILE`,
+// read among time's own flags (a `-f` takes its format as its value), never the timed command's.
+// A joined value keeps the opening quote `wordsOf` leaves on it, so that quote comes off here.
+// ponytail: a `-f` format with a space in it ends the flags there, so an -o after it is not read.
+function timeReport(part: string): string[] {
+  const words = invocation(part, 'time')?.words ?? [];
+  for (let index = 0; index < words.length && words[index].startsWith('-'); index += 1) {
+    const word = words[index];
+    const joined = /^--output=(.*)$|^-[^-f]*?o(.+)$/.exec(word);
+    if (joined) return [(joined[1] ?? joined[2]).replace(/^["']/, '')];
+    if (/^-[^-f]*o$|^--output$/.test(word)) return [words[index + 1] ?? ''];
+    if (/^-[^-]*f$|^--format$/.test(word)) index += 1;
+  }
+  return [];
+}
+
 // The words of one simple command that name a file it writes, as written.
 function writtenWords(part: string): string[] {
   const redirects = [...maskTests(maskQuotes(part)).matchAll(REDIRECT)].map((match) => ({ start: match.index, end: match.index + match[0].length, target: match[1].length }));
@@ -255,7 +280,30 @@ function writtenWords(part: string): string[] {
   const each = invocation(bare, CHANGES_EACH);
   const inPlace = invocation(bare, Object.keys(IN_PLACE).join('|'));
   const edited = inPlace?.words.some((word) => IN_PLACE[inPlace.verb].test(word)) ? operands(inPlace.words) : [];
-  return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited];
+  return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited, ...timeReport(bare)];
+}
+
+// What a `find` writes: the paths it starts from, for a `-delete`, the file after an `-fprint`,
+// `-fprint0`, `-fprintf` or `-fls`, or once for each start path as `{}` in the command an `-exec`,
+// `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or the `+` right after a `{}`, `'{}'` or `"{}"`;
+// an `-execdir` or `-okdir` one runs in the start path. No start path, after the -H, -L, -P or -O options, is `.`.
+// ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
+// is seen only by a guard that refuses dir itself (both do: the board folder, and ~/.claude).
+function foundWrites(part: string, folder: string): string[] {
+  const found = invocation(part, 'find');
+  if (found === null) return [];
+  const words = found.words.slice(found.words.findIndex((word) => !/^-(?:[HLP]|O\d*)$/.test(word)));
+  const expression = words.findIndex((word) => /^[-(!]|^\\[(!]/.test(word));
+  const starts = words.slice(0, expression === -1 ? undefined : expression);
+  const paths = starts.length > 0 ? starts : ['.'];
+  const deleted = /\s-delete(?=\s|$)/.test(part) ? paths.map((each) => resolveWord(each, folder)) : [];
+  const printed = [...part.matchAll(/\s-(?:fprint0?|fprintf|fls)\s+(\S+)/g)].map((match) => resolveWord(unquoted(match[1]), folder));
+  const executed = [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=(?:\{\}|'\{\}'|"\{\}")\s+)\+)(?=\s|$)/g)]
+    .flatMap((match) => paths.flatMap((each) => {
+      const runsIn = match[1].endsWith('dir') ? resolveWord(each, folder) : folder;
+      return shellWrites(match[2].replaceAll('{}', each), runsIn);
+    }));
+  return [...deleted, ...printed, ...executed];
 }
 
 // Every file `command` writes (shared-tooling-guard.ts reads which verbs it follows), as an absolute path from where each of its simple commands runs.
@@ -263,6 +311,7 @@ export function shellWrites(command: string, cwd: string): string[] {
   return partsWithFolders(command, cwd).flatMap(({ part, folder }) => {
     const body = shellBody(part);
     if (body !== null) return shellWrites(body, folder);
-    return writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
+    const written = writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
+    return [...written, ...foundWrites(part, folder)];
   });
 }

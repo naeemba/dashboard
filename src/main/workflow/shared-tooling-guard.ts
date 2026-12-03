@@ -9,8 +9,9 @@
 // (board-guard.ts), so a main session and a Claude of your own are not refused.
 // ponytail: it reads the command's text. A redirect (`>`, `>>`, `&>`, `>|`) outside quotes, `tee`,
 // `sed -i`/`perl -i`, the paths of rm, rmdir, mv, touch, mkdir, chmod, chown, truncate, unlink and
-// shred, and the `-t` folder or last path of cp, install, ln and rsync are read, also behind a `cd`
-// or inside `sh -c '…'` or a heredoc fed to `sh`, `bash`, `zsh` or `dash`, and any other heredoc's
+// shred, and the `-t` folder or last path of cp, install, ln and rsync are read, also behind a `cd`,
+// `time`, `stdbuf` or `xargs`, in a `find`'s `-exec` or `-delete`, or inside `sh -c '…'` or a heredoc
+// fed to `sh`, `bash`, `zsh` or `dash`, and any other heredoc's
 // body is not; `~`, `$HOME` and `$PWD` are the only expansions read. A script that writes
 // (`python -c "open(…, 'w')"`, `node -e`), `dd of=`, a write inside a quoted `$( … )`, a `git` run
 // in one of those folders and any other variable are out of reach:
@@ -38,8 +39,8 @@ const REASON = 'That path is tooling every Claude session on this machine shares
   + 'worker does not change it. Say in your report to your main what you need changed there and why.';
 
 // The folder Claude Code keeps a project's memory in: its path with every character but a letter or
-// a digit made a dash, under ~/.claude/projects.
-const memoryFolder = (claude: string, folder: string) => path.join(claude, 'projects', folder.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
+// a digit made a dash, under `projects`, ~/.claude/projects or where it really is.
+const memoryFolder = (projects: string, folder: string) => path.join(projects, folder.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
 
 // Whether writing any of `files`, absolute paths, changes the shared tooling: one, or where it really
 // is, is in ~/.claude or a folder a link there points into, and not in the session's own memory folder.
@@ -50,14 +51,12 @@ function changesSharedTooling(files: readonly string[], disk: ToolingDisk): bool
   const candidates = files.flatMap((file) => [file, disk.realPath(file)]).filter((candidate) => roots.some((root) => isInside(candidate, root)));
   if (candidates.length === 0) return false;
   // Named under the folder and under where it really is, never through a link of its own: a memory
-  // folder made a link into the shared tooling is not let through. Where it really is counts while that
-  // is still `projects/<dashed>/memory`, for a ~/.claude/projects kept in a dotfiles repository.
-  const memories = disk.ownFolders().flatMap((folder) => {
-    const named = memoryFolder(claude, folder);
-    const real = disk.realPath(named);
-    const kept = real.endsWith(path.join('projects', path.basename(path.dirname(named)), 'memory'));
-    return [named, memoryFolder(roots[1], folder), ...(kept ? [real] : [])];
-  });
+  // folder made a link into the shared tooling is not let through. Under where ~/.claude/projects
+  // really is counts too, for one kept in a dotfiles repository: only that folder may be a link, so a
+  // memory folder linked to another `…/projects/<dashed>/memory` is still refused.
+  const named = path.join(claude, 'projects');
+  const projects = [named, path.join(roots[1], 'projects'), disk.realPath(named)];
+  const memories = disk.ownFolders().flatMap((folder) => projects.map((each) => memoryFolder(each, folder)));
   return candidates.some((candidate) => !memories.some((memory) => isInside(candidate, memory)));
 }
 
