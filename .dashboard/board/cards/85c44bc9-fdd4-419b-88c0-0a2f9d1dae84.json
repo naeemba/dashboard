@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-03T12:36:06.739Z",
-  "updatedAt": "2026-12-03T12:38:12.256Z",
-  "column": "Backlog",
-  "order": 18
+  "updatedAt": "2026-12-03T13:00:04.582Z",
+  "branch": "friction-log-the-app-records-what-agents-ru",
+  "column": "Doing",
+  "order": 0
 }
