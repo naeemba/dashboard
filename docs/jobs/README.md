@@ -58,6 +58,12 @@ Now:
   eslint's errors. Once that pane is another agent's, or has none, the
   project's main is told instead. A worker that ended its turn on a job is
   paused, not stopped: main is told nothing of it.
+- **`job run --wait`** is a workflow subagent's way (jobs-decision-10): it
+  registers or joins the job, then holds the call until the job ends and prints
+  the result there, never typed into the pane, whose session is the worker's.
+  Past 9 minutes it answers that the job is still going; the same line again
+  joins and waits on. The guard names it when the hook input carries
+  `agent_id`, a subagent's call.
 - **A job must end.** `job run` refuses a dev server, a watcher or `docker compose up` without `-d`,
   and a job still running after `jobs.ceilingMinutes` (60) is stopped, its scope with it, and told
   as stopped at the ceiling (jobs-decision-6).

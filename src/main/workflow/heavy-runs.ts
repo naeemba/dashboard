@@ -16,6 +16,7 @@ import { hookRefusal, invocation, partsWithFolders, shellBody, simpleCommands, S
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
+import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
 // What may stand before the program a command line runs, with its flags, assignments and timeout's
 // duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`.
@@ -334,35 +335,52 @@ export function heavyPart(command: string): string {
   return parts.join(' && ');
 }
 
-// The line an agent registers the command with: its folder and environment go with it.
-export const jobRunLine = (command: string) => `node "$DASHBOARD_COMMAND" job run -- ${posixQuoted(command)}`;
+// The line an agent registers the command with: its folder and environment go with it. `wait` holds
+// the call until the job ends.
+export const jobRunLine = (command: string, wait = false) => `node "$DASHBOARD_COMMAND" job run${wait ? ' --wait' : ''} -- ${posixQuoted(command)}`;
 
-export const END_TURN = 'then end your turn: the app runs it when the machine has room and types its exit code, last lines'
+const END_TURN = 'then end your turn: the app runs it when the machine has room and types its exit code, last lines'
   + ' and log path into this session. Do not wait, poll or sleep for it.';
 
+// A workflow subagent's way (the hook input carries `agent_id` in one): its turn's end returns to the
+// session that started it, and a typed-in result reaches that session, never the subagent, so it waits
+// on the job with --wait instead, in a call that holds nothing in the pane's memory.
+const WAIT_IN_CALL = `in a call of its own with the Bash timeout at ${LONGEST_BASH_MS}: it waits until the app has run the job, a few`
+  + ' at a time on the machine, then prints its exit code, last lines and log path. Do not poll or sleep for it.';
+
+// Whether a hook's input is a workflow subagent's call: only one carries `agent_id`.
+export const fromSubagent = (input: { agent_id?: unknown }) => typeof input.agent_id === 'string';
+
+// The registration a refusal names, followed by what to do next: end the turn, or, in a subagent, wait.
+export const registerLine = (command: string, subagent: boolean) => (subagent
+  ? `${jobRunLine(command, true)} ${WAIT_IN_CALL}`
+  : `${jobRunLine(command)}, ${END_TURN}`);
+
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.
-export function heavyRunGuard(toolName: string, toolInput: unknown) {
+// `subagent` when the call is a workflow subagent's, whose refusal names registerLine's wait.
+export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = false) {
   if (toolName !== 'Bash') return undefined;
   const command = textField(toolInput, 'command').trim();
+  const register = (line: string) => registerLine(line, subagent);
   if (leavesScope(command)) {
     return hookRefusal(`Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`
-      + ` goes to the app's job queue: ${jobRunLine('<command>')}, ${END_TURN}`);
+      + ` goes to the app's job queue: ${register('<command>')}`);
   }
   if (!startsHeavyRun(command)) return undefined;
   if (feedsHeavyRun(command)) {
     return hookRefusal('Nothing ran: xargs hands a test runner or script the files it is fed, which no line says, and'
       + ' without xargs it is the whole run. Name the files on the line to run them here (`npx vitest run a.test.ts'
-      + ` b.test.ts\`); a whole run goes to the app's job queue: ${jobRunLine('<command>')}, ${END_TURN}`);
+      + ` b.test.ts\`); a whole run goes to the app's job queue: ${register('<command>')}`);
   }
   const heavy = heavyPart(command);
   if (!onlyHeavyRuns(heavy)) {
     return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
-      + ` folder in a call of its own first), then register the rest with ${jobRunLine('<command>')}, ${END_TURN}`);
+      + ` folder in a call of its own first), then register the rest with ${register('<command>')}`);
   }
   const rest = heavy === withoutHeap(command) ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
-    + ` the machine, never in your own call. Register it with ${jobRunLine(heavy)}, ${END_TURN}${rest} One test`
+    + ` the machine, never in your own call. Register it with ${register(heavy)}${rest} One test`
     + ' file or a filter runs here as before.');
 }
 

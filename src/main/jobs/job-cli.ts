@@ -1,4 +1,5 @@
 import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
+import { flagOf, readFlagWords } from '../command/flags';
 
 // The `job` command's words (docs/jobs): what it takes and what each spelling means. Read by the
 // command itself, so a typo is answered without the app, and by the app's door (job-requests.ts),
@@ -9,12 +10,17 @@ import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
 // the request as JSON].
 export const JOB_REQUEST = 'job-request';
 
+// The Bash tool's longest timeout, which a `job run --wait` call is told to set, in milliseconds.
+export const LONGEST_BASH_MS = 600_000;
+
 export const OUTSIDE_PANE = 'job runs only in a pane the app opened, whose agent it types the result into: outside one,'
   + ' run the command yourself';
 
 export const JOB_USAGE = `job — the app's queue of heavy runs, one machine-wide: whole test suites, builds, typechecks and lints
 
   job run -- <command>      register the command, to run in this folder with this call's environment
+  job run --wait -- <cmd>   register it and wait for its end, then print its result: for a workflow
+                            subagent, which nothing can wake; run with the Bash timeout at ${LONGEST_BASH_MS}
   job list                  every job running, then queued with why it waits, then the latest done
   job cancel <id>           withdraw a queued job, or stop a running one
 
@@ -44,13 +50,13 @@ export const HEAVY_RUNS = 'A whole test suite, build, typecheck or lint (`pnpm c
 export const NO_COMMAND = 'job run needs a command: job run -- <command>';
 
 export type JobCommand =
-  | { verb: 'run'; command: string }
+  | { verb: 'run'; command: string; wait: boolean }
   | { verb: 'list' }
   | { verb: 'cancel'; id: string };
 
 // What the command sends: the command with the folder it runs in and the environment it runs with.
 export type JobRequest =
-  | { verb: 'run'; command: string; folder: string; environment: Record<string, string> }
+  | { verb: 'run'; command: string; wait: boolean; folder: string; environment: Record<string, string> }
   | { verb: 'list' }
   | { verb: 'cancel'; id: string };
 
@@ -59,12 +65,17 @@ type Parsed = { ok: true; command: JobCommand } | { ok: false; message: string }
 const refuse = (message: string): Parsed => ({ ok: false, message });
 
 // `run`'s words are the command, after a `--` when there is one: `job run -- pnpm test` and `job run
-// 'pnpm test'` register the same job.
+// 'pnpm test'` register the same job. The flags before them, `--wait` only, are read until the first
+// word that is none, a `--` included, so the command's own flags stay its own.
 export function parseJobCommand(words: readonly string[]): Parsed {
   const [verb, ...rest] = words;
   if (verb === 'run') {
-    const command = rest.join(' ').replace(/^--(?:\s|$)/, '').trim();
-    return command === '' ? refuse(NO_COMMAND) : { ok: true, command: { verb, command } };
+    const first = rest.findIndex((word) => flagOf(word) === null);
+    const end = first === -1 ? rest.length : first;
+    const flags = readFlagWords(rest.slice(0, end), [], ['wait']);
+    if ('message' in flags) return refuse(flags.message);
+    const command = rest.slice(end).join(' ').replace(/^--(?:\s|$)/, '').trim();
+    return command === '' ? refuse(NO_COMMAND) : { ok: true, command: { verb, command, wait: flags.flags.length > 0 } };
   }
   if (verb === 'list') return rest.length === 0 ? { ok: true, command: { verb } } : refuse('job list takes no words');
   if (verb === 'cancel') return rest.length === 1 && /^j\d+$/.test(rest[0]) ? { ok: true, command: { verb, id: rest[0] } } : refuse('job cancel takes one job id, as job list prints it: j12');

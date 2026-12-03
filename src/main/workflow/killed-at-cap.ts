@@ -1,4 +1,4 @@
-import { END_TURN, jobRunLine } from './heavy-runs';
+import { fromSubagent, registerLine } from './heavy-runs';
 import { AGENTS_SLICE, sliceOf } from '../processes/scope';
 import { capShown, killCounts } from '../processes/out-of-memory';
 
@@ -36,7 +36,7 @@ export function agentScopeOf(cgroupLine: string): { unit: string; path: string }
 // What the agent reads beside its killed call: at the pane's `cap`, under it when every agent together
 // filled the agents slice, or, where the scope's memory.events could not be read, neither. The guard
 // refuses a run it knows is heavy before it starts, so a call killed here is one it let through.
-function killedNotice(where: { cap: string } | 'under' | 'unknown'): string {
+function killedNotice(where: { cap: string } | 'under' | 'unknown', subagent: boolean): string {
   const ran = 'Killed for memory: the kernel killed a process in this pane\'s scope';
   const killed = where === 'unknown'
     ? `${ran} while this ran (exit 137).`
@@ -45,7 +45,7 @@ function killedNotice(where: { cap: string } | 'under' | 'unknown'): string {
         + ' so the same command may pass once others finish.'
       : `${ran} at its ${where.cap} cap while this ran (exit 137). A pane is boxed for light work, so the same command here is killed again.`;
   return `${killed} If it runs a whole suite, build, typecheck or lint, or a script that wraps one (\`verify\`, \`ci\`), register`
-    + ` that run with ${jobRunLine('<command>')}, ${END_TURN} Otherwise make it hold less: one test file, a smaller input.`;
+    + ` that run with ${registerLine('<command>', subagent)} Otherwise make it hold less: one test file, a smaller input.`;
 }
 
 // The hook's answer on stdout for a PostToolUseFailure input, '' for a call it has nothing to add to: not
@@ -62,6 +62,6 @@ export async function killedAnswer(input: Record<string, unknown>, machine: Kill
   // from before the call would tell them apart.
   const [memoryMax, events] = await Promise.all([machine.cgroupFile(folder, 'memory.max'), machine.cgroupFile(folder, 'memory.events')]);
   const counts = killCounts(events);
-  const additionalContext = killedNotice(counts === null ? 'unknown' : counts.atCap > 0 ? { cap: capShown(memoryMax) ?? 'memory' } : 'under');
+  const additionalContext = killedNotice(counts === null ? 'unknown' : counts.atCap > 0 ? { cap: capShown(memoryMax) ?? 'memory' } : 'under', fromSubagent(input));
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext } });
 }

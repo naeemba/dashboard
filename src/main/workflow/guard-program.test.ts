@@ -70,6 +70,10 @@ describe('board guard', () => {
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false, false)).toBe('');
     const build = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
     expect(await hookAnswer(build, '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run');
+    // A workflow subagent's call carries agent_id, and is told to wait on its job.
+    const inSubagent = (input: string) => JSON.stringify({ ...JSON.parse(input) as object, agent_id: 'a21fe819' });
+    expect(await hookAnswer(inSubagent(build), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
+    expect(await hookAnswer(inSubagent(failure), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
   });
 });
 

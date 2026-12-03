@@ -24,3 +24,5 @@ One line per merged change: date and why.
 - 2026-12-03 — job run drops a `NODE_OPTIONS` heap rather than refusing it, and
   starts a `cd` that finds no folder from a subfolder at the worktree's top: 4
   heap refusals and 3 failed `cd`s in a sweep of 51 sessions
+- 2026-12-03 — `job run --wait`: a workflow subagent waits on its job in its
+  call, and the guard names it to one, instead of polling `job list`

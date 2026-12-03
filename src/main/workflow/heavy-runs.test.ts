@@ -305,6 +305,12 @@ describe('heavyRunGuard', () => {
     expect(reason('git diff --name-only | xargs npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')}`);
   });
 
+  it('names job run --wait to a workflow subagent, which nothing wakes once its turn ends', () => {
+    const subagent = heavyRunGuard('Bash', { command: 'pnpm check' }, true)?.hookSpecificOutput.permissionDecisionReason;
+    expect(subagent).toContain(`node "$DASHBOARD_COMMAND" job run --wait -- 'pnpm check' in a call of its own with the Bash timeout at 600000`);
+    expect(subagent).not.toContain('end your turn');
+  });
+
   it('refuses leaving the scope, naming the queue', () => {
     expect(reason('systemd-run --user --scope pnpm test')).toContain('leaves this pane\'s scope');
   });

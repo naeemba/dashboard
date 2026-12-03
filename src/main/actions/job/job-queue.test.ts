@@ -83,6 +83,86 @@ describe('job.run', () => {
   });
 });
 
+describe('job.run --wait', () => {
+  const wait = (queue: ReturnType<typeof queueWith>['queue'], command: string, pane = '1:2') => queue.run.call({ command, folder: '/work/app', environment: {}, pane, paneProject: PROJECT, wait: true });
+
+  it('answers with the result once the job ends, and types nothing into the pane', async () => {
+    const { queue, prompts, mains, saved } = queueWith();
+    queue.ready(new Set(), () => null);
+    const answer = wait(queue, 'pnpm check');
+    await settle();
+    expect(queue.waitingFor('1:2')).toEqual([]);
+    queue.ended('j1', 1);
+    expect(await answer).toEqual({ output: `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}` });
+    expect(prompts).toEqual([]);
+    expect(mains).toEqual([]);
+    expect(saved().jobs[0].askers).toEqual([{ pane: '1:2', paneProject: PROJECT, gone: false }]);
+  });
+
+  it('answers a wait the cap cut with the result of the job that ended before the same line came again', async () => {
+    const { queue, timers, spawned } = queueWith();
+    queue.ready(new Set(), () => null);
+    const first = wait(queue, 'pnpm check');
+    await settle();
+    timers.find((timer) => timer.ms === 9 * 60_000)?.run();
+    await first;
+    queue.ended('j1', 0);
+    expect(await wait(queue, 'pnpm check')).toEqual({ output: expect.stringContaining('job j1 `pnpm check` in /work/app: exit 0 after') });
+    expect(spawned).toEqual(['j1']);
+    // Answered once: the next wait is a new run.
+    void wait(queue, 'pnpm check');
+    await settle();
+    expect(spawned).toEqual(['j1', 'j2']);
+  });
+
+  it('runs a cut wait anew once the job that ended meanwhile is more than 5 minutes old', async () => {
+    let now = Date.parse('2026-11-30T10:00:00.000Z');
+    const { queue, timers, spawned } = queueWith(undefined, { now: () => now });
+    queue.ready(new Set(), () => null);
+    const first = wait(queue, 'pnpm check');
+    await settle();
+    timers.find((timer) => timer.ms === 9 * 60_000)?.run();
+    await first;
+    queue.ended('j1', 0);
+    now += 5 * 60_000 + 1;
+    void wait(queue, 'pnpm check');
+    await settle();
+    expect(spawned).toEqual(['j1', 'j2']);
+  });
+
+  it('marks a wait\'s asker gone once its pane is forgotten', async () => {
+    const { queue, saved } = queueWith();
+    queue.ready(new Set(), () => null);
+    void wait(queue, 'pnpm check');
+    await settle();
+    queue.forget('1:2');
+    expect(saved().jobs[0].askers).toEqual([{ pane: '1:2', paneProject: PROJECT, gone: true, waits: true }]);
+  });
+
+  it('answers still going at the cap, and a second wait joins the same job', async () => {
+    const { queue, timers } = queueWith();
+    queue.ready(new Set(), () => null);
+    const first = wait(queue, 'pnpm check');
+    await settle();
+    timers.find((timer) => timer.ms === 9 * 60_000)?.run();
+    expect(await first).toEqual({ output: expect.stringContaining('job j1 `pnpm check` is still running after 9 minutes. Run the same job run --wait line again') });
+    const second = wait(queue, 'pnpm check');
+    queue.ended('j1', 0);
+    expect(await second).toEqual({ output: expect.stringContaining('job j1 `pnpm check` in /work/app: exit 0 after') });
+  });
+
+  it('types the result in as well once the pane itself registers the job a waiter holds', async () => {
+    const { queue, run, prompts } = queueWith();
+    queue.ready(new Set(), () => null);
+    const answer = wait(queue, 'pnpm check');
+    await run('pnpm check');
+    expect(queue.waitingFor('1:2')).toEqual(['job j1 (pnpm check)']);
+    queue.ended('j1', 0);
+    await answer;
+    expect(prompts.map(([pane]) => pane)).toEqual(['1:2']);
+  });
+});
+
 describe('a job ending', () => {
   it('types its result into the pane that asked while its agent is there', async () => {
     const { queue, run, prompts, mains } = queueWith();

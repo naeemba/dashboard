@@ -13,8 +13,11 @@ import { gigabytes } from '../../shared/processes/scope-memory';
 // The session a job's result is typed into: the pane it was registered from, as that pane's shell named
 // itself (DASHBOARD_PANE) and the project it is a pane of, which maps a pane a restart moved to its id
 // in this run (livePane). `gone` once that pane stopped being the agent that asked: the result goes to
-// the project's main instead.
-export type JobAsker = { pane: string; paneProject: string; gone: boolean };
+// the project's main instead. `waits` while a `job run --wait` from that pane holds its reply open for
+// the result (job-queue.ts), which is then printed there and never typed in: a workflow subagent waits so,
+// and its session is the worker's, which a result it never asked for would wake. Dropped when jobs.json
+// is read (job-store.ts): after a restart the waiting command is gone, and the result is typed in as for any asker.
+export type JobAsker = { pane: string; paneProject: string; gone: boolean; waits?: boolean };
 
 // `worktree` is the repository top of `folder`, which one job at a time holds. `environment` is the
 // asking call's whole environment, the node, pnpm and PATH it ran with. `unit` is the job's systemd
