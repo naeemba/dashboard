@@ -1,15 +1,14 @@
 /* The tokens every screen outside a terminal is drawn from, mixed out of the theme's own colours so a
-   theme set in settings.json moves the whole app with it. A terminal draws itself from the same theme
-   through xterm and takes none of these. */
+   theme set in settings.json moves the whole app with it. The text colours and the surfaces they sit
+   on (--text, --text-strong, --muted, --surface-*) are worked out in theme-tokens.ts, where their
+   contrast is checked, and published with the theme (appearance.ts). A terminal draws itself from the
+   same theme through xterm and takes none of these. */
 html, body {
   --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   /* What a terminal printed, a branch name, a path: text laid out for a fixed-width face. */
   --mono-font: "JetBrains Mono", Menlo, Monaco, monospace;
-  --surface-raised: color-mix(in srgb, var(--white) 6%, var(--background));
-  --surface-overlay: color-mix(in srgb, var(--white) 4%, var(--black));
-  --line: color-mix(in srgb, var(--white) 11%, transparent);
-  --muted: color-mix(in srgb, var(--white) 62%, transparent);
-  --hover: color-mix(in srgb, var(--white) 6%, transparent);
+  --line: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --hover: color-mix(in srgb, var(--foreground) 6%, transparent);
   --tint: color-mix(in srgb, var(--blue) 22%, transparent);
   --radius: 8px;
   --radius-large: 12px;
@@ -46,7 +45,7 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 5px;
   background: var(--surface-raised);
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font: 500 11px var(--ui-font);
 }
 
@@ -58,7 +57,7 @@ kbd {
   margin: 0 0 8px;
   padding: 4px 20px 14px;
   border-bottom: 1px solid var(--line);
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-size: 15px;
   font-weight: 600;
 }

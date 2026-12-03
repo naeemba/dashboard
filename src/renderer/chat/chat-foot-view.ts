@@ -18,7 +18,7 @@ export function piece(className: string, text: string): HTMLSpanElement {
 
 function toned(element: HTMLElement, tone: StatusTone): HTMLElement {
   // Each tone is a theme colour of the same name; plain is the text's own.
-  element.style.setProperty('--tone', `var(--${tone === 'plain' ? 'white' : tone})`);
+  element.style.setProperty('--tone', `var(--${tone === 'plain' ? 'text' : tone})`);
   return element;
 }
 

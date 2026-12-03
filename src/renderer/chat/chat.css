@@ -46,7 +46,7 @@
 }
 
 .chat-user {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   background: var(--surface-raised);
   border-radius: var(--radius);
 }
@@ -130,7 +130,7 @@
   margin: 6px 0;
   padding: 8px 10px;
   overflow-x: auto;
-  background: var(--black);
+  background: var(--surface-sunken);
   border-radius: var(--radius);
 }
 
@@ -162,7 +162,7 @@
 }
 
 .chat-copy:hover {
-  color: var(--white);
+  color: var(--text);
 }
 
 /* Every link on the screen, wherever it is drawn: a message you sent, a tool's output and a /btw
@@ -233,7 +233,7 @@
 .chat-tool summary b,
 .chat-step-tool b {
   flex-shrink: 0;
-  color: var(--white);
+  color: var(--text);
   font-weight: 500;
 }
 
@@ -312,7 +312,7 @@
 
 .chat-ask-title {
   margin: 0 0 6px;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-weight: 600;
 }
 
@@ -372,7 +372,7 @@
   border: none;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.7);
-  color: var(--white);
+  color: var(--text);
   cursor: pointer;
   place-items: center;
 }
@@ -444,7 +444,7 @@
 }
 
 .chat-task-name {
-  color: var(--white);
+  color: var(--text);
 }
 
 .chat-task-detail {

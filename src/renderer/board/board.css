@@ -35,7 +35,7 @@
 .board-filter-summary {
   min-width: 0;
   overflow: hidden;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -59,7 +59,7 @@
 }
 
 .board-filter-reset:hover {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   background: var(--hover);
 }
 
@@ -75,7 +75,7 @@
 }
 
 .board-sort:hover {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   background: var(--hover);
 }
 
@@ -87,7 +87,7 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-large);
-  background: color-mix(in srgb, var(--white) 3%, var(--layer-background));
+  background: color-mix(in srgb, var(--foreground) 3%, var(--layer-background));
 }
 
 .board-column h2 {
@@ -95,7 +95,7 @@
   align-items: center;
   gap: 8px;
   margin: 2px 4px 12px;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-size: 13px;
   font-weight: 600;
 }
@@ -127,7 +127,7 @@
   border-radius: var(--radius);
   background: var(--surface-raised);
   box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -140,7 +140,7 @@
 .priority-urgent { border-left-color: var(--brightRed); }
 .priority-high { border-left-color: var(--yellow); }
 .priority-medium { border-left-color: var(--blue); }
-.priority-low { border-left-color: var(--brightBlack); }
+.priority-low { border-left-color: var(--muted); }
 
 /* The description sits on the card rather than behind a keystroke, dimmed so a column still scans as a
    list of titles. Its own newlines are kept: it is written as lines, so it reads as lines. */
@@ -216,15 +216,15 @@
   height: 4px;
   flex: 1;
   border-radius: 2px;
-  background: rgb(255 255 255 / 12%);
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 
 .board-progress span.underway {
-  background: #d0a215;
+  background: var(--yellow);
 }
 
 .board-progress span.done {
-  background: #3fa45b;
+  background: var(--green);
 }
 
 /* A span inside .board-progress, so it inherits the segment rule above and has to out-specify it, not
@@ -267,7 +267,7 @@
 .board-edit {
   width: 100%;
   font: inherit;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   background: none;
   border: none;
   outline: none;
@@ -320,7 +320,7 @@ textarea.board-edit {
 }
 
 .cards-project.active h2 {
-  color: var(--brightWhite);
+  color: var(--text-strong);
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */

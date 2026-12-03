@@ -24,7 +24,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--white);
+  color: var(--text);
 }
 
 .chat-foot-model::before {
@@ -48,14 +48,14 @@
   cursor: pointer;
   text-decoration: underline dotted;
 }
-.chat-foot-workers:hover { color: var(--white); }
+.chat-foot-workers:hover { color: var(--text); }
 
 /* A row of the workers popup keeps the pane's name whole and cuts its detail short. */
 .chat-workers-dialog .search-name { flex-shrink: 0; }
 
 /* The context meter opens the context popup on a click, the same way. */
 .chat-foot-context { cursor: pointer; }
-.chat-foot-context:hover .chat-meter-label { color: var(--white); }
+.chat-foot-context:hover .chat-meter-label { color: var(--text); }
 
 /* A row of the context popup: what it is, a thin bar in its colour filled to its share of the window,
    its tokens and that share. The columns line up from row to row. */
@@ -65,7 +65,7 @@
 }
 .chat-context-name {
   overflow: hidden;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -112,7 +112,7 @@
   cursor: pointer;
 }
 .chat-foot-refresh:hover,
-.chat-foot-refresh:focus-visible { color: var(--white); }
+.chat-foot-refresh:focus-visible { color: var(--text); }
 .chat-foot-refresh.busy { cursor: default; }
 .chat-foot-refresh .icon svg {
   width: 12px;

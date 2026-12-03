@@ -72,7 +72,7 @@
    the column beside them. */
 .which-key-action {
   overflow: hidden;
-  color: var(--white);
+  color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -1,9 +1,10 @@
-/* Colors come from THEME in theme.ts, which the renderer publishes as custom properties at startup. */
+/* Colors come from THEME in theme.ts and the tokens theme-tokens.ts derives from it, which the
+   renderer publishes as custom properties at startup. */
 html, body {
   height: 100%;
   margin: 0;
   background: var(--background);
-  color: var(--white);
+  color: var(--text);
   /* The app's own face. Only what a terminal printed keeps the terminal's: see --mono-font in app.css. */
   font: 13px var(--ui-font);
   /* Where the keyboard is, on a pane or on a card: one outline, defined once. */
@@ -82,7 +83,7 @@ body *:not(.xterm, .xterm *) {
 }
 
 .view {
-  background: var(--black);
+  background: var(--surface-sunken);
 }
 
 /* Visibility, not display: what is hidden keeps its size, so the fit addon can still measure the panes
@@ -180,7 +181,7 @@ body *:not(.xterm, .xterm *) {
 }
 
 .pane-controls button:hover {
-  color: var(--white);
+  color: var(--text);
 }
 
 .pane.folded .pane-controls button:first-child {
@@ -251,7 +252,7 @@ body *:not(.xterm, .xterm *) {
   height: 12px;
   border-radius: 50%;
   border: 1px solid var(--line);
-  color: var(--white);
+  color: var(--text);
 }
 
 .ink-surface {
@@ -260,7 +261,7 @@ body *:not(.xterm, .xterm *) {
   /* Both ways: the canvas is as wide as its ink, which can be wider than this window. */
   overflow: auto;
   /* What currentColor means on the page: the theme's text colour. */
-  color: var(--white);
+  color: var(--text);
 }
 
 /* touch-action: none is what lets a finger or a pen draw instead of scrolling the surface; the
@@ -335,12 +336,12 @@ body *:not(.xterm, .xterm *) {
 
 .manager-list li.highlighted,
 .command-list li.highlighted {
-  background: rgb(255 255 255 / 10%);
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
 }
 
 .manager-project .manager-name,
 .command-name {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-weight: 600;
 }
 
@@ -441,11 +442,11 @@ body *:not(.xterm, .xterm *) {
 }
 
 .section-name:hover {
-  color: var(--brightWhite);
+  color: var(--text-strong);
 }
 
 .section-name.current {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   border-bottom-color: var(--blue);
 }
 
@@ -474,7 +475,7 @@ body *:not(.xterm, .xterm *) {
   border: 0;
   outline: none;
   background: none;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font: inherit;
 }
 
@@ -567,7 +568,7 @@ body *:not(.xterm, .xterm *) {
 /* The queues: two lists of log-like lines, each under a muted heading, the page scrolling as one. */
 .queues-heading {
   margin: 0 0 4px;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-weight: 600;
 }
 

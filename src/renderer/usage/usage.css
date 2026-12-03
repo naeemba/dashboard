@@ -11,6 +11,6 @@
 /* A project's figures are the line you scan down the list, so they keep more of the brightness the
    name has. */
 .manager-project .manager-tokens {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   opacity: 0.85;
 }

@@ -46,7 +46,7 @@
 
 .manager-tile-value {
   margin-top: 6px;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-size: 24px;
   font-weight: 600;
 }
@@ -94,7 +94,7 @@
 .manager-panel h2 {
   margin: 0 0 8px;
   padding: 0 8px;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-size: 13px;
   font-weight: 600;
 }
@@ -104,11 +104,11 @@
 }
 
 .manager-list li:not(.manager-group):hover {
-  background: rgb(255 255 255 / 5%);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 
 .manager-list li.highlighted {
-  background: rgb(129 162 190 / 18%);
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
   box-shadow: inset 2px 0 0 var(--blue);
 }
 
@@ -148,27 +148,27 @@
   flex: 0 0 auto;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 7%);
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
   font-size: 11px;
   white-space: nowrap;
 }
 
 .manager-chip b {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-weight: 600;
 }
 
 /* The columns that mean something at a glance: work in hand, and work waiting on someone to look. */
 .manager-chip[data-column="doing"] {
-  background: rgb(129 162 190 / 22%);
+  background: color-mix(in srgb, var(--blue) 22%, transparent);
 }
 
 .manager-chip[data-column="review"] {
-  background: rgb(240 198 116 / 20%);
+  background: color-mix(in srgb, var(--yellow) 20%, transparent);
 }
 
 .manager-chip[data-column="ship"] {
-  background: rgb(178 148 187 / 22%);
+  background: color-mix(in srgb, var(--magenta) 22%, transparent);
 }
 
 .manager-summary.attention {
@@ -287,7 +287,7 @@
 }
 
 .manager-pane .manager-name {
-  color: var(--white);
+  color: var(--text);
 }
 
 /* The column names: small, spaced capitals like the tiles' labels, above a hairline. Not a row — no
@@ -318,7 +318,7 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--white);
+  color: var(--text);
   text-overflow: ellipsis;
 }
 
@@ -338,18 +338,18 @@
   justify-self: start;
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgb(181 189 104 / 15%);
+  background: color-mix(in srgb, var(--green) 15%, transparent);
   color: var(--green);
   font-size: 11px;
 }
 
 .manager-dirty.is-dirty {
-  background: rgb(240 198 116 / 20%);
+  background: color-mix(in srgb, var(--yellow) 20%, transparent);
   color: var(--yellow);
 }
 
 .manager-dirty.unreadable {
-  background: rgb(204 102 102 / 20%);
+  background: color-mix(in srgb, var(--red) 20%, transparent);
   color: var(--red);
 }
 
@@ -441,7 +441,7 @@
 
 .manager-activity-title {
   overflow: hidden;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
