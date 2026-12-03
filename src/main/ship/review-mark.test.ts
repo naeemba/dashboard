@@ -90,4 +90,12 @@ describe('a review start', () => {
     await gitlab.sweep.run();
     expect(gitlab.calls).toEqual(['queued', 'dequeued']);
   });
+
+  // An awaited comment held the start notice and the queue's starting slot through gh's retries.
+  it('answers the start without waiting for the start comment', async () => {
+    const { entry } = flight(12);
+    const made = ports(entry, { forgeOf: async () => 'github', markStarted: async () => 'was ready', commentStarted: () => new Promise(() => undefined) });
+    await sweepWith(made.ports).run();
+    expect(made.log.started).toHaveLength(1);
+  });
 });
