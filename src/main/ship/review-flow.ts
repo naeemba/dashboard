@@ -254,7 +254,9 @@ async function startSwapped(ports: ReviewPorts, entry: WorktreeEntry, pullReques
     await ports.unmarkStarted(entry.projectPath, pullRequest, mark).catch(() => undefined);
     return { message: started.message, dirty: [] };
   }
-  await ports.commentStarted(entry.projectPath, pullRequest);
+  // Not awaited: nothing reads the comment, and gh's retries on a failing GitHub held the start notice
+  // to main, and the queue's starting slot, for minutes.
+  void ports.commentStarted(entry.projectPath, pullRequest).catch(() => undefined);
   return { pane: started.pane };
 }
 
