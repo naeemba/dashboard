@@ -78,6 +78,6 @@ describe('cardBrief', () => {
     const long = setNotes(board(), { column: 1, card: 0 }, Array.from({ length: 2000 }, (_, at) => `line ${at}`).join('\n')).board;
     const brief = cardBrief(long, 'card', base, []);
     expect(brief.length).toBeLessThanOrEqual(BRIEF_LIMIT);
-    expect(brief).toMatch(/\nline \d+\n\n\(cut at 12000 characters: `board show card` and `board list --column Doing`, `--column Review` print the rest\)$/);
+    expect(brief).toMatch(/\nline \d+\n\n\(cut at 12000 characters: `board show card`, then `board show` each card under Subtasks, and `board list --column Doing`, `--column Review` print the rest\)$/);
   });
 });

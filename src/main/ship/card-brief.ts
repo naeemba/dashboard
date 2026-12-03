@@ -55,7 +55,7 @@ export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlig
 // A brief past the limit ends at the last whole line that fits, saying where the rest is.
 function cut(cardId: string, brief: string): string {
   if (brief.length <= BRIEF_LIMIT) return brief;
-  const tail = `\n\n(cut at ${BRIEF_LIMIT} characters: \`board show ${cardId}\` and \`board list --column Doing\`, \`--column Review\` print the rest)`;
+  const tail = `\n\n(cut at ${BRIEF_LIMIT} characters: \`board show ${cardId}\`, then \`board show\` each card under Subtasks, and \`board list --column Doing\`, \`--column Review\` print the rest)`;
   const kept = brief.slice(0, BRIEF_LIMIT - tail.length);
   return kept.slice(0, kept.lastIndexOf('\n')) + tail;
 }

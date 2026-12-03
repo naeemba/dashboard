@@ -53,8 +53,8 @@ other card in Doing or Review with a branch and the files that branch changes of
 `<remote>/<base branch>` (the local branch, else the remote's; the first 15 named,
 the rest counted; a branch not fetched here points at its pull request). The agent reads them
 there rather than asking the board and git. A brief past 12,000 characters ends at the last whole
-line that fits and names the commands that print the rest: on Windows the prompt rides
-PowerShell's command line, which stops at 32,767.
+line that fits and names the commands that print the rest, each subtask's `board show`
+included: on Windows the prompt rides PowerShell's command line, which stops at 32,767.
 
 The remote is not always origin: it is origin when there is one, else the only
 remote, else the one the local main (then master) tracks (`chosenRemote`). Never
