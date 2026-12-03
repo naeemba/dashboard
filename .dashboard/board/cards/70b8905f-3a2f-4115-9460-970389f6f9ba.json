@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:22:12.236Z",
-  "updatedAt": "2026-12-02T11:22:12.237Z",
-  "column": "Backlog",
-  "order": 7
+  "updatedAt": "2026-12-03T11:23:06.485Z",
+  "branch": "worker-prompt-carries-the-card-and-any-in-f",
+  "column": "Doing",
+  "order": 2
 }

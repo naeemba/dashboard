@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:22:37.520Z",
-  "updatedAt": "2026-12-02T11:22:37.520Z",
-  "column": "Backlog",
-  "order": 9
+  "updatedAt": "2026-12-03T11:23:02.405Z",
+  "branch": "job-run-drop-a-node-options-heap-and-resolv",
+  "column": "Doing",
+  "order": 1
 }
