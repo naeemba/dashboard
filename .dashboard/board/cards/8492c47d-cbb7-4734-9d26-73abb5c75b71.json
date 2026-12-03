@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:18:28.233Z",
-  "updatedAt": "2026-12-02T11:18:28.233Z",
-  "column": "Backlog",
-  "order": 2
+  "updatedAt": "2026-12-03T11:42:37.083Z",
+  "branch": "job-run-wait-a-workflow-subagent-can-wait-o",
+  "column": "Doing",
+  "order": 4
 }

@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-03T11:23:47.292Z",
-  "updatedAt": "2026-12-03T11:23:58.178Z",
+  "updatedAt": "2026-12-03T11:43:29.837Z",
   "branch": "every-screen-and-popup-reads-well-under-a-u",
-  "column": "Doing",
+  "pullRequest": 523,
+  "comments": [
+    {
+      "at": "2026-12-03T11:43:29.812Z",
+      "body": "Pull request #523 opened: Every screen reads well under a user theme such as Catppuccin Mocha https://github.com/naeemba/dashboard/pull/523"
+    }
+  ],
+  "column": "Review",
   "order": 3
 }
