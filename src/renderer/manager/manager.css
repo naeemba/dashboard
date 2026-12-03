@@ -606,3 +606,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* The same for the feedback section's classes that set display (conventions-rule-3). */
+.feedback-counts[hidden],
+.feedback-count[hidden],
+.feedback-row[hidden],
+.feedback-detail[hidden] {
+  display: none;
+}

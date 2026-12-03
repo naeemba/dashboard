@@ -21,6 +21,7 @@ describe('a friction line', () => {
     expect(parseFrictionLine(JSON.stringify({ ...wish, pane: 3 }))).toEqual(wish);
     expect(parseFrictionLine('{"time":"x","level":"warn"')).toBeUndefined();
     expect(parseFrictionLine(JSON.stringify({ ...wish, level: 'fatal' }))).toBeUndefined();
+    expect(parseFrictionLine('"just text"')).toBeUndefined();
   });
 
   it('files a refusal as a warning and what stopped the work as an error', () => {
@@ -37,6 +38,9 @@ describe('filters and counts', () => {
     expect(filtered(all, { ...NO_FILTER, project: 'shop' })).toEqual([wish]);
     expect(filtered(all, { ...NO_FILTER, project: '/work/dashboard' })).toEqual([refusal]);
     expect(filtered(all, { ...NO_FILTER, since: '2026-12-01' })).toEqual([wish, refusal]);
+    // A since that is no date filters nothing; a project filter skips an entry with no project.
+    expect(filtered(all, { ...NO_FILTER, since: 'soon' })).toEqual(all);
+    expect(filtered(all, { ...NO_FILTER, project: 'nowhere' })).toEqual([]);
   });
 
   it('counts every level, zero included, and the kinds most first', () => {
@@ -44,6 +48,7 @@ describe('filters and counts', () => {
     expect(counts.levels).toEqual({ info: 1, warn: 2, error: 0 });
     expect(countsLine(counts, true)).toBe('3 entries: 0 error, 2 warn, 1 info\nby kind: heavy-run 2, feedback 1');
     expect(countsLine(frictionCounts([]), true)).toBe('0 entries: 0 error, 0 warn, 0 info');
+    expect(countsLine(frictionCounts([wish]), false)).toBe('1 entry: 0 error, 0 warn, 1 info');
   });
 
   it('walks a filter through its values and back to all', () => {
@@ -67,6 +72,8 @@ describe('a row', () => {
     expect(workOf({ ...refusal, cardTitle: undefined })).toBe('friction-log');
     expect(workOf({ ...refusal, cardTitle: undefined, branch: undefined })).toBe('friction-log');
     expect(workOf(wish)).toBeNull();
+    expect(workOf({ ...wish, folder: '/work/shop.worktrees/spike' })).toBe('spike');
+    expect(rowMeta({ ...kill, time: 'unknown' }, NOW)).toBe('unknown');
   });
 
   it('opens on the why, the call and where, never the title again', () => {

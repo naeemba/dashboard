@@ -3,7 +3,7 @@ import { SECTIONS, nextSectionMode, sectionIndex } from './manager-sections';
 
 describe('SECTIONS', () => {
   it('is the order the strip prints, general first', () => {
-    expect(SECTIONS.map((section) => section.name)).toEqual(['general', 'board', 'command', 'notes', 'log', 'queues']);
+    expect(SECTIONS.map((section) => section.name)).toEqual(['general', 'board', 'command', 'notes', 'log', 'queues', 'feedback']);
   });
 });
 
@@ -33,7 +33,7 @@ describe('nextSectionMode', () => {
 
   it('does not wrap at either end', () => {
     expect(nextSectionMode('manager', 'previous')).toBe('manager');
-    expect(nextSectionMode('queues', 'next')).toBe('queues');
+    expect(nextSectionMode('feedback', 'next')).toBe('feedback');
   });
 
   it('leaves a mode that is no section of the manager where it is', () => {

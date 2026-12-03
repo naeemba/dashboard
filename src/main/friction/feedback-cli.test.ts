@@ -20,5 +20,8 @@ describe('feedback', () => {
     expect(parseFeedbackCommand(['list', '--since', 'last week'])).toMatchObject({ ok: false, message: expect.stringContaining('--since') });
     expect(parseFeedbackCommand(['list', '--kind', 'tantrum'])).toMatchObject({ ok: false });
     expect(parseFeedbackCommand(['list', 'extra'])).toMatchObject({ ok: false });
+    expect(parseFeedbackCommand(['list', '--level', 'loud'])).toMatchObject({ ok: false, message: expect.stringContaining('--level') });
+    expect(parseFeedbackCommand(['list', '--colour', 'red'])).toMatchObject({ ok: false });
+    expect(parseFeedbackCommand(['--colour', 'red', 'x'])).toMatchObject({ ok: false });
   });
 });
