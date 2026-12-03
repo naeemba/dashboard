@@ -1,6 +1,6 @@
 import { slug } from '../../shared/app/slug';
 import type { AgentCaps } from '../../shared/settings/agent-caps';
-import { nodeHeapEnvironment, nodeHeapFlag, type Environment } from './node-heap';
+import { nodeHeapEnvironment, nodeHeapFlag, testWorkers, type Environment } from './node-heap';
 import { SCOPE_RUNNER } from './scope-runner';
 
 // Which systemd scope a process the app starts runs in, as a command: the decision only, nothing
@@ -56,15 +56,17 @@ function cappedProperties(caps: Caps | null, environment: Environment): string[]
   ];
 }
 
-// vitest's workers in an agent's scope, each a node of its own: a run of a few files is light by its
-// words and not by its memory. `vitest run lib/journal` forked 9 workers at 400-450M and a 5-file run 4
-// at up to 877M, both killed at the 4G cap (2026-12-02). A job, the whole suite with room for it,
-// clears the count the asking agent's environment hands it, so vitest picks its own; vitest reads an
-// empty one as unset, and a VITEST_MAX_WORKERS= on the job's own line still wins. Jest has no such
-// variable.
-const TEST_WORKERS: Record<ScopeKind, string[]> = {
-  agent: ['--setenv=VITEST_MAX_WORKERS=2'], main: ['--setenv=VITEST_MAX_WORKERS=2'], job: ['--setenv=VITEST_MAX_WORKERS='], task: [], shell: [],
-};
+// vitest's workers in an agent's scope, each a node of its own, as many as its cap holds (testWorkers):
+// a run of a few files is light by its words and not by its memory. `vitest run lib/journal` forked 9
+// workers at 400-450M and a 5-file run 4 at up to 877M, both killed at the 4G cap (2026-12-02). A job,
+// the whole suite with room for it, clears the count the asking agent's environment hands it, so vitest
+// picks its own; vitest reads an empty one as unset, and a VITEST_MAX_WORKERS= on the job's own line
+// still wins. Jest has no such variable.
+function workerProperties(kind: ScopeKind, caps: Caps | null): string[] {
+  if (kind === 'job') return ['--setenv=VITEST_MAX_WORKERS='];
+  if ((kind !== 'agent' && kind !== 'main') || caps === null) return [];
+  return [`--setenv=VITEST_MAX_WORKERS=${testWorkers(caps.memoryMaxGigabytes)}`];
+}
 
 // The slice every capped agent scope runs under: a worker's, a main's, a task's.
 export const AGENTS_SLICE = 'agents.slice';
@@ -103,12 +105,13 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
   if (!support.available) return unchanged;
   const unit = freeUnit(request, support);
   if (unit === null) return unchanged;
+  const caps = capsOf(request, support);
   return {
     file: SCOPE_RUNNER,
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
-      ...cappedProperties(capsOf(request, support), request.environment),
-      ...TEST_WORKERS[request.kind],
+      ...cappedProperties(caps, request.environment),
+      ...workerProperties(request.kind, caps),
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
       ...(request.kind === 'agent' && support.agentDescription !== undefined ? [`--description=${support.agentDescription}`] : []),
       '--', request.file, ...request.args,

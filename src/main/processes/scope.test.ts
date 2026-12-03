@@ -82,9 +82,9 @@ describe('scopedCommand', () => {
     expect(shell.args.some((arg) => arg.startsWith('--setenv'))).toBe(false);
   });
 
-  it("caps vitest's workers in an agent's scope and clears the cap a job inherits from its asker", () => {
+  it("sets vitest's workers in an agent's or a main's scope, clears them in a job's and leaves a task's or a shell's", () => {
     const workers = (kind: 'agent' | 'main' | 'task' | 'job' | 'shell') => {
-      const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: { VITEST_MAX_WORKERS: '2' } }, support(['k4f2']));
+      const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: {} }, support(['k4f2']));
       return args.slice(0, args.indexOf('--')).filter((arg) => arg.startsWith('--setenv=VITEST_MAX_WORKERS='));
     };
     expect(workers('agent')).toEqual(['--setenv=VITEST_MAX_WORKERS=2']);
@@ -92,6 +92,9 @@ describe('scopedCommand', () => {
     expect(workers('job')).toEqual(['--setenv=VITEST_MAX_WORKERS=']);
     expect(workers('task')).toEqual([]);
     expect(workers('shell')).toEqual([]);
+    // One per 2G of the project's cap: /shop's 6.5G holds 3.
+    const shop = scopedCommand({ kind: 'agent', id: 'x', ...ZSH, projectPath: '/shop', environment: {} }, support(['k4f2'])).args;
+    expect(shop).toContain('--setenv=VITEST_MAX_WORKERS=3');
   });
 
   it('starts a shell under panes.slice with no cap of its own', () => {

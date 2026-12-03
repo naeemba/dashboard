@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEAP_MARK, nodeHeapEnvironment } from './node-heap';
+import { HEAP_MARK, nodeHeapEnvironment, testWorkers } from './node-heap';
 
 describe('nodeHeapEnvironment', () => {
   it("gives node 60% of the scope's MemoryMax, in megabytes", () => {
@@ -24,5 +24,11 @@ describe('nodeHeapEnvironment', () => {
   it("keeps a flag the asker added after the outer scope's", () => {
     const asker = { NODE_OPTIONS: '--max-old-space-size=2304 --max-old-space-size=9000', [HEAP_MARK]: '--max-old-space-size=2304' };
     expect(nodeHeapEnvironment(10, asker).NODE_OPTIONS).toBe('--max-old-space-size=6144 --max-old-space-size=9000');
+  });
+});
+
+describe('testWorkers', () => {
+  it('runs one vitest worker per 2G of the cap, at least one', () => {
+    expect([1, 2, 4, 6.5, 12].map(testWorkers)).toEqual([1, 1, 2, 3, 6]);
   });
 });
