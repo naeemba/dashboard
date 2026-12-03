@@ -40,7 +40,7 @@
 
 .browser-tab.active {
   background: var(--surface-raised);
-  color: var(--brightWhite);
+  color: var(--text-strong);
 }
 
 .browser-tab-new {
@@ -64,7 +64,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface-raised);
-  color: var(--white);
+  color: var(--text);
   font-family: var(--mono-font);
   font-size: 12px;
   outline: none;

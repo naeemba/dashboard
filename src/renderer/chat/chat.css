@@ -46,7 +46,7 @@
 }
 
 .chat-user {
-  color: var(--brightWhite);
+  color: var(--text-strong);
   background: var(--surface-raised);
   border-radius: var(--radius);
 }
@@ -130,7 +130,7 @@
   margin: 6px 0;
   padding: 8px 10px;
   overflow-x: auto;
-  background: var(--black);
+  background: var(--surface-sunken);
   border-radius: var(--radius);
 }
 
@@ -162,14 +162,14 @@
 }
 
 .chat-copy:hover {
-  color: var(--white);
+  color: var(--text);
 }
 
 /* Every link on the screen, wherever it is drawn: a message you sent, a tool's output and a /btw
    answer are not .chat-text, and there a link was the browser's own dark blue, unreadable on the page.
    /btw's sheet hangs off document.body, outside .chat, so its answer is named on its own.
    The shipped theme's --blue clears WCAG AA (4.5:1) for this size on the page, a sent message's
-   raised bubble and a selected entry (4.57), a tool's black output and the /btw sheet. No visited
+   raised bubble and a selected entry (4.57), a tool's sunken output and the /btw sheet. No visited
    colour: a pane link's href is the page's own, so it would mark every pane link visited or none, and
    pane numbers are reused. */
 .chat a,
@@ -233,7 +233,7 @@
 .chat-tool summary b,
 .chat-step-tool b {
   flex-shrink: 0;
-  color: var(--white);
+  color: var(--text);
   font-weight: 500;
 }
 
@@ -312,7 +312,7 @@
 
 .chat-ask-title {
   margin: 0 0 6px;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-weight: 600;
 }
 
@@ -372,7 +372,7 @@
   border: none;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.7);
-  color: var(--white);
+  color: var(--text);
   cursor: pointer;
   place-items: center;
 }
@@ -444,7 +444,7 @@
 }
 
 .chat-task-name {
-  color: var(--white);
+  color: var(--text);
 }
 
 .chat-task-detail {

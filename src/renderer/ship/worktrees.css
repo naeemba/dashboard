@@ -33,7 +33,7 @@
 .worktrees-branch {
   flex: 1;
   overflow: hidden;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   font-family: var(--mono-font);
   font-size: 12px;
   text-overflow: ellipsis;
@@ -51,7 +51,7 @@
 .worktrees-list li.highlighted .worktrees-project,
 .worktrees-list li.highlighted .worktrees-age,
 .worktrees-list li.highlighted .worktrees-pane {
-  color: var(--white);
+  color: var(--text);
 }
 
 .worktrees-keys {

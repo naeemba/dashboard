@@ -65,7 +65,7 @@
 
 .drawer-name {
   overflow: hidden;
-  color: var(--brightWhite);
+  color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

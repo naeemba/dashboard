@@ -40,6 +40,20 @@ does, a deleted one is put back by the app's next save, and a file with no host
 token keeps the one the app holds. An open settings screen
 starts its next change from the new copy.
 
+A theme's `background` and `foreground` are what every screen outside a
+terminal is drawn from: its text, muted text, and the bars, cards and dialogs
+under them are mixed out of those two (`src/renderer/app/theme-tokens.ts`), never
+out of the named palette. A terminal theme's `black` may be lighter than its
+background, as Catppuccin Mocha's is, and its `brightWhite` dimmer than its
+`white`; drawn from those, the bars and dialogs came out lighter than the page
+with dim titles on them. The bars sit a step darker than the page, a small
+one on a light theme; body and muted text step toward the foreground until they
+read on every surface, so a low-contrast theme such as Solarized Dark gets
+brighter text. `theme-tokens.test.ts` holds every text colour to 4.5:1 (muted
+text to 3:1) on every surface, under the shipped theme, Mocha, Latte, GitHub
+Light, One Light and Solarized Dark. The accent colours (`blue`, `yellow`,
+`red`, ...) are still used by name.
+
 The Review row (`review.autoLoop`, default on) says whether a shipped card whose
 pull request opens starts its review loop by itself. Enter turns it over. Off,
 the card waits in Review until you move it into Review or run
