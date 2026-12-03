@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-03T11:23:47.292Z",
-  "updatedAt": "2026-12-03T11:59:34.964Z",
+  "updatedAt": "2026-12-03T12:00:36.532Z",
   "branch": "every-screen-and-popup-reads-well-under-a-u",
   "pullRequest": 523,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-03T11:59:34.964Z",
       "body": "Review loop converged, ready to merge. 2 rounds (floor-addressed): round 1 fixed 4 review threads (807e474c), round 2 fixed the last low thread, surface-raised equalling background under Solarized Light, with a test (00e57744); final check accepted it. No conflicts, nothing waiting on a person, CI green on the head commit."
+    },
+    {
+      "at": "2026-12-03T12:00:36.475Z",
+      "body": "Pull request #523 merged: Every screen reads well under a user theme such as Catppuccin Mocha https://github.com/naeemba/dashboard/pull/523"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 443
 }
