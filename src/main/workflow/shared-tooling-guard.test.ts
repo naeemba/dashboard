@@ -113,6 +113,11 @@ describe('shared-tooling guard', () => {
     expect(runs('time (cd ~/.claude && rm settings.json)')).toBe(true);
     expect(runs('/usr/bin/time -v cp a ~/.claude/x')).toBe(true);
     expect(runs('command time -v cp a ~/.claude/x')).toBe(true);
+    expect(runs("find ~/.claude -name '*.bak' -exec rm '{}' +")).toBe(true);
+    expect(runs('find ~/.claude -exec rm "{}" +')).toBe(true);
+    expect(runs('/usr/bin/time -o ~/.claude/settings.json ls')).toBe(true);
+    expect(runs('/usr/bin/time --output=~/.claude/x ls')).toBe(true);
+    expect(runs('time -vo ~/.claude/x ls')).toBe(true);
   });
 
   it('lets find, xargs and time read there', () => {
@@ -121,6 +126,7 @@ describe('shared-tooling guard', () => {
     expect(runs('find /tmp -name x -exec rm {} +')).toBe(false);
     expect(runs('time ls ~/.claude')).toBe(false);
     expect(runs('time find ~/.claude')).toBe(false);
+    expect(runs('time -o /tmp/report ls ~/.claude')).toBe(false);
   });
 
   it('closes a heredoc at a quoted, escaped or dashed word', () => {

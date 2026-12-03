@@ -254,6 +254,21 @@ function maskTests(text: string): string {
   return masked;
 }
 
+// The file GNU time writes its report to: `-o FILE`, `-oFILE`, `--output=FILE` or `--output FILE`,
+// read among time's own flags (a `-f` takes its format as its value), never the timed command's.
+// ponytail: a `-f` format with a space in it ends the flags there, so an -o after it is not read.
+function timeReport(part: string): string[] {
+  const words = invocation(part, 'time')?.words ?? [];
+  for (let index = 0; index < words.length && words[index].startsWith('-'); index += 1) {
+    const word = words[index];
+    const joined = /^--output=(.*)$|^-[^-f]*o(.+)$/.exec(word);
+    if (joined) return [joined[1] ?? joined[2]];
+    if (/^-[^-f]*o$|^--output$/.test(word)) return [words[index + 1] ?? ''];
+    if (/^-[^-]*f$|^--format$/.test(word)) index += 1;
+  }
+  return [];
+}
+
 // The words of one simple command that name a file it writes, as written.
 function writtenWords(part: string): string[] {
   const redirects = [...maskTests(maskQuotes(part)).matchAll(REDIRECT)].map((match) => ({ start: match.index, end: match.index + match[0].length, target: match[1].length }));
@@ -263,13 +278,13 @@ function writtenWords(part: string): string[] {
   const each = invocation(bare, CHANGES_EACH);
   const inPlace = invocation(bare, Object.keys(IN_PLACE).join('|'));
   const edited = inPlace?.words.some((word) => IN_PLACE[inPlace.verb].test(word)) ? operands(inPlace.words) : [];
-  return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited];
+  return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited, ...timeReport(bare)];
 }
 
 // What a `find` writes: the paths it starts from, for a `-delete`, the file after an `-fprint`,
 // `-fprint0`, `-fprintf` or `-fls`, or once for each start path as `{}` in the command an `-exec`,
-// `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or the `+` right after a `{}`; an `-execdir`
-// or `-okdir` one runs in the start path. No start path, after the -H, -L, -P or -O options, is `.`.
+// `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or the `+` right after a `{}`, `'{}'` or `"{}"`;
+// an `-execdir` or `-okdir` one runs in the start path. No start path, after the -H, -L, -P or -O options, is `.`.
 // ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
 // is seen only by a guard that refuses dir itself (both do: the board folder, and ~/.claude).
 function foundWrites(part: string, folder: string): string[] {
@@ -281,7 +296,7 @@ function foundWrites(part: string, folder: string): string[] {
   const paths = starts.length > 0 ? starts : ['.'];
   const deleted = /\s-delete(?=\s|$)/.test(part) ? paths.map((each) => resolveWord(each, folder)) : [];
   const printed = [...part.matchAll(/\s-(?:fprint0?|fprintf|fls)\s+(\S+)/g)].map((match) => resolveWord(unquoted(match[1]), folder));
-  const executed = [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=\{\}\s+)\+)(?=\s|$)/g)]
+  const executed = [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=(?:\{\}|'\{\}'|"\{\}")\s+)\+)(?=\s|$)/g)]
     .flatMap((match) => paths.flatMap((each) => {
       const runsIn = match[1].endsWith('dir') ? resolveWord(each, folder) : folder;
       return shellWrites(match[2].replaceAll('{}', each), runsIn);
