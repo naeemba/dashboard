@@ -26,11 +26,11 @@ const stop = (answer: ReturnType<typeof readyRequests>, lastMessage?: string) =>
 };
 
 describe('a worker\'s turns, as main hears them', () => {
-  it('tells main the tail of the worker\'s last message with its stop', async () => {
+  it('tells main the worker\'s last message, whole, as its report with its stop', async () => {
     const { answer, told } = await running();
     stop(answer, 'Opened #12.\n\nTests pass.');
     expect(told).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'), false, 'Opened #12.\n\nTests pass.')}`]);
-    expect(told[0]).toMatch(/Its last message: Opened #12\. Tests pass\.$/);
+    expect(told[0]).toMatch(/ended the turn with:\n\nOpened #12\.\n\nTests pass\.$/);
   });
 
   it('carries a card worker\'s card and pull request, once the forge answers', async () => {
@@ -60,7 +60,7 @@ describe('a worker\'s turns, as main hears them', () => {
     answer.notify('2:1', 'running', undefined, { promptSource: 'user', handed: true });
     stop(answer, 'merged');
     expect(told).toHaveLength(2);
-    expect(told[1]).toContain('Its last message: merged');
+    expect(told[1]).toContain('ended the turn with:\n\nmerged');
   });
 
   it('reports a worker\'s line and its last message, kept while it works again', async () => {
@@ -96,7 +96,7 @@ describe('a worker\'s turns, as main hears them', () => {
     answer.notify('2:1', 'running', undefined, { promptSource: 'sdk', handed: true });
     stop(answer, 'merged');
     expect(turnsEnded).toEqual(['2:1', '2:1']);
-    expect(told[1]).toContain('Its last message: merged');
+    expect(told[1]).toContain('ended the turn with:\n\nmerged');
   });
 
   it('forgets the last message once the pane is run again', async () => {
