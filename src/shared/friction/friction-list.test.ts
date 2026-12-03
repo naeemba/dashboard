@@ -41,6 +41,8 @@ describe('filters and counts', () => {
     // A bare date starts at local midnight, the day the list groups by, wherever the clock is.
     expect(sinceTime('2026-12-01')).toBe(new Date(2026, 11, 1).getTime());
     expect(Number.isNaN(sinceTime('last week'))).toBe(true);
+    expect(Number.isNaN(sinceTime('2026-12-32'))).toBe(true);
+    expect(Number.isNaN(sinceTime('2026-13-01'))).toBe(true);
     // A project filter skips an entry with no project.
     expect(filtered(all, { ...NO_FILTER, project: 'nowhere' })).toEqual([]);
   });

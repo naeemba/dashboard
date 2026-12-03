@@ -15,7 +15,11 @@ export const NO_FILTER: FrictionFilter = { level: null, kind: null, project: nul
 // list groups by (dayKey), not Date.parse's UTC midnight.
 export function sinceTime(since: string): number {
   const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(since);
-  return date === null ? Date.parse(since) : new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3])).getTime();
+  if (date === null) return Date.parse(since);
+  const [year, month, day] = [Number(date[1]), Number(date[2]) - 1, Number(date[3])];
+  const local = new Date(year, month, day);
+  // Date rolls 2026-12-32 over to January; a typo is refused, as Date.parse refused it.
+  return local.getFullYear() === year && local.getMonth() === month && local.getDate() === day ? local.getTime() : NaN;
 }
 
 // A project filter matches the project's path or its folder's name, so `--project dashboard` reads
