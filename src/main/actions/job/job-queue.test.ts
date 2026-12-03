@@ -93,7 +93,7 @@ describe('job.run --wait', () => {
     await settle();
     expect(queue.waitingFor('1:2')).toEqual([]);
     queue.ended('j1', 1);
-    expect(await answer).toEqual({ output: expect.stringMatching(/^job j1 `pnpm check` in \/work\/app: exit 1 after 0s\. [\s\S]*Full log: \/data\/jobs\/j1\.log$/) });
+    expect(await answer).toEqual({ output: `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}` });
     expect(prompts).toEqual([]);
     expect(mains).toEqual([]);
     expect(saved().jobs[0].askers).toEqual([{ pane: '1:2', paneProject: PROJECT, gone: false }]);
