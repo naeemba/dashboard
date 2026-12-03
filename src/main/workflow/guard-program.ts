@@ -143,21 +143,24 @@ export async function hookAnswer(
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
-  const answer = await guardAnswer(input, refusal, machine);
-  if (refusal !== null) recordRefusal(input, refusal.kind, answer, machine);
+  const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
+  // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).
+  if (refusal !== null && !queueRefused) recordRefusal(input, refusal.kind, answer, machine);
   return answer;
 }
 
-// The refusal to print, or the registration the guard made itself in its place.
+// The refusal to print, or the registration the guard made itself in its place, and whether the queue
+// refused that registration.
 async function guardAnswer(
   input: Record<string, unknown>, refusal: ReturnType<typeof guardRefusal>, machine: JobRegistration,
-): Promise<string> {
-  const answer = refusal === null ? '' : JSON.stringify(refusal.refused);
+): Promise<{ answer: string; queueRefused: boolean }> {
+  const plain = { answer: refusal === null ? '' : JSON.stringify(refusal.refused), queueRefused: false };
   const lone = refusal?.kind === 'heavy-run' ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
-  if (lone === null || fromSubagent(input) || typeof input.cwd !== 'string') return answer;
+  if (lone === null || fromSubagent(input) || typeof input.cwd !== 'string') return plain;
   const reply = await machine.registerJob(lone, input.cwd);
-  if (reply === null) return answer;
-  return JSON.stringify(reply.ok ? registeredRefusal(reply.output) : unregisteredRefusal(lone, reply.output));
+  if (reply === null) return plain;
+  if (reply.ok) return { answer: JSON.stringify(registeredRefusal(reply.output)), queueRefused: false };
+  return { answer: JSON.stringify(unregisteredRefusal(lone, reply.output)), queueRefused: true };
 }
 
 // The guard's own registration, sent as `job run` sends it, never starting the app.

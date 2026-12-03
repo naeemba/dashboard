@@ -3,7 +3,7 @@ import { SECTIONS } from '../manager/manager-sections';
 import type { Mode } from './modes';
 import type { Direction } from '../panes/terminals';
 import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
-import { LIST_SECTION_ACTIONS } from './list-section-actions';
+import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 
 // The readline keys of the Claude screen's boxes; chat-line-editing.ts holds what each does.
 export type LineEdit = 'kill-word' | 'kill-line-start' | 'kill-line-end' | 'yank' | 'yank-pop';
@@ -163,7 +163,6 @@ export type ActionEntry = {
 const DIRECTIONS: Direction[] = ['left', 'down', 'up', 'right'];
 // Option+H/J/K/L, the vim directions, in the same order as DIRECTIONS above.
 const VIM_KEYS: Record<Direction, string> = { left: 'H', down: 'J', up: 'K', right: 'L' };
-const ARROW_KEYS: Record<Direction, string> = { left: 'Left', down: 'Down', up: 'Up', right: 'Right' };
 
 function range(count: number): number[] {
   return Array.from({ length: count }, (_value, index) => index + 1);

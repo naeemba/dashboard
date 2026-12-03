@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, frictionListText, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, workOf,
+  byDay, entryDetail, filtered, frictionCounts, frictionListText, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, sinceTime, workOf,
 } from './friction-list';
 
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).toISOString();
@@ -38,6 +38,9 @@ describe('filters and counts', () => {
     expect(filtered(all, { ...NO_FILTER, project: 'shop' })).toEqual([wish]);
     expect(filtered(all, { ...NO_FILTER, project: '/work/dashboard' })).toEqual([refusal]);
     expect(filtered(all, { ...NO_FILTER, since: '2026-12-01' })).toEqual([wish, refusal]);
+    // A bare date starts at local midnight, the day the list groups by, wherever the clock is.
+    expect(sinceTime('2026-12-01')).toBe(new Date(2026, 11, 1).getTime());
+    expect(Number.isNaN(sinceTime('last week'))).toBe(true);
     // A project filter skips an entry with no project.
     expect(filtered(all, { ...NO_FILTER, project: 'nowhere' })).toEqual([]);
   });
@@ -106,6 +109,16 @@ describe('feedback list', () => {
       '',
       `${wish.time} info feedback /work/shop`,
       '  I needed a way to see the job log',
+    ]);
+  });
+
+  it('counts every entry but prints only the newest, saying so', () => {
+    expect(frictionListText(all, 1).split('\n').slice(0, 5)).toEqual([
+      '3 entries: 1 error, 1 warn, 1 info',
+      'by kind: memory-kill 1, feedback 1, heavy-run 1',
+      'showing the newest 1; --limit or --since for others',
+      '',
+      `${refusal.time} warn heavy-run /work/dashboard · Friction log · pane 2:3`,
     ]);
   });
 });

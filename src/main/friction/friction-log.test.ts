@@ -13,7 +13,7 @@ describe('the friction log', () => {
     writeFileSync(path.join(userData, 'worktrees.json'), JSON.stringify({ entries: [{
       cardId: 'c1', title: 'Fix it', projectPath: '/p', branch: 'fix-it', worktreePath: '/p.worktrees/fix-it', pane: 2, startedAt: '2026-12-03T09:00:00Z', reviewing: false,
     }] }));
-    expect(recordFriction(userData, { kind: 'board', text: 'refused', folder: '/p.worktrees/fix-it/src', pane: '1:2' }, WHEN)).toBe(true);
+    expect(recordFriction(userData, { kind: 'board', text: 'refused', folder: '/p.worktrees/fix-it/src', project: '/p.worktrees/fix-it/src', pane: '1:2' }, WHEN)).toBe(true);
     recordFriction(userData, { kind: 'feedback', level: 'info', text: 'a wish', folder: '/elsewhere' }, WHEN);
     expect(readFriction(userData)).toEqual([
       {

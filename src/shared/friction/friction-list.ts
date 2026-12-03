@@ -11,10 +11,17 @@ import { type FrictionEntry, type FrictionKind, type FrictionLevel } from './fri
 export type FrictionFilter = { level: FrictionLevel | null; kind: FrictionKind | null; project: string | null; since: string | null };
 export const NO_FILTER: FrictionFilter = { level: null, kind: null, project: null, since: null };
 
+// When `since` starts, NaN for no time: a bare date is local midnight, the start of the local day the
+// list groups by (dayKey), not Date.parse's UTC midnight.
+export function sinceTime(since: string): number {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(since);
+  return date === null ? Date.parse(since) : new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3])).getTime();
+}
+
 // A project filter matches the project's path or its folder's name, so `--project dashboard` reads
 // as it is typed.
 export function filtered(entries: readonly FrictionEntry[], filter: FrictionFilter): FrictionEntry[] {
-  const since = filter.since === null ? null : Date.parse(filter.since);
+  const since = filter.since === null ? null : sinceTime(filter.since);
   return entries.filter((entry) => (filter.level === null || entry.level === filter.level)
     && (filter.kind === null || entry.kind === filter.kind)
     && (filter.project === null || entry.project === filter.project || (entry.project !== undefined && baseName(entry.project) === filter.project))
@@ -130,11 +137,17 @@ function countsLine(counts: FrictionCounts): string {
   return `${levels}\nby kind: ${counts.kinds.map(([kind, count]) => `${kind} ${count}`).join(', ')}`;
 }
 
-// What `feedback list` prints: the counts, then each entry newest first, its head line and then the
-// call and the text, indented, whole.
-export function frictionListText(entries: readonly FrictionEntry[]): string {
+// How many entries `feedback list` prints unless told: the log holds megabytes, more than a tool
+// result may carry.
+export const FEEDBACK_LIST_LIMIT = 50;
+
+// What `feedback list` prints: the counts over every entry, then the newest `limit`, each its head line
+// and then the call and the text, indented, whole, and what was left out.
+export function frictionListText(entries: readonly FrictionEntry[], limit = FEEDBACK_LIST_LIMIT): string {
   const lines = [countsLine(frictionCounts(entries))];
-  for (const entry of newestFirst(entries)) {
+  const shown = newestFirst(entries).slice(0, limit);
+  if (shown.length < entries.length) lines.push(`showing the newest ${shown.length}; --limit or --since for others`);
+  for (const entry of shown) {
     const where = [entry.project, workOf(entry), entry.pane === undefined ? null : `pane ${entry.pane}`].filter((part) => part != null).join(' · ');
     lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`);
     if (entry.command !== undefined) lines.push(`  ${entry.command}`);

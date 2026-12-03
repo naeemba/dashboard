@@ -14,7 +14,7 @@ export function runFeedbackProgram(words: readonly string[]): number {
   const userData = appUserDataFolder();
   const { command } = parsed;
   if (command.verb === 'list') {
-    process.stdout.write(`${frictionListText(filtered(readFriction(userData), command.filter))}\n`);
+    process.stdout.write(`${frictionListText(filtered(readFriction(userData), command.filter), command.limit)}\n`);
     return 0;
   }
   const draft = { ...paneContext(process.env, process.cwd()), level: command.level, kind: 'feedback' as const, text: command.text };

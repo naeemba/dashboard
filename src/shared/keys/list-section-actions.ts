@@ -1,17 +1,20 @@
+import type { Direction } from '../panes/terminals';
 import type { ActionEntry } from './actions';
 
 // The keys of the manager's two list sections, queues and feedback, in a file of their own because
 // actions.ts is at its 600-line ceiling; ACTIONS spreads them in where they were. Each is heard on its
 // own section only, and no box takes letters on either, so a bare letter is free there.
 
-const ARROW = { up: 'Up', down: 'Down' } as const;
+// Every arrow's key, here rather than in actions.ts: it imports this file, so a value of its own
+// would not be set yet when these are built.
+export const ARROW_KEYS: Record<Direction, string> = { left: 'Left', down: 'Down', up: 'Up', right: 'Right' };
 
 export const LIST_SECTION_ACTIONS: ActionEntry[] = [
   // The queues section. No box takes letters there, so the withdraw key is the workers popup's D.
   ...(['up', 'down'] as const).map((direction): ActionEntry => ({
     name: `queues-select-${direction}`, description: `Move the selection ${direction}`,
     group: 'queues', scope: 'queues', action: { kind: 'queues-select', direction },
-    mac: ARROW[direction], other: ARROW[direction],
+    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
   })),
   {
     name: 'queues-open', description: 'Open the selected job\'s log',
@@ -26,7 +29,7 @@ export const LIST_SECTION_ACTIONS: ActionEntry[] = [
   ...(['up', 'down'] as const).map((direction): ActionEntry => ({
     name: `feedback-select-${direction}`, description: `Move the selection ${direction}`,
     group: 'feedback', scope: 'feedback', action: { kind: 'feedback-select', direction },
-    mac: ARROW[direction], other: ARROW[direction],
+    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
   })),
   {
     name: 'feedback-open', description: 'Show or hide the selected entry whole: its call, its text and where it was',

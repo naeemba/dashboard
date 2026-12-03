@@ -14,7 +14,9 @@ cannot.
   agent:
   - every guard refusal (`heavy-run`, `board`, `shared-tooling`,
     `running-app`, `package-manager`, `worktree`), in the hook's own process,
-    worded as the agent read it, with the call it refused;
+    worded as the agent read it, with the call it refused, but a lone run
+    the guard registered and the queue refused, which main records once, as
+    `job-refused`;
   - a `job run` the queue refused (`job-refused`), and a job the app failed
     rather than its command (`job-failed`: never started, stopped at the
     ceiling, lost with the pane host; a failing exit code is the run's own
@@ -32,10 +34,12 @@ cannot.
 - **Every entry says where it happened**: the project, pane, folder and Claude
   session from the call's environment, and the card, its title and branch from
   the app's worktree records (`worktrees.json`) when the folder is in a card's
-  worktree.
-- **`dashboard feedback list`** prints every entry kept, newest first, with
-  counts per level and kind, filtered by `--since`, `--level`, `--kind` and
-  `--project`, for a research card.
+  worktree, the card's project winning over the folder the call ran in.
+- **`dashboard feedback list`** prints the newest 50 entries (`--limit` for
+  more), with counts per level and kind over every entry the filters match,
+  filtered by `--since` (a bare date is local midnight), `--level`, `--kind`
+  and `--project`, for a research card. The log holds megabytes, more than a
+  tool result may carry.
 
 ### On screen
 
@@ -46,7 +50,8 @@ in force. Entries are grouped by day, newest first. A row is the level's icon,
 a title line (the agent's words whole, or what refused and the call it
 refused), then the project, the card or worktree and how long ago, dimmed.
 Agent feedback sits on a raised surface with a bar in its level's colour, the
-app's own events on the page, each marked `agent` or `app`. Text wraps; nothing
+app's own events on the page, each tagged `agent` or the event's kind
+(`heavy-run`, `memory-kill`). Text wraps; nothing
 is cut to one line.
 
 The arrows walk the rows, Enter (or a click) opens a row whole: why, the call,
@@ -80,14 +85,15 @@ the hook and the command write it from other processes.
 ## Acceptance scenarios
 
 - A worker runs `pnpm check` in its Bash: the guard refuses it and the
-  Feedback section shows, under Today, a yellow `app` row `Heavy-run guard
+  Feedback section shows, under Today, a yellow `heavy-run` row `Heavy-run guard
   refused: pnpm check`, then `dashboard · <card title> · 1 minute ago`.
 - A worker runs `node "$DASHBOARD_COMMAND" feedback --level warn "board move
   refused a card I had just shipped"`: a raised `agent` row with a yellow bar,
   its words whole, its card named.
 - Press L twice: only the warnings. P: only one project's. Escape: all again.
 - `dashboard feedback list --since 2026-12-01 --level error` prints the count
-  line, then every error since, newest first, each with its call and text.
+  line, then the newest 50 errors since local midnight on 1 December, each
+  with its call and text.
 
 ## Open questions
 

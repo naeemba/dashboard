@@ -114,6 +114,17 @@ describe('board guard', () => {
       [expect.objectContaining({ kind: 'board', command: '/p/.dashboard/board/cards/a.json' }), undefined, undefined],
     ]);
   });
+
+  it('leaves a registration the queue refused to main, which records it as job-refused', async () => {
+    const recorded: unknown[] = [];
+    const machine = {
+      ...nothing, record: (entry: unknown) => { recorded.push(entry); },
+      registerJob: async () => ({ ok: false, output: 'job run starts in /p, where its cd finds no web' }),
+    };
+    const call = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'cd web && pnpm test' }, cwd: '/p' });
+    expect(await hookAnswer(call, '/app/board.js', 'board.js', machine, undefined, true)).toContain('cd finds no web');
+    expect(recorded).toEqual([]);
+  });
 });
 
 describe('the shared-tooling disk', () => {

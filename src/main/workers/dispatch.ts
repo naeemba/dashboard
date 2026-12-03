@@ -74,6 +74,8 @@ const appCommandPermissions = (userData: string) => ({
     // A reading only: `budget --cap` and `--pace` change the limit, and are asked.
     'Bash(node "$DASHBOARD_COMMAND" budget)',
     'Bash(node "$DASHBOARD_COMMAND" --version)',
+    // What the prompt tells every session to run (FEEDBACK_PROMPT): asked, the report would itself be friction.
+    'Bash(node "$DASHBOARD_COMMAND" feedback *)',
     // The same verbs as the dashboard server's tools (mcp-tools.ts); a project one that changes something is asked.
     ...allowedToolRules(),
   ],

@@ -187,7 +187,8 @@ is held for the kill that follows. Either way it names whether
 the process killed was the call's or the agent's own (its language server, an
 MCP server).
 A scope's first reading is its starting count, so a kill while the app was
-closed is not told.
+closed is not told. Each kill told is also recorded in the friction log as
+`memory-kill` (docs/friction).
 
 When the process killed is Claude itself, its death says so. The user manager
 logs one line per kill with the scope's name (`USER_UNIT`, message id
