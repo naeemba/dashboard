@@ -127,7 +127,7 @@ the same way inside a `$(...)` under `set -eu`, and the script exited with no `S
 `--resume` refused with "main is not origin/main", because the run's prepare job had pushed
 `Release vX.Y.Z` to main.
 
-- The two decisions with branches live in `scripts/release-checks.mjs`, tested beside it, and the
+- The decisions with branches live in `scripts/release-checks.mjs`, tested beside it, and the
   script asks through `scripts/release-checks-step.mjs`: Node is there wherever pnpm is, and the
   refusal text is written once, where it is decided.
 - `mainRefusal`: a bump still needs main equal to `origin/main`, since it dispatches from there;
@@ -141,6 +141,15 @@ the same way inside a `$(...)` under `set -eu`, and the script exited with no `S
   each, and stops only on a failed one, as soon as one has failed. It used to stop when the newest
   was still running, and agents waited by hand instead: 13 `gh run watch` and 41 `gh run list` calls
   across 30 sessions.
+- `runnerlessLegs` (2026-12-03): a first attempt that failed only by legs cancelled with no step
+  run, and the `publish` job that failed because of them, is re-run once with `gh run rerun
+  --failed`. The last three runs of 2026-12-01 each lost their macOS leg this way and passed when
+  re-run by hand. Only attempt 1, so a leg GitHub never serves stops after one re-run; only a run
+  that finished `failure`, so one cancelled from the Actions tab stays stopped; any leg that ran a
+  step and failed stops it, as that is a real failure. The rerun is not wrapped in `retry`: like a
+  dispatch, a rerun whose answer was lost may have started, and a second would start another. A
+  `workflow_run` workflow would also cover a run nobody watches from `release.sh`, but needs a
+  second workflow with `actions: write`, so it waits until wanted.
 - The run is polled with `gh run view` every 15 seconds, not watched: `gh run watch`'s exit status
   is the same for a failed run and a dropped connection, which is how v2.43.0 looked failed while it
   built.
