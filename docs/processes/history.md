@@ -2,6 +2,8 @@
 
 One line per merged change: date and why.
 
+- 2026-12-03 — An agent's scope runs vitest with one worker per 2G of its cap:
+  a run of one folder forked nine and was killed at the 4G cap
 - 2026-12-01 — Capped scopes and the slices lose MemoryHigh and swap, so a pane
   over its share is killed at its cap instead of swapped for minutes while
   every other pane stalls on the same disk (processes-decision-11)

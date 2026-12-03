@@ -17,6 +17,10 @@ export type Environment = Readonly<Record<string, string | undefined>>;
 // The heap flag a scope with this MemoryMax sets.
 export const nodeHeapFlag = (maxGigabytes: number) => `--max-old-space-size=${Math.floor(maxGigabytes * 1024 * HEAP_SHARE)}`;
 
+// The vitest workers a scope with this MemoryMax runs: one per 2G, at least one, as a 4G agent's run
+// of a few files forked 4 of up to 877M beside Claude and was killed at its cap (scope.ts).
+export const testWorkers = (maxGigabytes: number) => Math.max(1, Math.floor(maxGigabytes / 2));
+
 // What a scope with this MemoryMax starts its command with: the heap flag first in NODE_OPTIONS,
 // so a --max-old-space-size the environment already carries, later in it, wins; an outer scope's
 // flag, named by HEAP_MARK, dropped.
