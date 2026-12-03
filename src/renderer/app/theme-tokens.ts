@@ -3,8 +3,10 @@
 // sit wherever the theme's author put them, so a surface painted in black or a title in brightWhite
 // reads under the shipped theme (black darker than the background) and not under Catppuccin Mocha,
 // whose black is lighter than its background and whose brightWhite is dimmer than its white. Mixed
-// from the two colours a theme always keeps apart, they keep their contrast under any theme.
-// readabilityFailures is the check; theme-tokens.test.ts runs it over the shipped theme and Mocha.
+// from the two colours a theme always keeps apart, dark or light, and each text share stepped toward
+// the foreground until it reads on every surface, they keep the contrast the theme has to give.
+// readabilityFailures is the check; theme-tokens.test.ts runs it over dark, light and low-contrast
+// themes.
 
 type Rgb = [number, number, number];
 
@@ -14,8 +16,8 @@ function channels(hex: string): Rgb {
 
 // What `color-mix(in srgb, first <share>, second)` paints, for two opaque #rrggbb colours.
 export function mix(first: string, second: string, share: number): string {
-  const [a, b] = [channels(first), channels(second)];
-  return `#${a.map((value, index) => Math.round(value * share + b[index] * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+  const [firstChannels, secondChannels] = [channels(first), channels(second)];
+  return `#${firstChannels.map((value, index) => Math.round(value * share + secondChannels[index] * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 }
 
 // WCAG 2's relative luminance and contrast ratio, 1 for the same colour up to 21 for black on white.
@@ -32,28 +34,47 @@ export function contrastRatio(first: string, second: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+// WCAG AA: 4.5 for body text, 3 for muted text, which is never the only way a thing is told apart.
+const MINIMUM: Record<string, number> = { 'text-strong': 4.5, text: 4.5, muted: 3 };
+
+// The share nearest `preferred`, walking toward `limit` in hundredths, at which `holds` passes;
+// `limit` when none does.
+function shareWhere(preferred: number, limit: number, holds: (share: number) => boolean): number {
+  const step = limit > preferred ? 0.01 : -0.01;
+  for (let share = preferred; (limit - share) / step > 0; share = Math.round((share + step) * 100) / 100) {
+    if (holds(share)) return share;
+  }
+  return limit;
+}
+
 // Each published as a CSS custom property of the same name (appearance.ts).
 export function themeTokens(theme: Record<string, string>): Record<string, string> {
   const { background, foreground } = theme;
-  const sunken = mix(background, '#000000', 0.75);
+  const readsOn = (surfaces: string[], colour: string, minimum: number) => surfaces.every((surface) => contrastRatio(colour, surface) >= minimum);
+  // A step darker than the page: a quarter black on a dark theme, a few hundredths on a light one,
+  // where a quarter turns a white page's bars and dialogs mid-grey.
+  const dark = luminance(background) < luminance(foreground);
+  const sunken = mix(background, '#000000', dark ? 0.75 : 0.95);
+  // A step toward the foreground, smaller when the foreground has little contrast to give away.
+  const raised = mix(foreground, background, shareWhere(0.06, 0, (share) => readsOn([mix(foreground, background, share)], foreground, MINIMUM['text-strong'])));
+  const overlay = mix(foreground, sunken, 0.04);
+  const surfaces = [background, sunken, raised, overlay];
+  const text = (preferred: number, minimum: number) => mix(foreground, background, shareWhere(preferred, 1, (share) => readsOn(surfaces, mix(foreground, background, share), minimum)));
   return {
     // Titles, a selected row's name, a keycap: the theme's own foreground.
     'text-strong': foreground,
     // Body text, a step down from it.
-    text: mix(foreground, background, 0.82),
+    text: text(0.82, MINIMUM.text),
     // Hints, labels, counts.
-    muted: mix(foreground, background, 0.6),
-    // The title and status bars, code blocks: a step darker than the page.
+    muted: text(0.6, MINIMUM.muted),
+    // The title and status bars, code blocks.
     'surface-sunken': sunken,
-    // A card, a keycap: a step lighter.
-    'surface-raised': mix(foreground, background, 0.06),
+    // A card, a keycap.
+    'surface-raised': raised,
     // A dialog or a menu over the page.
-    'surface-overlay': mix(foreground, sunken, 0.04),
+    'surface-overlay': overlay,
   };
 }
-
-// WCAG AA: 4.5 for body text, 3 for muted text, which is never the only way a thing is told apart.
-const MINIMUM: Record<string, number> = { 'text-strong': 4.5, text: 4.5, muted: 3 };
 
 // Every text token on every surface that falls short of its minimum, as `muted on surface-raised 2.8`.
 export function readabilityFailures(theme: Record<string, string>): string[] {

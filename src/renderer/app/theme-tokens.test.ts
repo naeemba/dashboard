@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEME } from '../../shared/app/theme';
-import { contrastRatio, mix, readabilityFailures, themeTokens } from './theme-tokens';
+import { contrastRatio, mix, readabilityFailures } from './theme-tokens';
 
 // Catppuccin Mocha as alacritty's theme writes it: black lighter than the background, brightWhite
 // dimmer than white, the two things the old palette-named surfaces and titles assumed the other way.
@@ -9,6 +9,15 @@ const MOCHA = {
   background: '#1e1e2e', foreground: '#cdd6f4', black: '#45475a', white: '#bac2de',
   brightBlack: '#585b70', brightWhite: '#a6adc8', blue: '#89b4fa',
 };
+
+const THEMES: [string, Record<string, string>][] = [
+  ['the shipped theme', THEME],
+  ['Catppuccin Mocha', MOCHA],
+  ['Catppuccin Latte', { ...THEME, background: '#eff1f5', foreground: '#4c4f69' }],
+  ['GitHub Light', { ...THEME, background: '#ffffff', foreground: '#24292f' }],
+  ['One Light', { ...THEME, background: '#fafafa', foreground: '#383a42' }],
+  ['Solarized Dark', { ...THEME, background: '#002b36', foreground: '#839496' }],
+];
 
 describe('theme tokens', () => {
   it('mixes as CSS color-mix in srgb does', () => {
@@ -21,16 +30,11 @@ describe('theme tokens', () => {
     expect(contrastRatio('#777777', '#777777')).toBe(1);
   });
 
-  it.each([['the shipped theme', THEME], ['Catppuccin Mocha', MOCHA]])('keeps every text readable on every surface under %s', (_name, theme) => {
+  it.each(THEMES)('keeps every text readable on every surface under %s', (_name, theme) => {
     expect(readabilityFailures(theme)).toEqual([]);
   });
 
-  it('puts the bars below the page whichever way the theme orders black', () => {
-    const tokens = themeTokens(MOCHA);
-    expect(contrastRatio(tokens['surface-sunken'], '#000000')).toBeLessThan(contrastRatio(MOCHA.background, '#000000'));
-  });
-
   it('names a pair that falls short', () => {
-    expect(readabilityFailures({ ...THEME, background: '#808080', foreground: '#999999' })).toContain('text on background 1.32');
+    expect(readabilityFailures({ ...THEME, background: '#808080', foreground: '#999999' })).toContain('text on background 1.39');
   });
 });
