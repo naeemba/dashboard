@@ -25,7 +25,8 @@ the notes key. The browser key lands on the manager's own browser.
 
 Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
-- Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows), `modes.ts`
+- Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),
+  `list-section-actions.ts` (the queues and feedback sections' rows), `modes.ts`
 - Keystrokes: `binding.ts`, `shortcuts.ts`, `lookup.ts` (which action a key is,
   shared so main asks it about a web page's keys), `src/main/browser/browser-keys.ts`,
   `keycaps.ts`, `test-key.ts`, `screen-view.ts` (which view answers a key the renderer

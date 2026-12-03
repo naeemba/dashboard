@@ -15,7 +15,7 @@ export type Section = { title: string; blurb: string; shortcuts: Shortcut[] };
 
 export const MODE_NAMES: Record<Mode, string> = {
   terminals: 'Terminals', nvim: 'nvim', board: 'Board', notes: 'Notes', browser: 'Browser',
-  manager: 'Manager', command: 'Command', log: 'Log', queues: 'Queues',
+  manager: 'Manager', command: 'Command', log: 'Log', queues: 'Queues', feedback: 'Feedback',
 };
 
 // What each screen and each group is, for the person who has not been told: the things that are not
@@ -56,7 +56,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'opens. A slash lists commands, @ files; the agents and workflow keys open them. The workers key '
     + 'lists workers, then queued starts the withdraw key takes out. The foot shows usage and cache '
     + 'warmth, the context key lists it.',
-  sections: 'The manager is six screens under one strip of names; two of these keys walk it from any '
+  sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. The refresh key reads the four '
     + 'cards above the strip now rather than at the next half hour.',
   modes: 'A project is shown five ways and remembers the one you left it on. The five are named along '
@@ -73,6 +73,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'the held line when one thing holds them all; then the machine\'s jobs: running, queued, the last '
     + 'few finished. The open key shows a job\'s log; the withdraw key takes a start out or cancels a job, as '
     + 'pane unqueue and job cancel do.',
+  feedback: 'What got in the agents\' way: their own feedback, and the app\'s refusals and failures, '
+    + 'newest first under each day. The open key shows an entry whole; the filter keys walk a level, a '
+    + 'kind or a project. Agents send it with dashboard feedback; feedback list reads it.',
   app: 'Hold Ctrl, Cmd or Alt alone and a panel names every key that modifier can still start here. '
     + 'Settings live in ~/.config/dashboard/settings.json, only what you changed, applied live. The worktree list asks before losing unsynced board edits. What\'s new '
     + 'lists what an update brought. The updates key checks for a release. Bar messages fade; '
@@ -117,7 +120,7 @@ function groupShortcuts(
 
 // The group named after the screen, then whatever that screen takes without a binding. nvim and notes
 // have no group at all, so their lists are only the second half.
-// The manager's six screens get one more, and only there: `onManagerPage` is the same question
+// The manager's seven screens get one more, and only there: `onManagerPage` is the same question
 // `hears` asks before firing a manager-page action, asked here so the dialog never lists a key that
 // question would refuse. A project's own board and its own notes are `isSection(mode)` too, and must
 // not get these rows.

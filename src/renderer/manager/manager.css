@@ -480,3 +480,129 @@
 .manager-activity-detail[hidden] {
   display: none;
 }
+
+/* The feedback section (docs/friction): counts and filters on top, then each day's entries. Every
+   colour is a theme token, so the default theme and Catppuccin both read. A row is an icon in its
+   level's colour beside two lines, the title in body text and where and when in muted text; agent
+   feedback sits on a raised surface with a bar in its level's colour, the app's own events on the page. */
+.feedback-counts {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.feedback-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.feedback-filters,
+.feedback-empty {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.feedback-day-heading {
+  margin: 16px 0 6px;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.feedback-list {
+  max-width: 110ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedback-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 8px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.feedback-row.from-agent {
+  background: var(--surface-raised);
+}
+
+.feedback-row.highlighted {
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.level-error .feedback-icon,
+.feedback-count.level-error {
+  color: var(--red);
+}
+
+.level-warn .feedback-icon,
+.feedback-count.level-warn {
+  color: var(--yellow);
+}
+
+.level-info .feedback-icon,
+.feedback-count.level-info {
+  color: var(--blue);
+}
+
+.feedback-row.from-agent.level-error { border-left-color: var(--red); }
+.feedback-row.from-agent.level-warn { border-left-color: var(--yellow); }
+.feedback-row.from-agent.level-info { border-left-color: var(--blue); }
+
+.feedback-icon {
+  flex: none;
+  padding-top: 1px;
+}
+
+.feedback-body {
+  min-width: 0;
+}
+
+/* Wrapped whole, never cut to one line: a refusal is read, not skimmed. */
+.feedback-title {
+  margin: 0;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.feedback-source {
+  margin-right: 8px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.feedback-meta {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.feedback-detail {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.feedback-detail dt {
+  color: var(--muted);
+}
+
+.feedback-detail dd {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono-font);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

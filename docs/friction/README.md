@@ -1,0 +1,95 @@
+# Friction
+
+What got in the agents' way, kept so the app can be improved. Agents rarely
+complain on their own: a sweep of one week (2026-12-03) found 88 report sends,
+47 card read-backs and 33 refusals, and not one agent said a word about any of
+them. So the app records what it already sees, and agents report what it
+cannot.
+
+## What it does
+
+- **The app records its own refusals and failures**, one JSON line each, in
+  `friction.log` in the app's data folder (2 files of 1 MB). Each is written
+  where it is decided, through one function, `recordFriction`, and never by the
+  agent:
+  - every guard refusal (`heavy-run`, `board`, `shared-tooling`,
+    `running-app`, `package-manager`, `worktree`), in the hook's own process,
+    worded as the agent read it, with the call it refused;
+  - a `job run` the queue refused (`job-refused`), and a job the app failed
+    rather than its command (`job-failed`: never started, stopped at the
+    ceiling, lost with the pane host; a failing exit code is the run's own
+    answer and is not friction);
+  - a kill in an agent's scope for memory (`memory-kill`);
+  - a queued start that did not start (`start-failed`): a ship, a review, a
+    `pane start`.
+- **A refusal is a warning, something that stopped the work an error**
+  (`eventLevel`).
+- **Agents say what the app cannot see**: `dashboard feedback [--level
+  info|warn|error] "<text>"`, or the `feedback` MCP tool. info is a suggestion
+  or a wish, warn something confusing or a refusal believed wrong and worked
+  around, error something broken that stopped the work. Every session's system
+  prompt says when to use it, and that it is not for progress notes.
+- **Every entry says where it happened**: the project, pane, folder and Claude
+  session from the call's environment, and the card, its title and branch from
+  the app's worktree records (`worktrees.json`) when the folder is in a card's
+  worktree.
+- **`dashboard feedback list`** prints every entry kept, newest first, with
+  counts per level and kind, filtered by `--since`, `--level`, `--kind` and
+  `--project`, for a research card.
+
+### On screen
+
+The manager's Feedback section. The header counts the entries shown per level,
+each with its icon in the level's colour (info blue, warn yellow, error red,
+from the theme, so Catppuccin and the default both read), and says the filters
+in force. Entries are grouped by day, newest first. A row is the level's icon,
+a title line (the agent's words whole, or what refused and the call it
+refused), then the project, the card or worktree and how long ago, dimmed.
+Agent feedback sits on a raised surface with a bar in its level's colour, the
+app's own events on the page, each marked `agent` or `app`. Text wraps; nothing
+is cut to one line.
+
+The arrows walk the rows, Enter (or a click) opens a row whole: why, the call,
+the kind, project, card, branch, folder, pane, session and time. L, K and P walk
+the level, kind and project filters through each value and back to all; Escape
+shows every entry again. The file is read each time you arrive: the hook and the
+command write it from other processes.
+
+## Files
+
+- `src/shared/friction/friction-entry.ts`: an entry, its levels and kinds, the
+  level of an app event, a line read back.
+- `src/shared/friction/friction-list.ts`: what a filter keeps, the counts, the
+  days, a row's title, second line and detail, and `feedback list`'s text.
+  Tested beside it.
+- `src/main/friction/friction-log.ts`: the file — `recordFriction`, the one
+  writer, which names the card from the worktree records, `readFriction`, and
+  a pane call's context. Tested beside it.
+- `src/main/friction/feedback-cli.ts`, `feedback-program.ts`: the `feedback`
+  command, and the prompt line every session gets. Tested beside it.
+- `src/main/friction/friction-ipc.ts`: `friction:read` for the screen.
+- `src/renderer/manager/feedback-view.ts`: the Feedback section; its styles in
+  `manager.css`.
+- The writers' call sites, each owned by its feature: `guardRefusal` and
+  `recordRefusal` in `workflow/guard-program.ts`, `recordRefusal` and `finish`
+  in `actions/job/job-queue.ts`, `recordFailedStart` in
+  `actions/pane/queue.ts`, the memory sweep's `killed` in `main.ts`.
+
+## Acceptance scenarios
+
+- A worker runs `pnpm check` in its Bash: the guard refuses it and the
+  Feedback section shows, under Today, a yellow `app` row `Heavy-run guard
+  refused: pnpm check`, then `dashboard · <card title> · 1 minute ago`.
+- A worker runs `node "$DASHBOARD_COMMAND" feedback --level warn "board move
+  refused a card I had just shipped"`: a raised `agent` row with a yellow bar,
+  its words whole, its card named.
+- Press L twice: only the warnings. P: only one project's. Escape: all again.
+- `dashboard feedback list --since 2026-12-01 --level error` prints the count
+  line, then every error since, newest first, each with its call and text.
+
+## Open questions
+
+- Two processes rotating the file at once can drop the older file early; a
+  lock if that is ever seen.
+- The section reads on arrival and not while you sit on it; new entries show
+  the next time you come back.

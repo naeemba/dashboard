@@ -9,6 +9,7 @@ import { createLogView } from './log-view';
 import { createManagerReads } from './manager-reads';
 import { createManagerView } from './manager-view';
 import { createQueuesView } from './queues-view';
+import { createFeedbackView } from './feedback-view';
 import { createMarketsView } from '../markets/markets-view';
 import type { Mode } from '../../shared/keys/modes';
 import type { Need } from '../../shared/manager/needs-you';
@@ -165,6 +166,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onError: (message) => options.onError('queues', message),
     onNotice: (message) => options.onNotice('queues', message),
   });
+  const feedback = createFeedbackView({ bridge: options.bridge, onError: (message) => options.onError('feedback', message) });
   // The manager's own browser, signed in apart from every project's, for its main and its workers. Not
   // a section, as the terminals are not: Ctrl+Shift+B gets there, and the strip draws it after them.
   const browser = createBrowserView({
@@ -182,16 +184,16 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   const markets = createMarketsView(options.bridge);
   element.append(
     markets.element, strip.element, manager.element, cards.element, command.element,
-    notesView, log.element, queues.element, browserView,
+    notesView, log.element, queues.element, feedback.element, browserView,
   );
   const page: Page = {
     project: MANAGER_PROJECT, element,
     views: {
       manager: manager.element, board: cards.element, command: command.element, notes: notesView,
-      log: log.element, queues: queues.element, browser: browserView,
+      log: log.element, queues: queues.element, feedback: feedback.element, browser: browserView,
     },
     mode: 'manager', panes: [], focused: 0, slot: MANAGER_SLOT, editor: null, editorStarted: false,
-    board: cards, notes, ink, inkShowing: false, manager, command, strip, markets, log, queues, chat: null, browser, workers: null,
+    board: cards, notes, ink, inkShowing: false, manager, command, strip, markets, log, queues, feedback, chat: null, browser, workers: null,
   };
   // Which view is on screen and which mode the page is in are one fact, and showMode is where they are
   // set together — including here, where the page has not been arrived at yet.

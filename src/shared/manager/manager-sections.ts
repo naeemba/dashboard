@@ -19,6 +19,8 @@ export const SECTIONS: readonly { name: string; mode: Mode }[] = [
   { name: 'log', mode: 'log' },
   // And again.
   { name: 'queues', mode: 'queues' },
+  // And again.
+  { name: 'feedback', mode: 'feedback' },
 ];
 
 // What the strip draws: the sections, then the manager's terminals and its browser. Drawn there so they

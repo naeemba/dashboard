@@ -136,12 +136,13 @@ const GROUP_TITLES: Record<ActionGroup, string> = {
   command: 'Command',
   log: 'Log',
   queues: 'Queues',
+  feedback: 'Feedback',
   claude: 'Claude',
   browser: 'Browser',
 };
 
 const GROUP_ORDER: ActionGroup[] = [
-  'app', 'modes', 'projects', 'manager', 'sections', 'command', 'log', 'queues', 'terminals', 'board', 'notes', 'browser', 'claude',
+  'app', 'modes', 'projects', 'manager', 'sections', 'command', 'log', 'queues', 'feedback', 'terminals', 'board', 'notes', 'browser', 'claude',
 ];
 
 // `platform` is the app's: an agent's caps are a systemd scope's, so off Linux the Agents heading says

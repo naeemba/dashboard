@@ -281,7 +281,8 @@ body *:not(.xterm, .xterm *) {
 .view-manager,
 .view-command,
 .view-log,
-.view-queues {
+.view-queues,
+.view-feedback {
   padding: 20px 24px;
   overflow-y: auto;
   background: var(--layer-background);
@@ -290,7 +291,8 @@ body *:not(.xterm, .xterm *) {
 .view-manager:focus,
 .view-command:focus,
 .view-log:focus,
-.view-queues:focus {
+.view-queues:focus,
+.view-feedback:focus {
   outline: none;
 }
 
