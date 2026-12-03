@@ -20,7 +20,9 @@ Now:
   `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
   scope. Test files, a filter or one folder, `--watch`, `--version`,
   `lint-staged` and git's own hooks still run in the call; two folders or more,
-  or a script given a workspace (`npm run type-check -w api`), are heavy.
+  or a script given a workspace (`npm run type-check -w api`), are heavy, as is
+  one inside a subshell (`(pnpm lint 2>&1 | tail -5)`) or behind `xargs`, whose
+  line it hands back without xargs: a job has no input to give it.
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
   command with the folder and the environment of the call that ran it, but a
   temporary folder of its own, removed when it ends (command-decision-15), and

@@ -59,6 +59,7 @@ describe('startsHeavyRun', () => {
     'pnpm run --filter web test',
     'pnpm run -C web lint',
     'bun run --cwd web test',
+    'OUT=$(pnpm test)',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -95,6 +96,8 @@ describe('startsHeavyRun', () => {
     'git commit -m "pnpm test is flaky"',
     'node "$DASHBOARD_COMMAND" job run -- \'pnpm check\'',
     'node "$DASHBOARD_COMMAND" job run -- pnpm check',
+    'V=$(ls -d ./node_modules/vitest)',
+    'xargs -I {} npx vitest run {}',
   ])('is light: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(false);
   });
@@ -105,6 +108,7 @@ describe('startsHeavyRun', () => {
     expect(runsHeavy(['node', '/app/node_modules/vitest/dist/workers/forks.js'])).toBe(false);
     // Bare vitest runs once with no terminal, as an agent's call has; on one it is watch (job-gate.ts).
     expect(runsHeavy(['node', '/app/node_modules/vitest/vitest.mjs'])).toBe(true);
+    expect(runsHeavy(['xargs', '-0', 'npx', 'vitest', 'run'])).toBe(true);
   });
 
   // The guard, the job run door and the gate's reading of /proc all go through runsHeavy: a run seen
@@ -185,6 +189,7 @@ describe('onlyHeavyRuns', () => {
     'SETUP=./x.mjs pnpm check',
     'pnpm check FOO=bar',
     'pnpm check && CI=1',
+    'xargs npx vitest run',
   ])('refuses %s', (command) => {
     expect(onlyHeavyRuns(command)).toBe(false);
   });
@@ -218,7 +223,15 @@ describe('heavyPart', () => {
     ['(cd web && pnpm test)', 'cd web && pnpm test'],
     ["bash -c 'cd web && pnpm build' > build.log", 'cd web && pnpm build'],
     ['cd web && pnpm check; cd ..', 'cd web && pnpm check'],
+    // Run on 2026-12-02 and let through: a subshell's bracket made the program `(pnpm`, and xargs no
+    // launcher. A job has no input for xargs, so it runs the program alone.
+    ['(pnpm exec vitest run 2>&1 | tail -8)', 'pnpm exec vitest run'],
+    ['(pnpm lint 2>&1 | tail -5); (pnpm exec vitest run 2>&1 | tail -8)', 'pnpm lint && pnpm exec vitest run'],
+    ['(pnpm type-check 2>&1 | tail -5; echo TC=$?)', 'pnpm type-check'],
+    ["rg -l x -g '*.test.ts' . | xargs npx vitest run", 'npx vitest run'],
+    ['find src -name "*.test.ts" | xargs -0 -P 4 npx vitest run', 'npx vitest run'],
   ])('of %s is %s, which the job door takes', (command, heavy) => {
+    expect(startsHeavyRun(command)).toBe(true);
     expect(heavyPart(command)).toBe(heavy);
     expect(onlyHeavyRuns(heavy)).toBe(true);
   });
