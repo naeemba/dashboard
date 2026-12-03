@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:22:24.125Z",
-  "updatedAt": "2026-12-03T12:05:09.040Z",
+  "updatedAt": "2026-12-03T12:26:20.795Z",
   "branch": "app-does-the-review-loop-s-draft-and-starte",
   "pullRequest": 527,
   "comments": [
     {
       "at": "2026-12-03T12:05:08.995Z",
       "body": "Pull request #527 opened: App marks a GitHub review's draft and posts its start comment https://github.com/naeemba/dashboard/pull/527"
+    },
+    {
+      "at": "2026-12-03T12:26:20.795Z",
+      "body": "Review loop converged, ready to merge: floor-addressed after 3 rounds, 7 findings addressed, 0 rejected, commits ba19e374 c9fbb75b 28d0e802 610271c1, final check accepted both last commits, CI green on 610271c1. Design change from round 1: the draft is marked outside the worktree queue and the start comment is posted once the review agent has started, not before its first turn. pr-loop.md steps 1-2 (outside this repo) are still to drop."
     }
   ],
   "column": "Review",
