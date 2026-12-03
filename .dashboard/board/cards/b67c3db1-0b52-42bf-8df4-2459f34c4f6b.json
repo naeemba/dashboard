@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T13:17:47.627Z",
-  "updatedAt": "2026-12-02T13:17:47.627Z",
-  "column": "Backlog",
-  "order": 12
+  "updatedAt": "2026-12-03T11:22:57.894Z",
+  "branch": "board-and-shared-tooling-guards-catch-write",
+  "column": "Doing",
+  "order": 0
 }
