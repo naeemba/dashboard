@@ -79,6 +79,7 @@ describe('job.run', () => {
     const { queue } = queueWith();
     expect(await queue.run.call({ command: 'pnpm check', folder: '/w', environment: {} })).toEqual({ refused: 'job run runs only in a pane the app opened' });
     expect(await queue.run.call({ command: ' ', folder: '/w', environment: {}, pane: '1:2', paneProject: PROJECT })).toMatchObject({ refused: expect.stringContaining('needs a command') });
+    expect(await queue.run.call({ folder: '/w', environment: {}, pane: '1:2', paneProject: PROJECT })).toMatchObject({ refused: expect.stringContaining('needs a command') });
   });
 });
 

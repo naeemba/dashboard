@@ -230,8 +230,8 @@ export function leavesScope(command: string): boolean {
 // substitution, sudo, env or xargs. A `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run
 // build`) when its value is no flag and names no code, as a flag's is read, and its name is not
 // NODE_OPTIONS: that loads code into every node the run starts. One that sets only a heap is dropped
-// before this reads the line (withoutHeap), as on Linux the job's scope already sets one (JOB_HEAP_FLAG),
-// which the refusal names, with the way to give one by hand. The words that choose how the program runs (launcherWords) hold no flag
+// before this reads the line (withoutHeap), as on Linux the job's scope already sets one (JOB_HEAP_FLAG);
+// the refusal of any other names it, with the way to give one by hand. The words that choose how the program runs (launcherWords) hold no flag
 // that evaluates code (`node --eval`, `npm --node-options --require`, `npx --package=…`, which
 // fetches the program); that test reads only them, as a program's own `-p` or `-race` is no eval. A
 // flag before the program gives it no value but a number (`--max-old-space-size=4096`, not

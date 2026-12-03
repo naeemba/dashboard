@@ -170,13 +170,11 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
     const worktree = ports.worktreeOf(folder);
     // A cd written from the worktree's top but registered from a subfolder (`cd backend` from
     // <worktree>/backoffice, 3 failed jobs on 2026-12-02) starts the job at the top when every folder is there.
-    const missing = missingFolder(command, folder, ports.exists);
-    const fromTop = missing !== null && missingFolder(command, worktree, ports.exists) === null;
-    if (missing !== null && !fromTop) {
+    const start = [folder, worktree].find((each) => missingFolder(command, each, ports.exists) === null);
+    if (start === undefined) {
       const top = worktree === folder ? '' : `, nor from ${worktree}, the top of its worktree`;
-      return { refused: `job run starts in ${folder}, the folder it was registered from, where its cd finds no ${missing}${top}. Nothing was registered: fix or drop the cd.` };
+      return { refused: `job run starts in ${folder}, the folder it was registered from, where its cd finds no ${missingFolder(command, folder, ports.exists)}${top}. Nothing was registered: fix or drop the cd.` };
     }
-    const start = fromTop ? worktree : folder;
     let job = sameJob(ports.state.jobs, { command, folder: start });
     const joined = job !== undefined;
     if (job === undefined) {
