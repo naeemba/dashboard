@@ -45,6 +45,12 @@ describe('shared-tooling guard', () => {
     expect(writesSharedTooling('Write', { file_path: memory('/work/other') }, project, linked)).toBe(true);
   });
 
+  it('refuses a memory folder linked to another folder that ends the same way', () => {
+    const elsewhere = path.resolve('/loop/workflows/projects/-work-p/memory');
+    const linked = { ...disk, realPath: (file: string) => file.replace(path.dirname(memory(project)), elsewhere), linkTargets: () => [path.resolve('/loop/workflows')] };
+    expect(writesSharedTooling('Write', { file_path: memory(project) }, project, linked)).toBe(true);
+  });
+
   it("lets through the session's own memory, its project's files and every other tool", () => {
     expect(writes('Write', { file_path: memory(project) })).toBe(false);
     expect(writes('Edit', { file_path: memory(checkout) })).toBe(false);
@@ -86,6 +92,32 @@ describe('shared-tooling guard', () => {
     expect(runs("bash -o pipefail <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
     expect(runs("bash scripts/setup.sh <<'EOF'\nrm ~/.claude/x\nEOF")).toBe(true);
     expect(runs("cd ~/.claude && bash <<'EOF'\ncd /tmp\nEOF\nrm settings.json")).toBe(true);
+  });
+
+  it('refuses a write behind time, stdbuf, xargs or find', () => {
+    expect(runs('time -p cp a ~/.claude/x')).toBe(true);
+    expect(runs('stdbuf -oL tee ~/.claude/x')).toBe(true);
+    expect(runs('ls | xargs -n 1 -I {} cp {} ~/.claude/rules/')).toBe(true);
+    expect(runs("xargs -0 bash -c 'touch ~/.claude/a'")).toBe(true);
+    expect(runs('find ~/.claude/rules -name "*.bak" -delete')).toBe(true);
+    expect(runs('cd ~/.claude && find . -name x -exec rm {} \\;')).toBe(true);
+    expect(runs("find ~/.claude -type f -exec sed -i 's/a/b/' {} +")).toBe(true);
+    expect(runs("find /tmp -name x -exec sh -c 'echo > ~/.claude/a' \\;")).toBe(true);
+  });
+
+  it('lets find, xargs and time read there', () => {
+    expect(runs('find ~/.claude -name "*.md" -exec cat {} +')).toBe(false);
+    expect(runs('find ~/.claude -name "*.md" | xargs grep loop')).toBe(false);
+    expect(runs('find /tmp -name x -exec rm {} +')).toBe(false);
+    expect(runs('time ls ~/.claude')).toBe(false);
+  });
+
+  it('closes a heredoc at a quoted, escaped or dashed word', () => {
+    expect(runs("cat <<'END-X' > notes.md\necho x > ~/.claude/a\nEND-X")).toBe(false);
+    expect(runs('cat <<"EOF" > notes.md\necho x > ~/.claude/a\nEOF')).toBe(false);
+    expect(runs('cat <<\\EOF > notes.md\necho x > ~/.claude/a\nEOF')).toBe(false);
+    expect(runs('cat <<END-X > notes.md\nhi\nEND-X\nrm ~/.claude/b')).toBe(true);
+    expect(runs('cat <<1EOF > notes.md\nhi\n1EOF\nrm ~/.claude/b')).toBe(true);
   });
 
   it('lets a shell command read there, and write elsewhere what it read', () => {

@@ -92,3 +92,6 @@ One line per merged change: date and why.
 - 2026-12-02 — The board guard reads the shell through `shellWrites`, so an `mv` or `cp` over a
   card, or a write behind a `cd`, is refused too, and a commit message naming a card file is not
   (board-decision-8)
+- 2026-12-03 — A board write behind `time`, `stdbuf`, `xargs` or `find -exec`, or a removal of the
+  board folder itself, is refused: reading the shell let those through where the old match had
+  refused some (board-decision-8)

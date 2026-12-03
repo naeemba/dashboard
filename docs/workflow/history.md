@@ -107,3 +107,6 @@ One line per merged change: date and why.
 - 2026-12-02 — A worker is refused writes to ~/.claude and the folders its links point
   at: one that edited the review loop for a minute had every project's loop run its edit
   (workflow-decision-16)
+- 2026-12-03 — The shell write reader sees through `time`, `stdbuf`, `xargs` and `find -exec` or
+  `-delete`, and closes a heredoc at a quoted or dashed word, and a memory folder linked elsewhere
+  is refused: each let a write the guard is for get through (workflow-decision-16)

@@ -9,8 +9,9 @@
 // (board-guard.ts), so a main session and a Claude of your own are not refused.
 // ponytail: it reads the command's text. A redirect (`>`, `>>`, `&>`, `>|`) outside quotes, `tee`,
 // `sed -i`/`perl -i`, the paths of rm, rmdir, mv, touch, mkdir, chmod, chown, truncate, unlink and
-// shred, and the `-t` folder or last path of cp, install, ln and rsync are read, also behind a `cd`
-// or inside `sh -c '…'` or a heredoc fed to `sh`, `bash`, `zsh` or `dash`, and any other heredoc's
+// shred, and the `-t` folder or last path of cp, install, ln and rsync are read, also behind a `cd`,
+// `time`, `stdbuf` or `xargs`, in a `find`'s `-exec` or `-delete`, or inside `sh -c '…'` or a heredoc
+// fed to `sh`, `bash`, `zsh` or `dash`, and any other heredoc's
 // body is not; `~`, `$HOME` and `$PWD` are the only expansions read. A script that writes
 // (`python -c "open(…, 'w')"`, `node -e`), `dd of=`, a write inside a quoted `$( … )`, a `git` run
 // in one of those folders and any other variable are out of reach:
@@ -50,13 +51,13 @@ function changesSharedTooling(files: readonly string[], disk: ToolingDisk): bool
   const candidates = files.flatMap((file) => [file, disk.realPath(file)]).filter((candidate) => roots.some((root) => isInside(candidate, root)));
   if (candidates.length === 0) return false;
   // Named under the folder and under where it really is, never through a link of its own: a memory
-  // folder made a link into the shared tooling is not let through. Where it really is counts while that
-  // is still `projects/<dashed>/memory`, for a ~/.claude/projects kept in a dotfiles repository.
+  // folder made a link into the shared tooling is not let through. Under where ~/.claude/projects
+  // really is counts too, for one kept in a dotfiles repository: only that folder may be a link, so a
+  // memory folder linked to another `…/projects/<dashed>/memory` is still refused.
+  const projects = disk.realPath(path.join(claude, 'projects'));
   const memories = disk.ownFolders().flatMap((folder) => {
     const named = memoryFolder(claude, folder);
-    const real = disk.realPath(named);
-    const kept = real.endsWith(path.join('projects', path.basename(path.dirname(named)), 'memory'));
-    return [named, memoryFolder(roots[1], folder), ...(kept ? [real] : [])];
+    return [named, memoryFolder(roots[1], folder), path.join(projects, path.basename(path.dirname(named)), 'memory')];
   });
   return candidates.some((candidate) => !memories.some((memory) => isInside(candidate, memory)));
 }

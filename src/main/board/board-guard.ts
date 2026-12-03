@@ -1,6 +1,6 @@
 // The PreToolUse hook that keeps agents off the board's files (board-decision-8): an Edit, Write or
 // NotebookEdit of a card file, or a shell command that writes one (`shellWrites`: a redirect, `tee`,
-// `sed -i`, an `mv` or `cp` over it, behind a `cd` too), is refused
+// `sed -i`, an `mv` or `cp` over it, behind a `cd`, `time`, `xargs` or `find -exec` too), is refused
 // with the command to use instead. What a hand edit costs is board-rule-1's: a card missing a field the
 // app expects, repaired silently on the next read.
 //
@@ -39,9 +39,10 @@ export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY], PostTo
 const WORKER_ENTRY = { matcher: GUARDED_TOOLS, hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs --worker` }] };
 export const WORKER_GUARD_HOOKS = { ...BOARD_GUARD_HOOKS, PreToolUse: [GUARD_ENTRY, WORKER_ENTRY] };
 
-// A card file, the columns file, or the older board.json, at any depth and with either separator.
-// `.dashboard/notes.md` and `.dashboard/CLAUDE.md` are not the board and stay editable.
-const BOARD_TAIL = String.raw`\.dashboard[\\/]board(?:[\\/]|\.json(?![\w.]))`;
+// A card file, the columns file, the board folder itself, or the older board.json, at any depth and
+// with either separator. `.dashboard/notes.md` and `.dashboard/CLAUDE.md` are not the board and stay
+// editable.
+const BOARD_TAIL = String.raw`\.dashboard[\\/]board(?:[\\/]|$|\.json(?![\w.]))`;
 const BOARD_FILE = new RegExp(String.raw`(?:^|[\\/])` + BOARD_TAIL);
 
 // A board file read (`cat`, `jq`, `git show`) or put back from git (`git checkout origin/main --

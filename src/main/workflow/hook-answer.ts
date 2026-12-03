@@ -101,11 +101,11 @@ export function shellBody(part: string): string | null {
   return body === undefined ? null : unquoted(body);
 }
 
-// What may stand before a verb: a subshell or group opening, then sudo (with its flags), command,
-// exec, nohup, nice (with its flags), `timeout <duration>` (with its flags) or env (with its
-// assignments), in any order.
+// What may stand before a verb: a subshell or group opening, then sudo, nice, stdbuf or xargs (each
+// with its flags), command, exec, nohup, time, `timeout <duration>` (with its flags) or env (with its
+// assignments), in any order. Behind xargs the verb's own words are read; what it is fed is not.
 const FLAGS = String.raw`(?:\s+-\S+(?:\s+[^-\s]\S*)?)*`;
-const PREFIX = String.raw`(?:[({]\s*)?(?:(?:sudo${FLAGS}|command|exec|nohup|nice${FLAGS}|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*`;
+const PREFIX = String.raw`(?:[({]\s*)?(?:(?:(?:sudo|nice|stdbuf|xargs)${FLAGS}|command|exec|nohup|time(?:\s+-p)?|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*`;
 
 // The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path).
 export function invocation(part: string, verbs: string): { verb: string; words: string[] } | null {
@@ -131,7 +131,9 @@ function feedsShell(line: string): boolean {
 // commands. The body fed to a shell (`bash <<'EOF'`) is the script a child shell runs, so it is kept
 // as a `( … )` subshell: a `cd` in it holds only until its end. A `<<` that `maskTests` blanks is a
 // shift, so it opens no heredoc.
-// ponytail: a `<<WORD` inside quotes is read as one too.
+// The closing word is the word after `<<` with its quotes and `\` taken off, as bash reads it:
+// `<<'END-X'`, `<<"EOF"` and `<<\EOF` all close at a line of `END-X` or `EOF`.
+// ponytail: a `<<WORD` inside quotes is read as one too, and a quoted word with a space in it is cut there.
 function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
   let closing: string | null = null;
@@ -147,7 +149,7 @@ function withoutHeredocBodies(command: string): string {
       continue;
     }
     kept.push(line);
-    closing = /(?<!<)<<-?\s*(["']?)(\w+)\1/.exec(maskTests(line))?.[2] ?? null;
+    closing = /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '') ?? null;
     script = closing !== null && feedsShell(line);
     if (script) kept.push('(');
   }
@@ -258,11 +260,30 @@ function writtenWords(part: string): string[] {
   return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited];
 }
 
+// What a `find` writes: the paths it starts from, for a `-delete`, or once for each start path as `{}`
+// in the command an `-exec`, `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or `+`. No start
+// path, after the -H, -L, -P or -O options, is `.`.
+// ponytail: a `{}` stands for its start path, never the files under it, so only a guard that refuses
+// the folder too (the shared-tooling one) sees `find dir -exec rm {} +` write inside dir.
+function foundWrites(part: string, folder: string): string[] {
+  const found = invocation(part, 'find');
+  if (found === null) return [];
+  const words = found.words.slice(found.words.findIndex((word) => !/^-(?:[HLP]|O\d*)$/.test(word)));
+  const expression = words.findIndex((word) => /^[-(!]|^\\[(!]/.test(word));
+  const starts = words.slice(0, expression === -1 ? undefined : expression);
+  const paths = starts.length > 0 ? starts : ['.'];
+  const deleted = /\s-delete(?=\s|$)/.test(part) ? paths.map((each) => resolveWord(each, folder)) : [];
+  const executed = [...part.matchAll(/\s-(?:exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|\+)(?=\s|$)/g)]
+    .flatMap((match) => paths.flatMap((each) => shellWrites(match[1].replaceAll('{}', each), folder)));
+  return [...deleted, ...executed];
+}
+
 // Every file `command` writes (shared-tooling-guard.ts reads which verbs it follows), as an absolute path from where each of its simple commands runs.
 export function shellWrites(command: string, cwd: string): string[] {
   return partsWithFolders(command, cwd).flatMap(({ part, folder }) => {
     const body = shellBody(part);
     if (body !== null) return shellWrites(body, folder);
-    return writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
+    const written = writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
+    return [...written, ...foundWrites(part, folder)];
   });
 }

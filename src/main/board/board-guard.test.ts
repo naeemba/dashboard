@@ -38,6 +38,14 @@ describe('writesBoard', () => {
     "bash <<'EOF'\necho {} > .dashboard/board/cards/a.json\nEOF",
     'x=$((1<<n))\necho {} > .dashboard/board/cards/a.json',
     "bash -o pipefail <<'EOF'\necho {} > .dashboard/board/cards/a.json\nEOF",
+    "time sed -i 's/Doing/Done/' .dashboard/board/cards/a.json",
+    'stdbuf -oL tee .dashboard/board/columns.json',
+    'ls .dashboard/board/cards | xargs -I{} sed -i s/a/b/ .dashboard/board/cards/{}',
+    'printf a | xargs -0 tee .dashboard/board/cards/a.json',
+    "find .dashboard/board -name '*.json' -exec sed -i 's/Doing/Done/' {} +",
+    'find -L .dashboard/board/cards -name a.json -exec rm {} \\;',
+    'find .dashboard/board/cards -name a.json -delete',
+    'rm -rf .dashboard/board',
   ])('refuses the shell writing a board file: %s', (command) => {
     expect(writesBoard('Bash', { command }, '/work/app')).toBe(true);
   });
@@ -51,6 +59,9 @@ describe('writesBoard', () => {
     'echo hi > .dashboard/notes.md',
     "sed -n '1p' .dashboard/board/cards/a.json",
     'git commit -m "board: echo x > .dashboard/board/cards/a.json"',
+    'time cat .dashboard/board/cards/a.json',
+    'ls .dashboard/board/cards | xargs -I{} cat .dashboard/board/cards/{}',
+    "find .dashboard/board -name '*.json' -exec jq .column {} +",
   ])('lets the shell read the board: %s', (command) => {
     expect(writesBoard('Bash', { command }, '/work/app')).toBe(false);
   });
