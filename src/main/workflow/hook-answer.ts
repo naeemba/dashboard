@@ -269,8 +269,8 @@ function writtenWords(part: string): string[] {
 // `-fprint0`, `-fprintf` or `-fls`, or once for each start path as `{}` in the command an `-exec`,
 // `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or `+`; an `-execdir` or `-okdir` one runs in
 // the start path. No start path, after the -H, -L, -P or -O options, is `.`.
-// ponytail: a `{}` stands for its start path, never the files under it, so only a guard that refuses
-// the folder too (the shared-tooling one) sees `find dir -exec rm {} +` write inside dir.
+// ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
+// is seen only by a guard that refuses dir itself (both do: the board folder, and ~/.claude).
 function foundWrites(part: string, folder: string): string[] {
   const found = invocation(part, 'find');
   if (found === null) return [];
