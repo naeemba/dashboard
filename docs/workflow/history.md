@@ -110,3 +110,6 @@ One line per merged change: date and why.
 - 2026-12-03 — The shell write reader sees through `time`, `stdbuf`, `xargs` and `find -exec` or
   `-delete`, and closes a heredoc at a quoted or dashed word, and a memory folder linked elsewhere
   is refused: each let a write the guard is for get through (workflow-decision-16)
+- 2026-12-03 — release.sh re-runs once a first attempt failed only by a leg GitHub gave no runner:
+  the last three releases each stopped on a macOS leg cancelled with no step run, and each passed
+  when re-run by hand (workflow-decision-6)

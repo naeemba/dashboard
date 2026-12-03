@@ -84,14 +84,26 @@ RUN
 echo "Watching $url"
 # Polled rather than `gh run watch`, whose exit status cannot tell a failed run from a dropped
 # connection; a dropped read here is one more retry.
+rerun=
 while :; do
-  state=$(retry gh run view "$run" --json status,conclusion)
+  state=$(retry gh run view "$run" --json status,conclusion,attempt,jobs)
   outcome=$(node scripts/release-checks-step.mjs run "$state")
-  [ "$outcome" = pending ] || break
+  [ "$outcome" != green ] || break
+  if [ "$outcome" != pending ]; then
+    # A first attempt failed only by legs GitHub gave no runner is re-run once (release-checks.mjs).
+    legs=$(node scripts/release-checks-step.mjs runnerless "$state")
+    [ -n "$legs" ] || break
+    # Once re-run, the run reads as the finished first attempt until GitHub starts the second.
+    if [ -z "$rerun" ]; then
+      echo "GitHub gave $legs no runner; re-running the failed jobs once."
+      gh run rerun "$run" --failed || break
+      rerun=1
+    fi
+  fi
   sleep 15
 done
 if [ "$outcome" != green ]; then
-  failed=$(retry gh run view "$run" --json jobs --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != null) | .name] | join(", ")') || failed=
+  failed=$(node scripts/release-checks-step.mjs failed "$state")
   stop "the run failed in ${failed:-a job}, so the release stays a draft. Re-run the failed jobs, then scripts/release.sh --resume $run."
 fi
 
