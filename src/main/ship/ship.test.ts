@@ -166,6 +166,11 @@ describe('workPrompt', () => {
     expect(workPrompt(cardId, true, { remote: 'origin', branch: 'main' }, true)).toBe(`/work-card ${cardId} ${BUMP_VERSION} main origin ${REVIEW_LOOP}`);
     expect(workPrompt(cardId, false, { remote: 'gitlab', branch: 'develop' }, false)).toBe(`/work-card ${cardId} ${KEEP_VERSION} develop gitlab ${NO_REVIEW_LOOP}`);
   });
+
+  // The skill's positional words stay the first line's; the brief is read as the rest of the prompt.
+  it('puts the brief after a blank line', () => {
+    expect(workPrompt(cardId, false, { remote: 'origin', branch: 'main' }, true, 'the card')).toBe(`/work-card ${cardId} ${KEEP_VERSION} main origin ${REVIEW_LOOP}\n\nthe card`);
+  });
 });
 
 describe('removalChanges', () => {

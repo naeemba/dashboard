@@ -46,3 +46,6 @@ One line per merged change: date and why.
 - 2026-11-30 — `/work-card` registers the type-check once, after the edits that change a type
   and before the tests, since a worker runs without Claude Code's language servers
   (workers-decision-17)
+- 2026-12-03 — `/work-card` reads the card, its subtasks and the in-flight branches' files from
+  its prompt: a sweep of 51 sessions found 47 `board show` of the card and 39 calls listing Doing
+  and Review and reading branches' files

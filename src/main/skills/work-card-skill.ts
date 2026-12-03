@@ -47,9 +47,12 @@ pane here — none of that is yours to redo.
 
 ## Read the card first
 
-Read the card with \`node "$DASHBOARD_BOARD" show $0\`. Read its title, its
-description, its priority, and every card under \`Subtasks\` in what it prints
-(\`show\` each one) — they are part of the job.
+Your prompt carries the card after the command, as \`board show\` printed it
+when the app started you, and each of its subtasks in full: read its title,
+its description, its priority and every subtask there — they are part of the
+job. Only a prompt with no card after the command (typed by hand) sends you to
+\`node "$DASHBOARD_BOARD" show $0\`, and to \`show\` each card under
+\`Subtasks\` in what it prints.
 
 Read \`CLAUDE.md\` at the top of the repository before you write anything. It
 is not optional and it is not a summary of the code; it is the rules this
@@ -71,14 +74,22 @@ for a string, a config value or a log line.
 
 ## Check nobody else is on it
 
-Before you write any code, list what else is in flight, in one call:
+Before you write any code, read what else is in flight. Your prompt lists
+every other card in Doing or Review with a branch, and the files that branch
+changes off \`$3/$2\`, read by the app when it started you. A pull request
+with no card behind it is not in that list, so always list the open ones:
 
-    node "$DASHBOARD_BOARD" list --column Doing; node "$DASHBOARD_BOARD" list --column Review; gh pr list --limit 200 --json number,title,headRefName
+    gh pr list --limit 200 --json number,title,headRefName
 
-(on GitLab, \`glab mr list -P 100\` in place of \`gh pr list\`.) For a card or pull
-request whose title looks near this card, read its files: \`gh pr view <n>
---json files\` for a pull request (\`glab mr diff <n>\` on GitLab); for a card, its branch
-from the brackets in \`list\`, \`git diff --stat $3/$2...<branch>\`. If
+(on GitLab, \`glab mr list -P 100\`.) Only a prompt without the in-flight
+list sends you to list the cards yourself too:
+
+    node "$DASHBOARD_BOARD" list --column Doing; node "$DASHBOARD_BOARD" list --column Review
+
+For a pull request whose title looks near this card, or a card the list says
+is not fetched here, read its files: \`gh pr view <n> --json files\`
+(\`glab mr diff <n>\` on GitLab). For a card listed by hand, its branch from
+the brackets in \`list\`: \`git diff --stat $3/$2...<branch>\`. If
 one covers the same files or the same area, say so in a comment on the card,
 naming the card or pull request and the files you both touch.
 

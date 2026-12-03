@@ -1,9 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addCard, emptyBoard } from '../../shared/board/board';
+import { addCard, emptyBoard, setBranch } from '../../shared/board/board';
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
-import { writeBoard } from '../board/board-store';
+import { readBoard, writeBoard } from '../board/board-store';
 import { shipFlow, type ShipPorts } from './ship-flow';
 import { BUMP_VERSION, NO_REVIEW_LOOP, REVIEW_LOOP } from '../skills/work-card-skill';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -39,10 +39,13 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     forgetReview: () => undefined,
     bumpsVersion: (path) => { asked.push(path); return true; },
     autoLoop,
+    board: (path) => readBoard(path, false).board,
     queue: (_, run) => run(),
     log: (draft) => { logged.push(draft.message); },
   };
-  return { shipCard: shipFlow(flowPorts), asked, prompts, logged };
+  // The command, the first line: card-brief.test.ts holds what follows it.
+  const commands = () => prompts.map((prompt) => prompt.split('\n')[0]);
+  return { shipCard: shipFlow(flowPorts), asked, prompts, commands, logged };
 }
 
 const request = (projectPath: string) => ({ projectPath, cardId: 'card', title: 'the card', slot: 0 });
@@ -60,10 +63,10 @@ function expectBranchUntouched(worktreePath: string): void {
 describe('the prompt a ship starts its agent on', () => {
   it('asks about the project, not the worktree, names its base, and leaves the branch at origin\'s tip with a clean tree, on a first ship', async () => {
     const projectPath = project();
-    const { shipCard, asked, prompts } = ports(projectPath, []);
+    const { shipCard, asked, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    expect(prompts).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${REVIEW_LOOP}`]);
+    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${REVIEW_LOOP}`]);
     expectBranchUntouched(projectPath);
   });
 
@@ -75,10 +78,10 @@ describe('the prompt a ship starts its agent on', () => {
       cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath, pane: null,
       startedAt: new Date().toISOString(), reviewing: false,
     };
-    const { shipCard, asked, prompts } = ports(projectPath, [existing]);
+    const { shipCard, asked, commands } = ports(projectPath, [existing]);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    expect(prompts).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${REVIEW_LOOP}`]);
+    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${REVIEW_LOOP}`]);
     expectBranchUntouched(worktreePath);
   });
 
@@ -99,9 +102,9 @@ describe('the prompt a ship starts its agent on', () => {
   // A GitLab project kept on a remote called gitlab, and no origin: once refused as having no base.
   it('cuts from the project\'s only remote when it is not origin', async () => {
     const projectPath = project('gitlab');
-    const { shipCard, prompts } = ports(projectPath, []);
+    const { shipCard, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
-    expect(prompts).toEqual([`/work-card card ${BUMP_VERSION} trunk gitlab ${REVIEW_LOOP}`]);
+    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk gitlab ${REVIEW_LOOP}`]);
   });
 
   // Off, nothing starts a review that waits on CI, so the worker has to: the setting is read at each
@@ -109,10 +112,50 @@ describe('the prompt a ship starts its agent on', () => {
   it('reads the review setting at each ship', async () => {
     const projectPath = project();
     let loop = true;
-    const { shipCard, prompts } = ports(projectPath, [], () => loop);
+    const { shipCard, commands } = ports(projectPath, [], () => loop);
     loop = false;
     await shipCard(request(projectPath));
-    expect(prompts).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${NO_REVIEW_LOOP}`]);
+    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${NO_REVIEW_LOOP}`]);
+  });
+
+  // Read by git at dispatch, so the agent neither lists Doing and Review nor diffs each branch itself.
+  it('carries the card and the files each in-flight branch changes off the base, local or only on the remote', async () => {
+    const projectPath = project();
+    git(projectPath, 'switch', '-qc', 'local-work');
+    writeFileSync(join(projectPath, 'local.ts'), '');
+    git(projectPath, 'add', 'local.ts');
+    git(projectPath, 'commit', '-qm', 'local');
+    git(projectPath, 'switch', '-qc', 'pushed-work', 'trunk');
+    writeFileSync(join(projectPath, 'pushed.ts'), '');
+    git(projectPath, 'add', 'pushed.ts');
+    git(projectPath, 'commit', '-qm', 'pushed');
+    git(projectPath, 'push', '-q', 'origin', 'pushed-work');
+    git(projectPath, 'switch', '-q', 'trunk');
+    git(projectPath, 'branch', '-qD', 'pushed-work');
+    // Pushed, then one more commit on the local branch only: the local tip is the one read.
+    git(projectPath, 'switch', '-qc', 'ahead-work');
+    writeFileSync(join(projectPath, 'pushed-ahead.ts'), '');
+    git(projectPath, 'add', 'pushed-ahead.ts');
+    git(projectPath, 'commit', '-qm', 'pushed ahead');
+    git(projectPath, 'push', '-q', 'origin', 'ahead-work');
+    writeFileSync(join(projectPath, 'local-ahead.ts'), '');
+    git(projectPath, 'add', 'local-ahead.ts');
+    git(projectPath, 'commit', '-qm', 'local ahead');
+    git(projectPath, 'switch', '-q', 'trunk');
+    let board = readBoard(projectPath, false).board;
+    for (const [at, id, branch] of [[0, 'local', 'local-work'], [1, 'pushed', 'pushed-work'], [2, 'gone', 'nowhere'], [3, 'ahead', 'ahead-work']] as const) {
+      board = addCard(board, { column: 3, card: at }, id, `the ${id} card`).board;
+      board = setBranch(board, { column: 3, card: at }, branch).board;
+    }
+    writeBoard(projectPath, board);
+    const { shipCard, prompts } = ports(projectPath, []);
+    await shipCard(request(projectPath));
+    const brief = prompts[0];
+    expect(brief).toContain('Todo  medium  card  the card');
+    expect(brief).toContain('Doing  medium  local  the local card  (local-work)\n  local.ts');
+    expect(brief).toContain('Doing  medium  pushed  the pushed card  (pushed-work)\n  pushed.ts');
+    expect(brief).toContain('Doing  medium  gone  the gone card  (nowhere)\n  (its branch is not fetched here)');
+    expect(brief).toContain('Doing  medium  ahead  the ahead card  (ahead-work)\n  local-ahead.ts\n  pushed-ahead.ts');
   });
 });
 

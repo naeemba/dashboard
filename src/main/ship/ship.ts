@@ -77,11 +77,13 @@ export function notOpenRefusal(title: string): string {
 
 // What the agent shipping a card is asked to do: the one command, the card it is aimed at, whether
 // the project bumps its version (its projects.yaml entry), the base branch it bumps from and its
-// remote, and whether the app starts a review once the pull request opens (settings.review.autoLoop).
+// remote, and whether the app starts a review once the pull request opens (settings.review.autoLoop),
+// then the card and what else is in flight (card-brief.ts) on lines of their own.
 // A function rather than the string spelled out at each call site, because a ship writes it twice — once when it starts and once when it is
 // finished after stopping part way — and two copies drift.
-export function workPrompt(cardId: string, bumpVersion: boolean, base: BaseBranch, reviewLoop: boolean): string {
-  return `/work-card ${cardId} ${bumpVersion ? BUMP_VERSION : KEEP_VERSION} ${base.branch} ${base.remote} ${reviewLoop ? REVIEW_LOOP : NO_REVIEW_LOOP}`;
+export function workPrompt(cardId: string, bumpVersion: boolean, base: BaseBranch, reviewLoop: boolean, brief = ''): string {
+  const command = `/work-card ${cardId} ${bumpVersion ? BUMP_VERSION : KEEP_VERSION} ${base.branch} ${base.remote} ${reviewLoop ? REVIEW_LOOP : NO_REVIEW_LOOP}`;
+  return brief === '' ? command : `${command}\n\n${brief}`;
 }
 
 // Every file `git status --porcelain` named, whatever it is. This is git's own answer: `git worktree

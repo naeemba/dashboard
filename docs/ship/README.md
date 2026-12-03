@@ -12,7 +12,7 @@ then its pull request moves it (board-decision-6).
 
 Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
 
-- Ship: `ship.ts`, `ship-flow.ts`, `ships-away.ts`, `attach-pane.ts`
+- Ship: `ship.ts`, `ship-flow.ts`, `card-brief.ts`, `ships-away.ts`, `attach-pane.ts`
 - Review: `review.ts`, `review-flow.ts`, `review-finished.ts`, `pull-request-ended.ts`,
   `review-loop-install.ts`;
   the forge, GitHub or GitLab: `src/main/app/forge.ts`
@@ -46,6 +46,15 @@ branch the worktree was cut from, which a bump merges in first, and the fourth t
 remote it is on. The fifth is settings `review.autoLoop`, read at each ship: with
 `no-review-loop` nothing starts a review when the pull request opens, so the agent
 waits on CI itself.
+
+After a blank line the prompt carries the card's brief, read at the ship
+(`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every
+other card in Doing or Review with a branch and the files that branch changes off
+`<remote>/<base branch>` (the local branch, else the remote's; the first 15 named,
+the rest counted; a branch not fetched here points at its pull request). The agent reads them
+there rather than asking the board and git. A brief past 12,000 characters ends at the last whole
+line that fits and names the commands that print the rest, each subtask's `board show`
+included: on Windows the prompt rides PowerShell's command line, which stops at 32,767.
 
 The remote is not always origin: it is origin when there is one, else the only
 remote, else the one the local main (then master) tracks (`chosenRemote`). Never
