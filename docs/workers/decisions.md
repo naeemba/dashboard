@@ -106,6 +106,8 @@ at once, about fifteen times across #221 to #236. So the release takes the notic
 forgets the worker's stop notices, and forgetting withdraws one still in main's queue, as a run in
 the pane or a close does. A screen worker's hooks count only while the pane is still that worker's,
 so a hook of one released a moment ago never reads as the stop of the next one at its number.
+workers-decision-18 replaced this take-back for a finished stop, whose notice is now the report and
+stays queued; only a pause's is still taken back.
 
 A main that reads a report and does not release the worker (#219, 2026-11-06) still got the notice:
 queued during its turn, main took it the moment the turn ended, before the app had read the result

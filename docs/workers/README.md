@@ -301,10 +301,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   told once the turn ends, or, for a turn held open by main's background work,
   once the turn has run 30 minutes; a notice due after that is queued behind the
   turn.
-- Given a worker reported and stopped, when main releases it in the turn that
-  read the report and the notice was queued meanwhile, then the notice is taken
-  back and main is told nothing of that worker afterwards, nor of a hook it
-  fires late into a new worker at the same number.
+- Given a worker reported and stopped, when main releases it and the notice was
+  queued meanwhile, then a finished stop's notice stays queued, since it is the
+  report, and only a pause's is taken back; main is told nothing of that worker
+  afterwards, nor of a hook it fires late into a new worker at the same number
+  (workers-decision-18).
 - Given a worker ran Claude Code, when the app restarts, then the pane comes
   back resumed as main's worker with the worker's flags.
 - Given a worker one page's main dispatched into another project's pane, when
