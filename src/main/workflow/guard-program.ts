@@ -39,7 +39,7 @@ export function guardAnswer(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
   jobs = false, worker = false,
 ): string {
-  const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown };
+  const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown; agent_id?: unknown };
   const toolName = String(input.tool_name);
   const command = boardVariable === undefined ? programPath : '$DASHBOARD_BOARD';
   const folder = typeof input.cwd === 'string' ? input.cwd : undefined;
@@ -47,7 +47,7 @@ export function guardAnswer(
     ?? runningAppGuard(toolName, input.tool_input, machine.listProcesses)
     ?? packageManagerGuard(toolName, input.tool_input, folder, machine.exists)
     ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)
-    ?? (jobs ? heavyRunGuard(toolName, input.tool_input) : undefined)
+    ?? (jobs ? heavyRunGuard(toolName, input.tool_input, typeof input.agent_id === 'string') : undefined)
     ?? (worker ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder)) : undefined);
   return refused === undefined ? '' : JSON.stringify(refused);
 }

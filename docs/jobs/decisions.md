@@ -200,3 +200,21 @@ A `cd` that finds no folder from where the job was registered is tried from the 
 and the job starts there when every folder is found: 3 jobs registered `cd backend` from
 `<worktree>/backoffice` and were refused, the line written from the top. Refused only when neither
 finds it, and the refusal names both.
+
+## jobs-decision-10: A workflow subagent waits on its job in its call
+
+Decided on 2026-12-03, from research 68d3fd2f. A workflow subagent cannot end its turn and be woken
+by a job's result: its turn's end returns to the worker that started it, and the result is typed
+into that worker's session. So a review loop's subagent polled `until job list | grep ...; sleep 5`,
+which the refusal forbids. `job run --wait` holds the call open on the session socket until the job
+ends and answers with the same result text a pane is sent; the waiting process holds no memory worth
+naming in the agent's scope. A pane whose only registration is a wait is not typed into and not
+counted as waiting on the job (`waitingFor`): the worker never asked, and a result it never asked
+for would wake it mid-loop. The pane's own registration of the same job turns typing back on.
+
+The call answers by 9 minutes, under the Bash tool's 10-minute ceiling, saying the job is still
+going; the same line again joins the job, so nothing reruns. A waiting command killed before then
+loses only its answer: the job runs on and `job list` names its log. The waiting mark is kept in
+memory only, so after an app restart, which cut every waiting call, the result is typed in as for
+any asker. The `job_run` tool takes no wait: a tool call has its own timeout, and the guard names
+the command.

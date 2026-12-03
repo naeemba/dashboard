@@ -59,8 +59,9 @@ export type JobQueuePorts = {
 };
 
 // `ready` is false until the pane host has said which running jobs it kept: nothing starts before.
-// `waits` is why each queued job waited at the last drain, as a key.
-type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string };
+// `waits` is why each queued job waited at the last drain, as a key. `waiters` holds, by job id, the
+// reply of each `job run --wait` still waiting on it.
+type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string; waiters: Map<string, ((text: string) => void)[]> };
 type Ports = JobQueuePorts & { state: JobQueueState };
 
 const save = (ports: Ports) => {
@@ -112,11 +113,15 @@ function watchCeiling(ports: Ports, job: Job): void {
 }
 
 // The job's result to each pane that asked, but the one that cancelled it: typed in while its agent is
-// still the one that asked, else told to its project's main, once per project.
+// still the one that asked, else told to its project's main, once per project. A pane waiting on it
+// with `job run --wait` takes it there instead.
 function deliver(ports: Ports, job: Job): void {
   const { lines, failed } = ran(job) ? ports.output(job.log, job.exitCode === 0) : { lines: [], failed: [] };
+  for (const reply of ports.state.waiters.get(job.id) ?? []) reply(resultText(job, lines, null, failed));
+  ports.state.waiters.delete(job.id);
   const mains = new Map<string, string>();
   for (const asker of job.askers) {
+    if (asker.waits === true) continue;
     const pane = asker.gone ? null : ports.askerPane(asker);
     if (pane !== null && pane === job.cancelledBy) continue;
     if (pane !== null && ports.agentIn(pane)) ports.prompt(pane, resultText(job, lines, null, failed));
@@ -149,7 +154,7 @@ const NEVER_ENDS = 'job run takes a run that ends: a dev server, a watcher or `d
 const ONLY_HEAVY = `job run takes only whole suites, builds, typechecks and lints, and the cd before them: ${JOB_HOLDS}.`
   + ' Run the rest in your own call.';
 
-type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker };
+type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker; wait: boolean };
 
 function runInput(raw: Record<string, unknown>): RunInput | Refused {
   const { folder, environment, pane, paneProject } = raw;
@@ -159,14 +164,37 @@ function runInput(raw: Record<string, unknown>): RunInput | Refused {
   if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
   if (startsForever(command)) return { refused: NEVER_ENDS };
   if (!onlyHeavyRuns(command)) return { refused: ONLY_HEAVY };
-  return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false } };
+  const wait = raw.wait === true;
+  return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false, ...(wait && { waits: true }) }, wait };
 }
 
-// A registration answers at once: the job it is, new or joined, and where it stands.
+// Under the Bash tool's longest timeout, ten minutes, so the waiting command answers before it is killed.
+export const WAIT_CAP_MS = 9 * 60_000;
+
+// What a `job run --wait` prints when the job outlasts WAIT_CAP_MS.
+const stillGoing = (job: Job) => `job ${job.id} \`${job.command}\` is still ${job.state} after ${WAIT_CAP_MS / 60_000} minutes.`
+  + ` Run the same job run --wait line again, with the Bash timeout at 600000: it joins ${job.id} and waits on. Its log: ${job.log}`;
+
+// The job's result once it ends, or stillGoing at the cap, whichever comes first.
+function waitFor(ports: Ports, job: Job): Promise<{ output: string }> {
+  return new Promise((resolve) => {
+    let answered = false;
+    const reply = (text: string) => {
+      if (answered) return;
+      answered = true;
+      resolve({ output: text });
+    };
+    ports.state.waiters.set(job.id, [...ports.state.waiters.get(job.id) ?? [], reply]);
+    ports.after(WAIT_CAP_MS, () => reply(stillGoing(job)));
+  });
+}
+
+// A registration answers at once: the job it is, new or joined, and where it stands. With `wait` it
+// answers once the job ends, with its result (waitFor).
 const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
   words: [],
   input: runInput,
-  async run(ports, { command, folder, environment, asker }) {
+  async run(ports, { command, folder, environment, asker, wait }) {
     const worktree = ports.worktreeOf(folder);
     // A cd written from the worktree's top but registered from a subfolder (`cd backend` from
     // <worktree>/backoffice, 3 registrations refused on 2026-12-02) starts the job at the top when every folder is there.
@@ -177,6 +205,7 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
     }
     let job = sameJob(ports.state.jobs, { command, folder: start });
     const joined = job !== undefined;
+    const known = job?.askers.find((each) => each.pane === asker.pane && each.paneProject === asker.paneProject);
     if (job === undefined) {
       const id = `j${ports.state.next}`;
       ports.state.next += 1;
@@ -184,10 +213,14 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
       ports.state.jobs.push(job);
       save(ports);
       drain(ports);
-    } else if (!job.askers.some((each) => each.pane === asker.pane && each.paneProject === asker.paneProject)) {
+    } else if (known === undefined) {
       job.askers.push(asker);
       save(ports);
+    } else if (known.waits === true && !wait) {
+      // The pane's own agent asked now, so the result is typed in as well as printed to the waiting command.
+      delete known.waits;
     }
+    if (wait) return waitFor(ports, job);
     const queued = ports.state.jobs.filter((each) => each.state === 'queued');
     return { output: registeredText(job, queued.indexOf(job) + 1, look(ports).waits.get(job.id), joined) };
   },
@@ -254,9 +287,9 @@ export type JobQueue = {
 };
 
 export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
-  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: '[]' } };
+  const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: '[]', waiters: new Map() } };
   const waiting = (pane: string) => ports.state.jobs.filter((job) => job.state !== 'done'
-    && job.askers.some((asker) => !asker.gone && ports.askerPane(asker) === pane));
+    && job.askers.some((asker) => !asker.gone && asker.waits !== true && ports.askerPane(asker) === pane));
   return {
     run: bind(jobRun, ports),
     list: bind(jobList, ports),

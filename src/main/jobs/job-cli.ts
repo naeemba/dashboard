@@ -15,6 +15,8 @@ export const OUTSIDE_PANE = 'job runs only in a pane the app opened, whose agent
 export const JOB_USAGE = `job — the app's queue of heavy runs, one machine-wide: whole test suites, builds, typechecks and lints
 
   job run -- <command>      register the command, to run in this folder with this call's environment
+  job run --wait -- <cmd>   register it and wait for its end, then print its result: for a workflow
+                            subagent, which nothing can wake; run with the Bash timeout at 600000
   job list                  every job running, then queued with why it waits, then the latest done
   job cancel <id>           withdraw a queued job, or stop a running one
 
@@ -44,13 +46,13 @@ export const HEAVY_RUNS = 'A whole test suite, build, typecheck or lint (`pnpm c
 export const NO_COMMAND = 'job run needs a command: job run -- <command>';
 
 export type JobCommand =
-  | { verb: 'run'; command: string }
+  | { verb: 'run'; command: string; wait: boolean }
   | { verb: 'list' }
   | { verb: 'cancel'; id: string };
 
 // What the command sends: the command with the folder it runs in and the environment it runs with.
 export type JobRequest =
-  | { verb: 'run'; command: string; folder: string; environment: Record<string, string> }
+  | { verb: 'run'; command: string; wait: boolean; folder: string; environment: Record<string, string> }
   | { verb: 'list' }
   | { verb: 'cancel'; id: string };
 
@@ -59,12 +61,13 @@ type Parsed = { ok: true; command: JobCommand } | { ok: false; message: string }
 const refuse = (message: string): Parsed => ({ ok: false, message });
 
 // `run`'s words are the command, after a `--` when there is one: `job run -- pnpm test` and `job run
-// 'pnpm test'` register the same job.
+// 'pnpm test'` register the same job. A `--wait` before them waits for its end.
 export function parseJobCommand(words: readonly string[]): Parsed {
   const [verb, ...rest] = words;
   if (verb === 'run') {
-    const command = rest.join(' ').replace(/^--(?:\s|$)/, '').trim();
-    return command === '' ? refuse(NO_COMMAND) : { ok: true, command: { verb, command } };
+    const wait = rest[0] === '--wait';
+    const command = rest.slice(wait ? 1 : 0).join(' ').replace(/^--(?:\s|$)/, '').trim();
+    return command === '' ? refuse(NO_COMMAND) : { ok: true, command: { verb, command, wait } };
   }
   if (verb === 'list') return rest.length === 0 ? { ok: true, command: { verb } } : refuse('job list takes no words');
   if (verb === 'cancel') return rest.length === 1 && /^j\d+$/.test(rest[0]) ? { ok: true, command: { verb, id: rest[0] } } : refuse('job cancel takes one job id, as job list prints it: j12');
