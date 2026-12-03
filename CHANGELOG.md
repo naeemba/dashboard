@@ -1,5 +1,45 @@
 # Changelog
 
+## v2.67.0 (2026-12-03)
+
+### What's new
+
+- Research: a review loop running past a worker's memory cap, and who resumes it
+- Research: what agents still do by hand that the app could do for them
+- board in a worktree of a project whose board is not committed reads the checkout's board
+- A worker pane cannot change the shared tooling under ~/.claude
+- Job-finished message lists what failed
+- A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers
+- Deliver a worker's last message to main when its turn ends
+- job run: drop a NODE_OPTIONS heap, and resolve a relative cd from the worktree root
+- Worker prompt carries the card and any in-flight overlap
+- Every screen and popup reads well under a user theme such as Catppuccin Mocha
+- Board and shared-tooling guards: catch writes through xargs, find -exec and time
+- job run --wait: a workflow subagent can wait on its job instead of polling
+- release.sh re-runs a runnerless macOS leg once
+- App does the review loop's draft and 'started' comment
+- Guard registers a lone whole test run as a job itself and answers 'registered jN'
+- Friction log: the app records what agents run into, and agents can send feedback
+
+### What's Changed
+* board: a worktree with no .dashboard works on its checkout's board by @naeemba in https://github.com/naeemba/dashboard/pull/516
+* Refuse a worker's writes to ~/.claude and the folders its links point at by @naeemba in https://github.com/naeemba/dashboard/pull/515
+* Lead a job's result with what its log says failed by @naeemba in https://github.com/naeemba/dashboard/pull/518
+* A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers by @naeemba in https://github.com/naeemba/dashboard/pull/517
+* Hand main a finished worker's last message as its report by @naeemba in https://github.com/naeemba/dashboard/pull/519
+* job run drops a NODE_OPTIONS heap, and tries a cd from the worktree's top by @naeemba in https://github.com/naeemba/dashboard/pull/520
+* Ship prompt carries the card and what else is in flight by @naeemba in https://github.com/naeemba/dashboard/pull/521
+* Every screen reads well under a user theme such as Catppuccin Mocha by @naeemba in https://github.com/naeemba/dashboard/pull/523
+* Read writes behind time, stdbuf, xargs and find -exec in the board and shared-tooling guards by @naeemba in https://github.com/naeemba/dashboard/pull/522
+* job run --wait: a workflow subagent waits on its job in its call by @naeemba in https://github.com/naeemba/dashboard/pull/525
+* release.sh re-runs a runnerless macOS leg once by @naeemba in https://github.com/naeemba/dashboard/pull/528
+* App marks a GitHub review's draft and posts its start comment by @naeemba in https://github.com/naeemba/dashboard/pull/527
+* Guard registers a lone whole run with the job queue itself by @naeemba in https://github.com/naeemba/dashboard/pull/529
+* Friction log: the app records what agents run into, and agents can send feedback by @naeemba in https://github.com/naeemba/dashboard/pull/530
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.66.0...v2.67.0
+
 ## v2.66.0 (2026-12-01)
 
 ### What's new
