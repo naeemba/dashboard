@@ -4,7 +4,7 @@ import type { JobSettings } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
 import { JOB_HOLDS, missingFolder, onlyHeavyRuns, startsForever, withoutHeap } from '../../workflow/heavy-runs';
 import { textValues, type SavedJobs } from '../../jobs/job-store';
-import { NO_COMMAND } from '../../jobs/job-cli';
+import { LONGEST_BASH_MS, NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
 import type { ListedJob } from '../../../shared/jobs/listed-job';
 import { listedJobs, listText, nextJob, registeredText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
@@ -117,14 +117,15 @@ function watchCeiling(ports: Ports, job: Job): void {
 // with `job run --wait` takes it there instead.
 function deliver(ports: Ports, job: Job): void {
   const { lines, failed } = ran(job) ? ports.output(job.log, job.exitCode === 0) : { lines: [], failed: [] };
-  for (const reply of ports.state.waiters.get(job.id) ?? []) reply(resultText(job, lines, null, failed));
+  const text = resultText(job, lines, null, failed);
+  for (const reply of ports.state.waiters.get(job.id) ?? []) reply(text);
   ports.state.waiters.delete(job.id);
   const mains = new Map<string, string>();
   for (const asker of job.askers) {
     if (asker.waits === true) continue;
     const pane = asker.gone ? null : ports.askerPane(asker);
     if (pane !== null && pane === job.cancelledBy) continue;
-    if (pane !== null && ports.agentIn(pane)) ports.prompt(pane, resultText(job, lines, null, failed));
+    if (pane !== null && ports.agentIn(pane)) ports.prompt(pane, text);
     else if (!mains.has(asker.paneProject)) mains.set(asker.paneProject, resultText(job, lines, asker.pane, failed));
   }
   for (const [projectPath, text] of mains) ports.tellMain(projectPath, text);
@@ -154,7 +155,7 @@ const NEVER_ENDS = 'job run takes a run that ends: a dev server, a watcher or `d
 const ONLY_HEAVY = `job run takes only whole suites, builds, typechecks and lints, and the cd before them: ${JOB_HOLDS}.`
   + ' Run the rest in your own call.';
 
-type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker; wait: boolean };
+type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker };
 
 function runInput(raw: Record<string, unknown>): RunInput | Refused {
   const { folder, environment, pane, paneProject } = raw;
@@ -164,28 +165,26 @@ function runInput(raw: Record<string, unknown>): RunInput | Refused {
   if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
   if (startsForever(command)) return { refused: NEVER_ENDS };
   if (!onlyHeavyRuns(command)) return { refused: ONLY_HEAVY };
-  const wait = raw.wait === true;
-  return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false, ...(wait && { waits: true }) }, wait };
+  return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false, ...(raw.wait === true && { waits: true }) } };
 }
 
 // Under the Bash tool's longest timeout, ten minutes, so the waiting command answers before it is killed.
-export const WAIT_CAP_MS = 9 * 60_000;
+export const WAIT_CAP_MS = LONGEST_BASH_MS - 60_000;
 
 // What a `job run --wait` prints when the job outlasts WAIT_CAP_MS.
 const stillGoing = (job: Job) => `job ${job.id} \`${job.command}\` is still ${job.state} after ${WAIT_CAP_MS / 60_000} minutes.`
-  + ` Run the same job run --wait line again, with the Bash timeout at 600000: it joins ${job.id} and waits on. Its log: ${job.log}`;
+  + ` Run the same job run --wait line again, with the Bash timeout at ${LONGEST_BASH_MS}: it joins ${job.id} and waits on. Its log: ${job.log}`;
 
 // The job's result once it ends, or stillGoing at the cap, whichever comes first.
 function waitFor(ports: Ports, job: Job): Promise<{ output: string }> {
   return new Promise((resolve) => {
-    let answered = false;
-    const reply = (text: string) => {
-      if (answered) return;
-      answered = true;
-      resolve({ output: text });
-    };
+    // A second call, the cap after the end or the end after the cap, does nothing: a promise settles once.
+    const reply = (text: string) => resolve({ output: text });
     ports.state.waiters.set(job.id, [...ports.state.waiters.get(job.id) ?? [], reply]);
-    ports.after(WAIT_CAP_MS, () => reply(stillGoing(job)));
+    ports.after(WAIT_CAP_MS, () => {
+      ports.state.waiters.set(job.id, (ports.state.waiters.get(job.id) ?? []).filter((each) => each !== reply));
+      reply(stillGoing(job));
+    });
   });
 }
 
@@ -194,7 +193,8 @@ function waitFor(ports: Ports, job: Job): Promise<{ output: string }> {
 const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
   words: [],
   input: runInput,
-  async run(ports, { command, folder, environment, asker, wait }) {
+  async run(ports, { command, folder, environment, asker }) {
+    const wait = asker.waits === true;
     const worktree = ports.worktreeOf(folder);
     // A cd written from the worktree's top but registered from a subfolder (`cd backend` from
     // <worktree>/backoffice, 3 registrations refused on 2026-12-02) starts the job at the top when every folder is there.

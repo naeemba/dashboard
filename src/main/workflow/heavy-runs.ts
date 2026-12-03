@@ -16,6 +16,7 @@ import { hookRefusal, invocation, partsWithFolders, shellBody, simpleCommands, S
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
+import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
 // What may stand before the program a command line runs, with its flags, assignments and timeout's
 // duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`.
@@ -334,8 +335,9 @@ export function heavyPart(command: string): string {
   return parts.join(' && ');
 }
 
-// The line an agent registers the command with: its folder and environment go with it.
-export const jobRunLine = (command: string) => `node "$DASHBOARD_COMMAND" job run -- ${posixQuoted(command)}`;
+// The line an agent registers the command with: its folder and environment go with it. `wait` holds
+// the call until the job ends.
+export const jobRunLine = (command: string, wait = false) => `node "$DASHBOARD_COMMAND" job run${wait ? ' --wait' : ''} -- ${posixQuoted(command)}`;
 
 const END_TURN = 'then end your turn: the app runs it when the machine has room and types its exit code, last lines'
   + ' and log path into this session. Do not wait, poll or sleep for it.';
@@ -343,14 +345,15 @@ const END_TURN = 'then end your turn: the app runs it when the machine has room 
 // A workflow subagent's way (the hook input carries `agent_id` in one): its turn's end returns to the
 // session that started it, and a typed-in result reaches that session, never the subagent, so it waits
 // on the job with --wait instead, in a call that holds nothing in the pane's memory.
-const jobWaitLine = (command: string) => `node "$DASHBOARD_COMMAND" job run --wait -- ${posixQuoted(command)}`;
-
-const WAIT_IN_CALL = 'in a call of its own with the Bash timeout at 600000: it waits until the app has run the job, a few'
+const WAIT_IN_CALL = `in a call of its own with the Bash timeout at ${LONGEST_BASH_MS}: it waits until the app has run the job, a few`
   + ' at a time on the machine, then prints its exit code, last lines and log path. Do not poll or sleep for it.';
+
+// Whether a hook's input is a workflow subagent's call: only one carries `agent_id`.
+export const fromSubagent = (input: { agent_id?: unknown }) => typeof input.agent_id === 'string';
 
 // The registration a refusal names, followed by what to do next: end the turn, or, in a subagent, wait.
 export const registerLine = (command: string, subagent: boolean) => (subagent
-  ? `${jobWaitLine(command)} ${WAIT_IN_CALL}`
+  ? `${jobRunLine(command, true)} ${WAIT_IN_CALL}`
   : `${jobRunLine(command)}, ${END_TURN}`);
 
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.

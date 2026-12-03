@@ -1,4 +1,4 @@
-import { registerLine } from './heavy-runs';
+import { fromSubagent, registerLine } from './heavy-runs';
 import { AGENTS_SLICE, sliceOf } from '../processes/scope';
 import { capShown, killCounts } from '../processes/out-of-memory';
 
@@ -62,6 +62,6 @@ export async function killedAnswer(input: Record<string, unknown>, machine: Kill
   // from before the call would tell them apart.
   const [memoryMax, events] = await Promise.all([machine.cgroupFile(folder, 'memory.max'), machine.cgroupFile(folder, 'memory.events')]);
   const counts = killCounts(events);
-  const additionalContext = killedNotice(counts === null ? 'unknown' : counts.atCap > 0 ? { cap: capShown(memoryMax) ?? 'memory' } : 'under', typeof input.agent_id === 'string');
+  const additionalContext = killedNotice(counts === null ? 'unknown' : counts.atCap > 0 ? { cap: capShown(memoryMax) ?? 'memory' } : 'under', fromSubagent(input));
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext } });
 }

@@ -3,7 +3,7 @@ import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
-import { heavyRunGuard } from './heavy-runs';
+import { fromSubagent, heavyRunGuard } from './heavy-runs';
 import { gitNow } from '../app/git';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -47,7 +47,7 @@ export function guardAnswer(
     ?? runningAppGuard(toolName, input.tool_input, machine.listProcesses)
     ?? packageManagerGuard(toolName, input.tool_input, folder, machine.exists)
     ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)
-    ?? (jobs ? heavyRunGuard(toolName, input.tool_input, typeof input.agent_id === 'string') : undefined)
+    ?? (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)
     ?? (worker ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder)) : undefined);
   return refused === undefined ? '' : JSON.stringify(refused);
 }

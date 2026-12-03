@@ -9,6 +9,9 @@ import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
 // the request as JSON].
 export const JOB_REQUEST = 'job-request';
 
+// The Bash tool's longest timeout, which a `job run --wait` call is told to set, in milliseconds.
+export const LONGEST_BASH_MS = 600_000;
+
 export const OUTSIDE_PANE = 'job runs only in a pane the app opened, whose agent it types the result into: outside one,'
   + ' run the command yourself';
 
@@ -16,7 +19,7 @@ export const JOB_USAGE = `job — the app's queue of heavy runs, one machine-wid
 
   job run -- <command>      register the command, to run in this folder with this call's environment
   job run --wait -- <cmd>   register it and wait for its end, then print its result: for a workflow
-                            subagent, which nothing can wake; run with the Bash timeout at 600000
+                            subagent, which nothing can wake; run with the Bash timeout at ${LONGEST_BASH_MS}
   job list                  every job running, then queued with why it waits, then the latest done
   job cancel <id>           withdraw a queued job, or stop a running one
 
