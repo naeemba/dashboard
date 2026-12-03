@@ -99,10 +99,15 @@ describe('runnerlessLegs', () => {
   it('stops when only publish failed', () => {
     expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [passed, publish] })).toBe('');
   });
+});
 
+describe('failedJobNames', () => {
   it('names every failed job for the stop line, never a passed, skipped or unfinished one', () => {
-    const skipped = { name: 'notes', conclusion: 'skipped', steps: [] };
-    const going = { name: 'build (windows)', conclusion: '', steps: [] };
+    const passed = { name: 'build (linux)', conclusion: 'success' };
+    const runnerless = { name: 'build (macos)', conclusion: 'cancelled' };
+    const skipped = { name: 'notes', conclusion: 'skipped' };
+    const going = { name: 'build (windows)', conclusion: '' };
+    const publish = { name: 'publish', conclusion: 'failure' };
     expect(failedJobNames({ jobs: [passed, runnerless, skipped, going, publish] })).toBe('build (macos), publish');
   });
 });
