@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:22:24.125Z",
-  "updatedAt": "2026-12-03T11:53:34.115Z",
+  "updatedAt": "2026-12-03T12:05:09.040Z",
   "branch": "app-does-the-review-loop-s-draft-and-starte",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 527,
+  "comments": [
+    {
+      "at": "2026-12-03T12:05:08.995Z",
+      "body": "Pull request #527 opened: App marks a GitHub review's draft and posts its start comment https://github.com/naeemba/dashboard/pull/527"
+    }
+  ],
+  "column": "Review",
+  "order": 5
 }
