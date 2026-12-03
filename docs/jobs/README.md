@@ -24,7 +24,8 @@ Now:
   one inside a subshell (`(pnpm lint 2>&1 | tail -5)`). A runner behind `xargs`
   with no files of its own is refused with no line handed back, as without
   xargs it is the whole run: name the files on the line, or register the whole
-  run. The queue's gate does not count an xargs process, whose files its argv
+  run. A typechecker behind xargs is heavy whatever it is fed, so its line comes
+  back without xargs. The queue's gate does not count an xargs process, whose files its argv
   never shows.
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
   command with the folder and the environment of the call that ran it, but a

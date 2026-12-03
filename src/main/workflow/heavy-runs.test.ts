@@ -60,6 +60,8 @@ describe('startsHeavyRun', () => {
     'pnpm run -C web lint',
     'bun run --cwd web test',
     'OUT=$(pnpm test)',
+    '(OUT=$(pnpm test))',
+    '{ OUT=$(pnpm test); }',
     'TMPDIR=$(mktemp -d) pnpm test',
     'BUILD_PATH=$(mktemp -d) npm run build',
     "rg -l x -g '*.test.ts' . | xargs npx vitest run",
@@ -278,6 +280,10 @@ describe('heavyRunGuard', () => {
       expect(reason(command)).toContain('Name the files on the line');
       expect(reason(command)).not.toContain('Register it with');
     });
+
+  it('hands back a run heavy whatever xargs feeds it without xargs, rather than asking for files', () => {
+    expect(reason('git diff --name-only | xargs npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')}`);
+  });
 
   it('refuses leaving the scope, naming the queue', () => {
     expect(reason('systemd-run --user --scope pnpm test')).toContain('leaves this pane\'s scope');

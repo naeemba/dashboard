@@ -181,8 +181,9 @@ const BRACKETS = /^[({\s]+|[)}\s]+$/g;
 // (`TMPDIR=$(mktemp -d) pnpm test`), so it is left whole and read as an assignment.
 const SUBSTITUTED = /^\s*\w+=\$\(([^)]*)\)?\s*$/;
 
-// A simple command as its program is read: its redirects and brackets dropped.
-const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(SUBSTITUTED, '$1').replace(BRACKETS, '');
+// A simple command as its program is read: its redirects and brackets dropped. The brackets go first,
+// or a substitution inside them (`(OUT=$(pnpm test))`) is no longer the whole part SUBSTITUTED reads.
+const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKETS, '').replace(SUBSTITUTED, '$1');
 
 // xargs with its flags and their numbers: it hands the program its targets from its input.
 const XARGS = /^(?:\S*\/)?xargs(?:\s+(?:-\S+|\d+))*\s+/;
@@ -198,14 +199,19 @@ function anyCommand(command: string, test: (bare: string) => boolean): boolean {
 // Whether a command line starts something that never ends.
 export const startsForever = (command: string) => anyCommand(command, (bare) => runsForever(wordsOf(bare)));
 
+// A simple command's words past its xargs, if it has one.
+const pastXargs = (bare: string) => wordsOf(bare.replace(XARGS, ''));
+
 // Whether a command line starts a heavy run, behind xargs too: what it will be fed is not on the line,
 // so a runner given nothing else is read as the whole run it may be.
-export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => runsHeavy(wordsOf(bare.replace(XARGS, ''))));
+export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => runsHeavy(pastXargs(bare)));
 
 // Whether a command line hands a heavy run its targets through xargs (`git diff --name-only | xargs npx
-// vitest run`): the guard refuses it apart, as the line without xargs is the whole run, more than was
-// asked for, and the files named on the line run here.
-export const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => XARGS.test(bare) && runsHeavy(wordsOf(bare.replace(XARGS, ''))));
+// vitest run`) and a file named on the line would make it light: the guard refuses it apart, as the
+// line without xargs is the whole run, more than was asked for, and the files named on the line run
+// here. One heavy whatever it is given (`xargs npx tsc --noEmit`) is handed back without xargs.
+const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => XARGS.test(bare) && runsHeavy(pastXargs(bare))
+  && !runsHeavy([...pastXargs(bare), 'a.test.ts']));
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 
@@ -301,13 +307,13 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 }
 
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
-// `sh -c` and its subshell, its redirects dropped (the job's log takes its output), joined by `&&`:
-// the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
+// `sh -c`, its subshell and its xargs, its redirects dropped (the job's log takes its output), joined
+// by `&&`: the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
 function heavyParts(command: string): string[] {
   return simpleCommands(command).flatMap((part) => {
     const body = shellBody(part);
     if (body !== null) return heavyParts(body);
-    const bare = bareCommand(part);
+    const bare = bareCommand(part).replace(XARGS, '');
     return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
   });
 }
