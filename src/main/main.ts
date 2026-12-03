@@ -595,10 +595,11 @@ function forgetPane(id: string): void {
   jobs.forget(id);
 }
 
-// One pane let go of for good.
+// One pane let go of for good. Forgotten before its screen goes, or a finished worker's notice told
+// then finds no agent in the pane and never reaches main (workers-decision-18).
 function dropPane(id: string): void {
-  workerScreens.drop(id);
   forgetPane(id);
+  workerScreens.drop(id);
   mainsWorkers.delete(id);
   panes.drop(id);
   terminalCommands.delete(id);

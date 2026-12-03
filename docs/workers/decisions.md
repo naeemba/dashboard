@@ -980,5 +980,8 @@ did"; since the Stop hook sends `last_assistant_message`, it does.
   starts a review in a free pane once the worker's turn ends, which can be the worker's own pane
   inside the 10-second settle; forgetting the worker then would have thrown the report away. Told at
   once on a release, a run or a close, while it is still settling or held for main's turn. One
-  already queued is still taken back, as workers-decision-1 says, since main is about to read it.
-  The notice's words are read when it is due, before the worker's state is cleared.
+  already queued stays queued: it is the report now, and taking it back, as workers-decision-1 did
+  when a SendMessage carried the report, would leave main with nothing. Only a pause's queued notice
+  is still taken back. The notice's words are read when it is due, before the worker's state is
+  cleared, and the pane is forgotten before its screen is dropped, while main's worker is still
+  in it.

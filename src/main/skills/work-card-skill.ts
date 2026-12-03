@@ -84,8 +84,8 @@ naming the card or pull request and the files you both touch.
 
 When your prompt names a main to report to (\`your report to main-...\`),
 stop there: end your turn with that report, naming the cards or pull
-requests and the files. Main answers in your pane with go
-on or stop; do as it says. When your prompt names no main, nobody would answer:
+requests and the files. Main answers in your pane with go on or stop; do
+as it says. When your prompt names no main, nobody would answer:
 go on after the comment. Two cards built side by side on the same files
 conflict after review, and one of them is thrown away.
 
@@ -185,9 +185,8 @@ conflict after review, and one of them is thrown away.
   It starts once your turn ends, so first leave nothing to hold it:
   \`git status --short\` prints nothing, or it waits for a commit of those changes.
   Then end your turn with your report, with its number: main confirms the
-  review started. Do not wait on its
-  CI yourself: a wait left running here is killed when that review starts,
-  with the report promised after it.
+  review started. Do not wait on its CI yourself: a wait left running here
+  is killed when that review starts, with the report promised after it.
 
   \`${NO_REVIEW_LOOP}\`, or anything else, means nothing starts a review, so
   nothing else watches CI: wait on it with \`node "$DASHBOARD_COMMAND" pr wait
@@ -203,8 +202,8 @@ conflict after review, and one of them is thrown away.
 The report is the last message of your turn, nothing after it: when a turn
 ends with nothing left running in the background, the app hands that message
 to the main your prompt names. Never SendMessage it. The report is short:
-main reads one from every worker, and the detail goes on the pull request. These lines, each left out when it has
-nothing to say:
+main reads one from every worker, and the detail goes on the pull request.
+These lines, each left out when it has nothing to say:
 
     Outcome: <one line: what is different now, or why you stopped>
     Pull request: #<n>, and the CI verdict when you waited on it

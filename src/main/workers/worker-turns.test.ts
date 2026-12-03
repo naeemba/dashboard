@@ -99,6 +99,33 @@ describe('a worker\'s turns, as main hears them', () => {
     expect(told[1]).toContain('ended the turn with:\n\nmerged');
   });
 
+  // A review started in the pane inside the settle forgets the worker: its notice is told then, with
+  // the words read before they are cleared, and to the main that dispatched it, though the forge
+  // answers only after both are gone.
+  it('tells a card worker\'s report to its dispatcher when it is forgotten inside the settle', async () => {
+    const paths = new Map([[2, '/work/api'], [3, '/work/crm']]);
+    const card = { id: '3a1ee233-161d', title: 'Short reports', column: 'Review', branch: 'short-reports' };
+    const fake = project({
+      slotOf: (directory) => [...paths].find(([, folder]) => directory.startsWith(folder))?.[0] ?? -1,
+      projectPath: (slot) => paths.get(slot),
+      openSlots: () => [{ slot: 2, name: 'api' }, { slot: 3, name: 'crm' }],
+      findProject: (word) => (word === 'crm' ? { ok: true, name: 'crm', path: '/work/crm' } : { ok: false, message: `no project is called ${word}` }),
+      openProject: async () => 3,
+      paneCard: () => card,
+    });
+    const answer = readyRequests(fake.ports);
+    const claimed = (await answer({ directory: '/work/api', args: ['claim', '--project', 'crm'] })).output;
+    await answer({ directory: '/work/api', args: ['run', claimed, 'fix the tests'] });
+    answer.notify(claimed, 'running', undefined, { promptSource: 'user' });
+    answer.notify(claimed, 'done', NOTHING_WAITING, { lastMessage: 'Outcome: done.' });
+    // Only the run's own record names the dispatching page: the saved one names no open page.
+    fake.workers.set(claimed, '/work/gone');
+    answer.forget(claimed);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.told).toHaveLength(1);
+    expect(fake.told[0]).toMatch(/^2 [^]*ended the turn with:\n\nOutcome: done\.$/);
+  });
+
   it('forgets the last message once the pane is run again', async () => {
     const { answer } = await running();
     stop(answer, 'Opened #12.');
