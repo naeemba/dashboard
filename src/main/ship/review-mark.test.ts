@@ -1,33 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { fakeGitHub } from '../testing/fake-github';
-import { markReviewStarted, STARTED_COMMENT, unmarkReviewStarted } from './review-mark';
+import { commentReviewStarted, markReviewStarted, STARTED_COMMENT, unmarkReviewStarted } from './review-mark';
 import { flight, ports, sweepWith } from './review-flow-fixture';
 
 const said = (output: string) => ({ ok: true, output });
-const commented = { 'pr comment': [said('')] };
 
 // Seventeen review sessions spent their first turn on these calls; the app makes them before the start.
 describe('markReviewStarted', () => {
-  it('marks a ready pull request a draft and posts the start comment', async () => {
-    const github = fakeGitHub({ 'pr view': [said('false'), said('0')], 'pr ready': [said('')], ...commented });
+  it('marks a ready pull request a draft', async () => {
+    const github = fakeGitHub({ 'pr view': [said('false')], 'pr ready': [said('')] });
     expect(await markReviewStarted(github.ports, 12)).toBe('was ready');
     expect(github.asked).toContain('pr ready 12 --undo');
-    expect(github.asked).toContain(`pr comment 12 --body ${STARTED_COMMENT}`);
   });
 
   it('leaves a person\'s draft a draft', async () => {
-    const github = fakeGitHub({ 'pr view': [said('true'), said('0')], ...commented });
+    const github = fakeGitHub({ 'pr view': [said('true')] });
     expect(await markReviewStarted(github.ports, 12)).toBe('was a draft');
     expect(github.asked.some((each) => each.startsWith('pr ready'))).toBe(false);
   });
 
   // A gh error prints nothing, which is not a draft: only `true` keeps it one at the close.
-  it('says an unread flag or a refused mark, and comments either way', async () => {
-    const unread = fakeGitHub({ 'pr view': [{ ok: false, output: 'HTTP 401' }, said('0')], ...commented });
+  it('says an unread flag or a refused mark', async () => {
+    const unread = fakeGitHub({ 'pr view': [{ ok: false, output: 'HTTP 401' }] });
     expect(await markReviewStarted(unread.ports, 12)).toBe('could not read the draft flag');
-    const refused = fakeGitHub({ 'pr view': [said('false'), said('0')], 'pr ready': [{ ok: false, output: 'HTTP 403' }], ...commented });
+    const refused = fakeGitHub({ 'pr view': [said('false')], 'pr ready': [{ ok: false, output: 'HTTP 403' }] });
     expect(await markReviewStarted(refused.ports, 12)).toBe('could not mark it a draft');
-    expect(refused.asked).toContain(`pr comment 12 --body ${STARTED_COMMENT}`);
+  });
+
+  // A mark that threw is a mark not known to be made, never an unread flag taken for a person's draft.
+  it('says a mark that threw is not made', async () => {
+    const github = fakeGitHub({ 'pr view': [said('false')] });
+    const throwing = { ...github.ports, gh: async (words: string[]) => (words[1] === 'ready' ? Promise.reject(new Error('killed')) : github.ports.gh(words)) };
+    expect(await markReviewStarted(throwing, 12)).toBe('could not mark it a draft');
+  });
+});
+
+describe('commentReviewStarted', () => {
+  it('posts the start comment, and lets a post that threw go', async () => {
+    const github = fakeGitHub({ 'pr view': [said('0'), said('1')], 'pr comment': [said('')] });
+    await commentReviewStarted(github.ports, 12);
+    expect(github.asked).toContain(`pr comment 12 --body ${STARTED_COMMENT}`);
+    await expect(commentReviewStarted({ ...github.ports, gh: () => Promise.reject(new Error('killed')) }, 12)).resolves.toBeUndefined();
   });
 });
 
@@ -51,27 +64,30 @@ describe('a review start', () => {
     const { entry } = flight(12);
     const calls: string[] = [];
     const made = ports(entry, {
+      queue: async (_key, run) => { calls.push('queued'); const answer = await run(); calls.push('dequeued'); return answer; },
       forgeOf: async () => forge,
       markStarted: async () => { calls.push('mark'); return 'was a draft'; },
       unmarkStarted: async (_path, _number, mark) => { calls.push(`unmark ${mark}`); },
+      commentStarted: async () => { calls.push('comment'); },
       ...(started ? {} : { startReview: async () => ({ ok: false, message: 'no pane' }) }),
     });
     return { calls, log: made.log, sweep: sweepWith(made.ports) };
   };
 
-  it('marks a GitHub pull request before the agent starts and tells the prompt what it found', async () => {
+  // Outside the worktree queue: gh's retries there held every ship in the project for minutes.
+  it('marks a GitHub pull request after the swap and before the agent starts, and tells the prompt what it found', async () => {
     const { calls, log, sweep } = marking('github');
     await sweep.run();
-    expect(calls).toEqual(['mark']);
+    expect(calls).toEqual(['queued', 'dequeued', 'mark', 'comment']);
     expect(log.started[0].prompt).toContain('the app found it a draft already');
   });
 
-  it('undoes the mark when the start fails, and makes none on GitLab', async () => {
+  it('undoes the mark and posts no comment when the start fails, and makes neither on GitLab', async () => {
     const failed = marking('github', false);
     await failed.sweep.run();
-    expect(failed.calls).toEqual(['mark', 'unmark was a draft']);
+    expect(failed.calls).toEqual(['queued', 'dequeued', 'mark', 'unmark was a draft']);
     const gitlab = marking('gitlab');
     await gitlab.sweep.run();
-    expect(gitlab.calls).toEqual([]);
+    expect(gitlab.calls).toEqual(['queued', 'dequeued']);
   });
 });

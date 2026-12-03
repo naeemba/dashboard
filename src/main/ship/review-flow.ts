@@ -93,10 +93,11 @@ export type ReviewPorts = {
   autoLoop: () => boolean;
   // The installed pr-loop.js a GitHub review calls by path (loopWorkflow).
   workflow: string;
-  // A GitHub review's draft flag and start comment, made before its agent starts (review-mark.ts), and
-  // undone when the start then fails.
+  // A GitHub review's draft flag, made before its agent starts and undone when the start then fails,
+  // and its start comment, posted once it has started (review-mark.ts).
   markStarted: (projectPath: string, pullRequest: number) => Promise<DraftMark>;
   unmarkStarted: (projectPath: string, pullRequest: number, mark: DraftMark) => Promise<void>;
+  commentStarted: (projectPath: string, pullRequest: number) => Promise<void>;
   // A start under way: the installed review loop asked whether it is current, and the status bar told
   // when it is not (review-loop-install.ts). Not awaited; it never refuses.
   loopChecked: () => void;
@@ -175,7 +176,8 @@ function editProjectBoard(ports: ReviewPorts, projectPath: string, edit: (board:
 //
 // Those are two questions rather than one because a dirty worktree answers them differently from
 // every other refusal: it is not a review that failed, it is a review that is early.
-type Swap = { pane: string } | { message: string; dirty: readonly string[] };
+type Refusal = { message: string; dirty: readonly string[] };
+type Swap = { pane: string } | Refusal;
 
 // What a refused removal says on the card: the branch and its files when git refused on uncommitted
 // files, the removal's own words otherwise. `then` and `otherwise` are what happens next in each case,
@@ -186,12 +188,8 @@ function refusal(entry: WorktreeEntry, removed: WorktreeRemoval, then: string, o
     : `${removed.message}; ${otherwise}`;
 }
 
-async function swapWorktree(
-  ports: ReviewPorts,
-  entry: WorktreeEntry,
-  pullRequest: number,
-  slot: number,
-): Promise<Swap> {
+// Null once the worktree is on the default branch again, for startSwapped to start the review in.
+async function swapWorktree(ports: ReviewPorts, entry: WorktreeEntry): Promise<Refusal | null> {
   // Not forced. What is uncommitted in a worktree exists nowhere else, and an agent that left
   // something behind is exactly the case worth stopping for — the card still lands in Review, and the
   // line on it names the branch to go and look at.
@@ -234,6 +232,12 @@ async function swapWorktree(
   }
   await ports.addWorktree(entry);
   await carried.restore();
+  return null;
+}
+
+// Outside the project's worktree queue: the mark has no worktree to guard, and gh's retries held every
+// other ship and worktree in the project for minutes while GitHub was down.
+async function startSwapped(ports: ReviewPorts, entry: WorktreeEntry, pullRequest: number, slot: number): Promise<Swap> {
   const forge = await ports.forgeOf(entry.projectPath);
   // Last before the start, so a swap refused on a dirty worktree, tried again every tick, marks nothing.
   // gh missing altogether is a flag not read, which the agent reads again at the close.
@@ -245,8 +249,13 @@ async function swapWorktree(
     slot,
     reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), forge, ports.workflow, mark),
   );
-  if (!started.ok && mark !== null) await ports.unmarkStarted(entry.projectPath, pullRequest, mark).catch(() => undefined);
-  return started.ok ? { pane: started.pane } : { message: started.message, dirty: [] };
+  if (mark === null) return started.ok ? { pane: started.pane } : { message: started.message, dirty: [] };
+  if (!started.ok) {
+    await ports.unmarkStarted(entry.projectPath, pullRequest, mark).catch(() => undefined);
+    return { message: started.message, dirty: [] };
+  }
+  await ports.commentStarted(entry.projectPath, pullRequest);
+  return { pane: started.pane };
 }
 
 // The worktree of a card whose pull request merged, removed and the branch kept. Not forced: anything
@@ -516,9 +525,9 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // Before the swap, and whether or not the swap works: the card is finished and nothing has
       // checked it, which is the whole of what the column says. Already there when card.move ran this.
       editProjectBoard(ports, entry.projectPath, (board) => intoReview(board, id));
-      const swap = await ports
-        .queue(entry.projectPath, () => swapWorktree(ports, entry, pullRequest, slot))
-        .catch((error: unknown): Swap => ({ message: `review failed: ${failureText(error)}`, dirty: [] }));
+      const failed = (error: unknown): Swap => ({ message: `review failed: ${failureText(error)}`, dirty: [] });
+      const refused = await ports.queue(entry.projectPath, () => swapWorktree(ports, entry)).catch(failed);
+      const swap = refused ?? await startSwapped(ports, entry, pullRequest, slot).catch(failed);
       // The mark comes back off for a card that was only early. Everything else keeps it: a locked
       // repository, a pane that went, a git step that threw — none of those pass by themselves, and
       // the card carries the line saying so until somebody acts on it.

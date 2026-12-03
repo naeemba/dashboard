@@ -76,10 +76,12 @@ which merges the head commit whose checks it waited on (ship-decision-1).
 
 On GitHub the prompt runs `~/.claude/workflows/pr-loop.js` straight from the
 Workflow tool rather than through `/pr-loop`. That command's opening steps are
-the app's, made just before the agent starts (`review-mark.ts`): it marks the
-pull request a draft (when it was ready) and posts `Review loop started`, and
-the prompt says what it found. A start that then fails marks it ready again, or
-the next start would take it for a person's draft. The close is the worker's,
+the app's (`review-mark.ts`), made after the worktree swap and outside the
+project's worktree queue, so a slow GitHub holds no other ship: it marks the
+pull request a draft (when it was ready) just before the agent starts, and the
+prompt says what it found. A start that then fails marks it ready again, or the
+next start would take it for a person's draft; one that works posts `Review
+loop started`. The close is the worker's,
 after the loop: `Review loop finished: <status>`, the ready mark and the wait or
 land, all in one background call. The ready is `pr ready`, which refuses a pull
 request that conflicts with its base as it runs, so the worker merges the base
@@ -215,7 +217,8 @@ Whether its loop already finished is read off the merge request's notes through 
   review starts, then the status bar says the installed workflow differs and to run `./install.sh`
   in the checkout, and the review start is refused with that line (`review-loop-install.test.ts`).
 - Given a GitHub review, when its pane is about to start, then the app marks the draft flag and
-  posts the start comment, and undoes the mark if the start fails (`review-mark.test.ts`); the
+  posts the start comment once it starts, or undoes the mark if the start fails, outside the
+  worktree queue (`review-mark.test.ts`); the
   Workflow call and the card read go in one message, and the finish comment, the ready flag and
   the CI wait or land in one background call (`review.test.ts`).
 - Given a `worktrees.json` that does not parse, when the app reads it, then it is moved aside as

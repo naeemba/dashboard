@@ -192,7 +192,7 @@ const READY = 'node "$DASHBOARD_COMMAND" pr ready';
 // command file has the worker mark the pull request a draft, comment, run the loop, comment again,
 // mark it ready and wait, each a turn of its own: about six turns a review past what judging the rounds
 // needs (retro 2026-11-26). The install check /pr-loop starts with is reviewLoopMissing's refusal, and
-// the draft flag and the start comment are the app's, made before the agent starts (review-mark.ts),
+// the draft flag and the start comment are the app's, made around the agent's start (review-mark.ts),
 // whose `mark` says what it found; the close is one fixed call here, chained into the wait.
 // The `Review loop finished:` heading is what review-finished.ts reads.
 function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: string, mark: DraftMark): ForgeSteps {

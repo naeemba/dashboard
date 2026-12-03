@@ -39,13 +39,13 @@ describe('a review start on a pull request that has ended', () => {
   });
 
   // Every door (the sweep's move, `board review`, the MCP tool, a key) reaches review-flow.ts's
-  // `review` through the pane pool; the review's pane is started only in swapWorktree, which only
+  // `review` through the pane pool; the review's pane is started only in startSwapped, which only
   // `review` calls, after it asks the forge. A new start anywhere else fails here.
   it('starts the review pane only in the swap that follows the check', () => {
     expect(callsOf('.startReview(')).toEqual({ 'src/main/ship/review-flow.ts': 1 });
-    expect(callsOf('swapWorktree(')).toEqual({ 'src/main/ship/review-flow.ts': 2 });
+    expect(callsOf('startSwapped(')).toEqual({ 'src/main/ship/review-flow.ts': 2 });
     const code = codeOf('src/main/ship/review-flow.ts');
     expect(code.indexOf('ports.pullRequestEnded(')).toBeGreaterThan(-1);
-    expect(code.indexOf('ports.pullRequestEnded(')).toBeLessThan(code.indexOf('swapWorktree(ports'));
+    expect(code.indexOf('ports.pullRequestEnded(')).toBeLessThan(code.indexOf('startSwapped(ports, entry'));
   });
 });
