@@ -11,6 +11,12 @@ describe('resultText', () => {
     );
   });
 
+  it('leads with what failed, when the log named any', () => {
+    expect(resultText(ended, ['1 failed'], null, ['1 FAIL lines:', 'FAIL a.test.ts'])).toBe(
+      'job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\n1 failed\nFull log: /data/jobs/j7.log',
+    );
+  });
+
   it('names the pane it was for when it reaches main, and says what never ran', () => {
     expect(resultText(ended, [], '1:2')).toContain('(registered from pane 1:2, which is no longer that agent\'s): exit 1 after 4m12s. The log is empty.');
     expect(resultText(job('j8', { cancelledBy: '1:0' }), [])).toBe('job j8 `pnpm check` in /work/j8: cancelled by pane 1:0 before it started.');
@@ -22,8 +28,11 @@ describe('resultText', () => {
 describe('jobResult', () => {
   it('reads back what resultText wrote, the last lines and log apart', () => {
     expect(jobResult(resultText(ended, ['FAIL a.test.ts', 'Full log: is a line too']))).toEqual({
-      id: 'j7', command: 'pnpm check', folder: '/work/j7', ended: 'exit 1 after 4m12s',
+      id: 'j7', command: 'pnpm check', folder: '/work/j7', ended: 'exit 1 after 4m12s', failed: [],
       lines: ['FAIL a.test.ts', 'Full log: is a line too'], log: '/data/jobs/j7.log',
+    });
+    expect(jobResult(resultText(ended, ['1 failed'], null, ['1 FAIL lines:', 'FAIL a.test.ts']))).toMatchObject({
+      failed: ['1 FAIL lines:', 'FAIL a.test.ts'], lines: ['1 failed'],
     });
     const passed = { ...ended, command: 'pnpm test -- `a b`. c', exitCode: 0 };
     expect(jobResult(resultText(passed, [], '1:2'))).toMatchObject({ command: 'pnpm test -- `a b`. c', ended: 'exit 0 after 4m12s', lines: [] });

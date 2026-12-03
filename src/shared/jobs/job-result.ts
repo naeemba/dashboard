@@ -56,32 +56,39 @@ export const RESULT_LINES = 30;
 
 export const EMPTY_LOG = 'The log is empty.';
 
-// What is typed into the asking session when the job ends: what it was, how it ended, the end of its
-// log and where the rest is. `lastLines` is the log's end, RESULT_LINES at most. `forMain` names the
+const FAILED = 'Failed:';
+
+// What is typed into the asking session when the job ends: what it was, how it ended, what its log
+// says failed, the end of its log and where the rest is. `lastLines` is the log's end, RESULT_LINES at
+// most; `failed` what failed in it (main/jobs/job-failures.ts), empty for a pass. `forMain` names the
 // pane it was for, when it reaches the project's main because that pane is gone.
-export function resultText(job: EndedJob, lastLines: readonly string[], forMain: string | null = null): string {
+export function resultText(job: EndedJob, lastLines: readonly string[], forMain: string | null = null, failed: readonly string[] = []): string {
   const about = forMain === null ? '' : ` (registered from pane ${forMain}, which is no longer that agent's)`;
   const head = `job ${job.id} \`${job.command}\` in ${job.folder}${about}: ${endedText(job)}.`;
   if (job.startedAt === undefined || job.failure !== undefined) return head;
+  const lead = failed.length === 0 ? '' : `${FAILED}\n${failed.join('\n')}\n`;
   const tail = lastLines.length === 0 ? EMPTY_LOG : `Last ${lastLines.length} lines:\n${lastLines.join('\n')}`;
-  return `${head} ${tail}\nFull log: ${job.log}`;
+  return `${head} ${lead}${tail}\nFull log: ${job.log}`;
 }
 
 // A notice resultText wrote, read back. `lines` and `log` are null for a job that never ran, whose
-// notice carries neither.
-export type JobResult = { id: string; command: string; folder: string; ended: string; lines: string[] | null; log: string | null };
+// notice carries neither; `failed` is empty when it named nothing failed.
+export type JobResult = { id: string; command: string; folder: string; ended: string; failed: string[]; lines: string[] | null; log: string | null };
 
 // The command may span lines; the folder ends at the `: ` an ending opens after, not at its own.
 const RESULT = new RegExp('^job (\\S+) `([\\s\\S]*?)` in ([^\\n]+?)(?: \\(registered from pane \\S+, which is no longer that agent\'s\\))?: ((?:'
   + ENDING_OPENINGS.join('|') + ')[^\\n]*?)\\.'
-  + `(?: (?:${EMPTY_LOG.replace('.', '\\.')}|Last \\d+ lines:\\n([\\s\\S]*))\\nFull log: (.+))?$`);
+  + `(?: (?:${FAILED}\\n([\\s\\S]*?)\\n)?(?:${EMPTY_LOG.replace('.', '\\.')}|Last \\d+ lines:\\n([\\s\\S]*))\\nFull log: (.+))?$`);
 
 export function jobResult(text: string): JobResult | null {
   const found = RESULT.exec(text);
   if (found === null) return null;
-  const [, id, command, folder, ended, lines, log] = found;
+  const [, id, command, folder, ended, failed, lines, log] = found;
   const ran = log !== undefined;
-  return { id, command, folder, ended, lines: ran ? (lines === undefined ? [] : lines.split('\n')) : null, log: ran ? log : null };
+  return {
+    id, command, folder, ended, failed: failed === undefined ? [] : failed.split('\n'),
+    lines: ran ? (lines === undefined ? [] : lines.split('\n')) : null, log: ran ? log : null,
+  };
 }
 
 // A result's one line, the title the Claude screen gives it in the conversation and in the queue strip.

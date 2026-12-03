@@ -33,6 +33,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
     pidOf: () => null,
     kill: (job) => { killed.push(job.id); },
     tail: () => ['done in 3s'],
+    failed: () => ['1 FAIL lines:', 'FAIL a.test.ts'],
     askerPane: (asker) => asker.pane,
     agentIn: (pane) => alive.has(pane),
     prompt: (pane, text) => { prompts.push([pane, text]); },
@@ -90,7 +91,7 @@ describe('a job ending', () => {
     await settle();
     queue.ended('j1', 1);
     // The log's path as the platform joins it: backslashes on Windows.
-    expect(prompts).toEqual([['1:2', `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Last 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}`]]);
+    expect(prompts).toEqual([['1:2', `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}`]]);
     expect(mains).toEqual([]);
   });
 
@@ -106,6 +107,7 @@ describe('a job ending', () => {
     queue.ended('j1', 0);
     expect(prompts).toEqual([]);
     expect(mains).toEqual([[PROJECT, expect.stringContaining('(registered from pane 1:2, which is no longer that agent\'s): exit 0')]]);
+    expect(mains[0][1]).not.toContain('Failed:');
   });
 
   it('says a job that could not start did not, and goes on to the next', async () => {
@@ -126,7 +128,7 @@ describe('the run-time ceiling', () => {
     timers[0].run();
     expect(killed).toEqual(['j1']);
     queue.ended('j1', 143);
-    expect(prompts).toEqual([['1:2', expect.stringContaining(': stopped at the ceiling of 60 minutes (settings jobs.ceilingMinutes), still running. Last 1 lines:')]]);
+    expect(prompts).toEqual([['1:2', expect.stringContaining(': stopped at the ceiling of 60 minutes (settings jobs.ceilingMinutes), still running. Failed:')]]);
   });
 
   it('does nothing to a job that ended first', async () => {

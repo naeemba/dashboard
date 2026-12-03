@@ -15,6 +15,7 @@ import { exitFile, JOB_HOST_FOLDER, jobArguments, jobKey, jobLog, lastLines, wri
 import { JOBS_FILE, readJobs, writeJobs } from './job-store';
 import type { Job, MachineReading } from './jobs';
 import { RESULT_LINES } from '../../shared/jobs/job-result';
+import { failedLines } from './job-failures';
 
 // The job queue (actions/job/job-queue.ts) on main's pieces: its file and logs in the app's user data,
 // each run a headless pane of the pane host in a `job` scope (jobs-decision-3), and its result typed
@@ -48,29 +49,34 @@ export type JobRunnerMain = {
 const SHOWN_LINES = 500;
 
 // How much of a log's end is read per line wanted: 60 KB for RESULT_LINES, about 1 MB for SHOWN_LINES,
-// far more than any real output's lines. A read that began mid-log drops the line it began in, which
-// is cut, maybe mid-character; when that line is all it read, its tail is kept, the cut character's
-// U+FFFD stripped.
+// far more than any real output's lines.
 const BYTES_PER_LINE = 2 * 1024;
 
-function tailOf(log: string, count = RESULT_LINES): string[] {
+// How much of a failing log's end failedLines reads: a whole test or type-check run's output.
+const FAILED_BYTES = 4 * 1024 * 1024;
+
+// The log's last `bytes`, empty when it cannot be read. A read that began mid-log drops the line it
+// began in, which is cut, maybe mid-character; when that line is all it read, its tail is kept, the
+// cut character's U+FFFD stripped.
+function logEnd(log: string, bytes: number): string {
   let descriptor: number | null = null;
   try {
     descriptor = openSync(log, 'r');
     const size = statSync(log).size;
-    const length = Math.min(size, count * BYTES_PER_LINE);
+    const length = Math.min(size, bytes);
     const buffer = Buffer.alloc(length);
     readSync(descriptor, buffer, 0, length, size - length);
     const text = buffer.toString('utf8');
     const cut = text.indexOf('\n');
-    const whole = length === size ? text : cut === -1 ? text.replace(/^\uFFFD+/, '') : text.slice(cut + 1);
-    return lastLines(whole, count);
+    return length === size ? text : cut === -1 ? text.replace(/^\uFFFD+/, '') : text.slice(cut + 1);
   } catch {
-    return [];
+    return '';
   } finally {
     if (descriptor !== null) closeSync(descriptor);
   }
 }
+
+const tailOf = (log: string, count = RESULT_LINES) => lastLines(logEnd(log, count * BYTES_PER_LINE), count);
 
 export type JobRunner = JobQueue & {
   start(): void;
@@ -129,6 +135,7 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
       if (job.unit) main.stopJobScope(job.unit, job.ceilingMinutes === undefined ? 'job.cancel' : 'job.ceiling');
     },
     tail: tailOf,
+    failed: (log) => failedLines(logEnd(log, FAILED_BYTES)),
     askerPane(asker) {
       const pane = livePane(main, asker.pane, asker.paneProject);
       return typeof pane === 'string' ? pane : null;

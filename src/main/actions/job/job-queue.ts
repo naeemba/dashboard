@@ -43,6 +43,8 @@ export type JobQueuePorts = {
   kill(job: Job): void;
   // The end of a job's log, RESULT_LINES at most.
   tail(log: string): string[];
+  // What a failing job's log says failed (main/jobs/job-failures.ts).
+  failed(log: string): string[];
   // The asker's pane as this run numbers it, or null when it is not open (livePane).
   askerPane(asker: JobAsker): string | null;
   // Whether an agent still runs in the pane, to be typed into: a Claude screen, Claude Code in its
@@ -113,13 +115,15 @@ function watchCeiling(ports: Ports, job: Job): void {
 // The job's result to each pane that asked, but the one that cancelled it: typed in while its agent is
 // still the one that asked, else told to its project's main, once per project.
 function deliver(ports: Ports, job: Job): void {
-  const lines = job.startedAt === undefined || job.failure !== undefined ? [] : ports.tail(job.log);
+  const ran = job.startedAt !== undefined && job.failure === undefined;
+  const lines = ran ? ports.tail(job.log) : [];
+  const failed = ran && job.exitCode !== 0 ? ports.failed(job.log) : [];
   const mains = new Map<string, string>();
   for (const asker of job.askers) {
     const pane = asker.gone ? null : ports.askerPane(asker);
     if (pane !== null && pane === job.cancelledBy) continue;
-    if (pane !== null && ports.agentIn(pane)) ports.prompt(pane, resultText(job, lines));
-    else if (!mains.has(asker.paneProject)) mains.set(asker.paneProject, resultText(job, lines, asker.pane));
+    if (pane !== null && ports.agentIn(pane)) ports.prompt(pane, resultText(job, lines, null, failed));
+    else if (!mains.has(asker.paneProject)) mains.set(asker.paneProject, resultText(job, lines, asker.pane, failed));
   }
   for (const [projectPath, text] of mains) ports.tellMain(projectPath, text);
 }
