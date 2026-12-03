@@ -22,6 +22,10 @@ describe('failedLines', () => {
     ]);
   });
 
+  it('reads through colours a tool forced on', () => {
+    expect(failedLines('\u001b[31m FAIL \u001b[39m src/a.test.ts')).toEqual(['1 FAIL lines:', 'FAIL src/a.test.ts']);
+  });
+
   it('is empty for a log that names nothing', () => {
     expect(failedLines('Error: boom\n  at x\n')).toEqual([]);
   });

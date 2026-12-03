@@ -76,7 +76,7 @@ function logEnd(log: string, bytes: number): string {
   }
 }
 
-const tailOf = (log: string, count = RESULT_LINES) => lastLines(logEnd(log, count * BYTES_PER_LINE), count);
+const tailOf = (log: string, count: number) => lastLines(logEnd(log, count * BYTES_PER_LINE), count);
 
 export type JobRunner = JobQueue & {
   start(): void;
@@ -134,8 +134,11 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
       else shell.kill();
       if (job.unit) main.stopJobScope(job.unit, job.ceilingMinutes === undefined ? 'job.cancel' : 'job.ceiling');
     },
-    tail: tailOf,
-    failed: (log) => failedLines(logEnd(log, FAILED_BYTES)),
+    output(log, passed) {
+      if (passed) return { lines: tailOf(log, RESULT_LINES), failed: [] };
+      const text = logEnd(log, FAILED_BYTES);
+      return { lines: lastLines(text, RESULT_LINES), failed: failedLines(text) };
+    },
     askerPane(asker) {
       const pane = livePane(main, asker.pane, asker.paneProject);
       return typeof pane === 'string' ? pane : null;

@@ -28,12 +28,10 @@ describe('resultText', () => {
 describe('jobResult', () => {
   it('reads back what resultText wrote, the last lines and log apart', () => {
     expect(jobResult(resultText(ended, ['FAIL a.test.ts', 'Full log: is a line too']))).toEqual({
-      id: 'j7', command: 'pnpm check', folder: '/work/j7', ended: 'exit 1 after 4m12s', failed: [],
+      id: 'j7', command: 'pnpm check', folder: '/work/j7', ended: 'exit 1 after 4m12s',
       lines: ['FAIL a.test.ts', 'Full log: is a line too'], log: '/data/jobs/j7.log',
     });
-    expect(jobResult(resultText(ended, ['1 failed'], null, ['1 FAIL lines:', 'FAIL a.test.ts']))).toMatchObject({
-      failed: ['1 FAIL lines:', 'FAIL a.test.ts'], lines: ['1 failed'],
-    });
+    expect(jobResult(resultText(ended, ['1 failed'], null, ['1 FAIL lines:', 'FAIL a.test.ts']))).toMatchObject({ lines: ['1 failed'] });
     const passed = { ...ended, command: 'pnpm test -- `a b`. c', exitCode: 0 };
     expect(jobResult(resultText(passed, [], '1:2'))).toMatchObject({ command: 'pnpm test -- `a b`. c', ended: 'exit 0 after 4m12s', lines: [] });
   });
