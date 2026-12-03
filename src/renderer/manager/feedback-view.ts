@@ -4,7 +4,7 @@ import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { FRICTION_KINDS, FRICTION_LEVELS, type FrictionEntry, type FrictionLevel } from '../../shared/friction/friction-entry';
 import {
-  byDay, entryDetail, entryKey, filtered, frictionCounts, nextFilter, NO_FILTER, projectsOf, rowMeta, rowTitle,
+  byDay, entryDetail, entryKey, filtered, frictionCounts, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle,
   type FrictionFilter,
 } from '../../shared/friction/friction-list';
 import { baseName } from '../../shared/app/base-name';
@@ -66,7 +66,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     row.dataset.index = String(index);
     const body = element('div', 'feedback-body');
     // Agent and app say who spoke before what was said: the two read differently at a glance.
-    const source = element('span', 'feedback-source', entry.kind === 'feedback' ? 'agent' : 'app');
+    const source = element('span', 'feedback-source', rowSource(entry));
     const title = element('p', 'feedback-title');
     title.dir = 'auto';
     title.append(source, document.createTextNode(rowTitle(entry)));

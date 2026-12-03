@@ -534,6 +534,7 @@
 
 .feedback-row.highlighted {
   background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  outline: var(--focus-outline);
 }
 
 .level-error .feedback-icon,

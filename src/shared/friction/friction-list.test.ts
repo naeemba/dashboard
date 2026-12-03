@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, frictionListText, nextFilter, NO_FILTER, projectsOf, rowMeta, rowTitle, workOf,
+  byDay, entryDetail, filtered, frictionCounts, frictionListText, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, workOf,
 } from './friction-list';
 
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).toISOString();
@@ -63,7 +63,8 @@ describe('a row', () => {
   it('titles feedback with its words whole and an event with what refused and the call', () => {
     expect(rowTitle(wish)).toBe('I needed a way to see the job log');
     expect(rowTitle(refusal)).toBe('Heavy-run guard refused: pnpm test');
-    expect(rowTitle(kill)).toBe('Killed for memory: Memory: the kernel killed a process');
+    expect(rowTitle(kill)).toBe('Memory: the kernel killed a process');
+    expect([rowSource(wish), rowSource(kill)]).toEqual(['agent', 'memory-kill']);
   });
 
   it('says the project, the card or else the branch or folder, and how long ago', () => {
@@ -85,6 +86,8 @@ describe('the days', () => {
   it('groups newest first under Today, Yesterday and then the date', () => {
     const days = byDay(all, NOW);
     expect(days.map((day) => day.entries)).toEqual([[refusal], [wish], [kill]]);
+    // By time, whatever order the file holds them in.
+    expect(byDay([refusal, kill, wish], NOW).map((day) => day.entries)).toEqual([[refusal], [wish], [kill]]);
     expect(days.slice(0, 2).map((day) => day.heading)).toEqual(['Today', 'Yesterday']);
     expect(days[2].heading).toContain('28');
   });

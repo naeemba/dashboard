@@ -62,11 +62,20 @@ const KIND_TITLES: Record<FrictionKind, string> = {
 };
 
 // The row's first line: the agent's own words for feedback, whole; for an app event what refused and the
-// call it refused, or the first line of why when there was no call.
+// call it refused, or, with no call, the first line of why, which names itself (`Memory: the kernel...`).
 export function rowTitle(entry: FrictionEntry): string {
   if (entry.kind === 'feedback') return entry.text;
-  const what = entry.command ?? entry.text.split('\n')[0];
-  return `${KIND_TITLES[entry.kind]}: ${what}`;
+  return entry.command === undefined ? entry.text.split('\n')[0] : `${KIND_TITLES[entry.kind]}: ${entry.command}`;
+}
+
+// The tag before the title: who spoke, the agent, or for the app which of its doors it was.
+export function rowSource(entry: FrictionEntry): string {
+  return entry.kind === 'feedback' ? 'agent' : entry.kind;
+}
+
+// Newest first by the time each says, not the file's order: several processes append to it.
+function newestFirst(entries: readonly FrictionEntry[]): FrictionEntry[] {
+  return [...entries].sort((one, other) => Date.parse(other.time) - Date.parse(one.time));
 }
 
 // Which work it was in: the card's title, else its branch, else the folder when it is not the project's.
@@ -100,11 +109,11 @@ function dayHeading(key: string, now: number): string {
 
 export type FrictionDay = { heading: string; entries: FrictionEntry[] };
 
-// The entries newest first, under the day each fell on. `entries` is oldest first, as the file holds them.
+// The entries newest first, under the day each fell on.
 export function byDay(entries: readonly FrictionEntry[], now: number): FrictionDay[] {
   const days: FrictionDay[] = [];
   let last: string | null = null;
-  for (const entry of [...entries].reverse()) {
+  for (const entry of newestFirst(entries)) {
     const key = dayKey(Date.parse(entry.time));
     if (key !== last) days.push({ heading: dayHeading(key, now), entries: [] });
     last = key;
@@ -125,7 +134,7 @@ function countsLine(counts: FrictionCounts): string {
 // call and the text, indented, whole.
 export function frictionListText(entries: readonly FrictionEntry[]): string {
   const lines = [countsLine(frictionCounts(entries))];
-  for (const entry of [...entries].reverse()) {
+  for (const entry of newestFirst(entries)) {
     const where = [entry.project, workOf(entry), entry.pane === undefined ? null : `pane ${entry.pane}`].filter((part) => part != null).join(' · ');
     lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`);
     if (entry.command !== undefined) lines.push(`  ${entry.command}`);
