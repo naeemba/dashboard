@@ -176,16 +176,10 @@ const REDIRECT = /\s*\d*[<>]+(?:&\d*)?(?:\s*[^\s<>]+)?/g;
 // line's split leaves on its first and last part (`(pnpm exec vitest run 2>&1 | tail -8)`), and a
 // command substitution given to a variable, whose command is what runs (`V=$(ls -d
 // node_modules/vitest)` runs ls, no vitest).
-const OPENS = /^(?:[({\s]|\w+=\$\()+/;
-const CLOSES = /[)}\s]+$/;
-// xargs with its flags and their numbers: it hands the program its targets from its input, which a job
-// has none of, so the job runs the program alone, the whole run they most often were (`rg -l x -g
-// '*.test.ts' . | xargs npx vitest run`).
-const XARGS = /^(?:\S*\/)?xargs(?:\s+(?:-\S+|\d+))*\s+/;
+const BRACKETS = /^(?:[({\s]|\w+=\$\()+|[)}\s]+$/g;
 
-// A simple command as its program is read and as a job would run it: its redirects, brackets and
-// xargs dropped.
-const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(OPENS, '').replace(CLOSES, '').replace(XARGS, '');
+// A simple command as its program is read: its redirects and brackets dropped.
+const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKETS, '');
 
 // Whether a command line starts something that never ends, in any simple command or `sh -c` body.
 export function startsForever(command: string): boolean {
@@ -296,6 +290,11 @@ export function missingFolder(command: string, folder: string, exists: (path: st
   return null;
 }
 
+// xargs with its flags and their numbers, which LAUNCHER skips: it hands the program its targets from
+// its input, which a job has none of, so the job runs the program alone, the whole run they most often
+// were (`rg -l x -g '*.test.ts' . | xargs npx vitest run`).
+const XARGS = /^(?:\S*\/)?xargs(?:\s+(?:-\S+|\d+))*\s+/;
+
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
 // `sh -c`, its subshell and its xargs, its redirects dropped (the job's log takes its output), joined by `&&`:
 // the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
@@ -303,7 +302,7 @@ function heavyParts(command: string): string[] {
   return simpleCommands(command).flatMap((part) => {
     const body = shellBody(part);
     if (body !== null) return heavyParts(body);
-    const bare = bareCommand(part);
+    const bare = bareCommand(part).replace(XARGS, '');
     return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
   });
 }

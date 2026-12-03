@@ -62,10 +62,9 @@ function cappedProperties(caps: Caps | null, environment: Environment): string[]
 // clears the count the asking agent's environment hands it, so vitest picks its own; vitest reads an
 // empty one as unset, and a VITEST_MAX_WORKERS= on the job's own line still wins. Jest has no such
 // variable.
-function testWorkerProperties(kind: ScopeKind): string[] {
-  if (kind === 'agent' || kind === 'main') return ['--setenv=VITEST_MAX_WORKERS=2'];
-  return kind === 'job' ? ['--setenv=VITEST_MAX_WORKERS='] : [];
-}
+const TEST_WORKERS: Record<ScopeKind, string[]> = {
+  agent: ['--setenv=VITEST_MAX_WORKERS=2'], main: ['--setenv=VITEST_MAX_WORKERS=2'], job: ['--setenv=VITEST_MAX_WORKERS='], task: [], shell: [],
+};
 
 // The slice every capped agent scope runs under: a worker's, a main's, a task's.
 export const AGENTS_SLICE = 'agents.slice';
@@ -109,7 +108,7 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
       ...cappedProperties(capsOf(request, support), request.environment),
-      ...testWorkerProperties(request.kind),
+      ...TEST_WORKERS[request.kind],
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
       ...(request.kind === 'agent' && support.agentDescription !== undefined ? [`--description=${support.agentDescription}`] : []),
       '--', request.file, ...request.args,
