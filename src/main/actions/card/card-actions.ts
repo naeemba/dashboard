@@ -16,8 +16,7 @@ import { projectForge } from '../../app/forge';
 import { reviewFinished } from '../../ship/review-finished';
 import { pullRequestEnded } from '../../ship/pull-request-ended';
 import { markReviewStarted, unmarkReviewStarted } from '../../ship/review-mark';
-import { answering } from '../../command/gh-answer';
-import { setTimeout as delay } from 'node:timers/promises';
+import { gitHubIn } from '../../command/gh-answer';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from '../../ship/review-flow';
 import { CLAUDE_FOLDER, loopWorkflow, reviewLoopMissing } from '../../ship/review-loop-install';
 import { entryForCard } from '../../ship/worktree-store';
@@ -86,8 +85,6 @@ export function cardActions(main: CardActionsMain): CardActions {
   const projectBoard = (projectPath: string) =>
     isProjectBoard(projectPath, main.worktrees().map((entry) => entry.worktreePath), realPath, isLinkedWorktree);
 
-  // gh in the project's folder, as `dashboard pr` runs it there.
-  const github = (projectPath: string) => ({ gh: (words: string[]) => answering('gh')(projectPath, words), wait: delay });
   const reviews: ReviewSweep = reviewSweep({
     ...main,
     writeBoard: writeShown,
@@ -100,8 +97,8 @@ export function cardActions(main: CardActionsMain): CardActions {
     setAsideUntracked,
     now: Date.now,
     workflow: loopWorkflow(CLAUDE_FOLDER),
-    markStarted: (projectPath, pullRequest) => markReviewStarted(github(projectPath), pullRequest),
-    unmarkStarted: (projectPath, pullRequest, mark) => unmarkReviewStarted(github(projectPath), pullRequest, mark),
+    markStarted: (projectPath, pullRequest) => markReviewStarted(gitHubIn(projectPath), pullRequest),
+    unmarkStarted: (projectPath, pullRequest, mark) => unmarkReviewStarted(gitHubIn(projectPath), pullRequest, mark),
     follow: (projectPath, id) => follow.call({ projectPath, id }),
     retry: (id) => {
       const entry = entryForCard(main.worktrees(), id);

@@ -32,9 +32,6 @@ function reviewViewArguments(pullRequest: number): string[] {
 }
 
 export const FINISHED = 'Review loop finished:';
-// The pull request comment the app posts as a GitHub review starts (review-mark.ts). Main is told of a start by the app
-// (review-notices.ts), never by looking for this.
-export const STARTED = 'Review loop started.';
 
 type View = { comments?: { body?: unknown; createdAt?: unknown }[]; commits?: { committedDate?: unknown; oid?: unknown }[] };
 

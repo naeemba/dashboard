@@ -126,6 +126,11 @@ const postedSince = (ports: GitHubPorts, target: string, body: string, before: s
 export const MERGEABILITY_WAITS_MS = [2_000, 4_000, 8_000];
 const stillWorkingOut = (head: ProgramAnswer) => head.ok && readHead(head).draft && readHead(head).mergeable === 'UNKNOWN';
 
+// `pr ready` itself, made safe to run again, without the conflict check markReady makes: a draft mark,
+// and the review start's taking back of its own draft mark (review-mark.ts).
+export const plainReady = (ports: GitHubPorts, target: string, undo: boolean) =>
+  safely(ports, ['pr', 'ready', target, ...(undo ? ['--undo'] : [])], () => readiness(ports, target, undo), `marking ${target}`);
+
 async function markReady(ports: GitHubPorts, target: string): Promise<ConflictAnswer> {
   let head = await retried(ports, stateAndHead(target));
   for (const milliseconds of MERGEABILITY_WAITS_MS) {
@@ -150,7 +155,7 @@ export async function writePullRequest(ports: GitHubPorts, command: WriteCommand
     if (!undo) return markReady(ports, target);
     const before = await readiness(ports, target, true);
     if (typeof before === 'object') return { ok: true, output: `${before.done} already` };
-    return safely(ports, ['pr', 'ready', target, '--undo'], () => readiness(ports, target, true), `marking ${target}`);
+    return plainReady(ports, target, true);
   }
   // Not looked for first: the same words posted twice on purpose, a round apart, are two comments. The
   // count before is what tells this post from an earlier one with the same words.

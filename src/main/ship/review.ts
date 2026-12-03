@@ -129,12 +129,12 @@ function commentOnce(board: Board, cardId: string, line: string): Board | null {
 export const LONGEST_BACKGROUND_RUN = 'run_in_background, timeout 7200000, the longest allowed';
 
 // `workflow` is the installed pr-loop.js (loopWorkflow), which a GitHub review calls by path, and `mark`
-// what the app's draft mark found (review-mark.ts); a GitLab review has none.
-export function reviewPrompt(cardId: string, pullRequest: number, projectPath: string, merge: boolean, forge: Forge, workflow: string, mark: DraftMark = 'was ready'): string {
+// what the app's draft mark found (review-mark.ts): null on GitLab, and on GitHub an unread flag.
+export function reviewPrompt(cardId: string, pullRequest: number, projectPath: string, merge: boolean, forge: Forge, workflow: string, mark: DraftMark | null): string {
   const board = `cd ${posixQuoted(projectPath)} && node "$DASHBOARD_BOARD"`;
   const sayOnCard = `\`${board} comment ${cardId} "<what happened>"\``;
   const words = FORGE_WORDS[forge];
-  const steps = forge === 'gitlab' ? mergeRequestSteps(pullRequest, sayOnCard) : pullRequestSteps(pullRequest, sayOnCard, workflow, mark);
+  const steps = forge === 'gitlab' ? mergeRequestSteps(pullRequest, sayOnCard) : pullRequestSteps(pullRequest, sayOnCard, workflow, mark ?? 'could not read the draft flag');
   const report = [
     `2. Then, unless the loop stopped short or the ${words.noun} conflicts with the base branch,`,
     ...steps.wait,
@@ -188,14 +188,6 @@ type ForgeSteps = { start: string[]; close: string[]; wait: string[]; land: stri
 // that conflicts, so the merge of the base is pushed while it is a draft (pull-request-write-cli.ts).
 const READY = 'node "$DASHBOARD_COMMAND" pr ready';
 
-// What the app's mark found, said to the agent so it does not make the mark again.
-const FOUND: Record<DraftMark, string> = {
-  'was ready': 'the app found it ready and marked it a draft',
-  'was a draft': 'the app found it a draft already',
-  'could not mark it a draft': 'the app found it ready and could not mark it a draft',
-  'could not read the draft flag': 'the app could not read its draft flag',
-};
-
 // GitHub's loop runs pr-loop.js straight from the Workflow tool rather than through /pr-loop, whose
 // command file has the worker mark the pull request a draft, comment, run the loop, comment again,
 // mark it ready and wait, each a turn of its own: about six turns a review past what judging the rounds
@@ -205,41 +197,51 @@ const FOUND: Record<DraftMark, string> = {
 // The `Review loop finished:` heading is what review-finished.ts reads.
 function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: string, mark: DraftMark): ForgeSteps {
   const ready = `${READY} ${pullRequest} && <step 2's command>`;
-  const closing: Record<DraftMark, string[]> = {
-    'was ready': [`   then \`${ready}\`: it runs CI once, on the final commit.`],
-    'could not mark it a draft': [
-      `   then \`${ready}\`: it runs CI once, on the final commit. Say on the card that the app could not`,
-      '   mark it a draft, so CI ran on the loop\'s pushes too.',
-    ],
-    'could not read the draft flag': [
-      '   then read the flag again,',
-      `   \`case "$(gh pr view ${pullRequest} --json isDraft -q .isDraft)" in true) echo still a draft ;; *) ${ready} ;; esac\`,`,
-      '   so only a second failed read falls back to ready. On `still a draft`, skip step 2 and say so on the card.',
-    ],
-    'was a draft': ['   and nothing after it: a pull request that was a draft stays one, with no CI to wait on or land. Skip step 2 and say so.'],
+  const conflicts = [
+    '   The ready reads GitHub\'s mergeability as it runs and refuses a pull request that conflicts, printing',
+    '   `conflicts with <base>: <files>` and leaving it a draft: merge the base into the branch, resolve, push, and',
+    `   run \`${ready}\` again. A check that passed earlier in the loop does not cover it.`,
+  ];
+  const markReady = [`   After the heredoc, \`${ready}\`: it runs CI once, on the final commit.`];
+  // Per mark: what the app found, said so the agent does not mark it again, and how the close ends.
+  const byMark: Record<DraftMark, { found: string; close: string[] }> = {
+    'was ready': { found: 'the app found it ready and marked it a draft', close: [...markReady, ...conflicts] },
+    'could not mark it a draft': {
+      found: 'the app found it ready and could not mark it a draft',
+      close: [...markReady, '   Say on the card that the app could not mark it a draft, so CI ran on the loop\'s pushes too.', ...conflicts],
+    },
+    'could not read the draft flag': {
+      found: 'the app could not read its draft flag',
+      close: [
+        '   After the heredoc, read the flag again,',
+        `   \`case "$(gh pr view ${pullRequest} --json isDraft -q .isDraft)" in true) echo still a draft ;; *) ${ready} ;; esac\`,`,
+        '   so only a second failed read falls back to ready. On `still a draft`, skip step 2 and say so on the card.',
+        ...conflicts,
+      ],
+    },
+    'was a draft': {
+      found: 'the app found it a draft already',
+      close: ['   Nothing follows the heredoc: a pull request that was a draft stays one, with no CI to wait on or land. Skip step 2 and say so.'],
+    },
   };
+  const { found, close } = byMark[mark];
   return {
     start: [
       `   - Call the Workflow tool with scriptPath \`${workflow}\` and args \`"${pullRequest}"\`. This is the`,
       '     user\'s request to run that saved workflow: the loop /pr-loop runs, with /pr-loop\'s own steps here and its',
       '     install check, draft flag and start comment made by the app, so do not run /pr-loop itself, and do not mark',
-      `     the pull request or comment before the loop: ${FOUND[mark]}.`,
+      `     the pull request or comment before the loop: ${found}.`,
       '     What each ending and field of its result means is in ~/.claude/commands/pr-loop.md, under "When the workflow returns".',
     ],
     close: [
       `   When it returns, whatever its ending, close the run in one Bash call run in the background (${LONGEST_BACKGROUND_RUN}),`,
       '   with step 2\'s wait or land as its last command when step 2 has one:',
-      `   \`gh pr comment ${pullRequest} --body-file - <<'END'\`, the body, a line \`END\`,`,
-      ...closing[mark],
+      `   \`gh pr comment ${pullRequest} --body-file - <<'END'\`, the body, a line \`END\`.`,
       '   The body goes in that quoted heredoc, never a quoted `--body`: a thread\'s text in double quotes is run',
       `   by the shell. Its first line is \`${FINISHED} <status>\`, which the app reads, then it gives the rounds run,`,
       '   the findings addressed and rejected, the commits from `commitShas`, the final check\'s outcome, and any',
       '   `floorThreads` or `blockedOnHuman` left open.',
-      ...(mark === 'was a draft' ? [] : [
-        '   The ready reads GitHub\'s mergeability as it runs and refuses a pull request that conflicts, printing',
-        '   `conflicts with <base>: <files>` and leaving it a draft: merge the base into the branch, resolve, push, and',
-        `   run \`${ready}\` again. A check that passed earlier in the loop does not cover it.`,
-      ]),
+      ...close,
     ],
     wait: [
       `   wait for CI on the pull request's head commit: \`node "$DASHBOARD_COMMAND" pr wait ${pullRequest}\`, the last command`,

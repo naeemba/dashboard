@@ -9,7 +9,7 @@ const commented = { 'pr comment': [said('')] };
 // Seventeen review sessions spent their first turn on these calls; the app makes them before the start.
 describe('markReviewStarted', () => {
   it('marks a ready pull request a draft and posts the start comment', async () => {
-    const github = fakeGitHub({ 'pr view': [said('false'), said('false'), said('0')], 'pr ready': [said('')], ...commented });
+    const github = fakeGitHub({ 'pr view': [said('false'), said('0')], 'pr ready': [said('')], ...commented });
     expect(await markReviewStarted(github.ports, 12)).toBe('was ready');
     expect(github.asked).toContain('pr ready 12 --undo');
     expect(github.asked).toContain(`pr comment 12 --body ${STARTED_COMMENT}`);
@@ -25,7 +25,7 @@ describe('markReviewStarted', () => {
   it('says an unread flag or a refused mark, and comments either way', async () => {
     const unread = fakeGitHub({ 'pr view': [{ ok: false, output: 'HTTP 401' }, said('0')], ...commented });
     expect(await markReviewStarted(unread.ports, 12)).toBe('could not read the draft flag');
-    const refused = fakeGitHub({ 'pr view': [said('false'), said('false'), said('0')], 'pr ready': [{ ok: false, output: 'HTTP 403' }], ...commented });
+    const refused = fakeGitHub({ 'pr view': [said('false'), said('0')], 'pr ready': [{ ok: false, output: 'HTTP 403' }], ...commented });
     expect(await markReviewStarted(refused.ports, 12)).toBe('could not mark it a draft');
     expect(refused.asked).toContain(`pr comment 12 --body ${STARTED_COMMENT}`);
   });
@@ -34,9 +34,10 @@ describe('markReviewStarted', () => {
 // A start that fails after the mark would leave the draft for the next start to read as a person's.
 describe('unmarkReviewStarted', () => {
   it('marks ready again only a pull request the mark made a draft', async () => {
-    const marked = fakeGitHub({ 'pr view': [{ ok: true, output: 'OPEN abc main MERGEABLE https://x fix true []' }], 'pr ready': [said('')] });
+    // A plain ready: no mergeability read, since it only puts back what was there.
+    const marked = fakeGitHub({ 'pr ready': [said('')] });
     await unmarkReviewStarted(marked.ports, 12, 'was ready');
-    expect(marked.asked).toContain('pr ready 12');
+    expect(marked.asked).toEqual(['pr ready 12']);
     const drafted = fakeGitHub({});
     await unmarkReviewStarted(drafted.ports, 12, 'was a draft');
     expect(drafted.asked).toEqual([]);

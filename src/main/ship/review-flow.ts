@@ -239,13 +239,13 @@ async function swapWorktree(
   // gh missing altogether is a flag not read, which the agent reads again at the close.
   const mark = forge === 'github'
     ? await ports.markStarted(entry.projectPath, pullRequest).catch((): DraftMark => 'could not read the draft flag')
-    : undefined;
+    : null;
   const started = await ports.startReview(
     { ...entry, pane: null, reviewing: true },
     slot,
     reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), forge, ports.workflow, mark),
   );
-  if (!started.ok && mark !== undefined) await ports.unmarkStarted(entry.projectPath, pullRequest, mark).catch(() => undefined);
+  if (!started.ok && mark !== null) await ports.unmarkStarted(entry.projectPath, pullRequest, mark).catch(() => undefined);
   return started.ok ? { pane: started.pane } : { message: started.message, dirty: [] };
 }
 
