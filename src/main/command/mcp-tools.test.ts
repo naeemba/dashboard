@@ -5,6 +5,7 @@ import { PROJECT_USAGE } from '../projects/project-cli';
 import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
+import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { allowedToolRules, COMMAND_ONLY, DASHBOARD_TOOLS, inputSchema, toolArguments, toolNamed } from './mcp-tools';
 
@@ -37,7 +38,7 @@ describe('toolArguments', () => {
 
 describe('the tools against the usages', () => {
   const usages: Record<string, string> = {
-    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, budget: BUDGET_USAGE, job: JOB_USAGE,
+    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, budget: BUDGET_USAGE, job: JOB_USAGE, feedback: FEEDBACK_USAGE,
   };
   // `  board list ...`, `  browser back|forward|reload <tab>`: the verbs each usage lists.
   const usageVerbs = Object.entries(usages).flatMap(([noun, usage]) => [...usage.matchAll(new RegExp(`^  ${noun} ([a-z|]+)`, 'gm'))]
@@ -64,7 +65,8 @@ describe('the tools against the usages', () => {
   const statedInProse = new Set(['board --project', 'pane run --screen', 'pane start --screen']);
 
   it('names only verbs and flags the usages have, and every flag a verb\'s usage line lists', () => {
-    for (const each of DASHBOARD_TOOLS.filter((one) => one.name !== 'version' && one.name !== 'budget')) {
+    // budget and feedback are a noun with no verb, read whole.
+    for (const each of DASHBOARD_TOOLS.filter((one) => !['version', 'budget', 'feedback'].includes(one.name))) {
       expect(usageVerbs, each.name).toContain(each.words.join(' '));
       const [noun, verb] = each.words;
       for (const parameter of each.parameters.filter((one) => one.flag)) {

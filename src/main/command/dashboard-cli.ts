@@ -5,6 +5,7 @@ import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
+import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
 // the app's own. One command, `dashboard <noun> <verb> ...`, run from any terminal through the launcher
@@ -19,7 +20,7 @@ import { JOB_USAGE } from '../jobs/job-cli';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'budget' | 'browser' | 'job' | 'mcp';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'budget' | 'browser' | 'job' | 'feedback' | 'mcp';
 
 const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -30,6 +31,7 @@ const NOUNS = new Map<string, Noun>([
   ['budget', 'budget'],
   ['browser', 'browser'],
   ['job', 'job'],
+  ['feedback', 'feedback'],
   ['mcp', 'mcp'],
 ]);
 
@@ -47,6 +49,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard budget [<flags>]    the 7-day usage against the cap or daily pace you set once; exits 1 at it
   dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane
   dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
+  dashboard feedback <text>     tell the app what got in your way; feedback list reads what agents and the app recorded
   dashboard mcp                 serve these commands as MCP tools on stdin and stdout
   dashboard <noun> --help       what a noun takes
   dashboard --<app flag>        start the app with that flag (--remote), or hand it to the running one
@@ -96,6 +99,7 @@ Only in a pane: a job's result is typed into the session of the pane that regist
 after \`job\` are these:
 
 ${JOB_USAGE}`,
+  feedback: `dashboard ${FEEDBACK_USAGE}`,
   mcp: `dashboard mcp — the commands above as MCP tools, over stdio
 
 Every Claude screen the app starts has it as the dashboard server. Each tool runs this command with
