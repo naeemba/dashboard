@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:22:24.125Z",
-  "updatedAt": "2026-12-02T11:22:24.125Z",
-  "column": "Backlog",
-  "order": 8
+  "updatedAt": "2026-12-03T11:53:34.115Z",
+  "branch": "app-does-the-review-loop-s-draft-and-starte",
+  "column": "Doing",
+  "order": 0
 }
