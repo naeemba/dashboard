@@ -389,7 +389,7 @@ function focusMode(page: Page, entering: boolean): void {
     if (entering) void page.log.open();
     else page.log.focus();
   }
-  if (page.mode === 'queues') page.queues?.focus(entering);
+  if (page.mode === 'queues' || page.mode === 'feedback') page[page.mode]?.focus(entering);
   if (page.mode === 'terminals') {
     // Main's session starts the first time its Claude screen is shown, as nvim does below. Not while
     // a restore lands on each page in turn: only the page it ends on is shown.

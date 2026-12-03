@@ -84,7 +84,9 @@ export type ToolCall = { id: string; name: string; about: string };
 // DASHBOARD_PANE_PROJECT (set by leasedPaneEnvironment), never the folder its shell runs in; left out outside a
 // pane, and an app from before it reads past it (own-pane.ts).
 export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string };
-export type SessionReply = { ok: boolean; output: string };
+// recorded: the refusal is already in the friction log, written by the queue (job-requests.ts), so the
+// heavy-run guard that asked leaves it there; an app from before it never says so.
+export type SessionReply = { ok: boolean; output: string; recorded?: true };
 
 export const answered = (output: string): SessionReply => ({ ok: true, output });
 export const refused = (output: string): SessionReply => ({ ok: false, output });

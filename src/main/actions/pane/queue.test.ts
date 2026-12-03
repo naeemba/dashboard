@@ -5,6 +5,7 @@ import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
+import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
 // A total cap of `total`, no cap per project.
 const total = (cap: number) => () => ({ project: null, total: cap });
@@ -19,6 +20,7 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
   const begun: string[] = [];
   const saves: SavedQueue[] = [];
   const pending = new Map<string, (result: { output: string } | Refused) => void>();
+  const friction: FrictionDraft[] = [];
   const board = boardWith(BACKLOG_COLUMN, 'a');
   const actions = panePool(saved, {
     save: (each) => { saves.push(structuredClone(each)); },
@@ -32,6 +34,7 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
     board: () => board,
     drainBoard: () => (counts.unreadable ? null : board),
     begin: (entry: QueueEntry) => new Promise((resolve) => { begun.push(entry.id); pending.set(entry.id, resolve); }),
+    friction: (draft) => { friction.push(draft); },
     tell: (dispatcherPath, text) => { told.push(`${dispatcherPath}: ${text}`); },
     now: () => Date.parse('2026-11-26T12:00:00.000Z'),
     // card.move refuses while any card file does not parse, as move.ts does.
@@ -52,7 +55,7 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
     dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, first: false,
     work: { kind: 'run', project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null }, ...over,
   });
-  return { actions, counts, told, begun, saves, finish, start, board, moves, gone };
+  return { actions, counts, told, begun, saves, finish, start, board, moves, gone, friction };
 }
 
 describe('pane.start', () => {
@@ -152,7 +155,7 @@ describe('pane.start', () => {
   });
 
   it('tells a queued start\'s main when it did not start, and refuses a card queued twice', async () => {
-    const { actions, start, finish, told } = pool({ cap: total(1) });
+    const { actions, start, finish, told, friction } = pool({ cap: total(1) });
     actions.ready();
     void start();
     await start({ cardId: 'a', work: { kind: 'ship', title: 'A' } });
@@ -160,6 +163,10 @@ describe('pane.start', () => {
     await finish('q1');
     await finish('q2', { refused: 'commit or stash them first' });
     expect(told).toEqual(['/work/api: q2 did not start: commit or stash them first']);
+    // The failed start is in the friction log, the one that started is not.
+    expect(friction).toEqual([{
+      kind: 'start-failed', text: 'commit or stash them first', command: 'ship q2', project: '/work/api', card: 'a', cardTitle: 'A',
+    }]);
   });
 
   // review-flow.ts tells main of every review start itself, so the queue does not say it twice. A

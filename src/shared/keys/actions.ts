@@ -3,6 +3,7 @@ import { SECTIONS } from '../manager/manager-sections';
 import type { Mode } from './modes';
 import type { Direction } from '../panes/terminals';
 import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
+import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 
 // The readline keys of the Claude screen's boxes; chat-line-editing.ts holds what each does.
 export type LineEdit = 'kill-word' | 'kill-line-start' | 'kill-line-end' | 'yank' | 'yank-pop';
@@ -71,6 +72,10 @@ export type Action =
   | { kind: 'queues-select'; direction: 'up' | 'down' }
   | { kind: 'queues-open' }
   | { kind: 'queues-withdraw' }
+  | { kind: 'feedback-select'; direction: 'up' | 'down' }
+  | { kind: 'feedback-open' }
+  | { kind: 'feedback-filter'; filter: 'level' | 'kind' | 'project' }
+  | { kind: 'feedback-filter-reset' }
   | { kind: 'notes-ink-toggle' }
   | { kind: 'ink'; command: InkCommand }
   | { kind: 'chat'; command: ChatCommand }
@@ -86,11 +91,11 @@ export type InkCommand = 'pen' | 'eraser' | 'color' | 'width' | 'undo' | 'clear'
 export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'copy' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'refresh-usage' | 'attachments';
 
 // Which screens hear the key. `global` is heard everywhere, including while a shell has the keyboard.
-// `terminals`, `board`, `manager`, `command`, `log` and `queues` are each heard only on their own
-// screen, so the board's bare `D` never reaches a terminal.
+// `terminals`, `board`, `manager`, `command`, `log`, `queues` and `feedback` are each heard only on
+// their own screen, so the board's bare `D` never reaches a terminal.
 //
 // `manager-page` is the one that is not a mode: it means any section of the manager, whichever of its
-// six views is showing. The strip keys need it, because they have to work on all six and an action
+// seven views is showing. The strip keys need it, because they have to work on all seven and an action
 // may name only one scope — two rows sharing a binding is what this app already treats as a
 // hand-edited settings file. It cannot be answered from the mode alone, because `board` is a mode the
 // manager shares with every project, so `hears` is told which page you are on.
@@ -103,7 +108,8 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'co
 // called that: the popup owns the keyboard while it is up and matches its own row itself, so its key
 // may be a bare letter a prompt would otherwise type.
 export type ActionScope =
-  'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser' | 'workers';
+  'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
+  | 'workers';
 
 // Whether two actions can be heard at the same moment, which is the whole of what "these two want the
 // same key" means. Exported because two places ask it and they must not each hold their own idea of
@@ -112,7 +118,7 @@ export type ActionScope =
 // to another one — or warns about a clash that cannot happen.
 //
 // Scopes are not a flat list of equals: `global` is heard everywhere, and `manager-page` covers the
-// six modes the manager shows.
+// seven modes the manager shows.
 export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (one === 'global' || other === 'global' || one === other) return true;
   // The handwriting page is part of the notes screen, which the manager shows as a section too, so it
@@ -132,7 +138,8 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
 // Which heading the help dialog and the settings screen list it under. Not the same thing as scope:
 // help and settings answer from everywhere but belong under their own heading rather than Projects.
 export type ActionGroup =
-  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'command' | 'log' | 'queues' | 'claude' | 'sections' | 'browser';
+  'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'claude' | 'sections'
+  | 'browser';
 
 export type ActionEntry = {
   // It is the key in settings.json, so renaming one is renaming a line in the user's file. A rename
@@ -156,7 +163,6 @@ export type ActionEntry = {
 const DIRECTIONS: Direction[] = ['left', 'down', 'up', 'right'];
 // Option+H/J/K/L, the vim directions, in the same order as DIRECTIONS above.
 const VIM_KEYS: Record<Direction, string> = { left: 'H', down: 'J', up: 'K', right: 'L' };
-const ARROW_KEYS: Record<Direction, string> = { left: 'Left', down: 'Down', up: 'Up', right: 'Right' };
 
 function range(count: number): number[] {
   return Array.from({ length: count }, (_value, index) => index + 1);
@@ -570,7 +576,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'notes', scope: 'ink', action: { kind: 'ink', command: 'clear' }, mac: 'Shift+X', other: 'Shift+X',
   },
   // The strip along the top of the manager page. manager-page scope, because they have to work on all
-  // six sections and two of those — board and notes — are modes every project also has, and a
+  // seven sections and two of those — board and notes — are modes every project also has, and a
   // project's own board or notes must not hear these.
   //
   // Alt+H and Alt+L are the vim directions, the same two letters terminal-move already uses for left
@@ -581,7 +587,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   // Their own group, not the manager's: the help dialog prints a screen's keys from the group named
   // after that screen, so in the manager group these two would be listed on the general list and
   // nowhere else — invisible on the board, the command screen and the notes, which are the places you
-  // most need to know how to get out. helpSections prints this group on all six sections instead.
+  // most need to know how to get out. helpSections prints this group on all seven sections instead.
   {
     name: 'section-previous', description: 'The section to the left, along the top',
     group: 'sections', scope: 'manager-page',
@@ -647,20 +653,8 @@ export const ACTIONS: readonly ActionEntry[] = [
     name: 'log-filter-reset', description: 'Empty the filter',
     group: 'log', scope: 'log', action: { kind: 'log-filter-reset' }, mac: 'Escape', other: 'Escape',
   },
-  // The queues section. No box takes letters there, so the withdraw key is the workers popup's D.
-  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
-    name: `queues-select-${direction}`, description: `Move the selection ${direction}`,
-    group: 'queues', scope: 'queues', action: { kind: 'queues-select', direction },
-    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
-  })),
-  {
-    name: 'queues-open', description: 'Open the selected job\'s log',
-    group: 'queues', scope: 'queues', action: { kind: 'queues-open' }, mac: 'Enter', other: 'Enter',
-  },
-  {
-    name: 'queues-withdraw', description: 'Withdraw the queued start, or cancel the queued or running job, selected',
-    group: 'queues', scope: 'queues', action: { kind: 'queues-withdraw' }, mac: 'D', other: 'D',
-  },
+  // The queues and feedback sections, in a file of their own (list-section-actions.ts).
+  ...LIST_SECTION_ACTIONS,
   // The Claude screen. The prompt box holds the keyboard there, so every key a box types with — the
   // arrows, Enter, a bare letter — has to reach it, and these are Alt keys, the vim directions to walk
   // the conversation like the terminal keys walk panes. Escape and Shift+Tab are what the Claude Code

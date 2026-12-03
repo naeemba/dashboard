@@ -45,6 +45,12 @@ export function endedText(job: EndedJob): string {
   return `${EXITED}${job.exitCode}${took(job)}`;
 }
 
+// Whether the app failed the job rather than its command: endedText's not started, ceiling or no exit.
+// A cancel is somebody's choice, an exit code the run's own answer. The friction log records these.
+export function appFailed(job: EndedJob): boolean {
+  return job.cancelledBy === undefined && (job.failure !== undefined || job.ceilingMinutes !== undefined || job.exitCode == null);
+}
+
 // Whether endedText says the job passed: its command exited 0. Anything else, a cancel or a stop
 // among them, is a failure on the card.
 export function passedEnding(ended: string): boolean {

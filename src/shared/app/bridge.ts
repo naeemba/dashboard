@@ -29,6 +29,7 @@ import type { QueueStanding } from '../workers/worker-roster';
 import type { DocEntry, DocReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
 import type { UpdateState } from './update';
+import type { FrictionEntry } from '../friction/friction-entry';
 
 export type Project = { name: string; path: string; missing: boolean };
 
@@ -396,6 +397,10 @@ export type DashboardBridge = {
   jobLog(id: string): Promise<{ log: string; lines: string[] } | null>;
   cancelJob(id: string): Promise<{ output: string } | Refused>;
   onJobsChange(listener: () => void): void;
+  // The friction log, oldest first, for the manager's feedback screen (docs/friction), and each change
+  // to its file, whoever wrote it.
+  readFriction(): Promise<FrictionEntry[]>;
+  onFrictionChange(listener: () => void): void;
   // A PDF the conversation names, read by main for the viewer, or why it was not.
   readPdf(slot: number, file: string): Promise<PdfRead>;
   // Escape pressed while the PDF viewer has the keyboard, which only main hears (app-window.ts).

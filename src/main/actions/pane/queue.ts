@@ -7,6 +7,7 @@ import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
+import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
 // and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued
@@ -69,6 +70,8 @@ export type PaneQueuePorts = {
   gone(entry: QueueEntry): void;
   // A notice to the main of that page, behind whatever it is doing.
   tell(dispatcherPath: string, text: string): void;
+  // A start that failed, in the friction log (docs/friction).
+  friction(draft: FrictionDraft): void;
   now(): number;
 };
 
@@ -151,10 +154,19 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
     // page's main, the manager's included, still hears it here.
     const toldElsewhere = entry.work.kind === 'review' && !isRefused(result) && entry.dispatcherPath === entry.projectPath;
     const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : `${entry.id} started: ${result.output}`;
+    if (isRefused(result)) recordFailedStart(ports, entry, result.refused);
     settle(ports, entry, line, !quiet && !toldElsewhere);
     drainQueue(ports);
   });
   return started;
+}
+
+// Every start that fails comes through begin: a ship, a review, a `pane start`, now or from the queue.
+function recordFailedStart(ports: PaneQueuePorts, entry: QueueEntry, refused: string): void {
+  ports.friction({
+    kind: 'start-failed', text: refused, command: `${entry.work.kind} ${entry.id}`, project: entry.projectPath,
+    ...(entry.cardId === null ? {} : { card: entry.cardId }), ...(entry.work.kind === 'ship' ? { cardTitle: entry.work.title } : {}),
+  });
 }
 
 // How an entry left the queue, kept for `pane queue <id>` and told to its main when `tell`.

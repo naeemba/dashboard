@@ -24,6 +24,8 @@ import { diesAtQuit, paneShells } from './panes/pane-shells';
 import { pickShell } from '../shared/panes/shell';
 import { registerTasks } from './manager/task-runner';
 import { jobRunner } from './jobs/job-runner';
+import { registerFriction } from './friction/friction-ipc';
+import { recordFriction } from './friction/friction-log';
 import { readMachine } from './jobs/job-gate';
 import { jobRequests } from './jobs/job-requests';
 import { openAppWindow } from './app/app-window';
@@ -127,6 +129,7 @@ process.on('unhandledRejection', (error: unknown) => failures.report(error));
 const table = channels();
 const logStore = registerLog(table, app.getPath('userData'), sendToRenderer);
 registerWhatsNew(table, app.getPath('userData'));
+registerFriction(table, app.getPath('userData'), sendToRenderer);
 const boardLog = boardChanges((draft) => logStore.log(draft), peekBoard);
 const boardSync = boardSyncQueue((projectPath) => syncBoard(projectPath), (project, message) => logStore.log({ level: 'warn', kind: 'board', project, message }));
 
@@ -551,7 +554,10 @@ registerActions(table, [jobs.cancel]);
 table.handle('memory:read', memorySweep({
   root: userServiceCgroup(process.getuid?.() ?? 0),
   units: async () => recordedUnits(panes.scopeUnits, await chats.units(), workerScreens.paneOf, (slot) => projectIn(slot) !== undefined),
-  publish: (snapshot) => sendToRenderer('memory:change', snapshot), killed: (id, text) => { chats.tell(paneFromId(id).slot, text); }, sweepFailed: (error: unknown) => failures.hold(`Memory figures not updated: ${failureText(error)}`),
+  publish: (snapshot) => sendToRenderer('memory:change', snapshot), killed: (id, text) => {
+    chats.tell(paneFromId(id).slot, text);
+    recordFriction(app.getPath('userData'), { kind: 'memory-kill', text, pane: id, project: projectIn(paneFromId(id).slot)?.path, folder: terminalCommands.get(id)?.directory });
+  }, sweepFailed: (error: unknown) => failures.hold(`Memory figures not updated: ${failureText(error)}`),
 }));
 // Every change to a session, from every door (session-actions.ts).
 const session = sessionActions({ chat: chats.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values() });

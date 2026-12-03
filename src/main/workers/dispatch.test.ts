@@ -213,10 +213,10 @@ describe('workerSettings', () => {
   });
 
   // A fresh machine has no rule for them in ~/.claude/settings.json.
-  it('allows the pane, session and board commands, and reading the budget and the version', () => {
+  it('allows the pane, session, board and feedback commands, and reading the budget and the version', () => {
     expect(JSON.parse(workerSettings('2:3', USER_DATA, [])).permissions.allow).toEqual(expect.arrayContaining([
       'Bash(node "$DASHBOARD_COMMAND" pane *)', 'Bash(node "$DASHBOARD_COMMAND" session *)', 'Bash(node "$DASHBOARD_BOARD" *)',
-      'Bash(node "$DASHBOARD_COMMAND" budget)', 'Bash(node "$DASHBOARD_COMMAND" --version)',
+      'Bash(node "$DASHBOARD_COMMAND" budget)', 'Bash(node "$DASHBOARD_COMMAND" --version)', 'Bash(node "$DASHBOARD_COMMAND" feedback *)',
     ]));
   });
 

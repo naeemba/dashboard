@@ -11,6 +11,7 @@ import { browserFileReadRule } from '../browser/browser-page';
 import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS } from '../jobs/job-cli';
+import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import { pluginsTurnedOff } from './language-servers';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 
@@ -45,10 +46,10 @@ const BOARD_INSTRUCTIONS = [
 ].join('\n');
 
 // What every worker is told, on a Claude screen or in a terminal: the board, which browser to use
-// whatever its brief says, and that its heavy runs go to the job queue, as the guard every session the
-// app starts carries holds them (appSessionSettings). The one append a worker's session gets, so a new
+// whatever its brief says, that its heavy runs go to the job queue, as the guard every session the
+// app starts carries holds them (appSessionSettings), and when to send feedback. The one append a worker's session gets, so a new
 // way to start one cannot leave a rule out (dispatch.test.ts).
-export const WORKER_INSTRUCTIONS = `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${HEAVY_RUNS}`;
+export const WORKER_INSTRUCTIONS = `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${HEAVY_RUNS}\n${FEEDBACK_PROMPT}`;
 
 // The app's own commands, allowed in the settings of every session it starts (main's screen, a worker's
 // screen or terminal), so a fresh machine runs them with no rule copied into ~/.claude/settings.json.
@@ -73,6 +74,8 @@ const appCommandPermissions = (userData: string) => ({
     // A reading only: `budget --cap` and `--pace` change the limit, and are asked.
     'Bash(node "$DASHBOARD_COMMAND" budget)',
     'Bash(node "$DASHBOARD_COMMAND" --version)',
+    // What the prompt tells every session to run (FEEDBACK_PROMPT): asked, the report would itself be friction.
+    'Bash(node "$DASHBOARD_COMMAND" feedback *)',
     // The same verbs as the dashboard server's tools (mcp-tools.ts); a project one that changes something is asked.
     ...allowedToolRules(),
   ],
@@ -213,6 +216,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '',
     `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you are not told of its`
       + ' turn ending, and its result wakes it.',
+    '',
+    FEEDBACK_PROMPT,
   ].join('\n');
 }
 

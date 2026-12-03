@@ -1,5 +1,6 @@
 import { PRIORITIES } from '../../shared/board/board';
 import { actionByName, defaultBinding } from '../../shared/keys/actions';
+import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
 
 // The `dashboard` command's verbs as MCP tools, served by `dashboard mcp` (mcp-server.ts). A tool is
 // the command's words and its typed parameters turned back into them: a call runs the same program
@@ -138,6 +139,14 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     word('command', 'the command, as you would type it in Bash')]),
   tool('job list', 'The job queue: running, queued with why each waits, the latest done', []),
   tool('job cancel', 'Withdraw a queued job or stop a running one', [word('id', 'job id, as job_run or job_list prints it')]),
+
+  tool('feedback', 'Tell the app what got in your way: a dashboard command that confused you, refused what you believe was right, or lacked something you needed; never progress notes', [
+    word('text', 'what happened and what you needed'),
+    flag('level', 'info (default) a suggestion or wish, warn confusing or wrongly refused and worked around, error broken and stopped the work', 'string', FRICTION_LEVELS)]),
+  tool('feedback list', 'The friction log: agents\' feedback and the app\'s refusals and failures, the newest 50, with counts per level and kind over all', [
+    flag('since', 'only entries from this date (local) or time on'), flag('level', 'only this level', 'string', FRICTION_LEVELS),
+    flag('kind', 'only this kind', 'string', FRICTION_KINDS), flag('project', 'only this project, by path or folder name'),
+    flag('limit', 'how many of the newest to print, 50 unless set', 'number')]),
 ];
 
 // pr land and pr wait wait on CI for as long as it takes, longer than a tool call should hold a session.

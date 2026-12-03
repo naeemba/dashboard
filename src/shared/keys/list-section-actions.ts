@@ -1,0 +1,46 @@
+import type { Direction } from '../panes/terminals';
+import type { ActionEntry } from './actions';
+
+// The keys of the manager's two list sections, queues and feedback, in a file of their own because
+// actions.ts is at its 600-line ceiling; ACTIONS spreads them in where they were. Each is heard on its
+// own section only, and no box takes letters on either, so a bare letter is free there.
+
+// Every arrow's key, here rather than in actions.ts: it imports this file, so a value of its own
+// would not be set yet when these are built.
+export const ARROW_KEYS: Record<Direction, string> = { left: 'Left', down: 'Down', up: 'Up', right: 'Right' };
+
+export const LIST_SECTION_ACTIONS: ActionEntry[] = [
+  // The queues section. No box takes letters there, so the withdraw key is the workers popup's D.
+  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
+    name: `queues-select-${direction}`, description: `Move the selection ${direction}`,
+    group: 'queues', scope: 'queues', action: { kind: 'queues-select', direction },
+    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
+  })),
+  {
+    name: 'queues-open', description: 'Open the selected job\'s log',
+    group: 'queues', scope: 'queues', action: { kind: 'queues-open' }, mac: 'Enter', other: 'Enter',
+  },
+  {
+    name: 'queues-withdraw', description: 'Withdraw the queued start, or cancel the queued or running job, selected',
+    group: 'queues', scope: 'queues', action: { kind: 'queues-withdraw' }, mac: 'D', other: 'D',
+  },
+  // The feedback section. No box takes letters there either, so each filter is a bare letter that walks
+  // its values and back to all.
+  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
+    name: `feedback-select-${direction}`, description: `Move the selection ${direction}`,
+    group: 'feedback', scope: 'feedback', action: { kind: 'feedback-select', direction },
+    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
+  })),
+  {
+    name: 'feedback-open', description: 'Show or hide the selected entry whole: its call, its text and where it was',
+    group: 'feedback', scope: 'feedback', action: { kind: 'feedback-open' }, mac: 'Enter', other: 'Enter',
+  },
+  ...([['level', 'L'], ['kind', 'K'], ['project', 'P']] as const).map(([filter, key]): ActionEntry => ({
+    name: `feedback-filter-${filter}`, description: `Show only the next ${filter}, then every one again`,
+    group: 'feedback', scope: 'feedback', action: { kind: 'feedback-filter', filter }, mac: key, other: key,
+  })),
+  {
+    name: 'feedback-filter-reset', description: 'Show every entry again',
+    group: 'feedback', scope: 'feedback', action: { kind: 'feedback-filter-reset' }, mac: 'Escape', other: 'Escape',
+  },
+];

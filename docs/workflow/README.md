@@ -233,6 +233,8 @@ started (workflow-decision-5).
   `tsc` or `eslint .`, then the call is refused with the `job run` line that queues it
   (docs/jobs); `pnpm test src/a.test.ts`, `vitest --watch` and `tsc --version` run
   (`heavy-runs.test.ts`).
+- Given any guard's refusal, when the hook prints it, then `guard-program.ts` records it in the
+  friction log under the guard's kind, from the hook's own process (docs/friction).
 - Given a test that makes a temporary folder and never removes it, when `pnpm test` ends, then the
   run fails naming the folder's prefix and count, and nothing it made is left in `/tmp`.
 - Given a clean `pnpm test`, when it ends, then `/tmp` holds the same `dashboard-*`, `create-task-*`

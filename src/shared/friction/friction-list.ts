@@ -1,0 +1,182 @@
+import { relativeAge } from '../app/age';
+import { baseName } from '../app/base-name';
+import { type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
+
+// What the friction log reads as, with nothing read here (docs/friction): which entries a filter keeps,
+// the counts per level and kind, the days they fall on, and the words of a row. The manager's feedback
+// screen and `feedback list` both read it, so the two never word an entry differently.
+
+// Each null for every value. `since` is an ISO time or a date, kept as typed; feedback-cli.ts refuses one
+// that is neither.
+export type FrictionFilter = { level: FrictionLevel | null; kind: FrictionKind | null; project: string | null; since: string | null };
+export const NO_FILTER: FrictionFilter = { level: null, kind: null, project: null, since: null };
+
+// When `since` starts, NaN for no time: a bare date is local midnight, the start of the local day the
+// list groups by (dayKey), not Date.parse's UTC midnight.
+export function sinceTime(since: string): number {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(since);
+  if (date === null) return Date.parse(since);
+  const [year, month, day] = [Number(date[1]), Number(date[2]) - 1, Number(date[3])];
+  const local = new Date(year, month, day);
+  // Date rolls 2026-12-32 over to January; a typo is refused, as Date.parse refused it.
+  return local.getFullYear() === year && local.getMonth() === month && local.getDate() === day ? local.getTime() : NaN;
+}
+
+// A project filter matches the project's path or its folder's name, so `--project dashboard` reads
+// as it is typed.
+export function filtered(entries: readonly FrictionEntry[], filter: FrictionFilter): FrictionEntry[] {
+  const since = filter.since === null ? null : sinceTime(filter.since);
+  return entries.filter((entry) => (filter.level === null || entry.level === filter.level)
+    && (filter.kind === null || entry.kind === filter.kind)
+    && (filter.project === null || entry.project === filter.project || (entry.project !== undefined && baseName(entry.project) === filter.project))
+    && (since === null || Date.parse(entry.time) >= since));
+}
+
+export type FrictionCounts = { levels: Record<FrictionLevel, number>; kinds: [FrictionKind, number][] };
+
+// Every level, none left out at zero, so the header always reads the same three; the kinds that have an
+// entry, most first.
+export function frictionCounts(entries: readonly FrictionEntry[]): FrictionCounts {
+  const levels = { info: 0, warn: 0, error: 0 };
+  const kinds = new Map<FrictionKind, number>();
+  for (const entry of entries) {
+    levels[entry.level] += 1;
+    kinds.set(entry.kind, (kinds.get(entry.kind) ?? 0) + 1);
+  }
+  return { levels, kinds: [...kinds].sort((one, other) => other[1] - one[1]) };
+}
+
+// The value after `current` among `values`, then none, then the first again: one key walks a filter.
+export function nextFilter<Value>(values: readonly Value[], current: Value | null): Value | null {
+  if (current === null) return values[0] ?? null;
+  const at = values.indexOf(current);
+  return at === -1 || at === values.length - 1 ? null : values[at + 1];
+}
+
+// The projects the entries name, in the order they first appear, for the project filter to walk.
+export function projectsOf(entries: readonly FrictionEntry[]): string[] {
+  return [...new Set(entries.flatMap((entry) => (entry.project === undefined ? [] : [entry.project])))];
+}
+
+const KIND_TITLES: Record<FrictionKind, string> = {
+  'heavy-run': 'Heavy-run guard refused',
+  board: 'Board guard refused',
+  'shared-tooling': 'Shared-tooling guard refused',
+  'running-app': 'Running-app guard refused',
+  'package-manager': 'Package-manager guard refused',
+  worktree: 'Worktree guard refused',
+  'job-refused': 'Job refused',
+  'job-failed': 'Job failed',
+  'memory-kill': 'Killed for memory',
+  'start-failed': 'Start failed',
+  feedback: 'Feedback',
+};
+
+// The row's first line: the agent's own words for feedback, whole; for an app event what refused and the
+// call it refused, or, with no call, the first line of why, which names itself (`Memory: the kernel...`).
+export function rowTitle(entry: FrictionEntry): string {
+  if (entry.kind === 'feedback') return entry.text;
+  return entry.command === undefined ? entry.text.split('\n')[0] : `${KIND_TITLES[entry.kind]}: ${entry.command}`;
+}
+
+// The tag before the title: who spoke, the agent, or for the app which of its doors it was.
+export function rowSource(entry: FrictionEntry): string {
+  return entry.kind === 'feedback' ? 'agent' : entry.kind;
+}
+
+// Newest first by the time each says, not the file's order: several processes append to it.
+function newestFirst(entries: readonly FrictionEntry[]): FrictionEntry[] {
+  return [...entries].sort((one, other) => Date.parse(other.time) - Date.parse(one.time));
+}
+
+// Which work it was in: the card's title, else its branch, else the folder when it is not the project's.
+export function workOf(entry: FrictionEntry): string | null {
+  if (entry.cardTitle !== undefined) return entry.cardTitle;
+  if (entry.branch !== undefined) return entry.branch;
+  if (entry.folder !== undefined && entry.folder !== entry.project) return baseName(entry.folder);
+  return null;
+}
+
+// The row's dimmed second line: project · work · how long ago.
+export function rowMeta(entry: FrictionEntry, now: number): string {
+  const project = entry.project === undefined ? null : baseName(entry.project);
+  return [project, workOf(entry), relativeAge(entry.time, now) ?? entry.time].filter((part) => part !== null).join(' · ');
+}
+
+// The local day an entry falls on, as a key, and its heading: Today, Yesterday, or the date.
+function dayKey(time: number): string {
+  const date = new Date(time);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function dayHeading(key: string, now: number): string {
+  if (key === dayKey(now)) return 'Today';
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (key === dayKey(yesterday.getTime())) return 'Yesterday';
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export type FrictionDay = { heading: string; entries: FrictionEntry[] };
+
+// The entries newest first, under the day each fell on.
+export function byDay(entries: readonly FrictionEntry[], now: number): FrictionDay[] {
+  const days: FrictionDay[] = [];
+  let last: string | null = null;
+  for (const entry of newestFirst(entries)) {
+    const key = dayKey(Date.parse(entry.time));
+    if (key !== last) days.push({ heading: dayHeading(key, now), entries: [] });
+    last = key;
+    days[days.length - 1].entries.push(entry);
+  }
+  return days;
+}
+
+// The counts: `3 entries: 1 error, 2 warn, 0 info`, then by kind.
+function countsLine(counts: FrictionCounts): string {
+  const total = counts.levels.error + counts.levels.warn + counts.levels.info;
+  const levels = `${total} ${total === 1 ? 'entry' : 'entries'}: ${counts.levels.error} error, ${counts.levels.warn} warn, ${counts.levels.info} info`;
+  if (counts.kinds.length === 0) return levels;
+  return `${levels}\nby kind: ${counts.kinds.map(([kind, count]) => `${kind} ${count}`).join(', ')}`;
+}
+
+// How many entries `feedback list` prints unless told: the log holds megabytes, more than a tool
+// result may carry.
+export const FEEDBACK_LIST_LIMIT = 50;
+
+// What `feedback list` prints: the counts over every entry, then the newest `limit`, each its head line
+// and then the call and the text, indented, whole, and what was left out.
+export function frictionListText(entries: readonly FrictionEntry[], limit = FEEDBACK_LIST_LIMIT): string {
+  const lines = [countsLine(frictionCounts(entries))];
+  const shown = newestFirst(entries).slice(0, limit);
+  if (shown.length < entries.length) lines.push(`showing the newest ${shown.length}; --limit or --since for others`);
+  for (const entry of shown) {
+    const where = [entry.project, workOf(entry), entry.pane === undefined ? null : `pane ${entry.pane}`].filter((part) => part != null).join(' · ');
+    lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`);
+    if (entry.command !== undefined) lines.push(`  ${entry.command}`);
+    lines.push(...entry.text.split('\n').map((line) => `  ${line}`));
+  }
+  return lines.join('\n');
+}
+
+// What an opened row adds under its two lines: the call, the agent's or the refusal's words when the
+// title did not already say them whole, and where it happened, each a label and its value.
+export function entryDetail(entry: FrictionEntry): [string, string][] {
+  const detail: [string, string][] = [];
+  if (entry.kind !== 'feedback') detail.push(['why', entry.text]);
+  const field = (label: string, value: string | undefined) => { if (value !== undefined) detail.push([label, value]); };
+  field('call', entry.kind === 'feedback' ? undefined : entry.command);
+  field('kind', entry.kind);
+  field('project', entry.project);
+  field('card', entry.card);
+  field('branch', entry.branch);
+  field('folder', entry.folder);
+  field('pane', entry.pane);
+  field('session', entry.session);
+  field('time', entry.time);
+  return detail;
+}
+
+// A row's key, stable across reads of the file, so the selection and the opened row survive one.
+export const entryKey = (entry: FrictionEntry): string => JSON.stringify([entry.time, entry.kind, entry.pane ?? '', entry.text]);

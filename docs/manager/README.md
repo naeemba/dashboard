@@ -12,8 +12,8 @@ blurb for it; this is where the rest lives.
 
 The first tab, and the only page that is not a project: no folder and no shells,
 so the terminal and nvim keys do nothing here. It is where the window lands when
-nothing was open last time. Five sections are named along the top — general,
-board, command, notes, log — and the board and notes keys still come straight
+nothing was open last time. Seven sections are named along the top — general,
+board, command, notes, log, queues, feedback — and the board and notes keys still come straight
 here to those two.
 
 Above those names is a row of four cards for looking at only — no key reaches
@@ -113,8 +113,8 @@ and the Projects screen, docs/projects/README.md, says both.
 
 ### The manager's sections
 
-The manager is six screens with one strip of names above them. The previous and
-next section keys walk it, from any of the six, and a click on a name goes
+The manager is seven screens with one strip of names above them. The previous and
+next section keys walk it, from any of the seven, and a click on a name goes
 there. The names take no keyboard focus: Tab skips them, and a click leaves the
 keyboard on the section it lands on. The arrows are deliberately not
 those keys: on the board they move between cards, and in the notes they move the
@@ -161,6 +161,7 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   workers popup's `followQueue` (`chat/chat-workers-view.ts`), the jobs through
   the window's one read of them, `followJobs` (`chat/chat-job-view.ts`), over
   main's `jobs:read` and `jobs:change`; a log through `jobs:log`
+- Feedback section: owned by [friction](../friction/README.md)
 - Log section: `log-view.ts`; what its popup and copy make of an entry,
   `log-popup.ts`, tested against `log-popup.fixture.ts` (scrubbed real lines,
   old and new)

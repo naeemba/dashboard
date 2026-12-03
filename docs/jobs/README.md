@@ -33,6 +33,9 @@ Now:
   `registered jN` answer, so the agent only ends its turn (jobs-decision-11).
   A line with an edit, a pipe or a redirect, a workflow subagent's call, or one
   the app refuses keeps the plain refusal.
+- **A refused registration and a job the app failed** (never started, stopped
+  at the ceiling, lost with the pane host) are recorded in the friction log by
+  `job-queue.ts`, as `job-refused` and `job-failed` (docs/friction).
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
   command with the folder and the environment of the call that ran it, but a
   temporary folder of its own, removed when it ends (command-decision-15), and

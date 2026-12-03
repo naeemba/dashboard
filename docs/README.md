@@ -44,6 +44,7 @@ lint or CI step that holds it.
 | [errors](errors/README.md) | Refusals, failures nothing caught, failures at launch |
 | [processes](processes/README.md) | The systemd scope each pane runs in, and the agents, panes and jobs slices |
 | [jobs](jobs/README.md) | The machine-wide queue of heavy runs, and the guard that sends them there |
+| [friction](friction/README.md) | What got in the agents' way: the app's refusals and failures, the agents' feedback, the manager's Feedback section |
 
 ## Cross-cutting
 

@@ -8,6 +8,7 @@ import { createChatView, type ChatView } from '../chat/chat-view';
 import type { CommandView } from '../manager/command-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
+import type { FeedbackView } from '../manager/feedback-view';
 import { fileLinksIn, webLinksIn } from '../nvim/file-links';
 import type { ManagerView } from '../manager/manager-view';
 import type { Mode, ProjectMode } from '../../shared/keys/modes';
@@ -110,7 +111,7 @@ const BELL_SETTLE_MS = 1000;
 export type Page = {
   project: Project;
   element: HTMLElement;
-  // Only the views this page actually has. A project has five and the manager seven of its own; a dead
+  // Only the views this page actually has. A project has five and the manager eight of its own; a dead
   // project has none, and that is what stops the mode keys switching it to a view that was never
   // built.
   views: Partial<Record<Mode, HTMLElement>>;
@@ -147,6 +148,8 @@ export type Page = {
   log: LogView | null;
   // The manager's alone too: the queues are the app's, every project's at once.
   queues: QueuesView | null;
+  // And the friction log, which is every project's too.
+  feedback: FeedbackView | null;
   // The Claude screen. Null where the board is: the manager and a dead project have no folder to run
   // a session in.
   chat: ChatView | null;
@@ -631,7 +634,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     };
     const page: Page = {
       project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, workers: null, slot, editor: null,
-      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, chat: null, browser: null,
+      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, feedback: null, chat: null, browser: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
     // is deleting the folder between the dialog closing and the existence check. Then you get this page

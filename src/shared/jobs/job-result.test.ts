@@ -1,8 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { jobResult, passedEnding, registeredJob, registeredLead, resultText, type EndedJob } from './job-result';
+import { appFailed, jobResult, passedEnding, registeredJob, registeredLead, resultText, type EndedJob } from './job-result';
 
 const job = (id: string, fields: Partial<EndedJob> = {}): EndedJob => ({ id, command: 'pnpm check', folder: `/work/${id}`, log: `/data/jobs/${id}.log`, ...fields });
 const ended = job('j7', { startedAt: '2026-11-30T10:00:00.000Z', endedAt: '2026-11-30T10:04:12.000Z', exitCode: 1 });
+
+describe('appFailed', () => {
+  // What reaches the friction log as job-failed: the app's failures, never a cancel or the run's own exit.
+  it.each([
+    ['cancelled before it started', { cancelledBy: 'you' }, false],
+    ['cancelled while running', { cancelledBy: '2:3', startedAt: '2026-11-30T10:00:00.000Z', exitCode: null }, false],
+    ['not started', { failure: 'no such folder' }, true],
+    ['the ceiling', { startedAt: '2026-11-30T10:00:00.000Z', ceilingMinutes: 30, exitCode: null }, true],
+    ['no exit code', { startedAt: '2026-11-30T10:00:00.000Z', exitCode: null }, true],
+    ['exit 1', { startedAt: '2026-11-30T10:00:00.000Z', exitCode: 1 }, false],
+  ] as [string, Partial<EndedJob>, boolean][])('%s', (_ending, fields, failed) => {
+    expect(appFailed(job('j1', fields))).toBe(failed);
+  });
+});
 
 describe('resultText', () => {
   it('says how the job ended, its last lines and its log', () => {

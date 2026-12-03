@@ -142,7 +142,8 @@ its own side. `eslint.config.test.ts` pins each of those.
   `/create-task` alike, and which remote a project's is: origin, else the
   only remote, else the one the local main tracks), `base-branch.ts` (the two asked of
   a folder, for the ship, a dispatched worktree, the board's sync and seeded docs)
-- Log: `log-entry.ts`, `log-error.ts`, `log-ipc.ts`, `log-store.ts`
+- Log: `log-entry.ts`, `log-error.ts`, `log-ipc.ts`, `log-store.ts`, `rotating-file.ts` (the
+  rotation and unended-line check it shares with the friction log)
 - Shared helpers: `overlay.ts`, `carried-edit.ts`, `newest-read.ts`,
   `clamp-index.ts`, `fuzzy.ts`, `is-record.ts`, `base-name.ts`, `slug.ts`, `age.ts`,
   `stale.ts`, `theme.ts`, `icons.ts`

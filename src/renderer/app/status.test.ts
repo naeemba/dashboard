@@ -35,6 +35,7 @@ describe('modeLabel', () => {
   it('names the log and the queues and nothing more, as neither shows a pane', () => {
     expect(modeLabel(page({ mode: 'log' }))).toBe('log');
     expect(modeLabel(page({ mode: 'queues' }))).toBe('queues');
+    expect(modeLabel(page({ mode: 'feedback' }))).toBe('feedback');
   });
 
   it('reads the manager label on manager mode', () => {
