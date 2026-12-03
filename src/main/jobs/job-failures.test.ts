@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { FAILED_SHOWN, failedLines } from './job-failures';
 
 describe('failedLines', () => {
-  it('lists the FAIL lines once each, whitespace collapsed', () => {
-    const log = [' FAIL  src/a.test.ts > reads > a', 'x', ' FAIL  src/a.test.ts > reads > a', 'FAIL src/b.test.ts'].join('\n');
-    expect(failedLines(log)).toEqual(['2 FAIL lines:', 'FAIL src/a.test.ts > reads > a', 'FAIL src/b.test.ts']);
+  it('names each failing test file once, however many of its tests failed', () => {
+    const vitest = [' FAIL  src/a.test.ts > reads > a', ' FAIL  src/a.test.ts > reads > b', 'x', ' FAIL  src/b.test.ts > c'];
+    expect(failedLines(vitest.join('\n'))).toEqual(['2 failing test files:', 'src/a.test.ts', 'src/b.test.ts']);
+    // jest: the file's header with its duration, then the summary's bare line.
+    expect(failedLines('FAIL src/a.test.ts (5.1 s)\n...\nFAIL src/a.test.ts')).toEqual(['1 failing test file:', 'src/a.test.ts']);
   });
 
   it('counts tsc errors and shows the first few', () => {
@@ -23,7 +25,7 @@ describe('failedLines', () => {
   });
 
   it('reads through colours a tool forced on', () => {
-    expect(failedLines('\u001b[31m FAIL \u001b[39m src/a.test.ts')).toEqual(['1 FAIL lines:', 'FAIL src/a.test.ts']);
+    expect(failedLines('\u001b[31m FAIL \u001b[39m src/a.test.ts')).toEqual(['1 failing test file:', 'src/a.test.ts']);
   });
 
   it('is empty for a log that names nothing', () => {

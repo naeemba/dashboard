@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { RESULT_LINES } from '../../shared/jobs/job-result';
 import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
 import { paneKey, type SpawnRequest, type Survivor } from '../panes/pane-host-protocol';
 import type { PaneShell } from '../panes/pane-shell';
@@ -33,6 +34,7 @@ const PROJECT = '/work/app';
 function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData = temporaryFolder('job-runner-'), temporary = temporaryFolders(null)) {
   const spawned: { request: SpawnRequest; shell: ReturnType<typeof fakeShell> }[] = [];
   const said: string[] = [];
+  const prompts: string[] = [];
   const stopped: string[] = [];
   const scopes: Parameters<JobRunnerMain['scoped']>[0][] = [];
   const main: JobRunnerMain = {
@@ -56,11 +58,14 @@ function runner(kept: { survivor: Survivor; shell: PaneShell }[] = [], userData 
     stopJobScope: (unit, action) => { stopped.push(`${unit} ${action}`); },
     slotOfProject: (projectPath) => (projectPath === PROJECT ? 1 : -1),
     workerAlive: (pane) => pane === '1:2',
-    promptWorker: (pane, text) => { said.push(`${pane} ${text.split('\n')[0]}`); },
+    promptWorker: (pane, text) => {
+      said.push(`${pane} ${text.split('\n')[0]}`);
+      prompts.push(text);
+    },
     tellMain: (slot, text) => { said.push(`main ${slot} ${text.split('\n')[0]}`); },
     changed: () => undefined,
   };
-  return { runs: jobRunner(main), spawned, said, stopped, scopes, userData };
+  return { runs: jobRunner(main), spawned, said, prompts, stopped, scopes, userData };
 }
 
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
@@ -133,6 +138,18 @@ describe('jobRunner', () => {
     // One line longer than what is read: its tail, without the cut character.
     writeFileSync(log, `${'é'.repeat(600_000)}x`);
     expect(runs.logTail('j1')).toEqual({ log, lines: [`${'é'.repeat(511_999)}x`] });
+  });
+
+  it('leads a failing job\'s result with what its log says failed, from before the lines it shows', async () => {
+    const userData = temporaryFolder('job-runner-');
+    const { runs, spawned, prompts } = runner([], userData);
+    runs.start();
+    await register(runs, '1:2');
+    await settle();
+    const after = Array.from({ length: RESULT_LINES + 5 }, (_, index) => `line ${index}`);
+    writeFileSync(path.join(userData, 'jobs', 'j1.log'), [' FAIL  src/a.test.ts > x', ...after].join('\n'));
+    spawned[0].shell.exit(1);
+    expect(prompts[0]).toContain('Failed:\n1 failing test file:\nsrc/a.test.ts\n');
   });
 
   it('tells main when the worker\'s agent is gone', async () => {
