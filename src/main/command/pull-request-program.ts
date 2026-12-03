@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
-import { setTimeout as delay } from 'node:timers/promises';
 import { isManagerHomeDirectory, projectRoot } from '../board/board-store';
 import { boardTarget } from '../board/board-target';
 import { projectNamedInFile } from '../projects/project-named';
@@ -9,7 +8,7 @@ import { projectRemote } from '../app/base-branch';
 import { readOnce } from '../app/read-once';
 import { fastForwardCheckout } from './fast-forward-checkout';
 import { failureLine } from './failure-line';
-import { answering } from './gh-answer';
+import { answering, gitHubIn } from './gh-answer';
 import { conflictedFiles, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
 import { type Conflicts } from './pull-request-head';
 import { readCommentBody, writePullRequest } from './pull-request-write-cli';
@@ -24,7 +23,7 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
     process.stderr.write(`${parsed.ok ? '' : parsed.message}\n`);
     return 1;
   }
-  const gh = (words: string[]) => answering('gh')(project.project, words);
+  const github = gitHubIn(project.project);
   const git = answering('git');
   // Asked once, and only by a conflict or a merge.
   const remote = readOnce(() => projectRemote(project.project));
@@ -36,7 +35,7 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
     if ('write' in parsed) {
       // A --body-file is the folder the command ran in's, as gh reads it, and `-` is standard input.
       const write = await readCommentBody(parsed.write, (file) => (file === '-' ? text(process.stdin) : readFile(resolve(file), 'utf8')));
-      const written = await writePullRequest({ gh, wait: delay }, write);
+      const written = await writePullRequest(github, write);
       (written.ok ? process.stdout : process.stderr).write(`${await filesOr(written.output, written.conflicts)}\n`);
       return written.ok ? 0 : 1;
     }
@@ -50,8 +49,8 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
     // A worker waiting only on CI gives its slot back meanwhile; main's own run changes nothing.
     const slot = { giveBack: () => askCiSlot('wait', project.project), reclaim: () => askCiSlot('resume', project.project) };
     const answer = parsed.verb === 'land'
-      ? await landPullRequest({ gh, wait: delay, slot }, parsed.target, { cleanMerge, agent })
-      : await waitOnPullRequest({ gh, wait: delay, slot }, parsed.target, cleanMerge);
+      ? await landPullRequest({ ...github, slot }, parsed.target, { cleanMerge, agent })
+      : await waitOnPullRequest({ ...github, slot }, parsed.target, cleanMerge);
     // The verdict is the last line printed, so the session that ran it reads its end and nothing more.
     const found = await filesOr(answer.output, answer.conflicts);
     const verdict = answer.pull === undefined ? found : `${found}; ${answer.pull}`;

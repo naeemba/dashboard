@@ -1,5 +1,6 @@
 import { runProgram } from '../app/git';
 import { isRecord } from '../../shared/app/is-record';
+import { setTimeout as delay } from 'node:timers/promises';
 
 // What gh answers, read the same by every `pr` verb: a lost answer told from GitHub's refusal, and how
 // long a lost one is tried again.
@@ -21,6 +22,8 @@ export function answering(program: 'gh' | 'git') {
   };
 }
 export type GitHubPorts = { gh(words: string[]): Promise<ProgramAnswer>; wait(milliseconds: number): Promise<void> };
+// gh in the folder, waiting on a real timer: what `dashboard pr` and the app's review start both ask.
+export const gitHubIn = (folder: string): GitHubPorts => ({ gh: (words) => answering('gh')(folder, words), wait: delay });
 
 // gh's words when the request or its answer was lost on the way, not refused by GitHub: Go's
 // `Post "https://...": unexpected EOF`, a reset or timed-out connection, gh's own line when it cannot
