@@ -1,0 +1,11 @@
+{
+  "id": "c45dd159-0216-43e8-b1f0-d96b7083f80f",
+  "title": "Interpolate LONGEST_BASH_MS in the three prompts that spell out 600000",
+  "notes": "The Bash tool's 10-minute ceiling is now a constant, LONGEST_BASH_MS in src/main/jobs/job-cli.ts, but src/main/workers/session-cli.ts:129, src/main/board/board-usage.ts:29 and src/main/workers/dispatch.ts:170 still write 600000 ms by hand. If the ceiling changes, the job run --wait cap follows the constant while those prompts keep telling agents 600000. Issue: https://github.com/naeemba/dashboard/issues/526 Review: https://github.com/naeemba/dashboard/pull/525#discussion_r4784313703",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-03T11:58:57.655Z",
+  "updatedAt": "2026-12-03T11:58:57.655Z",
+  "column": "Backlog",
+  "order": 17
+}
