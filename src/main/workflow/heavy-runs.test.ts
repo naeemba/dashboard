@@ -290,6 +290,8 @@ describe('heavyRunGuard', () => {
 
   it('hands back a run without a NODE_OPTIONS heap, and names the heap each job already has when it refuses another', () => {
     expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')},`);
+    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).not.toContain('The rest of your line');
+    expect(reason('export NODE_OPTIONS=--max-old-space-size=8192 && pnpm check')).not.toContain('The rest of your line');
     expect(reason('NODE_OPTIONS=--require=./x.js npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
 
