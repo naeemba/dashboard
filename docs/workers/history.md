@@ -195,3 +195,7 @@ One line per merged change: date and why.
 - 2026-11-30 — Workers start without Claude Code's language-server plugins: a new-crm worker's
   tsserver held 1.4-1.7G of its pane; `workers.languageServers` turns them back on
   (workers-decision-17)
+- 2026-12-03 — A worker no longer sends main a report: the notice of a stop with nothing left
+  running carries its last message whole as the report, and one still settling when the pane is let
+  go of is told rather than dropped. A sweep found 41 of 51 sessions loading SendMessage only to
+  retype their final message (workers-decision-18)

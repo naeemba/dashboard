@@ -49,10 +49,10 @@ prompt into the session of the main that dispatched it (the claimer's, for a pan
 `--project`): the worker's name, its pane, and that it stopped without a report. It goes through the
 session's own queue (chat-decision-7), so a main mid-turn reads it after the turn. That is the
 report main can count on when a worker forgot to write or died before it could. The worker's own
-prompt still ends by telling it to SendMessage main, since the hook knows nothing of what the worker
-did. A card's agent a ship or the review loop started reports to its project's main like any worker
-(see "Work handed over is reported" below); a Claude opened by hand tells nobody until a main sends
-it work.
+prompt ended by telling it to SendMessage main, since the hook knew nothing of what the worker did,
+until the hook carried its last message (workers-decision-18). A card's agent a ship or the review
+loop started reports to its project's main like any worker (see "Work handed over is reported"
+below); a Claude opened by hand tells nobody until a main sends it work.
 
 **A turn end is not a stop.** A worker's turn also ends while it waits on its own background work —
 a review subagent, `/pr-loop`, CI — and the next notification wakes it. Telling main at every Stop
@@ -957,3 +957,28 @@ and close to half of its 4G box.
   behind other workers' checks.
 - **`workers.languageServers: true`** in the settings file, or the Workers row, gives workers their
   servers back, read at each worker's start.
+
+## workers-decision-18: A worker's last message is its report, handed to main by the app
+
+**A worker is no longer told to SendMessage main. The notice of a stop with nothing left running
+is its report: the last message it ended the turn with, the 4000 characters the app keeps of it,
+lines and all** (`done-report.ts`'s `doneReport` and `reportAsk`). The sweep of 51 sessions after
+2.66.0 (card 5ba68c32, 2026-12-02) found 41 `ToolSearch select:SendMessage` and 47 SendMessage
+calls in 41 sessions: every worker loaded the deferred tool to retype the summary it had just
+written. workers-decision-1 kept the SendMessage because "the hook knows nothing of what the worker
+did"; since the Stop hook sends `last_assistant_message`, it does.
+
+- **The prompt line changed, the old one is still read.** `reportAsk` now ends a worker's prompt
+  with `When done, end your turn with your report to main-<project>, saying what you did: the app
+  hands it your last message.` `asksForReport` matches it and the SendMessage line, which a worker
+  resumed from before this still carries. A SendMessage still sent is heard as before and covers the
+  stop, so no notice follows it.
+- **Only a finished stop carries the whole message.** A pause past its ceiling, a session that ended
+  on its own, and a stop whose hook sent no message keep the old wording and the 600-character tail
+  on one line: none of them is the worker saying it is done.
+- **A finished stop's notice is told when the worker is let go of, not dropped.** The review sweep
+  starts a review in a free pane once the worker's turn ends, which can be the worker's own pane
+  inside the 10-second settle; forgetting the worker then would have thrown the report away. Told at
+  once on a release, a run or a close, while it is still settling or held for main's turn. One
+  already queued is still taken back, as workers-decision-1 says, since main is about to read it.
+  The notice's words are read when it is due, before the worker's state is cleared.

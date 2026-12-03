@@ -263,11 +263,17 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   (workers-decision-1).
 - Given a worker that sent main a report, when its turn ends, then main is told nothing more.
 - Given a worker whose Stop hook input has `last_assistant_message`, when main
-  is told it stopped, then the notice ends `Its last message: ` and the
-  message's last 600 characters on one line, and `pane report <id>` prints the
-  pane's line from `pane list` and the message's last 4000 characters, kept
-  while the worker works again and dropped when the pane is run again or
-  released (workers-decision-1).
+  is told it finished with nothing left running, then the notice is its report:
+  it says `has finished its turn with nothing left running.` and ends with the
+  message's last 4000 characters, lines kept; a pause past its ceiling or a
+  session that ended on its own ends `Its last message: ` and the last 600 on
+  one line. `pane report <id>` prints the pane's line from `pane list` and the
+  same 4000, kept while the worker works again and dropped when the pane is run
+  again or released (workers-decision-1, workers-decision-18).
+- Given a worker finished with nothing left running and its notice is still in
+  the 10-second settle or held for main's turn, when its pane is released, run
+  again or given to a review, then the notice is told at once rather than
+  dropped (workers-decision-18).
 - Given main's worker in a pane, when main is told it stopped, paused or
   stalled, then the notice carries the worker's `pane status` line without its
   report: its id, label, state and folder, and for a card's pane the card,
@@ -335,13 +341,13 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   prints `typed into 2:3`; main's pane and a closed one are refused.
 - Given an agent in a pane that no main dispatched (a Claude screen you opened,
   a card's agent), when a main runs `pane send` into it, then the text ends with
-  the line telling it to SendMessage that main, the pane is that main's worker
+  the line telling it to end its turn with its report to that main, the pane is that main's worker
   from then on (listed in its workers popup, its stop told to it, releasable by
   it), and text sent to a plain shell, or to Claude Code with no worker hooks
   (one resumed from the drawer), is typed as it is (workers-decision-1).
 - Given a card is shipped or its review loop starts, when its agent starts, then
-  it is told to SendMessage its project's main when done, and its stop is told
-  to that main as a worker's is.
+  it is told to end its turn with its report to its project's main, and its stop
+  is told to that main as a worker's is, carrying that report.
 - Given merging is off for the project, when a review worker finishes, then its
   report to main names the loop's rounds, what each fixed, what is still open
   and the CI state, and whether any round changed what the card asked for or

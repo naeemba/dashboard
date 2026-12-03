@@ -199,9 +199,9 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
       + ` warning. ${CHROME_STAYS} You act only on the tabs you opened or claimed.`,
     '',
-    `Each worker is told to SendMessage you, as ${mainSessionName(projectPath)}, when it is done. When a`
-      + " worker stops with nothing left running and has not written, the app tells you so, with the end of its"
-      + ' last message; `list` says done the moment its turn ends, or paused while it waits on its own background'
+    `Each worker is told to end its turn with its report to you, as ${mainSessionName(projectPath)}, when it`
+      + ' is done. When a worker stops with nothing left running, the app hands you its last message as its'
+      + ' report; `list` says done the moment its turn ends, or paused while it waits on its own background'
       + ' work. A turn the user typed into a worker is theirs, and you are told nothing of it. Read a worker\'s'
       + ' state with `report`, never its session log.',
     '',

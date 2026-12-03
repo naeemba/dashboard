@@ -316,7 +316,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notice(id, paused) {
       if (!onMainsTurn(id)) return;
       if (paused && (reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
-      return tellRow(id, (row) => doneReport(nameOfPane(id), id, row, paused, lastMessages.get(id), endings.get(id)));
+      // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
+      const [name, said, ended] = [nameOfPane(id), lastMessages.get(id), endings.get(id)];
+      return tellRow(id, (row) => doneReport(name, id, row, paused, said, ended));
     },
   });
   // A turn ended on an API error, sent `continue` again. Main gets it in its own queue. A main's worker
@@ -812,7 +814,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (id !== undefined && !throwaways.has(id)) throwaways.set(id, throwaway);
       return id;
     },
-    forget: (id: string) => { dispatched.delete(id); handedWork(id); forgetWorker(id); pool.drain(); },
+    // Forgotten while still dispatched, so the report its stop notice may carry goes to the right main.
+    forget: (id: string) => { forgetWorker(id); dispatched.delete(id); handedWork(id); pool.drain(); },
     // Every open pane, not only `dispatched`: a worker resumed at launch was never dispatched.
     // Only a pane whose notice would go to the main that read it, by the rule `notice` uses: two
     // projects in folders of one name give their workers one name.

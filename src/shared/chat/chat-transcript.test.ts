@@ -246,8 +246,8 @@ describe('applyMessage', () => {
     const paused = doneReport('api-terminal-2', '2:1', ROW, true);
     expect(paused).toContain('paused for 30 minutes');
     expect(prompted(paused).entries).toEqual([{ kind: 'notice', text: paused }]);
-    const said = doneReport('api-terminal-2', '2:1', ROW, false, `${'x'.repeat(700)}\n\nOpened #12.`);
-    expect(said).toMatch(/Its last message: …x+ Opened #12\.$/);
+    const said = doneReport('api-terminal-2', '2:1', ROW, false, 'Outcome: fixed.\n\nPull request: #12');
+    expect(said).toMatch(/has finished its turn with nothing left running\. .*ended the turn with:\n\nOutcome: fixed\.\n\nPull request: #12$/);
     expect(prompted(said).entries).toEqual([{ kind: 'notice', text: said }]);
     const savedSaid = 'api-terminal-2 in pane 2:1 (dashboard://pane/2:1) has stopped without sending you a report.'
       + ' `pane list` shows where every worker stands. Its last message: Opened #12.';

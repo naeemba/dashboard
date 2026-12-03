@@ -105,14 +105,25 @@ describe('stopNotices', () => {
     expect(noticed).toEqual(['2:1', '2:1']);
   });
 
-  it('says nothing for a stop that turns into a permission ask, or a worker forgotten', () => {
+  it('says nothing for a stop that turns into a permission ask', () => {
     const { notices, noticed, pass } = clock();
     notices.state('2:1', 'done');
     notices.state('2:1', 'blocked');
-    notices.state('2:2', 'done');
-    notices.forget('2:2');
     pass(100);
     expect(noticed).toEqual([]);
+  });
+
+  // The notice carries the worker's report: a review started in its pane inside the settle forgets it.
+  it('tells a stop not yet told at once when the worker is forgotten, and not a pause', () => {
+    const { notices, noticed, takenBack, pass } = clock();
+    notices.state('2:2', 'done');
+    notices.forget('2:2');
+    expect(noticed).toEqual(['2:2']);
+    notices.state('2:3', 'done', { background: 1, scheduled: 0 });
+    notices.forget('2:3');
+    pass(1000);
+    expect(noticed).toEqual(['2:2']);
+    expect(takenBack).toEqual([]);
   });
 
   describe('with a Stop hook that says what the session waits on', () => {
@@ -254,7 +265,7 @@ describe('stopNotices', () => {
         expect(noticed).toHaveLength(2);
       });
 
-      it('drops a held notice when the worker works again or is forgotten', () => {
+      it('drops a held notice when the worker works again, and tells it when the worker is forgotten', () => {
         const { notices, noticed, busy, pass } = clock();
         busy.add('2:1');
         busy.add('2:2');
@@ -263,8 +274,9 @@ describe('stopNotices', () => {
         pass(10);
         notices.state('2:1', 'running');
         notices.forget('2:2');
+        expect(noticed).toEqual(['2:2']);
         notices.turnOver();
-        expect(noticed).toEqual([]);
+        expect(noticed).toEqual(['2:2']);
       });
 
       it('gives a held pause a fresh ceiling when its CI wait ends, not the notice at turn end', () => {

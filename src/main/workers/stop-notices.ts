@@ -46,7 +46,9 @@ export type StopNotices = {
   reported(id: string): void;
   // The pane is no longer that worker's — released, closed, or run again — and a notice about it that
   // still waits in main's queue is taken back: main reads a report only when its turn ends, and the
-  // turn that read it is usually the one that merged and released the worker.
+  // turn that read it is usually the one that merged and released the worker. A finished stop's notice
+  // not yet told is told now instead: it carries the worker's report (done-report.ts), and a review
+  // started in the pane within the settle would otherwise leave main with none.
   forget(id: string): void;
   // What held a pause's notice back at its ceiling may be over, a CI wait ending with the task that
   // ran it still going (`pr land` after its checks): a pause past its ceiling whose notice said
@@ -151,6 +153,7 @@ export function stopNotices(
       tell(id, ceilingMs, true);
     },
     forget(id) {
+      const due = (stopped.has(id) && pending.has(id)) || held.get(id) === false;
       callOff(id);
       takeBack(id);
       held.delete(id);
@@ -158,6 +161,7 @@ export function stopNotices(
       noticed.delete(id);
       pauseNoticed.delete(id);
       stopped.delete(id);
+      if (due) ports.notice(id, false);
     },
     turnOver() {
       for (const [id, paused] of held) {

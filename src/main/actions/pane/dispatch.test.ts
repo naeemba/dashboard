@@ -87,7 +87,7 @@ describe('pane.dispatch', () => {
   it('gives main\'s worker its report-back prompt on a screen, and its hooks in a terminal', async () => {
     const screen = started();
     await screen.dispatch.call(RUN);
-    expect((screen.seen.screen?.[3] as { prompt: string }).prompt).toMatch(/^research the cache\n\nSendMessage to main-desk when done/);
+    expect((screen.seen.screen?.[3] as { prompt: string }).prompt).toMatch(/^research the cache\n\nWhen done, end your turn with your report to main-desk,/);
     const terminal = started('win32');
     expect(await terminal.dispatch.call(RUN)).toEqual({ output: 'started Claude Code in 2:3' });
     expect(terminal.seen.terminal?.words).toContain('--settings');

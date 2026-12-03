@@ -168,7 +168,7 @@ describe('reviewPrompt', () => {
     for (const forge of ['github', 'gitlab'] as const) {
       const forgePrompt = reviewPrompt(CARD, 12, '/work/api', false, forge, WORKFLOW);
       expect(forgePrompt).toContain('no ScheduleWakeup');
-      expect(forgePrompt).toContain('ToolSearch `select:SendMessage`');
+      expect(forgePrompt).not.toContain('SendMessage');
     }
     expect(reviewPrompt(CARD, 7, '/work/insta', false, 'gitlab', WORKFLOW)).toContain('Run /mr-loop 7.');
   });

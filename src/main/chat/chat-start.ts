@@ -1,7 +1,7 @@
 // Whether a page's main session starts as soon as it can rather than the first time its Claude screen
 // is shown: when a worker it dispatched came back after a restart, on this page or another one. That
-// worker ends its turn by SendMessage to the main that dispatched it, by name, which needs that main
-// running to arrive at; any other page waits until you look at it, or until the app tells it
+// worker's report, the app's notice of its last message or a SendMessage by name, goes to the main that
+// dispatched it, which needs that main running to arrive at; any other page waits until you look at it, or until the app tells it
 // something (performance finding 3: an idle CLI is ~100 MB).
 export function startsAtOpen(projectPath: string, workerDispatchers: Iterable<string>): boolean {
   return [...workerDispatchers].includes(projectPath);

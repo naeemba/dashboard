@@ -18,4 +18,16 @@ describe('isDoneReport', () => {
     expect(notice).toContain('Its session ended on its own: Claude Code process exited with code 137 (out of memory). Its last message: Running tsc.');
     expect(isDoneReport(notice)).toBe(true);
   });
+
+  it("hands main a finished worker's last message whole, as its report, and a paused one's tail", () => {
+    const message = `${'x'.repeat(700)}\n\nOutcome: done.`;
+    const finished = doneReport('api-terminal-2', '2:1', 'idle', false, message);
+    expect(finished).toMatch(/has finished its turn with nothing left running\./);
+    expect(finished.endsWith(`ended the turn with:\n\n${message}`)).toBe(true);
+    expect(finished).not.toContain('without sending you a report');
+    expect(isDoneReport(finished)).toBe(true);
+    const paused = doneReport('api-terminal-2', '2:1', 'idle', true, message);
+    expect(paused).toMatch(/without sending you a report\..*Its last message: …x+ Outcome: done\.$/);
+    expect(doneReport('api-terminal-2', '2:1', 'idle')).toContain('has stopped without sending you a report.');
+  });
 });

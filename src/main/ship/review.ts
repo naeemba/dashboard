@@ -138,7 +138,7 @@ export function reviewPrompt(cardId: string, pullRequest: number, projectPath: s
     ...steps.wait,
     '3. Do not merge it, and do not move the card: it stays in Review until the user merges.',
     '4. Whatever the ending, say it on the card, "converged, ready to merge" or what is still open:',
-    `   ${sayOnCard}. Your report to main (the SendMessage asked for below) says how many rounds`,
+    `   ${sayOnCard}. Your report to main (the last message asked for below) says how many rounds`,
     `   the loop ran, what each one fixed, what is still open, the ${words.checks} state of the head commit, and`,
     '   whether any round changed what the card asked for or its design, naming the change.',
   ];
@@ -148,7 +148,7 @@ export function reviewPrompt(cardId: string, pullRequest: number, projectPath: s
     '',
     '1. In one message, side by side:',
     ...steps.start,
-    `   - Read the card, \`${board} show ${cardId}\`, and load SendMessage for the report: ToolSearch \`select:SendMessage\`.`,
+    `   - Read the card, \`${board} show ${cardId}\`.`,
     '   The Workflow tool wakes you when the loop finishes: no ScheduleWakeup and no polling. Then judge every',
     '   round by what the card asked for, not by the round\'s own summary, from the result the loop returns',
     '   alone: do not open its task output files.',

@@ -14,7 +14,7 @@ import { isFilledText } from '../actions/input';
 // `dispatched` marks a worker main's `session run` started, the only kind main may release, so it comes
 // back as main's after a restart and no other conversation does. `dispatcher` is the path of the page
 // whose main dispatched it, which is another page's when the pane was claimed with --project: that main
-// is the one the worker SendMessages when done, so it is the one a restart has to start (chat-start.ts).
+// is the one the worker reports to when done, so it is the one a restart has to start (chat-start.ts).
 export type PaneConversation = { session: string; directory: string; dispatched?: boolean; dispatcher?: string };
 
 // The page whose main a worker coming back after a restart reports to. A file written before
