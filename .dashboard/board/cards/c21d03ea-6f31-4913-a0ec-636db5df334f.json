@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:22:37.520Z",
-  "updatedAt": "2026-12-03T11:23:02.405Z",
+  "updatedAt": "2026-12-03T11:30:30.772Z",
   "branch": "job-run-drop-a-node-options-heap-and-resolv",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 520,
+  "comments": [
+    {
+      "at": "2026-12-03T11:30:30.746Z",
+      "body": "Pull request #520 opened: job run drops a NODE_OPTIONS heap, and tries a cd from the worktree's top https://github.com/naeemba/dashboard/pull/520"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
