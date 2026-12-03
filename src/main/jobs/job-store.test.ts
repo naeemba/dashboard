@@ -31,4 +31,9 @@ describe('jobs.json', () => {
     expect(parseJobs({ next: -1 })).toEqual({ next: 1, jobs: [] });
     expect(readJobs(path.join(temporaryFolder('jobs-'), 'none.json'))).toEqual({ next: 1, jobs: [] });
   });
+
+  it('reads a waiting asker back as an ordinary one: a restart cut its wait, so its result is typed in', () => {
+    const waited = { ...stored, askers: [{ ...stored.askers[0], waits: true }] };
+    expect(parseJobs({ next: 4, jobs: [waited] }).jobs[0].askers).toEqual([{ pane: '1:2', paneProject: '/w/app', gone: false }]);
+  });
 });

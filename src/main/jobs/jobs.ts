@@ -15,8 +15,8 @@ import { gigabytes } from '../../shared/processes/scope-memory';
 // in this run (livePane). `gone` once that pane stopped being the agent that asked: the result goes to
 // the project's main instead. `waits` while a `job run --wait` from that pane holds its reply open for
 // the result (job-queue.ts), which is then printed there and never typed in: a workflow subagent waits so,
-// and its session is the worker's, which a result it never asked for would wake. Kept in memory only:
-// after a restart the waiting command is gone, and the result is typed in as for any asker.
+// and its session is the worker's, which a result it never asked for would wake. Dropped when jobs.json
+// is read (job-store.ts): after a restart the waiting command is gone, and the result is typed in as for any asker.
 export type JobAsker = { pane: string; paneProject: string; gone: boolean; waits?: boolean };
 
 // `worktree` is the repository top of `folder`, which one job at a time holds. `environment` is the

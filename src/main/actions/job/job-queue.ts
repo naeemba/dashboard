@@ -59,9 +59,10 @@ export type JobQueuePorts = {
 };
 
 // `ready` is false until the pane host has said which running jobs it kept: nothing starts before.
-// `waits` is why each queued job waited at the last drain, as a key. `waiters` holds, by job id, the
-// reply of each `job run --wait` still waiting on it.
-type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string; waiters: Map<string, ((text: string) => void)[]> };
+// `waits` is why each queued job waited at the last drain, as a key. `waiters` holds, by job id, each
+// `job run --wait` still waiting on it: the asker it waits as, and its reply.
+type Waiter = { asker: JobAsker; reply: (text: string) => void };
+type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string; waiters: Map<string, Waiter[]> };
 type Ports = JobQueuePorts & { state: JobQueueState };
 
 const save = (ports: Ports) => {
@@ -112,14 +113,16 @@ function watchCeiling(ports: Ports, job: Job): void {
   });
 }
 
+// What a done job's log says: its last lines and what failed, read only for a run.
+const outputOf = (ports: Ports, job: Job) => (ran(job) ? ports.output(job.log, job.exitCode === 0) : { lines: [], failed: [] });
+
 // The job's result to each pane that asked, but the one that cancelled it: typed in while its agent is
 // still the one that asked, else told to its project's main, once per project. A pane waiting on it
-// with `job run --wait` takes it there instead.
+// with `job run --wait` takes it there instead, and its asker stops waiting. One whose wait the cap cut
+// keeps `waits`, so its next `job run --wait` answers with this result (endedUnanswered).
 function deliver(ports: Ports, job: Job): void {
-  const { lines, failed } = ran(job) ? ports.output(job.log, job.exitCode === 0) : { lines: [], failed: [] };
+  const { lines, failed } = outputOf(ports, job);
   const text = resultText(job, lines, null, failed);
-  for (const reply of ports.state.waiters.get(job.id) ?? []) reply(text);
-  ports.state.waiters.delete(job.id);
   const mains = new Map<string, string>();
   for (const asker of job.askers) {
     if (asker.waits === true) continue;
@@ -129,6 +132,23 @@ function deliver(ports: Ports, job: Job): void {
     else if (!mains.has(asker.paneProject)) mains.set(asker.paneProject, resultText(job, lines, asker.pane, failed));
   }
   for (const [projectPath, text] of mains) ports.tellMain(projectPath, text);
+  for (const { asker, reply } of ports.state.waiters.get(job.id) ?? []) {
+    reply(text);
+    delete asker.waits;
+  }
+  ports.state.waiters.delete(job.id);
+}
+
+// The latest done job of this command in this folder whose result the asker's pane waited on and never
+// took: it ended between the cap's answer and the same line run again, which answers with it rather
+// than running the job twice.
+function endedUnanswered(ports: Ports, wanted: Pick<Job, 'command' | 'folder'>, asker: JobAsker): { job: Job; asker: JobAsker } | undefined {
+  for (const job of [...ports.state.jobs].reverse()) {
+    if (job.state !== 'done' || job.command !== wanted.command || job.folder !== wanted.folder) continue;
+    const waited = job.askers.find((each) => each.waits === true && each.pane === asker.pane && each.paneProject === asker.paneProject);
+    if (waited !== undefined) return { job, asker: waited };
+  }
+  return undefined;
 }
 
 // The job over: its run exited with `exitCode`, null for none, or never started (`failure`).
@@ -176,14 +196,14 @@ const stillGoing = (job: Job) => `job ${job.id} \`${job.command}\` is still ${jo
   + ` Run the same job run --wait line again, with the Bash timeout at ${LONGEST_BASH_MS}: it joins ${job.id} and waits on. Its log: ${job.log}`;
 
 // The job's result once it ends, or stillGoing at the cap, whichever comes first.
-function waitFor(ports: Ports, job: Job): Promise<{ output: string }> {
+function waitFor(ports: Ports, job: Job, asker: JobAsker): Promise<{ output: string }> {
   return new Promise((resolve) => {
     // A second call, the cap after the end or the end after the cap, does nothing: a promise settles once.
-    const reply = (text: string) => resolve({ output: text });
-    ports.state.waiters.set(job.id, [...ports.state.waiters.get(job.id) ?? [], reply]);
+    const waiter = { asker, reply: (text: string) => resolve({ output: text }) };
+    ports.state.waiters.set(job.id, [...ports.state.waiters.get(job.id) ?? [], waiter]);
     ports.after(WAIT_CAP_MS, () => {
-      ports.state.waiters.set(job.id, (ports.state.waiters.get(job.id) ?? []).filter((each) => each !== reply));
-      reply(stillGoing(job));
+      ports.state.waiters.set(job.id, (ports.state.waiters.get(job.id) ?? []).filter((each) => each !== waiter));
+      waiter.reply(stillGoing(job));
     });
   });
 }
@@ -204,6 +224,13 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
       return { refused: `job run starts in ${folder}, the folder it was registered from, where its cd finds no ${missingFolder(command, folder, ports.exists)}${top}. Nothing was registered: fix or drop the cd.` };
     }
     let job = sameJob(ports.state.jobs, { command, folder: start });
+    const missed = job === undefined && wait ? endedUnanswered(ports, { command, folder: start }, asker) : undefined;
+    if (missed !== undefined) {
+      delete missed.asker.waits;
+      save(ports);
+      const { lines, failed } = outputOf(ports, missed.job);
+      return { output: resultText(missed.job, lines, null, failed) };
+    }
     const joined = job !== undefined;
     const known = job?.askers.find((each) => each.pane === asker.pane && each.paneProject === asker.paneProject);
     if (job === undefined) {
@@ -220,7 +247,7 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
       // The pane's own agent asked now, so the result is typed in as well as printed to the waiting command.
       delete known.waits;
     }
-    if (wait) return waitFor(ports, job);
+    if (wait) return waitFor(ports, job, known ?? asker);
     const queued = ports.state.jobs.filter((each) => each.state === 'queued');
     return { output: registeredText(job, queued.indexOf(job) + 1, look(ports).waits.get(job.id), joined) };
   },
@@ -298,7 +325,10 @@ export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
     logOf: (id) => ports.state.jobs.find((job) => job.id === id)?.log ?? null,
     ended: (id, exitCode) => end(ports, id, exitCode),
     forget(pane) {
-      const askers = waiting(pane).flatMap((job) => job.askers).filter((asker) => !asker.gone && ports.askerPane(asker) === pane);
+      // Every asker of the pane, a wait's too: a restart drops `waits`, and would type its result into
+      // the pane's next agent.
+      const askers = ports.state.jobs.filter((job) => job.state !== 'done').flatMap((job) => job.askers)
+        .filter((asker) => !asker.gone && ports.askerPane(asker) === pane);
       for (const asker of askers) asker.gone = true;
       if (askers.length > 0) save(ports);
     },

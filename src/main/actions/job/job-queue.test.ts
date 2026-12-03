@@ -96,7 +96,32 @@ describe('job.run --wait', () => {
     expect(await answer).toEqual({ output: expect.stringMatching(/^job j1 `pnpm check` in \/work\/app: exit 1 after 0s\. [\s\S]*Full log: \/data\/jobs\/j1\.log$/) });
     expect(prompts).toEqual([]);
     expect(mains).toEqual([]);
-    expect(saved().jobs[0].askers).toEqual([{ pane: '1:2', paneProject: PROJECT, gone: false, waits: true }]);
+    expect(saved().jobs[0].askers).toEqual([{ pane: '1:2', paneProject: PROJECT, gone: false }]);
+  });
+
+  it('answers a wait the cap cut with the result of the job that ended before the same line came again', async () => {
+    const { queue, timers, spawned } = queueWith();
+    queue.ready(new Set(), () => null);
+    const first = wait(queue, 'pnpm check');
+    await settle();
+    timers.find((timer) => timer.ms === 9 * 60_000)?.run();
+    await first;
+    queue.ended('j1', 0);
+    expect(await wait(queue, 'pnpm check')).toEqual({ output: expect.stringContaining('job j1 `pnpm check` in /work/app: exit 0 after') });
+    expect(spawned).toEqual(['j1']);
+    // Answered once: the next wait is a new run.
+    void wait(queue, 'pnpm check');
+    await settle();
+    expect(spawned).toEqual(['j1', 'j2']);
+  });
+
+  it('marks a wait\'s asker gone once its pane is forgotten', async () => {
+    const { queue, saved } = queueWith();
+    queue.ready(new Set(), () => null);
+    void wait(queue, 'pnpm check');
+    await settle();
+    queue.forget('1:2');
+    expect(saved().jobs[0].askers).toEqual([{ pane: '1:2', paneProject: PROJECT, gone: true, waits: true }]);
   });
 
   it('answers still going at the cap, and a second wait joins the same job', async () => {

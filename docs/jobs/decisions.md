@@ -213,8 +213,9 @@ counted as waiting on the job (`waitingFor`): the worker never asked, and a resu
 for would wake it mid-loop. The pane's own registration of the same job turns typing back on.
 
 The call answers by 9 minutes, under the Bash tool's 10-minute ceiling, saying the job is still
-going; the same line again joins the job, so nothing reruns. A waiting command killed before then
-loses only its answer: the job runs on and `job list` names its log. The waiting mark is kept in
-memory only, so after an app restart, which cut every waiting call, the result is typed in as for
-any asker. The `job_run` tool takes no wait: a tool call has its own timeout, and the guard names
-the command.
+going; the same line again joins the job, so nothing reruns. One that ended between the cap's answer
+and the line again answers with that job's result, once. A waiting command killed before then
+loses only its answer: the job runs on and `job list` names its log. The waiting mark is dropped
+when jobs.json is read, so after an app restart, which cut every waiting call, the result is typed
+in as for any asker. Releasing the pane marks a wait's asker gone like any other. The `job_run`
+tool takes no wait: a tool call has its own timeout, and the guard names the command.
