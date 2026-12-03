@@ -1,4 +1,5 @@
 import { DEFAULT_JOB_SETTINGS } from '../../shared/settings/job-settings';
+import { flagOf, readFlagWords } from '../command/flags';
 
 // The `job` command's words (docs/jobs): what it takes and what each spelling means. Read by the
 // command itself, so a typo is answered without the app, and by the app's door (job-requests.ts),
@@ -64,13 +65,17 @@ type Parsed = { ok: true; command: JobCommand } | { ok: false; message: string }
 const refuse = (message: string): Parsed => ({ ok: false, message });
 
 // `run`'s words are the command, after a `--` when there is one: `job run -- pnpm test` and `job run
-// 'pnpm test'` register the same job. A `--wait` before them waits for its end.
+// 'pnpm test'` register the same job. The flags before them, `--wait` only, are read until the first
+// word that is none, a `--` included, so the command's own flags stay its own.
 export function parseJobCommand(words: readonly string[]): Parsed {
   const [verb, ...rest] = words;
   if (verb === 'run') {
-    const wait = rest[0] === '--wait';
-    const command = rest.slice(wait ? 1 : 0).join(' ').replace(/^--(?:\s|$)/, '').trim();
-    return command === '' ? refuse(NO_COMMAND) : { ok: true, command: { verb, command, wait } };
+    const first = rest.findIndex((word) => flagOf(word) === null);
+    const end = first === -1 ? rest.length : first;
+    const flags = readFlagWords(rest.slice(0, end), [], ['wait']);
+    if ('message' in flags) return refuse(flags.message);
+    const command = rest.slice(end).join(' ').replace(/^--(?:\s|$)/, '').trim();
+    return command === '' ? refuse(NO_COMMAND) : { ok: true, command: { verb, command, wait: flags.flags.length > 0 } };
   }
   if (verb === 'list') return rest.length === 0 ? { ok: true, command: { verb } } : refuse('job list takes no words');
   if (verb === 'cancel') return rest.length === 1 && /^j\d+$/.test(rest[0]) ? { ok: true, command: { verb, id: rest[0] } } : refuse('job cancel takes one job id, as job list prints it: j12');

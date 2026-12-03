@@ -169,7 +169,7 @@ function runInput(raw: Record<string, unknown>): RunInput | Refused {
 }
 
 // Under the Bash tool's longest timeout, ten minutes, so the waiting command answers before it is killed.
-export const WAIT_CAP_MS = LONGEST_BASH_MS - 60_000;
+const WAIT_CAP_MS = LONGEST_BASH_MS - 60_000;
 
 // What a `job run --wait` prints when the job outlasts WAIT_CAP_MS.
 const stillGoing = (job: Job) => `job ${job.id} \`${job.command}\` is still ${job.state} after ${WAIT_CAP_MS / 60_000} minutes.`
