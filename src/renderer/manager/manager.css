@@ -202,7 +202,7 @@
 /* The days still to come this week: a faint baseline, so the gap reads as not yet rather than as
    nothing done. */
 .manager-bar.later {
-  background: var(--brightBlack);
+  background: var(--muted);
   opacity: 0.4;
 }
 
