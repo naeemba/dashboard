@@ -373,7 +373,7 @@ export const registeredRefusal = (answer: string) => hookRefusal('Nothing ran in
 // The refusal of a lone run the app would not take from the guard: the plain refusal's registration,
 // with the app's reason. A subagent's call is never registered by the guard, so it names no wait.
 export const unregisteredRefusal = (command: string, why: string) => hookRefusal('Nothing ran: a whole test suite, build,'
-  + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why}`
+  + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why.replace(/\.?$/, '.')}`
   + ` Once that is fixed, register it with ${registerLine(command, false)}`);
 
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.

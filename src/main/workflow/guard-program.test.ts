@@ -81,7 +81,7 @@ describe('board guard', () => {
     const asked: string[][] = [];
     const reply = (ok: boolean) => async (command: string, folder: string): Promise<{ ok: boolean; output: string } | null> => {
       asked.push([command, folder]);
-      return { ok, output: ok ? 'registered j7 `pnpm test`, queued 1st. End your turn now.' : 'job run starts in /p, where its cd finds no web.' };
+      return { ok, output: ok ? 'registered j7 `pnpm test`, queued 1st. End your turn now.' : 'job run starts in /p, where its cd finds no web' };
     };
     const machine = { ...nothing, registerJob: reply(true) };
     const call = (command: string, extra: object = {}) => JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, cwd: '/p', ...extra });
@@ -97,7 +97,7 @@ describe('board guard', () => {
     // Outside a pane the plain refusal stands; a refusal from the app is named.
     expect(await reason('pnpm test', {}, { ...machine, registerJob: async () => null })).toContain('job run --');
     const refused = await reason('cd web && pnpm test', {}, { ...machine, registerJob: reply(false) });
-    expect(refused).toContain('cd finds no web');
+    expect(refused).toContain('cd finds no web. Once that is fixed');
     expect(refused).toContain("job run -- 'cd web && pnpm test', then end your turn");
   });
 });
