@@ -262,7 +262,7 @@ describe('applyMessage', () => {
 
   it('draws a job\'s result the app typed in as that job, a turn nobody typed, as sent and as read back', () => {
     const result = 'job j7 `pnpm test` in /work/app: exit 1 after 58s. Last 1 lines:\nFAIL a.test.ts\nFull log: /data/jobs/j7.log';
-    const job = { id: 'j7', command: 'pnpm test', folder: '/work/app', ended: 'exit 1 after 58s', lines: ['FAIL a.test.ts'], log: '/data/jobs/j7.log' };
+    const job = { id: 'j7', command: 'pnpm test', folder: '/work/app', ended: 'exit 1 after 58s', failed: [], lines: ['FAIL a.test.ts'], log: '/data/jobs/j7.log' };
     const drawn = { kind: 'event', title: 'job j7 pnpm test: exit 1 after 58s', body: result, startsTurn: true, job };
     expect(prompted(result).entries).toEqual([drawn]);
     expect(fold([{ type: 'user', parent_tool_use_id: null, message: { content: result } }]).entries).toEqual([drawn]);
