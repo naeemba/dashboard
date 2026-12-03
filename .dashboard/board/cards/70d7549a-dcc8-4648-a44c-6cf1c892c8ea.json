@@ -1,0 +1,11 @@
+{
+  "id": "70d7549a-dcc8-4648-a44c-6cf1c892c8ea",
+  "title": "One reader of nested shell commands for every guard",
+  "notes": "Follow-up from PR #522. The board and shared-tooling guards (shellWrites in hook-answer.ts) now see through time, stdbuf, xargs and find -exec/-execdir/-delete/-fprint, but the running-app guard and the heavy-run guard (heavy-runs.ts) keep their own xargs/find rules and do not look inside find -exec (e.g. 'find … -exec pkill …' gets past the running-app guard). Give all guards one shared reader that yields each nested command, so a wrapper learnt once covers every guard.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-03T11:33:26.743Z",
+  "updatedAt": "2026-12-03T11:33:26.743Z",
+  "column": "Backlog",
+  "order": 15
+}
