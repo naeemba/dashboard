@@ -126,7 +126,7 @@ export async function askRunningApp(commandArguments: readonly string[], older: 
 
 // The app's answer to the words, asked from `directory`. Which app, and starting it when none answers
 // and `mayStart` allows, is reach-app.ts's; not reaching one is a refusal saying so.
-async function runningAppReply(commandArguments: readonly string[], directory: string, older: readonly string[], mayStart: boolean): Promise<SessionReply> {
+export async function runningAppReply(commandArguments: readonly string[], directory: string, older: readonly string[], mayStart: boolean): Promise<SessionReply> {
   const userData = appUserDataFolder();
   const reached = await reachApp({
     paneSocket: process.env.DASHBOARD_SOCKET,

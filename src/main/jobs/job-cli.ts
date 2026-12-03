@@ -25,7 +25,7 @@ export const JOB_USAGE = `job — the app's queue of heavy runs, one machine-wid
   job cancel <id>           withdraw a queued job, or stop a running one
 
 An agent of a session the app started never runs a heavy command in its own call: the guard refuses
-it, naming the job run line. run answers at once with the job's id and place: end your turn there.
+it, naming the job run line, or registers it itself when the line is the run alone. run answers at once with the job's id and place: end your turn there.
 When the job ends its exit code, last lines and log path are typed into the session that registered
 it, or told to the project's main once that pane is another agent's. Never wait, poll or sleep for one.
 The same command again in the same folder answers the job already registered; one worktree runs one

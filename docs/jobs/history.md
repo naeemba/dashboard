@@ -26,3 +26,6 @@ One line per merged change: date and why.
   heap refusals and 3 failed `cd`s in a sweep of 51 sessions
 - 2026-12-03 — `job run --wait`: a workflow subagent waits on its job in its
   call, and the guard names it to one, instead of polling `job list`
+- 2026-12-03 — the guard registers a lone whole run itself and answers
+  `registered jN`: 8 of 33 refusals in the 2.66 sweep were the run alone,
+  retyped as `job run` at the cost of a turn

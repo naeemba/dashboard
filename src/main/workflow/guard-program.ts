@@ -3,7 +3,12 @@ import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
-import { fromSubagent, heavyRunGuard } from './heavy-runs';
+import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, unregisteredRefusal } from './heavy-runs';
+import { textField } from './hook-answer';
+import { jobRequestWords } from '../jobs/job-program';
+import { runningAppReply } from '../workers/session-socket';
+import type { SessionReply } from '../workers/session-cli';
+import { failureText } from '../../shared/errors/failure';
 import { gitNow } from '../app/git';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -87,15 +92,35 @@ export function linkTargets(folder: string): string[] {
   }
 }
 
+// The app's answer to a job the guard registers itself for this pane, from `folder`; null outside a
+// pane the app opened.
+export type JobRegistration = { registerJob: (command: string, folder: string) => Promise<SessionReply | null> };
+
 // What the program prints for a hook's input: a failed call's notice (only the `--jobs` entry is
 // registered for failures, in the sessions the app starts), every other event the guards' refusal.
+// A lone whole run that every other guard lets through is registered by the guard itself
+// (jobs-decision-11), but a workflow subagent's, which waits on its job in a call of its own
+// (jobs-decision-10). The plain refusal stands when the app is not asked or does not take it.
 export async function hookAnswer(
-  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine, startFolder: string | undefined,
-  jobs: boolean, worker: boolean,
+  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine & JobRegistration,
+  startFolder: string | undefined, jobs: boolean, worker: boolean,
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
-  return guardAnswer(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  const answer = guardAnswer(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  const lone = input.tool_name === 'Bash' ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
+  // The heavy-run guard's own refusal, so no guard before it refused the line.
+  const heavy = answer === JSON.stringify(heavyRunGuard('Bash', input.tool_input));
+  if (!jobs || lone === null || !heavy || fromSubagent(input) || typeof input.cwd !== 'string') return answer;
+  const reply = await machine.registerJob(lone, input.cwd).catch((error: unknown) => ({ ok: false, output: failureText(error) }));
+  if (reply === null) return answer;
+  return JSON.stringify(reply.ok ? registeredRefusal(reply.output) : unregisteredRefusal(lone, reply.output));
+}
+
+// The guard's own registration, sent as `job run` sends it, never starting the app.
+async function registerJob(command: string, folder: string): Promise<SessionReply | null> {
+  const words = jobRequestWords({ verb: 'run', command, wait: false }, folder);
+  return words === null ? null : runningAppReply(words, folder, words, false);
 }
 
 // The `board guard` program, which runBoardProgram (board-program.ts) hands the `guard` word to: the
@@ -107,6 +132,7 @@ export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<n
     cgroup: appCgroup, cgroupFile,
     kills: outOfMemoryKills,
     now: Date.now,
+    registerJob,
   };
   process.stdout.write(await hookAnswer(readFileSync(0, 'utf8'), process.env.DASHBOARD_BOARD, process.argv[1], machine, process.env.CLAUDE_PROJECT_DIR, jobs, worker));
   return 0;

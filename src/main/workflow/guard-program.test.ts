@@ -64,7 +64,7 @@ describe('board guard', () => {
 
   // Only the app's sessions register the `--jobs` entry for failures; the user's own entry never sees one.
   it('answers a failed call with the kill notice, as the jobs entry only', async () => {
-    const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', cgroupFile: async (_folder: string, file: string) => (file === 'memory.max' ? '4294967296' : 'oom 1\noom_kill 1'), kills: async () => 1, now: () => 0 };
+    const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', cgroupFile: async (_folder: string, file: string) => (file === 'memory.max' ? '4294967296' : 'oom 1\noom_kill 1'), kills: async () => 1, now: () => 0, registerJob: async () => null };
     const failure = JSON.stringify({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'pnpm build' }, error: 'Exit code 137' });
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('at its 4G cap');
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false, false)).toBe('');
@@ -74,6 +74,28 @@ describe('board guard', () => {
     const inSubagent = (input: string) => JSON.stringify({ ...JSON.parse(input) as object, agent_id: 'a21fe819' });
     expect(await hookAnswer(inSubagent(build), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
     expect(await hookAnswer(inSubagent(failure), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
+  });
+
+  it('registers a lone whole run itself, and leaves the rest to the plain refusal', async () => {
+    const asked: string[][] = [];
+    const reply = (ok: boolean) => async (command: string, folder: string): Promise<{ ok: boolean; output: string } | null> => {
+      asked.push([command, folder]);
+      return { ok, output: ok ? 'registered j7 `pnpm test`, queued 1st. End your turn now.' : 'job run starts in /p, where its cd finds no web.' };
+    };
+    const machine = { ...nothing, cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: reply(true) };
+    const call = (command: string, extra: object = {}) => JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, cwd: '/p', ...extra });
+    const reason = async (command: string, extra: object = {}, guard = machine) => (JSON.parse(await hookAnswer(call(command, extra), '/app/board.js', 'board.js', guard, undefined, true, false)) as {
+      hookSpecificOutput: { permissionDecisionReason: string };
+    }).hookSpecificOutput.permissionDecisionReason;
+    expect(await reason('NODE_OPTIONS=--max-old-space-size=8192 pnpm test')).toContain('registered j7');
+    expect(asked).toEqual([['pnpm test', '/p']]);
+    // An edit before the run and a subagent's call are never registered.
+    expect(await reason("sed -i 's/a/b/' src/a.ts && pnpm test")).toContain('job run --');
+    expect(await reason('pnpm test', { agent_id: 'a21fe819' })).toContain('job run --wait');
+    expect(asked).toHaveLength(1);
+    // Outside a pane the plain refusal stands; a refusal from the app is named.
+    expect(await reason('pnpm test', {}, { ...machine, registerJob: async () => null })).toContain('job run --');
+    expect(await reason('cd web && pnpm test', {}, { ...machine, registerJob: reply(false) })).toContain('cd finds no web');
   });
 });
 

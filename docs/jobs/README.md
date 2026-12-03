@@ -27,6 +27,12 @@ Now:
   run. A typechecker behind xargs is heavy whatever it is fed, so its line
   comes back without xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
+- **A lone whole run is registered by the guard itself**: when the refused
+  line is the run and nothing else (`pnpm check`, `cd web && pnpm test`), the
+  guard sends it to the queue as `job run` would and refuses with the app's
+  `registered jN` answer, so the agent only ends its turn (jobs-decision-11).
+  A line with an edit, a pipe or a redirect, a workflow subagent's call, or one
+  the app refuses keeps the plain refusal.
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
   command with the folder and the environment of the call that ran it, but a
   temporary folder of its own, removed when it ends (command-decision-15), and
@@ -98,7 +104,8 @@ own Bash does.
 - `src/main/jobs/job-cli.ts`, `job-program.ts`, `job-requests.ts`: the `job`
   command, its program and its door on the session socket.
 - `src/main/workflow/heavy-runs.ts`: what a heavy run is (`runsHeavy`, the one
-  predicate) and the guard's refusal.
+  predicate) and the guard's refusal; `guard-program.ts` sends a lone run to
+  the queue itself.
 - `src/shared/settings/job-settings.ts`: the `jobs` settings.
 - `src/shared/jobs/listed-job.ts`: a job as `job list` reads it, for the
   manager's queues section.
@@ -107,9 +114,9 @@ own Bash does.
 
 ## Acceptance scenarios
 
-- A worker runs `pnpm check` in its Bash: refused, with the job run line to
-  use. It registers, gets `registered job j4, queued 2nd, waiting: all 2 slots
-  taken: j2, j3`, ends its turn. Main hears nothing. Minutes later
+- A worker runs `pnpm check` in its Bash: refused, and the guard has
+  registered it: `registered job j4, queued 2nd, waiting: all 2 slots taken:
+  j2, j3`. It ends its turn. Main hears nothing. Minutes later
   ``job j4 `pnpm check` ... exit 0 after 3m40s`` is typed into it and it goes on.
 - Two workers in one folder register `pnpm check`: both get `j4`, both are
   told when it ends.
