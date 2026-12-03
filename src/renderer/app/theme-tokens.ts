@@ -55,8 +55,11 @@ export function themeTokens(theme: Record<string, string>): Record<string, strin
   // where a quarter turns a white page's bars and dialogs mid-grey.
   const dark = luminance(background) < luminance(foreground);
   const sunken = mix(background, '#000000', dark ? 0.75 : 0.95);
-  // A step toward the foreground, smaller when the foreground has little contrast to give away.
-  const raised = mix(foreground, background, shareWhere(0.06, 0, (share) => readsOn([mix(foreground, background, share)], foreground, MINIMUM['text-strong'])));
+  // A step toward the foreground, smaller when the foreground has little contrast to give away. A
+  // foreground already short of it on the page keeps the full step: shrinking it would buy nothing.
+  const raisedShare = contrastRatio(foreground, background) < MINIMUM['text-strong'] ? 0.06
+    : shareWhere(0.06, 0, (share) => readsOn([mix(foreground, background, share)], foreground, MINIMUM['text-strong']));
+  const raised = mix(foreground, background, raisedShare);
   const overlay = mix(foreground, sunken, 0.04);
   const surfaces = [background, sunken, raised, overlay];
   const text = (preferred: number, minimum: number) => mix(foreground, background, shareWhere(preferred, 1, (share) => readsOn(surfaces, mix(foreground, background, share), minimum)));

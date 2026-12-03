@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEME } from '../../shared/app/theme';
-import { contrastRatio, mix, readabilityFailures } from './theme-tokens';
+import { contrastRatio, mix, readabilityFailures, themeTokens } from './theme-tokens';
 
 // Catppuccin Mocha as alacritty's theme writes it: black lighter than the background, brightWhite
 // dimmer than white, the two things the old palette-named surfaces and titles assumed the other way.
@@ -32,6 +32,11 @@ describe('theme tokens', () => {
 
   it.each(THEMES)('keeps every text readable on every surface under %s', (_name, theme) => {
     expect(readabilityFailures(theme)).toEqual([]);
+  });
+
+  it('keeps the card fill when the foreground falls short on the page itself', () => {
+    const solarizedLight = { ...THEME, background: '#fdf6e3', foreground: '#657b83' };
+    expect(themeTokens(solarizedLight)['surface-raised']).toBe(mix('#657b83', '#fdf6e3', 0.06));
   });
 
   it('names a pair that falls short', () => {
