@@ -1,0 +1,11 @@
+{
+  "id": "ad4221ac-e1a9-4197-8749-8c30ac842fbb",
+  "title": "Release: keep re-running a leg GitHub gave no runner until it builds, capped",
+  "notes": "User ask 2026-12-03. #528 made release.sh re-run once when the only failure is a cancelled leg with zero steps (no runner, the macOS leg in 3 of 3 releases on 2026-12-01). Extend it: re-run such a leg again and again until it builds, with a cap (e.g. 5 attempts or 2 hours total, a setting), a wait between attempts, and a clear line each time ('macOS leg got no runner, attempt 3 of 5'). Stop at once on any real failure (a leg with steps that failed). Also cover a release started from the Actions tab or a tag push, which release.sh never sees: a workflow_run workflow on the Release workflow's completion that re-runs the failed jobs under the same rule and cap (it needs actions: write). One decision module for 'is this a runnerless failure, and is another attempt allowed', shared by both doors, with tests over real job payloads (run 46709083954 attempt 1).",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-03T14:21:15.650Z",
+  "updatedAt": "2026-12-03T14:21:15.651Z",
+  "column": "Backlog",
+  "order": 19
+}
