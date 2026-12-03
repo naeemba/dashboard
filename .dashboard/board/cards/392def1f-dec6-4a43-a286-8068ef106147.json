@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T11:22:53.866Z",
-  "updatedAt": "2026-12-03T12:04:04.644Z",
+  "updatedAt": "2026-12-03T12:09:31.165Z",
   "branch": "release-sh-re-runs-a-runnerless-macos-leg-o",
-  "column": "Doing",
-  "order": 2
+  "pullRequest": 528,
+  "comments": [
+    {
+      "at": "2026-12-03T12:09:31.126Z",
+      "body": "Pull request #528 opened: release.sh re-runs a runnerless macOS leg once https://github.com/naeemba/dashboard/pull/528"
+    }
+  ],
+  "column": "Review",
+  "order": 6
 }
