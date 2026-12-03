@@ -5,7 +5,7 @@ import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
 import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
-import { eventLevel, type FrictionContext, type FrictionDraft, type FrictionKind } from '../../shared/friction/friction-entry';
+import type { FrictionKind } from '../../shared/friction/friction-entry';
 import { paneContext, recordFriction } from '../friction/friction-log';
 import { appUserDataFolder } from '../command/app-address';
 import { jobRequestWords } from '../jobs/job-program';
@@ -77,7 +77,7 @@ function recordRefusal(input: Record<string, unknown>, kind: GuardKind, answer: 
   const tool = input.tool_input;
   const call = textField(tool, 'command') || textField(tool, FILE_FIELDS[String(input.tool_name)] ?? '');
   machine.record({
-    kind, level: eventLevel(kind), text: reason, ...(call === '' ? {} : { command: call }),
+    kind, text: reason, ...(call === '' ? {} : { command: call }),
   }, typeof input.cwd === 'string' ? input.cwd : undefined, typeof input.session_id === 'string' ? input.session_id : undefined);
 }
 
@@ -123,7 +123,7 @@ export type JobRegistration = { registerJob: (command: string, folder: string) =
 // Where a refusal is written: the hook's process records it itself (friction-log.ts), from the call's
 // folder and session; a test stands in for it.
 export type FrictionRecorder = {
-  record: (draft: Omit<FrictionDraft, keyof FrictionContext>, folder: string | undefined, session: string | undefined) => void;
+  record: (draft: { kind: GuardKind; text: string; command?: string }, folder: string | undefined, session: string | undefined) => void;
 };
 
 // What the program prints for a hook's input: a failed call's notice (only the `--jobs` entry is

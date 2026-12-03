@@ -165,7 +165,7 @@ describe('pane.start', () => {
     expect(told).toEqual(['/work/api: q2 did not start: commit or stash them first']);
     // The failed start is in the friction log, the one that started is not.
     expect(friction).toEqual([{
-      kind: 'start-failed', level: 'error', text: 'commit or stash them first', command: 'ship q2', project: '/work/api', card: 'a', cardTitle: 'A',
+      kind: 'start-failed', text: 'commit or stash them first', command: 'ship q2', project: '/work/api', card: 'a', cardTitle: 'A',
     }]);
   });
 

@@ -13,7 +13,7 @@ describe('the friction log', () => {
     writeFileSync(path.join(userData, 'worktrees.json'), JSON.stringify({ entries: [{
       cardId: 'c1', title: 'Fix it', projectPath: '/p', branch: 'fix-it', worktreePath: '/p.worktrees/fix-it', pane: 2, startedAt: '2026-12-03T09:00:00Z', reviewing: false,
     }] }));
-    expect(recordFriction(userData, { kind: 'board', level: 'warn', text: 'refused', folder: '/p.worktrees/fix-it/src', pane: '1:2' }, WHEN)).toBe(true);
+    expect(recordFriction(userData, { kind: 'board', text: 'refused', folder: '/p.worktrees/fix-it/src', pane: '1:2' }, WHEN)).toBe(true);
     recordFriction(userData, { kind: 'feedback', level: 'info', text: 'a wish', folder: '/elsewhere' }, WHEN);
     expect(readFriction(userData)).toEqual([
       {
@@ -40,5 +40,14 @@ describe('the friction log', () => {
     expect(paneContext({ DASHBOARD_PANE: '2:3', DASHBOARD_PANE_PROJECT: '/p', CLAUDE_CODE_SESSION_ID: 's9' }, '/p/src'))
       .toEqual({ folder: '/p/src', project: '/p', pane: '2:3', session: 's9' });
     expect(paneContext({}, '/q', 'hook-session')).toEqual({ folder: '/q', project: '/q', session: 'hook-session' });
+  });
+});
+
+describe('a half line', () => {
+  it('is ended before the next entry, so it costs only itself', () => {
+    const userData = temporaryFolder('friction-');
+    writeFileSync(path.join(userData, FRICTION_FILE), '{"half":');
+    recordFriction(userData, { kind: 'job-failed', text: 'lost' }, WHEN);
+    expect(readFriction(userData)).toEqual([{ time: WHEN.toISOString(), kind: 'job-failed', level: 'error', text: 'lost' }]);
   });
 });

@@ -47,7 +47,7 @@ export function parseFeedbackCommand(words: readonly string[]): Parsed {
   if (words[0] === 'list') return readList(words.slice(1));
   const read = readFlagWords(words, ['level']);
   if ('message' in read) return refuse(read.message);
-  const level = read.flags.find(([name]) => name === 'level')?.[1] ?? 'info';
+  const level = new Map(read.flags).get('level') ?? 'info';
   if (!isFrictionLevel(level)) return refuse(`--level is one of ${FRICTION_LEVELS.join(', ')}`);
   const text = read.positional.join(' ').trim();
   return text === '' ? refuse(FEEDBACK_USAGE) : { ok: true, command: { verb: 'send', level, text } };

@@ -1,12 +1,13 @@
 import { relativeAge } from '../app/age';
 import { baseName } from '../app/base-name';
-import { FRICTION_KINDS, FRICTION_LEVELS, type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
+import { type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
 
 // What the friction log reads as, with nothing read here (docs/friction): which entries a filter keeps,
 // the counts per level and kind, the days they fall on, and the words of a row. The manager's feedback
 // screen and `feedback list` both read it, so the two never word an entry differently.
 
-// Each null for every value. `since` is an ISO time or a date, kept as typed.
+// Each null for every value. `since` is an ISO time or a date, kept as typed; feedback-cli.ts refuses one
+// that is neither.
 export type FrictionFilter = { level: FrictionLevel | null; kind: FrictionKind | null; project: string | null; since: string | null };
 export const NO_FILTER: FrictionFilter = { level: null, kind: null, project: null, since: null };
 
@@ -17,7 +18,7 @@ export function filtered(entries: readonly FrictionEntry[], filter: FrictionFilt
   return entries.filter((entry) => (filter.level === null || entry.level === filter.level)
     && (filter.kind === null || entry.kind === filter.kind)
     && (filter.project === null || entry.project === filter.project || (entry.project !== undefined && baseName(entry.project) === filter.project))
-    && (since === null || Number.isNaN(since) || Date.parse(entry.time) >= since));
+    && (since === null || Date.parse(entry.time) >= since));
 }
 
 export type FrictionCounts = { levels: Record<FrictionLevel, number>; kinds: [FrictionKind, number][] };
@@ -40,9 +41,6 @@ export function nextFilter<Value>(values: readonly Value[], current: Value | nul
   const at = values.indexOf(current);
   return at === -1 || at === values.length - 1 ? null : values[at + 1];
 }
-
-export const LEVEL_FILTERS = FRICTION_LEVELS;
-export const KIND_FILTERS = FRICTION_KINDS;
 
 // The projects the entries name, in the order they first appear, for the project filter to walk.
 export function projectsOf(entries: readonly FrictionEntry[]): string[] {
@@ -115,18 +113,18 @@ export function byDay(entries: readonly FrictionEntry[], now: number): FrictionD
   return days;
 }
 
-// The counts as one line: `3 entries: 1 error, 2 warn, 0 info`, and by kind when asked.
-export function countsLine(counts: FrictionCounts, withKinds: boolean): string {
+// The counts: `3 entries: 1 error, 2 warn, 0 info`, then by kind.
+function countsLine(counts: FrictionCounts): string {
   const total = counts.levels.error + counts.levels.warn + counts.levels.info;
   const levels = `${total} ${total === 1 ? 'entry' : 'entries'}: ${counts.levels.error} error, ${counts.levels.warn} warn, ${counts.levels.info} info`;
-  if (!withKinds || counts.kinds.length === 0) return levels;
+  if (counts.kinds.length === 0) return levels;
   return `${levels}\nby kind: ${counts.kinds.map(([kind, count]) => `${kind} ${count}`).join(', ')}`;
 }
 
 // What `feedback list` prints: the counts, then each entry newest first, its head line and then the
 // call and the text, indented, whole.
 export function frictionListText(entries: readonly FrictionEntry[]): string {
-  const lines = [countsLine(frictionCounts(entries), true)];
+  const lines = [countsLine(frictionCounts(entries))];
   for (const entry of [...entries].reverse()) {
     const where = [entry.project, workOf(entry), entry.pane === undefined ? null : `pane ${entry.pane}`].filter((part) => part != null).join(' · ');
     lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`);

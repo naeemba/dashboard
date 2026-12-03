@@ -8,8 +8,8 @@ import { LONGEST_BASH_MS, NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
 import type { ListedJob } from '../../../shared/jobs/listed-job';
 import { listedJobs, listText, nextJob, registeredText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
-import { CANCELLED_BY_YOU, endedText, ran, resultText } from '../../../shared/jobs/job-result';
-import { eventLevel, type FrictionDraft } from '../../../shared/friction/friction-entry';
+import { appFailed, CANCELLED_BY_YOU, endedText, ran, resultText } from '../../../shared/jobs/job-result';
+import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { isFilledText } from '../input';
 
@@ -171,10 +171,10 @@ function end(ports: Ports, id: string, exitCode: number | null, failure?: string
 // Its environment goes: only a run reads it, and the file keeps the latest done jobs.
 function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>): void {
   Object.assign(job, how, { state: 'done', endedAt: isoNow(ports), environment: {} });
-  if (neverEnded(job)) {
+  if (appFailed(job)) {
     const [asker] = job.askers;
     ports.friction({
-      kind: 'job-failed', level: eventLevel('job-failed'), text: endedText(job), command: job.command, folder: job.folder,
+      kind: 'job-failed', text: endedText(job), command: job.command, folder: job.folder,
       ...(asker === undefined ? {} : { pane: asker.pane, project: asker.paneProject }),
     });
   }
@@ -183,16 +183,11 @@ function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>):
   drain(ports);
 }
 
-// A job the app failed rather than its command: never started, stopped at the ceiling, or lost with
-// the pane host. A cancel is somebody's choice and a failing exit code the run's own answer.
-const neverEnded = (job: Job): boolean => job.cancelledBy === undefined
-  && (job.failure !== undefined || job.ceilingMinutes !== undefined || job.exitCode === null || job.exitCode === undefined);
-
 // A registration the queue refused, in the friction log under the pane that asked.
 function recordRefusal(ports: Ports, raw: Record<string, unknown>, refused: string): void {
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
   ports.friction({
-    kind: 'job-refused', level: eventLevel('job-refused'), text: refused,
+    kind: 'job-refused', text: refused,
     command: text(raw.command), folder: text(raw.folder), pane: text(raw.pane), project: text(raw.paneProject),
   });
 }

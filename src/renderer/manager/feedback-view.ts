@@ -2,9 +2,9 @@ import type { Action } from '../../shared/keys/actions';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
-import type { FrictionEntry, FrictionLevel } from '../../shared/friction/friction-entry';
+import { FRICTION_KINDS, FRICTION_LEVELS, type FrictionEntry, type FrictionLevel } from '../../shared/friction/friction-entry';
 import {
-  byDay, entryDetail, entryKey, filtered, frictionCounts, KIND_FILTERS, LEVEL_FILTERS, nextFilter, NO_FILTER, projectsOf, rowMeta, rowTitle,
+  byDay, entryDetail, entryKey, filtered, frictionCounts, nextFilter, NO_FILTER, projectsOf, rowMeta, rowTitle,
   type FrictionFilter,
 } from '../../shared/friction/friction-list';
 import { baseName } from '../../shared/app/base-name';
@@ -124,6 +124,15 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     });
   }
 
+  // Only the highlight moves: a full log is thousands of rows, too many to build again on each arrow.
+  function select(index: number): void {
+    const rows = view.querySelectorAll('.feedback-row');
+    rows[selected]?.classList.remove('highlighted');
+    selected = index;
+    rows[selected]?.classList.add('highlighted');
+    rows[selected]?.scrollIntoView({ block: 'nearest' });
+  }
+
   function toggleOpen(): void {
     const entry = shown[selected];
     if (entry === undefined) return;
@@ -133,8 +142,8 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
   }
 
   function walkFilter(which: 'level' | 'kind' | 'project'): void {
-    if (which === 'level') filter = { ...filter, level: nextFilter(LEVEL_FILTERS, filter.level) };
-    else if (which === 'kind') filter = { ...filter, kind: nextFilter(KIND_FILTERS, filter.kind) };
+    if (which === 'level') filter = { ...filter, level: nextFilter(FRICTION_LEVELS, filter.level) };
+    else if (which === 'kind') filter = { ...filter, kind: nextFilter(FRICTION_KINDS, filter.kind) };
     else filter = { ...filter, project: nextFilter(projectsOf(entries), filter.project) };
     selected = 0;
     draw(true);
@@ -158,8 +167,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
       if (!isActionOf(action, 'feedback')) return;
       switch (action.kind) {
         case 'feedback-select':
-          selected = clampIndex(selected + (action.direction === 'up' ? -1 : 1), shown.length - 1);
-          return draw(true);
+          return select(clampIndex(selected + (action.direction === 'up' ? -1 : 1), shown.length - 1));
         case 'feedback-open': return toggleOpen();
         case 'feedback-filter': return walkFilter(action.filter);
         case 'feedback-filter-reset':

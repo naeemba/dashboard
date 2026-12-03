@@ -22,9 +22,11 @@ export type FrictionContext = {
 };
 
 // What a writer hands over: `text` is the agent's words or the refusal as the agent read it, `command`
-// the call refused or the job's command.
-export type FrictionDraft = FrictionContext & { level: FrictionLevel; kind: FrictionKind; text: string; command?: string };
-export type FrictionEntry = FrictionDraft & { time: string };
+// the call refused or the job's command. Only feedback carries a level; an app event's is its kind's
+// (eventLevel), filled in by the one writer, so no caller can file a failure as a warning.
+export type FrictionDraft = FrictionContext & { text: string; command?: string }
+  & ({ kind: 'feedback'; level: FrictionLevel } | { kind: Exclude<FrictionKind, 'feedback'> });
+export type FrictionEntry = FrictionContext & { time: string; level: FrictionLevel; kind: FrictionKind; text: string; command?: string };
 
 export const FRICTION_FILE = 'friction.log';
 // Two files of a megabyte: a few thousand entries, years of a normal week's refusals.

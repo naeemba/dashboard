@@ -213,8 +213,8 @@ describe('the friction log', () => {
     timers.at(-1)?.run();
     queue.ended('j2', 143);
     expect(friction).toEqual([
-      expect.objectContaining({ kind: 'job-refused', level: 'warn', command: 'pnpm dev', pane: '1:2', project: PROJECT, folder: '/work/app' }),
-      expect.objectContaining({ kind: 'job-failed', level: 'error', command: 'pnpm check', pane: '1:2', text: expect.stringContaining('ceiling') }),
+      expect.objectContaining({ kind: 'job-refused', command: 'pnpm dev', pane: '1:2', project: PROJECT, folder: '/work/app' }),
+      expect.objectContaining({ kind: 'job-failed', command: 'pnpm check', pane: '1:2', text: expect.stringContaining('ceiling') }),
     ]);
   });
 });

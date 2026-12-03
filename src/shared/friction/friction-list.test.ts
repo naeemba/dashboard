@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-entry';
 import {
-  byDay, countsLine, entryDetail, filtered, frictionCounts, frictionListText, nextFilter, NO_FILTER, projectsOf, rowMeta, rowTitle, workOf,
+  byDay, entryDetail, filtered, frictionCounts, frictionListText, nextFilter, NO_FILTER, projectsOf, rowMeta, rowTitle, workOf,
 } from './friction-list';
 
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).toISOString();
@@ -38,17 +38,16 @@ describe('filters and counts', () => {
     expect(filtered(all, { ...NO_FILTER, project: 'shop' })).toEqual([wish]);
     expect(filtered(all, { ...NO_FILTER, project: '/work/dashboard' })).toEqual([refusal]);
     expect(filtered(all, { ...NO_FILTER, since: '2026-12-01' })).toEqual([wish, refusal]);
-    // A since that is no date filters nothing; a project filter skips an entry with no project.
-    expect(filtered(all, { ...NO_FILTER, since: 'soon' })).toEqual(all);
+    // A project filter skips an entry with no project.
     expect(filtered(all, { ...NO_FILTER, project: 'nowhere' })).toEqual([]);
   });
 
   it('counts every level, zero included, and the kinds most first', () => {
     const counts = frictionCounts([refusal, refusal, wish]);
     expect(counts.levels).toEqual({ info: 1, warn: 2, error: 0 });
-    expect(countsLine(counts, true)).toBe('3 entries: 0 error, 2 warn, 1 info\nby kind: heavy-run 2, feedback 1');
-    expect(countsLine(frictionCounts([]), true)).toBe('0 entries: 0 error, 0 warn, 0 info');
-    expect(countsLine(frictionCounts([wish]), false)).toBe('1 entry: 0 error, 0 warn, 1 info');
+    expect(counts.kinds).toEqual([['heavy-run', 2], ['feedback', 1]]);
+    expect(frictionListText([])).toBe('0 entries: 0 error, 0 warn, 0 info');
+    expect(frictionListText([wish]).split('\n').slice(0, 2)).toEqual(['1 entry: 0 error, 0 warn, 1 info', 'by kind: feedback 1']);
   });
 
   it('walks a filter through its values and back to all', () => {

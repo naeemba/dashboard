@@ -110,7 +110,7 @@ describe('board guard', () => {
     await hookAnswer(edit, undefined, 'board.js', machine, undefined);
     await hookAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'ls' } }), undefined, 'board.js', machine, undefined, true);
     expect(recorded).toEqual([
-      [{ kind: 'heavy-run', level: 'warn', text: answer.hookSpecificOutput.permissionDecisionReason, command: 'pnpm build' }, '/p.worktrees/card', 's1'],
+      [{ kind: 'heavy-run', text: answer.hookSpecificOutput.permissionDecisionReason, command: 'pnpm build' }, '/p.worktrees/card', 's1'],
       [expect.objectContaining({ kind: 'board', command: '/p/.dashboard/board/cards/a.json' }), undefined, undefined],
     ]);
   });

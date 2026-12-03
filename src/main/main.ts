@@ -26,7 +26,6 @@ import { registerTasks } from './manager/task-runner';
 import { jobRunner } from './jobs/job-runner';
 import { registerFriction } from './friction/friction-ipc';
 import { recordFriction } from './friction/friction-log';
-import { eventLevel } from '../shared/friction/friction-entry';
 import { readMachine } from './jobs/job-gate';
 import { jobRequests } from './jobs/job-requests';
 import { openAppWindow } from './app/app-window';
@@ -557,7 +556,7 @@ table.handle('memory:read', memorySweep({
   units: async () => recordedUnits(panes.scopeUnits, await chats.units(), workerScreens.paneOf, (slot) => projectIn(slot) !== undefined),
   publish: (snapshot) => sendToRenderer('memory:change', snapshot), killed: (id, text) => {
     chats.tell(paneFromId(id).slot, text);
-    recordFriction(app.getPath('userData'), { kind: 'memory-kill', level: eventLevel('memory-kill'), text, pane: id, project: projectIn(paneFromId(id).slot)?.path, folder: terminalCommands.get(id)?.directory });
+    recordFriction(app.getPath('userData'), { kind: 'memory-kill', text, pane: id, project: projectIn(paneFromId(id).slot)?.path, folder: terminalCommands.get(id)?.directory });
   }, sweepFailed: (error: unknown) => failures.hold(`Memory figures not updated: ${failureText(error)}`),
 }));
 // Every change to a session, from every door (session-actions.ts).

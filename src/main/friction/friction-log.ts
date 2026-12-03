@@ -3,11 +3,12 @@ import path from 'node:path';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 import { logFileNames, needsRotation } from '../../shared/app/log-entry';
 import {
-  FRICTION_FILE, FRICTION_FILE_COUNT, FRICTION_FILE_LIMIT, parseFrictionLine,
+  eventLevel, FRICTION_FILE, FRICTION_FILE_COUNT, FRICTION_FILE_LIMIT, parseFrictionLine,
   type FrictionContext, type FrictionDraft, type FrictionEntry,
 } from '../../shared/friction/friction-entry';
 import { parseWorktrees } from '../ship/worktree-store';
 import { orMissing } from '../app/missing-file';
+import { isInside } from '../panes/shell-directory';
 
 // The friction log on disk (docs/friction): one JSON line an entry, in the app's userData folder,
 // FRICTION_FILE_COUNT files of FRICTION_FILE_LIMIT. recordFriction is the one writer, called where each
@@ -24,8 +25,7 @@ const sizeOf = (file: string): number => orMissing(() => statSync(file).size) ??
 function worktreeOf(userData: string, folder: string): WorktreeEntry | undefined {
   try {
     const text = orMissing(() => readFileSync(path.join(userData, 'worktrees.json'), 'utf8'));
-    const inside = (root: string) => folder === root || folder.startsWith(`${root}${path.sep}`);
-    return text === null ? undefined : parseWorktrees(JSON.parse(text)).find((entry) => inside(entry.worktreePath));
+    return text === null ? undefined : parseWorktrees(JSON.parse(text)).find((entry) => isInside(folder, entry.worktreePath));
   } catch {
     return undefined;
   }
@@ -43,13 +43,17 @@ export function recordFriction(userData: string, draft: FrictionDraft, now: Date
       time: now.toISOString(),
       ...(worktree === undefined ? {} : { card: worktree.cardId, cardTitle: worktree.title, branch: worktree.branch, project: worktree.projectPath }),
       ...draft,
+      level: draft.kind === 'feedback' ? draft.level : eventLevel(draft.kind),
     };
     const line = `${JSON.stringify(entry)}\n`;
     const names = files(userData);
-    if (needsRotation(sizeOf(names[0]), Buffer.byteLength(line), FRICTION_FILE_LIMIT)) {
+    const size = sizeOf(names[0]);
+    if (needsRotation(size, Buffer.byteLength(line), FRICTION_FILE_LIMIT)) {
       rmSync(names[names.length - 1], { force: true });
       for (let index = names.length - 2; index >= 0; index--) orMissing(() => renameSync(names[index], names[index + 1]));
     }
+    // Half a line a killed writer left is ended first, so it costs only itself, not this entry too.
+    else if (size > 0 && !readFileSync(names[0], 'utf8').endsWith('\n')) appendFileSync(names[0], '\n');
     appendFileSync(names[0], line);
     return true;
   } catch (error: unknown) {

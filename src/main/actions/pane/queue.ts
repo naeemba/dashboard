@@ -7,7 +7,7 @@ import type { SavedQueue } from '../../workers/pane-queue-store';
 import { action, bind, isRefused, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
-import { eventLevel, type FrictionDraft } from '../../../shared/friction/friction-entry';
+import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
 // and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued
@@ -164,7 +164,7 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
 // Every start that fails comes through begin: a ship, a review, a `pane start`, now or from the queue.
 function recordFailedStart(ports: PaneQueuePorts, entry: QueueEntry, refused: string): void {
   ports.friction({
-    kind: 'start-failed', level: eventLevel('start-failed'), text: refused, command: `${entry.work.kind} ${entry.id}`, project: entry.projectPath,
+    kind: 'start-failed', text: refused, command: `${entry.work.kind} ${entry.id}`, project: entry.projectPath,
     ...(entry.cardId === null ? {} : { card: entry.cardId }), ...(entry.work.kind === 'ship' ? { cardTitle: entry.work.title } : {}),
   });
 }
