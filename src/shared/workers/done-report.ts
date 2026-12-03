@@ -90,10 +90,13 @@ const DONE_REPORT = new RegExp(`^\\S+ in pane ${PANE_ID_SOURCE} \\(${PANE_ADDRES
 // The worker sends nothing itself: the turn it ends with nothing left running is its report, which
 // main is handed as doneReport's notice. The SendMessage line every prompt carried before that is
 // still read, in a worker resumed from then.
+const REPORT_ASK = 'When done, end your turn with your report to ';
 const REPORT_ASKED = ', saying what you did: the app hands it your last message.';
-export const reportAsk = (mainName: string) => `When done, end your turn with your report to ${mainName}${REPORT_ASKED}`;
-const ASKS_FOR_REPORT = new RegExp(`(?:^|\\n)[ \\t]*(?:When done, end your turn with your report to \\S+${escape(REPORT_ASKED)}`
-  + '|SendMessage to \\S+ when done, saying what you did\\.)[ \\t]*(?:\\r?\\n|$)');
+const SENDMESSAGE_ASK = 'SendMessage to ';
+const SENDMESSAGE_ASKED = ' when done, saying what you did.';
+export const reportAsk = (mainName: string) => `${REPORT_ASK}${mainName}${REPORT_ASKED}`;
+const ASKS_FOR_REPORT = new RegExp(`(?:^|\\n)[ \\t]*(?:${escape(REPORT_ASK)}\\S+${escape(REPORT_ASKED)}`
+  + `|${escape(SENDMESSAGE_ASK)}\\S+${escape(SENDMESSAGE_ASKED)})[ \\t]*(?:\\r?\\n|$)`);
 
 export function asksForReport(prompt: string): boolean {
   return ASKS_FOR_REPORT.test(prompt);
