@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-03T10:45:12.408Z",
-  "updatedAt": "2026-12-03T12:02:35.094Z",
+  "updatedAt": "2026-12-03T12:03:39.142Z",
   "branch": "guard-registers-a-lone-whole-test-run-as-a",
+  "comments": [
+    {
+      "at": "2026-12-03T12:03:39.141Z",
+      "body": "Overlaps PR #525 (job run --wait, card 8492c47d, in Review): both rewrite heavyRunGuard and its refusal lines in src/main/workflow/heavy-runs.ts, and touch guard-program.ts, job-cli.ts, heavy-runs.test.ts, guard-program.test.ts and docs/jobs/{README,decisions,history}.md. #525 also adds a subagent branch (agent_id in the hook input) that this card must respect: a subagent's lone whole run registered by the guard still needs 'job run --wait' to get its result, not 'end your turn'. Best built on top of #525 once it merges."
+    }
+  ],
   "column": "Doing",
   "order": 1
 }
