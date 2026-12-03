@@ -18,9 +18,10 @@ import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
 
 // What may stand before the program a command line runs, with its flags, assignments and timeout's
-// duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`,
-// `xargs -0 npx vitest run`.
-const LAUNCHER = /^(?:sudo|env|command|exec|nohup|nice|time|timeout|xargs|node|nodejs|npx|pnpx|bunx|python[\d.]*)$/;
+// duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`.
+// Never xargs, which hands the program its targets: `xargs npx vitest run` is a run of the files it is
+// fed, light to the gate, and the guard reads it apart (feedsHeavyRun).
+const LAUNCHER = /^(?:sudo|env|command|exec|nohup|nice|time|timeout|node|nodejs|npx|pnpx|bunx|python[\d.]*)$/;
 const SKIPPED = /^(?:-.*|\d+(?:\.\d+)?[smhd]?)$/;
 // A shell assignment before the program: `BUILD_PATH=/tmp/x npm run build`.
 const ASSIGNMENT = /^\w+=/;
@@ -173,29 +174,38 @@ export function runsForever(words: readonly string[]): boolean {
 // split leaves of `2>&1`.
 const REDIRECT = /\s*\d*[<>]+(?:&\d*)?(?:\s*[^\s<>]+)?/g;
 // What opens before a simple command and closes after it: a subshell's or group's bracket, which the
-// line's split leaves on its first and last part (`(pnpm exec vitest run 2>&1 | tail -8)`), and a
-// command substitution given to a variable, whose command is what runs (`V=$(ls -d
-// node_modules/vitest)` runs ls, no vitest).
-const BRACKETS = /^(?:[({\s]|\w+=\$\()+|[)}\s]+$/g;
+// line's split leaves on its first and last part (`(pnpm exec vitest run 2>&1 | tail -8)`).
+const BRACKETS = /^[({\s]+|[)}\s]+$/g;
+// A command substitution given to a variable and nothing else, whose command is what runs (`V=$(ls -d
+// node_modules/vitest)` runs ls, no vitest). One with a program after it runs that program
+// (`TMPDIR=$(mktemp -d) pnpm test`), so it is left whole and read as an assignment.
+const SUBSTITUTED = /^\s*\w+=\$\(([^)]*)\)?\s*$/;
 
 // A simple command as its program is read: its redirects and brackets dropped.
-const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKETS, '');
+const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(SUBSTITUTED, '$1').replace(BRACKETS, '');
 
-// Whether a command line starts something that never ends, in any simple command or `sh -c` body.
-export function startsForever(command: string): boolean {
+// xargs with its flags and their numbers: it hands the program its targets from its input.
+const XARGS = /^(?:\S*\/)?xargs(?:\s+(?:-\S+|\d+))*\s+/;
+
+// Whether any simple command of a line, or of its `sh -c` body, read bare, passes the test.
+function anyCommand(command: string, test: (bare: string) => boolean): boolean {
   return simpleCommands(command).some((part) => {
     const body = shellBody(part);
-    return body === null ? runsForever(wordsOf(bareCommand(part))) : startsForever(body);
+    return body === null ? test(bareCommand(part)) : anyCommand(body, test);
   });
 }
 
-// Whether a command line starts a heavy run, in any simple command or `sh -c` body.
-export function startsHeavyRun(command: string): boolean {
-  return simpleCommands(command).some((part) => {
-    const body = shellBody(part);
-    return body === null ? runsHeavy(wordsOf(bareCommand(part))) : startsHeavyRun(body);
-  });
-}
+// Whether a command line starts something that never ends.
+export const startsForever = (command: string) => anyCommand(command, (bare) => runsForever(wordsOf(bare)));
+
+// Whether a command line starts a heavy run, behind xargs too: what it will be fed is not on the line,
+// so a runner given nothing else is read as the whole run it may be.
+export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => runsHeavy(wordsOf(bare.replace(XARGS, ''))));
+
+// Whether a command line hands a heavy run its targets through xargs (`git diff --name-only | xargs npx
+// vitest run`): the guard refuses it apart, as the line without xargs is the whole run, more than was
+// asked for, and the files named on the line run here.
+export const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => XARGS.test(bare) && runsHeavy(wordsOf(bare.replace(XARGS, ''))));
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 
@@ -290,19 +300,14 @@ export function missingFolder(command: string, folder: string, exists: (path: st
   return null;
 }
 
-// xargs with its flags and their numbers, which LAUNCHER skips: it hands the program its targets from
-// its input, which a job has none of, so the job runs the program alone, the whole run they most often
-// were (`rg -l x -g '*.test.ts' . | xargs npx vitest run`).
-const XARGS = /^(?:\S*\/)?xargs(?:\s+(?:-\S+|\d+))*\s+/;
-
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
-// `sh -c`, its subshell and its xargs, its redirects dropped (the job's log takes its output), joined by `&&`:
+// `sh -c` and its subshell, its redirects dropped (the job's log takes its output), joined by `&&`:
 // the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
 function heavyParts(command: string): string[] {
   return simpleCommands(command).flatMap((part) => {
     const body = shellBody(part);
     if (body !== null) return heavyParts(body);
-    const bare = bareCommand(part).replace(XARGS, '');
+    const bare = bareCommand(part);
     return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
   });
 }
@@ -328,6 +333,11 @@ export function heavyRunGuard(toolName: string, toolInput: unknown) {
       + ` goes to the app's job queue: ${jobRunLine('<command>')}, ${END_TURN}`);
   }
   if (!startsHeavyRun(command)) return undefined;
+  if (feedsHeavyRun(command)) {
+    return hookRefusal('Nothing ran: xargs hands a test runner or script the files it is fed, which no line says, and'
+      + ' without xargs it is the whole run. Name the files on the line to run them here (`npx vitest run a.test.ts'
+      + ` b.test.ts\`); a whole run goes to the app's job queue: ${jobRunLine('<command>')}, ${END_TURN}`);
+  }
   const heavy = heavyPart(command);
   if (!onlyHeavyRuns(heavy)) {
     return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, never in your`

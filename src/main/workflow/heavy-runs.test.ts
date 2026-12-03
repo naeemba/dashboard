@@ -60,6 +60,9 @@ describe('startsHeavyRun', () => {
     'pnpm run -C web lint',
     'bun run --cwd web test',
     'OUT=$(pnpm test)',
+    'TMPDIR=$(mktemp -d) pnpm test',
+    'BUILD_PATH=$(mktemp -d) npm run build',
+    "rg -l x -g '*.test.ts' . | xargs npx vitest run",
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -108,7 +111,8 @@ describe('startsHeavyRun', () => {
     expect(runsHeavy(['node', '/app/node_modules/vitest/dist/workers/forks.js'])).toBe(false);
     // Bare vitest runs once with no terminal, as an agent's call has; on one it is watch (job-gate.ts).
     expect(runsHeavy(['node', '/app/node_modules/vitest/vitest.mjs'])).toBe(true);
-    expect(runsHeavy(['xargs', '-0', 'npx', 'vitest', 'run'])).toBe(true);
+    // xargs feeds the run its files, which its argv in /proc never shows.
+    expect(runsHeavy(['xargs', '-0', 'npx', 'vitest', 'run'])).toBe(false);
   });
 
   // The guard, the job run door and the gate's reading of /proc all go through runsHeavy: a run seen
@@ -223,13 +227,10 @@ describe('heavyPart', () => {
     ['(cd web && pnpm test)', 'cd web && pnpm test'],
     ["bash -c 'cd web && pnpm build' > build.log", 'cd web && pnpm build'],
     ['cd web && pnpm check; cd ..', 'cd web && pnpm check'],
-    // Run on 2026-12-02 and let through: a subshell's bracket made the program `(pnpm`, and xargs no
-    // launcher. A job has no input for xargs, so it runs the program alone.
+    // Run on 2026-12-02 and let through: a subshell's bracket made the program `(pnpm`.
     ['(pnpm exec vitest run 2>&1 | tail -8)', 'pnpm exec vitest run'],
     ['(pnpm lint 2>&1 | tail -5); (pnpm exec vitest run 2>&1 | tail -8)', 'pnpm lint && pnpm exec vitest run'],
     ['(pnpm type-check 2>&1 | tail -5; echo TC=$?)', 'pnpm type-check'],
-    ["rg -l x -g '*.test.ts' . | xargs npx vitest run", 'npx vitest run'],
-    ['find src -name "*.test.ts" | xargs -0 -P 4 npx vitest run', 'npx vitest run'],
   ])('of %s is %s, which the job door takes', (command, heavy) => {
     expect(startsHeavyRun(command)).toBe(true);
     expect(heavyPart(command)).toBe(heavy);
@@ -271,6 +272,12 @@ describe('heavyRunGuard', () => {
   it('names the heap each job already has when it refuses a NODE_OPTIONS', () => {
     expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
+
+  it.each(["git diff --name-only | grep '\\.test\\.ts$' | xargs pnpm exec vitest run", 'find src -name "*.test.ts" | xargs -0 -P 4 npx vitest run'])(
+    'refuses a run xargs feeds by asking for the files on the line, never handing back the whole run: %s', (command) => {
+      expect(reason(command)).toContain('Name the files on the line');
+      expect(reason(command)).not.toContain('Register it with');
+    });
 
   it('refuses leaving the scope, naming the queue', () => {
     expect(reason('systemd-run --user --scope pnpm test')).toContain('leaves this pane\'s scope');

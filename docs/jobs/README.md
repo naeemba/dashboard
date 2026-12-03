@@ -21,8 +21,11 @@ Now:
   scope. Test files, a filter or one folder, `--watch`, `--version`,
   `lint-staged` and git's own hooks still run in the call; two folders or more,
   or a script given a workspace (`npm run type-check -w api`), are heavy, as is
-  one inside a subshell (`(pnpm lint 2>&1 | tail -5)`) or behind `xargs`, whose
-  line it hands back without xargs: a job has no input to give it.
+  one inside a subshell (`(pnpm lint 2>&1 | tail -5)`). A runner behind `xargs`
+  with no files of its own is refused with no line handed back, as without
+  xargs it is the whole run: name the files on the line, or register the whole
+  run. The queue's gate does not count an xargs process, whose files its argv
+  never shows.
 - **`dashboard job run -- '<command>'`** (or the `job_run` tool) registers the
   command with the folder and the environment of the call that ran it, but a
   temporary folder of its own, removed when it ends (command-decision-15), and
