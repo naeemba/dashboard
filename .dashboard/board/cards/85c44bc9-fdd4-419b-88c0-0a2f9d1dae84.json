@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-03T12:36:06.739Z",
-  "updatedAt": "2026-12-03T13:21:30.016Z",
+  "updatedAt": "2026-12-03T13:55:03.400Z",
   "branch": "friction-log-the-app-records-what-agents-ru",
   "pullRequest": 530,
   "comments": [
     {
       "at": "2026-12-03T13:21:29.945Z",
       "body": "Pull request #530 opened: Friction log: the app records what agents run into, and agents can send feedback https://github.com/naeemba/dashboard/pull/530"
+    },
+    {
+      "at": "2026-12-03T13:55:03.400Z",
+      "body": "Review loop: converged, ready to merge. 2 rounds: round 1 fixed 10 threads (bf282559); round 2 fixed the 2 low threads left (afb5450c: --since refuses impossible dates; e81e46ff: queueRefused set only for refusals queue.run recorded, so an unreachable app still logs heavy-run). The final check marked e81e46ff rejected, but its own note calls the fix correct; thread PRRT_kwDOUMhmY86_Lk-Y left for a human to confirm. CI green on the head commit. The card's scope and design are unchanged."
     }
   ],
   "column": "Review",
