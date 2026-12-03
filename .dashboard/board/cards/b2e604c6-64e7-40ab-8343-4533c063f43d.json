@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-02T11:21:31.294Z",
-  "updatedAt": "2026-12-03T10:37:30.203Z",
+  "updatedAt": "2026-12-03T10:45:53.468Z",
   "branch": "job-finished-message-lists-what-failed",
-  "column": "Doing",
+  "pullRequest": 518,
+  "comments": [
+    {
+      "at": "2026-12-03T10:45:53.431Z",
+      "body": "Pull request #518 opened: Lead a job's result with what its log says failed https://github.com/naeemba/dashboard/pull/518"
+    }
+  ],
+  "column": "Review",
   "order": 1
 }
