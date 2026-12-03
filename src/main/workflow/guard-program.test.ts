@@ -10,7 +10,7 @@ describe('board guard', () => {
   const nothing = {
     listProcesses: () => null, exists: () => false, listWorktrees: () => null,
     tooling: { claude: path.join(os.homedir(), '.claude'), realPath: (file: string) => file, linkTargets: () => [] },
-    cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: async () => null,
+    cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: async () => null, record: () => {},
   };
   const write = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/p/.dashboard/board/cards/a.json' } });
 
@@ -99,6 +99,20 @@ describe('board guard', () => {
     const refused = await reason('cd web && pnpm test', {}, { ...machine, registerJob: reply(false) });
     expect(refused).toContain('cd finds no web. Once that is fixed');
     expect(refused).toContain("job run -- 'cd web && pnpm test', then end your turn");
+  });
+
+  it('records each refusal under its guard, worded as the agent read it, and nothing it lets through', async () => {
+    const recorded: unknown[][] = [];
+    const machine = { ...nothing, record: (...entry: unknown[]) => { recorded.push(entry); } };
+    const build = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build' }, cwd: '/p.worktrees/card', session_id: 's1' });
+    const answer = JSON.parse(await hookAnswer(build, '/app/board.js', 'board.js', machine, undefined, true)) as { hookSpecificOutput: { permissionDecisionReason: string } };
+    const edit = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/p/.dashboard/board/cards/a.json' } });
+    await hookAnswer(edit, undefined, 'board.js', machine, undefined);
+    await hookAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'ls' } }), undefined, 'board.js', machine, undefined, true);
+    expect(recorded).toEqual([
+      [{ kind: 'heavy-run', level: 'warn', text: answer.hookSpecificOutput.permissionDecisionReason, command: 'pnpm build' }, '/p.worktrees/card', 's1'],
+      [expect.objectContaining({ kind: 'board', command: '/p/.dashboard/board/cards/a.json' }), undefined, undefined],
+    ]);
   });
 });
 

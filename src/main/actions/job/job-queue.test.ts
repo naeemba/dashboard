@@ -5,6 +5,7 @@ import { jobLog } from '../../jobs/job-command';
 import type { SavedJobs } from '../../jobs/job-store';
 import type { Job, MachineReading } from '../../jobs/jobs';
 import { jobQueue, type JobQueuePorts } from './job-queue';
+import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
 const PROJECT = '/work/app';
 const idle: MachineReading = { cores: 16, load: 1, availableGigabytes: 20, outside: [] };
@@ -21,6 +22,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
   const timers: { ms: number; run: () => void }[] = [];
   let latest: SavedJobs = saved;
   let changes = 0;
+  const friction: FrictionDraft[] = [];
   const ports: JobQueuePorts = {
     save: (next) => { latest = next; },
     changed: () => { changes += 1; },
@@ -39,11 +41,12 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
     tellMain: (projectPath, text) => { mains.push([projectPath, text]); },
     now: () => Date.parse('2026-11-30T10:00:00.000Z'),
     after: (ms, run) => { timers.push({ ms, run }); },
+    friction: (draft) => { friction.push(draft); },
     ...overrides,
   };
   const queue = jobQueue(saved, ports);
   const run = (command: string, pane = '1:2', folder = '/work/app') => queue.run.call({ command, folder, environment: { PATH: '/bin' }, pane, paneProject: PROJECT });
-  return { queue, run, spawned, killed, prompts, mains, alive, timers, saved: () => latest, changes: () => changes };
+  return { queue, run, spawned, killed, prompts, mains, alive, timers, friction, saved: () => latest, changes: () => changes };
 }
 
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
@@ -196,6 +199,23 @@ describe('a job ending', () => {
     await run('pnpm check');
     await settle();
     expect(prompts).toEqual([['1:2', 'job j1 `pnpm check` in /work/app: did not start: no shell.']]);
+  });
+});
+
+describe('the friction log', () => {
+  it('records a refused registration and a job stopped at the ceiling, never one that exited', async () => {
+    const { queue, run, timers, friction } = queueWith();
+    queue.ready(new Set(), () => null);
+    await run('pnpm dev');
+    await run('pnpm test');
+    queue.ended('j1', 1);
+    await run('pnpm check');
+    timers.at(-1)?.run();
+    queue.ended('j2', 143);
+    expect(friction).toEqual([
+      expect.objectContaining({ kind: 'job-refused', level: 'warn', command: 'pnpm dev', pane: '1:2', project: PROJECT, folder: '/work/app' }),
+      expect.objectContaining({ kind: 'job-failed', level: 'error', command: 'pnpm check', pane: '1:2', text: expect.stringContaining('ceiling') }),
+    ]);
   });
 });
 

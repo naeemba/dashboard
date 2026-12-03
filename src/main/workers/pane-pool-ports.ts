@@ -7,6 +7,7 @@ import { peekBoard } from '../board/board-store';
 import { budgetVerdict } from '../command/budget-cli';
 import { WEEKLY_USAGE_FILE } from '../usage/weekly-usage-file';
 import { processAlive } from '../app/process-alive';
+import { recordFriction } from '../friction/friction-log';
 import { budgetHold, type CardWork, type QueueEntry } from './pane-pool';
 import { PANE_QUEUE_FILE, readQueue, writeQueue, type SavedQueue } from './pane-queue-store';
 
@@ -14,7 +15,7 @@ import { PANE_QUEUE_FILE, readQueue, writeQueue, type SavedQueue } from './pane-
 // boards, and the start of a ship or a review, which card-actions.ts holds. The rest is the session
 // command's (session-requests.ts).
 
-export type PoolPorts = Pick<PaneQueuePorts, 'save' | 'cap' | 'budget' | 'board' | 'drainBoard' | 'now' | 'move' | 'gone' | 'alive'> & {
+export type PoolPorts = Pick<PaneQueuePorts, 'save' | 'cap' | 'budget' | 'board' | 'drainBoard' | 'now' | 'move' | 'gone' | 'alive' | 'friction'> & {
   saved: SavedQueue;
   beginCard(entry: QueueEntry, work: CardWork): Promise<{ output: string } | Refused>;
 };
@@ -51,5 +52,6 @@ export function poolPorts(userData: string, settings: () => Settings, cards: Car
     ...cards,
     now: Date.now,
     alive: processAlive,
+    friction: (draft) => { recordFriction(userData, draft); },
   };
 }

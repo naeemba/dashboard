@@ -16,6 +16,7 @@ import { JOBS_FILE, readJobs, writeJobs } from './job-store';
 import type { Job, MachineReading } from './jobs';
 import { RESULT_LINES } from '../../shared/jobs/job-result';
 import { failedLines } from './job-failures';
+import { recordFriction } from '../friction/friction-log';
 
 // The job queue (actions/job/job-queue.ts) on main's pieces: its file and logs in the app's user data,
 // each run a headless pane of the pane host in a `job` scope (jobs-decision-3), and its result typed
@@ -151,6 +152,7 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
       if (slot !== -1) main.tellMain(slot, text);
     },
     now: Date.now,
+    friction: (draft) => { recordFriction(main.userData, draft); },
     // Unref'd: a ceiling an hour off holds no quit.
     after: (ms, run) => { setTimeout(run, ms).unref(); },
   });

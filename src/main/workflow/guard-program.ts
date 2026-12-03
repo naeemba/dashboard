@@ -4,7 +4,10 @@ import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
 import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, unregisteredRefusal } from './heavy-runs';
-import { textField } from './hook-answer';
+import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
+import { eventLevel, type FrictionContext, type FrictionDraft, type FrictionKind } from '../../shared/friction/friction-entry';
+import { paneContext, recordFriction } from '../friction/friction-log';
+import { appUserDataFolder } from '../command/app-address';
 import { jobRequestWords } from '../jobs/job-program';
 import { askNeverStarting } from '../workers/session-socket';
 import type { SessionReply } from '../workers/session-cli';
@@ -36,23 +39,46 @@ export type GuardMachine = {
   tooling: Omit<ToolingDisk, 'ownFolders'>;
 };
 
-// The guards' refusal, and whether it is the heavy-run guard's, so no guard before it refused.
+// Which guard refused, by the name the friction log files it under (docs/friction).
+type GuardKind = Extract<FrictionKind, 'board' | 'running-app' | 'package-manager' | 'worktree' | 'heavy-run' | 'shared-tooling'>;
+type Refusal = ReturnType<typeof hookRefusal>;
+
+// The first guard's refusal, in their order, and which guard it was; the heavy-run guard is asked only
+// in the sessions the app starts (`jobs`), the shared-tooling one only in a worker's.
 function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
   jobs: boolean, worker: boolean,
-) {
+): { refused: Refusal; kind: GuardKind } | null {
   const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown; agent_id?: unknown };
   const toolName = String(input.tool_name);
   const command = boardVariable === undefined ? programPath : '$DASHBOARD_BOARD';
   const folder = typeof input.cwd === 'string' ? input.cwd : undefined;
-  const earlier = boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')
-    ?? runningAppGuard(toolName, input.tool_input, machine.listProcesses)
-    ?? packageManagerGuard(toolName, input.tool_input, folder, machine.exists)
-    ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder);
-  const heavy = earlier === undefined && jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined;
-  const refused = earlier ?? heavy
-    ?? (worker ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder)) : undefined);
-  return { refused, byHeavyRunGuard: heavy !== undefined };
+  const guards: [GuardKind, () => Refusal | undefined][] = [
+    ['board', () => boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')],
+    ['running-app', () => runningAppGuard(toolName, input.tool_input, machine.listProcesses)],
+    ['package-manager', () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
+    ['worktree', () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
+    ['heavy-run', () => (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
+    ['shared-tooling', () => (worker
+      ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder))
+      : undefined)],
+  ];
+  for (const [kind, guard] of guards) {
+    const refused = guard();
+    if (refused !== undefined) return { refused, kind };
+  }
+  return null;
+}
+
+// The friction log's entry for a refusal as the agent read it: the call refused (its command, or the
+// file it wrote) and where it was made. Recording it is the guard's, never the agent's.
+function recordRefusal(input: Record<string, unknown>, kind: GuardKind, answer: string, machine: FrictionRecorder): void {
+  const reason = (JSON.parse(answer) as Refusal).hookSpecificOutput.permissionDecisionReason;
+  const tool = input.tool_input;
+  const call = textField(tool, 'command') || textField(tool, FILE_FIELDS[String(input.tool_name)] ?? '');
+  machine.record({
+    kind, level: eventLevel(kind), text: reason, ...(call === '' ? {} : { command: call }),
+  }, typeof input.cwd === 'string' ? input.cwd : undefined, typeof input.session_id === 'string' ? input.session_id : undefined);
 }
 
 // Every worktree of the repository `folder` is in, as git lists them, or null outside one.
@@ -94,6 +120,12 @@ export function linkTargets(folder: string): string[] {
 // pane the app opened.
 export type JobRegistration = { registerJob: (command: string, folder: string) => Promise<SessionReply | null> };
 
+// Where a refusal is written: the hook's process records it itself (friction-log.ts), from the call's
+// folder and session; a test stands in for it.
+export type FrictionRecorder = {
+  record: (draft: Omit<FrictionDraft, keyof FrictionContext>, folder: string | undefined, session: string | undefined) => void;
+};
+
 // What the program prints for a hook's input: a failed call's notice (only the `--jobs` entry is
 // registered for failures, in the sessions the app starts), every other event the guards' refusal.
 // `jobs` is the entry of the sessions the app starts, `board guard --jobs`: a heavy run is refused
@@ -101,16 +133,27 @@ export type JobRegistration = { registerJob: (command: string, folder: string) =
 // --worker`: a write to the tooling every session shares is refused there (shared-tooling-guard.ts).
 // A lone whole run that every other guard lets through is registered by the guard itself
 // (jobs-decision-11), but a workflow subagent's, which waits on its job in a call of its own
-// (jobs-decision-10). The plain refusal stands when the app is not asked or does not take it.
+// (jobs-decision-10). The plain refusal stands when the app is not asked or does not take it. Every
+// refusal is recorded in the friction log, worded as the agent read it.
 export async function hookAnswer(
-  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine & JobRegistration,
+  inputText: string, boardVariable: string | undefined, programPath: string,
+  machine: GuardMachine & KilledMachine & JobRegistration & FrictionRecorder,
   startFolder: string | undefined, jobs = false, worker = false,
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
-  const { refused, byHeavyRunGuard } = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
-  const answer = refused === undefined ? '' : JSON.stringify(refused);
-  const lone = byHeavyRunGuard ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
+  const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  const answer = await guardAnswer(input, refusal, machine);
+  if (refusal !== null) recordRefusal(input, refusal.kind, answer, machine);
+  return answer;
+}
+
+// The refusal to print, or the registration the guard made itself in its place.
+async function guardAnswer(
+  input: Record<string, unknown>, refusal: ReturnType<typeof guardRefusal>, machine: JobRegistration,
+): Promise<string> {
+  const answer = refusal === null ? '' : JSON.stringify(refusal.refused);
+  const lone = refusal?.kind === 'heavy-run' ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
   if (lone === null || fromSubagent(input) || typeof input.cwd !== 'string') return answer;
   const reply = await machine.registerJob(lone, input.cwd);
   if (reply === null) return answer;
@@ -133,7 +176,10 @@ export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<n
     kills: outOfMemoryKills,
     now: Date.now,
     registerJob,
-  };
+    record(draft, folder, session) {
+      recordFriction(appUserDataFolder(), { ...paneContext(process.env, folder ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), session), ...draft });
+    },
+  } satisfies Parameters<typeof hookAnswer>[3];
   process.stdout.write(await hookAnswer(readFileSync(0, 'utf8'), process.env.DASHBOARD_BOARD, process.argv[1], machine, process.env.CLAUDE_PROJECT_DIR, jobs, worker));
   return 0;
 }

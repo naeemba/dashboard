@@ -8,8 +8,9 @@ import { LONGEST_BASH_MS, NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
 import type { ListedJob } from '../../../shared/jobs/listed-job';
 import { listedJobs, listText, nextJob, registeredText, sameJob, trimmed, type Job, type JobAsker, type MachineReading } from '../../jobs/jobs';
-import { CANCELLED_BY_YOU, ran, resultText } from '../../../shared/jobs/job-result';
-import { action, bind, type BoundAction } from '../action';
+import { CANCELLED_BY_YOU, endedText, ran, resultText } from '../../../shared/jobs/job-result';
+import { eventLevel, type FrictionDraft } from '../../../shared/friction/friction-entry';
+import { action, bind, isRefused, type BoundAction } from '../action';
 import { isFilledText } from '../input';
 
 // The machine-wide job queue (docs/jobs): every whole suite, build, typecheck or lint an agent of the
@@ -54,6 +55,8 @@ export type JobQueuePorts = {
   // A notice to the main of the project at that path, when its page is open.
   tellMain(projectPath: string, text: string): void;
   now(): number;
+  // An entry in the friction log (docs/friction): a registration refused, a job that never ran to its end.
+  friction(draft: FrictionDraft): void;
   // Runs `run` once after `ms`, a real timer unless a test moves its own clock.
   after(ms: number, run: () => void): void;
 };
@@ -168,9 +171,30 @@ function end(ports: Ports, id: string, exitCode: number | null, failure?: string
 // Its environment goes: only a run reads it, and the file keeps the latest done jobs.
 function finish(ports: Ports, job: Job, how: Pick<Job, 'exitCode' | 'failure'>): void {
   Object.assign(job, how, { state: 'done', endedAt: isoNow(ports), environment: {} });
+  if (neverEnded(job)) {
+    const [asker] = job.askers;
+    ports.friction({
+      kind: 'job-failed', level: eventLevel('job-failed'), text: endedText(job), command: job.command, folder: job.folder,
+      ...(asker === undefined ? {} : { pane: asker.pane, project: asker.paneProject }),
+    });
+  }
   save(ports);
   deliver(ports, job);
   drain(ports);
+}
+
+// A job the app failed rather than its command: never started, stopped at the ceiling, or lost with
+// the pane host. A cancel is somebody's choice and a failing exit code the run's own answer.
+const neverEnded = (job: Job): boolean => job.cancelledBy === undefined
+  && (job.failure !== undefined || job.ceilingMinutes !== undefined || job.exitCode === null || job.exitCode === undefined);
+
+// A registration the queue refused, in the friction log under the pane that asked.
+function recordRefusal(ports: Ports, raw: Record<string, unknown>, refused: string): void {
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+  ports.friction({
+    kind: 'job-refused', level: eventLevel('job-refused'), text: refused,
+    command: text(raw.command), folder: text(raw.folder), pane: text(raw.pane), project: text(raw.paneProject),
+  });
 }
 
 // A server or a watcher would hold a slot every other pane's checks wait on, for good.
@@ -323,8 +347,16 @@ export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
   const ports: Ports = { ...main, state: { next: saved.next, jobs: [...saved.jobs], ready: false, waits: '[]', waiters: new Map() } };
   const waiting = (pane: string) => ports.state.jobs.filter((job) => job.state !== 'done'
     && job.askers.some((asker) => !asker.gone && asker.waits !== true && ports.askerPane(asker) === pane));
+  const run = bind(jobRun, ports);
   return {
-    run: bind(jobRun, ports),
+    run: {
+      ...run,
+      async call(raw) {
+        const result = await run.call(raw);
+        if (isRefused(result)) recordRefusal(ports, raw, result.refused);
+        return result;
+      },
+    },
     list: bind(jobList, ports),
     cancel: bind(jobCancel, ports),
     listed: () => listedJobs(ports.state.jobs, look(ports).waits),
