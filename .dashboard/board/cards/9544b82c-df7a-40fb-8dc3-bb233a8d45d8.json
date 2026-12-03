@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-03T10:45:12.408Z",
-  "updatedAt": "2026-12-03T12:38:30.109Z",
+  "updatedAt": "2026-12-03T12:58:40.740Z",
   "branch": "guard-registers-a-lone-whole-test-run-as-a",
   "pullRequest": 529,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-03T12:38:30.037Z",
       "body": "Pull request #529 opened: Guard registers a lone whole run with the job queue itself https://github.com/naeemba/dashboard/pull/529"
+    },
+    {
+      "at": "2026-12-03T12:58:40.740Z",
+      "body": "Review loop on #529: floor-addressed after 2 rounds, commits c920b3b9 and 07dd1e40, CI green on the head commit, mergeable. Converged, ready to merge. One nit left open below the floor: heavy-runs.ts:377 unregisteredRefusal runs a reason without a full stop into ' Once that is fixed'. Separately: subagents' 'job run --wait -- pnpm check' (j444, j445) fail at 0s because the installed app's job run lacks --wait until #525 ships."
     }
   ],
   "column": "Review",
