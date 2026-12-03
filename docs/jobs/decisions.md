@@ -164,13 +164,13 @@ heap (processes-decision-10); the refusal never said so, so each agent guessed a
 both print) names the flag each job's scope already sets on Linux (`JOB_HEAP_FLAG`, 6144M of 10G;
 off Linux a job runs unscoped) and the way to set a heap by hand, before the program's `.js` file:
 `node --max-old-space-size=N node_modules/typescript/bin/tsc` (a bin name such as `tsc` is read as a
-file in the job's folder, and pnpm's `node_modules/.bin/tsc` is a shell script).
-Accepting the flag and dropping it was turned down: the door would rewrite the command, which the
-guard never does (jobs-decision-1), and a second rule beside `onlyHeavyRuns` would decide the same
-words. Any other `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run build -w
-frontend` was refused, and a build that needs one had no way through the queue), when its value is
-no flag and names no code, as a flag's value is read; the check is no security boundary
-(jobs-decision-7). A `VAR=` after the program is still refused.
+file in the job's folder, and pnpm's `node_modules/.bin/tsc` is a shell script). Accepting the flag
+and dropping it was turned down (and later taken, in jobs-decision-9): the door would rewrite the
+command, which the guard never does (jobs-decision-1), and a second rule beside `onlyHeavyRuns`
+would decide the same words. Any other `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x
+npm run build -w frontend` was refused, and a build that needs one had no way through the queue),
+when its value is no flag and names no code, as a flag's value is read; the check is no security
+boundary (jobs-decision-7). A `VAR=` after the program is still refused.
 
 A `cd` to a folder that is not there, from the folder the job was registered in, is refused at
 registration (`missingFolder`): `cd backend && npm run type-check` registered from inside `backend`
@@ -182,3 +182,21 @@ typecheck, was not read as heavy and the door refused it; every heavy script nam
 `:suffix`, as `test:` and `build:` already did. The guard's refusal of a heavy run in a longer line
 says the rest of the line did not run either, so an edit chained before it (`sed -i … && npx tsc`)
 is run again rather than taken as done.
+
+## jobs-decision-9: A `NODE_OPTIONS` heap is dropped, and a `cd` tried from the worktree's top
+
+Decided on 2026-12-03, from research 5ba68c32 (51 sessions after 2.66.0). Naming the heap in the
+refusal (jobs-decision-8) did not stop it: 4 of 8 refusals still carried
+`NODE_OPTIONS=--max-old-space-size=N`, set before the program or exported ahead of the line. A
+`NODE_OPTIONS` that sets only a heap is now taken and dropped (`withoutHeap` in
+`workflow/heavy-runs.ts`), by the door before it reads the line and by the guard in the line it
+hands back, so the job runs with the scope's own heap, which fits it where a bigger one is killed by
+it. This reverses jobs-decision-8's refusal of the drop: the rewrite shows, as the registered job
+and its result name the command without it, and `onlyHeavyRuns` alone still decides what the line
+may hold, any other `NODE_OPTIONS` included. Off Linux, where a job runs unscoped, the dropped heap
+is not replaced; `node --max-old-space-size=N <program>.js` still sets one.
+
+A `cd` that finds no folder from where the job was registered is tried from the top of its worktree,
+and the job starts there when every folder is found: 3 jobs registered `cd backend` from
+`<worktree>/backoffice` and were refused, the line written from the top. Refused only when neither
+finds it, and the refusal names both.

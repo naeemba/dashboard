@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { JobSettings } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
-import { JOB_HOLDS, missingFolder, onlyHeavyRuns, startsForever } from '../../workflow/heavy-runs';
+import { JOB_HOLDS, missingFolder, onlyHeavyRuns, startsForever, withoutHeap } from '../../workflow/heavy-runs';
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
@@ -152,13 +152,14 @@ const ONLY_HEAVY = `job run takes only whole suites, builds, typechecks and lint
 type RunInput = { command: string; folder: string; environment: Record<string, string>; asker: JobAsker };
 
 function runInput(raw: Record<string, unknown>): RunInput | Refused {
-  const { command, folder, environment, pane, paneProject } = raw;
-  if (!isFilledText(command) || command.trim() === '') return { refused: NO_COMMAND };
+  const { folder, environment, pane, paneProject } = raw;
+  const command = isFilledText(raw.command) ? withoutHeap(raw.command) : '';
+  if (command === '') return { refused: NO_COMMAND };
   if (!isFilledText(folder) || !isFilledText(pane) || !isFilledText(paneProject)) return { refused: 'job run runs only in a pane the app opened' };
   if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
   if (startsForever(command)) return { refused: NEVER_ENDS };
   if (!onlyHeavyRuns(command)) return { refused: ONLY_HEAVY };
-  return { command: command.trim(), folder, environment: textValues(environment), asker: { pane, paneProject, gone: false } };
+  return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false } };
 }
 
 // A registration answers at once: the job it is, new or joined, and where it stands.
@@ -166,15 +167,22 @@ const jobRun = action<Ports, RunInput, { output: string }>('job.run', {
   words: [],
   input: runInput,
   async run(ports, { command, folder, environment, asker }) {
-    const missing = missingFolder(command, folder, ports.exists);
-    if (missing !== null) return { refused: `job run starts in ${folder}, the folder it was registered from, where its cd finds no ${missing}. Nothing was registered: fix or drop the cd.` };
     const worktree = ports.worktreeOf(folder);
-    let job = sameJob(ports.state.jobs, { command, folder });
+    // A cd written from the worktree's top but registered from a subfolder (`cd backend` from
+    // <worktree>/backoffice, 3 failed jobs on 2026-12-02) starts the job at the top when every folder is there.
+    const missing = missingFolder(command, folder, ports.exists);
+    const fromTop = missing !== null && missingFolder(command, worktree, ports.exists) === null;
+    if (missing !== null && !fromTop) {
+      const top = worktree === folder ? '' : `, nor from ${worktree}, the top of its worktree`;
+      return { refused: `job run starts in ${folder}, the folder it was registered from, where its cd finds no ${missing}${top}. Nothing was registered: fix or drop the cd.` };
+    }
+    const start = fromTop ? worktree : folder;
+    let job = sameJob(ports.state.jobs, { command, folder: start });
     const joined = job !== undefined;
     if (job === undefined) {
       const id = `j${ports.state.next}`;
       ports.state.next += 1;
-      job = { id, command, folder, worktree, environment, askers: [asker], queuedAt: isoNow(ports), log: jobLog(ports.logFolder, id), state: 'queued' };
+      job = { id, command, folder: start, worktree, environment, askers: [asker], queuedAt: isoNow(ports), log: jobLog(ports.logFolder, id), state: 'queued' };
       ports.state.jobs.push(job);
       save(ports);
       drain(ports);

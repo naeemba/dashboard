@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun } from './heavy-runs';
+import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 
 describe('startsHeavyRun', () => {
@@ -222,6 +222,23 @@ describe('missingFolder', () => {
     });
 });
 
+describe('withoutHeap', () => {
+  it.each([
+    ['export NODE_OPTIONS=--max-old-space-size=6144 && pnpm check', 'pnpm check'],
+    ['NODE_OPTIONS=--max-old-space-size=12288 tsc', 'tsc'],
+    ['cd web && CI=1 NODE_OPTIONS="--max-old-space-size=8192" pnpm build', 'cd web && CI=1 pnpm build'],
+    ['export NODE_OPTIONS=--max-old-space-size=6144; cd web; pnpm test', 'cd web; pnpm test'],
+  ])('drops the heap from %s', (command, without) => {
+    expect(withoutHeap(command)).toBe(without);
+    expect(onlyHeavyRuns(without)).toBe(true);
+  });
+
+  it.each(['NODE_OPTIONS=--require=./x.js pnpm check', 'NODE_OPTIONS="--max-old-space-size=8192 --require=./x.js" pnpm check',
+    'NODE_OPTIONS= pnpm check', 'pnpm test -- NODE_OPTIONS=--max-old-space-size=1 x'])('leaves %s as it is', (command) => {
+    expect(withoutHeap(command)).toBe(command);
+  });
+});
+
 describe('heavyPart', () => {
   it.each([
     ['pnpm check && git push --force origin main', 'pnpm check'],
@@ -271,8 +288,9 @@ describe('heavyRunGuard', () => {
     expect(reason('pnpm check')).toContain('end your turn');
   });
 
-  it('names the heap each job already has when it refuses a NODE_OPTIONS', () => {
-    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
+  it('hands back a run without a NODE_OPTIONS heap, and names the heap each job already has when it refuses another', () => {
+    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')},`);
+    expect(reason('NODE_OPTIONS=--require=./x.js npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
 
   it.each(["git diff --name-only | grep '\\.test\\.ts$' | xargs pnpm exec vitest run", 'find src -name "*.test.ts" | xargs -0 -P 4 npx vitest run'])(

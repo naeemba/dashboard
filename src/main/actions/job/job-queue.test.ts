@@ -160,6 +160,23 @@ describe('the run-time ceiling', () => {
     expect(saved().jobs).toEqual([]);
     expect(await run('cd backend && npm run type-check')).toEqual({ output: expect.stringMatching(/^registered job j1/) });
   });
+
+  it('starts a cd that finds no folder from a subfolder at the top of its worktree, where it does', async () => {
+    const { run, saved } = queueWith(undefined, { exists: (folder) => folder === resolve('/work/app/backend') });
+    expect(await run('cd backend && npm run type-check', '1:2', '/work/app/packages/core')).toEqual({ output: expect.stringMatching(/^registered job j1/) });
+    expect(saved().jobs[0].folder).toBe('/work/app');
+    expect(await run('cd lib && npm run type-check', '1:2', '/work/app/packages/core'))
+      .toEqual({ refused: expect.stringContaining(`finds no ${resolve('/work/app/packages/core/lib')}, nor from /work/app, the top of its worktree`) });
+  });
+
+  it('drops a NODE_OPTIONS that sets only a heap, and refuses a line that held nothing else', async () => {
+    const { run, saved } = queueWith();
+    await run('export NODE_OPTIONS=--max-old-space-size=6144 && pnpm check');
+    await run("cd web && NODE_OPTIONS='--max-old-space-size=12288' npx tsc --noEmit");
+    expect(saved().jobs.map((job) => job.command)).toEqual(['pnpm check', 'cd web && npx tsc --noEmit']);
+    expect(await run('export NODE_OPTIONS=--max-old-space-size=6144')).toMatchObject({ refused: expect.stringContaining('needs a command') });
+    expect(await run('NODE_OPTIONS=--require=./x.js pnpm check')).toEqual({ refused: expect.stringContaining('job run takes only whole suites') });
+  });
 });
 
 describe('job.cancel', () => {
