@@ -133,12 +133,16 @@ function feedsShell(line: string): boolean {
 // shift, so it opens no heredoc.
 // The closing word is the word after `<<` with its quotes and `\` taken off, as bash reads it:
 // `<<'END-X'`, `<<"EOF"` and `<<\EOF` all close at a line of `END-X` or `EOF`.
-// ponytail: a `<<WORD` inside quotes is read as one too, and a quoted word with a space in it is cut there.
+// A `<<WORD` no later line closes opens nothing, so a `<<` in a quoted message never hides the lines
+// after it.
+// ponytail: a `<<WORD` inside quotes is read as one too when a line closes it, and a quoted word with
+// a space in it is cut there.
 function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
   let closing: string | null = null;
   let script = false;
-  for (const line of command.split('\n')) {
+  const lines = command.split('\n');
+  for (const [index, line] of lines.entries()) {
     if (closing !== null) {
       if (line.trim() !== closing) {
         if (script) kept.push(line);
@@ -149,7 +153,8 @@ function withoutHeredocBodies(command: string): string {
       continue;
     }
     kept.push(line);
-    closing = /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '') ?? null;
+    const word = /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '');
+    closing = word !== undefined && lines.slice(index + 1).some((later) => later.trim() === word) ? word : null;
     script = closing !== null && feedsShell(line);
     if (script) kept.push('(');
   }
@@ -260,9 +265,10 @@ function writtenWords(part: string): string[] {
   return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited];
 }
 
-// What a `find` writes: the paths it starts from, for a `-delete`, or once for each start path as `{}`
-// in the command an `-exec`, `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or `+`. No start
-// path, after the -H, -L, -P or -O options, is `.`.
+// What a `find` writes: the paths it starts from, for a `-delete`, the file after an `-fprint`,
+// `-fprint0`, `-fprintf` or `-fls`, or once for each start path as `{}` in the command an `-exec`,
+// `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or `+`; an `-execdir` or `-okdir` one runs in
+// the start path. No start path, after the -H, -L, -P or -O options, is `.`.
 // ponytail: a `{}` stands for its start path, never the files under it, so only a guard that refuses
 // the folder too (the shared-tooling one) sees `find dir -exec rm {} +` write inside dir.
 function foundWrites(part: string, folder: string): string[] {
@@ -273,9 +279,13 @@ function foundWrites(part: string, folder: string): string[] {
   const starts = words.slice(0, expression === -1 ? undefined : expression);
   const paths = starts.length > 0 ? starts : ['.'];
   const deleted = /\s-delete(?=\s|$)/.test(part) ? paths.map((each) => resolveWord(each, folder)) : [];
-  const executed = [...part.matchAll(/\s-(?:exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|\+)(?=\s|$)/g)]
-    .flatMap((match) => paths.flatMap((each) => shellWrites(match[1].replaceAll('{}', each), folder)));
-  return [...deleted, ...executed];
+  const printed = [...part.matchAll(/\s-(?:fprint0?|fprintf|fls)\s+(\S+)/g)].map((match) => resolveWord(unquoted(match[1]), folder));
+  const executed = [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|\+)(?=\s|$)/g)]
+    .flatMap((match) => paths.flatMap((each) => {
+      const runsIn = match[1].endsWith('dir') ? resolveWord(each, folder) : folder;
+      return shellWrites(match[2].replaceAll('{}', each), runsIn);
+    }));
+  return [...deleted, ...printed, ...executed];
 }
 
 // Every file `command` writes (shared-tooling-guard.ts reads which verbs it follows), as an absolute path from where each of its simple commands runs.

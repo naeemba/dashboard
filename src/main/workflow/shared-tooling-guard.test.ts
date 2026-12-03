@@ -103,6 +103,9 @@ describe('shared-tooling guard', () => {
     expect(runs('cd ~/.claude && find . -name x -exec rm {} \\;')).toBe(true);
     expect(runs("find ~/.claude -type f -exec sed -i 's/a/b/' {} +")).toBe(true);
     expect(runs("find /tmp -name x -exec sh -c 'echo > ~/.claude/a' \\;")).toBe(true);
+    expect(runs('cd ~/.claude && find -delete')).toBe(true);
+    expect(runs('find ~/.claude/rules -name x -execdir rm x \\;')).toBe(true);
+    expect(runs('find /tmp -fprint ~/.claude/list')).toBe(true);
   });
 
   it('lets find, xargs and time read there', () => {
@@ -110,6 +113,7 @@ describe('shared-tooling guard', () => {
     expect(runs('find ~/.claude -name "*.md" | xargs grep loop')).toBe(false);
     expect(runs('find /tmp -name x -exec rm {} +')).toBe(false);
     expect(runs('time ls ~/.claude')).toBe(false);
+    expect(runs('time find ~/.claude')).toBe(false);
   });
 
   it('closes a heredoc at a quoted, escaped or dashed word', () => {
@@ -118,6 +122,7 @@ describe('shared-tooling guard', () => {
     expect(runs('cat <<\\EOF > notes.md\necho x > ~/.claude/a\nEOF')).toBe(false);
     expect(runs('cat <<END-X > notes.md\nhi\nEND-X\nrm ~/.claude/b')).toBe(true);
     expect(runs('cat <<1EOF > notes.md\nhi\n1EOF\nrm ~/.claude/b')).toBe(true);
+    expect(runs('echo "a <<EOF b"\nrm ~/.claude/b')).toBe(true);
   });
 
   it('lets a shell command read there, and write elsewhere what it read', () => {
