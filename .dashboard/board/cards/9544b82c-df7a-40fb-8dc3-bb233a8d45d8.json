@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-03T10:45:12.408Z",
-  "updatedAt": "2026-12-03T10:45:12.408Z",
-  "column": "Backlog",
-  "order": 13
+  "updatedAt": "2026-12-03T12:02:35.094Z",
+  "branch": "guard-registers-a-lone-whole-test-run-as-a",
+  "column": "Doing",
+  "order": 1
 }
