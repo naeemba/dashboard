@@ -34,7 +34,7 @@ import { cardStart } from './start';
 
 // What only main.ts holds, handed over once. Main-process wiring (workflow-rule-2's exemption): every
 // decision is in the actions, ship-flow.ts and review-flow.ts.
-export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion'>
+export type CardActionsMain = Omit<ShipPorts, 'forgetReview' | 'bumpsVersion' | 'board'>
   & Omit<ReviewPorts, 'worktrees' | 'queue' | 'writeBoard' | 'arrived' | 'landsPullRequest' | 'reviewFinished' | 'pullRequestEnded' | 'forgeOf' | 'loopMissing' | 'workflow' | 'follow' | 'retry' | 'setAsideUntracked' | 'now'> & {
     table: Channels;
     boardLog: BoardChanges;
@@ -103,6 +103,7 @@ export function cardActions(main: CardActionsMain): CardActions {
   });
   const shipCard = shipFlow({
     ...main,
+    board,
     forgetReview: (cardId) => reviews.forget(cardId),
     bumpsVersion: (projectPath) => bumpsVersion(readProjectsFile().text, projectPath, homedir(), realPath),
   });

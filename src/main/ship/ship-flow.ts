@@ -9,6 +9,8 @@ import { fastForwardCheckout } from '../command/fast-forward-checkout';
 import { answering } from '../command/gh-answer';
 import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
+import { cardBrief, inFlightBranches } from './card-brief';
+import type { Board } from '../../shared/board/board';
 import { fetchBaseOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
 // A card moved into Ship: the worktree, the branch and the pane. Out of main.ts because
@@ -26,6 +28,8 @@ export type ShipPorts = {
   bumpsVersion(projectPath: string): boolean;
   // settings.review.autoLoop: whether the app starts a review once the card's pull request opens.
   autoLoop(): boolean;
+  // The project's board, which the card and what else is in flight are read from for the prompt.
+  board(projectPath: string): Board;
   // The worker at work in a worktree, if one is (agent-in-worktree.ts).
   agentAtWorkIn(worktree: string, except?: string): string | undefined;
   dropDeadWorktrees(): void;
@@ -43,7 +47,12 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
   // the app.
   const shippingCards = new Set<string>();
   // Read at each ship, so a hand edit of projects.yaml or the settings screen holds from the next one.
-  const prompt = (projectPath: string, cardId: string, base: BaseBranch) => workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop());
+  async function prompt(projectPath: string, cardId: string, base: BaseBranch): Promise<string> {
+    const board = ports.board(projectPath);
+    const inFlight = inFlightBranches(board, cardId);
+    const changed = new Map(await Promise.all(inFlight.map(async ({ card, branch }) => [card.id, await branchFiles(projectPath, base, branch)] as const)));
+    return workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), cardBrief(board, cardId, base, inFlight, changed));
+  }
 
   // The whole ship, in the order the design doc sets out. Each step's failure stops the flow and comes
   // back as a message the board's status bar prints; everything before it is left as it was. Every git
@@ -82,7 +91,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
       cardId, title, projectPath, branch, worktreePath, pane: null, startedAt: new Date().toISOString(),
       reviewing: false,
     });
-    return ports.attachPane(entry, slot, prompt(projectPath, cardId, base));
+    return ports.attachPane(entry, slot, await prompt(projectPath, cardId, base));
   }
 
   return async function shipCard(request: ShipRequest): Promise<ShipResult> {
@@ -120,7 +129,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
         // `reviewing: false` is the other half of the forget above. A record that was the review keeps
         // the flag through this spread otherwise, and the sweep skips the card for good: the pull
         // request this ship opens is never reviewed, with nothing on screen saying why.
-        return ports.attachPane({ ...existing, reviewing: false }, slot, prompt(projectPath, cardId, await baseBranch(projectPath)));
+        return ports.attachPane({ ...existing, reviewing: false }, slot, await prompt(projectPath, cardId, await baseBranch(projectPath)));
       });
     } catch (error: unknown) {
       return { ok: false, message: `ship failed: ${failureText(error)}` };
@@ -130,4 +139,15 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
       shippingCards.delete(cardId);
     }
   };
+}
+
+// The files a branch changes off the base: the local branch, which a worktree here commits to, else
+// the remote's, for a card shipped from another machine; null when neither is here. The range starts
+// with the remote's name, so a branch typed as `--output=x` is never read as an option.
+async function branchFiles(projectPath: string, base: BaseBranch, branch: string): Promise<string[] | null> {
+  for (const tip of [branch, `${base.remote}/${branch}`]) {
+    const files = await git(['diff', '--name-only', `${base.remote}/${base.branch}...${tip}`], projectPath).then((output) => output.split('\n').filter(Boolean), () => null);
+    if (files !== null) return files;
+  }
+  return null;
 }

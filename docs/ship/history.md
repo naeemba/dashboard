@@ -97,3 +97,5 @@ One line per merged change: date and why.
   dev server it left running, and `board review` said only that the agent was still working
 - 2026-11-30 — A ship's answer and a review's start, the line to main included, name the pane the
   agent started in: main looked each one up with guessed greps of `pane list`
+- 2026-12-03 — A ship's prompt carries the card, its subtasks and every other in-flight card's
+  branch with the files it changes, read at dispatch, so the agent stops asking the board and git

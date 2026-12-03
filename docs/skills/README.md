@@ -51,13 +51,15 @@ aside).
 ## /work-card
 
 What a shipped card's agent is started on: `/work-card <card id> bump-version|keep-version <base
-branch> <remote> review-loop|no-review-loop` ([ship](../ship/README.md)). It reads the card and its
-subtasks (the `Subtasks` block `board show` prints) and the project's `CLAUDE.md`, does the work,
+branch> <remote> review-loop|no-review-loop`, then the card's brief ([ship](../ship/README.md)). It
+reads the card and its subtasks from the brief (from `board show` when typed by hand with none) and
+the project's `CLAUDE.md`, does the work,
 runs the project's checks and opens the pull request: with `glab mr create` when `<remote>`'s host
 does not name github (ship-decision-5), where it lists open work with `glab mr list`. Its first look
 at the code is a literal `codegraph explore` command run from the project's checkout (whose source
-can lag the worktree, so it reads a file before changing it). Before writing code it lists the Doing
-and Review cards and the open pull requests (a card's files from its branch's diff), and when one
+can lag the worktree, so it reads a file before changing it). Before writing code it reads the Doing
+and Review cards' branches and files from the brief (with none, it lists them and the open pull
+requests itself, a card's files from its branch's diff), and when one
 covers the same files or area it comments on the card. With a main named in its prompt it then ends
 its turn with a report naming the overlap (the cards or pull requests and the files) and waits for
 main to answer go on or stop in its pane; with none it goes on. In a project with `docs/<feature>/`
@@ -126,7 +128,7 @@ Folders: `src/main/skills/`.
 - The text of `/adopt-docs`, and the test that it carries this repository's docs rule and index
   preamble: `adopt-docs-skill.ts`, `adopt-docs-skill.test.ts`
 - The text of `/work-card` and the words a ship passes it: `work-card-skill.ts`; `ship-flow.test.ts`
-  pins that a ship asks about the project's path and passes its base
+  pins that a ship asks about the project's path and passes its base, `card-brief.test.ts` the brief
 - The text of `dashboard-browser`, built from the browser tools, the read limit and the browser
   key it names: `dashboard-browser-skill.ts`; `dashboard-browser-skill.test.ts` fails on a tool
   or parameter name in it the server does not have
