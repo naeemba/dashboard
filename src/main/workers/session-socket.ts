@@ -126,7 +126,7 @@ export async function askRunningApp(commandArguments: readonly string[], older: 
 
 // The app's answer to the words, asked from `directory`. Which app, and starting it when none answers
 // and `mayStart` allows, is reach-app.ts's; not reaching one is a refusal saying so.
-export async function runningAppReply(commandArguments: readonly string[], directory: string, older: readonly string[], mayStart: boolean): Promise<SessionReply> {
+async function runningAppReply(commandArguments: readonly string[], directory: string, older: readonly string[], mayStart: boolean): Promise<SessionReply> {
   const userData = appUserDataFolder();
   const reached = await reachApp({
     paneSocket: process.env.DASHBOARD_SOCKET,
@@ -172,9 +172,13 @@ export async function askCiSlot(phase: 'wait' | 'resume', directory: string): Pr
 // failure as a refusal, never the app started.
 async function askFromLand(command: SessionCommand, words: string[], directory: string): Promise<SessionReply | null> {
   if (process.env.DASHBOARD_SOCKET === undefined && outsidePaneRefusal(command) !== null) return null;
-  return runningAppReply(words, directory, words, false)
-    .catch((error: unknown): SessionReply => ({ ok: false, output: failureText(error) }));
+  return askNeverStarting(words, directory);
 }
+
+// The app asked, never started, a failure as a refusal: for a command whose own work is done without
+// it, and the heavy-run guard's own registration of a job (jobs-decision-11).
+export const askNeverStarting = (words: readonly string[], directory: string): Promise<SessionReply> => runningAppReply(words, directory, words, false)
+  .catch((error: unknown): SessionReply => ({ ok: false, output: failureText(error) }));
 
 // The command's half: the request out as one line, with the connection left open for the answer, and
 // the answer read until the app closes it. reachApp has already found the socket listening, so an

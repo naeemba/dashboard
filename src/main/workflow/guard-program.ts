@@ -6,9 +6,8 @@ import { worktreeGuard, type WorktreeList } from './worktree-guard';
 import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, unregisteredRefusal } from './heavy-runs';
 import { textField } from './hook-answer';
 import { jobRequestWords } from '../jobs/job-program';
-import { runningAppReply } from '../workers/session-socket';
+import { askNeverStarting } from '../workers/session-socket';
 import type { SessionReply } from '../workers/session-cli';
-import { failureText } from '../../shared/errors/failure';
 import { gitNow } from '../app/git';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -44,17 +43,27 @@ export function guardAnswer(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
   jobs = false, worker = false,
 ): string {
+  const { refused } = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  return refused === undefined ? '' : JSON.stringify(refused);
+}
+
+// The guards' refusal, and whether it is the heavy-run guard's, so no guard before it refused.
+function guardRefusal(
+  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
+  jobs: boolean, worker: boolean,
+) {
   const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown; agent_id?: unknown };
   const toolName = String(input.tool_name);
   const command = boardVariable === undefined ? programPath : '$DASHBOARD_BOARD';
   const folder = typeof input.cwd === 'string' ? input.cwd : undefined;
-  const refused = boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')
+  const earlier = boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')
     ?? runningAppGuard(toolName, input.tool_input, machine.listProcesses)
     ?? packageManagerGuard(toolName, input.tool_input, folder, machine.exists)
-    ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)
-    ?? (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)
+    ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder);
+  const heavy = earlier === undefined && jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined;
+  const refused = earlier ?? heavy
     ?? (worker ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder)) : undefined);
-  return refused === undefined ? '' : JSON.stringify(refused);
+  return { refused, byHeavyRunGuard: heavy !== undefined };
 }
 
 // Every worktree of the repository `folder` is in, as git lists them, or null outside one.
@@ -107,12 +116,11 @@ export async function hookAnswer(
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
-  const answer = guardAnswer(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
-  const lone = input.tool_name === 'Bash' ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
-  // The heavy-run guard's own refusal, so no guard before it refused the line.
-  const heavy = answer === JSON.stringify(heavyRunGuard('Bash', input.tool_input));
-  if (!jobs || lone === null || !heavy || fromSubagent(input) || typeof input.cwd !== 'string') return answer;
-  const reply = await machine.registerJob(lone, input.cwd).catch((error: unknown) => ({ ok: false, output: failureText(error) }));
+  const { refused, byHeavyRunGuard } = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  const answer = refused === undefined ? '' : JSON.stringify(refused);
+  const lone = byHeavyRunGuard ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
+  if (lone === null || fromSubagent(input) || typeof input.cwd !== 'string') return answer;
+  const reply = await machine.registerJob(lone, input.cwd);
   if (reply === null) return answer;
   return JSON.stringify(reply.ok ? registeredRefusal(reply.output) : unregisteredRefusal(lone, reply.output));
 }
@@ -120,7 +128,7 @@ export async function hookAnswer(
 // The guard's own registration, sent as `job run` sends it, never starting the app.
 async function registerJob(command: string, folder: string): Promise<SessionReply | null> {
   const words = jobRequestWords({ verb: 'run', command, wait: false }, folder);
-  return words === null ? null : runningAppReply(words, folder, words, false);
+  return words === null ? null : askNeverStarting(words, folder);
 }
 
 // The `board guard` program, which runBoardProgram (board-program.ts) hands the `guard` word to: the
