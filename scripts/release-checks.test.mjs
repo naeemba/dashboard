@@ -78,22 +78,26 @@ describe('runnerlessLegs', () => {
   const publish = { name: 'publish', conclusion: 'failure', steps: steps(5) };
 
   it('names a leg cancelled with no step run on the first attempt, the publish it failed aside', () => {
-    expect(runnerlessLegs({ attempt: 1, jobs: [passed, runnerless, publish] })).toBe('build (macos)');
+    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [passed, runnerless, publish] })).toBe('build (macos)');
   });
 
   it('re-runs only once: a second attempt stops', () => {
-    expect(runnerlessLegs({ attempt: 2, jobs: [passed, runnerless, publish] })).toBe('');
+    expect(runnerlessLegs({ conclusion: 'failure', attempt: 2, jobs: [passed, runnerless, publish] })).toBe('');
   });
 
   it('stops when a leg failed after it started, or was cancelled mid-way', () => {
     const broke = { name: 'build (windows)', conclusion: 'failure', steps: steps(9) };
     const cancelled = { name: 'build (macos)', conclusion: 'cancelled', steps: steps(3) };
-    expect(runnerlessLegs({ attempt: 1, jobs: [runnerless, broke, publish] })).toBe('');
-    expect(runnerlessLegs({ attempt: 1, jobs: [cancelled, publish] })).toBe('');
+    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [runnerless, broke, publish] })).toBe('');
+    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [cancelled, publish] })).toBe('');
+  });
+
+  it('stops when the run was cancelled on purpose', () => {
+    expect(runnerlessLegs({ conclusion: 'cancelled', attempt: 1, jobs: [passed, runnerless, publish] })).toBe('');
   });
 
   it('stops when only publish failed', () => {
-    expect(runnerlessLegs({ attempt: 1, jobs: [passed, publish] })).toBe('');
+    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [passed, publish] })).toBe('');
   });
 
   it('names every failed job for the stop line, never a passed, skipped or unfinished one', () => {
