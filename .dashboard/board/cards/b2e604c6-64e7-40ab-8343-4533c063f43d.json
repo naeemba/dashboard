@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-02T11:21:31.294Z",
-  "updatedAt": "2026-12-02T11:21:31.295Z",
-  "column": "Backlog",
-  "order": 5
+  "updatedAt": "2026-12-03T10:37:30.203Z",
+  "branch": "job-finished-message-lists-what-failed",
+  "column": "Doing",
+  "order": 1
 }
