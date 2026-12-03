@@ -356,6 +356,26 @@ export const registerLine = (command: string, subagent: boolean) => (subagent
   ? `${jobRunLine(command, true)} ${WAIT_IN_CALL}`
   : `${jobRunLine(command)}, ${END_TURN}`);
 
+// The line a command is when it is a whole run and nothing else, the job the guard registers itself
+// (jobs-decision-11), or null. A line with anything else, a redirect or a pipe to tail too, is
+// refused as before: `sed -i … && pnpm test` registered alone would test the code before the edit.
+export function loneHeavyRun(command: string): string | null {
+  if (leavesScope(command) || !startsHeavyRun(command) || feedsHeavyRun(command)) return null;
+  const heavy = heavyPart(command);
+  return onlyHeavyRuns(heavy) && heavy === withoutHeap(command) ? heavy : null;
+}
+
+// The refusal of a line the guard registered itself: `answer` is the app's, which names the job and
+// says to end the turn.
+export const registeredRefusal = (answer: string) => hookRefusal('Nothing ran in your call: a whole test suite, build,'
+  + ` typecheck or lint runs in the app's job queue, and the guard registered it there for you, so do not register it again. ${answer}`);
+
+// The refusal of a lone run the app would not take from the guard: the plain refusal's registration,
+// with the app's reason. A subagent's call is never registered by the guard, so it names no wait.
+export const unregisteredRefusal = (command: string, why: string) => hookRefusal('Nothing ran: a whole test suite, build,'
+  + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why.replace(/\.?$/, '.')}`
+  + ` Once that is fixed, register it with ${registerLine(command, false)}`);
+
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.
 // `subagent` when the call is a workflow subagent's, whose refusal names registerLine's wait.
 export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = false) {
@@ -378,7 +398,7 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`);
   }
-  const rest = heavy === withoutHeap(command) ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
+  const rest = loneHeavyRun(command) !== null ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${register(heavy)}${rest} One test`
     + ' file or a filter runs here as before.');

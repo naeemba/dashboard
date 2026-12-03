@@ -220,3 +220,21 @@ loses only its answer: the job runs on and `job list` names its log. The waiting
 when jobs.json is read, so after an app restart, which cut every waiting call, the result is typed
 in as for any asker. Releasing the pane marks a wait's asker gone like any other. The `job_run`
 tool takes no wait: a tool call has its own timeout, and the guard names the command.
+
+## jobs-decision-11: The guard registers a lone whole run itself
+
+Decided on 2026-12-03, from the 2.66 sweep (research 5ba68c32): 8 of 33 refusals were a line that
+was the whole run and nothing else, and each cost the agent a turn retyping it as `job run`. The
+guard now sends that line to the app itself, over the session socket with the pane's own words
+(`jobRequestWords`, which `job run` sends too), and refuses with the app's `registered jN` answer.
+The call is still refused and never rewritten (jobs-decision-1): the job is the queue's, as one the
+agent registered.
+
+So the hook is async and reaches the app, never starting one. It registers only a line that is the
+run and its `cd`s with nothing else, a dropped heap aside (`loneHeavyRun`): an edit before the run
+(`sed -i … && pnpm test`) registered alone would test the code before the edit, and a pipe to
+`tail` or a redirect is left to the plain refusal too. A workflow subagent is never registered for:
+the hook cannot hold its call, and its result would be typed into the worker that started it
+(jobs-decision-10). Outside a pane, or when the app refuses (a `cd` to no folder), the plain
+refusal stands, with the app's reason when it gave one. The job runs with the hook's environment,
+the Claude process's, not the Bash call's: the pane started both.

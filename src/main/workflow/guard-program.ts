@@ -3,7 +3,11 @@ import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
-import { fromSubagent, heavyRunGuard } from './heavy-runs';
+import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, unregisteredRefusal } from './heavy-runs';
+import { textField } from './hook-answer';
+import { jobRequestWords } from '../jobs/job-program';
+import { askNeverStarting } from '../workers/session-socket';
+import type { SessionReply } from '../workers/session-cli';
 import { gitNow } from '../app/git';
 import { parseEveryWorktree } from '../../shared/ship/git-worktrees';
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -32,24 +36,23 @@ export type GuardMachine = {
   tooling: Omit<ToolingDisk, 'ownFolders'>;
 };
 
-// `jobs` is the entry of the sessions the app starts, `board guard --jobs`: a heavy run is refused
-// there too, sent to the job queue (heavy-runs.ts). `worker` is a worker's, `board guard --jobs
-// --worker`: a write to the tooling every session shares is refused there (shared-tooling-guard.ts).
-export function guardAnswer(
+// The guards' refusal, and whether it is the heavy-run guard's, so no guard before it refused.
+function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
-  jobs = false, worker = false,
-): string {
+  jobs: boolean, worker: boolean,
+) {
   const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown; agent_id?: unknown };
   const toolName = String(input.tool_name);
   const command = boardVariable === undefined ? programPath : '$DASHBOARD_BOARD';
   const folder = typeof input.cwd === 'string' ? input.cwd : undefined;
-  const refused = boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')
+  const earlier = boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')
     ?? runningAppGuard(toolName, input.tool_input, machine.listProcesses)
     ?? packageManagerGuard(toolName, input.tool_input, folder, machine.exists)
-    ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)
-    ?? (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)
+    ?? worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder);
+  const heavy = earlier === undefined && jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined;
+  const refused = earlier ?? heavy
     ?? (worker ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder)) : undefined);
-  return refused === undefined ? '' : JSON.stringify(refused);
+  return { refused, byHeavyRunGuard: heavy !== undefined };
 }
 
 // Every worktree of the repository `folder` is in, as git lists them, or null outside one.
@@ -87,15 +90,37 @@ export function linkTargets(folder: string): string[] {
   }
 }
 
+// The app's answer to a job the guard registers itself for this pane, from `folder`; null outside a
+// pane the app opened.
+export type JobRegistration = { registerJob: (command: string, folder: string) => Promise<SessionReply | null> };
+
 // What the program prints for a hook's input: a failed call's notice (only the `--jobs` entry is
 // registered for failures, in the sessions the app starts), every other event the guards' refusal.
+// `jobs` is the entry of the sessions the app starts, `board guard --jobs`: a heavy run is refused
+// there too, sent to the job queue (heavy-runs.ts). `worker` is a worker's, `board guard --jobs
+// --worker`: a write to the tooling every session shares is refused there (shared-tooling-guard.ts).
+// A lone whole run that every other guard lets through is registered by the guard itself
+// (jobs-decision-11), but a workflow subagent's, which waits on its job in a call of its own
+// (jobs-decision-10). The plain refusal stands when the app is not asked or does not take it.
 export async function hookAnswer(
-  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine, startFolder: string | undefined,
-  jobs: boolean, worker: boolean,
+  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine & JobRegistration,
+  startFolder: string | undefined, jobs = false, worker = false,
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
-  return guardAnswer(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  const { refused, byHeavyRunGuard } = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  const answer = refused === undefined ? '' : JSON.stringify(refused);
+  const lone = byHeavyRunGuard ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
+  if (lone === null || fromSubagent(input) || typeof input.cwd !== 'string') return answer;
+  const reply = await machine.registerJob(lone, input.cwd);
+  if (reply === null) return answer;
+  return JSON.stringify(reply.ok ? registeredRefusal(reply.output) : unregisteredRefusal(lone, reply.output));
+}
+
+// The guard's own registration, sent as `job run` sends it, never starting the app.
+async function registerJob(command: string, folder: string): Promise<SessionReply | null> {
+  const words = jobRequestWords({ verb: 'run', command, wait: false }, folder);
+  return words === null ? null : askNeverStarting(words, folder);
 }
 
 // The `board guard` program, which runBoardProgram (board-program.ts) hands the `guard` word to: the
@@ -107,6 +132,7 @@ export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<n
     cgroup: appCgroup, cgroupFile,
     kills: outOfMemoryKills,
     now: Date.now,
+    registerJob,
   };
   process.stdout.write(await hookAnswer(readFileSync(0, 'utf8'), process.env.DASHBOARD_BOARD, process.argv[1], machine, process.env.CLAUDE_PROJECT_DIR, jobs, worker));
   return 0;

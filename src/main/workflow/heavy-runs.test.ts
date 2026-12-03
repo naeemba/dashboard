@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
+import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, loneHeavyRun, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 
 describe('startsHeavyRun', () => {
@@ -236,6 +236,22 @@ describe('withoutHeap', () => {
   it.each(['NODE_OPTIONS=--require=./x.js pnpm check', 'NODE_OPTIONS="--max-old-space-size=8192 --require=./x.js" pnpm check',
     'NODE_OPTIONS= pnpm check', 'pnpm test -- NODE_OPTIONS=--max-old-space-size=1 x'])('leaves %s as it is', (command) => {
     expect(withoutHeap(command)).toBe(command);
+  });
+});
+
+describe('loneHeavyRun', () => {
+  it.each([
+    ['pnpm check', 'pnpm check'],
+    ['cd web && pnpm test', 'cd web && pnpm test'],
+    ['NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit', 'npx tsc --noEmit'],
+    ["sed -i 's/a/b/' src/a.ts && pnpm test", null],
+    ['pnpm test 2>&1 | tail -20', null],
+    ['pnpm check && git push', null],
+    ['git diff --name-only | xargs npx vitest run', null],
+    ['NODE_OPTIONS=--require=./x.js pnpm test', null],
+    ['npx vitest run src/a.test.ts', null],
+  ])('%s registers %s', (command, line) => {
+    expect(loneHeavyRun(command)).toBe(line);
   });
 });
 
