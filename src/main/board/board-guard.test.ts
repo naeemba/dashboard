@@ -39,6 +39,7 @@ describe('writesBoard', () => {
     'x=$((1<<n))\necho {} > .dashboard/board/cards/a.json',
     "bash -o pipefail <<'EOF'\necho {} > .dashboard/board/cards/a.json\nEOF",
     "time sed -i 's/Doing/Done/' .dashboard/board/cards/a.json",
+    'time -ao.dashboard/board/cards/a.json ls',
     'stdbuf -oL tee .dashboard/board/columns.json',
     'ls .dashboard/board/cards | xargs -I{} sed -i s/a/b/ .dashboard/board/cards/{}',
     'printf a | xargs -0 tee .dashboard/board/cards/a.json',

@@ -118,6 +118,12 @@ describe('shared-tooling guard', () => {
     expect(runs('/usr/bin/time -o ~/.claude/settings.json ls')).toBe(true);
     expect(runs('/usr/bin/time --output=~/.claude/x ls')).toBe(true);
     expect(runs('time -vo ~/.claude/x ls')).toBe(true);
+    expect(runs('/usr/bin/time -o~/.claude/settings.json ls')).toBe(true);
+    expect(runs('time -vo~/.claude/workflows/pr-loop.js ls')).toBe(true);
+    expect(runs('time --output ~/.claude/x ls')).toBe(true);
+    expect(runs('time --output="$HOME/.claude/settings.json" ls')).toBe(true);
+    expect(runs('time -o"$HOME/.claude/settings.json" ls')).toBe(true);
+    expect(runs('time -f %e -o ~/.claude/x ls')).toBe(true);
   });
 
   it('lets find, xargs and time read there', () => {

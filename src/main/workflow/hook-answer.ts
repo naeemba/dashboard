@@ -256,13 +256,14 @@ function maskTests(text: string): string {
 
 // The file GNU time writes its report to: `-o FILE`, `-oFILE`, `--output=FILE` or `--output FILE`,
 // read among time's own flags (a `-f` takes its format as its value), never the timed command's.
+// A joined value keeps the opening quote `wordsOf` leaves on it, so that quote comes off here.
 // ponytail: a `-f` format with a space in it ends the flags there, so an -o after it is not read.
 function timeReport(part: string): string[] {
   const words = invocation(part, 'time')?.words ?? [];
   for (let index = 0; index < words.length && words[index].startsWith('-'); index += 1) {
     const word = words[index];
-    const joined = /^--output=(.*)$|^-[^-f]*o(.+)$/.exec(word);
-    if (joined) return [joined[1] ?? joined[2]];
+    const joined = /^--output=(.*)$|^-[^-f]*?o(.+)$/.exec(word);
+    if (joined) return [(joined[1] ?? joined[2]).replace(/^["']/, '')];
     if (/^-[^-f]*o$|^--output$/.test(word)) return [words[index + 1] ?? ''];
     if (/^-[^-]*f$|^--format$/.test(word)) index += 1;
   }
