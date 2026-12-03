@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, emptyBoard, setBranch, setNotes, type Board } from '../../shared/board/board';
-import { cardBrief, FILES_NAMED, inFlightBranches } from './card-brief';
+import { addCard, emptyBoard, setBranch, setNotes, setPullRequest, type Board } from '../../shared/board/board';
+import { BRIEF_LIMIT, cardBrief, FILES_NAMED, inFlightBranches } from './card-brief';
 
 const base = { remote: 'origin', branch: 'main' };
 const DOING = 3;
@@ -63,5 +63,21 @@ describe('cardBrief', () => {
   it('says when nothing else is in flight, and gives no brief for a card gone from the board', () => {
     expect(cardBrief(board(), 'card', base, [])).toMatch(/\nIn flight beside it: no other card in Doing or Review has a branch\.$/);
     expect(cardBrief(board(), 'missing', base, [])).toBe('');
+  });
+
+  it('sends the agent to the pull request of a branch not fetched here', () => {
+    const withPullRequest = setPullRequest(board(), { column: REVIEW, card: 0 }, 530).board;
+    const [doing, review] = inFlightBranches(withPullRequest, 'card');
+    const brief = cardBrief(withPullRequest, 'card', base, [{ ...doing, files: null }, { ...review, files: null }]);
+    expect(brief).toContain('(doing-work)\n  (its branch is not fetched here)');
+    expect(brief).toContain('(review-work · #530)\n  (not fetched here; read #530\'s files)');
+  });
+
+  // On Windows the prompt rides the command line, which refuses one past 32,767 characters.
+  it('cuts a brief past the limit at a whole line and names the commands that print the rest', () => {
+    const long = setNotes(board(), { column: 1, card: 0 }, Array.from({ length: 2000 }, (_, at) => `line ${at}`).join('\n')).board;
+    const brief = cardBrief(long, 'card', base, []);
+    expect(brief.length).toBeLessThanOrEqual(BRIEF_LIMIT);
+    expect(brief).toMatch(/\nline \d+\n\n\(cut at 12000 characters: `board show card` and `board list --column Doing`, `--column Review` print the rest\)$/);
   });
 });

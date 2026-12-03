@@ -58,8 +58,9 @@ runs the project's checks and opens the pull request: with `glab mr create` when
 does not name github (ship-decision-5), where it lists open work with `glab mr list`. Its first look
 at the code is a literal `codegraph explore` command run from the project's checkout (whose source
 can lag the worktree, so it reads a file before changing it). Before writing code it reads the Doing
-and Review cards' branches and files from the brief (with none, it lists them and the open pull
-requests itself, a card's files from its branch's diff), and when one
+and Review cards' branches and files from the brief (with none, it lists them itself, a card's files
+from its branch's diff), always lists the open pull requests, since one with no card is in no brief,
+and reads the files of a near one or of a card the brief says is not fetched here; when one
 covers the same files or area it comments on the card. With a main named in its prompt it then ends
 its turn with a report naming the overlap (the cards or pull requests and the files) and waits for
 main to answer go on or stop in its pane; with none it goes on. In a project with `docs/<feature>/`

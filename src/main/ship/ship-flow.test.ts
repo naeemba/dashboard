@@ -132,8 +132,18 @@ describe('the prompt a ship starts its agent on', () => {
     git(projectPath, 'push', '-q', 'origin', 'pushed-work');
     git(projectPath, 'switch', '-q', 'trunk');
     git(projectPath, 'branch', '-qD', 'pushed-work');
+    // Pushed, then one more commit on the local branch only: the local tip is the one read.
+    git(projectPath, 'switch', '-qc', 'ahead-work');
+    writeFileSync(join(projectPath, 'pushed-ahead.ts'), '');
+    git(projectPath, 'add', 'pushed-ahead.ts');
+    git(projectPath, 'commit', '-qm', 'pushed ahead');
+    git(projectPath, 'push', '-q', 'origin', 'ahead-work');
+    writeFileSync(join(projectPath, 'local-ahead.ts'), '');
+    git(projectPath, 'add', 'local-ahead.ts');
+    git(projectPath, 'commit', '-qm', 'local ahead');
+    git(projectPath, 'switch', '-q', 'trunk');
     let board = readBoard(projectPath, false).board;
-    for (const [at, id, branch] of [[0, 'local', 'local-work'], [1, 'pushed', 'pushed-work'], [2, 'gone', 'nowhere']] as const) {
+    for (const [at, id, branch] of [[0, 'local', 'local-work'], [1, 'pushed', 'pushed-work'], [2, 'gone', 'nowhere'], [3, 'ahead', 'ahead-work']] as const) {
       board = addCard(board, { column: 3, card: at }, id, `the ${id} card`).board;
       board = setBranch(board, { column: 3, card: at }, branch).board;
     }
@@ -144,7 +154,8 @@ describe('the prompt a ship starts its agent on', () => {
     expect(brief).toContain('Todo  medium  card  the card');
     expect(brief).toContain('Doing  medium  local  the local card  (local-work)\n  local.ts');
     expect(brief).toContain('Doing  medium  pushed  the pushed card  (pushed-work)\n  pushed.ts');
-    expect(brief).toContain('Doing  medium  gone  the gone card  (nowhere)\n  (its branch is not in this repository)');
+    expect(brief).toContain('Doing  medium  gone  the gone card  (nowhere)\n  (its branch is not fetched here)');
+    expect(brief).toContain('Doing  medium  ahead  the ahead card  (ahead-work)\n  local-ahead.ts\n  pushed-ahead.ts');
   });
 });
 
