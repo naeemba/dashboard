@@ -21,7 +21,7 @@ describe('scopedCommand', () => {
       file: 'systemd-run',
       args: [
         '--user', '--scope', '--collect', '--quiet', '--slice=agents.slice', '--unit=agent-dashboard-3-k4f2.scope',
-        '-p', 'MemoryMax=4G', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', 'TasksMax=1024', ...AGENT_HEAP, '--', '/bin/zsh', '-ilc', 'claude',
+        '-p', 'MemoryMax=4G', '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', 'TasksMax=1024', ...AGENT_HEAP, '--setenv=VITEST_MAX_WORKERS=2', '--', '/bin/zsh', '-ilc', 'claude',
       ],
       unit: 'agent-dashboard-3-k4f2.scope',
     });
@@ -80,6 +80,18 @@ describe('scopedCommand', () => {
     }
     const shell = scopedCommand({ kind: 'shell', id: 'x', ...ZSH }, support(['k4f2']));
     expect(shell.args.some((arg) => arg.startsWith('--setenv'))).toBe(false);
+  });
+
+  it("caps vitest's workers in an agent's scope and clears the cap a job inherits from its asker", () => {
+    const workers = (kind: 'agent' | 'main' | 'task' | 'job' | 'shell') => {
+      const { args } = scopedCommand({ kind, id: 'x', ...ZSH, environment: { VITEST_MAX_WORKERS: '2' } }, support(['k4f2']));
+      return args.slice(0, args.indexOf('--')).filter((arg) => arg.startsWith('--setenv=VITEST_MAX_WORKERS='));
+    };
+    expect(workers('agent')).toEqual(['--setenv=VITEST_MAX_WORKERS=2']);
+    expect(workers('main')).toEqual(['--setenv=VITEST_MAX_WORKERS=2']);
+    expect(workers('job')).toEqual(['--setenv=VITEST_MAX_WORKERS=']);
+    expect(workers('task')).toEqual([]);
+    expect(workers('shell')).toEqual([]);
   });
 
   it('starts a shell under panes.slice with no cap of its own', () => {

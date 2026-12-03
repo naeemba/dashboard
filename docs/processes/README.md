@@ -160,6 +160,12 @@ from an agent's pane gets the job's heap. `ScopeRequest` makes every door name
 the environment its process starts with (`src/main/processes/node-heap.ts`,
 processes-decision-10).
 
+An agent's or a main's scope also sets `VITEST_MAX_WORKERS=2`: a vitest run of
+a few files, light by its words, forked 9 workers of 400-450M and was killed at
+the 4G cap. A job's scope sets it empty, which vitest reads as unset, so a job
+asked from an agent's pane picks its own count; one on the job's line still
+wins. Jest has no such variable (`src/main/processes/scope.ts`).
+
 The agent is told what the 137 was (processes-decision-8). `board guard
 --jobs`, which every session the app starts runs on a failed Bash call too
 (`src/main/workflow/killed-at-cap.ts`), reads its own scope off

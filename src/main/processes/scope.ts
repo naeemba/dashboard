@@ -56,6 +56,17 @@ function cappedProperties(caps: Caps | null, environment: Environment): string[]
   ];
 }
 
+// vitest's workers in an agent's scope, each a node of its own: a run of a few files is light by its
+// words and not by its memory. `vitest run lib/journal` forked 9 workers at 400-450M and a 5-file run 4
+// at up to 877M, both killed at the 4G cap (2026-12-02). A job, the whole suite with room for it,
+// clears the count the asking agent's environment hands it, so vitest picks its own; vitest reads an
+// empty one as unset, and a VITEST_MAX_WORKERS= on the job's own line still wins. Jest has no such
+// variable.
+function testWorkerProperties(kind: ScopeKind): string[] {
+  if (kind === 'agent' || kind === 'main') return ['--setenv=VITEST_MAX_WORKERS=2'];
+  return kind === 'job' ? ['--setenv=VITEST_MAX_WORKERS='] : [];
+}
+
 // The slice every capped agent scope runs under: a worker's, a main's, a task's.
 export const AGENTS_SLICE = 'agents.slice';
 
@@ -98,6 +109,7 @@ export function scopedCommand(request: ScopeRequest, support: ScopeSupport): Sco
     args: [
       '--user', '--scope', '--collect', '--quiet', `--slice=${SLICES[request.kind]}`, `--unit=${unit}`,
       ...cappedProperties(capsOf(request, support), request.environment),
+      ...testWorkerProperties(request.kind),
       ...(request.kind === 'main' ? mainProperties(support.main) : []),
       ...(request.kind === 'agent' && support.agentDescription !== undefined ? [`--description=${support.agentDescription}`] : []),
       '--', request.file, ...request.args,
