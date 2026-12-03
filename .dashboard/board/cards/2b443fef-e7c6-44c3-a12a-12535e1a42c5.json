@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-02T11:21:17.511Z",
-  "updatedAt": "2026-12-03T10:37:34.405Z",
+  "updatedAt": "2026-12-03T10:48:29.529Z",
   "branch": "deliver-a-worker-s-last-message-to-main-whe",
-  "column": "Doing",
+  "pullRequest": 519,
+  "comments": [
+    {
+      "at": "2026-12-03T10:48:29.495Z",
+      "body": "Pull request #519 opened: Hand main a finished worker's last message as its report https://github.com/naeemba/dashboard/pull/519"
+    }
+  ],
+  "column": "Review",
   "order": 2
 }
