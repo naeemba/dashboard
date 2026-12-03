@@ -370,10 +370,11 @@ export function loneHeavyRun(command: string): string | null {
 export const registeredRefusal = (answer: string) => hookRefusal('Nothing ran in your call: a whole test suite, build,'
   + ` typecheck or lint runs in the app's job queue, and the guard registered it there for you, so do not register it again. ${answer}`);
 
-// The refusal of a lone run the app would not take from the guard, with the app's reason: what it
-// refuses from the guard it refuses from the agent's own job run too.
+// The refusal of a lone run the app would not take from the guard: the plain refusal's registration,
+// with the app's reason. A subagent's call is never registered by the guard, so it names no wait.
 export const unregisteredRefusal = (command: string, why: string) => hookRefusal('Nothing ran: a whole test suite, build,'
-  + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why}`);
+  + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why}`
+  + ` Once that is fixed, register it with ${registerLine(command, false)}`);
 
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.
 // `subagent` when the call is a workflow subagent's, whose refusal names registerLine's wait.

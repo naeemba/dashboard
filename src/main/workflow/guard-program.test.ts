@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { existingRealPath, guardAnswer, hookAnswer, linkTargets } from './guard-program';
+import { existingRealPath, hookAnswer, linkTargets } from './guard-program';
 import { mkdirSync, realpathSync, symlinkSync } from 'node:fs';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runningProcess } from './running-app-guard';
@@ -10,61 +10,62 @@ describe('board guard', () => {
   const nothing = {
     listProcesses: () => null, exists: () => false, listWorktrees: () => null,
     tooling: { claude: path.join(os.homedir(), '.claude'), realPath: (file: string) => file, linkTargets: () => [] },
+    cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: async () => null,
   };
   const write = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/p/.dashboard/board/cards/a.json' } });
 
-  it('names $DASHBOARD_BOARD in a pane the app opened, and its own path outside one', () => {
-    expect(guardAnswer(write, '/app/board.js', '/home/me/.claude/dashboard/board.js', nothing, undefined)).toContain('node \\"$DASHBOARD_BOARD\\"');
-    expect(guardAnswer(write, undefined, '/home/me/.claude/dashboard/board.js', nothing, undefined)).toContain('node \\"/home/me/.claude/dashboard/board.js\\"');
+  it('names $DASHBOARD_BOARD in a pane the app opened, and its own path outside one', async () => {
+    expect(await hookAnswer(write, '/app/board.js', '/home/me/.claude/dashboard/board.js', nothing, undefined)).toContain('node \\"$DASHBOARD_BOARD\\"');
+    expect(await hookAnswer(write, undefined, '/home/me/.claude/dashboard/board.js', nothing, undefined)).toContain('node \\"/home/me/.claude/dashboard/board.js\\"');
   });
 
-  it('prints nothing for a call it lets through', () => {
-    expect(guardAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'cat .dashboard/board/cards/a.json' } }), undefined, 'board.js', nothing, undefined)).toBe('');
+  it('prints nothing for a call it lets through', async () => {
+    expect(await hookAnswer(JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'cat .dashboard/board/cards/a.json' } }), undefined, 'board.js', nothing, undefined)).toBe('');
   });
 
-  it('refuses killing the running app, with its own reason', () => {
+  it('refuses killing the running app, with its own reason', async () => {
     const kill = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'kill 4242' } });
     const app = () => [runningProcess(4242, 'Dashboard', ['/home/me/.local/opt/dashboard/Dashboard', '--type=renderer'])];
-    expect(JSON.parse(guardAnswer(kill, undefined, 'board.js', { ...nothing, listProcesses: app }, undefined)).hookSpecificOutput.permissionDecisionReason).toContain('rebuild');
-    expect(guardAnswer(kill, undefined, 'board.js', nothing, undefined)).toBe('');
+    expect(JSON.parse(await hookAnswer(kill, undefined, 'board.js', { ...nothing, listProcesses: app }, undefined)).hookSpecificOutput.permissionDecisionReason).toContain('rebuild');
+    expect(await hookAnswer(kill, undefined, 'board.js', nothing, undefined)).toBe('');
   });
 
-  it("refuses npm in the session folder's pnpm project, with its own reason", () => {
+  it("refuses npm in the session folder's pnpm project, with its own reason", async () => {
     const install = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'npm install' }, cwd: '/p' });
     const pnpmProject = (path: string) => ['/p/.git', '/p/pnpm-lock.yaml'].includes(path.replaceAll('\\', '/'));
-    expect(JSON.parse(guardAnswer(install, undefined, 'board.js', { ...nothing, exists: pnpmProject }, undefined)).hookSpecificOutput.permissionDecisionReason).toContain('with pnpm');
-    expect(guardAnswer(install, undefined, 'board.js', nothing, undefined)).toBe('');
+    expect(JSON.parse(await hookAnswer(install, undefined, 'board.js', { ...nothing, exists: pnpmProject }, undefined)).hookSpecificOutput.permissionDecisionReason).toContain('with pnpm');
+    expect(await hookAnswer(install, undefined, 'board.js', nothing, undefined)).toBe('');
   });
 
-  it('sends a heavy run to the job queue only as the entry of a session the app started', () => {
+  it('sends a heavy run to the job queue only as the entry of a session the app started', async () => {
     const build = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build' } });
-    expect(guardAnswer(build, undefined, 'board.js', nothing, undefined)).toBe('');
-    expect(JSON.parse(guardAnswer(build, '/app/board.js', 'board.js', nothing, undefined, true)).hookSpecificOutput.permissionDecisionReason).toContain('job run');
+    expect(await hookAnswer(build, undefined, 'board.js', nothing, undefined)).toBe('');
+    expect(JSON.parse(await hookAnswer(build, '/app/board.js', 'board.js', nothing, undefined, true)).hookSpecificOutput.permissionDecisionReason).toContain('job run');
     // The board's own refusal first, whichever entry asks.
     const write = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'pnpm build > .dashboard/board/cards/a.json' } });
-    expect(guardAnswer(write, '/app/board.js', 'board.js', nothing, undefined, true)).toContain('board command');
+    expect(await hookAnswer(write, '/app/board.js', 'board.js', nothing, undefined, true)).toContain('board command');
   });
 
-  it("refuses an edit in another worktree, read from the hook's cwd", () => {
+  it("refuses an edit in another worktree, read from the hook's cwd", async () => {
     const edit = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: '/p/src/a.ts' }, cwd: '/p.worktrees/card' });
-    const reason = JSON.parse(guardAnswer(edit, undefined, 'board.js', { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'] }, undefined));
+    const reason = JSON.parse(await hookAnswer(edit, undefined, 'board.js', { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'] }, undefined));
     expect(reason.hookSpecificOutput.permissionDecisionReason).toContain('another worktree');
   });
 
-  it('lets a session leave and remove the worktree it moved into, read from its start folder', () => {
+  it('lets a session leave and remove the worktree it moved into, read from its start folder', async () => {
     const removal = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'cd /p && git worktree remove /p/.adopt-docs' }, cwd: '/p/.adopt-docs' });
-    expect(guardAnswer(removal, undefined, 'board.js', nothing, '/p')).toBe('');
+    expect(await hookAnswer(removal, undefined, 'board.js', nothing, '/p')).toBe('');
   });
 
-  it("refuses a worker's write under ~/.claude, and only a worker's", () => {
+  it("refuses a worker's write under ~/.claude, and only a worker's", async () => {
     const edit = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: path.join(os.homedir(), '.claude', 'workflows', 'pr-loop.js') }, cwd: '/p' });
-    expect(JSON.parse(guardAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true, true)).hookSpecificOutput.permissionDecisionReason).toContain('your main');
-    expect(guardAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true)).toBe('');
+    expect(JSON.parse(await hookAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true, true)).hookSpecificOutput.permissionDecisionReason).toContain('your main');
+    expect(await hookAnswer(edit, '/app/board.js', 'board.js', nothing, '/p', true)).toBe('');
   });
 
   // Only the app's sessions register the `--jobs` entry for failures; the user's own entry never sees one.
   it('answers a failed call with the kill notice, as the jobs entry only', async () => {
-    const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', cgroupFile: async (_folder: string, file: string) => (file === 'memory.max' ? '4294967296' : 'oom 1\noom_kill 1'), kills: async () => 1, now: () => 0, registerJob: async () => null };
+    const killed = { ...nothing, cgroup: () => '0::/u/agents.slice/agent-shop-2-k4f2.scope', cgroupFile: async (_folder: string, file: string) => (file === 'memory.max' ? '4294967296' : 'oom 1\noom_kill 1'), kills: async () => 1 };
     const failure = JSON.stringify({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'pnpm build' }, error: 'Exit code 137' });
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('at its 4G cap');
     expect(await hookAnswer(failure, '/app/board.js', 'board.js', killed, undefined, false, false)).toBe('');
@@ -82,7 +83,7 @@ describe('board guard', () => {
       asked.push([command, folder]);
       return { ok, output: ok ? 'registered j7 `pnpm test`, queued 1st. End your turn now.' : 'job run starts in /p, where its cd finds no web.' };
     };
-    const machine = { ...nothing, cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: reply(true) };
+    const machine = { ...nothing, registerJob: reply(true) };
     const call = (command: string, extra: object = {}) => JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, cwd: '/p', ...extra });
     const reason = async (command: string, extra: object = {}, guard = machine) => (JSON.parse(await hookAnswer(call(command, extra), '/app/board.js', 'board.js', guard, undefined, true, false)) as {
       hookSpecificOutput: { permissionDecisionReason: string };
@@ -95,7 +96,9 @@ describe('board guard', () => {
     expect(asked).toHaveLength(1);
     // Outside a pane the plain refusal stands; a refusal from the app is named.
     expect(await reason('pnpm test', {}, { ...machine, registerJob: async () => null })).toContain('job run --');
-    expect(await reason('cd web && pnpm test', {}, { ...machine, registerJob: reply(false) })).toContain('cd finds no web');
+    const refused = await reason('cd web && pnpm test', {}, { ...machine, registerJob: reply(false) });
+    expect(refused).toContain('cd finds no web');
+    expect(refused).toContain("job run -- 'cd web && pnpm test', then end your turn");
   });
 });
 

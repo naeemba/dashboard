@@ -36,17 +36,6 @@ export type GuardMachine = {
   tooling: Omit<ToolingDisk, 'ownFolders'>;
 };
 
-// `jobs` is the entry of the sessions the app starts, `board guard --jobs`: a heavy run is refused
-// there too, sent to the job queue (heavy-runs.ts). `worker` is a worker's, `board guard --jobs
-// --worker`: a write to the tooling every session shares is refused there (shared-tooling-guard.ts).
-export function guardAnswer(
-  inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
-  jobs = false, worker = false,
-): string {
-  const { refused } = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
-  return refused === undefined ? '' : JSON.stringify(refused);
-}
-
 // The guards' refusal, and whether it is the heavy-run guard's, so no guard before it refused.
 function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
@@ -107,12 +96,15 @@ export type JobRegistration = { registerJob: (command: string, folder: string) =
 
 // What the program prints for a hook's input: a failed call's notice (only the `--jobs` entry is
 // registered for failures, in the sessions the app starts), every other event the guards' refusal.
+// `jobs` is the entry of the sessions the app starts, `board guard --jobs`: a heavy run is refused
+// there too, sent to the job queue (heavy-runs.ts). `worker` is a worker's, `board guard --jobs
+// --worker`: a write to the tooling every session shares is refused there (shared-tooling-guard.ts).
 // A lone whole run that every other guard lets through is registered by the guard itself
 // (jobs-decision-11), but a workflow subagent's, which waits on its job in a call of its own
 // (jobs-decision-10). The plain refusal stands when the app is not asked or does not take it.
 export async function hookAnswer(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine & KilledMachine & JobRegistration,
-  startFolder: string | undefined, jobs: boolean, worker: boolean,
+  startFolder: string | undefined, jobs = false, worker = false,
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
