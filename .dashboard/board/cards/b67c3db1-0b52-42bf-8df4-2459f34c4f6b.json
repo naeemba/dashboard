@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T13:17:47.627Z",
-  "updatedAt": "2026-12-03T11:22:57.894Z",
+  "updatedAt": "2026-12-03T11:33:19.516Z",
   "branch": "board-and-shared-tooling-guards-catch-write",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 522,
+  "comments": [
+    {
+      "at": "2026-12-03T11:33:19.484Z",
+      "body": "Pull request #522 opened: Read writes behind time, stdbuf, xargs and find -exec in the board and shared-tooling guards https://github.com/naeemba/dashboard/pull/522"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
