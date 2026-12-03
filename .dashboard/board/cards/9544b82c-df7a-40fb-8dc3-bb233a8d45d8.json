@@ -1,0 +1,11 @@
+{
+  "id": "9544b82c-df7a-40fb-8dc3-bb233a8d45d8",
+  "title": "Guard registers a lone whole test run as a job itself and answers 'registered jN'",
+  "notes": "Follow-up from e291fefd / PR #517 (research 5ba68c32 #3). When a refused Bash call is the whole run and nothing else (8 of 33 refusals in the 2.66 sweep), the heavy-run guard registers it with the job queue itself and refuses with 'registered jN, end your turn' instead of telling the agent to retype it as job run. Edit+run lines keep the plain refusal (registering would test code before the edit). Makes the hook async and talk to the app socket; that is the design question. Also: $V run $F through shell variables is still unseen by the guard.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-03T10:45:12.408Z",
+  "updatedAt": "2026-12-03T10:45:12.408Z",
+  "column": "Backlog",
+  "order": 13
+}
