@@ -12,7 +12,12 @@ import { PANE_ADDRESS, paneLink } from './pane-link';
 // run pane list and gh pr list after every notice.
 // `ended` is why its session ended on its own, for a worker whose Claude died rather than stopped
 // (the out-of-memory kill among them, out-of-memory.ts), so main is not left to guess from a bare stop.
+// A worker that finished with a last message is not asked to send a report of its own (reportAsk):
+// that message is its report, so main gets the whole of what was kept of it, lines and all.
 export function doneReport(name: string, id: string, row: string, paused = false, lastMessage?: string, ended?: string): string {
+  if (!paused && ended === undefined && lastMessage !== undefined) {
+    return `${name} in pane ${id} (${paneLink(id)}) ${FINISHED} ${ROW}${row}. ${REPORT}\n\n${lastMessage}`;
+  }
   const what = paused ? PAUSED : STOPPED;
   const why = ended === undefined ? '' : ` ${ENDED}${oneLineTail(ended, NOTICE_TAIL).replace(/\.$/, '')}.`;
   const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${oneLineTail(lastMessage, NOTICE_TAIL)}`;
@@ -55,6 +60,8 @@ export const PAUSE_CEILING_MS = 30 * 60 * 1000;
 const UNREPORTED = 'without sending you a report.';
 const IF_REPORTED = 'If it sent you a report, that says what it did;';
 const LAST_SAID = 'Its last message: ';
+const FINISHED = 'has finished its turn with nothing left running.';
+const REPORT = 'Its report, the last message it ended the turn with:';
 const ENDED = 'Its session ended on its own: ';
 const ROW = 'Its `pane status` line: ';
 const STOPPED = `has stopped ${UNREPORTED}`;
@@ -72,17 +79,24 @@ const DONE_REPORT = new RegExp(`^\\S+ in pane ${PANE_ID_SOURCE} \\(${PANE_ADDRES
   + `(?:${escape(STOPPED)}|${escape(PAUSED)}|has shown no sign of life for \\d+ minutes: (?:${escape(STALLED)}|`
   + `\\S+ has been running \\d+ minutes(?:: .*)?\\. ${escape(TOOL_STALLED)})|`
   + `was closed by the app, [^,]+\\. ${escape(IF_REPORTED)}|`
-  + `has finished its turn\\. ${escape(IF_REPORTED)})`
-  + ` (?:\`pane list\` shows where every worker stands\\.(?: ${escape(LAST_SAID)}.*)?|${escape(ROW)}.*)$`);
+  + `has finished its turn\\. ${escape(IF_REPORTED)}|${escape(FINISHED)})`
+  + ` (?:\`pane list\` shows where every worker stands\\.(?: ${escape(LAST_SAID)}.*)?|${escape(ROW)}[\\s\\S]*)$`);
 
 // The line every prompt main hands a worker ends with (workerPrompt in dispatch.ts), and so what a
 // worker's prompt hook reads to tell main's prompt from one you typed (prompt-source.ts). It is
 // matched on a line of its own anywhere in the prompt, not only at the end: queued prompts may reach
 // the hook joined into one, with yours after main's, and a main's prompt read as yours leaves main
 // waiting on a worker that finished, while the other mistake costs one extra notice.
-const REPORT_ASKED = ' when done, saying what you did.';
-export const reportAsk = (mainName: string) => `SendMessage to ${mainName}${REPORT_ASKED}`;
-const ASKS_FOR_REPORT = new RegExp(`(?:^|\\n)[ \\t]*SendMessage to \\S+${escape(REPORT_ASKED)}[ \\t]*(?:\\r?\\n|$)`);
+// The worker sends nothing itself: the turn it ends with nothing left running is its report, which
+// main is handed as doneReport's notice. The SendMessage line every prompt carried before that is
+// still read, in a worker resumed from then.
+const REPORT_ASK = 'When done, end your turn with your report to ';
+const REPORT_ASKED = ', saying what you did: the app hands it your last message.';
+const SENDMESSAGE_ASK = 'SendMessage to ';
+const SENDMESSAGE_ASKED = ' when done, saying what you did.';
+export const reportAsk = (mainName: string) => `${REPORT_ASK}${mainName}${REPORT_ASKED}`;
+const ASKS_FOR_REPORT = new RegExp(`(?:^|\\n)[ \\t]*(?:${escape(REPORT_ASK)}\\S+${escape(REPORT_ASKED)}`
+  + `|${escape(SENDMESSAGE_ASK)}\\S+${escape(SENDMESSAGE_ASKED)})[ \\t]*(?:\\r?\\n|$)`);
 
 export function asksForReport(prompt: string): boolean {
   return ASKS_FOR_REPORT.test(prompt);

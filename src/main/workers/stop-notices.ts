@@ -44,9 +44,10 @@ export type StopNotices = {
   state(id: string, state: WorkerState, waiting?: StopWaiting): void;
   // The worker sent main a report: the stop it ends its turn with needs no notice.
   reported(id: string): void;
-  // The pane is no longer that worker's — released, closed, or run again — and a notice about it that
-  // still waits in main's queue is taken back: main reads a report only when its turn ends, and the
-  // turn that read it is usually the one that merged and released the worker.
+  // The pane is no longer that worker's — released, closed, or run again. A pause's notice still
+  // waiting in main's queue is taken back: the worker is gone, so what it waited on is moot. A finished
+  // stop's notice is the worker's report (done-report.ts): one already queued stays, and one not yet
+  // told is told now, or a review started in the pane within the settle would leave main with none.
   forget(id: string): void;
   // What held a pause's notice back at its ceiling may be over, a CI wait ending with the task that
   // ran it still going (`pr land` after its checks): a pause past its ceiling whose notice said
@@ -82,8 +83,9 @@ export function stopNotices(
   // Told it is paused and not at work since: the same pause is not told twice, but the stop after it
   // still is, since main heard only that the worker waits.
   const pauseNoticed = new Set<string>();
-  // How to take back the notice of the stop the worker is in now, until it works again.
-  const takeBacks = new Map<string, () => void>();
+  // How to take back the notice of the stop the worker is in now, until it works again, and whether
+  // it is the pause's notice.
+  const takeBacks = new Map<string, { withdraw: () => void; paused: boolean }>();
   // Due while the worker's main was mid-turn, each with whether it is the pause's notice.
   const held = new Map<string, boolean>();
 
@@ -92,14 +94,15 @@ export function stopNotices(
     pending.delete(id);
   }
 
-  function takeBack(id: string): void {
-    takeBacks.get(id)?.();
+  function takeBack(id: string, onlyPaused = false): void {
+    const queued = takeBacks.get(id);
+    if (queued && (queued.paused || !onlyPaused)) queued.withdraw();
     takeBacks.delete(id);
   }
 
   function say(id: string, paused: boolean): void {
     const withdraw = ports.notice(id, paused);
-    if (withdraw) takeBacks.set(id, withdraw);
+    if (withdraw) takeBacks.set(id, { withdraw, paused });
   }
 
   function tell(id: string, ms: number, paused = false) {
@@ -151,13 +154,15 @@ export function stopNotices(
       tell(id, ceilingMs, true);
     },
     forget(id) {
+      const due = (stopped.has(id) && pending.has(id)) || held.get(id) === false;
       callOff(id);
-      takeBack(id);
+      takeBack(id, true);
       held.delete(id);
       reports.delete(id);
       noticed.delete(id);
       pauseNoticed.delete(id);
       stopped.delete(id);
+      if (due) ports.notice(id, false);
     },
     turnOver() {
       for (const [id, paused] of held) {

@@ -21,7 +21,7 @@ function panes(overrides: Partial<PaneSendPorts> = {}) {
   return { send, typed, prompted, handed };
 }
 
-const reportLine = '\n\nSendMessage to main-api when done, saying what you did.';
+const reportLine = '\n\nWhen done, end your turn with your report to main-api, saying what you did: the app hands it your last message.';
 
 describe('pane.send', () => {
   it('makes an agent a main sends work the main\'s worker, and tells it to report there', async () => {

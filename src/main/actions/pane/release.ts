@@ -16,9 +16,9 @@ type PaneReleasePorts = ThrowawayPorts & {
   // pane.close.
   close(id: string): Promise<{ output: string } | Refused>;
   // Everything the command held of the pane let go of, and the throwaway worktree it was given, if any.
-  // That includes its stop notice, which `close` has already let go of as it dropped the pane: one still
-  // waiting in main's queue is taken back, since main hears a report only once the turn that read it
-  // ends, and that turn is the one releasing the worker (workers-decision-1).
+  // That includes its stop notice, which `close` has already let go of as it dropped the pane: a
+  // finished stop's notice is the worker's report and stays for main, or is told now if not yet told;
+  // only a pause's is taken back out of main's queue (workers-decision-18).
   forget(id: string): Throwaway | undefined;
 };
 

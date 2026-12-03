@@ -82,10 +82,10 @@ from the brackets in \`list\`, \`git diff --stat $3/$2...<branch>\`. If
 one covers the same files or the same area, say so in a comment on the card,
 naming the card or pull request and the files you both touch.
 
-When your prompt names a main to report to (\`SendMessage to main-... when
-done\`), stop there: send main that report now, naming the cards or pull
-requests and the files, and end your turn. Main answers in your pane with go
-on or stop; do as it says. When your prompt names no main, nobody would answer:
+When your prompt names a main to report to (\`your report to main-...\`),
+stop there: end your turn with that report, naming the cards or pull
+requests and the files. Main answers in your pane with go on or stop; do
+as it says. When your prompt names no main, nobody would answer:
 go on after the comment. Two cards built side by side on the same files
 conflict after review, and one of them is thrown away.
 
@@ -184,10 +184,9 @@ conflict after review, and one of them is thrown away.
   \`${REVIEW_LOOP}\` means the app starts a review on it, which waits on CI.
   It starts once your turn ends, so first leave nothing to hold it:
   \`git status --short\` prints nothing, or it waits for a commit of those changes.
-  Then send main (when your prompt names one) your report now, with its
-  number, and end your turn: main confirms it started. Do not wait on its
-  CI yourself: a wait left running here is killed when that review starts,
-  with the report promised after it.
+  Then end your turn with your report, with its number: main confirms the
+  review started. Do not wait on its CI yourself: a wait left running here
+  is killed when that review starts, with the report promised after it.
 
   \`${NO_REVIEW_LOOP}\`, or anything else, means nothing starts a review, so
   nothing else watches CI: wait on it with \`node "$DASHBOARD_COMMAND" pr wait
@@ -195,14 +194,16 @@ conflict after review, and one of them is thrown away.
   (${LONGEST_BACKGROUND_RUN}), so you are woken when it exits. A wait stopped
   at that time limit has not failed: run it once more. That is the whole wait:
   no \`gh pr checks\`, \`gh run view\` or \`glab ci status\` by hand in
-  between, and no foreground \`sleep\`. Its last line is the verdict; send
-  main your report with the number and that verdict.
+  between, and no foreground \`sleep\`. Its last line is the verdict; end
+  your turn with your report, the number and that verdict.
 
 ## The report
 
-The report to main is short: main reads one from every worker, and the
-detail goes on the pull request. These lines, each left out when it has
-nothing to say:
+The report is the last message of your turn, nothing after it: when a turn
+ends with nothing left running in the background, the app hands that message
+to the main your prompt names. Never SendMessage it. The report is short:
+main reads one from every worker, and the detail goes on the pull request.
+These lines, each left out when it has nothing to say:
 
     Outcome: <one line: what is different now, or why you stopped>
     Pull request: #<n>, and the CI verdict when you waited on it

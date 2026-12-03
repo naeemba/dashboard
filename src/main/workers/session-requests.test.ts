@@ -286,8 +286,8 @@ describe('sessionRequests', () => {
     expect(told).toEqual([`2 ${doneReport('api-terminal-2', '2:1', rowOf('2:1'))}`, `2 ${doneReport('api-terminal-3', '2:2', rowOf('2:2'))}`]);
   });
 
-  // Main hears a report only when the turn that read it ends, and that turn merges and releases.
-  it('takes back a notice still queued when main releases the worker, and tells nothing of it after', async () => {
+  // A finished stop's notice is the worker's report (workers-decision-18): releasing the worker keeps it.
+  it('keeps a notice still queued when main releases the worker, and tells nothing of it after', async () => {
     const { ports, told, withdrawn } = project();
     const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
@@ -296,7 +296,7 @@ describe('sessionRequests', () => {
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(told).toHaveLength(1);
     await answer({ directory: '/work/api', args: ['release', '2:1'] });
-    expect(withdrawn).toEqual(['2 0']);
+    expect(withdrawn).toEqual([]);
     answer.heard(2, 'api-terminal-2');
     stayStopped();
     expect(told).toHaveLength(1);
