@@ -150,7 +150,8 @@ export async function hookAnswer(
 }
 
 // The refusal to print, or the registration the guard made itself in its place, and whether the queue
-// refused that registration.
+// refused that registration and recorded it. Not reaching the app, or main refusing before the queue, is
+// recorded here.
 async function guardAnswer(
   input: Record<string, unknown>, refusal: ReturnType<typeof guardRefusal>, machine: JobRegistration,
 ): Promise<{ answer: string; queueRefused: boolean }> {
@@ -160,7 +161,7 @@ async function guardAnswer(
   const reply = await machine.registerJob(lone, input.cwd);
   if (reply === null) return plain;
   if (reply.ok) return { answer: JSON.stringify(registeredRefusal(reply.output)), queueRefused: false };
-  return { answer: JSON.stringify(unregisteredRefusal(lone, reply.output)), queueRefused: true };
+  return { answer: JSON.stringify(unregisteredRefusal(lone, reply.output)), queueRefused: reply.recorded === true };
 }
 
 // The guard's own registration, sent as `job run` sends it, never starting the app.

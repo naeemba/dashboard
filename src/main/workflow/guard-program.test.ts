@@ -119,11 +119,15 @@ describe('board guard', () => {
     const recorded: unknown[] = [];
     const machine = {
       ...nothing, record: (entry: unknown) => { recorded.push(entry); },
-      registerJob: async () => ({ ok: false, output: 'job run starts in /p, where its cd finds no web' }),
+      registerJob: async () => ({ ok: false, output: 'job run starts in /p, where its cd finds no web', recorded: true as const }),
     };
     const call = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'cd web && pnpm test' }, cwd: '/p' });
     expect(await hookAnswer(call, '/app/board.js', 'board.js', machine, undefined, true)).toContain('cd finds no web');
     expect(recorded).toEqual([]);
+    // An app not reached, or one that never took the request, recorded nothing: the guard does.
+    const unreached = { ...machine, registerJob: async () => ({ ok: false, output: 'the app did not take the request' }) };
+    await hookAnswer(call, '/app/board.js', 'board.js', unreached, undefined, true);
+    expect(recorded).toEqual([expect.objectContaining({ kind: 'heavy-run' })]);
   });
 });
 

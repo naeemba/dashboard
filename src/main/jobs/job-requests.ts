@@ -3,7 +3,7 @@ import { failureText } from '../../shared/errors/failure';
 import { isRefused, sessionReply } from '../actions/action';
 import type { JobQueue } from '../actions/job/job-queue';
 import { livePane } from '../workers/own-pane';
-import { refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
+import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import { JOB_REQUEST } from './job-cli';
 
 // The job command's door: [JOB_REQUEST, pane, the pane's project, the request as JSON] on the session
@@ -31,7 +31,11 @@ export function jobRequests(
     const { queue } = ports;
     const answer = (result: Promise<{ output: string } | { refused: string }>) => result.then(sessionReply, (error: unknown) => refused(failureText(error)));
     switch (asked.verb) {
-      case 'run': return answer(queue.run.call({ ...asked, pane, paneProject }));
+      // queue.run records every refusal it answers (job-queue.ts); a throw is not one of them.
+      case 'run': return queue.run.call({ ...asked, pane, paneProject }).then(
+        (result): SessionReply => (isRefused(result) ? { ...refused(result.refused), recorded: true } : answered(result.output)),
+        (error: unknown) => refused(failureText(error)),
+      );
       case 'list': return answer(queue.list.call({}));
       case 'cancel': return answer(queue.cancel.call({ id: asked.id, pane, paneProject }));
       default: return refused(UNREADABLE);

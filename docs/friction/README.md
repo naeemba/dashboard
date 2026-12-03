@@ -16,7 +16,8 @@ cannot.
     `running-app`, `package-manager`, `worktree`), in the hook's own process,
     worded as the agent read it, with the call it refused, but a lone run
     the guard registered and the queue refused, which main records once, as
-    `job-refused`;
+    `job-refused`, and says so in its reply (`recorded`); an app not reached
+    is still the guard's to record;
   - a `job run` the queue refused (`job-refused`), and a job the app failed
     rather than its command (`job-failed`: never started, stopped at the
     ceiling, lost with the pane host; a failing exit code is the run's own

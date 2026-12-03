@@ -25,6 +25,14 @@ describe('the job door', () => {
     expect(calls).toEqual([['job.run', { ...request, pane: '3:2', paneProject: '/work/app' }]]);
   });
 
+  it('marks a refusal from the queue as recorded, and a throw as not', async () => {
+    const run = (call: BoundAction['call']) => jobRequests({ slotOfProject, queue: { ...recording().queue, run: { name: 'job.run', words: [], call } } }, otherwise)(
+      { directory: '/work/app', args: [JOB_REQUEST, '1:2', '/work/app', '{"verb":"run"}'] },
+    );
+    expect(await run(async () => ({ refused: 'no cd' }))).toEqual({ ok: false, output: 'no cd', recorded: true });
+    expect(await run(async () => { throw new Error('disk full'); })).toEqual({ ok: false, output: 'disk full' });
+  });
+
   it('refuses a pane whose project is not open, and a request it cannot read', async () => {
     const { queue } = recording();
     const answer = jobRequests({ slotOfProject, queue }, otherwise);
