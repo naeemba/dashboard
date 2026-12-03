@@ -1,0 +1,11 @@
+{
+  "id": "c9a3dbd5-2924-465b-a813-5bb5aa2c4f50",
+  "title": "Feedback tab polish: filter chips, local time, width",
+  "notes": "Follow-up from PR #530 screenshots: the filter line 'level all (L) · kind all (K) · project all (P)' is plain dim text, make it chips; the expanded entry shows raw ISO time (2026-12-03T13:12:17.799Z), show local time; the list stops at ~2/3 of the width, decide whether to widen.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-03T14:04:41.481Z",
+  "updatedAt": "2026-12-03T14:04:41.481Z",
+  "column": "Backlog",
+  "order": 18
+}
