@@ -10,7 +10,7 @@
 // matching more means running the shell, and this is a guard rail.
 
 import path from 'node:path';
-import { FILE_FIELDS, hookRefusal, invocation, partsWithFolders, resolveWord, textField } from './hook-answer';
+import { commandsRun, FILE_FIELDS, hookRefusal, invocation, resolveWord, textField } from './hook-answer';
 import { isInside } from '../panes/shell-directory';
 
 // Every worktree of the repository `folder` is in, the main checkout included, or null outside one.
@@ -24,11 +24,11 @@ const EDIT_REASON = 'That file is in another worktree of this repository, where 
   + 'agent, is at work. Change files only in the worktree this session runs in.';
 
 // Whether a `git … worktree remove` in `command` names a folder holding where it runs (`cwd`, then the
-// `cd` before it), where the session's shell is left (`shell`, as partsWithFolders reads both), or
+// `cd` before it), where the session's shell is left (`shell`, as commandsRun reads both), or
 // `startFolder`, the folder the session started in, where its shell goes back to. The target is read
 // from where it runs and its `git -C`.
 export function removesOwnWorktree(command: string, cwd: string, startFolder = cwd): boolean {
-  return partsWithFolders(command, cwd).some(({ part, folder, shell }) => removes(part, folder, shell, startFolder));
+  return commandsRun(command, cwd).some(({ part, folder, shell }) => removes(part, folder, shell, startFolder));
 }
 
 function removes(part: string, base: string, shell: string, startFolder: string): boolean {

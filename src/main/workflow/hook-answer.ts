@@ -5,7 +5,8 @@ import { isRecord } from '../../shared/app/is-record';
 // What the PreToolUse guards that `board guard` runs share (board-guard.ts, running-app-guard.ts,
 // package-manager-guard.ts, worktree-guard.ts, heavy-runs.ts): a field of the tool's input, the
 // file tools, the shell's redirect or tee into a file, a command line cut into its simple commands, the
-// body of a `sh -c` or a Windows `cmd /c` or `powershell -Command`, a word matched in any case, the
+// commands nested in one (the body of a `sh -c` or a Windows `cmd /c` or `powershell -Command`, what a
+// `find -exec` runs), a word with its quotes taken off, a word matched in any case, the
 // folder each runs in and the verb each runs, the files a command writes, a word of the command as a
 // path, the repository a folder is in, and the refusal they print.
 
@@ -80,8 +81,24 @@ function split(command: string, atPipes: boolean): string[] {
 export const pipelines = (command: string) => split(command, false);
 export const simpleCommands = (command: string) => split(command, true);
 
+// A word as the shell hands it on: its quotes taken off wherever they stand, so `~/.cl'aude'/x` is
+// `~/.claude/x`. A `\` outside single quotes is kept with the character it escapes, which opens no quote.
+export function dequoted(word: string): string {
+  let text = '';
+  let quote = '';
+  for (let index = 0; index < word.length; index += 1) {
+    const character = word[index];
+    if (character === '\\' && quote !== "'") {
+      text += word.slice(index, index + 2);
+      index += 1;
+    } else if (quote ? character === quote : character === '"' || character === "'") quote = quote ? '' : character;
+    else text += character;
+  }
+  return text;
+}
+
 // A command's words, without their quotes or the `)` or `}` closing a subshell or group.
-export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).map((word) => word.replace(/^["']|["']?[)}]*$/g, ''));
+export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).map((word) => dequoted(word.replace(/[)}]+$/, '')));
 
 // A word without the quotes around it.
 export const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
@@ -105,8 +122,12 @@ export function shellBody(part: string): string | null {
 // (each with its flags, time by path too: /usr/bin/time -v), command, exec, nohup, `timeout
 // <duration>` (with its flags) or env (with its assignments), in any order, then an opening again
 // (`time ( … )`). Behind xargs the verb's own words are read; what it is fed is not.
+// WRAPPERS names them for a guard that reads words, not a line (heavy-runs.ts).
+const FLAGGED_WRAPPERS = ['sudo', 'nice', 'stdbuf', 'xargs', 'time'];
+export const WRAPPERS = [...FLAGGED_WRAPPERS, 'command', 'exec', 'nohup', 'timeout', 'env'];
 const FLAGS = String.raw`(?:\s+-\S+(?:\s+[^-\s]\S*)?)*`;
-const PREFIX = String.raw`(?:[({]\s*)?(?:(?:(?:sudo|nice|stdbuf|xargs|(?:\S*/)?time)${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
+const FLAGGED = `(?:${FLAGGED_WRAPPERS.filter((wrapper) => wrapper !== 'time').join('|')}|(?:\\S*/)?time)`;
+const PREFIX = String.raw`(?:[({]\s*)?(?:(?:${FLAGGED}${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
 
 // The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path).
 export function invocation(part: string, verbs: string): { verb: string; words: string[] } | null {
@@ -216,22 +237,23 @@ function maskQuotes(text: string): string {
   return masked;
 }
 
-// A flag's value joined to its flag (`-tDIR`, `--output=FILE`), without the opening quote `wordsOf`
-// leaves on it: `--target-directory="$HOME/x"` is `$HOME/x`.
-const joinedValue = (value: string) => value.replace(/^["']/, '');
-
-// Where a cp, install or ln writes: its `-t`/`--target-directory` folder (`-t` anywhere in a short-flag
+// The `-t`/`--target-directory` folder of a cp, install, ln or mv (`-t` anywhere in a short-flag
 // cluster, the rest of the cluster its folder, unless after an -o, -g, -m or -S, whose value is the
-// rest of the word: `-oroot` is an owner), else its last path; a lone `ln` path makes a link of
-// its name in the folder. rsync's `-t` is `--times`, so only its last path is read.
+// rest of the word: `-oroot` is an owner), or null with none.
+function targetFolder(words: readonly string[]): string | null {
+  const flag = words.findIndex((word) => /^-[^-ogmS]*t|^--target-directory(?:=|$)/.test(word));
+  if (flag === -1) return null;
+  const word = words[flag];
+  return /^-[^-ogmS]*t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : word.replace(/^-[^-ogmS]*?t|^--target-directory=/, '');
+}
+
+// Where a cp, install or ln writes: its target folder, else its last path; a lone `ln` path makes a
+// link of its name in the folder. rsync's `-t` is `--times`, so only its last path is read.
 function copiedInto(copied: { verb: string; words: string[] } | null): string[] {
   if (copied === null) return [];
   const { verb, words } = copied;
-  const flag = verb === 'rsync' ? -1 : words.findIndex((word) => /^-[^-ogmS]*t|^--target-directory(?:=|$)/.test(word));
-  if (flag !== -1) {
-    const word = words[flag];
-    return [/^-[^-ogmS]*t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : joinedValue(word.replace(/^-[^-ogmS]*?t|^--target-directory=/, ''))];
-  }
+  const target = verb === 'rsync' ? null : targetFolder(words);
+  if (target !== null) return [target];
   const operands = words.filter((word) => !word.startsWith('-'));
   return verb === 'ln' && operands.length === 1 ? [path.basename(operands[0])] : operands.slice(-1);
 }
@@ -267,7 +289,7 @@ function timeReport(part: string): string[] {
   for (let index = 0; index < words.length && words[index].startsWith('-'); index += 1) {
     const word = words[index];
     const joined = /^--output=(.*)$|^-[^-f]*?o(.+)$/.exec(word);
-    if (joined) return [joinedValue(joined[1] ?? joined[2])];
+    if (joined) return [joined[1] ?? joined[2]];
     if (/^-[^-f]*o$|^--output$/.test(word)) return [words[index + 1] ?? ''];
     if (/^-[^-]*f$|^--format$/.test(word)) index += 1;
   }
@@ -277,44 +299,67 @@ function timeReport(part: string): string[] {
 // The words of one simple command that name a file it writes, as written.
 function writtenWords(part: string): string[] {
   const redirects = [...maskTests(maskQuotes(part)).matchAll(REDIRECT)].map((match) => ({ start: match.index, end: match.index + match[0].length, target: match[1].length }));
-  const redirected = redirects.map(({ end, target }) => unquoted(part.slice(end - target, end)));
+  const redirected = redirects.map(({ end, target }) => dequoted(part.slice(end - target, end)));
   const bare = redirects.reduceRight((text, { start, end }) => text.slice(0, start) + text.slice(end), part);
   const operands = (words: readonly string[]) => words.filter((word) => !word.startsWith('-'));
   const each = invocation(bare, CHANGES_EACH);
+  const moved = each?.verb === 'mv' ? targetFolder(each.words) : null;
   const inPlace = invocation(bare, Object.keys(IN_PLACE).join('|'));
   const edited = inPlace?.words.some((word) => IN_PLACE[inPlace.verb].test(word)) ? operands(inPlace.words) : [];
-  return [...redirected, ...operands(each?.words ?? []), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited, ...timeReport(bare)];
+  return [...redirected, ...operands(each?.words ?? []), ...(moved === null ? [] : [moved]), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited, ...timeReport(bare)];
 }
 
-// What a `find` writes: the paths it starts from, for a `-delete`, the file after an `-fprint`,
-// `-fprint0`, `-fprintf` or `-fls`, or once for each start path as `{}` in the command an `-exec`,
-// `-execdir`, `-ok` or `-okdir` runs, up to its `\;` or the `+` right after a `{}`, `'{}'` or `"{}"`;
-// an `-execdir` or `-okdir` one runs in the start path. No start path, after the -H, -L, -P or -O options, is `.`.
-// ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
-// is seen only by a guard that refuses dir itself (both do: the board folder, and ~/.claude).
+// The paths a `find` starts from, after its -H, -L, -P or -O options and before its expression: `.`
+// when it names none.
+function findStarts(words: readonly string[]): string[] {
+  const options = words.slice(words.findIndex((word) => !/^-(?:[HLP]|O\d*)$/.test(word)));
+  const expression = options.findIndex((word) => /^[-(!]|^\\[(!]/.test(word));
+  const starts = options.slice(0, expression === -1 ? undefined : expression);
+  return starts.length > 0 ? starts : ['.'];
+}
+
+// What a `find` writes itself: the paths it starts from, for a `-delete`, and the file after an
+// `-fprint`, `-fprint0`, `-fprintf` or `-fls`. What its -exec runs is a command of its own (nestedCommands).
 function foundWrites(part: string, folder: string): string[] {
   const found = invocation(part, 'find');
   if (found === null) return [];
-  const words = found.words.slice(found.words.findIndex((word) => !/^-(?:[HLP]|O\d*)$/.test(word)));
-  const expression = words.findIndex((word) => /^[-(!]|^\\[(!]/.test(word));
-  const starts = words.slice(0, expression === -1 ? undefined : expression);
-  const paths = starts.length > 0 ? starts : ['.'];
-  const deleted = /\s-delete(?=\s|$)/.test(part) ? paths.map((each) => resolveWord(each, folder)) : [];
-  const printed = [...part.matchAll(/\s-(?:fprint0?|fprintf|fls)\s+(\S+)/g)].map((match) => resolveWord(unquoted(match[1]), folder));
-  const executed = [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=(?:\{\}|'\{\}'|"\{\}")\s+)\+)(?=\s|$)/g)]
-    .flatMap((match) => paths.flatMap((each) => {
-      const runsIn = match[1].endsWith('dir') ? resolveWord(each, folder) : folder;
-      return shellWrites(match[2].replaceAll('{}', each), runsIn);
-    }));
-  return [...deleted, ...printed, ...executed];
+  const deleted = /\s-delete(?=\s|$)/.test(part) ? findStarts(found.words).map((each) => resolveWord(each, folder)) : [];
+  const printed = [...part.matchAll(/\s-(?:fprint0?|fprintf|fls)\s+(\S+)/g)].map((match) => resolveWord(dequoted(match[1]), folder));
+  return [...deleted, ...printed];
+}
+
+// The command lines a simple command runs inside it, each with the folder it runs in: the body of a
+// `sh -c` (shellBody), or each command a `find` runs by `-exec`, `-execdir`, `-ok` or `-okdir`, up to
+// its `\;` or the `+` right after a `{}`, `'{}'` or `"{}"`, once for each start path as `{}`; an
+// `-execdir` or `-okdir` one runs in the start path. Every guard reads a line's nested commands
+// through this, so a wrapper read here reaches them all; a wrapper that only stands before a verb
+// (`time`, `xargs`) is read by `invocation`.
+// ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
+// is seen only by a guard that refuses dir itself (all do: the board folder, ~/.claude, the installed app).
+export function nestedCommands(part: string, folder = '.'): { command: string; folder: string }[] {
+  const body = shellBody(part);
+  if (body !== null) return [{ command: body, folder }];
+  const found = invocation(part, 'find');
+  if (found === null) return [];
+  const starts = findStarts(found.words);
+  return [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=(?:\{\}|'\{\}'|"\{\}")\s+)\+)(?=\s|$)/g)]
+    .flatMap((match) => starts.map((each) => ({
+      command: match[2].replaceAll('{}', each),
+      folder: match[1].endsWith('dir') ? resolveWord(each, folder) : folder,
+    })));
+}
+
+// Each simple command of `command` (partsWithFolders), and after it the ones nested in it, read the
+// same way. A nested one's `shell` is the line's: a `cd` in a child shell never moves the session's.
+export function commandsRun(command: string, folder = '.'): ReturnType<typeof partsWithFolders> {
+  return partsWithFolders(command, folder).flatMap((run) => [run, ...nestedCommands(run.part, run.folder)
+    .flatMap((nested) => commandsRun(nested.command, nested.folder).map((inner) => ({ ...inner, shell: run.shell })))]);
 }
 
 // Every file `command` writes (shared-tooling-guard.ts reads which verbs it follows), as an absolute path from where each of its simple commands runs.
 export function shellWrites(command: string, cwd: string): string[] {
-  return partsWithFolders(command, cwd).flatMap(({ part, folder }) => {
-    const body = shellBody(part);
-    if (body !== null) return shellWrites(body, folder);
-    const written = writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder));
-    return [...written, ...foundWrites(part, folder)];
-  });
+  return commandsRun(command, cwd).flatMap(({ part, folder }) => [
+    ...writtenWords(part).filter((word) => word !== '').map((word) => resolveWord(word, folder)),
+    ...foundWrites(part, folder),
+  ]);
 }

@@ -96,6 +96,18 @@ describe('shared-tooling guard', () => {
     expect(runs("cd ~/.claude && bash <<'EOF'\ncd /tmp\nEOF\nrm settings.json")).toBe(true);
   });
 
+  it('reads a path with a quote in the middle of a word, and the folder mv is told to move into', () => {
+    expect(runs("rm ~/.cl'aude'/x")).toBe(true);
+    expect(runs('echo x > ~/".claude"/x')).toBe(true);
+    expect(runs('find /tmp -fprint ~/.cl"aude"/list')).toBe(true);
+    expect(runs('mv -t ~/.claude/rules a.md')).toBe(true);
+    expect(runs('mv -t~/.claude/rules a.md')).toBe(true);
+    expect(runs('mv --target-directory=~/.claude/rules a.md')).toBe(true);
+    expect(runs("mv -f --target-directory '$HOME/.claude/rules' a.md")).toBe(true);
+    expect(runs('mv -t /tmp ~/.claude/rules/a.md')).toBe(true);
+    expect(runs('mv -t /tmp a.md')).toBe(false);
+  });
+
   it('refuses a write behind time, stdbuf, xargs or find', () => {
     expect(runs('time -p cp a ~/.claude/x')).toBe(true);
     expect(runs('stdbuf -oL tee ~/.claude/x')).toBe(true);

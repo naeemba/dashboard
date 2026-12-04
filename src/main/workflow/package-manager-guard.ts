@@ -4,7 +4,7 @@
 // every project the user's ~/.claude/settings.json does.
 
 import { dirname, join } from 'node:path';
-import { hookRefusal, invocation, partsWithFolders, repositoryTop, textField } from './hook-answer';
+import { commandsRun, hookRefusal, invocation, repositoryTop, textField } from './hook-answer';
 
 const LOCKFILES: Record<string, string> = {
   'pnpm-lock.yaml': 'pnpm',
@@ -41,11 +41,12 @@ export function nearestLockfile(folder: string, exists: (path: string) => boolea
 const GLOBAL_FLAGS = new Set(['-g', '--global', '--location=global']);
 
 // The installs a command line runs, each with its manager and the folder it runs in: `folder`, or where
-// a `cd` earlier in the line moved to (`cd storefront && pnpm install`). A bare `yarn` installs.
+// a `cd` earlier in the line moved to (`cd storefront && pnpm install`), in a command nested in one too
+// (`sh -c '…'`, `find -exec`). A bare `yarn` installs.
 // ponytail: `pnpm -C <dir>` is not read.
 export function installsRun(command: string, folder: string) {
   const installs: { manager: string; folder: string }[] = [];
-  for (const { part, folder: base } of partsWithFolders(command, folder)) {
+  for (const { part, folder: base } of commandsRun(command, folder)) {
     const call = invocation(part, 'npm|pnpm|yarn|bun');
     if (call === null || call.words.some((word) => GLOBAL_FLAGS.has(word))) continue;
     const subcommand = call.words.find((word) => !word.startsWith('-'));

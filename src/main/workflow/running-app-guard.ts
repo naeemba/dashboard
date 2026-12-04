@@ -13,12 +13,14 @@
 // What goes through: scripts/rebuild.sh and scripts/release.sh, which swap a new build in beside the
 // running one without stopping it, and any build into out/ or .vite/ (no-running-app.mjs refuses
 // that while an app runs out of the checkout).
+// The commands nested in one, a `sh -c` body or what a `find -exec` runs, are read as the line is
+// (nestedCommands), and a verb behind a wrapper such as `xargs` or `time` too (invocation).
 // ponytail: it reads the command's text. A script of your own, a `$(…)` built at run time, a
-// `python -c`, a `find -exec` running pkill or the process ids an `xargs` is fed still get through,
+// `python -c` or the process ids an `xargs` is fed by anything but pgrep or pidof still get through,
 // a heredoc line that starts with a verb is refused, and a lone `'` in a heredoc body (`Don't`) hides
 // every command after it; matching those means running the shell, and this is a guard rail.
 
-import { anyCase, hookRefusal, invocation, pipelines, SHELL_REDIRECT, shellBody, simpleCommands, textField, wordsOf } from './hook-answer';
+import { anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, wordsOf } from './hook-answer';
 
 // A process as /proc shows it: its names (comm, argv[0] and argv[0]'s basename), its argv and its
 // command line.
@@ -140,10 +142,13 @@ function killedPids(words: string[]): number[] | 'everything' {
   return pids;
 }
 
+// Whether a simple command runs `kill`, itself or in a command nested in it: `xargs sh -c 'kill $0'`.
+const runsKill = (part: string): boolean => invocation(part, 'kill') !== null
+  || nestedCommands(part).some(({ command }) => simpleCommands(command).some(runsKill));
+
 // A pipeline that kills what a `pgrep` or `pidof` in it finds: `kill $(pgrep …)`, `pgrep … | xargs kill`.
 function foundAndKilled(pipeline: string): Selector[] {
-  const kills = simpleCommands(pipeline).some((part) => invocation(part, 'kill') || /^(?:sudo\s+)?xargs\b.*\bkill\b/.test(part));
-  if (!kills) return [];
+  if (!simpleCommands(pipeline).some(runsKill)) return [];
   return [...pipeline.matchAll(/(?:^|[|(`]\s*)(?:sudo\s+)?(pgrep|pidof)\b((?:"[^"]*"|'[^']*'|[^|;&)`"'])*)/g)]
     .flatMap((match) => selectors(match[1], wordsOf(match[2])));
 }
@@ -161,8 +166,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList): bo
 
   if (pipelines(command).some((pipeline) => foundAndKilled(pipeline).some(hitsApp) || killsWindowsApp(pipeline))) return true;
   return simpleCommands(command).some((part) => {
-    const body = shellBody(part);
-    if (body !== null && stopsRunningApp(body, listProcesses)) return true;
+    if (nestedCommands(part).some(({ command: nested }) => stopsRunningApp(nested, listProcesses))) return true;
     const finder = invocation(part, 'pkill|killall');
     if (finder) return selectors(finder.verb, finder.words).some(hitsApp);
     const kill = invocation(part, 'kill');
@@ -173,7 +177,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList): bo
     return (invocation(part, 'osascript') !== null && /\bquit\b/.test(part) && /dashboard/i.test(part))
       || (invocation(part, 'open') !== null && /-a\s+["']?Dashboard\b|Dashboard\.app/i.test(part))
       || (invocation(part, FILE_VERBS) !== null && INSTALLED.test(part))
-      || (invocation(part, 'find') !== null && /\s-(?:delete|exec(?:dir)?)\b/.test(part) && INSTALLED.test(part))
+      || (invocation(part, 'find') !== null && /\s-delete\b/.test(part) && INSTALLED.test(part))
       || (invocation(part, 'systemctl') !== null && /\b(?:stop|kill|restart)\b/.test(part) && /\b(?:agents|panes)\.slice\b/.test(part))
       || WRITES_INTO.test(part);
   });

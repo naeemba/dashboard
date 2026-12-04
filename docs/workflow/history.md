@@ -119,3 +119,8 @@ One line per merged change: date and why.
 - 2026-12-04 — the shell guards read a quoted `--target-directory="…"` or `-t"…"` folder of a `cp`,
   `install` or `ln`: its opening quote was kept, so `cp a --target-directory="$HOME/.claude"` was
   read as a folder under the working one and went through (workflow-decision-16)
+- 2026-12-04 — every guard reads the commands nested in one through one reader
+  (`nestedCommands`): the running-app guard let `find /tmp -exec pkill -f Dashboard \;` through and
+  the heavy-run guard `find . -exec pnpm test \;`, as each kept its own `sh -c`, `xargs` and `find`
+  rules. The shell guards also take a word's quotes off mid-word (`rm ~/.cl'aude'/x` went through)
+  and read `mv -t`/`--target-directory` (workflow-decision-7, workflow-decision-16)

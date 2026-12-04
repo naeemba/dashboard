@@ -48,6 +48,8 @@ describe('installsRun', () => {
     ['git pull && npm install && pnpm add x', 'npm'],
     ['pnpm install', 'pnpm'],
     ['sudo /usr/bin/npm install --save-dev x', 'npm'],
+    ["sh -c 'npm install'", 'npm'],
+    [String.raw`find . -maxdepth 0 -exec yarn add x \;`, 'yarn'],
   ])('reads %s as installing through %s', (command, used) => {
     expect(installsRun(command, '/work/app').map((install) => install.manager)).toContain(used);
   });
