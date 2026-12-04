@@ -148,7 +148,8 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     // The rows in the order drawn, newest first, which is the order the arrows walk.
     shown = grouped.flatMap((day) => day.entries);
     selected = heldIndex(shown.map((group) => group.id), previous?.id, selected);
-    const level = frictionCounts(shown.flatMap((group) => group.entries)).levels;
+    // Rows, as the triage counts are: 33 repeats of one refusal are one warning to look at.
+    const level = frictionCounts(shown.map((group) => group.latest)).levels;
     counts.replaceChildren(
       countBadge('error', level.error), countBadge('warn', level.warn), countBadge('info', level.info),
       ...TRIAGE_STATES.map((state) => triageBadge(state, states[state])),

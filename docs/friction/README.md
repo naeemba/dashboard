@@ -58,7 +58,7 @@ cannot.
 ### On screen
 
 The manager's Feedback section. It shows only new entries until T walks the
-triage filter on (linked, handled, all). The header counts the entries shown per level,
+triage filter on (linked, handled, all). The header counts the rows shown per level,
 each with its icon in the level's colour (info blue, warn yellow, error red,
 from the theme, so Catppuccin and the default both read), and shows the filters
 in force as chips, each with its value and the key that walks it, tinted and
