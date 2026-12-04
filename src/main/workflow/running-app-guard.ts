@@ -7,7 +7,8 @@
 //
 // A `pkill`, `killall` or a `kill` fed by `pgrep`/`pidof` is checked against the processes it would
 // hit, not its words: each one whose command line is the app's (the app, its pane host, its screen
-// host, its Claude) refuses it, and `pkill -f vitest` goes through. Every other check anchors its verb
+// host, its Claude) refuses it, and `pkill -f vitest` goes through, as does a kill of a copy started on
+// a user data folder of its own, the performance demo (ofCopy). Every other check anchors its verb
 // at the start of a simple command, so a commit message or a grep naming one goes through.
 //
 // What goes through: scripts/rebuild.sh and scripts/release.sh, which swap a new build in beside the
@@ -45,6 +46,27 @@ export type ProcessList = () => readonly RunningProcess[] | null;
 // electron run out of a checkout whose folder is named dashboard (the shape running-app.mjs looks for).
 // ponytail: a checkout cloned under another name is not recognised; the installed build always is.
 const RUNNING_APP = /\/\.local\/opt\/dashboard\/|\/Dashboard\.app\/|[\\/]AppData[\\/]Local[\\/](?:Programs[\\/])?Dashboard[\\/]|\b(?:pane|screen)-host-entry\.|\/dashboard[^/\s]*\/(?:[^/\s]+\/)?node_modules\/electron\//i;
+
+// The user data folder a process runs on, when its command line names one: the flag Chromium hands every
+// process of a copy (`--user-data-dir=`), or a pane or screen host's socket, which lives in that folder
+// (`<userData>/pane-host/panes-1.sock`).
+function userDataOf(process: RunningProcess): string | null {
+  for (const word of process.argv) {
+    if (word.startsWith('--user-data-dir=')) return word.slice('--user-data-dir='.length);
+    const host = /^(.+)[\\/](?:pane|screen)-host[\\/][^\\/]+$/.exec(word);
+    if (host !== null) return host[1];
+  }
+  return null;
+}
+
+// Whether a process is a copy's started on a user data folder of its own, the performance demo's
+// (docs/performance): a worker ending its own demo is no kill of the app (2026-12-04, refused twice).
+// The installed app's children name its folder too, `~/.config/Dashboard`, so only a folder named
+// otherwise is a copy's; one that names none is the app's.
+function ofCopy(process: RunningProcess): boolean {
+  const folder = userDataOf(process);
+  return folder !== null && !/(?:^|[\\/])dashboard[\\/]*$/i.test(folder);
+}
 
 // Where the process list cannot be read: the names a pattern must carry to be taken for the app's.
 const NAMES_APP = /dashboard|electron|claude|\bnode\b|(?:pane|screen)-host/i;
@@ -158,7 +180,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList): bo
   const listOnce: ProcessList = () => (all === undefined ? (all = listProcesses()) : all);
   let listed: readonly RunningProcess[] | null | undefined;
   const appProcesses = () => (listed === undefined
-    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine)) ?? null)
+    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine) && !ofCopy(process)) ?? null)
     : listed);
   const hitsApp = (selector: Selector) => {
     const app = appProcesses();

@@ -175,6 +175,25 @@ describe('stopsRunningApp', () => {
     expect(stopsRunningApp(command, onLinux)).toBe(false);
   });
 
+  // A worker ending the performance demo it started: refused twice on 2026-12-04.
+  it('lets a kill through that hits only a copy started on a user data folder of its own', () => {
+    const checkout = '/home/me/dashboard.worktrees/x';
+    const withDemo = () => [
+      ...processes,
+      running(6000, 'electron', `${checkout}/node_modules/electron/dist/electron . --user-data-dir=/tmp/qd/userdata --ozone-platform=wayland`),
+      running(6001, 'electron', `${checkout}/node_modules/electron/dist/electron --type=renderer --user-data-dir=/tmp/qd/userdata`),
+      running(6002, 'MainThread', `node ${checkout}/.vite/build/pane-host-entry.js /tmp/qd/userdata/pane-host/panes-1.sock`),
+      running(6003, 'Dashboard', `${opt}/Dashboard --type=renderer --user-data-dir=/home/me/.config/Dashboard`),
+    ];
+    expect(stopsRunningApp('pgrep -f "user-data-dir=/tmp/qd" | xargs -r kill', withDemo)).toBe(false);
+    expect(stopsRunningApp('pkill -f /tmp/qd/userdata', withDemo)).toBe(false);
+    expect(stopsRunningApp('kill 6000 6001 6002', withDemo)).toBe(false);
+    // The installed app's children carry its own folder, and a pattern that hits one of them is refused.
+    expect(stopsRunningApp('kill 6003', withDemo)).toBe(true);
+    expect(stopsRunningApp('pkill -f user-data-dir', withDemo)).toBe(true);
+    expect(stopsRunningApp('kill 6000 4242', withDemo)).toBe(true);
+  });
+
   it('judges a kill by its names where the processes cannot be read', () => {
     expect(stopsRunningApp('pkill -f Dashboard', onMac)).toBe(true);
     expect(stopsRunningApp('killall node', onMac)).toBe(true);
