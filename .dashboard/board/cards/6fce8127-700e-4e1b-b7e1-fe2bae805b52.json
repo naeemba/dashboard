@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T11:26:43.710Z",
-  "updatedAt": "2026-12-04T11:26:43.710Z",
-  "column": "Backlog",
-  "order": 21
+  "updatedAt": "2026-12-04T13:01:31.410Z",
+  "column": "Cancelled",
+  "order": 41
 }
