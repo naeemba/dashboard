@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:14:25.896Z",
-  "updatedAt": "2026-12-04T10:46:47.004Z",
+  "updatedAt": "2026-12-04T10:57:16.299Z",
   "branch": "the-queues-screen-reads-at-a-glance-status",
-  "column": "Doing",
+  "pullRequest": 535,
+  "comments": [
+    {
+      "at": "2026-12-04T10:57:16.238Z",
+      "body": "Pull request #535 opened: Queues screen reads at a glance: groups, aligned columns, relative times https://github.com/naeemba/dashboard/pull/535"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
