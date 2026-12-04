@@ -74,6 +74,8 @@ describe('shared-tooling guard', () => {
     expect(runs("bash -c 'touch ~/.claude/a'")).toBe(true);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
+    expect(runs('cp a --target-directory="$HOME/.claude"')).toBe(true);
+    expect(runs("install -t'~/.claude/rules' a.md")).toBe(true);
     expect(runs('install -t~/.claude/rules a.md')).toBe(true);
     expect(runs('ln -s --target-directory ~/.claude/rules a.md')).toBe(true);
     expect(runs('cp -rt ~/.claude/skills/x a b')).toBe(true);

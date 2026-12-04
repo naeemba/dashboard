@@ -216,6 +216,10 @@ function maskQuotes(text: string): string {
   return masked;
 }
 
+// A flag's value joined to its flag (`-tDIR`, `--output=FILE`), without the opening quote `wordsOf`
+// leaves on it: `--target-directory="$HOME/x"` is `$HOME/x`.
+const joinedValue = (value: string) => value.replace(/^["']/, '');
+
 // Where a cp, install or ln writes: its `-t`/`--target-directory` folder (`-t` anywhere in a short-flag
 // cluster, the rest of the cluster its folder, unless after an -o, -g, -m or -S, whose value is the
 // rest of the word: `-oroot` is an owner), else its last path; a lone `ln` path makes a link of
@@ -226,7 +230,7 @@ function copiedInto(copied: { verb: string; words: string[] } | null): string[] 
   const flag = verb === 'rsync' ? -1 : words.findIndex((word) => /^-[^-ogmS]*t|^--target-directory(?:=|$)/.test(word));
   if (flag !== -1) {
     const word = words[flag];
-    return [/^-[^-ogmS]*t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : word.replace(/^-[^-ogmS]*?t|^--target-directory=/, '')];
+    return [/^-[^-ogmS]*t$|^--target-directory$/.test(word) ? words[flag + 1] ?? '' : joinedValue(word.replace(/^-[^-ogmS]*?t|^--target-directory=/, ''))];
   }
   const operands = words.filter((word) => !word.startsWith('-'));
   return verb === 'ln' && operands.length === 1 ? [path.basename(operands[0])] : operands.slice(-1);
@@ -257,14 +261,13 @@ function maskTests(text: string): string {
 
 // The file GNU time writes its report to: `-o FILE`, `-oFILE`, `--output=FILE` or `--output FILE`,
 // read among time's own flags (a `-f` takes its format as its value), never the timed command's.
-// A joined value keeps the opening quote `wordsOf` leaves on it, so that quote comes off here.
 // ponytail: a `-f` format with a space in it ends the flags there, so an -o after it is not read.
 function timeReport(part: string): string[] {
   const words = invocation(part, 'time')?.words ?? [];
   for (let index = 0; index < words.length && words[index].startsWith('-'); index += 1) {
     const word = words[index];
     const joined = /^--output=(.*)$|^-[^-f]*?o(.+)$/.exec(word);
-    if (joined) return [(joined[1] ?? joined[2]).replace(/^["']/, '')];
+    if (joined) return [joinedValue(joined[1] ?? joined[2])];
     if (/^-[^-f]*o$|^--output$/.test(word)) return [words[index + 1] ?? ''];
     if (/^-[^-]*f$|^--format$/.test(word)) index += 1;
   }
