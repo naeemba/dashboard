@@ -109,6 +109,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('budget', 'The 7-day usage against the weekly cap or today\'s pace; an error at or over it, or when the reading is stale', []),
   { name: 'version', words: ['--version'], description: 'The installed Dashboard build, version+commit', parameters: [], allowed: true },
 
+  tool('docs next-id', 'The next docs id free for a feature, past every one on the base branch and in the open pull requests; number a new decision or rule with it', [
+    word('feature', 'the feature folder under docs/, such as board'),
+    { ...word('kind', 'which kind of id'), values: ID_KINDS }, PROJECT]),
+
   tool('browser open', 'Open a tab you hold in the project\'s browser; prints its id', [word('url', 'address'), PROJECT]),
   tool('browser tabs', 'Every tab: id, who holds it, address, title', [PROJECT]),
   tool('browser claim', 'Hold a tab the user opened', [TAB]),
@@ -138,10 +142,6 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
 
   tool('job run', 'Register a whole test suite, build, typecheck or lint with the app\'s machine-wide queue, to run in this session\'s folder; answers its id at once. End your turn: its result is typed into this session', [
     word('command', 'the command, as you would type it in Bash')]),
-  tool('docs next-id', 'The next docs id free for a feature, past every one on the base branch and in the open pull requests; number a new decision or rule with it', [
-    word('feature', 'the feature folder under docs/, such as board'),
-    { ...word('kind', 'which kind of id'), values: ID_KINDS }, PROJECT]),
-
   tool('job list', 'The job queue: running, queued with why each waits, the latest done', []),
   tool('job cancel', 'Withdraw a queued job or stop a running one', [word('id', 'job id, as job_run or job_list prints it')]),
 
