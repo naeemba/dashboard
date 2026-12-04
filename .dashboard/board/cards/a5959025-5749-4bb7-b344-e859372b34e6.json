@@ -1,0 +1,11 @@
+{
+  "id": "a5959025-5749-4bb7-b344-e859372b34e6",
+  "title": "Friction log fixes from its first day: levels, duplicates, demo kills, package build, folder runs",
+  "notes": "From main's read of the Feedback tab 2026-12-04 (53 entries). 1) start-failed is logged as error for queued review starts that were simply no longer needed ('already being reviewed', 'the agent is still working', 'has no worktree to review'): 9 of 9 errors were these. Log them as info, or not at all when nothing was lost. 2) Entries are logged twice: each running-app refusal appears twice a few ms apart (e.g. 12:09:48.147 and .151). Log once per refusal. 3) The running-app guard refuses a worker killing its own demo instance: 'pgrep -f \"user-data-dir=/tmp/qd\" | xargs -r kill' and 'kill <pid>' of the /tmp/fbp demo. Let a kill through when it targets only processes of a demo user-data-dir (not the installed app's), with tests. 4) job run refuses 'pnpm run package', the build docs/performance tells a worker to run for a demo instance; both workers then ran it in their own Bash, inside the 4G scope. Accept the project's package/build scripts. 5) job run refused './node_modules/.bin/vitest run <several folders>' and eslint over several folders 3 times in a row (insta-experiences pane 1:2, 11:22) while the heavy-run guard sends exactly those multi-folder runs to job run: make the two agree, one predicate shared by both (errors-rule-1).",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-04T13:10:33.453Z",
+  "updatedAt": "2026-12-04T13:10:33.453Z",
+  "column": "Backlog",
+  "order": 0
+}
