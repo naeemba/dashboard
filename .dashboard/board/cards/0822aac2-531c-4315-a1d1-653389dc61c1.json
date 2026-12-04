@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:18:44.915Z",
-  "updatedAt": "2026-12-04T10:33:56.851Z",
+  "updatedAt": "2026-12-04T10:35:15.957Z",
   "branch": "a-review-whose-agent-dies-before-the-loop-f",
   "pullRequest": 532,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-04T10:33:56.851Z",
       "body": "Review loop converged in 2 rounds: round 1 posted 4 findings and all 4 were fixed in fe04f526 (only the loop's own threads now decide whether a restart begins at re-review; the test checks what the ended request answers; the kept mark has one name; the stop notice no longer claims too much when the forge could not say). The round 2 re-review resolved all 4 and found nothing new. CI is green on the head commit and nothing conflicts with main. Converged, ready to merge."
+    },
+    {
+      "at": "2026-12-04T10:35:15.920Z",
+      "body": "Pull request #532 merged: Restart a review whose agent dies before its loop finishes, once, at re-review https://github.com/naeemba/dashboard/pull/532"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 451
 }
