@@ -74,7 +74,9 @@ export type Action =
   | { kind: 'queues-withdraw' }
   | { kind: 'feedback-select'; direction: 'up' | 'down' }
   | { kind: 'feedback-open' }
-  | { kind: 'feedback-filter'; filter: 'level' | 'kind' | 'project' }
+  | { kind: 'feedback-link' }
+  | { kind: 'feedback-tick' }
+  | { kind: 'feedback-filter'; filter: 'level' | 'kind' | 'project' | 'triage' }
   | { kind: 'feedback-filter-reset' }
   | { kind: 'notes-ink-toggle' }
   | { kind: 'ink'; command: InkCommand }

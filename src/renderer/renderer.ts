@@ -792,7 +792,7 @@ createBoardWiring({ bridge, activePage });
 createNotesWiring({ bridge, activePage });
 
 // jumps.ts says where each of these lands.
-const { goToPane, jumpToWorktree, jumpToNeed } = createJumps({ pages: () => pages, showPage });
+const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage });
 
 // The command screen's lines into the shells, and the manager's answers into a pane; pane-sends.ts.
 const { sendToPanes, answerPane, openWorker } = paneSends({
@@ -884,7 +884,7 @@ async function start(): Promise<void> {
     onNotice: showNotice,
     onJump: goToPane,
     onJumpWorktree: jumpToWorktree,
-    onJumpNeed: jumpToNeed,
+    onJumpNeed: jumpToNeed, onJumpCard: jumpToCard,
     onAnswer: answerPane,
     onClose: closeProject,
     onSection: setMode,

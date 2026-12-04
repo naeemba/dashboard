@@ -1,27 +1,51 @@
-import { filtered, frictionListText } from '../../shared/friction/friction-list';
+import { filtered, frictionListText, newEntries } from '../../shared/friction/friction-list';
 import { appUserDataFolder } from '../command/app-address';
+import { isManagerHomeDirectory, peekBoard, projectRoot } from '../board/board-store';
+import { boardTarget } from '../board/board-target';
+import { worktreeCheckoutOf } from '../board/linked-worktree';
+import { projectNamedInFile } from '../projects/project-named';
 import { parseFeedbackCommand } from './feedback-cli';
+import { feedbackTriage } from './feedback-triage';
 import { paneContext, readFriction, recordFriction } from './friction-log';
+import { changeTriage, readTriage } from './friction-triage-store';
 
 // The whole of `dashboard feedback` outside feedback-cli.ts: the entry written with where it was sent
-// from, or the log read back. Needs no running app: the file is the app's userData folder's.
+// from, the log read back, or an entry linked or ticked. Needs no running app: the files are the app's
+// userData folder's.
 export function runFeedbackProgram(words: readonly string[]): number {
   const parsed = parseFeedbackCommand(words);
-  if (!parsed.ok) {
-    process.stderr.write(`${parsed.message}\n`);
-    return 1;
-  }
+  if (!parsed.ok) return fail(parsed.message);
   const userData = appUserDataFolder();
   const { command } = parsed;
   if (command.verb === 'list') {
-    process.stdout.write(`${frictionListText(filtered(readFriction(userData), command.filter), command.limit)}\n`);
+    const triage = readTriage(userData);
+    const kept = filtered(readFriction(userData), command.filter);
+    const entries = command.onlyNew ? newEntries(kept, triage) : kept;
+    process.stdout.write(`${frictionListText(entries, triage, command.limit)}\n`);
+    return 0;
+  }
+  if (command.verb === 'link' || command.verb === 'handled') {
+    const result = feedbackTriage(command, {
+      entries: () => readFriction(userData),
+      target: (project) => boardTarget(project === null ? [] : ['--project', project], process.cwd(), {
+        isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile,
+      }),
+      checkoutOf: worktreeCheckoutOf,
+      peekBoard,
+      change: (change) => changeTriage(userData, change),
+      now: () => new Date().toISOString(),
+    });
+    if (!result.ok) return fail(result.message);
+    process.stdout.write(`${result.line}\n`);
     return 0;
   }
   const draft = { ...paneContext(process.env, process.cwd()), level: command.level, kind: 'feedback' as const, text: command.text };
-  if (!recordFriction(userData, draft)) {
-    process.stderr.write(`feedback not recorded: ${userData} could not be written\n`);
-    return 1;
-  }
+  if (!recordFriction(userData, draft)) return fail(`feedback not recorded: ${userData} could not be written`);
   process.stdout.write(`feedback recorded as ${command.level}; thank you\n`);
   return 0;
+}
+
+function fail(message: string): number {
+  process.stderr.write(`${message}\n`);
+  return 1;
 }

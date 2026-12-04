@@ -148,6 +148,48 @@
   font-size: 12px;
 }
 
+/* Where a row stands, under its second line: how often it happened, its card and column, handled. */
+.feedback-triage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.feedback-repeats,
+.feedback-card,
+.feedback-handled,
+.feedback-again {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+}
+
+.feedback-card {
+  color: var(--blue);
+}
+
+/* Handled, and then it happened again: the fix did not hold. */
+.feedback-again {
+  color: var(--red);
+}
+
+.feedback-handled,
+.feedback-count.triage-handled {
+  color: var(--green);
+}
+
+.feedback-count.triage-new {
+  margin-left: 12px;
+  color: var(--text-strong);
+}
+
+.feedback-count.triage-linked {
+  color: var(--blue);
+}
+
 .feedback-detail {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -174,6 +216,7 @@
 .feedback-filters[hidden],
 .feedback-filter[hidden],
 .feedback-row[hidden],
+.feedback-triage[hidden],
 .queues-first[hidden],
 .queues-row[hidden],
 .feedback-detail[hidden] {

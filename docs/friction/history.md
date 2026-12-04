@@ -9,3 +9,7 @@ One line per merged change: date and why.
   says its time on the local clock, and rows span the section: the filter line
   was dim text easy to miss, the raw ISO time had to be converted by hand, and
   the list stopped at two thirds of the width
+- 2026-12-04 — Feedback entries are triaged: linked to a card or ticked handled,
+  kept beside the log, repeats grouped into one row, and the section and
+  `feedback list --new` show only what is new: as the log grew, every visit
+  meant reading it all again, and 33 refusals of one call buried a new entry

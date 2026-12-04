@@ -30,6 +30,7 @@ import type { DocEntry, DocReply, DrawerReply, ResumeReply, SessionList } from '
 import type { LastShown, ShownRecord } from './whats-new';
 import type { UpdateState } from './update';
 import type { FrictionEntry } from '../friction/friction-entry';
+import type { CardLink, Triage } from '../friction/friction-triage';
 
 export type Project = { name: string; path: string; missing: boolean };
 
@@ -401,6 +402,11 @@ export type DashboardBridge = {
   // to its file, whoever wrote it.
   readFriction(): Promise<FrictionEntry[]>;
   onFrictionChange(listener: () => void): void;
+  // What has been done about it (friction-triage.ts): each group's link and tick, and each linked
+  // card's title and column now. Linking replaces a group's card; `handled` ticks it or takes the tick off.
+  readTriage(): Promise<Triage>;
+  linkFriction(id: string, card: CardLink): Promise<Triage>;
+  tickFriction(id: string, handled: boolean): Promise<Triage>;
   // A PDF the conversation names, read by main for the viewer, or why it was not.
   readPdf(slot: number, file: string): Promise<PdfRead>;
   // Escape pressed while the PDF viewer has the keyboard, which only main hears (app-window.ts).
