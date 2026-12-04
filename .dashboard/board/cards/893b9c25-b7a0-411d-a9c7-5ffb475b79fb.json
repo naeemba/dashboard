@@ -1,0 +1,11 @@
+{
+  "id": "893b9c25-b7a0-411d-a9c7-5ffb475b79fb",
+  "title": "Guards cut a wrapper's quoted value with a space as two words",
+  "notes": "wordsOf, and the prefix check in pastWrappers (hook-answer.ts), cut at whitespace before quotes are read. So env A=\"x y\" rm ~/.claude/x and sudo -u \"a b\" rm ~/.claude/x get past the shared-tooling guard. Fix: one tokenizer that cuts at whitespace only outside quotes and escapes, as split does. Issue: https://github.com/naeemba/dashboard/issues/543 Review: https://github.com/naeemba/dashboard/pull/542#discussion_r4800355238",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-04T13:22:30.284Z",
+  "updatedAt": "2026-12-04T13:22:30.284Z",
+  "column": "Backlog",
+  "order": 2
+}
