@@ -24,6 +24,11 @@ describe('failedLines', () => {
     ]);
   });
 
+  it('reads an eslint error from a log with CRLF line endings', () => {
+    const log = ['C:\\w\\src\\a.ts', '  3:5  error  Unexpected any  no-explicit-any', ''].join('\r\n');
+    expect(failedLines(log)).toEqual(['1 lint error:', 'C:\\w\\src\\a.ts:3:5 Unexpected any no-explicit-any']);
+  });
+
   it('reads through colours a tool forced on', () => {
     expect(failedLines('\u001b[31m FAIL \u001b[39m src/a.test.ts')).toEqual(['1 failing test file:', 'src/a.test.ts']);
   });

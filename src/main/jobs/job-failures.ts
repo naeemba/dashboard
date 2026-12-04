@@ -22,7 +22,7 @@ export function failedLines(log: string): string[] {
   const types: string[] = [];
   const lint: string[] = [];
   let file = '';
-  for (const line of stripVTControlCharacters(log).split('\n')) {
+  for (const line of stripVTControlCharacters(log).split(/\r?\n/)) {
     const trimmed = line.trim().replace(/\s+/g, ' ');
     // A test's name, or jest's duration, follows its file; only an eslint problem's errors are counted.
     const failing = FAILING_TEST.exec(trimmed)?.[1].split(' ')[0];
