@@ -1,7 +1,17 @@
 /* global URL */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { brokenJobs, ciOutcome, mainRefusal, nextAttempt, otherRunGoing, runOutcome, runnerlessLegs } from './release-checks.mjs';
+import {
+  brokenJobs,
+  changesFromLog,
+  ciOutcome,
+  mainRefusal,
+  nextAttempt,
+  otherRunGoing,
+  readmeRefusal,
+  runOutcome,
+  runnerlessLegs,
+} from './release-checks.mjs';
 
 // `gh run view <id> --attempt 1 --json status,conclusion,attempt,createdAt,jobs` of two releases whose
 // macOS leg GitHub gave no runner. Their publish job failed because of it, as it did before
@@ -151,5 +161,75 @@ describe('nextAttempt', () => {
   it('stops when nothing failed for want of a runner', () => {
     const jobs = run.jobs.filter((job) => job.name !== 'build (macos)');
     expect(next({ ...run, conclusion: 'cancelled', jobs })).toBe('stop the run ended cancelled with no leg left without a runner');
+  });
+});
+
+// `git` with logArguments over v2.66.0..v2.67.0: the Friction log pull request added the Feedback
+// tab, its key and the feedback command, and README.md was untouched.
+const realRange = changesFromLog(readFileSync(new URL('./release-runs/v2.66.0..v2.67.0.log', import.meta.url), 'utf8'));
+const friction = realRange.find((change) => change.title.startsWith('#530'));
+
+describe('changesFromLog', () => {
+  it('titles a merged pull request by its number and title, and any other commit by its subject', () => {
+    expect(friction.title).toBe('#530 Friction log: the app records what agents run into, and agents can send feedback');
+    expect(realRange[0]).toEqual({ title: 'Release v2.67.0', files: ['CHANGELOG.md', 'package.json'] });
+  });
+
+  it('titles a merge with no body by its subject', () => {
+    expect(changesFromLog('\x1eMerge pull request #7 from o/b\x1f\x1f\nREADME.md\n')).toEqual([
+      { title: '#7 Merge pull request #7 from o/b', files: ['README.md'] },
+    ]);
+  });
+
+  it("lists a merge's files against main before it", () => {
+    expect(friction.files).toContain('src/shared/manager/manager-sections.ts');
+    expect(friction.files).not.toContain('');
+  });
+});
+
+describe('readmeRefusal', () => {
+  it('flags v2.66.0..v2.67.0, naming each user-facing pull request and what made it one', () => {
+    const refusal = readmeRefusal(realRange, 'v2.66.0');
+    expect(refusal.split('\n')[0]).toBe('README.md has not changed since v2.66.0, and these change what a person sees or runs:');
+    expect(refusal).toContain(
+      '  #530 Friction log: the app records what agents run into, and agents can send feedback (a key or action, a screen or manager tab, a command verb or MCP tool, the help dialog)\n',
+    );
+    expect(refusal).toContain('  #525 job run --wait: a workflow subagent waits on its job in its call (a command verb or MCP tool)\n');
+    expect(refusal).not.toContain('#523');
+    expect(refusal).not.toContain('  board: ');
+    expect(refusal.endsWith('run again with --readme-ok if it needs nothing.')).toBe(true);
+  });
+
+  it('flags #530 through the help dialog alone, as a screen drawn only under src/renderer/ would be', () => {
+    const shownOnly = { ...friction, files: friction.files.filter((file) => !file.startsWith('src/shared/') && !file.startsWith('src/main/')) };
+    expect(readmeRefusal([shownOnly], 'v2.66.0')).toContain(`  ${friction.title} (the help dialog)\n`);
+  });
+
+  it('lets the same range through once one change in it touched README.md', () => {
+    expect(readmeRefusal([...realRange, { title: '#1 Docs', files: ['README.md'] }], 'v2.66.0')).toBe('');
+  });
+
+  it('lets a range with nothing user-facing through', () => {
+    const changes = [
+      { title: '#2 Theme contrast', files: ['src/renderer/app/app.css', 'docs/settings/README.md'] },
+      { title: 'board: update a card', files: ['.dashboard/board/cards/a.json'] },
+    ];
+    expect(readmeRefusal(changes, 'v1.0.0')).toBe('');
+  });
+
+  it('counts a setting, another actions file and the install, never a test file', () => {
+    const refusal = readmeRefusal(
+      [
+        { title: '#3 Setting', files: ['src/shared/settings/settings.ts'] },
+        { title: '#4 Browser key', files: ['src/shared/keys/browser-actions.ts'] },
+        { title: '#5 Installer', files: ['forge.config.ts'] },
+        { title: '#6 Test only', files: ['src/shared/settings/settings.test.ts', 'src/main/jobs/job-cli.test.ts'] },
+      ],
+      'v1.0.0',
+    );
+    expect(refusal).toContain('  #3 Setting (a setting)\n');
+    expect(refusal).toContain('  #4 Browser key (a key or action)\n');
+    expect(refusal).toContain('  #5 Installer (install or platform support)\n');
+    expect(refusal).not.toContain('#6');
   });
 });

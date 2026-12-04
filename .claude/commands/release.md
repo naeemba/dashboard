@@ -15,6 +15,10 @@ downloads the app, so it is never chained onto a merge, never started on your ow
 never retried without being asked. If no bump was given, ask which one (major, minor or patch); do
 not pick one.
 
+A stop listing pull requests the README did not follow is the user's call: they update README.md
+in a pull request, or say it needs nothing, and only then run it again with `--readme-ok` after the
+bump.
+
 If the script stops, stop with it. Do not dispatch the workflow by hand, do not fix main to get past
 a refusal, and do not quit or restart the running app. Say the reason it gave and leave it to the
 user. A run that stopped on a failed leg is finished later with

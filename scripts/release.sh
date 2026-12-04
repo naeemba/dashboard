@@ -2,6 +2,7 @@
 # Cut a release in one command, then install it here (docs/workflow, "How to release").
 #
 #   scripts/release.sh <major|minor|patch>    dispatch release.yml with the bump, watch it, install it
+#   scripts/release.sh <bump> --readme-ok     the same, past a README.md the changes since the last tag left alone
 #   scripts/release.sh --resume <run id>      watch a run already started (or finished), install it
 #
 # It never quits, starts or restarts the running app (workflow-rule-1): rebuild.sh only swaps the
@@ -27,8 +28,16 @@ retry() {
   "$@" || { sleep 2 && "$@"; } || { sleep 5 && "$@"; } || { sleep 12 && "$@"; }
 }
 
+readme_ok=
 case "${1:-}" in
-  major | minor | patch) mode=bump bump=$1 ;;
+  major | minor | patch)
+    mode=bump bump=$1
+    case "${2:-}" in
+      '') ;;
+      --readme-ok) readme_ok=1 ;;
+      *) stop "unknown option $2; the only one is --readme-ok." ;;
+    esac
+    ;;
   --resume) [ -n "${2:-}" ] || stop "--resume takes the run id."; mode=resume run=$2 ;;
   *) stop "say which part moves: scripts/release.sh <major|minor|patch>, or --resume <run id>." ;;
 esac
@@ -47,6 +56,13 @@ refusal=$(node scripts/release-checks-step.mjs main "$mode" "$branch" "$tree" "$
 [ -z "$refusal" ] || stop "$refusal"
 
 if [ "$mode" = bump ]; then
+  # A user-facing change since the last release with README.md left alone (workflow-decision-18).
+  if [ -z "$readme_ok" ]; then
+    last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)
+    refusal=$(node scripts/release-checks-step.mjs readme "$last")
+    [ -z "$refusal" ] || stop "$refusal"
+  fi
+
   # Every CI run on this commit (a re-run updates its run in place), waited on until all have finished.
   while :; do
     runs=$(retry gh run list --workflow ci.yml --commit "$head" --json status,conclusion)

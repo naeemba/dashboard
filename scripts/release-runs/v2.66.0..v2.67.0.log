@@ -1,0 +1,518 @@
+Release v2.67.0
+
+CHANGELOG.md
+package.json
+board: "Friction log: the app records what agents run into, and agents can send feedback" Review → Done
+
+.dashboard/board/cards/85c44bc9-fdd4-419b-88c0-0a2f9d1dae84.json
+board: update "Feedback tab polish: filter chips, local time, width"
+
+.dashboard/board/cards/c9a3dbd5-2924-465b-a813-5bb5aa2c4f50.json
+Merge pull request #530 from naeemba/friction-log-the-app-records-what-agents-ruFriction log: the app records what agents run into, and agents can send feedback
+
+docs/README.md
+docs/app/README.md
+docs/command/README.md
+docs/friction/README.md
+docs/friction/history.md
+docs/jobs/README.md
+docs/keys/README.md
+docs/manager/README.md
+docs/processes/README.md
+docs/workers/README.md
+docs/workflow/README.md
+src/main/actions/job/job-queue.test.ts
+src/main/actions/job/job-queue.ts
+src/main/actions/pane/ci-wait.test.ts
+src/main/actions/pane/queue.test.ts
+src/main/actions/pane/queue.ts
+src/main/app/log-store.ts
+src/main/app/rotating-file.ts
+src/main/command/dashboard-cli-entry.ts
+src/main/command/dashboard-cli.ts
+src/main/command/mcp-tools.test.ts
+src/main/command/mcp-tools.ts
+src/main/friction/feedback-cli.test.ts
+src/main/friction/feedback-cli.ts
+src/main/friction/feedback-program.ts
+src/main/friction/friction-ipc.ts
+src/main/friction/friction-log.test.ts
+src/main/friction/friction-log.ts
+src/main/jobs/job-requests.test.ts
+src/main/jobs/job-requests.ts
+src/main/jobs/job-runner.ts
+src/main/main.ts
+src/main/workers/dispatch.test.ts
+src/main/workers/dispatch.ts
+src/main/workers/pane-pool-ports.ts
+src/main/workers/session-cli.ts
+src/main/workers/session-requests-fixture.ts
+src/main/workflow/guard-program.test.ts
+src/main/workflow/guard-program.ts
+src/preload/preload.ts
+src/renderer/app/icons.ts
+src/renderer/app/index.css
+src/renderer/app/page.ts
+src/renderer/app/status.test.ts
+src/renderer/app/status.ts
+src/renderer/keys/help.ts
+src/renderer/keys/screen-view.ts
+src/renderer/manager/feedback-view.ts
+src/renderer/manager/manager-page.ts
+src/renderer/manager/manager.css
+src/renderer/renderer.ts
+src/renderer/settings/settings-rows.ts
+src/shared/app/bridge.ts
+src/shared/friction/friction-entry.ts
+src/shared/friction/friction-list.test.ts
+src/shared/friction/friction-list.ts
+src/shared/jobs/job-result.test.ts
+src/shared/jobs/job-result.ts
+src/shared/keys/actions.ts
+src/shared/keys/list-section-actions.ts
+src/shared/keys/modes.ts
+src/shared/manager/manager-sections.test.ts
+src/shared/manager/manager-sections.ts
+board: update "Friction log: the app records what agents run into, and agents can send feedback"
+
+.dashboard/board/cards/85c44bc9-fdd4-419b-88c0-0a2f9d1dae84.json
+board: "Friction log: the app records what agents run into, and agents can send feedback" Doing → Review
+
+.dashboard/board/cards/85c44bc9-fdd4-419b-88c0-0a2f9d1dae84.json
+board: "Friction log: the app records what agents run into, and agents can send feedback" Backlog → Doing
+
+.dashboard/board/cards/85c44bc9-fdd4-419b-88c0-0a2f9d1dae84.json
+board: "Guard registers a lone whole test run as a job itself and answers 'registered jN'" Review → Done
+
+.dashboard/board/cards/9544b82c-df7a-40fb-8dc3-bb233a8d45d8.json
+Merge pull request #529 from naeemba/guard-registers-a-lone-whole-test-run-as-aGuard registers a lone whole run with the job queue itself
+
+docs/jobs/README.md
+docs/jobs/decisions.md
+docs/jobs/history.md
+src/main/jobs/job-cli.ts
+src/main/jobs/job-program.ts
+src/main/workers/session-socket.ts
+src/main/workflow/guard-program.test.ts
+src/main/workflow/guard-program.ts
+src/main/workflow/heavy-runs.test.ts
+src/main/workflow/heavy-runs.ts
+board: update "Guard registers a lone whole test run as a job itself and answers 'registered jN'"
+
+.dashboard/board/cards/9544b82c-df7a-40fb-8dc3-bb233a8d45d8.json
+board: "Guard registers a lone whole test run as a job itself and answers 'registered jN'" Doing → Review
+
+.dashboard/board/cards/9544b82c-df7a-40fb-8dc3-bb233a8d45d8.json
+board: update "Friction log: the app records what agents run into, and agents can send feedback"
+
+.dashboard/board/cards/85c44bc9-fdd4-419b-88c0-0a2f9d1dae84.json
+board: update "Friction log: the app records what agents run into, and agents can send feedback"
+
+.dashboard/board/cards/85c44bc9-fdd4-419b-88c0-0a2f9d1dae84.json
+board: "App does the review loop's draft and 'started' comment" Review → Done
+
+.dashboard/board/cards/9fc375b2-2b5b-49df-b522-50b382894992.json
+Merge pull request #527 from naeemba/app-does-the-review-loop-s-draft-and-starteApp marks a GitHub review's draft and posts its start comment
+
+docs/ship/README.md
+docs/ship/decisions.md
+docs/ship/history.md
+src/main/actions/card/card-actions.ts
+src/main/command/gh-answer.ts
+src/main/command/pull-request-program.ts
+src/main/command/pull-request-write-cli.ts
+src/main/ship/review-finished.ts
+src/main/ship/review-flow-ended.test.ts
+src/main/ship/review-flow-fixture.ts
+src/main/ship/review-flow.ts
+src/main/ship/review-mark.test.ts
+src/main/ship/review-mark.ts
+src/main/ship/review.test.ts
+src/main/ship/review.ts
+src/main/skills/dashboard-browser-skill.test.ts
+board: update "App does the review loop's draft and 'started' comment"
+
+.dashboard/board/cards/9fc375b2-2b5b-49df-b522-50b382894992.json
+board: "release.sh re-runs a runnerless macOS leg once" Review → Done
+
+.dashboard/board/cards/392def1f-dec6-4a43-a286-8068ef106147.json
+Merge pull request #528 from naeemba/release-sh-re-runs-a-runnerless-macos-leg-orelease.sh re-runs a runnerless macOS leg once
+
+docs/workflow/README.md
+docs/workflow/decisions.md
+docs/workflow/history.md
+scripts/release-checks-step.mjs
+scripts/release-checks.mjs
+scripts/release-checks.test.mjs
+scripts/release.sh
+board: update "release.sh re-runs a runnerless macOS leg once"
+
+.dashboard/board/cards/392def1f-dec6-4a43-a286-8068ef106147.json
+board: "job run --wait: a workflow subagent can wait on its job instead of polling" Review → Done
+
+.dashboard/board/cards/8492c47d-cbb7-4734-9d26-73abb5c75b71.json
+Merge pull request #525 from naeemba/job-run-wait-a-workflow-subagent-can-wait-ojob run --wait: a workflow subagent waits on its job in its call
+
+docs/jobs/README.md
+docs/jobs/decisions.md
+docs/jobs/history.md
+src/main/actions/job/job-queue.test.ts
+src/main/actions/job/job-queue.ts
+src/main/jobs/job-cli.test.ts
+src/main/jobs/job-cli.ts
+src/main/jobs/job-store.test.ts
+src/main/jobs/jobs.ts
+src/main/workflow/guard-program.test.ts
+src/main/workflow/guard-program.ts
+src/main/workflow/heavy-runs.test.ts
+src/main/workflow/heavy-runs.ts
+src/main/workflow/killed-at-cap.ts
+board: update "job run --wait: a workflow subagent can wait on its job instead of polling"
+
+.dashboard/board/cards/8492c47d-cbb7-4734-9d26-73abb5c75b71.json
+board: "release.sh re-runs a runnerless macOS leg once" Doing → Review
+
+.dashboard/board/cards/392def1f-dec6-4a43-a286-8068ef106147.json
+board: "App does the review loop's draft and 'started' comment" Doing → Review
+
+.dashboard/board/cards/9fc375b2-2b5b-49df-b522-50b382894992.json
+board: "release.sh re-runs a runnerless macOS leg once" Backlog → Doing
+
+.dashboard/board/cards/392def1f-dec6-4a43-a286-8068ef106147.json
+board: update "Guard registers a lone whole test run as a job itself and answers 'registered jN'"
+
+.dashboard/board/cards/9544b82c-df7a-40fb-8dc3-bb233a8d45d8.json
+board: "Guard registers a lone whole test run as a job itself and answers 'registered jN'" Backlog → Doing
+
+.dashboard/board/cards/9544b82c-df7a-40fb-8dc3-bb233a8d45d8.json
+board: "Board and shared-tooling guards: catch writes through xargs, find -exec and time" Review → Done
+
+.dashboard/board/cards/b67c3db1-0b52-42bf-8df4-2459f34c4f6b.json
+Merge pull request #522 from naeemba/board-and-shared-tooling-guards-catch-writeRead writes behind time, stdbuf, xargs and find -exec in the board and shared-tooling guards
+
+docs/board/history.md
+docs/workflow/decisions.md
+docs/workflow/history.md
+src/main/board/board-guard.test.ts
+src/main/board/board-guard.ts
+src/main/workflow/hook-answer.test.ts
+src/main/workflow/hook-answer.ts
+src/main/workflow/running-app-guard.test.ts
+src/main/workflow/running-app-guard.ts
+src/main/workflow/shared-tooling-guard.test.ts
+src/main/workflow/shared-tooling-guard.ts
+board: update "Board and shared-tooling guards: catch writes through xargs, find -exec and time"
+
+.dashboard/board/cards/b67c3db1-0b52-42bf-8df4-2459f34c4f6b.json
+board: "Every screen and popup reads well under a user theme such as Catppuccin Mocha" Review → Done
+
+.dashboard/board/cards/2d93c165-66ee-4fba-8828-147e8a7972d0.json
+Merge pull request #523 from naeemba/every-screen-and-popup-reads-well-under-a-uEvery screen reads well under a user theme such as Catppuccin Mocha
+
+docs/settings/README.md
+docs/settings/history.md
+src/renderer/app/app.css
+src/renderer/app/appearance.ts
+src/renderer/app/chrome.css
+src/renderer/app/dialogs.css
+src/renderer/app/index.css
+src/renderer/app/theme-tokens.test.ts
+src/renderer/app/theme-tokens.ts
+src/renderer/board/board.css
+src/renderer/browser/browser.css
+src/renderer/chat/chat-foot-view.ts
+src/renderer/chat/chat-foot.css
+src/renderer/chat/chat.css
+src/renderer/drawer/drawer.css
+src/renderer/keys/which-key.css
+src/renderer/manager/manager.css
+src/renderer/markets/markets.css
+src/renderer/ship/worktrees.css
+src/renderer/usage/usage.css
+board: update "Every screen and popup reads well under a user theme such as Catppuccin Mocha"
+
+.dashboard/board/cards/2d93c165-66ee-4fba-8828-147e8a7972d0.json
+board: add "Interpolate LONGEST_BASH_MS in the three prompts that spell out 600000"
+
+.dashboard/board/cards/c45dd159-0216-43e8-b1f0-d96b7083f80f.json
+board: "App does the review loop's draft and 'started' comment" Backlog → Doing
+
+.dashboard/board/cards/9fc375b2-2b5b-49df-b522-50b382894992.json
+board: "Worker prompt carries the card and any in-flight overlap" Review → Done
+
+.dashboard/board/cards/70b8905f-3a2f-4115-9460-970389f6f9ba.json
+Merge pull request #521 from naeemba/worker-prompt-carries-the-card-and-any-in-fShip prompt carries the card and what else is in flight
+
+docs/ship/README.md
+docs/ship/history.md
+docs/skills/README.md
+docs/skills/history.md
+src/main/actions/card/card-actions.ts
+src/main/ship/card-brief.test.ts
+src/main/ship/card-brief.ts
+src/main/ship/ship-flow.test.ts
+src/main/ship/ship-flow.ts
+src/main/ship/ship.test.ts
+src/main/ship/ship.ts
+src/main/skills/work-card-skill.ts
+board: "job run --wait: a workflow subagent can wait on its job instead of polling" Doing → Review
+
+.dashboard/board/cards/8492c47d-cbb7-4734-9d26-73abb5c75b71.json
+board: update "Worker prompt carries the card and any in-flight overlap"
+
+.dashboard/board/cards/70b8905f-3a2f-4115-9460-970389f6f9ba.json
+board: add "Read a quoted --target-directory="…" value in the shell write reader"
+
+.dashboard/board/cards/fee86a04-7ee7-484f-8877-88b76e1f8581.json
+board: "Every screen and popup reads well under a user theme such as Catppuccin Mocha" Doing → Review
+
+.dashboard/board/cards/2d93c165-66ee-4fba-8828-147e8a7972d0.json
+board: "job run --wait: a workflow subagent can wait on its job instead of polling" Backlog → Doing
+
+.dashboard/board/cards/8492c47d-cbb7-4734-9d26-73abb5c75b71.json
+board: "job run: drop a NODE_OPTIONS heap, and resolve a relative cd from the worktree root" Review → Done
+
+.dashboard/board/cards/c21d03ea-6f31-4913-a0ec-636db5df334f.json
+Merge pull request #520 from naeemba/job-run-drop-a-node-options-heap-and-resolvjob run drops a NODE_OPTIONS heap, and tries a cd from the worktree's top
+
+docs/jobs/README.md
+docs/jobs/decisions.md
+docs/jobs/history.md
+src/main/actions/job/job-queue.test.ts
+src/main/actions/job/job-queue.ts
+src/main/workflow/heavy-runs.test.ts
+src/main/workflow/heavy-runs.ts
+board: update "job run: drop a NODE_OPTIONS heap, and resolve a relative cd from the worktree root"
+
+.dashboard/board/cards/c21d03ea-6f31-4913-a0ec-636db5df334f.json
+board: update "One reader of nested shell commands for every guard"
+
+.dashboard/board/cards/70d7549a-dcc8-4648-a44c-6cf1c892c8ea.json
+board: "Board and shared-tooling guards: catch writes through xargs, find -exec and time" Doing → Review
+
+.dashboard/board/cards/b67c3db1-0b52-42bf-8df4-2459f34c4f6b.json
+board: "Worker prompt carries the card and any in-flight overlap" Doing → Review
+
+.dashboard/board/cards/70b8905f-3a2f-4115-9460-970389f6f9ba.json
+board: "job run: drop a NODE_OPTIONS heap, and resolve a relative cd from the worktree root" Doing → Review
+
+.dashboard/board/cards/c21d03ea-6f31-4913-a0ec-636db5df334f.json
+board: "Every screen and popup reads well under a user theme such as Catppuccin Mocha" Backlog → Doing
+
+.dashboard/board/cards/2d93c165-66ee-4fba-8828-147e8a7972d0.json
+board: update "Every screen and popup reads well under a user theme such as Catppuccin Mocha"
+
+.dashboard/board/cards/2d93c165-66ee-4fba-8828-147e8a7972d0.json
+board: "job run: drop a NODE_OPTIONS heap, and resolve a relative cd from the worktree root" Backlog → Doing; "Worker prompt carries the card and any in-flight overlap" Backlog → Doing
+
+.dashboard/board/cards/70b8905f-3a2f-4115-9460-970389f6f9ba.json
+.dashboard/board/cards/c21d03ea-6f31-4913-a0ec-636db5df334f.json
+board: "Board and shared-tooling guards: catch writes through xargs, find -exec and time" Backlog → Doing
+
+.dashboard/board/cards/b67c3db1-0b52-42bf-8df4-2459f34c4f6b.json
+board: "A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers" Review → Done; "Deliver a worker's last message to main when its turn ends" Review → Done
+
+.dashboard/board/cards/2b443fef-e7c6-44c3-a12a-12535e1a42c5.json
+.dashboard/board/cards/e291fefd-e9fd-461a-a23a-168b0b3829ee.json
+Merge pull request #519 from naeemba/deliver-a-worker-s-last-message-to-main-wheHand main a finished worker's last message as its report
+
+docs/ship/README.md
+docs/workers/README.md
+docs/workers/decisions.md
+docs/workers/history.md
+src/main/actions/pane/dispatch.test.ts
+src/main/actions/pane/release.ts
+src/main/actions/pane/send.test.ts
+src/main/chat/chat-start.ts
+src/main/main.ts
+src/main/ship/review.test.ts
+src/main/ship/review.ts
+src/main/skills/work-card-skill.ts
+src/main/workers/claude-resume.ts
+src/main/workers/dispatch.test.ts
+src/main/workers/dispatch.ts
+src/main/workers/session-requests.test.ts
+src/main/workers/session-requests.ts
+src/main/workers/stop-notices.test.ts
+src/main/workers/stop-notices.ts
+src/main/workers/worker-turns.test.ts
+src/shared/chat/chat-transcript.test.ts
+src/shared/workers/done-report.test.ts
+src/shared/workers/done-report.ts
+Merge pull request #517 from naeemba/a-whole-test-run-in-a-subshell-or-through-xA whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers
+
+docs/jobs/README.md
+docs/jobs/history.md
+docs/processes/README.md
+docs/processes/history.md
+src/main/processes/node-heap.test.ts
+src/main/processes/node-heap.ts
+src/main/processes/scope.test.ts
+src/main/processes/scope.ts
+src/main/workflow/heavy-runs.test.ts
+src/main/workflow/heavy-runs.ts
+board: update "A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers"
+
+.dashboard/board/cards/e291fefd-e9fd-461a-a23a-168b0b3829ee.json
+board: update "Deliver a worker's last message to main when its turn ends"
+
+.dashboard/board/cards/2b443fef-e7c6-44c3-a12a-12535e1a42c5.json
+board: "Job-finished message lists what failed" Review → Done
+
+.dashboard/board/cards/b2e604c6-64e7-40ab-8343-4533c063f43d.json
+board: update "One set of failure matchers for pnpm check and the job-finished message"
+
+.dashboard/board/cards/40e9f21d-585a-407d-989c-bd17436f1752.json
+Merge pull request #518 from naeemba/job-finished-message-lists-what-failedLead a job's result with what its log says failed
+
+docs/jobs/README.md
+docs/jobs/history.md
+src/main/actions/job/job-queue.test.ts
+src/main/actions/job/job-queue.ts
+src/main/jobs/job-failures.test.ts
+src/main/jobs/job-failures.ts
+src/main/jobs/job-runner.test.ts
+src/main/jobs/job-runner.ts
+src/shared/jobs/job-result.test.ts
+src/shared/jobs/job-result.ts
+board: update "Job-finished message lists what failed"
+
+.dashboard/board/cards/b2e604c6-64e7-40ab-8343-4533c063f43d.json
+board: "Deliver a worker's last message to main when its turn ends" Doing → Review
+
+.dashboard/board/cards/2b443fef-e7c6-44c3-a12a-12535e1a42c5.json
+board: "Job-finished message lists what failed" Doing → Review
+
+.dashboard/board/cards/b2e604c6-64e7-40ab-8343-4533c063f43d.json
+board: update "Guard registers a lone whole test run as a job itself and answers 'registered jN'"
+
+.dashboard/board/cards/9544b82c-df7a-40fb-8dc3-bb233a8d45d8.json
+board: "A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers" Doing → Review
+
+.dashboard/board/cards/e291fefd-e9fd-461a-a23a-168b0b3829ee.json
+board: "Job-finished message lists what failed" Backlog → Doing; "Deliver a worker's last message to main when its turn ends" Backlog → Doing
+
+.dashboard/board/cards/2b443fef-e7c6-44c3-a12a-12535e1a42c5.json
+.dashboard/board/cards/b2e604c6-64e7-40ab-8343-4533c063f43d.json
+board: "A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers" Backlog → Doing
+
+.dashboard/board/cards/e291fefd-e9fd-461a-a23a-168b0b3829ee.json
+board: "A worker pane cannot change the shared tooling under ~/.claude" Review → Done
+
+.dashboard/board/cards/35a74f05-34d2-4c1a-b5b7-d44cecc539ec.json
+Merge pull request #515 from naeemba/a-worker-pane-cannot-change-the-shared-toolRefuse a worker's writes to ~/.claude and the folders its links point at
+
+docs/board/README.md
+docs/board/decisions.md
+docs/board/history.md
+docs/workflow/README.md
+docs/workflow/decisions.md
+docs/workflow/history.md
+src/main/board/board-guard.test.ts
+src/main/board/board-guard.ts
+src/main/board/board-program.ts
+src/main/workers/dispatch.test.ts
+src/main/workers/dispatch.ts
+src/main/workflow/guard-program.test.ts
+src/main/workflow/guard-program.ts
+src/main/workflow/hook-answer.test.ts
+src/main/workflow/hook-answer.ts
+src/main/workflow/shared-tooling-guard.test.ts
+src/main/workflow/shared-tooling-guard.ts
+board: update "Board and shared-tooling guards: catch writes through xargs, find -exec and time"
+
+.dashboard/board/cards/b67c3db1-0b52-42bf-8df4-2459f34c4f6b.json
+board: "board in a worktree of a project whose board is not committed reads the checkout's board" Review → Done
+
+.dashboard/board/cards/35a74f05-34d2-4c1a-b5b7-d44cecc539ec.json
+.dashboard/board/cards/4b74d41a-276f-4d6a-ad42-cc690e7e627e.json
+Merge pull request #516 from naeemba/board-in-a-worktree-of-a-project-whose-boarboard: a worktree with no .dashboard works on its checkout's board
+
+docs/actions/README.md
+docs/board/README.md
+docs/board/history.md
+src/main/board/board-cli.ts
+src/main/board/board-program.ts
+src/main/board/board-store.test.ts
+src/main/board/board-store.ts
+src/main/board/linked-worktree.test.ts
+src/main/board/linked-worktree.ts
+board: update "board in a worktree of a project whose board is not committed reads the checkout's board"
+
+.dashboard/board/cards/4b74d41a-276f-4d6a-ad42-cc690e7e627e.json
+board: "board in a worktree of a project whose board is not committed reads the checkout's board" Doing → Review
+
+.dashboard/board/cards/4b74d41a-276f-4d6a-ad42-cc690e7e627e.json
+board: "board in a worktree of a project whose board is not committed reads the checkout's board" Backlog → Doing
+
+.dashboard/board/cards/4b74d41a-276f-4d6a-ad42-cc690e7e627e.json
+board: "A worker pane cannot change the shared tooling under ~/.claude" Doing → Review
+
+.dashboard/board/cards/35a74f05-34d2-4c1a-b5b7-d44cecc539ec.json
+board: update "A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers"
+
+.dashboard/board/cards/e291fefd-e9fd-461a-a23a-168b0b3829ee.json
+board: update "docs next-id verb for the next free decision or rule id"
+
+.dashboard/board/cards/d8262d4c-a447-495e-b6db-108321eaf8d8.json
+board: update "release.sh re-runs a runnerless macOS leg once"
+
+.dashboard/board/cards/392def1f-dec6-4a43-a286-8068ef106147.json
+board: update "job run: drop a NODE_OPTIONS heap, and resolve a relative cd from the worktree root"
+
+.dashboard/board/cards/c21d03ea-6f31-4913-a0ec-636db5df334f.json
+board: update "App does the review loop's draft and 'started' comment"
+
+.dashboard/board/cards/9fc375b2-2b5b-49df-b522-50b382894992.json
+board: update "Worker prompt carries the card and any in-flight overlap"
+
+.dashboard/board/cards/70b8905f-3a2f-4115-9460-970389f6f9ba.json
+board: update "board in a worktree of a project whose board is not committed reads the checkout's board"
+
+.dashboard/board/cards/4b74d41a-276f-4d6a-ad42-cc690e7e627e.json
+board: update "Job-finished message lists what failed"
+
+.dashboard/board/cards/b2e604c6-64e7-40ab-8343-4533c063f43d.json
+board: update "Deliver a worker's last message to main when its turn ends"
+
+.dashboard/board/cards/2b443fef-e7c6-44c3-a12a-12535e1a42c5.json
+board: "Research: what agents still do by hand that the app could do for them" Doing → Done
+
+.dashboard/board/cards/5ba68c32-e3cd-43c7-938a-cbea569e833b.json
+board: update "Research: what agents still do by hand that the app could do for them"
+
+.dashboard/board/cards/5ba68c32-e3cd-43c7-938a-cbea569e833b.json
+board: update "A review whose agent dies before the loop finishes is restarted once at re-review, then main is told"
+
+.dashboard/board/cards/0822aac2-531c-4315-a1d1-653389dc61c1.json
+board: update "job run --wait: a workflow subagent can wait on its job instead of polling"
+
+.dashboard/board/cards/8492c47d-cbb7-4734-9d26-73abb5c75b71.json
+board: update "A whole test run in a subshell or through xargs goes to the job queue, and an agent's vitest runs two workers"
+
+.dashboard/board/cards/e291fefd-e9fd-461a-a23a-168b0b3829ee.json
+board: "Research: a review loop running past a worker's memory cap, and who resumes it" Doing → Done
+
+.dashboard/board/cards/68d3fd2f-ae8a-4044-9e1d-da307845972c.json
+board: update "Research: a review loop running past a worker's memory cap, and who resumes it"
+
+.dashboard/board/cards/68d3fd2f-ae8a-4044-9e1d-da307845972c.json
+board: update "The queues screen reads at a glance: status icons, project and worktree names, grouped by state"
+
+.dashboard/board/cards/1462694c-4fcc-48bf-bf78-0724f75b05d0.json
+board: "Research: what agents still do by hand that the app could do for them" Backlog → Doing
+
+.dashboard/board/cards/5ba68c32-e3cd-43c7-938a-cbea569e833b.json
+board: "Research: a review loop running past a worker's memory cap, and who resumes it" Backlog → Doing
+
+.dashboard/board/cards/68d3fd2f-ae8a-4044-9e1d-da307845972c.json
+board: "A worker pane cannot change the shared tooling under ~/.claude" Backlog → Doing
+
+.dashboard/board/cards/35a74f05-34d2-4c1a-b5b7-d44cecc539ec.json
+board: update "Research: what agents still do by hand that the app could do for them"
+
+.dashboard/board/cards/5ba68c32-e3cd-43c7-938a-cbea569e833b.json
+board: update 2 cards
+
+.dashboard/board/cards/35a74f05-34d2-4c1a-b5b7-d44cecc539ec.json
+.dashboard/board/cards/68d3fd2f-ae8a-4044-9e1d-da307845972c.json
