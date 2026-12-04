@@ -18,7 +18,8 @@ on:
 
 # One release at a time. A dispatch queued behind a running one still checks out the main it was
 # dispatched on, so it bumps to the same version and stops at "Commit and tag the release", which
-# finds that tag already pushed: dispatch again once the first finishes.
+# finds that tag already pushed: dispatch again once the first finishes. Release retry re-runs a run
+# here too, only while no other Release run is queued or going (workflow-decision-17).
 concurrency: release
 
 # Actions pinned to a commit: this workflow's token can push to main. GH_TOKEN goes only to the steps

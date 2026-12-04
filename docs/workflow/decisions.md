@@ -473,7 +473,8 @@ targeting macOS arm64 runners may experience longer queue times". `timeout-minut
 once a job runs, so it never applied. Each release stayed a draft until re-run by hand, Linux and
 Windows users waiting on a mac.
 
-- A runnerless job is one `cancelled` with no step. A leg that failed, or was cancelled, after a
+- A runnerless job is a build leg `cancelled` with no step. A runnerless prepare or publish is
+  broken, since it leaves no published release. A leg that failed, or was cancelled, after a
   step ran is a real failure and keeps the release a draft, as before. The publish job reads the
   run's jobs and asks `brokenJobs` and `runnerlessLegs` in `scripts/release-checks.mjs`; release.sh
   asks the same two, so it installs exactly when the release was published.
@@ -487,6 +488,11 @@ Windows users waiting on a mac.
   re-run's completion starting it again, since an event a workflow's token causes may start no
   workflow; a concurrency group per Release run keeps a second start, if one comes, behind the
   loop.
+- A re-run joins Release's `concurrency: release` group, where GitHub keeps one pending run and
+  cancels the earlier one. So the loop does not re-run while another Release run is queued or in
+  progress: it waits out another five-minute pause, rather than cancel a release someone
+  dispatched. A refused re-run is read again too, and a refusal that keeps coming ends at the hours
+  cap.
 - Five minutes between attempts, on top of the quarter hour GitHub waits before cancelling. The cap
   is repository variables (`RELEASE_RETRY_ATTEMPTS`, default 10, and `RELEASE_RETRY_HOURS`, default
   6, measured from the run's creation), so it moves without a commit; the job's `timeout-minutes:

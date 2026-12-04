@@ -52,10 +52,20 @@ jobs:
                 attempt=$(jq .attempt <<< "$state")
                 # A pause before asking again, so a busy pool has a moment to free a runner.
                 sleep 300
+                # A re-run joins Release's concurrency group, where GitHub keeps one pending run and
+                # cancels the other: while another Release run is queued or going, wait for it rather
+                # than cancel a release someone dispatched. A dropped read counts as busy.
+                busy=$(gh run list --workflow release.yml --repo "$GITHUB_REPOSITORY" --limit 20 --json databaseId,status \
+                  --jq "[.[] | select(.databaseId != $RUN and .status != \"completed\")] | length") || busy=1
+                if [ "$busy" != 0 ]; then
+                  echo "::notice::Another Release run is queued or going; re-running once it is done."
+                  continue
+                fi
                 echo "::notice::Attempt $attempt left ${answer#rerun } without a runner; starting attempt $((attempt + 1)) of $MAX_ATTEMPTS."
-                # Refused when someone re-ran it meanwhile: then that attempt is the one watched.
-                gh run rerun "$RUN" --repo "$GITHUB_REPOSITORY" --failed || echo "::warning::GitHub refused the re-run; watching the run's next attempt."
-                rerun_of=$attempt ;;
+                # Only an accepted re-run moves the watch on; a refusal is read again and, if it keeps
+                # coming, ends at the hours cap.
+                if gh run rerun "$RUN" --repo "$GITHUB_REPOSITORY" --failed; then rerun_of=$attempt
+                else echo "::warning::GitHub refused the re-run; reading the run again."; fi ;;
               *)
                 message="Stopped re-running run $RUN: ${answer#stop }."
                 echo "::warning::$message"
