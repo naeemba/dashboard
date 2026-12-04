@@ -1,7 +1,8 @@
-// scripts/release.sh's way into release-checks.mjs. Prints the answer on stdout; the usage line below
-// is the argument list.
+// The way into release-checks.mjs for scripts/release.sh, the publish job in
+// .github/workflows/release.yml and .github/workflows/release-retry.yml. Prints the answer on stdout;
+// the usage line below is the argument list.
 /* global process, console */
-import { ciOutcome, failedJobNames, mainRefusal, runOutcome, runnerlessLegs } from './release-checks.mjs';
+import { brokenJobs, ciOutcome, mainRefusal, nextAttempt, otherRunGoing, runOutcome, runnerlessLegs } from './release-checks.mjs';
 
 const [step, ...rest] = process.argv.slice(2);
 if (step === 'main' && rest.length === 4) {
@@ -10,11 +11,16 @@ if (step === 'main' && rest.length === 4) {
   process.stdout.write(runOutcome(JSON.parse(rest[0])));
 } else if (step === 'ci' && rest.length === 1) {
   process.stdout.write(ciOutcome(JSON.parse(rest[0])));
+} else if (step === 'busy' && rest.length === 2) {
+  process.stdout.write(otherRunGoing(JSON.parse(rest[0]), Number(rest[1])) ? 'busy' : 'free');
 } else if (step === 'runnerless' && rest.length === 1) {
   process.stdout.write(runnerlessLegs(JSON.parse(rest[0])));
-} else if (step === 'failed' && rest.length === 1) {
-  process.stdout.write(failedJobNames(JSON.parse(rest[0])));
+} else if (step === 'broken' && rest.length === 1) {
+  process.stdout.write(brokenJobs(JSON.parse(rest[0])));
+} else if (step === 'retry' && rest.length === 5) {
+  const [run, rerunOf, now, maxAttempts, maxHours] = rest;
+  process.stdout.write(nextAttempt(JSON.parse(run), Number(rerunOf), now, Number(maxAttempts), Number(maxHours)));
 } else {
-  console.error('Usage: release-checks-step.mjs main <bump|resume> <branch> <clean|dirty> <same|behind|other> | run <gh status,conclusion json> | ci <gh run list status,conclusion json> | runnerless <gh run view conclusion,attempt,jobs json> | failed <gh run view jobs json>');
+  console.error('Usage: release-checks-step.mjs main <bump|resume> <branch> <clean|dirty> <same|behind|other> | run <gh status,conclusion json> | ci <gh run list status,conclusion json> | busy <gh run list databaseId,status json> <run id> | runnerless <gh run view jobs json> | broken <gh run view jobs json> | retry <gh run view status,conclusion,attempt,createdAt,jobs json> <attempt re-run, 0 for none> <now, ISO> <max attempts> <max hours>');
   process.exit(1);
 }

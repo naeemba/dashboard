@@ -18,7 +18,8 @@ on:
 
 # One release at a time. A dispatch queued behind a running one still checks out the main it was
 # dispatched on, so it bumps to the same version and stops at "Commit and tag the release", which
-# finds that tag already pushed: dispatch again once the first finishes.
+# finds that tag already pushed: dispatch again once the first finishes. Release retry re-runs a run
+# here too, only while no other Release run is queued or going (workflow-decision-17).
 concurrency: release
 
 # Actions pinned to a commit: this workflow's token can push to main. GH_TOKEN goes only to the steps
@@ -183,7 +184,8 @@ jobs:
 
   publish:
     needs: [prepare, build]
-    # Runs after a failed leg too, only to say which one; the release then stays a draft.
+    # Runs after a failed leg too: a leg GitHub gave no runner does not hold the release back, one that
+    # ran and failed keeps it a draft and is named (workflow-decision-17).
     if: always() && needs.prepare.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -195,22 +197,29 @@ jobs:
       NOTES: ${{ needs.prepare.outputs.notes }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Stop if a build leg failed
-        if: needs.build.result != 'success'
-        run: |
-          failed=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs \
-            --jq '[.jobs[] | select(.name | startswith("build (")) | select(.conclusion != "success" and .conclusion != null) | .name] | join(", ")')
-          echo "::error::$TAG stays a draft: ${failed:-a build leg} did not upload. Re-run the failed jobs to finish it."
-          echo "$TAG stays a draft: ${failed:-a build leg} did not upload." >> "$GITHUB_STEP_SUMMARY"
-          exit 1
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.prepare.outputs.tag }}
           persist-credentials: false
-      # The runner's own node runs release-notes-step.mjs, which needs no packages.
+      # The runner's own node runs the scripts below, which need no packages. A re-run of a late leg
+      # re-runs this job too, which lists its files and publishes again.
       - name: List the downloads and publish
         run: |
+          jobs=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs)
+          broken=$(node scripts/release-checks-step.mjs broken "$jobs")
+          if [ -n "$broken" ]; then
+            message="$broken did not upload, so $TAG is not finished. Re-run the failed jobs to finish it."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          late=$(node scripts/release-checks-step.mjs runnerless "$jobs")
           printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
           mapfile -t assets < <(gh release view "$TAG" --json assets --jq '.assets[].name')
-          node scripts/release-notes-step.mjs body "$GITHUB_REPOSITORY" "$TAG" "$RUNNER_TEMP/notes.md" "${assets[@]}" > "$RUNNER_TEMP/body.md"
+          node scripts/release-notes-step.mjs body "$GITHUB_REPOSITORY" "$TAG" "$RUNNER_TEMP/notes.md" "$late" "${assets[@]}" > "$RUNNER_TEMP/body.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md" --draft=false
+          if [ -n "$late" ]; then
+            message="$TAG is published without $late, which GitHub gave no runner. Release retry re-runs it."
+            echo "::warning::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi

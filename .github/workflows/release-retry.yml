@@ -1,0 +1,77 @@
+name: Release retry
+
+# A Release run whose only failures are legs GitHub gave no runner is published without them (the
+# publish job); this re-runs those legs until a runner takes them, so their files and the download
+# list follow. Whatever started the run: release.sh, the Actions tab or a tag push
+# (workflow-decision-17).
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+# One loop per Release run. Should a re-run's completion start this again, it waits behind the loop
+# already watching, then finds the run green or past the cap and ends.
+concurrency: release-retry-${{ github.event.workflow_run.id }}
+
+permissions:
+  # To re-run the failed jobs.
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    # The most a hosted job may run, so RELEASE_RETRY_HOURS above 6 stops here.
+    timeout-minutes: 360
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      # Repository variables, so the cap moves without a commit: the run's attempts, then the hours
+      # since it was made.
+      MAX_ATTEMPTS: ${{ vars.RELEASE_RETRY_ATTEMPTS || 10 }}
+      MAX_HOURS: ${{ vars.RELEASE_RETRY_HOURS || 6 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # The runner's own node runs release-checks-step.mjs, which needs no packages.
+      - name: Re-run the legs GitHub gave no runner
+        run: |
+          rerun_of=0
+          while :; do
+            # A dropped read is one more poll.
+            state=$(gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json status,conclusion,attempt,createdAt,jobs) || { sleep 60; continue; }
+            answer=$(node scripts/release-checks-step.mjs retry "$state" "$rerun_of" "$(date -u +%FT%TZ)" "$MAX_ATTEMPTS" "$MAX_HOURS")
+            case "$answer" in
+              pending) sleep 60 ;;
+              done)
+                echo "::notice::Run $RUN is green: every leg built and its files are in the release."
+                break ;;
+              "rerun "*)
+                attempt=$(jq .attempt <<< "$state")
+                # A pause before asking again, so a busy pool has a moment to free a runner.
+                sleep 300
+                # A re-run joins Release's concurrency group, where GitHub keeps one pending run and
+                # cancels the other: while another Release run is queued or going, wait for it rather
+                # than cancel a release someone dispatched. A dropped read counts as busy.
+                busy=busy
+                if runs=$(gh run list --workflow release.yml --repo "$GITHUB_REPOSITORY" --limit 20 --json databaseId,status); then
+                  busy=$(node scripts/release-checks-step.mjs busy "$runs" "$RUN")
+                fi
+                if [ "$busy" != free ]; then
+                  echo "::notice::Another Release run is queued or going; re-running once it is done."
+                  continue
+                fi
+                echo "::notice::Attempt $attempt left ${answer#rerun } without a runner; starting attempt $((attempt + 1)) of $MAX_ATTEMPTS."
+                # Only an accepted re-run moves the watch on; a refusal is read again and, if it keeps
+                # coming, ends at the hours cap.
+                if gh run rerun "$RUN" --repo "$GITHUB_REPOSITORY" --failed; then rerun_of=$attempt
+                else echo "::warning::GitHub refused the re-run; reading the run again."; fi ;;
+              *)
+                message="Stopped re-running run $RUN: ${answer#stop }."
+                echo "::warning::$message"
+                echo "$message" >> "$GITHUB_STEP_SUMMARY"
+                break ;;
+            esac
+          done

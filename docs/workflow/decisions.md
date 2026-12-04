@@ -142,14 +142,8 @@ the same way inside a `$(...)` under `set -eu`, and the script exited with no `S
   was still running, and agents waited by hand instead: 13 `gh run watch` and 41 `gh run list` calls
   across 30 sessions.
 - `runnerlessLegs` (2026-12-03): a first attempt that failed only by legs cancelled with no step
-  run, and the `publish` job that failed because of them, is re-run once with `gh run rerun
-  --failed`. The last three runs of 2026-12-01 each lost their macOS leg this way and passed when
-  re-run by hand. Only attempt 1, so a leg GitHub never serves stops after one re-run; only a run
-  that finished `failure`, so one cancelled from the Actions tab stays stopped; any leg that ran a
-  step and failed stops it, as that is a real failure. The rerun is not wrapped in `retry`: like a
-  dispatch, a rerun whose answer was lost may have started, and a second would start another. A
-  `workflow_run` workflow would also cover a run nobody watches from `release.sh`, but needs a
-  second workflow with `actions: write`, so it waits until wanted.
+  run was re-run once by release.sh. workflow-decision-17 replaced that with publishing without the
+  leg and a workflow that re-runs it.
 - The run is polled with `gh run view` every 15 seconds, not watched: `gh run watch`'s exit status
   is the same for a failed run and a dropped connection, which is how v2.43.0 looked failed while it
   built.
@@ -469,3 +463,41 @@ repository, the main checkout's being the one Claude Code names. A `~/.claude/pr
 itself a link, into a dotfiles repository, keeps that folder writable where it really is; a
 memory folder that is a link of its own into the shared tooling is refused. Main and a Claude of
 your own are not refused: the user changes that tooling, through main or by hand.
+
+## workflow-decision-17: A leg GitHub gave no runner is published without, and re-run until it builds
+
+Agreed on 2026-12-03. The macOS leg of four releases in a row (runs 46709083954 and 47123729386
+among them) sat queued until GitHub cancelled it with no step run: "The job was not acquired by
+Runner of type hosted even after multiple attempts", with "Due to capacity constraints, jobs
+targeting macOS arm64 runners may experience longer queue times". `timeout-minutes: 45` counts only
+once a job runs, so it never applied. Each release stayed a draft until re-run by hand, Linux and
+Windows users waiting on a mac.
+
+- A runnerless job is a build leg `cancelled` with no step. A runnerless prepare or publish is
+  broken, since it leaves no published release. A leg that failed, or was cancelled, after a
+  step ran is a real failure and keeps the release a draft, as before. The publish job reads the
+  run's jobs and asks `brokenJobs` and `runnerlessLegs` in `scripts/release-checks.mjs`; release.sh
+  asks the same two, so it installs exactly when the release was published.
+- The download list says "coming shortly" for a late leg's platform. A re-run of failed jobs
+  re-runs the jobs that need them too, so publish runs again after the leg uploads
+  (`gh release upload --clobber` works on a published release) and rewrites the list. The app's
+  update check reads the latest release's assets, so a mac sees the version once its zip is there.
+- Release retry is a `workflow_run` workflow on Release's completion, so a run started from
+  release.sh, the Actions tab or a tag push is covered alike. It is one job that loops: re-run,
+  wait for the attempt, decide again, with `nextAttempt` deciding. It does not count on its own
+  re-run's completion starting it again, since an event a workflow's token causes may start no
+  workflow; a concurrency group per Release run keeps a second start, if one comes, behind the
+  loop.
+- A re-run joins Release's `concurrency: release` group, where GitHub keeps one pending run and
+  cancels the earlier one. So the loop does not re-run while another Release run is queued or in
+  progress: it waits out another five-minute pause, rather than cancel a release someone
+  dispatched. A refused re-run is read again too, and a refusal that keeps coming ends at the hours
+  cap.
+- Five minutes between attempts, on top of the quarter hour GitHub waits before cancelling. The cap
+  is repository variables (`RELEASE_RETRY_ATTEMPTS`, default 10, and `RELEASE_RETRY_HOURS`, default
+  6, measured from the run's creation), so it moves without a commit; the job's `timeout-minutes:
+  360` is GitHub's own ceiling for a hosted job.
+- A run cancelled from the Actions tab while only a leg was queued still publishes (publish runs on
+  `always()`) and is re-run, as its jobs look like a runnerless leg's. Cancel the Release retry run
+  to stop it. Telling them apart needs the check run's annotation, a read per job, not worth it for
+  a case nobody has hit.

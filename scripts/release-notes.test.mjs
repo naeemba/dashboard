@@ -49,6 +49,13 @@ describe('downloadsSection', () => {
     expect(section).not.toContain('macOS');
     expect(section).toContain('- Linux (x64): [deb](https://github.com/o/r/releases/download/v1/dashboard_2.42.0_amd64.deb)');
   });
+
+  it('says a platform whose leg had no runner is coming, whatever files it has so far', () => {
+    const section = downloadsSection(assets, 'o/r', 'v1', 'build (macos)');
+    expect(section).toContain('- macOS (Apple silicon): coming shortly\n');
+    expect(section).not.toContain('.dmg');
+    expect(section).toContain('- Windows (x64): [installer]');
+  });
 });
 
 describe('releaseBody', () => {

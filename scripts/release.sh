@@ -84,27 +84,20 @@ RUN
 echo "Watching $url"
 # Polled rather than `gh run watch`, whose exit status cannot tell a failed run from a dropped
 # connection; a dropped read here is one more retry.
-rerun=
 while :; do
-  state=$(retry gh run view "$run" --json status,conclusion,attempt,jobs)
+  state=$(retry gh run view "$run" --json status,conclusion,jobs)
   outcome=$(node scripts/release-checks-step.mjs run "$state")
-  [ "$outcome" != green ] || break
-  if [ "$outcome" != pending ]; then
-    # A first attempt failed only by legs GitHub gave no runner is re-run once (release-checks.mjs).
-    legs=$(node scripts/release-checks-step.mjs runnerless "$state")
-    [ -n "$legs" ] || break
-    # Once re-run, the run reads as the finished first attempt until GitHub starts the second.
-    if [ -z "$rerun" ]; then
-      echo "GitHub gave $legs no runner; re-running the failed jobs once."
-      gh run rerun "$run" --failed || break
-      rerun=1
-    fi
-  fi
+  [ "$outcome" = pending ] || break
   sleep 15
 done
+# A run whose only failures are legs GitHub gave no runner is published without them, and the Release
+# retry workflow re-runs those legs (workflow-decision-17); any other failed job leaves it unfinished.
+late=
 if [ "$outcome" != green ]; then
-  failed=$(node scripts/release-checks-step.mjs failed "$state")
-  stop "the run failed in ${failed:-a job}, so the release stays a draft. Re-run the failed jobs, then scripts/release.sh --resume $run."
+  broken=$(node scripts/release-checks-step.mjs broken "$state")
+  late=$(node scripts/release-checks-step.mjs runnerless "$state")
+  [ -z "$broken" ] && [ -n "$late" ] \
+    || stop "the run failed in ${broken:-a job}, so the release is not finished. Re-run the failed jobs, then scripts/release.sh --resume $run."
 fi
 
 next="run $run finished, but reading its release failed. Try again: scripts/release.sh --resume $run."
@@ -131,4 +124,5 @@ scripts/rebuild.sh
 release=$(retry gh release view "$tag" --json url --jq .url) || release="the Releases page"
 echo
 echo "Released $tag: $release"
+[ -z "$late" ] || echo "Released without $late, which GitHub gave no runner: the Release retry workflow keeps re-running it, and its files join the release when it builds."
 echo "Restart the app when ready."
