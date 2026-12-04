@@ -32,7 +32,7 @@ import { letGoAndSay, type Throwaway } from '../actions/worktree/throwaway';
 import type { PaneStatus } from './status-lines';
 import { tellWithRow } from './row-notice';
 import type { OpenPullRequest } from '../board/merge-request';
-import { entryAbout, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
+import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
 import type { CardStart, PoolPorts } from './pane-pool-ports';
 
@@ -753,7 +753,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return {
         entries: entries.map(({ entry, waits }, at) => ({
           id: entry.id, dispatcher: ports.slotOf(entry.dispatcherPath), project: baseName(entry.projectPath),
-          place: ordinal(at + 1), about: entryAbout(entry), waits,
+          place: ordinal(at + 1), about: entryAbout(entry), title: entryTitle(entry), waits,
         })),
         held,
       };

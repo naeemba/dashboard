@@ -99,7 +99,7 @@ describe('readiness', () => {
     expect(readiness(entry('q1', { cardId: 'a' }), open, () => board({ a: DONE }))).toEqual({ state: 'drop', why: 'card a is Done' });
     expect(readiness(entry('q1', { cardId: 'a' }), open, () => board({ a: CANCELLED })).state).toBe('drop');
     expect(readiness(entry('q1'), () => false, () => null)).toEqual({ state: 'wait', why: 'api is not open' });
-    expect(readiness(entry('q1', { after: 'b' }), open, () => board())).toEqual({ state: 'wait', why: 'waits on card b' });
+    expect(readiness(entry('q1', { after: 'b' }), open, () => board())).toEqual({ state: 'wait', why: 'after "b"' });
     expect(readiness(entry('q1', { after: 'b' }), open, () => board({ b: DONE }))).toEqual(ready);
     expect(readiness(entry('q1', { cardId: 'a' }), open, () => board())).toEqual(ready);
   });

@@ -139,8 +139,14 @@ export function readiness(entry: QueueEntry, open: (path: string) => boolean, bo
   if (!open(entry.projectPath) && !opensItself) return { state: 'wait', why: `${baseName(entry.projectPath)} is not open` };
   if (!open(entry.dispatcherPath)) return { state: 'wait', why: `${baseName(entry.dispatcherPath)} is not open` };
   if (entry.work.kind !== 'run' && entry.cardId !== null && board === null) return { state: 'wait', why: `the board of ${baseName(entry.projectPath)} cannot be read` };
-  if (entry.after !== null && finishedColumnOf(board, entry.after) === null) return { state: 'wait', why: `waits on card ${entry.after}` };
+  if (entry.after !== null && finishedColumnOf(board, entry.after) === null) return { state: 'wait', why: `after ${cardNamed(board, entry.after)}` };
   return { state: 'ready', why: '' };
+}
+
+// A card as a reason names it, by its title in quotes, or by its id when the board does not have it.
+function cardNamed(board: Board | null, cardId: string): string {
+  const at = board === null ? null : selectionOf(board, cardId);
+  return board === null || at === null ? `card ${cardId}` : `"${board.columns[at.column].cards[at.card].title}"`;
 }
 
 // Why a queued card's start is over before it began, or null.
@@ -285,6 +291,14 @@ export function ordinal(position: number): string {
 }
 
 // What the entry is, as `pane queue` and the workers popup list it.
+// What an entry starts in a few words, for the manager's queues screen: a card's title, or the head
+// of the prompt. A review's card is named by id: the queue keeps no title for it.
+export function entryTitle(entry: QueueEntry): string {
+  if (entry.work.kind === 'ship') return entry.work.title;
+  if (entry.work.kind === 'review') return `review of card ${entry.cardId}`;
+  return workerAbout(entry.work.prompt);
+}
+
 export function entryAbout(entry: QueueEntry): string {
   if (entry.work.kind === 'ship') return `ship ${entry.cardId} "${entry.work.title}"`;
   if (entry.work.kind === 'review') return `review ${entry.cardId}`;

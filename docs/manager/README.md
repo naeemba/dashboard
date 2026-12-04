@@ -127,22 +127,23 @@ keeps its last good numbers on screen until the new ones land.
 ### Queues
 
 The queues section is every project's queued pane starts, then the machine's
-jobs, one list the arrows walk, each under a heading in groups with their
-counts: the starts Waiting, the jobs Running, Waiting and Finished (the newest
-five). A reason that holds every start, the total cap or the budget, is said
-once, as the held line above them, and left off each row.
+jobs, one list the arrows walk, drawn as the feedback section is: each group
+under a heading with its count, the starts Waiting, the jobs Running, Waiting
+and Finished (the newest five).
 
-Each row lines its columns up with the rest: the job card's mark (waiting,
-spinning, tick or cross, `chat/chat-job.ts`), the project and the worktree's
-name cut short (`new-crm · treasury-sales-an…`: the project of the pane that
-registered it and the job's worktree, as `jobs:read` gives them), the command
-without the `cd <folder> &&` before it and cut with an ellipsis,
-then right aligned how a failed job ended (`exit
-2`), how long it ran or has waited, when it ended (`4 minutes ago`) and, dimmed,
-its panes' labels. A start shows what it starts and its queue id. The selected
-row shows under it the whole command, the job id and folder, and why it waits
-or how it ended. The times are worked out again each second while the section
-shows; nothing else redraws on the clock.
+A row is the job card's mark (waiting, spinning, a tick once passed, a cross once
+failed, a muted ⊘ once cancelled, `chat/chat-job.ts`) beside two lines. The
+first is the command, monospace, without the `cd <folder> &&` before it and cut
+with an ellipsis, and for a failed job how it failed (`exit 2`) in red. The
+second, muted, is the project and the worktree's whole name (the project of the
+pane that registered it and the job's worktree, as `jobs:read` gives them), how
+long it ran or has waited, when it ended (`4 minutes ago`) and its panes'
+labels. A start's first line is what it starts, a card's title or the prompt's
+head, and its second its project and what it waits on: its own reason, `after
+"<card title>"` or a slot, or else what holds every start, the total cap or the
+budget. The selected row shows under it the whole command, the job id and
+folder, and why it waits or how it ended. A job's second line is worked out
+again each second while the section shows; nothing else redraws on the clock.
 
 Enter on a job, or a click on it, opens the end of its log. D withdraws a queued
 start through `pane unqueue`, or cancels a queued or running job through `job
@@ -181,9 +182,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 ## Scenarios
 
 - Given two pane starts queued behind the budget and a job running, when you
-  open the queues section, then it shows the held line with the budget's reason
-  over both starts, and the job under Running with its time going up; when the
-  job ends, it moves to Finished with a tick, or a cross and its exit code,
+  open the queues section, then each start says the budget's reason under its
+  title, and the job is under Running with its time going up; when the job
+  ends, it moves to Finished with a tick, or a cross and its exit code in red,
   without leaving the section.
 - Given a queued job in the queues section, when you press D on it, then it is
   withdrawn, and the pane that registered it is told it was cancelled by you.

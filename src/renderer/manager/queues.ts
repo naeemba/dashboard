@@ -8,15 +8,13 @@ import { jobState, type JobState } from '../chat/chat-job';
 
 // The manager's queues screen (docs/manager): every project's queued pane starts, then the machine's
 // jobs, each in groups by where they stand. What it lists is what `pane queue` and `job list` read; the
-// rows' columns, groups and order, and what Enter and the withdraw key take on one, are decided here.
+// rows' two lines, groups and order, and what Enter and the withdraw key take on one, are decided here.
 // The view (queues-view.ts) draws.
 
 // How many finished jobs the screen lists, the newest: `job list` keeps more (DONE_KEPT).
 export const DONE_SHOWN = 5;
 
-// How much of a worktree's name and a command a row shows before an ellipsis; the selected row has both
-// whole under it.
-export const WORKTREE_SHOWN = 18;
+// How much of a command a row shows before an ellipsis; the selected row has it whole under it.
 export const COMMAND_SHOWN = 72;
 
 // What a row is: a queued start, withdrawn through pane.unqueue as you, or a job,
@@ -25,31 +23,31 @@ export type QueuesTarget =
   | { kind: 'start'; id: string }
   | { kind: 'job'; job: ListedJob };
 
-// A row's columns: the job card's mark, the project and worktree, the command, then the figures right
-// aligned: how a failed job failed, how long it ran or has waited, when it ended, and the pane, dimmed.
-// `detail` is what the selected row shows under it.
+// A row is two lines, as the feedback section's are. The first: the job card's mark, then the command
+// (`isCommand`, drawn monospace) or what a start starts, and how a failed job failed. The second, muted:
+// where it runs, its times and its panes, or what a start waits on. `detail` is what the selected row
+// shows under them.
 export type QueuesRow = {
-  key: string; mark: JobState; place: string; command: string;
-  failure: string; elapsed: string; ago: string; pane: string;
-  detail: string[]; target: QueuesTarget;
+  key: string; mark: JobState; title: string; isCommand: boolean; failure: string;
+  meta: string; detail: string[]; target: QueuesTarget;
 };
 
 export type QueuesGroup = { heading: string; rows: QueuesRow[] };
 
 // A group with no rows is left out: an empty section is the view's one quiet line.
-export type QueuesScreen = { held: string | null; starts: QueuesGroup[]; jobs: QueuesGroup[] };
+export type QueuesScreen = { starts: QueuesGroup[]; jobs: QueuesGroup[] };
 
 const cut = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text);
 
-// A job's project and worktree by name, `api · fix-the-bug`: the project alone when it ran in the
-// project's own checkout.
+// A job's project and worktree by name, `api · fix-the-bug`, whole: the project alone when it ran in
+// the project's own checkout.
 export function placeOf(job: Pick<ListedJob, 'project' | 'worktree'>): string {
   const project = baseName(job.project);
-  return job.worktree === job.project ? project : `${project} · ${cut(baseName(job.worktree), WORKTREE_SHOWN)}`;
+  return job.worktree === job.project ? project : `${project} · ${baseName(job.worktree)}`;
 }
 
-// The command without the `cd <folder> &&` an agent puts before it, the folder being a column of its
-// own, cut to COMMAND_SHOWN.
+// The command without the `cd <folder> &&` an agent puts before it, the folder being on the row's
+// second line, cut to COMMAND_SHOWN.
 export function shownCommand(command: string): string {
   return cut(command.replace(/^(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*&&\s*)+/, ''), COMMAND_SHOWN);
 }
@@ -60,46 +58,48 @@ const between = (from: string | null, to: string | number | null): string => {
   return start === undefined || end === undefined ? '' : duration(end - start);
 };
 
-// A job's times at `now`: what a finished job ran, a running one has run and a queued one has waited,
-// and how long ago it ended. The view works them out again each second while it shows.
-export function timesOf(job: ListedJob, now: number): { elapsed: string; ago: string } {
+// A job's second line at `now`: where it runs, `cancelled` when it was, what a finished job ran, a
+// running one has run or a queued one has waited, how long ago it ended, and its panes. The view works
+// it out again each second while it shows.
+export function jobMeta(job: ListedJob, now: number): string {
   const elapsed = job.state === 'queued' ? between(job.queuedAt, now) : between(job.startedAt, job.state === 'running' ? now : job.endedAt);
-  return { elapsed, ago: job.endedAt === null ? '' : relativeAge(job.endedAt, now) ?? '' };
+  const ago = job.endedAt === null ? '' : relativeAge(job.endedAt, now) ?? '';
+  const cancelled = jobState(job) === 'cancelled' ? 'cancelled' : '';
+  const panes = job.panes.map((pane) => paneLabel(paneFromId(pane).index)).join(', ');
+  return [placeOf(job), cancelled, elapsed, ago, panes].filter(Boolean).join(' · ');
 }
 
 function jobRow(job: ListedJob, now: number): QueuesRow {
   const mark = jobState(job);
   const said = job.state === 'queued' ? (job.waits === null ? null : `waits: ${job.waits}`) : job.ended;
   return {
-    key: `job:${job.id}`, mark, place: placeOf(job), command: shownCommand(job.command),
+    key: `job:${job.id}`, mark, title: shownCommand(job.command), isCommand: true,
     failure: mark === 'failed' ? shortEnding(job.ended ?? '') : '',
-    ...timesOf(job, now),
-    pane: job.panes.map((pane) => paneLabel(paneFromId(pane).index)).join(', '),
+    meta: jobMeta(job, now),
     detail: [job.command, `${job.id} in ${job.folder}`, said ?? ''].filter(Boolean),
     target: { kind: 'job', job },
   };
 }
 
-// Each with only its own reason under it, as `pane queue` prints it: the held line says the rest. What
-// it starts is the row's own text, cut already by the queue.
-function startRow(entry: QueueStanding['entries'][number]): QueuesRow {
+// A start: what it starts, then its project and what it waits on, its own reason or what holds every
+// entry. Its queue id is the withdraw key's business, not the reader's.
+function startRow(entry: QueueStanding['entries'][number], held: string | null): QueuesRow {
   return {
-    key: entry.id, mark: 'waiting', place: entry.project, command: cut(entry.about, COMMAND_SHOWN),
-    failure: '', elapsed: '', ago: '', pane: entry.id,
-    detail: [[`${entry.place} in line`, entry.waits ?? ''].filter(Boolean).join(' · ')],
+    key: entry.id, mark: 'waiting', title: entry.title, isCommand: false, failure: '',
+    meta: [entry.project, entry.waits ?? held ?? ''].filter(Boolean).join(' · '),
+    detail: [`${entry.place} in line: ${entry.about}`],
     target: { kind: 'start', id: entry.id },
   };
 }
 
 const groups = (all: QueuesGroup[]): QueuesGroup[] => all.filter((group) => group.rows.length > 0);
 
-// The screen at `now`: the held line, the starts waiting in the order they start, then the jobs
-// running, waiting in their order, and the newest DONE_SHOWN finished. `job list`'s order already.
+// The screen at `now`: the starts waiting in the order they start, then the jobs running, waiting in
+// their order, and the newest DONE_SHOWN finished. `job list`'s order already.
 export function queuesScreen(standing: QueueStanding, jobs: readonly ListedJob[], now: number): QueuesScreen {
   const rows = (state: ListedJob['state']) => jobs.filter((job) => job.state === state).map((job) => jobRow(job, now));
   return {
-    held: standing.entries.length === 0 ? null : standing.held,
-    starts: groups([{ heading: 'Waiting', rows: standing.entries.map(startRow) }]),
+    starts: groups([{ heading: 'Waiting', rows: standing.entries.map((entry) => startRow(entry, standing.held)) }]),
     jobs: groups([
       { heading: 'Running', rows: rows('running') },
       { heading: 'Waiting', rows: rows('queued') },

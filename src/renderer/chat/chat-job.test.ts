@@ -9,13 +9,13 @@ const listed = (fields: Partial<ListedJob>): ListedJob => ({
 });
 
 describe('registeredCard', () => {
-  it('follows the job through the queue: waiting with its place and why, running, then passed or failed', () => {
+  it('follows the job through the queue: waiting with its place and why, running, then passed, failed or cancelled', () => {
     expect(registeredCard('j7', [listed({ place: '2nd', waits: 'j6 runs in this worktree' })])).toEqual({
       id: 'j7', state: 'waiting', command: 'pnpm test', folder: 'app', standing: 'queued 2nd', lines: null, log: '/data/jobs/j7.log', waits: 'j6 runs in this worktree',
     });
     expect(registeredCard('j7', [listed({ state: 'running' })])).toMatchObject({ state: 'running', standing: 'running' });
     expect(registeredCard('j7', [listed({ state: 'done', ended: 'exit 0 after 58s' })])).toMatchObject({ state: 'passed', standing: 'exit 0 after 58s' });
-    expect(registeredCard('j7', [listed({ state: 'done', ended: 'cancelled by you on the manager' })])).toMatchObject({ state: 'failed' });
+    expect(registeredCard('j7', [listed({ state: 'done', ended: 'cancelled by you on the manager' })])).toMatchObject({ state: 'cancelled' });
   });
 
   it('says so of a job the queue no longer lists', () => {

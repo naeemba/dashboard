@@ -624,7 +624,7 @@
 }
 
 /* A job's card (chat-entries.ts): a tool call's line in a box of its own, its mark spinning while it
-   runs, muted while it waits or once the queue no longer lists it. */
+   runs, muted while it waits, once cancelled, or once the queue no longer lists it. */
 .chat-job {
   padding: 2px 8px;
   border: 1px solid var(--line);
@@ -632,6 +632,7 @@
 }
 
 .chat-job .chat-tool-state.waiting,
+.chat-job .chat-tool-state.cancelled,
 .chat-job .chat-tool-state.gone {
   color: var(--muted);
 }

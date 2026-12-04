@@ -150,9 +150,10 @@ export function workerRows(workers: readonly DispatchedWorker[], caches: Readonl
 
 // A start waiting in the pane pool's queue (workers-decision-11), listed under its main's workers.
 // `place` is where it stands in the whole queue, `2nd`: the cap is the app's, so other mains' entries
-// ahead of it count. `about` is what `pane queue` says it starts, `waits` its own reason to wait, which
+// ahead of it count. `about` is what `pane queue` says it starts and `title` the same in a few words
+// (a card's title, a prompt's head), `waits` its own reason to wait, which
 // what holds every entry (QueueStanding's `held`) stands in for when it has none.
-export type QueuedWorker = { id: string; dispatcher: number; project: string; place: string; about: string; waits: string | null };
+export type QueuedWorker = { id: string; dispatcher: number; project: string; place: string; about: string; title: string; waits: string | null };
 
 // The pane pool's queue as `pane queue` has it: the entries in the order they start, each with its own
 // reason to wait, and what holds every entry, its `held:` line, or null.

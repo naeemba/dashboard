@@ -567,80 +567,46 @@ body *:not(.xterm, .xterm *) {
   color: var(--yellow);
 }
 
-/* The queues (queues-view.ts): two sections, each a list of groups under a heading with its count.
-   A row's cells line up with every other row's in its list through a subgrid, and the place and pane
-   columns are as wide in both lists, so the starts line up with the jobs: the mark, the project and
-   worktree, the command taking what is left, then the figures right aligned and the pane dimmed.
-   Narrow, the pane goes and the place is cut shorter, so the command keeps room to be read. */
-.view-queues {
-  container-type: inline-size;
-}
-
+/* The queues (queues-view.ts), drawn as the feedback section is: each group under a heading with its
+   count, a row an icon beside two lines, the first in body text (the command alone monospace) and how
+   a failed job failed in red, the second muted: where, how long, when and which panes. */
 .queues-heading {
-  margin: 0 0 6px;
-  color: var(--text-strong);
-  font-weight: 600;
-}
-
-.queues-held,
-.queues-note {
-  padding: 0 8px;
-  font-size: 12px;
-}
-
-.queues-held {
   margin: 0 0 4px;
-  color: var(--yellow);
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .queues-note {
-  margin: 0 0 16px;
+  margin: 4px 0 20px;
   color: var(--muted);
 }
 
-.queues-list {
-  display: grid;
-  grid-template-columns: 1.5ch minmax(0, 32ch) minmax(0, 1fr) auto auto auto minmax(0, 24ch);
-  column-gap: 14px;
-  margin: 0 0 16px;
-  padding: 0;
-  list-style: none;
-  font-family: var(--mono-font);
-  font-size: 12px;
-}
-
-.queues-row {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: baseline;
-}
-
-/* A heading and its count side by side across the whole row, not in the row's narrow mark column. */
 .queues-group {
-  display: flex;
-  grid-column: 1 / -1;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 0 8px 2px;
-  color: var(--muted);
-  font-family: var(--ui-font);
-  font-size: 11px;
+  margin: 12px 0 6px;
+  color: var(--text-strong);
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.queues-group:first-child {
-  margin-top: 0;
 }
 
 .queues-count {
+  margin-left: 8px;
+  color: var(--muted);
   font-weight: 400;
 }
 
+.queues-list {
+  max-width: 110ch;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
 .queues-row {
-  padding: 3px 8px;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 8px 10px;
   border-radius: 6px;
   cursor: pointer;
 }
@@ -650,18 +616,14 @@ body *:not(.xterm, .xterm *) {
 }
 
 .queues-row.highlighted {
-  background: var(--tint);
-}
-
-.queues-row > span {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  outline: var(--focus-outline);
 }
 
 .queues-mark {
-  justify-self: center;
+  flex: none;
+  width: 1.2em;
+  text-align: center;
   color: var(--muted);
 }
 
@@ -678,43 +640,54 @@ body *:not(.xterm, .xterm *) {
   color: var(--red);
 }
 
-.queues-place {
-  color: var(--text-strong);
+.queues-body {
+  flex: 1;
+  min-width: 0;
 }
 
-.queues-failure,
-.queues-elapsed,
-.queues-ago {
-  justify-self: end;
+.queues-first {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--text);
+}
+
+.queues-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.queues-command {
+  font-family: var(--mono-font);
+  font-size: 12px;
+}
+
+.queues-failure {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
-.queues-ago,
-.queues-pane,
+/* Wrapped, never cut: a worktree's whole name is what tells two runs apart. */
+.queues-meta,
 .queues-detail {
-  color: var(--muted);
-}
-
-/* The selected row's whole command, folder and ending, under the command's column. */
-.queues-detail {
-  grid-column: 3 / -1;
   margin: 2px 0 0;
-  white-space: pre-wrap;
+  color: var(--muted);
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
-@container (max-width: 640px) {
-  .queues-list {
-    grid-template-columns: 1.5ch minmax(0, 18ch) minmax(12ch, 1fr) auto auto auto;
-  }
+.queues-detail {
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
 
-  .queues-row > .queues-pane {
-    display: none;
-  }
-
-  .queues-detail {
-    grid-column: 2 / -1;
-  }
+.queues-detail + .queues-detail {
+  margin-top: 2px;
 }
 
 /* The dialog scrolls, as the diff and doc viewers do: the keys that scroll reach it, and a build
@@ -821,8 +794,7 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
-.queues-list[hidden],
-.queues-group[hidden],
+.queues-first[hidden],
 .queues-row[hidden],
 .workers[hidden],
 .ink-view[hidden],

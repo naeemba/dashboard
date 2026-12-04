@@ -64,7 +64,7 @@ describe('a short --card', () => {
 
   it('holds pane start --after on the card it starts', async () => {
     const { ask } = withCards('card-1', 'zeta-card');
-    expect(await ask(['start', '--after', 'zeta', 'work it'])).toEqual({ ok: true, output: `queued q1, 1st: waits on card zeta-card\n${QUEUED_NEXT}` });
+    expect(await ask(['start', '--after', 'zeta', 'work it'])).toEqual({ ok: true, output: `queued q1, 1st: after card zeta-card\n${QUEUED_NEXT}` });
   });
 
   it('runs pane run in the card it starts, refusing one two cards start', async () => {
@@ -168,7 +168,7 @@ describe('pane start', () => {
     const { ask, answer } = capped(0);
     await ask(['start', 'task']);
     expect(answer.queued()).toEqual({
-      entries: [{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', waits: null }],
+      entries: [{ id: 'q1', dispatcher: 2, project: 'api', place: '1st', about: 'run task', title: 'task', waits: null }],
       held: '0 running, the total cap is 0',
     });
     expect(await answer.unqueue(9, 'q1')).toEqual({ refused: NO_PROJECT_FOLDER });

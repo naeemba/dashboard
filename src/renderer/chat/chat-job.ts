@@ -1,5 +1,5 @@
 import { baseName } from '../../shared/app/base-name';
-import { passedEnding, type JobResult } from '../../shared/jobs/job-result';
+import { cancelledEnding, passedEnding, type JobResult } from '../../shared/jobs/job-result';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 
 // A job on the Claude screen (docs/chat): the card a tool call that registered one draws, kept live from
@@ -7,20 +7,23 @@ import type { ListedJob } from '../../shared/jobs/listed-job';
 // the queue no longer lists, as in a conversation read back long after. `standing` is where it is in the
 // queue or how it ended, `lines` the last lines its result carried, `waits` why a queued one waits.
 
-export type JobState = 'waiting' | 'running' | 'passed' | 'failed' | 'gone';
+export type JobState = 'waiting' | 'running' | 'passed' | 'failed' | 'cancelled' | 'gone';
 
 export type JobCard = {
   id: string; state: JobState; command: string; folder: string; standing: string;
   lines: string[] | null; log: string | null; waits: string | null;
 };
 
-export const JOB_MARKS: Record<JobState, string> = { waiting: '◷', running: '✻', passed: '✓', failed: '✗', gone: '·' };
+export const JOB_MARKS: Record<JobState, string> = { waiting: '◷', running: '✻', passed: '✓', failed: '✗', cancelled: '⊘', gone: '·' };
+
+// How an ending reads as a mark: passed, cancelled (somebody's choice, drawn muted), or failed.
+const endedState = (ended: string): JobState => (passedEnding(ended) ? 'passed' : cancelledEnding(ended) ? 'cancelled' : 'failed');
 
 // Where a listed job stands as its mark says it: the card's and the manager's queues screen's.
-export function jobState(job: ListedJob): Exclude<JobState, 'gone'> {
+export function jobState(job: ListedJob): JobState {
   if (job.state === 'queued') return 'waiting';
   if (job.state === 'running') return 'running';
-  return passedEnding(job.ended ?? '') ? 'passed' : 'failed';
+  return endedState(job.ended ?? '');
 }
 
 export function registeredCard(id: string, jobs: readonly ListedJob[]): JobCard {
@@ -32,7 +35,7 @@ export function registeredCard(id: string, jobs: readonly ListedJob[]): JobCard 
 
 export function resultCard(result: JobResult): JobCard {
   return {
-    id: result.id, state: passedEnding(result.ended) ? 'passed' : 'failed', command: result.command, folder: baseName(result.folder),
+    id: result.id, state: endedState(result.ended), command: result.command, folder: baseName(result.folder),
     standing: result.ended, lines: result.lines, log: result.log, waits: null,
   };
 }
