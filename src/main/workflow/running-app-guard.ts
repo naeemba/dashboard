@@ -7,7 +7,8 @@
 //
 // A `pkill`, `killall` or a `kill` fed by `pgrep`/`pidof` is checked against the processes it would
 // hit, not its words: each one whose command line is the app's (the app, its pane host, its screen
-// host, its Claude) refuses it, and `pkill -f vitest` goes through. Every other check anchors its verb
+// host, its Claude) refuses it, and `pkill -f vitest` goes through, as does a kill of a copy started on
+// a user data folder of its own, the performance demo (ofCopy). Every other check anchors its verb
 // at the start of a simple command, so a commit message or a grep naming one goes through.
 //
 // What goes through: scripts/rebuild.sh and scripts/release.sh, which swap a new build in beside the
@@ -20,6 +21,7 @@
 // a heredoc line that starts with a verb is refused, and a lone `'` in a heredoc body (`Don't`) hides
 // every command after it; matching those means running the shell, and this is a guard rail.
 
+import path from 'node:path';
 import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, wordsOf } from './hook-answer';
 
 // A process as /proc shows it: its names (comm, argv[0] and argv[0]'s basename), its argv and its
@@ -45,6 +47,28 @@ export type ProcessList = () => readonly RunningProcess[] | null;
 // electron run out of a checkout whose folder is named dashboard (the shape running-app.mjs looks for).
 // ponytail: a checkout cloned under another name is not recognised; the installed build always is.
 const RUNNING_APP = /\/\.local\/opt\/dashboard\/|\/Dashboard\.app\/|[\\/]AppData[\\/]Local[\\/](?:Programs[\\/])?Dashboard[\\/]|\b(?:pane|screen)-host-entry\.|\/dashboard[^/\s]*\/(?:[^/\s]+\/)?node_modules\/electron\//i;
+
+// The user data folder a process runs on, when its command line names one: the flag Chromium hands every
+// process of a copy (`--user-data-dir=`), or a pane or screen host's socket, which lives in that folder
+// (`<userData>/pane-host/panes-1.sock`).
+function userDataOf(process: RunningProcess): string | null {
+  for (const word of process.argv) {
+    if (word.startsWith('--user-data-dir=')) return word.slice('--user-data-dir='.length);
+    const host = /^(.+)[\\/](?:pane|screen)-host[\\/][^\\/]+$/.exec(word);
+    if (host !== null) return host[1];
+  }
+  return null;
+}
+
+// Whether a process is a copy's started on a user data folder other than the app's, the performance
+// demo's (docs/performance): a worker ending its own demo is no kill of the app (2026-12-04, refused
+// twice). `appFolders` are the session's (appUserDataFolder) and the installed app's default: from a
+// pane of a copy, the installed app's children name the default and are still the user's app.
+// The app's own children name its folder too; one that names none is the app's.
+function ofCopy(process: RunningProcess, appFolders: readonly string[]): boolean {
+  const folder = userDataOf(process);
+  return folder !== null && !appFolders.some((appFolder) => path.resolve(folder) === path.resolve(appFolder));
+}
 
 // Where the process list cannot be read: the names a pattern must carry to be taken for the app's.
 const NAMES_APP = /dashboard|electron|claude|\bnode\b|(?:pane|screen)-host/i;
@@ -152,13 +176,13 @@ function foundAndKilled(pipeline: string): Selector[] {
   });
 }
 
-export function stopsRunningApp(command: string, listProcesses: ProcessList): boolean {
+export function stopsRunningApp(command: string, listProcesses: ProcessList, appFolders: readonly string[]): boolean {
   // The processes, read once for the line and the commands nested in it, and only when one could kill.
   let all: readonly RunningProcess[] | null | undefined;
   const listOnce: ProcessList = () => (all === undefined ? (all = listProcesses()) : all);
   let listed: readonly RunningProcess[] | null | undefined;
   const appProcesses = () => (listed === undefined
-    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine)) ?? null)
+    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine) && !ofCopy(process, appFolders)) ?? null)
     : listed);
   const hitsApp = (selector: Selector) => {
     const app = appProcesses();
@@ -167,7 +191,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList): bo
 
   if (pipelines(command).some((pipeline) => foundAndKilled(pipeline).some(hitsApp) || killsWindowsApp(pipeline))) return true;
   return simpleCommands(command).some((part) => {
-    if (nestedCommands(part).some(({ command: nested }) => stopsRunningApp(nested, listOnce))) return true;
+    if (nestedCommands(part).some(({ command: nested }) => stopsRunningApp(nested, listOnce, appFolders))) return true;
     const finder = invocation(part, 'pkill|killall');
     if (finder) return selectors(finder.verb, finder.words).some(hitsApp);
     const kill = invocation(part, 'kill');
@@ -185,7 +209,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList): bo
 }
 
 // The hook's answer, as `board guard` prints it on stdout; undefined lets the call through.
-export function runningAppGuard(toolName: string, toolInput: unknown, listProcesses: ProcessList) {
-  const stops = toolName === 'Bash' && stopsRunningApp(textField(toolInput, 'command'), listProcesses);
+export function runningAppGuard(toolName: string, toolInput: unknown, listProcesses: ProcessList, appFolders: readonly string[]) {
+  const stops = toolName === 'Bash' && stopsRunningApp(textField(toolInput, 'command'), listProcesses, appFolders);
   return stops ? hookRefusal(RUNNING_APP_REASON) : undefined;
 }

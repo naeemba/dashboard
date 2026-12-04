@@ -232,8 +232,10 @@ started (workflow-decision-5).
   `~/.local/opt/dashboard` or the Squirrel install `%LOCALAPPDATA%\Dashboard`, or on Windows
   `taskkill /IM Dashboard.exe` or `Stop-Process -Name Dashboard`, then the call is refused with a
   message saying to report that a rebuild is needed; `scripts/rebuild.sh`, `scripts/release.sh`,
-  `rm -rf out .vite`, `pkill -f vitest` and a commit message naming any of these go
-  through (`running-app-guard.test.ts`).
+  `rm -rf out .vite`, `pkill -f vitest`, a kill that hits only a copy started on a
+  `--user-data-dir` of its own (the performance demo: `pgrep -f user-data-dir=/tmp/qd | xargs
+  kill`) and a commit message naming any of these go through (`running-app-guard.test.ts`). From
+  a pane of a copy, the installed app's processes on the default folder are still refused.
 - Given an agent in any Claude session the board guard reaches, in a project whose lockfile is
   `pnpm-lock.yaml`, when it runs `npm install`, `npm ci` or `yarn add`, then the call is refused
   naming the lockfile and saying to install with pnpm; `pnpm install`, `npm test`, `bun test`,

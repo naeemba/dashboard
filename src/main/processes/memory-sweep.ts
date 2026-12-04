@@ -4,6 +4,7 @@ import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals
 import { drawnMemory, type MemorySnapshot } from '../../shared/processes/scope-memory';
 import { AGENTS_SLICE, sliceOf } from './scope';
 import { capShown, cgroupFile, killCounts, type KillCounts } from './out-of-memory';
+import { killedProcessMachine, killedIn, killedText, scopeCommandLines, type KilledProcessMachine } from './killed-process';
 
 // The memory each recorded scope holds, read from its memory.current every few seconds and handed to
 // the window by terminal id, and each agent scope's kills for memory (memory.events), told to its
@@ -97,17 +98,29 @@ export function capKillText(id: string, unit: string, kills: number, cap: string
     + ' if what it killed was the agent\'s own (Claude, an MCP server, its language server), the agent may have stopped or lost a tool.';
 }
 
-// Each agent scope's kills since `seen`, told to its project's main; answers the next sweep's `seen`.
-// Only agents.slice's scopes are capped; a shell's is not, and a job reports its own end.
-async function tellKills(root: string, units: readonly [string, string][], seen: KillsSeen, tell: MemorySweepPorts['killed']): Promise<KillsSeen> {
+// What the sweep carries from one look to the next: each agent scope's kill counts and the command
+// lines of its processes, by unit.
+type KillsLook = { seen: KillsSeen; commandLines: Map<string, Map<number, string>> };
+
+// Each agent scope's kills since the last look, told to its project's main with the process each killed
+// (killed-process.ts); answers the next look. Only agents.slice's scopes are capped; a shell's is not,
+// and a job reports its own end.
+async function tellKills(
+  root: string, units: readonly [string, string][], look: KillsLook, tell: MemorySweepPorts['killed'], machine: KilledProcessMachine,
+): Promise<KillsLook> {
   const folder = (unit: string) => path.join(root, AGENTS_SLICE, unit);
   const agents = units.filter(([, unit]) => sliceOf(unit) === AGENTS_SLICE);
+  // Started at once, so a kill seen this look waits on no journal before the next look's command lines.
+  const commandLines = Promise.all(agents.map(async ([, unit]) => [unit, await scopeCommandLines(folder(unit), look.commandLines.get(unit), machine)] as const));
   const counts = await Promise.all(agents.map(async ([id, unit]) => [id, unit, killCounts(await cgroupFile(folder(unit), 'memory.events'))] as const));
-  const next = risenKills(seen, counts.filter((entry): entry is [string, string, KillCounts] => entry[2] !== null));
+  const next = risenKills(look.seen, counts.filter((entry): entry is [string, string, KillCounts] => entry[2] !== null));
+  // Two looks back, so a kill just before the last look is still in it; only the scope's newest are named.
+  const kernel = next.risen.length === 0 ? null : await machine.kernel(Date.now() - 2 * MEMORY_SWEEP_MS);
   for (const { id, unit, kills, atCap } of next.risen) {
-    tell(id, capKillText(id, unit, kills, atCap ? capShown(await cgroupFile(folder(unit), 'memory.max')) ?? 'memory' : null));
+    const named = killedText(killedIn(kernel ?? '', unit).slice(-kills), look.commandLines.get(unit));
+    tell(id, capKillText(id, unit, kills, atCap ? capShown(await cgroupFile(folder(unit), 'memory.max')) ?? 'memory' : null) + named);
   }
-  return next.seen;
+  return { seen: next.seen, commandLines: new Map(await commandLines) };
 }
 
 export type MemorySweepPorts = {
@@ -119,6 +132,8 @@ export type MemorySweepPorts = {
   killed(id: string, text: string): void;
   // A sweep that threw, held on the bar the way the token sweep's is (main.ts).
   sweepFailed(error: unknown): void;
+  // The kernel log and /proc, which a test stands in for.
+  machine?: KilledProcessMachine;
 };
 
 function sweepLater(tick: () => void): void {
@@ -133,10 +148,11 @@ export function memorySweep(ports: MemorySweepPorts, platform: NodeJS.Platform =
   let latest: MemorySnapshot = {};
   if (platform !== 'linux') return () => latest;
   let drawn = drawnMemory(latest);
-  let kills: KillsSeen = new Map();
+  let kills: KillsLook = { seen: new Map(), commandLines: new Map() };
+  const machine = ports.machine ?? killedProcessMachine;
   const tick = (): Promise<void> => ports.units().then(async (units) => {
-    const [snapshot, seen] = await Promise.all([readMemory(ports.root, units), tellKills(ports.root, units, kills, ports.killed)]);
-    kills = seen;
+    const [snapshot, look] = await Promise.all([readMemory(ports.root, units), tellKills(ports.root, units, kills, ports.killed, machine)]);
+    kills = look;
     return snapshot;
   }).then((snapshot) => {
     latest = snapshot;

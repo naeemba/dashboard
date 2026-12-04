@@ -135,6 +135,14 @@ describe('startsHeavyRun', () => {
     ['npx jest --maxWorkers=2 src/leads src/deals src/contacts', ['node', '/app/node_modules/.bin/jest', '--maxWorkers=2', 'src/leads', 'src/deals', 'src/contacts']],
     ['timeout 900 npx vitest run src/features/board src/features/jobs src/features/panes',
       ['node', '/app/node_modules/vitest/vitest.mjs', 'run', 'src/features/board', 'src/features/jobs', 'src/features/panes']],
+    // Refused by job run three times in a row while the guard let it run in the call (2026-12-04).
+    ['./node_modules/.bin/eslint src/lib/utils/hotels src/db/dao/__tests__ src/lib/hono/routes/hotel',
+      ['node', '/app/node_modules/.bin/eslint', 'src/lib/utils/hotels', 'src/db/dao/__tests__', 'src/lib/hono/routes/hotel']],
+    ['./node_modules/.bin/vitest run src/lib/hono/routes/hotel "src/app/[locale]/(app)/hotel/prebook"',
+      ['node', '/app/node_modules/.bin/vitest', 'run', 'src/lib/hono/routes/hotel', 'src/app/[locale]/(app)/hotel/prebook']],
+    // The build docs/performance has a worker make for its demo instance.
+    ['pnpm run package', ['node', '/usr/lib/node_modules/pnpm/bin/pnpm.cjs', 'run', 'package']],
+    ['pnpm package', ['node', '/usr/lib/node_modules/pnpm/bin/pnpm.cjs', 'package']],
   ])('every reader agrees %s is heavy', (command, argv) => {
     expect(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason).toContain(`Register it with ${jobRunLine(command)}`);
     expect(onlyHeavyRuns(command)).toBe(true);

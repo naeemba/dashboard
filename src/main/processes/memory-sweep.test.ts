@@ -4,8 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
 import type { MemorySnapshot } from '../../shared/processes/scope-memory';
 import { capKillText, memorySweep, readMemory, recordedUnits, risenKills, runningUnits, userServiceCgroup } from './memory-sweep';
+import type { KilledProcessMachine } from './killed-process';
 
 const AGENT_CAP = 6 * 1024 ** 3;
+// A machine whose kernel log cannot be read, as on one without journal access.
+const noKernel: KilledProcessMachine = { kernel: async () => null, commandLine: async () => null };
 
 // A user service's cgroup folder with these scopes in it, each holding the bytes given under its cap
 // (memory.max's `max` for none).
@@ -72,7 +75,7 @@ describe('runningUnits', () => {
 
 describe('memorySweep', () => {
   // A sweep over one scope, with its ticks run by hand. Each tick waits for the next to be scheduled.
-  function sweep(root: string, units: () => Promise<[string, string][]>, platform: NodeJS.Platform = 'linux') {
+  function sweep(root: string, units: () => Promise<[string, string][]>, platform: NodeJS.Platform = 'linux', machine: KilledProcessMachine = noKernel) {
     const published: MemorySnapshot[] = [];
     const told: [string, string][] = [];
     const failures: unknown[] = [];
@@ -82,7 +85,7 @@ describe('memorySweep', () => {
     const ticked = (): Promise<void> => new Promise((resolve) => { scheduled = resolve; });
     const first = ticked();
     const latest = memorySweep({
-      root, units, publish: (snapshot) => published.push(snapshot), killed: (id, text) => told.push([id, text]), sweepFailed: (error) => failures.push(error),
+      root, units, publish: (snapshot) => published.push(snapshot), killed: (id, text) => told.push([id, text]), sweepFailed: (error) => failures.push(error), machine,
     }, platform, later);
     const tick = async (): Promise<void> => { const done = ticked(); next?.(); await done; };
     return { published, told, failures, latest, first, tick };
@@ -104,6 +107,28 @@ describe('memorySweep', () => {
     writeFileSync(path.join(agent, 'memory.events'), 'oom 2\noom_kill 3\n');
     await run.tick();
     expect(run.told.at(-1)).toEqual(['3:3', capKillText('3:3', 'agent-shop-3-k4f2.scope', 1, null)]);
+  });
+
+  it('names the process a kill took, with its command line from the look before', async () => {
+    const root = cgroups({ 'agents.slice/agent-shop-3-k4f2.scope': [2048, AGENT_CAP] });
+    const agent = path.join(root, 'agents.slice/agent-shop-3-k4f2.scope');
+    writeFileSync(path.join(agent, 'memory.events'), 'oom 0\noom_kill 0\n');
+    writeFileSync(path.join(agent, 'cgroup.procs'), '100\n200\n');
+    const commandLines: Record<number, string> = { 100: 'claude', 200: 'node /w/node_modules/vitest/vitest.mjs run src/a.test.ts' };
+    const machine: KilledProcessMachine = {
+      kernel: async () => [
+        'oom-kill:constraint=CONSTRAINT_MEMCG,task_memcg=/user.slice/agents.slice/agent-shop-3-k4f2.scope,task=MainThread,pid=200,uid=1000',
+        'Memory cgroup out of memory: Killed process 200 (MainThread) total-vm:23327984kB, anon-rss:3600696kB, file-rss:83872kB, shmem-rss:0kB',
+      ].join('\n'),
+      commandLine: async (pid) => commandLines[pid] ?? null,
+    };
+    const run = sweep(root, async () => [['3:3', 'agent-shop-3-k4f2.scope']], 'linux', machine);
+    await run.first;
+    writeFileSync(path.join(agent, 'memory.events'), 'oom 1\noom_kill 1\n');
+    writeFileSync(path.join(agent, 'cgroup.procs'), '100\n');
+    await run.tick();
+    expect(run.told).toEqual([['3:3', `${capKillText('3:3', 'agent-shop-3-k4f2.scope', 1, '6G')} It killed pid 200 (MainThread, a node process, 3.4G):`
+      + ' node /w/node_modules/vitest/vitest.mjs run src/a.test.ts.']]);
   });
 
   it('publishes a reading once, not again while nothing on screen moved, and answers the first read with it', async () => {

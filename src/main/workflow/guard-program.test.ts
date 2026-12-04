@@ -8,7 +8,7 @@ import { runningProcess } from './running-app-guard';
 
 describe('board guard', () => {
   const nothing = {
-    listProcesses: () => null, exists: () => false, listWorktrees: () => null,
+    listProcesses: () => null, appFolders: ['/home/me/.config/Dashboard'], exists: () => false, listWorktrees: () => null,
     tooling: { claude: path.join(os.homedir(), '.claude'), realPath: (file: string) => file, linkTargets: () => [] },
     cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: async () => null, record: () => {},
   };
@@ -113,6 +113,17 @@ describe('board guard', () => {
       [{ kind: 'heavy-run', text: answer.hookSpecificOutput.permissionDecisionReason, command: 'pnpm build' }, '/p.worktrees/card', 's1'],
       [expect.objectContaining({ kind: 'board', command: '/p/.dashboard/board/cards/a.json' }), undefined, undefined],
     ]);
+  });
+
+  it('records a refusal both entries make once, from the plain entry', async () => {
+    const recorded: unknown[] = [];
+    const machine = { ...nothing, record: (entry: unknown) => { recorded.push(entry); } };
+    const edit = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'rm .dashboard/board/cards/a.json' }, cwd: '/p' });
+    // A session the app started runs the plain entry and the `--jobs` one on the same call; both refuse.
+    const plain = await hookAnswer(edit, '/app/board.js', 'board.js', machine, undefined);
+    expect(await hookAnswer(edit, '/app/board.js', 'board.js', machine, undefined, true)).toBe(plain);
+    expect(await hookAnswer(edit, '/app/board.js', 'board.js', machine, undefined, true, true)).toBe(plain);
+    expect(recorded).toEqual([expect.objectContaining({ kind: 'board' })]);
   });
 
   it('leaves a registration the queue refused to main, which records it as job-refused', async () => {

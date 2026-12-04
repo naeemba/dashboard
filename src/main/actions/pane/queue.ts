@@ -4,7 +4,7 @@ import { failureText } from '../../../shared/errors/failure';
 import type { WorkerCaps } from '../../../shared/settings/settings';
 import { capReached, columnsBack, inStartOrder, liveWaits, nextResume, nextToStart, NO_WAITS, ordinal, placed, queuedWork, queueRefusal, queueText, queueWaits, readiness, waitOf, withdrawnColumn, type NextStart, type QueueEntry, type QueueWaits, type Running } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
-import { action, bind, isRefused, type BoundAction } from '../action';
+import { action, bind, isNeedless, isRefused, type BoundAction } from '../action';
 import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
@@ -154,7 +154,7 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
     // page's main, the manager's included, still hears it here.
     const toldElsewhere = entry.work.kind === 'review' && !isRefused(result) && entry.dispatcherPath === entry.projectPath;
     const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : `${entry.id} started: ${result.output}`;
-    if (isRefused(result)) recordFailedStart(ports, entry, result.refused);
+    if (isRefused(result) && !isNeedless(result)) recordFailedStart(ports, entry, result.refused);
     settle(ports, entry, line, !quiet && !toldElsewhere);
     drainQueue(ports);
   });

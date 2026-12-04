@@ -603,6 +603,9 @@ describe('reviewSweep', () => {
   it('refuses a review by hand while the agent works, before it has a pull request, and twice', async () => {
     const working = flight(12);
     await expect(reviewSweep(ports(working.entry, { agentWorksIn: () => true }).ports).review(CARD))
+      .resolves.toEqual({ refused: 'the agent on "Ship it" is still working', needless: true });
+    // With review.autoLoop off nothing starts it when the agent ends: a start lost, not a needless one.
+    await expect(reviewSweep(ports(working.entry, { agentWorksIn: () => true, autoLoop: () => false }).ports).review(CARD))
       .resolves.toEqual({ refused: 'the agent on "Ship it" is still working' });
     const early = flight(null);
     await expect(reviewSweep(ports(early.entry).ports).review(CARD))
@@ -612,7 +615,7 @@ describe('reviewSweep', () => {
     const twice = flight(12);
     const sweep = reviewSweep(ports(twice.entry).ports);
     const first = sweep.review(CARD);
-    await expect(sweep.review(CARD)).resolves.toEqual({ refused: '"Ship it" is already being reviewed' });
+    await expect(sweep.review(CARD)).resolves.toEqual({ refused: '"Ship it" is already being reviewed', needless: true });
     await first;
   });
 

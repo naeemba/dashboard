@@ -2,6 +2,8 @@
 
 One line per merged change: date and why.
 
+- 2026-12-04 — A kill for memory names the process killed, with its command
+  line: two kills of a 3.6G `MainThread` said only that something was killed
 - 2026-12-03 — An agent's scope runs vitest with one worker per 2G of its cap:
   a run of one folder forked nine and was killed at the 4G cap
 - 2026-12-01 — Capped scopes and the slices lose MemoryHigh and swap, so a pane

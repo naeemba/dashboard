@@ -5,6 +5,7 @@ import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
 import { panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
+import { needless } from '../action';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
 // A total cap of `total`, no cap per project.
@@ -167,6 +168,17 @@ describe('pane.start', () => {
     expect(friction).toEqual([{
       kind: 'start-failed', text: 'commit or stash them first', command: 'ship q2', project: '/work/api', card: 'a', cardTitle: 'A',
     }]);
+  });
+
+  it('tells main of a start no longer needed, and leaves it out of the friction log', async () => {
+    const { actions, start, finish, told, friction } = pool({ cap: total(1) });
+    actions.ready();
+    void start();
+    await start({ cardId: 'a', work: { kind: 'review' } });
+    await finish('q1');
+    await finish('q2', needless('"A" is already being reviewed'));
+    expect(told).toEqual(['/work/api: q2 did not start: "A" is already being reviewed']);
+    expect(friction).toEqual([]);
   });
 
   // review-flow.ts tells main of every review start itself, so the queue does not say it twice. A
