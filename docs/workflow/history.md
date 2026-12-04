@@ -137,6 +137,10 @@ One line per merged change: date and why.
   word of its own is no word (`npx \` then `  vitest run` went through), and a `#` after an escaped
   space starts no comment (`echo issue\ #42; pnpm test` went through), while one after a
   continuation and a space does: a quote in that comment hid `pnpm test` on the next line
+- 2026-12-04 — release.sh stops a bump when a pull request since the last tag changed a key, a
+  setting, a screen, a command verb or the install and README.md did not change, until the README
+  is updated or `--readme-ok` says it needs nothing: 2.64 to 2.67 shipped the Queues and Feedback
+  tabs and new commands with a README a week old (workflow-decision-18)
 - 2026-12-04 — the running-app guard lets a worker end its own demo instance: a process on a
   `--user-data-dir` other than the app's own, or a host whose socket is in one, is a copy's, never
   the app's. `pgrep -f "user-data-dir=/tmp/qd" | xargs -r kill` and `kill` of the demo's pid were
