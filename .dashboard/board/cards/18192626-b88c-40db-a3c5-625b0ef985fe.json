@@ -1,0 +1,11 @@
+{
+  "id": "18192626-b88c-40db-a3c5-625b0ef985fe",
+  "title": "Guards read a nested shell body as the outer shell hands it on",
+  "notes": "A sh -c, bash -c or powershell -Command body keeps the backslashes the outer bash consumes (shellBody in hook-answer.ts only takes off its outer quotes). So sh -c \"rm \\\"$HOME/.claude/x\\\"\" and bash -c \"rm ~/.cl\\\\aude/x\" get past the shared-tooling guard. Fix: dequote a double-quoted body before handing it on, then turn backslashes into slashes for cmd and PowerShell. Issue: https://github.com/naeemba/dashboard/issues/543 Review: https://github.com/naeemba/dashboard/pull/542#discussion_r4800355495",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-04T13:22:23.504Z",
+  "updatedAt": "2026-12-04T13:22:23.504Z",
+  "column": "Backlog",
+  "order": 1
+}
