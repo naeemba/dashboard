@@ -102,6 +102,6 @@ describe('the card actions on the pane pool', () => {
     const { built } = cards(-1);
     await expect(built.pool.beginCard({ ...entry, cardId: null }, ship)).resolves.toEqual({ refused: 'no card was queued' });
     await expect(built.pool.beginCard(entry, ship)).resolves.toMatchObject({ refused: expect.stringContaining('Fix login') });
-    await expect(built.pool.beginCard(entry, { kind: 'review' })).resolves.toEqual({ refused: 'card card has no worktree to review; ship it first' });
+    await expect(built.pool.beginCard(entry, { kind: 'review' })).resolves.toEqual({ refused: 'card card has no worktree to review; ship it first', needless: true });
   });
 });

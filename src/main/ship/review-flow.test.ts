@@ -603,16 +603,16 @@ describe('reviewSweep', () => {
   it('refuses a review by hand while the agent works, before it has a pull request, and twice', async () => {
     const working = flight(12);
     await expect(reviewSweep(ports(working.entry, { agentWorksIn: () => true }).ports).review(CARD))
-      .resolves.toEqual({ refused: 'the agent on "Ship it" is still working' });
+      .resolves.toEqual({ refused: 'the agent on "Ship it" is still working', needless: true });
     const early = flight(null);
     await expect(reviewSweep(ports(early.entry).ports).review(CARD))
       .resolves.toMatchObject({ refused: expect.stringMatching(/^"Ship it": the app has not seen a pull request on ship-it yet; it moves the card into Review/) });
     await expect(reviewSweep(ports(early.entry).ports).review('other'))
-      .resolves.toEqual({ refused: 'card other has no worktree to review; ship it first' });
+      .resolves.toEqual({ refused: 'card other has no worktree to review; ship it first', needless: true });
     const twice = flight(12);
     const sweep = reviewSweep(ports(twice.entry).ports);
     const first = sweep.review(CARD);
-    await expect(sweep.review(CARD)).resolves.toEqual({ refused: '"Ship it" is already being reviewed' });
+    await expect(sweep.review(CARD)).resolves.toEqual({ refused: '"Ship it" is already being reviewed', needless: true });
     await first;
   });
 

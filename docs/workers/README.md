@@ -164,7 +164,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   it while a `--worktree` run installs packages.
 - Given a ship, a review or a `pane start` that does not start, now or from the
   queue, then `actions/pane/queue.ts` records it in the friction log as
-  `start-failed` (docs/friction).
+  `start-failed` (docs/friction), but a review no longer needed (`needless`).
 - Given a worker whose background task finishes just as its turn ends, when the
   task's notification starts its next turn a moment later, then its slot was
   never free and nothing queued started in it (workers-decision-11).

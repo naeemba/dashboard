@@ -4,7 +4,7 @@ import { awaitsReview, followedPullRequest, intoReview, isCancelled, reviewPromp
 import { failureText } from '../../shared/errors/failure';
 import { allCards, cardById, type Board } from '../../shared/board/board';
 import type { CardMoveAnswer, Refused, ShipResult, WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
-import { isRefused } from '../actions/action';
+import { isRefused, needless } from '../actions/action';
 import type { CardFollowAnswer } from '../actions/card/follow';
 import { entryForCard } from './worktree-store';
 import { notOpenRefusal } from './ship';
@@ -503,9 +503,11 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   async function start(id: string, followed: boolean, restart: Restart | undefined): Promise<{ output: string } | Refused> {
     const bySweep = arriving.delete(id);
     const entry = entryForCard(ports.worktrees(), id);
-    if (entry === undefined) return { refused: `card ${id} has no worktree to review; ship it first` };
+    // Not needed, as are the two below: a review running already, an agent still at work that starts it
+    // when it ends, or, the usual case, a worktree gone with its merged card.
+    if (entry === undefined) return needless(`card ${id} has no worktree to review; ship it first`);
     // A restart's record still says reviewing: the agent it names is the one that died.
-    if ((entry.reviewing && restart === undefined) || starting.has(id)) return { refused: `"${entry.title}" is already being reviewed` };
+    if ((entry.reviewing && restart === undefined) || starting.has(id)) return needless(`"${entry.title}" is already being reviewed`);
     const slot = ports.slotOf(entry.projectPath);
     // Only early, as a dirty worktree is, so the mark sweepOne put on before its move comes off. The
     // move waits on the board's push first, and an agent back at work by then was refused here with
@@ -516,7 +518,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     if (ports.agentWorksIn(slot, entry.pane)) {
       // Unmarked before the refusal says whether a start follows, as `early` would after it.
       reviewed.delete(id);
-      return early(workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), startsBySweep(id)));
+      return needless(workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), startsBySweep(id)));
     }
     // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
     // would have the review's agent started beside it.
