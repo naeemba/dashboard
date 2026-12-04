@@ -5,13 +5,17 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T11:23:09.467Z",
-  "updatedAt": "2026-12-04T12:35:17.866Z",
+  "updatedAt": "2026-12-04T12:47:31.761Z",
   "branch": "docs-next-id-verb-for-the-next-free-decisio",
   "pullRequest": 541,
   "comments": [
     {
       "at": "2026-12-04T12:35:17.811Z",
       "body": "Pull request #541 opened: Add docs next-id: the next docs id free on the base branch and in open pull requests https://github.com/naeemba/dashboard/pull/541"
+    },
+    {
+      "at": "2026-12-04T12:47:31.761Z",
+      "body": "Review loop converged in 1 round, ready to merge. Fixed 4 low/nit findings: next-id leaves out the asking branch's own PR (51473f62), the fetch and diffs now have a timeout (ad137a94), a test covers diff batching past 8 (667315c2), the MCP tool row moved to its own group (c03f7b31). Nothing open; CI green on the head commit."
     }
   ],
   "column": "Review",
