@@ -12,6 +12,7 @@ import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
+import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
 export type SessionCommand =
   | { kind: 'claim'; project: string | null }
@@ -128,7 +129,7 @@ claim opens a worker pane and prints its id: --project opens it on the page of t
 in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
 budget): --card runs it in the worktree the card was shipped into, --worktree in a throwaway one
 removed when its pane goes, unless it holds work not on a remote (run answers once the project's
-packages are installed there, which can take minutes: give it a ten-minute timeout, 600000 ms),
+packages are installed there, which can take minutes: give it the longest Bash timeout, ${LONGEST_BASH_MS} ms),
 --in in a folder that is already there, inside the project or a worktree of its repository (one on
 a branch you keep yourself), which nothing makes or removes, and none of them in the project itself.
 The worker is a Claude screen; --terminal runs Claude Code in the

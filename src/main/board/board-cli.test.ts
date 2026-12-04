@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SET_FLAGS, asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
+import { LONGEST_BASH_MS } from '../jobs/job-cli';
 import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
 
 // Ids are handed in rather than generated, so a test can name the card it just made.
@@ -321,7 +322,7 @@ describe('the command itself', () => {
   });
 
   it('tells a caller to wait ten minutes for ship, review and a move into Ship or Review', () => {
-    expect(USAGE).toContain('ten-minute timeout (600000 ms)');
+    expect(USAGE).toContain(`the longest timeout (${LONGEST_BASH_MS} ms)`);
   });
 
   it('prints the usage after refusing a command it does not have', () => {

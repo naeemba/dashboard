@@ -4,7 +4,7 @@ import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
   WORKER_INSTRUCTIONS,
 } from './dispatch';
-import { HEAVY_RUNS } from '../jobs/job-cli';
+import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
 import { USAGE as BOARD_USAGE } from '../board/board-usage';
@@ -98,7 +98,7 @@ describe('mainPrompt verbs', () => {
   // A cold install outlasts Bash's two-minute default, and main retried a worker that had started.
   it('tells main to wait ten minutes for ship and start --worktree', () => {
     expect(mainPrompt('/work/api')).toContain('start --worktree, like ship');
-    expect(mainPrompt('/work/api')).toContain('ten-minute timeout (600000 ms)');
+    expect(mainPrompt('/work/api')).toContain(`longest Bash timeout (${LONGEST_BASH_MS} ms)`);
   });
 
   // The app counts the slots: main starts work and is told when a queued start starts.
