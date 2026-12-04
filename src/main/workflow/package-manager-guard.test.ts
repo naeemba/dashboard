@@ -54,6 +54,10 @@ describe('installsRun', () => {
     expect(installsRun(command, '/work/app').map((install) => install.manager)).toContain(used);
   });
 
+  it('reads a sh -c as installing in the folder its own cd moves to', () => {
+    expect(installsRun("sh -c 'cd web && npm install'", '/work/app')).toEqual([{ manager: 'npm', folder: '/work/app/web' }]);
+  });
+
   it('reads a find -execdir as installing in the folder holding its start path', () => {
     expect(installsRun(String.raw`find web -maxdepth 0 -execdir npm install \;`, '/work/app')).toEqual([{ manager: 'npm', folder: '/work/app' }]);
     expect(installsRun(String.raw`find . -maxdepth 0 -execdir npm install \;`, '/work/app')).toEqual([{ manager: 'npm', folder: '/work/app' }]);
