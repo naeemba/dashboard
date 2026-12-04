@@ -84,7 +84,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
       const section = document.createElement('section');
       const heading = document.createElement('h3');
       heading.className = 'queues-group';
-      heading.append(group.heading, piece('queues-count', String(group.rows.length)));
+      heading.append(group.heading, piece('queues-count', String(group.count)));
       const list = document.createElement('ul');
       list.className = 'queues-list';
       list.append(...group.rows.map(rowElement));

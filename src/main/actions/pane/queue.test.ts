@@ -81,9 +81,9 @@ describe('pane.start', () => {
     // Titles differ from ids, so a match on titles instead of ids fails this test.
     const cards = [['card', 'Card'], ['cart', 'Cart'], ['zeta', 'Zeta']] as const;
     const board = cards.reduce((each, [id, title]) => addCard(each, { column: 0, card: 0 }, id, title).board, emptyBoard());
-    const { actions, start } = pool({ board: () => board });
+    const { actions, start } = pool({ board: () => board, drainBoard: () => board });
     actions.ready();
-    await expect(start({ after: 'ze' })).resolves.toEqual({ output: `queued q1, 1st: after card zeta\n${QUEUED_NEXT}` });
+    await expect(start({ after: 'ze' })).resolves.toEqual({ output: `queued q1, 1st: after "Zeta"\n${QUEUED_NEXT}` });
     await expect(start({ after: 'car' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
 

@@ -32,7 +32,8 @@ export type QueuesRow = {
   meta: string; detail: string[]; target: QueuesTarget;
 };
 
-export type QueuesGroup = { heading: string; rows: QueuesRow[] };
+// `count` is how many the group holds, more than its rows for Finished, which lists only the newest.
+export type QueuesGroup = { heading: string; count: number; rows: QueuesRow[] };
 
 // A group with no rows is left out: an empty section is the view's one quiet line.
 export type QueuesScreen = { starts: QueuesGroup[]; jobs: QueuesGroup[] };
@@ -40,10 +41,17 @@ export type QueuesScreen = { starts: QueuesGroup[]; jobs: QueuesGroup[] };
 const cut = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text);
 
 // A job's project and worktree by name, `api · fix-the-bug`, whole: the project alone when it ran in
-// the project's own checkout.
+// the project's own checkout. The project is the page of the pane that asked, the worktree where the
+// job ran, so they pair only when the worktree is the project's own (`<project>.worktrees/`,
+// `<project>/.claude/worktrees/`). A folder inside the project reads as its path there, `notes/scripts`;
+// any other, another repository, by its own name alone.
 export function placeOf(job: Pick<ListedJob, 'project' | 'worktree'>): string {
-  const project = baseName(job.project);
-  return job.worktree === job.project ? project : `${project} · ${baseName(job.worktree)}`;
+  const [projectPath, worktree] = [job.project, job.worktree].map((path) => path.replaceAll('\\', '/'));
+  const project = baseName(projectPath);
+  if (worktree === projectPath) return project;
+  if (worktree.startsWith(`${projectPath}.worktrees/`) || worktree.startsWith(`${projectPath}/.claude/worktrees/`)) return `${project} · ${baseName(worktree)}`;
+  if (worktree.startsWith(`${projectPath}/`)) return `${project}/${worktree.slice(projectPath.length + 1)}`;
+  return baseName(worktree);
 }
 
 // The command without the `cd <folder> &&` an agent puts before it, the folder being on the row's
@@ -92,18 +100,20 @@ function startRow(entry: QueueStanding['entries'][number], held: string | null):
   };
 }
 
-const groups = (all: QueuesGroup[]): QueuesGroup[] => all.filter((group) => group.rows.length > 0);
+const groups = (all: (Omit<QueuesGroup, 'count'> & { count?: number })[]): QueuesGroup[] =>
+  all.filter((group) => group.rows.length > 0).map(({ heading, rows, count }) => ({ heading, rows, count: count ?? rows.length }));
 
 // The screen at `now`: the starts waiting in the order they start, then the jobs running, waiting in
 // their order, and the newest DONE_SHOWN finished. `job list`'s order already.
 export function queuesScreen(standing: QueueStanding, jobs: readonly ListedJob[], now: number): QueuesScreen {
   const rows = (state: ListedJob['state']) => jobs.filter((job) => job.state === state).map((job) => jobRow(job, now));
+  const finished = rows('done');
   return {
     starts: groups([{ heading: 'Waiting', rows: standing.entries.map((entry) => startRow(entry, standing.held)) }]),
     jobs: groups([
       { heading: 'Running', rows: rows('running') },
       { heading: 'Waiting', rows: rows('queued') },
-      { heading: 'Finished', rows: rows('done').slice(0, DONE_SHOWN) },
+      { heading: 'Finished', rows: finished.slice(0, DONE_SHOWN), count: finished.length },
     ]),
   };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BACKLOG_COLUMN, moveCardById, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import type { Settings } from '../../shared/settings/settings';
-import { budgetHold, capReached, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
+import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
 
 const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
   id, dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z',
@@ -102,6 +102,13 @@ describe('readiness', () => {
     expect(readiness(entry('q1', { after: 'b' }), open, () => board())).toEqual({ state: 'wait', why: 'after "b"' });
     expect(readiness(entry('q1', { after: 'b' }), open, () => board({ b: DONE }))).toEqual(ready);
     expect(readiness(entry('q1', { cardId: 'a' }), open, () => board())).toEqual(ready);
+  });
+
+  it('names an --after card by its title, or by its id when the board does not have it', () => {
+    const titled = board();
+    titled.columns = titled.columns.map((column) => ({ ...column, cards: column.cards.map((card) => (card.id === 'b' ? { ...card, title: 'Bake the bread' } : card)) }));
+    expect(readiness(entry('q1', { after: 'b' }), open, () => titled)).toEqual({ state: 'wait', why: 'after "Bake the bread"' });
+    expect(readiness(entry('q1', { after: 'c' }), open, () => board())).toEqual({ state: 'wait', why: 'after card c' });
   });
 
   it('holds a ship or a review on a board it cannot read, never dropping it', () => {
@@ -241,5 +248,13 @@ describe('a CI wait lasting only while its process runs', () => {
   it('counts only the waits whose process still runs', () => {
     expect(liveWaits([41, 42, 43], (pid) => pid !== 42)).toEqual([41, 43]);
     expect(liveWaits([41], () => false)).toEqual([]);
+  });
+});
+
+describe('entryTitle', () => {
+  it('names a ship by its card\'s title, a review by its card\'s id, and a run by its prompt', () => {
+    expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'ship', title: 'Bake the bread' } }))).toBe('Bake the bread');
+    expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'review' } }))).toBe('review of card a');
+    expect(entryTitle(entry('q1'))).toBe('fix the tests');
   });
 });

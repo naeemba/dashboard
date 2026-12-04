@@ -23,6 +23,14 @@ describe('placeOf', () => {
   it('names a job in the project\'s own checkout by the project alone', () => {
     expect(placeOf({ project: '/work/pragma/insta', worktree: '/work/pragma/insta' })).toBe('insta');
   });
+
+  it('names a worktree of another repository by its own name, not as one of the project\'s', () => {
+    expect(placeOf({ project: '/work/api', worktree: '/work/web' })).toBe('web');
+  });
+
+  it('names a folder inside a project that is not a repository by its path there', () => {
+    expect(placeOf({ project: '/work/notes', worktree: '/work/notes/scripts' })).toBe('notes/scripts');
+  });
 });
 
 describe('shownCommand', () => {
@@ -69,6 +77,7 @@ describe('queuesScreen', () => {
       ['Waiting', ['job:j21']],
       ['Finished', ['job:j0', 'job:j1', 'job:j2', 'job:j3', 'job:j4']],
     ]);
+    expect(screen.jobs.map((group) => group.count)).toEqual([1, 1, DONE_SHOWN + 2]);
     const [running, queued, passed] = screenRows(screen);
     expect([running.mark, running.title, running.isCommand, running.meta]).toEqual(['running', 'pnpm check', true, 'api · fix-the-bug · 7m55s · terminal 4']);
     expect([queued.mark, queued.meta]).toEqual(['waiting', 'api · fix-the-bug · 10m00s · terminal 4']);
