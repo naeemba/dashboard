@@ -321,7 +321,7 @@ describe('the command itself', () => {
     expect(run(emptyBoard())).toEqual({ ok: true, output: USAGE, board: null });
   });
 
-  it('tells a caller to wait ten minutes for ship, review and a move into Ship or Review', () => {
+  it('tells a caller to give ship, review and a move into Ship or Review the longest Bash timeout', () => {
     expect(USAGE).toContain(`the longest timeout (${LONGEST_BASH_MS} ms)`);
   });
 

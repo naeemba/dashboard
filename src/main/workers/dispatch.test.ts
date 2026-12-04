@@ -96,7 +96,7 @@ describe('mainPrompt verbs', () => {
   });
 
   // A cold install outlasts Bash's two-minute default, and main retried a worker that had started.
-  it('tells main to wait ten minutes for ship and start --worktree', () => {
+  it('tells main to give ship and start --worktree the longest Bash timeout', () => {
     expect(mainPrompt('/work/api')).toContain('start --worktree, like ship');
     expect(mainPrompt('/work/api')).toContain(`longest Bash timeout (${LONGEST_BASH_MS} ms)`);
   });
