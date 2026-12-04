@@ -1,5 +1,6 @@
-// What scripts/release.sh decides, kept apart from the shell so each branch can be tested.
-// release-checks-step.mjs is how the script asks.
+// What scripts/release.sh, the publish job in .github/workflows/release.yml and
+// .github/workflows/release-retry.yml decide, kept apart from the shell so each branch can be tested.
+// release-checks-step.mjs is how all three ask: a change here changes each of them.
 
 // Why main cannot be released from, or '' when it can. A bump dispatches from main, so main has to be
 // exactly origin/main. A resume pulls origin/main and builds it, and the run it watches pushed its
@@ -43,10 +44,11 @@ function failedJobs(jobs) {
   return jobs.filter((job) => job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped');
 }
 
-// A job GitHub gave no runner: it cancels a hosted job no runner took after about 15 minutes, before
+// A build leg GitHub gave no runner: it cancels a hosted job no runner took after about 15 minutes, before
 // any step ran ("The job was not acquired by Runner of type hosted even after multiple attempts").
 // The macOS leg of the last four releases to 2026-12-03 ended this way, and passed when re-run.
-const isRunnerless = (job) => job.conclusion === 'cancelled' && job.steps.length === 0;
+// Only a build leg: a runnerless prepare or publish leaves no release to publish, so it is broken.
+const isRunnerless = (job) => job.name.startsWith('build (') && job.conclusion === 'cancelled' && job.steps.length === 0;
 
 const names = (jobs) => jobs.map((job) => job.name).join(', ');
 

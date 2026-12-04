@@ -1,5 +1,6 @@
-// scripts/release.sh's way into release-checks.mjs. Prints the answer on stdout; the usage line below
-// is the argument list.
+// The way into release-checks.mjs for scripts/release.sh, the publish job in
+// .github/workflows/release.yml and .github/workflows/release-retry.yml. Prints the answer on stdout;
+// the usage line below is the argument list.
 /* global process, console */
 import { brokenJobs, ciOutcome, mainRefusal, nextAttempt, runOutcome, runnerlessLegs } from './release-checks.mjs';
 

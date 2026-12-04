@@ -101,6 +101,12 @@ describe('runnerlessLegs and brokenJobs', () => {
     expect(brokenJobs({ jobs })).toBe('build (windows), build (linux)');
     expect(runnerlessLegs({ jobs })).toBe('build (macos)');
   });
+
+  it('count a prepare or publish GitHub gave no runner as broken, not runnerless', () => {
+    const jobs = [{ name: 'publish', conclusion: 'cancelled', steps: [] }];
+    expect(brokenJobs({ jobs })).toBe('publish');
+    expect(runnerlessLegs({ jobs })).toBe('');
+  });
 });
 
 describe('nextAttempt', () => {
