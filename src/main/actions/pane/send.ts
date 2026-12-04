@@ -1,4 +1,4 @@
-import { invocation, nestedCommands, simpleCommands } from '../../workflow/hook-answer';
+import { allCommands, invocation } from '../../workflow/hook-answer';
 import { workerPrompt } from '../../workers/dispatch';
 import { action } from '../action';
 import { isPaneId } from '../../../shared/panes/terminals';
@@ -52,8 +52,7 @@ function reportsTurns(ports: Pick<PaneSendPorts, 'agentIn' | 'screenIn' | 'mains
 // runs claude still gets through; matching those means running the shell. A program that does not read
 // its input, npm test or make, leaves the text for the shell to run once it exits.
 export function startsClaude(text: string): boolean {
-  return simpleCommands(text).some((part) => invocation(part, 'claude') !== null
-    || nestedCommands(part).some(({ command }) => startsClaude(command)));
+  return allCommands(text).some((part) => invocation(part, 'claude') !== null);
 }
 
 export const STARTS_CLAUDE_REFUSAL = 'typing claude starts a worker with none of the app\'s settings that never'

@@ -12,7 +12,7 @@
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { basename } from 'node:path';
-import { hookRefusal, invocation, nestedCommands, partsWithFolders, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
+import { allCommands, hookRefusal, invocation, partsWithFolders, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -192,12 +192,9 @@ const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKET
 // program its targets from its input.
 const XARGS = new RegExp(String.raw`^(?:(?:\S*/)?(?:${LAUNCHERS.join('|')})(?:\s+(?:-\S+|\d\S*|\w+=\S*))*\s+)*(?:\S*/)?xargs(?:\s+(?:-\S+|\d+))*\s+`);
 
-// Whether any simple command of a line, or of a command nested in one (nestedCommands), read bare,
+// Whether any simple command of a line, or of a command nested in one (allCommands), read bare,
 // passes the test.
-function anyCommand(command: string, test: (bare: string) => boolean): boolean {
-  return simpleCommands(command).some((part) => test(bareCommand(part))
-    || nestedCommands(part).some((nested) => anyCommand(nested.command, test)));
-}
+const anyCommand = (command: string, test: (bare: string) => boolean) => allCommands(command).some((part) => test(bareCommand(part)));
 
 // Whether a command line starts something that never ends.
 export const startsForever = (command: string) => anyCommand(command, (bare) => runsForever(wordsOf(bare)));
@@ -222,9 +219,7 @@ const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.p
 // reaches the user's manager over D-Bus and starts an uncapped scope anywhere, or a pid written into a
 // cgroup's `cgroup.procs`. The scope is no wall (jobs-decision-1); this is the rail.
 export function leavesScope(command: string): boolean {
-  if (CGROUP_WRITE.test(command)) return true;
-  return simpleCommands(command).some((part) => invocation(part, 'systemd-run') !== null
-    || nestedCommands(part).some((nested) => leavesScope(nested.command)));
+  return CGROUP_WRITE.test(command) || allCommands(command).some((part) => invocation(part, 'systemd-run') !== null);
 }
 
 // What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
@@ -318,14 +313,13 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 }
 
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
-// `sh -c` or `find -exec` (nestedCommands), its subshell and its xargs, its redirects dropped (the job's
+// `sh -c` or `find -exec` (allCommands), its subshell and its xargs, its redirects dropped (the job's
 // log takes its output), joined by `&&`: the line the guard hands back, which onlyHeavyRuns takes. The
 // rest of the line is left out.
 function heavyParts(command: string): string[] {
-  return simpleCommands(command).flatMap((part) => {
+  return allCommands(command).flatMap((part) => {
     const bare = withoutHeap(bareCommand(part).replace(XARGS, ''));
-    const own = invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
-    return [...own, ...nestedCommands(part).flatMap((nested) => heavyParts(nested.command))];
+    return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
   });
 }
 

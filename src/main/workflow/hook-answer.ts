@@ -101,7 +101,7 @@ export function dequoted(word: string): string {
 export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).map((word) => dequoted(word.replace(/[)}]+$/, '')));
 
 // A word without the quotes around it.
-export const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
+const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
 
 // A word matched in any case, for a Windows name: its filesystem and shells ignore case, Linux's do not.
 export const anyCase = (word: string) => [...word].map((letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`).join('');
@@ -111,7 +111,7 @@ const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase
 // The command line a shell is handed to run, unquoted: the quoted body of `sh -c '…'` (bash, zsh,
 // dash too), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs.
 // ponytail: a PowerShell command given with no -Command is not read.
-export function shellBody(part: string): string | null {
+function shellBody(part: string): string | null {
   if (invocation(part, 'sh|bash|zsh|dash')) return /\s-\w*c\s+(["'])(.*)\1/.exec(part)?.[2] ?? null;
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
@@ -348,6 +348,12 @@ export function nestedCommands(part: string, folder = '.'): { command: string; f
       folder: match[1].endsWith('dir') ? resolveWord(each, folder) : folder,
     })));
 }
+
+// Each simple command of `command`, and after it the ones nested in it, read the same way: for a guard
+// that needs no folder. A guard reads a line through this or commandsRun, never simpleCommands alone,
+// or it misses what a `sh -c` or `find -exec` runs.
+export const allCommands = (command: string): string[] => simpleCommands(command)
+  .flatMap((part) => [part, ...nestedCommands(part).flatMap((nested) => allCommands(nested.command))]);
 
 // Each simple command of `command` (partsWithFolders), and after it the ones nested in it, read the
 // same way. A nested one's `shell` is the line's: a `cd` in a child shell never moves the session's.
