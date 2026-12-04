@@ -65,6 +65,16 @@ describe('findNextDocsId', () => {
       .toEqual({ ok: true, id: 'board-rule-7', unread: ['15: HTTP 406: diff too large'] });
   });
 
+  it('reads diffs past the first batch, each under its own number', async () => {
+    const open = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const diffs: Record<number, ProgramAnswer> = Object.fromEntries(open.map((number) => [number, answered('+## board-rule-2: a')]));
+    diffs[9] = answered('+## board-rule-20: highest');
+    diffs[10] = answered('HTTP 502', false);
+    const { ports } = fakePorts({ [FETCH]: answered(''), [GREP]: answered('') }, open, diffs);
+    expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'rule' }))
+      .toEqual({ ok: true, id: 'board-rule-21', unread: ['10: HTTP 502'] });
+  });
+
   it('takes a git grep that matched nothing, and no open pull requests, as none taken', async () => {
     const { ports } = fakePorts({ [FETCH]: answered(''), [GREP]: answered('', false) });
     expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'rule' })).toEqual({ ok: true, id: 'board-rule-1', unread: [] });
