@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T11:58:57.655Z",
-  "updatedAt": "2026-12-04T11:57:24.203Z",
+  "updatedAt": "2026-12-04T12:00:17.083Z",
   "branch": "interpolate-longest-bash-ms-in-the-three-pr",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 539,
+  "comments": [
+    {
+      "at": "2026-12-04T12:00:17.004Z",
+      "body": "Pull request #539 opened: Prompts read the Bash ceiling from LONGEST_BASH_MS https://github.com/naeemba/dashboard/pull/539"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
