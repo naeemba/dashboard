@@ -5,6 +5,21 @@ export function reviewStartedNotice(title: string, pullRequest: number, pane: st
   return `The review of "${title}" started on pull request #${pullRequest} in pane ${pane}.`;
 }
 
+// A review whose agent died, restarted once, stopped at a second death, or refused (review-restart.ts).
+export function reviewRestartedNotice(title: string, pullRequest: number, pane: string, after: string, rereview: boolean): string {
+  const at = rereview ? ', at re-review of the threads its loop already posted' : '';
+  return `The review of "${title}" restarted on pull request #${pullRequest} in pane ${pane}${at}, after ${after}.`;
+}
+
+export function reviewStoppedNotice(title: string, pullRequest: number, after: string): string {
+  return `The review of "${title}" on pull request #${pullRequest} ended again, after ${after}, and its loop had not said it finished. `
+    + 'It was restarted once already, so the app does not restart it again.';
+}
+
+export function restartRefusedNotice(title: string, after: string, refused: string): string {
+  return `The review of "${title}" ended after ${after}, and its restart was refused: ${refused}.`;
+}
+
 // Why a card's own agent holds its review. A pause is named with what it waits on (worker-roster.ts's
 // waitingText), so a dev server left running reads as that and not as work: PR #91's review waited
 // on one while `board review` said only "still working". `starts` is whether a start comes by itself

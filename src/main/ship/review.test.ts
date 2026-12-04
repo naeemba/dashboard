@@ -143,6 +143,12 @@ describe('reviewPrompt', () => {
     expect(prompt).toContain('/.claude/workflows/pr-loop.js` and args `"12"`');
   });
 
+  // A restart on the threads its loop already posted (review-restart.ts).
+  it('starts the loop at re-review for a restart', () => {
+    expect(reviewPrompt(CARD, 12, '/work/api', true, 'github', WORKFLOW, 'was ready', true)).toContain('and args `{"pr":"12","startAt":"rereview"}`');
+    expect(reviewPrompt(CARD, 12, '/work/api', true, 'gitlab', WORKFLOW, null, true)).toContain('Run /mr-loop 12, with `"startAt": "rereview"` in its Workflow args.');
+  });
+
   // Retro 2026-11-26: twelve review workers each spent about six turns on /pr-loop's fixed steps (the
   // install cmp, the draft flag and two comments a turn each, a tail of the wait's output) and seven
   // armed a ScheduleWakeup nobody asked for. The set-up goes beside the Workflow call and the close is

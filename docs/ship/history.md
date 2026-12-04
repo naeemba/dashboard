@@ -102,3 +102,6 @@ One line per merged change: date and why.
 - 2026-12-03 — The app marks a GitHub review's pull request a draft before the agent starts and
   posts `Review loop started` once it has, outside the worktree queue, and the prompt says what it
   found: 17 review sessions spent their first turn on those same calls
+- 2026-12-04 — A review whose agent dies at work before its loop finishes is restarted once, at
+  re-review when the loop's threads are on the pull request, and main is told; a second death
+  stops it: on 2026-12-02 main wrote the ledger review's resume prompt by hand after an OOM kill

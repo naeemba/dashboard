@@ -33,7 +33,13 @@ function reviewViewArguments(pullRequest: number): string[] {
 
 export const FINISHED = 'Review loop finished:';
 
-type View = { comments?: { body?: unknown; createdAt?: unknown }[]; commits?: { committedDate?: unknown; oid?: unknown }[] };
+// `reviews` are the pull request's reviews, each of the loop's inline threads posted in one, with who
+// posted it.
+type View = {
+  comments?: { body?: unknown; createdAt?: unknown }[];
+  commits?: { committedDate?: unknown; oid?: unknown }[];
+  reviews?: { submittedAt?: unknown; author?: { login?: unknown } }[];
+};
 
 // `view` is gh's JSON. Anything it cannot read answers false: not knowing is the review going ahead,
 // as it did before this was asked.
@@ -54,10 +60,14 @@ function viewOf(view: string): View {
 // first, and its commits. `:id` is glab's for the project of the folder it runs in.
 function mergeRequestReviewArguments(mergeRequest: number): [string[], string[]] {
   const path = `projects/:id/merge_requests/${mergeRequest}`;
-  return [['api', `${path}/notes?sort=desc&per_page=100`], ['api', `${path}/commits?per_page=100`]];
+  return [mergeRequestNotesArguments(mergeRequest), ['api', `${path}/commits?per_page=100`]];
 }
 
-type Note = { body?: unknown; created_at?: unknown };
+function mergeRequestNotesArguments(mergeRequest: number): string[] {
+  return ['api', `projects/:id/merge_requests/${mergeRequest}/notes?sort=desc&per_page=100`];
+}
+
+type Note = { body?: unknown; created_at?: unknown; type?: unknown; author?: { username?: unknown } };
 type Commit = { committed_date?: unknown; id?: unknown };
 
 export function mergeRequestFinishedAtHead(notes: string, commits: string): boolean {
@@ -67,11 +77,20 @@ export function mergeRequestFinishedAtHead(notes: string, commits: string): bool
 // GitLab's notes and commits in gh's shape.
 function mergeRequestView(notes: string, commits: string): View {
   try {
-    const comments = listOf(JSON.parse(notes) as Note[]).map((note) => ({ body: note.body, createdAt: note.created_at }));
-    return { comments, commits: listOf(JSON.parse(commits) as Commit[]).map((commit) => ({ committedDate: commit.committed_date, oid: commit.id })) };
+    return { ...notesView(notes), commits: listOf(JSON.parse(commits) as Commit[]).map((commit) => ({ committedDate: commit.committed_date, oid: commit.id })) };
   } catch {
     return {};
   }
+}
+
+// GitLab's notes in gh's shape: a note on a line of the diff is one of the loop's threads. Throws on what
+// does not parse.
+function notesView(notes: string): View {
+  const read = listOf(JSON.parse(notes) as Note[]);
+  return {
+    comments: read.map((note) => ({ body: note.body, createdAt: note.created_at })),
+    reviews: read.filter((note) => note.type === 'DiffNote').map((note) => ({ submittedAt: note.created_at, author: { login: note.author?.username } })),
+  };
 }
 
 // A diff with what moves when the base changes under it left out: blob ids and hunk positions.
@@ -115,12 +134,43 @@ export async function reviewFinished(run: typeof runProgram, folder: string, pul
   }
 }
 
+// How far a review's loop got on its pull request since the review started at `since`: its finish
+// comment posted, its threads posted (a review on GitHub, a note on the diff on GitLab), or neither.
+// What a review whose agent died is restarted at (review-restart.ts). Only threads from `account`, the
+// one the loop posts as, count: a teammate's line comment or a bot's review during the loop's first
+// round would otherwise restart it at re-review, and the full review of the diff would never run.
+export type LoopProgress = 'finished' | 'threads' | 'none';
+
+function loopProgress(view: View, since: number, account: string): LoopProgress {
+  const after = (stamps: unknown[]) => (latest(stamps) ?? -Infinity) >= since;
+  if (after(finishComments(view).map((comment) => comment.createdAt))) return 'finished';
+  const own = listOf(view.reviews).filter((review) => review.author?.login === account);
+  return after(own.map((review) => review.submittedAt)) ? 'threads' : 'none';
+}
+
+// loopProgress asked of the project's forge, or null when it cannot answer.
+export async function loopProgressOn(run: typeof runProgram, folder: string, pullRequest: number, since: number, timeout: number): Promise<LoopProgress | null> {
+  const ask = (program: string, words: string[]) => run(program, words, folder, { timeout });
+  try {
+    if ((await projectForge(folder, run)) === 'gitlab') {
+      const [notes, user] = await Promise.all([ask('glab', mergeRequestNotesArguments(pullRequest)), ask('glab', ['api', 'user'])]);
+      return loopProgress(notesView(notes), since, (JSON.parse(user) as { username?: string }).username ?? '');
+    }
+    const [view, login] = await Promise.all([ask('gh', ['pr', 'view', String(pullRequest), '--json', 'comments,reviews']), ask('gh', ['api', 'user', '--jq', '.login'])]);
+    return loopProgress(viewOf(view), since, login.trim());
+  } catch {
+    return null;
+  }
+}
+
+function finishComments(parsed: View): { createdAt?: unknown }[] {
+  return listOf(parsed.comments).filter((comment) => typeof comment.body === 'string' && comment.body.trimStart().startsWith(FINISHED));
+}
+
 // The commits dated after the loop's last finish comment, by id ('' for one with none), or null when
 // the loop has not finished or no commit has a date: the review goes ahead. An undated one is left out.
 function commitsAfterFinish(parsed: View): string[] | null {
-  const finished = latest(listOf(parsed.comments)
-    .filter((comment) => typeof comment.body === 'string' && comment.body.trimStart().startsWith(FINISHED))
-    .map((comment) => comment.createdAt));
+  const finished = latest(finishComments(parsed).map((comment) => comment.createdAt));
   const commits = listOf(parsed.commits);
   if (finished === null || latest(commits.map((commit) => commit.committedDate)) === null) return null;
   return commits

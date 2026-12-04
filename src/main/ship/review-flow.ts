@@ -14,7 +14,11 @@ import { namedFiles } from '../../shared/ship/named-files';
 import { terminalId } from '../../shared/panes/terminals';
 import type { Ended } from './pull-request-ended';
 import type { DraftMark } from './review-mark';
-import { heldNotices, reviewHeldNotice, reviewStartedNotice, workingRefusal } from './review-notices';
+import {
+  heldNotices, restartRefusedNotice, reviewHeldNotice, reviewRestartedNotice, reviewStartedNotice, reviewStoppedNotice, workingRefusal,
+} from './review-notices';
+import type { LoopProgress } from './review-finished';
+import { restartChoice } from './review-restart';
 
 // The second half of a ship, in the order it happens. An agent that has put a pull request number on
 // its card is finished, so the card lands in Review, the worktree the work was written in is thrown
@@ -79,6 +83,8 @@ export type ReviewPorts = {
   // Whether this pull request's review loop already finished at its head commit, asked of the project's
   // forge (forge.ts) before the sweep's own start. False when the forge's CLI cannot say.
   reviewFinished: (projectPath: string, pullRequest: number) => Promise<boolean>;
+  // How far the loop of a review started at `since` got (loopProgressOn), asked when its agent dies.
+  loopProgress: (projectPath: string, pullRequest: number, since: number) => Promise<LoopProgress | null>;
   // Whether the pull request already merged or closed (pull-request-ended.ts), asked at every start in
   // `review` below, which every door reaches. Null when open, or when the forge cannot say.
   pullRequestEnded: (projectPath: string, pullRequest: number) => Promise<Ended | null>;
@@ -177,7 +183,10 @@ function editProjectBoard(ports: ReviewPorts, projectPath: string, edit: (board:
 // Those are two questions rather than one because a dirty worktree answers them differently from
 // every other refusal: it is not a review that failed, it is a review that is early.
 type Refusal = { message: string; dirty: readonly string[] };
-type Swap = { pane: string } | Refusal;
+type Swap = { pane: string; mark: DraftMark | null } | Refusal;
+
+// A review restarted after its agent died (review-restart.ts): the death, and whether it starts at re-review.
+type Restart = { after: string; rereview: boolean };
 
 // What a refused removal says on the card: the branch and its files when git refused on uncommitted
 // files, the removal's own words otherwise. `then` and `otherwise` are what happens next in each case,
@@ -237,19 +246,23 @@ async function swapWorktree(ports: ReviewPorts, entry: WorktreeEntry): Promise<R
 
 // Outside the project's worktree queue: the mark has no worktree to guard, and gh's retries held every
 // other ship and worktree in the project for minutes while GitHub was down.
-async function startSwapped(ports: ReviewPorts, entry: WorktreeEntry, pullRequest: number, slot: number): Promise<Swap> {
+// A restart goes by the first start's draft mark (`restart.mark`): marked again, the pull request that
+// start made a draft would read as the person's and never be marked ready.
+async function startSwapped(
+  ports: ReviewPorts, entry: WorktreeEntry, pullRequest: number, slot: number, restart?: { rereview: boolean; mark: DraftMark | null },
+): Promise<Swap> {
   const forge = await ports.forgeOf(entry.projectPath);
   // Last before the start, so a swap refused on a dirty worktree, tried again every tick, marks nothing.
   // gh missing altogether is a flag not read, which the agent reads again at the close.
-  const mark = forge === 'github'
-    ? await ports.markStarted(entry.projectPath, pullRequest).catch((): DraftMark => 'could not read the draft flag')
+  const mark = restart !== undefined ? restart.mark
+    : forge === 'github' ? await ports.markStarted(entry.projectPath, pullRequest).catch((): DraftMark => 'could not read the draft flag')
     : null;
   const started = await ports.startReview(
     { ...entry, pane: null, reviewing: true },
     slot,
-    reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), forge, ports.workflow, mark),
+    reviewPrompt(entry.cardId, pullRequest, entry.projectPath, ports.landsPullRequest(entry.projectPath), forge, ports.workflow, mark, restart?.rereview),
   );
-  if (mark === null) return started.ok ? { pane: started.pane } : { message: started.message, dirty: [] };
+  if (mark === null) return started.ok ? { pane: started.pane, mark } : { message: started.message, dirty: [] };
   if (!started.ok) {
     await ports.unmarkStarted(entry.projectPath, pullRequest, mark).catch(() => undefined);
     return { message: started.message, dirty: [] };
@@ -257,7 +270,7 @@ async function startSwapped(ports: ReviewPorts, entry: WorktreeEntry, pullReques
   // Not awaited: nothing reads the comment, and gh's retries on a failing GitHub held the start notice
   // to main, and the queue's starting slot, for minutes.
   void ports.commentStarted(entry.projectPath, pullRequest).catch(() => undefined);
-  return { pane: started.pane };
+  return { pane: started.pane, mark };
 }
 
 // The worktree of a card whose pull request merged, removed and the branch kept. Not forced: anything
@@ -287,6 +300,9 @@ export type ReviewSweep = {
   // This card's queued review was dropped or withdrawn, so the sweep's mark on it comes off: left on,
   // the next review a person starts would be taken for the sweep's.
   unqueued: (cardId: string) => void;
+  // The agent in this pane ended at work, with why (session-requests.ts's `ended`): a review's is
+  // restarted once before its loop finishes (review-restart.ts).
+  agentEnded: (paneId: string, why: string) => Promise<void>;
 };
 
 export function reviewSweep(ports: ReviewPorts): ReviewSweep {
@@ -452,12 +468,44 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // or by `unqueued` when the queue lets it go without starting.
   const arriving = new Set<string>();
 
-  // `followed` is whether card.follow has been asked once already in this start.
+  // Each review's first start, which its loop's progress is read since, its draft mark, and whether it
+  // was restarted once already, by card.
+  const begun = new Map<string, { since: number; mark: DraftMark | null; restarted: boolean }>();
+  // Restarts asked for and not yet begun: the pane pool begins one through `review` once a slot frees.
+  const restarts = new Map<string, Restart>();
+
+  async function agentEnded(paneId: string, why: string): Promise<void> {
+    const entry = ports.worktrees().find((each) => each.reviewing && each.pane !== null && terminalId(ports.slotOf(each.projectPath), each.pane) === paneId);
+    if (entry === undefined) return;
+    const first = begun.get(entry.cardId);
+    if (first === undefined) return;
+    const pullRequest = finishedIn(entry, projectBoard(entry.projectPath));
+    if (pullRequest === null) return;
+    const choice = restartChoice(await ports.loopProgress(entry.projectPath, pullRequest, first.since), first.restarted);
+    if (choice === 'nothing') return;
+    if (choice === 'stop') return ports.tellMain(entry.projectPath, reviewStoppedNotice(entry.title, pullRequest, why));
+    first.restarted = true;
+    restarts.set(entry.cardId, { after: why, rereview: choice === 'rereview' });
+    await ports.retry(entry.cardId);
+  }
+
+  // A restart refused is said to main, whose notice of the death promised nothing else.
   async function review(id: string, followed = false): Promise<{ output: string } | Refused> {
+    const restart = restarts.get(id);
+    restarts.delete(id);
+    const answer = await start(id, followed, restart);
+    const entry = entryForCard(ports.worktrees(), id);
+    if (restart !== undefined && isRefused(answer) && entry !== undefined) ports.tellMain(entry.projectPath, restartRefusedNotice(entry.title, restart.after, answer.refused));
+    return answer;
+  }
+
+  // `followed` is whether card.follow has been asked once already in this start.
+  async function start(id: string, followed: boolean, restart: Restart | undefined): Promise<{ output: string } | Refused> {
     const bySweep = arriving.delete(id);
     const entry = entryForCard(ports.worktrees(), id);
     if (entry === undefined) return { refused: `card ${id} has no worktree to review; ship it first` };
-    if (entry.reviewing || starting.has(id)) return { refused: `"${entry.title}" is already being reviewed` };
+    // A restart's record still says reviewing: the agent it names is the one that died.
+    if ((entry.reviewing && restart === undefined) || starting.has(id)) return { refused: `"${entry.title}" is already being reviewed` };
     const slot = ports.slotOf(entry.projectPath);
     // Only early, as a dirty worktree is, so the mark sweepOne put on before its move comes off. The
     // move waits on the board's push first, and an agent back at work by then was refused here with
@@ -495,7 +543,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       if (answer === null) {
         return { refused: `"${entry.title}": the app has not seen a pull request on ${entry.branch} yet; it moves the card into Review once it sees one open, and the review can start then (by itself with review.autoLoop on)` };
       }
-      return isRefused(answer) || answer.ran === 'review' ? answer : review(id, true);
+      return isRefused(answer) || answer.ran === 'review' ? answer : start(id, true, restart);
     }
     // The guard sweepOne runs before its own start, which intoReview below relies on: a card past
     // Review has been reviewed, and starting again would drag it back from Done and run the review
@@ -528,8 +576,12 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // checked it, which is the whole of what the column says. Already there when card.move ran this.
       editProjectBoard(ports, entry.projectPath, (board) => intoReview(board, id));
       const failed = (error: unknown): Swap => ({ message: `review failed: ${failureText(error)}`, dirty: [] });
-      const refused = await ports.queue(entry.projectPath, () => swapWorktree(ports, entry)).catch(failed);
-      const swap = refused ?? await startSwapped(ports, entry, pullRequest, slot).catch(failed);
+      // A restart keeps the worktree the review already had: what its dead agent left uncommitted there is
+      // the fix it was making, which a swap would stop on.
+      const refused = restart !== undefined ? null : await ports.queue(entry.projectPath, () => swapWorktree(ports, entry)).catch(failed);
+      const since = ports.now();
+      const restartWith = restart === undefined ? undefined : { rereview: restart.rereview, mark: begun.get(id)?.mark ?? null };
+      const swap = refused ?? await startSwapped(ports, entry, pullRequest, slot, restartWith).catch(failed);
       // The mark comes back off for a card that was only early. Everything else keeps it: a locked
       // repository, a pane that went, a git step that threw — none of those pass by themselves, and
       // the card carries the line saying so until somebody acts on it.
@@ -546,7 +598,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // queue leaves a review's start to this line (queue.ts).
       if ('pane' in swap) {
         held.clear(id);
-        ports.tellMain(entry.projectPath, reviewStartedNotice(entry.title, pullRequest, swap.pane));
+        if (restart === undefined) begun.set(id, { since, mark: swap.mark, restarted: false });
+        ports.tellMain(entry.projectPath, restart === undefined
+          ? reviewStartedNotice(entry.title, pullRequest, swap.pane)
+          : reviewRestartedNotice(entry.title, pullRequest, swap.pane, restart.after, restart.rereview));
         return { output: `review started for "${entry.title}", pull request #${pullRequest}, in pane ${swap.pane}` };
       }
       // On the card as well as in the answer. A review the sweep started has nobody waiting on the
@@ -581,7 +636,9 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     byHand.delete(cardId);
     arriving.delete(cardId);
     waits.clear(cardId);
+    begun.delete(cardId);
+    restarts.delete(cardId);
   }
 
-  return { run, forget, review, unqueued: (cardId) => { arriving.delete(cardId); } };
+  return { run, forget, review, unqueued: (cardId) => { arriving.delete(cardId); restarts.delete(cardId); }, agentEnded };
 }

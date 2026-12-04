@@ -13,8 +13,8 @@ then its pull request moves it (board-decision-6).
 Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
 
 - Ship: `ship.ts`, `ship-flow.ts`, `card-brief.ts`, `ships-away.ts`, `attach-pane.ts`
-- Review: `review.ts`, `review-flow.ts`, `review-finished.ts`, `pull-request-ended.ts`,
-  `review-loop-install.ts`;
+- Review: `review.ts`, `review-flow.ts`, `review-finished.ts`, `review-restart.ts`,
+  `pull-request-ended.ts`, `review-loop-install.ts`;
   the forge, GitHub or GitLab: `src/main/app/forge.ts`
 - Worktrees: `worktree-store.ts`, `worktree-keeper.ts`, `worktree-channels.ts`, `git-worktrees.ts`,
   `worktree-scan.ts`, `worktree-sizes.ts`, `worktree-rows.ts`, `worktree-view.ts`,
@@ -91,6 +91,18 @@ the close, and only a second failed read is treated as ready.
 The worker reads the card in that first message too, and
 arms no wakeup: the Workflow tool says when the loop ends. GitLab's `/mr-loop`
 has no such steps and runs as it is (ship-decision-6).
+
+A review whose agent ends at work (killed for memory, crashed) before its loop
+posts `Review loop finished:` is restarted once (`review-restart.ts`, its
+notices in `review-notices.ts`), through the pane pool, in the worktree it had:
+what the dead agent left uncommitted there is kept. The pull request is asked
+how far the loop got since the review started: with the loop's threads on it (a
+review on GitHub, a note on the diff on GitLab, posted by the account `gh` or
+`glab` is signed in as; a teammate's does not count) the restart's first round
+is a re-review (`startAt: "rereview"`), otherwise a review. It goes by the first
+start's draft mark, and main hears `restarted after <ending>`. A second death in
+the same review, or a restart refused, is told to main and nothing more starts.
+A death after the finish comment is any worker's death.
 
 `/pr-loop` is not the app's: it comes from a checkout of
 naeemba/claude-pr-loop, whose `install.sh` links its commands into
@@ -184,6 +196,10 @@ Whether its loop already finished is read off the merge request's notes through 
   of the base that leaves the branch's own diff as it was (line numbers and context lines aside) is
   not such a commit; a conflict resolved by taking either side or both, or a merge of a branch that
   is not the base, is (`review-finished.ts`, `review-finished.test.ts`, `review-flow.test.ts`).
+- Given a review's agent killed for memory after its loop posted threads but no finish comment,
+  when it dies, then the review restarts once at re-review on the first start's draft mark and
+  main hears `restarted after <ending>`; a second death tells main and starts nothing
+  (`review-restart.test.ts`, `review-flow-restart.test.ts`, `review-finished.test.ts`).
 - Given a card still in Review whose pull request merged or closed seconds ago, when any door
   starts its review (the sweep, `board review`, the MCP tool, a key), then the forge is asked at
   start time and nothing starts: `review-flow.ts`'s `review` is where every door lands, and a test
