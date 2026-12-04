@@ -190,6 +190,15 @@ A scope's first reading is its starting count, so a kill while the app was
 closed is not told. Each kill told is also recorded in the friction log as
 `memory-kill` (docs/friction).
 
+The notice names the process killed (`killed-process.ts`): its pid, name and
+size from the kernel's own line (`journalctl -k`), and its command line from
+the sweep's last look at the scope's `cgroup.procs`, since the process is gone
+by the time the kill is seen. `MainThread` is node's name for its main thread,
+so a node process reads as one: both kills of 2026-12-03 and 12-04 were the
+vitest an agent's `npx vitest` started, 3.6G at the 4G cap. A process started
+and killed between two looks is named without its command line; a kernel log
+that will not answer names nothing.
+
 When the process killed is Claude itself, its death says so. The user manager
 logs one line per kill with the scope's name (`USER_UNIT`, message id
 `fe6faa94e7774663a0da52717891d8ef`), which outlives the scope's collection;
@@ -256,7 +265,8 @@ Folders: `src/main/processes/`, `src/main/actions/processes/`.
   `src/main/chat/slot-endings.ts` (a page's prompt held behind its last
   session's end)
 - The readout: `memory-sweep.ts` (which scopes, read where, added up by pane,
-  and a kill at an agent's cap told to its main),
+  and a kill at an agent's cap told to its main), `killed-process.ts` (which
+  process a kill took, from the kernel log and the last look at the scope),
   `src/shared/processes/scope-memory.ts` (the figure and the near-cap mark),
   `src/main/workers/screen-host-server.ts` (each kept session's unit)
 
