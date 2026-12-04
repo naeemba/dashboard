@@ -116,3 +116,6 @@ One line per merged change: date and why.
 - 2026-12-03 — a release publishes without a leg GitHub gave no runner, and Release retry re-runs
   that leg until it builds, capped: the macOS leg of four releases in a row got no runner and held
   Linux and Windows back as a draft (workflow-decision-17)
+- 2026-12-04 — the shell guards read a quoted `--target-directory="…"` or `-t"…"` folder of a `cp`,
+  `install` or `ln`: its opening quote was kept, so `cp a --target-directory="$HOME/.claude"` was
+  read as a folder under the working one and went through (workflow-decision-16)
