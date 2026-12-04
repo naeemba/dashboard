@@ -3,7 +3,7 @@ import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-en
 import {
   byDay, entryDetail, filtered, frictionCounts, frictionListText, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, sinceTime, triageText, workOf,
 } from './friction-list';
-import { entryId, NO_TRIAGE, type Triage } from './friction-triage';
+import { entryId, groupedEntries, NO_TRIAGE, type Triage } from './friction-triage';
 
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).toISOString();
 const NOW = new Date(2026, 11, 3, 15).getTime();
@@ -126,10 +126,12 @@ describe('feedback list', () => {
     ]);
   });
 
-  it('says where a linked entry stands when its card is on no board, and a handled one', () => {
+  it('says where a linked entry stands when its card is on no board, a handled one, and one seen again', () => {
     const id = entryId(wish);
-    expect(triageText({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, id)).toBe('linked, card gone');
-    expect(triageText({ records: { [id]: { handled: '2026-12-04T10:00:00Z' } }, cards: {} }, id)).toBe('handled');
+    const [group] = groupedEntries([wish]);
+    expect(triageText({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, group)).toBe('linked, card gone');
+    expect(triageText({ records: { [id]: { handled: '2026-12-04T10:00:00Z' } }, cards: {} }, group)).toBe('handled');
+    expect(triageText({ records: { [id]: { handled: '2026-12-01T10:00:00Z' } }, cards: {} }, group)).toBe('new, seen once again after handled');
   });
 
   it('counts every entry but prints only the newest, saying so', () => {

@@ -1,7 +1,7 @@
 import { relativeAge } from '../app/age';
 import { baseName } from '../app/base-name';
 import { type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
-import { entryId, triageCounts, triageState, type Triage } from './friction-triage';
+import { entryId, groupsById, seenAgain, triageState, type FrictionGroup, type Triage } from './friction-triage';
 
 // What the friction log reads as, with nothing read here (docs/friction): which entries a filter keeps,
 // the counts per level and kind, the days they fall on, and the words of a row. The manager's feedback
@@ -135,23 +135,27 @@ export function byDay<Item extends { time: string }>(entries: readonly Item[], n
 }
 
 // The counts: `3 entries: 1 error, 2 warn, 0 info`, then by kind, then by triage.
-function countsLine(entries: readonly FrictionEntry[], triage: Triage): string {
+function countsLine(entries: readonly FrictionEntry[], triage: Triage, groups: Map<string, FrictionGroup>): string {
   const counts = frictionCounts(entries);
   const total = entries.length;
   const lines = [`${total} ${total === 1 ? 'entry' : 'entries'}: ${counts.levels.error} error, ${counts.levels.warn} warn, ${counts.levels.info} info`];
   if (counts.kinds.length > 0) lines.push(`by kind: ${counts.kinds.map(([kind, count]) => `${kind} ${count}`).join(', ')}`);
-  const states = triageCounts(entries.map(entryId), triage);
+  const states = { new: 0, linked: 0, handled: 0 };
+  for (const entry of entries) states[triageState(triage, groups.get(entryId(entry))!)] += 1;
   if (total > 0) lines.push(`by triage: ${states.new} new, ${states.linked} linked, ${states.handled} handled`);
   return lines.join('\n');
 }
 
-// Where an entry stands: new, handled, or linked to a card, by its title and column when its board has it.
-export function triageText(triage: Triage, id: string): string {
-  const state = triageState(triage, id);
-  const link = triage.records[id]?.card;
+// Where a group stands: new, handled, or linked to a card, by its title and column when its board has
+// it, and how often it was seen again after it was handled.
+export function triageText(triage: Triage, group: FrictionGroup): string {
+  const parts: string[] = [triageState(triage, group)];
+  const again = seenAgain(triage, group);
+  if (again > 0) parts.push(`seen ${again === 1 ? 'once' : `${again} times`} again after handled`);
+  const link = triage.records[group.id]?.card;
   const card = link === undefined ? undefined : triage.cards[link.id];
-  if (link === undefined) return state;
-  return `${state}, ${card === undefined ? `card ${link.id}` : `${card.title} (${card.column})`}`;
+  if (link !== undefined) parts.push(card === undefined ? `card ${link.id}` : `${card.title} (${card.column})`);
+  return parts.join(', ');
 }
 
 // How many entries `feedback list` prints unless told: the log holds megabytes, more than a tool
@@ -161,13 +165,14 @@ export const FEEDBACK_LIST_LIMIT = 50;
 // What `feedback list` prints: the counts over every entry, then the newest `limit`, each its head line
 // with its id and triage, and then the call and the text, indented, whole, and what was left out.
 export function frictionListText(entries: readonly FrictionEntry[], triage: Triage, limit = FEEDBACK_LIST_LIMIT): string {
-  const lines = [countsLine(entries, triage)];
+  const groups = groupsById(entries);
+  const lines = [countsLine(entries, triage, groups)];
   const shown = newestFirst(entries).slice(0, limit);
   if (shown.length < entries.length) lines.push(`showing the newest ${shown.length}; --limit or --since for others`);
   for (const entry of shown) {
     const where = [entry.project, workOf(entry), entry.pane === undefined ? null : `pane ${entry.pane}`].filter((part) => part != null).join(' · ');
-    const id = entryId(entry);
-    lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`, `  id ${id}: ${triageText(triage, id)}`);
+    const group = groups.get(entryId(entry))!;
+    lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`, `  id ${group.id}: ${triageText(triage, group)}`);
     if (entry.command !== undefined) lines.push(`  ${entry.command}`);
     lines.push(...entry.text.split('\n').map((line) => `  ${line}`));
   }

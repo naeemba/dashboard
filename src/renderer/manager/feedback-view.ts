@@ -9,7 +9,7 @@ import {
   type FrictionFilter,
 } from '../../shared/friction/friction-list';
 import {
-  groupedEntries, NO_TRIAGE, triageCounts, triageState, TRIAGE_STATES,
+  groupedEntries, NO_TRIAGE, seenAgain, triageCounts, triageState, TRIAGE_STATES,
   type CardLink, type FrictionGroup, type Triage, type TriageState,
 } from '../../shared/friction/friction-triage';
 import { linkRows, withCardFrom } from './friction-card';
@@ -92,13 +92,15 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
 
   // Where the row stands, after its second line: a count of its repeats, its card's title and column.
   function triageLine(group: FrictionGroup): HTMLElement | null {
-    const state = triageState(triage, group.id);
+    const state = triageState(triage, group);
+    const again = seenAgain(triage, group);
     const link = triage.records[group.id]?.card;
     const card = link === undefined ? undefined : triage.cards[link.id];
     const parts: HTMLElement[] = [];
     if (group.entries.length > 1) parts.push(element('span', 'feedback-repeats', `×${group.entries.length}`));
     if (link !== undefined) parts.push(element('span', 'feedback-card', card === undefined ? `card ${link.id.slice(0, 8)}, not on its board` : `${card.title} · ${card.column}`));
     if (state === 'handled') parts.push(element('span', 'feedback-handled', 'handled'));
+    if (again > 0) parts.push(element('span', 'feedback-again', `seen again after handled ×${again}`));
     if (parts.length === 0) return null;
     const line = element('p', 'feedback-triage');
     line.append(...parts);
@@ -141,8 +143,8 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     // The triage counts are over every group the other filters keep, so `3 new` reads the same
     // whichever triage the list shows.
     const narrowed = groupedEntries(filtered(entries, filter));
-    const states = triageCounts(narrowed.map((group) => group.id), triage);
-    const grouped = byDay(narrowed.filter((group) => triageFilter === null || triageState(triage, group.id) === triageFilter), Date.now());
+    const states = triageCounts(narrowed, triage);
+    const grouped = byDay(narrowed.filter((group) => triageFilter === null || triageState(triage, group) === triageFilter), Date.now());
     // The rows in the order drawn, newest first, which is the order the arrows walk.
     shown = grouped.flatMap((day) => day.entries);
     selected = heldIndex(shown.map((group) => group.id), previous?.id, selected);
@@ -275,7 +277,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
         }
         case 'feedback-tick': {
           const group = shown[selected];
-          if (group !== undefined) triaged(options.bridge.tickFriction(group.id, triage.records[group.id]?.handled === undefined), 'Not ticked');
+          if (group !== undefined) triaged(options.bridge.tickFriction(group.id, triageState(triage, group) !== 'handled'), 'Not ticked');
           return;
         }
         case 'feedback-filter': return walkFilter(action.filter);

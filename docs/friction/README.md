@@ -48,6 +48,9 @@ cannot.
   it: 33 refusals of `pnpm check` are one id, linked or ticked once, and the
   34th is already triaged. An entry is **new** until it is linked to a card or
   ticked **handled**; a linked one counts as handled once its card is in Done.
+  An entry that happens again after the moment it was handled (its tick, or
+  its card's last change once in Done, the later) makes its group new again:
+  the fix did not hold.
   `dashboard feedback link <entry> <card id> [--project <name>]` links one to
   a card on the board of the folder you are in (its checkout's, from a
   worktree), `feedback handled <entry>` ticks one; both are MCP tools too.
@@ -68,7 +71,8 @@ app's own events on the page, each tagged `agent` or the event's kind
 (`heavy-run`, `memory-kill`). Text wraps; nothing
 is cut to one line. Repeats of an entry are one row at the newest one's time,
 `×33` under it, beside its card's title and column (`Fix the guard · Doing`)
-and `handled`. After the level counts, the header counts the rows new, linked
+and `handled`, or in red `seen again after handled ×2` when it came back
+after. After the level counts, the header counts the rows new, linked
 and handled under the other filters.
 
 The arrows walk the rows, Enter (or a click) opens a row whole: why, the call,
@@ -137,5 +141,5 @@ from other processes.
 - Two processes rotating the file at once can drop the older file early; a
   lock if that is ever seen. The same for the triage file: a tick in the app
   and a link from the command in the same instant can lose one.
-- A handled entry that happens again stays handled: it shares its id. A
-  repeat after the fix shipped is not told apart from the ones before it.
+- A Done card's moment is its last change, so a comment on it after the move
+  moves the moment later; a card with no time on it is handled for good.

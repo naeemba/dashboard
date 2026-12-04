@@ -20,8 +20,9 @@ export type CardLink = { id: string; project: string };
 export type TriageRecord = { card?: CardLink; handled?: string };
 export type TriageRecords = Record<string, TriageRecord>;
 
-// A linked card as its board says it is now, read by main (friction-triage-store.ts).
-export type LinkedCard = { title: string; column: string };
+// A linked card as its board says it is now, read by main (friction-triage-store.ts). `updatedAt` is
+// when it last moved or changed, which for a card in Done is when its friction counts as handled.
+export type LinkedCard = { title: string; column: string; updatedAt?: string };
 export type Triage = { records: TriageRecords; cards: Record<string, LinkedCard> };
 export const NO_TRIAGE: Triage = { records: {}, cards: {} };
 
@@ -40,17 +41,32 @@ export function entryId(entry: FrictionEntry): string {
   return hash.toString(16).padStart(8, '0');
 }
 
-export function triageState(triage: Triage, id: string): TriageState {
-  const record = triage.records[id];
-  if (record?.handled !== undefined) return 'handled';
-  if (record?.card === undefined) return 'new';
-  // Its card done is its friction handled: whoever moved it there did the work.
-  const card = triage.cards[record.card.id];
-  return card !== undefined && isColumnNamed(card.column, DONE_COLUMN) ? 'handled' : 'linked';
-}
-
 // One row of the Feedback section: the entries of one group, newest first, at its newest's time.
 export type FrictionGroup = { id: string; time: string; latest: FrictionEntry; entries: FrictionEntry[] };
+
+// When the group was handled, or null: its tick, or its card's last change once the card is in Done
+// (whoever moved it there did the work), the later of the two. A Done card with no time on it is ''
+// (handled, at no moment a repeat can be after).
+export function handledAt(triage: Triage, id: string): string | null {
+  const record = triage.records[id];
+  const card = record?.card === undefined ? undefined : triage.cards[record.card.id];
+  const done = card !== undefined && isColumnNamed(card.column, DONE_COLUMN) ? card.updatedAt ?? '' : null;
+  const ticked = record?.handled ?? null;
+  if (ticked === null || done === null) return ticked ?? done;
+  return Date.parse(ticked) > Date.parse(done) ? ticked : done;
+}
+
+// How many of the group's entries came after it was handled: a refusal seen again after its fix
+// landed means the fix did not work, so the group is new again.
+export function seenAgain(triage: Triage, group: Pick<FrictionGroup, 'id' | 'entries'>): number {
+  const at = handledAt(triage, group.id);
+  return at === null ? 0 : group.entries.filter((entry) => Date.parse(entry.time) > Date.parse(at)).length;
+}
+
+export function triageState(triage: Triage, group: Pick<FrictionGroup, 'id' | 'entries'>): TriageState {
+  if (handledAt(triage, group.id) !== null) return seenAgain(triage, group) > 0 ? 'new' : 'handled';
+  return triage.records[group.id]?.card === undefined ? 'new' : 'linked';
+}
 
 // The groups, newest first by their newest entry, so a repeat moves its row up to today.
 export function groupedEntries(entries: readonly FrictionEntry[]): FrictionGroup[] {
@@ -64,9 +80,14 @@ export function groupedEntries(entries: readonly FrictionEntry[]): FrictionGroup
   return [...groups.values()];
 }
 
-export function triageCounts(ids: readonly string[], triage: Triage): Record<TriageState, number> {
+// Each entry's group among `entries`, by its id: an entry's triage is its group's.
+export function groupsById(entries: readonly FrictionEntry[]): Map<string, FrictionGroup> {
+  return new Map(groupedEntries(entries).map((group) => [group.id, group]));
+}
+
+export function triageCounts(groups: readonly FrictionGroup[], triage: Triage): Record<TriageState, number> {
   const counts = { new: 0, linked: 0, handled: 0 };
-  for (const id of ids) counts[triageState(triage, id)] += 1;
+  for (const group of groups) counts[triageState(triage, group)] += 1;
   return counts;
 }
 
@@ -111,5 +132,7 @@ export function withHandled(records: TriageRecords, id: string, handled: string 
 // A card on a board, with the column it is in, or undefined.
 export function linkedCard(board: Board | null, id: string): LinkedCard | undefined {
   const at = board === null ? null : selectionOf(board, id);
-  return board === null || at === null ? undefined : { title: cardAt(board, at)!.title, column: board.columns[at.column].name };
+  if (board === null || at === null) return undefined;
+  const { title, updatedAt } = cardAt(board, at)!;
+  return { title, column: board.columns[at.column].name, ...(updatedAt === undefined ? {} : { updatedAt }) };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FrictionEntry } from './friction-entry';
 import {
-  entryId, groupedEntries, linkedCard, parseTriageRecords, triageCounts, triageState, withHandled, withLink, type Triage,
+  entryId, groupedEntries, handledAt, linkedCard, seenAgain, parseTriageRecords, triageCounts, triageState, withHandled, withLink, type Triage,
 } from './friction-triage';
 
 const refusal = (time: string, project = '/work/dashboard'): FrictionEntry => ({
@@ -33,16 +33,41 @@ describe('groups', () => {
 
 describe('triage', () => {
   const id = entryId(wish);
-  const linked = (column: string): Triage => ({ records: { [id]: { card: { id: 'c1', project: '/p' } } }, cards: { c1: { title: 'Fix', column } } });
+  const [group] = groupedEntries([wish]);
+  const linked = (column: string, updatedAt?: string): Triage => ({
+    records: { [id]: { card: { id: 'c1', project: '/p' } } }, cards: { c1: { title: 'Fix', column, ...(updatedAt === undefined ? {} : { updatedAt }) } },
+  });
 
   it('reads new, linked, handled by a tick, and handled once its card is Done', () => {
-    expect(triageState({ records: {}, cards: {} }, id)).toBe('new');
-    expect(triageState(linked('Doing'), id)).toBe('linked');
-    expect(triageState(linked('done'), id)).toBe('handled');
-    expect(triageState({ records: { [id]: { handled: '2026-12-04T00:00:00Z' } }, cards: {} }, id)).toBe('handled');
+    expect(triageState({ records: {}, cards: {} }, group)).toBe('new');
+    expect(triageState(linked('Doing'), group)).toBe('linked');
+    expect(triageState(linked('done'), group)).toBe('handled');
+    expect(triageState({ records: { [id]: { handled: '2026-12-04T00:00:00Z' } }, cards: {} }, group)).toBe('handled');
     // A card no board has stays linked: it may be on a board not open here.
-    expect(triageState({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, id)).toBe('linked');
-    expect(triageCounts([id, 'other'], linked('Doing'))).toEqual({ new: 1, linked: 1, handled: 0 });
+    expect(triageState({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, group)).toBe('linked');
+    const [other] = groupedEntries([refusal('2026-12-01T00:00:00Z')]);
+    expect(triageCounts([group, other], linked('Doing'))).toEqual({ new: 1, linked: 1, handled: 0 });
+  });
+
+  it('is new again when it happens after it was handled, counting the repeats since', () => {
+    const before = refusal('2026-12-02T00:00:00.000Z');
+    const [once] = groupedEntries([before]);
+    const [again] = groupedEntries([before, refusal('2026-12-04T00:00:00.000Z'), refusal('2026-12-05T00:00:00.000Z')]);
+    const ticked: Triage = { records: { [once.id]: { handled: '2026-12-03T00:00:00.000Z' } }, cards: {} };
+    expect([triageState(ticked, once), seenAgain(ticked, once)]).toEqual(['handled', 0]);
+    expect([triageState(ticked, again), seenAgain(ticked, again)]).toEqual(['new', 2]);
+    // Its card moved to Done is the moment, the later of that and a tick.
+    const done = (updatedAt?: string): Triage => ({
+      records: { [once.id]: { card: { id: 'c1', project: '/p' }, handled: '2026-12-01T00:00:00.000Z' } },
+      cards: { c1: { title: 'Fix', column: 'Done', ...(updatedAt === undefined ? {} : { updatedAt }) } },
+    });
+    expect(handledAt(done('2026-12-04T12:00:00.000Z'), once.id)).toBe('2026-12-04T12:00:00.000Z');
+    expect(seenAgain(done('2026-12-04T12:00:00.000Z'), again)).toBe(1);
+    expect(handledAt(ticked, again.id)).toBe('2026-12-03T00:00:00.000Z');
+    // A Done card with no time on it: handled, with no moment a repeat can come after.
+    const undated: Triage = { records: { [once.id]: { card: { id: 'c1', project: '/p' } } }, cards: { c1: { title: 'Fix', column: 'Done' } } };
+    expect(triageState(undated, again)).toBe('handled');
+    expect(handledAt({ records: {}, cards: {} }, once.id)).toBeNull();
   });
 
   it('links and ticks without losing the other, and drops a record left with nothing', () => {
@@ -61,8 +86,9 @@ describe('triage', () => {
   });
 
   it('finds a card and its column on a board', () => {
-    const board = { columns: [{ name: 'Doing', cards: [{ id: 'c1', title: 'Fix', notes: '', priority: 'medium' as const, parent: null }] }] };
-    expect(linkedCard(board, 'c1')).toEqual({ title: 'Fix', column: 'Doing' });
+    const board = { columns: [{ name: 'Doing', cards: [{ id: 'c1', title: 'Fix', notes: '', priority: 'medium' as const, parent: null, updatedAt: 'then' }] }] };
+    expect(linkedCard(board, 'c1')).toEqual({ title: 'Fix', column: 'Doing', updatedAt: 'then' });
+    expect(linkedCard({ columns: [{ name: 'Doing', cards: [{ ...board.columns[0].cards[0], updatedAt: undefined }] }] }, 'c1')).toEqual({ title: 'Fix', column: 'Doing' });
     expect(linkedCard(board, 'c2')).toBeUndefined();
     expect(linkedCard(null, 'c1')).toBeUndefined();
   });

@@ -1,6 +1,6 @@
 import { cardAt } from '../../shared/board/board';
 import { filtered, frictionListText } from '../../shared/friction/friction-list';
-import { entryId, triageState, withHandled, withLink } from '../../shared/friction/friction-triage';
+import { entryId, groupsById, triageState, withHandled, withLink } from '../../shared/friction/friction-triage';
 import { appUserDataFolder } from '../command/app-address';
 import { isManagerHomeDirectory, peekBoard, projectRoot } from '../board/board-store';
 import { findCard } from '../board/board-cli';
@@ -21,8 +21,9 @@ export function runFeedbackProgram(words: readonly string[]): number {
   const { command } = parsed;
   if (command.verb === 'list') {
     const triage = readTriage(userData);
-    const entries = filtered(readFriction(userData), command.filter)
-      .filter((entry) => !command.onlyNew || triageState(triage, entryId(entry)) === 'new');
+    const kept = filtered(readFriction(userData), command.filter);
+    const groups = groupsById(kept);
+    const entries = kept.filter((entry) => !command.onlyNew || triageState(triage, groups.get(entryId(entry))!) === 'new');
     process.stdout.write(`${frictionListText(entries, triage, command.limit)}\n`);
     return 0;
   }
