@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T10:57:28.505Z",
-  "updatedAt": "2026-12-03T10:57:28.505Z",
-  "column": "Backlog",
-  "order": 14
+  "updatedAt": "2026-12-04T11:41:22.500Z",
+  "branch": "one-set-of-failure-matchers-for-pnpm-check",
+  "column": "Doing",
+  "order": 0
 }
