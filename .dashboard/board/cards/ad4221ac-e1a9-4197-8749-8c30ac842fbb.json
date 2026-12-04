@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-03T14:21:15.650Z",
-  "updatedAt": "2026-12-03T14:38:11.307Z",
-  "column": "Backlog",
-  "order": 19
+  "updatedAt": "2026-12-04T09:30:30.722Z",
+  "branch": "release-keep-re-running-a-leg-github-gave-n",
+  "column": "Doing",
+  "order": 0
 }
