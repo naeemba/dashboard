@@ -1,4 +1,4 @@
-import type { CardsPage } from './cards';
+import { cardsProjects, type CardsPage } from './cards';
 import { createCardsView } from './cards-view';
 import { createCommandView } from './command-view';
 import type { DashboardBridge, WorktreeEntry } from '../../shared/app/bridge';
@@ -58,6 +58,8 @@ export type ManagerPageOptions = {
   onJump(slot: number, index: number): void;
   onJumpWorktree: JumpToWorktree;
   onJumpNeed(need: Need): string;
+  // A card on its project's board, from the Feedback section's linked entries; what went wrong, or ''.
+  onJumpCard(projectPath: string, cardId: string): string;
   onAnswer(slot: number, index: number, key: string): void;
   onClose(slot: number): void;
   onSection(mode: Mode): void;
@@ -166,7 +168,12 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onError: (message) => options.onError('queues', message),
     onNotice: (message) => options.onNotice('queues', message),
   });
-  const feedback = createFeedbackView({ bridge: options.bridge, onError: (message) => options.onError('feedback', message) });
+  const feedback = createFeedbackView({
+    bridge: options.bridge,
+    onError: (message) => options.onError('feedback', message),
+    boards: () => cardsProjects(options.projects()).map((page) => page.project),
+    onJumpCard: options.onJumpCard,
+  });
   // The manager's own browser, signed in apart from every project's, for its main and its workers. Not
   // a section, as the terminals are not: Ctrl+Shift+B gets there, and the strip draws it after them.
   const browser = createBrowserView({

@@ -1,6 +1,7 @@
 import { relativeAge } from '../app/age';
 import { baseName } from '../app/base-name';
-import { type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
+import { newestFirst, type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
+import { entryId, groupedEntries, groupsById, seenAgain, triageState, type FrictionGroup, type Triage } from './friction-triage';
 
 // What the friction log reads as, with nothing read here (docs/friction): which entries a filter keeps,
 // the counts per level and kind, the days they fall on, and the words of a row. The manager's feedback
@@ -84,11 +85,6 @@ export function rowSource(entry: FrictionEntry): string {
   return entry.kind === 'feedback' ? 'agent' : entry.kind;
 }
 
-// Newest first by the time each says, not the file's order: several processes append to it.
-function newestFirst(entries: readonly FrictionEntry[]): FrictionEntry[] {
-  return [...entries].sort((one, other) => Date.parse(other.time) - Date.parse(one.time));
-}
-
 // Which work it was in: the card's title, else its branch, else the folder when it is not the project's.
 export function workOf(entry: FrictionEntry): string | null {
   if (entry.cardTitle !== undefined) return entry.cardTitle;
@@ -118,11 +114,11 @@ function dayHeading(key: string, now: number): string {
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export type FrictionDay = { heading: string; entries: FrictionEntry[] };
+export type FrictionDay<Item = FrictionEntry> = { heading: string; entries: Item[] };
 
-// The entries newest first, under the day each fell on.
-export function byDay(entries: readonly FrictionEntry[], now: number): FrictionDay[] {
-  const days: FrictionDay[] = [];
+// The entries, or the groups of them, newest first, under the day each fell on.
+export function byDay<Item extends { time: string }>(entries: readonly Item[], now: number): FrictionDay<Item>[] {
+  const days: FrictionDay<Item>[] = [];
   let last: string | null = null;
   for (const entry of newestFirst(entries)) {
     const key = dayKey(Date.parse(entry.time));
@@ -133,12 +129,52 @@ export function byDay(entries: readonly FrictionEntry[], now: number): FrictionD
   return days;
 }
 
-// The counts: `3 entries: 1 error, 2 warn, 0 info`, then by kind.
-function countsLine(counts: FrictionCounts): string {
-  const total = counts.levels.error + counts.levels.warn + counts.levels.info;
-  const levels = `${total} ${total === 1 ? 'entry' : 'entries'}: ${counts.levels.error} error, ${counts.levels.warn} warn, ${counts.levels.info} info`;
-  if (counts.kinds.length === 0) return levels;
-  return `${levels}\nby kind: ${counts.kinds.map(([kind, count]) => `${kind} ${count}`).join(', ')}`;
+// The counts: `3 entries: 1 error, 2 warn, 0 info`, then by kind, then by triage.
+function countsLine(entries: readonly FrictionEntry[], triage: Triage, groups: Map<string, FrictionGroup>): string {
+  const counts = frictionCounts(entries);
+  const total = entries.length;
+  const lines = [`${total} ${total === 1 ? 'entry' : 'entries'}: ${counts.levels.error} error, ${counts.levels.warn} warn, ${counts.levels.info} info`];
+  if (counts.kinds.length > 0) lines.push(`by kind: ${counts.kinds.map(([kind, count]) => `${kind} ${count}`).join(', ')}`);
+  // Per group, weighted by its size: a state read per entry rereads the whole group each time.
+  const states = { new: 0, linked: 0, handled: 0 };
+  for (const group of groups.values()) states[triageState(triage, group)] += group.entries.length;
+  if (total > 0) lines.push(`by triage: ${states.new} new, ${states.linked} linked, ${states.handled} handled`);
+  return lines.join('\n');
+}
+
+export type TriagePart = { kind: 'repeats' | 'card' | 'handled' | 'again'; text: string };
+
+// What a row says of where its group stands, after its second line: how often it happened, its card's
+// title and column when its board has it, handled, and how often it was seen again after that.
+export function triageParts(triage: Triage, group: FrictionGroup): TriagePart[] {
+  const parts: TriagePart[] = [];
+  if (group.entries.length > 1) parts.push({ kind: 'repeats', text: `×${group.entries.length}` });
+  const link = triage.records[group.id]?.card;
+  const card = link === undefined ? undefined : triage.cards[link.id];
+  if (link !== undefined) {
+    parts.push({ kind: 'card', text: card === undefined ? `card ${link.id.slice(0, 8)}, not on its board` : `${card.title} · ${card.column}` });
+  }
+  const state = triageState(triage, group);
+  if (state === 'handled') parts.push({ kind: 'handled', text: 'handled' });
+  const again = seenAgain(triage, group);
+  if (again > 0) parts.push({ kind: 'again', text: `seen again after handled ×${again}` });
+  return parts;
+}
+
+// The same for `feedback list`, its state named first whatever it is.
+export function triageText(triage: Triage, group: FrictionGroup): string {
+  const parts = triageParts(triage, group).filter((part) => part.kind !== 'handled').map((part) => part.text);
+  return [triageState(triage, group), ...parts].join(', ');
+}
+
+// How often a group was seen: once, or how many times since its first, at the time `time` words.
+export function seenText(group: FrictionGroup, time: (iso: string) => string): string {
+  return group.entries.length === 1 ? 'once' : `${group.entries.length} times, first ${time(group.entries.at(-1)!.time)}`;
+}
+
+// The entries whose group is new, for `feedback list --new`.
+export function newEntries(entries: readonly FrictionEntry[], triage: Triage): FrictionEntry[] {
+  return groupedEntries(entries).filter((group) => triageState(triage, group) === 'new').flatMap((group) => group.entries);
 }
 
 // How many entries `feedback list` prints unless told: the log holds megabytes, more than a tool
@@ -146,14 +182,16 @@ function countsLine(counts: FrictionCounts): string {
 export const FEEDBACK_LIST_LIMIT = 50;
 
 // What `feedback list` prints: the counts over every entry, then the newest `limit`, each its head line
-// and then the call and the text, indented, whole, and what was left out.
-export function frictionListText(entries: readonly FrictionEntry[], limit = FEEDBACK_LIST_LIMIT): string {
-  const lines = [countsLine(frictionCounts(entries))];
+// with its id and triage, and then the call and the text, indented, whole, and what was left out.
+export function frictionListText(entries: readonly FrictionEntry[], triage: Triage, limit = FEEDBACK_LIST_LIMIT): string {
+  const groups = groupsById(entries);
+  const lines = [countsLine(entries, triage, groups)];
   const shown = newestFirst(entries).slice(0, limit);
   if (shown.length < entries.length) lines.push(`showing the newest ${shown.length}; --limit or --since for others`);
   for (const entry of shown) {
     const where = [entry.project, workOf(entry), entry.pane === undefined ? null : `pane ${entry.pane}`].filter((part) => part != null).join(' · ');
-    lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`);
+    const group = groups.get(entryId(entry))!;
+    lines.push('', `${entry.time} ${entry.level} ${entry.kind}${where === '' ? '' : ` ${where}`}`, `  id ${group.id}: ${triageText(triage, group)}`);
     if (entry.command !== undefined) lines.push(`  ${entry.command}`);
     lines.push(...entry.text.split('\n').map((line) => `  ${line}`));
   }
@@ -183,6 +221,3 @@ export function localTime(time: string): string {
   const date = new Date(time);
   return Number.isNaN(date.getTime()) ? time : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 }
-
-// A row's key, stable across reads of the file, so the selection and the opened row survive one.
-export const entryKey = (entry: FrictionEntry): string => JSON.stringify([entry.time, entry.kind, entry.pane ?? '', entry.text]);

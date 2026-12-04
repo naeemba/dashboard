@@ -119,6 +119,12 @@ settings, and stays.
 | settings.pace | settings.pace, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeBudget` its `writeFile` port | `dashboard budget --pace` | no |
 | notes.write | `notes:write`, `project-files-ipc.ts:56`; `ink:write` `:64` | IPC | one writer each; no action needed |
 
+### friction
+
+| Verb | Where | Doors | Bypass |
+|---|---|---|---|
+| link, tick | `changeTriage`, `friction/friction-triage-store.ts` | IPC `friction:link`, `friction:tick`; CLI `feedback link`, `feedback handled` | one writer for the app and the command; no action needed |
+
 ### update
 
 | Verb | Where | Doors | Bypass |

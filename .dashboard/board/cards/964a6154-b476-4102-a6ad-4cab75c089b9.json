@@ -5,15 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-04T13:10:40.637Z",
-  "updatedAt": "2026-12-04T13:25:09.345Z",
+  "updatedAt": "2026-12-04T14:04:20.108Z",
   "branch": "feedback-triage-link-an-entry-to-a-card-tic",
   "pullRequest": 544,
   "comments": [
     {
       "at": "2026-12-04T13:25:09.309Z",
       "body": "Pull request #544 opened: Feedback triage: link an entry to a card, tick it handled, see only what is new https://github.com/naeemba/dashboard/pull/544"
+    },
+    {
+      "at": "2026-12-04T14:02:50.238Z",
+      "body": "Review loop converged in 3 rounds: 11 findings fixed (7c6871ae, 9479a351), none rejected, nothing open. CI green on the head commit. Converged, ready to merge."
+    },
+    {
+      "at": "2026-12-04T14:04:20.036Z",
+      "body": "Pull request #544 merged: Feedback triage: link an entry to a card, tick it handled, see only what is new https://github.com/naeemba/dashboard/pull/544"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 460
 }

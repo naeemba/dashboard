@@ -14,10 +14,12 @@ export type JumpPorts = {
 
 export type Jumps = {
   goToPane(slot: number, index: number): void;
-  // These two hand back a sentence saying why they could not land, or '' when they did.
+  // These hand back a sentence saying why they could not land, or '' when they did.
   jumpToWorktree(entry: WorktreeEntry): string;
   // An item on the manager's queue, wherever it points.
   jumpToNeed(need: Need): string;
+  // A card on its project's board: the Feedback section's linked entries.
+  jumpToCard(projectPath: string, cardId: string): string;
 };
 
 export function createJumps(ports: JumpPorts): Jumps {
@@ -65,5 +67,5 @@ export function createJumps(ports: JumpPorts): Jumps {
     return '';
   }
 
-  return { goToPane, jumpToWorktree, jumpToNeed };
+  return { goToPane, jumpToWorktree, jumpToNeed, jumpToCard };
 }
