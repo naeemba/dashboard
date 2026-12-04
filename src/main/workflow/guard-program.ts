@@ -145,9 +145,15 @@ export async function hookAnswer(
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
   // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).
-  if (refusal !== null && !queueRefused) recordRefusal(input, refusal.kind, answer, machine);
+  if (refusal !== null && !queueRefused && recordedHere(refusal.kind, jobs)) recordRefusal(input, refusal.kind, answer, machine);
   return answer;
 }
+
+// Whether this entry writes a refusal of this guard. The `--jobs` entry never runs alone: the settings
+// that carry it carry the plain entry too, which hears every call it does (board-guard.ts), runs the
+// same guards first and refuses alike. So it writes only its own guards' refusals, or every refusal of
+// a Bash call was in the log twice, a few milliseconds apart (2026-12-04).
+const recordedHere = (kind: GuardKind, jobs: boolean) => !jobs || kind === 'heavy-run' || kind === 'shared-tooling';
 
 // The refusal to print, or the registration the guard made itself in its place, and whether the queue
 // refused that registration and recorded it. Not reaching the app, or main refusing before the queue, is

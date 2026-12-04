@@ -115,6 +115,17 @@ describe('board guard', () => {
     ]);
   });
 
+  it('records a refusal both entries make once, from the plain entry', async () => {
+    const recorded: unknown[] = [];
+    const machine = { ...nothing, record: (entry: unknown) => { recorded.push(entry); } };
+    const edit = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'rm .dashboard/board/cards/a.json' }, cwd: '/p' });
+    // A session the app started runs the plain entry and the `--jobs` one on the same call; both refuse.
+    const plain = await hookAnswer(edit, '/app/board.js', 'board.js', machine, undefined);
+    expect(await hookAnswer(edit, '/app/board.js', 'board.js', machine, undefined, true)).toBe(plain);
+    expect(await hookAnswer(edit, '/app/board.js', 'board.js', machine, undefined, true, true)).toBe(plain);
+    expect(recorded).toEqual([expect.objectContaining({ kind: 'board' })]);
+  });
+
   it('leaves a registration the queue refused to main, which records it as job-refused', async () => {
     const recorded: unknown[] = [];
     const machine = {
