@@ -7,6 +7,7 @@ import {
   brokenJobs,
   changesFromLog,
   ciOutcome,
+  logArguments,
   mainRefusal,
   nextAttempt,
   otherRunGoing,
@@ -15,9 +16,8 @@ import {
   runnerlessLegs,
 } from './release-checks.mjs';
 
-// The format changesFromLog reads. A log of a range can outgrow one argument, so it is read here.
-const gitLog = (range) =>
-  execFileSync('git', ['log', '--first-parent', '--format=%x1e%s%x1f%b%x1f', '--name-only', range], { encoding: 'utf8' });
+// A log of a range can outgrow one argument, so it is read here.
+const gitLog = (range) => execFileSync('git', [...logArguments, range], { encoding: 'utf8' });
 
 const [step, ...rest] = process.argv.slice(2);
 if (step === 'main' && rest.length === 4) {

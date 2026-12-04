@@ -164,20 +164,18 @@ describe('nextAttempt', () => {
   });
 });
 
-// `git log --first-parent --format=%x1e%s%x1f%b%x1f --name-only v2.66.0..v2.67.0`: the Friction log
-// pull request added the Feedback tab, its key and the feedback command, and README.md was untouched.
+// `git` with logArguments over v2.66.0..v2.67.0: the Friction log pull request added the Feedback
+// tab, its key and the feedback command, and README.md was untouched.
 const realRange = changesFromLog(readFileSync(new URL('./release-runs/v2.66.0..v2.67.0.log', import.meta.url), 'utf8'));
+const friction = realRange.find((change) => change.title.startsWith('#530'));
 
 describe('changesFromLog', () => {
   it('titles a merged pull request by its number and title, and any other commit by its subject', () => {
-    expect(realRange.find((change) => change.title.startsWith('#530'))).toEqual(
-      expect.objectContaining({ title: '#530 Friction log: the app records what agents run into, and agents can send feedback' }),
-    );
+    expect(friction.title).toBe('#530 Friction log: the app records what agents run into, and agents can send feedback');
     expect(realRange[0]).toEqual({ title: 'Release v2.67.0', files: ['CHANGELOG.md', 'package.json'] });
   });
 
   it("lists a merge's files against main before it", () => {
-    const friction = realRange.find((change) => change.title.startsWith('#530'));
     expect(friction.files).toContain('src/shared/manager/manager-sections.ts');
     expect(friction.files).not.toContain('');
   });

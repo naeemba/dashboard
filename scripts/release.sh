@@ -54,14 +54,15 @@ else relation=other
 fi
 refusal=$(node scripts/release-checks-step.mjs main "$mode" "$branch" "$tree" "$relation")
 [ -z "$refusal" ] || stop "$refusal"
-# A user-facing change since the last release with README.md left alone (workflow-decision-18).
-if [ "$mode" = bump ] && [ -z "$readme_ok" ]; then
-  last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)
-  refusal=$(node scripts/release-checks-step.mjs readme "$last")
-  [ -z "$refusal" ] || stop "$refusal"
-fi
 
 if [ "$mode" = bump ]; then
+  # A user-facing change since the last release with README.md left alone (workflow-decision-18).
+  if [ -z "$readme_ok" ]; then
+    last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' HEAD)
+    refusal=$(node scripts/release-checks-step.mjs readme "$last")
+    [ -z "$refusal" ] || stop "$refusal"
+  fi
+
   # Every CI run on this commit (a re-run updates its run in place), waited on until all have finished.
   while :; do
     runs=$(retry gh run list --workflow ci.yml --commit "$head" --json status,conclusion)

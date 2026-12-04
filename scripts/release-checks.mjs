@@ -93,15 +93,18 @@ export function nextAttempt({ status, conclusion, attempt, createdAt, jobs }, re
 // What makes a change one a person using the app would read about in README.md, by the files it
 // changes. A test file never counts.
 const userFacing = [
-  ['a key or action', (file) => /^src\/shared\/keys\/[\w-]*actions\.ts$/.test(file)],
-  ['a setting', (file) => file.startsWith('src/shared/settings/')],
-  ['a screen or manager tab', (file) => file === 'src/shared/keys/modes.ts' || file === 'src/shared/manager/manager-sections.ts'],
-  ['a command verb or MCP tool', (file) => /^src\/main\/.*-cli\.ts$/.test(file) || file === 'src/main/command/mcp-tools.ts'],
-  ['install or platform support', (file) => file === 'forge.config.ts' || file === 'scripts/rebuild.sh'],
+  ['a key or action', /^src\/shared\/keys\/[\w-]*actions\.ts$/],
+  ['a setting', /^src\/shared\/settings\//],
+  ['a screen or manager tab', /^src\/shared\/(keys\/modes|manager\/manager-sections)\.ts$/],
+  ['a command verb or MCP tool', /^src\/main\/(.*-cli|command\/mcp-tools)\.ts$/],
+  ['install or platform support', /^(forge\.config\.ts|scripts\/rebuild\.sh)$/],
 ];
 
-// The changes in a range, from `git log --first-parent --format=%x1e%s%x1f%b%x1f --name-only`: one per
-// commit on main, a merged pull request titled `#<n> <its title>`, any other commit by its subject.
+// The `git log` arguments, before the range, whose output changesFromLog reads.
+export const logArguments = ['log', '--first-parent', '--format=%x1e%s%x1f%b%x1f', '--name-only'];
+
+// The changes in a range, from `git` with logArguments: one per commit on main, a merged pull
+// request titled `#<n> <its title>`, any other commit by its subject.
 export function changesFromLog(log) {
   return log
     .split('\x1e')
@@ -110,7 +113,7 @@ export function changesFromLog(log) {
       const [subject, body, files] = record.split('\x1f');
       const number = /^Merge pull request (#\d+)/.exec(subject)?.[1];
       return {
-        title: number ? `${number} ${body.trim().split('\n')[0]}` : subject,
+        title: number ? `${number} ${body.trim().split('\n')[0] || subject}` : subject,
         files: files.split('\n').filter(Boolean),
       };
     });
@@ -121,9 +124,8 @@ export function changesFromLog(log) {
 export function readmeRefusal(changes, tag) {
   if (changes.some((change) => change.files.includes('README.md'))) return '';
   const lines = changes.flatMap(({ title, files }) => {
-    const kinds = userFacing
-      .filter(([, matches]) => files.some((file) => !file.endsWith('.test.ts') && matches(file)))
-      .map(([kind]) => kind);
+    const shipped = files.filter((file) => !file.endsWith('.test.ts'));
+    const kinds = userFacing.filter(([, pattern]) => shipped.some((file) => pattern.test(file))).map(([kind]) => kind);
     return kinds.length === 0 ? [] : [`  ${title} (${kinds.join(', ')})`];
   });
   if (lines.length === 0) return '';
