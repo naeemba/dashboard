@@ -1,6 +1,5 @@
 import type { BaseBranch } from '../app/base-branch';
-import type { Forge } from '../app/forge';
-import { isRecord } from '../../shared/app/is-record';
+import { failureLine } from './failure-line';
 import { readFlagWords } from './flags';
 import type { ProgramAnswer } from './gh-answer';
 
@@ -50,54 +49,48 @@ export function nextDocsId(feature: string, kind: IdKind, baseLines: readonly st
   return `${feature}-${kind}-${Math.max(0, ...taken) + 1}`;
 }
 
-// git and the forge's CLI in the project, each answer read rather than thrown (gh-answer.ts).
+// git in the project, read rather than thrown (gh-answer.ts); the open pull requests' numbers, or
+// GitLab's merge requests' iids, throwing when the forge cannot answer (openPullRequests); and one's
+// diff, through gh or glab.
 export type DocsPorts = {
   git(words: string[]): Promise<ProgramAnswer>;
-  forge: Forge;
-  forgeCli(words: string[]): Promise<ProgramAnswer>;
+  openNumbers(): Promise<number[]>;
+  diff(number: number): Promise<ProgramAnswer>;
 };
 export type NextIdAnswer = { ok: true; id: string; unread: string[] } | { ok: false; message: string };
 
 // Diffs asked at once: enough to be quick, few enough to stay under GitHub's limit on concurrent calls.
 const DIFFS_AT_ONCE = 8;
-const firstLine = (output: string) => output.split('\n')[0] ?? '';
 
-// The open pull requests' numbers, or GitLab's merge requests' iids. One page of each: 200 on GitHub,
-// 100 on GitLab. ponytail: a project with more open than that misses the rest; page them if one does.
-async function openNumbers(ports: DocsPorts): Promise<string[] | { message: string }> {
-  const github = ports.forge === 'github';
-  const listed = await ports.forgeCli(github
-    ? ['pr', 'list', '--limit', '200', '--json', 'number', '-q', '.[].number']
-    : ['mr', 'list', '-P', '100', '-F', 'json']);
-  if (!listed.ok) return { message: `cannot list the open ${github ? 'pull' : 'merge'} requests: ${listed.output}` };
-  if (github) return listed.output.split('\n').filter((line) => line !== '');
-  try {
-    const parsed: unknown = JSON.parse(listed.output === '' ? '[]' : listed.output);
-    return (Array.isArray(parsed) ? parsed : []).flatMap((each: unknown) => (isRecord(each) && typeof each.iid === 'number' ? [String(each.iid)] : []));
-  } catch {
-    return { message: `glab mr list printed no JSON: ${firstLine(listed.output)}` };
-  }
+async function baseLines(ports: DocsPorts, { remote, branch }: BaseBranch): Promise<string[] | { message: string }> {
+  // No FETCH_HEAD: two workers fetching in one repository at once had one exit 128 writing it.
+  const fetched = await ports.git(['fetch', '--no-write-fetch-head', remote, branch]);
+  if (!fetched.ok) return { message: `cannot fetch ${branch} from ${remote}: ${fetched.output}` };
+  // git grep exits 1, saying nothing, when no line matches.
+  const grepped = await ports.git(['grep', '-h', '-e', '^## ', `${remote}/${branch}`, '--', 'docs']);
+  if (!grepped.ok && grepped.output !== '') return { message: `cannot read docs on ${remote}/${branch}: ${grepped.output}` };
+  return grepped.output.split('\n');
 }
 
-export async function findNextDocsId(ports: DocsPorts, base: BaseBranch, command: { feature: string; kind: IdKind }): Promise<NextIdAnswer> {
-  // No FETCH_HEAD: two workers fetching in one repository at once had one exit 128 writing it.
-  const fetched = await ports.git(['fetch', '--no-write-fetch-head', base.remote, base.branch]);
-  if (!fetched.ok) return { ok: false, message: `cannot fetch ${base.branch} from ${base.remote}: ${fetched.output}` };
-  // git grep exits 1, saying nothing, when no line matches.
-  const grepped = await ports.git(['grep', '-h', '-e', '^## ', `${base.remote}/${base.branch}`, '--', 'docs']);
-  if (!grepped.ok && grepped.output !== '') return { ok: false, message: `cannot read docs on ${base.remote}/${base.branch}: ${grepped.output}` };
-  const numbers = await openNumbers(ports);
+export async function findNextDocsId(ports: DocsPorts, base: BaseBranch, { feature, kind }: { feature: string; kind: IdKind }): Promise<NextIdAnswer> {
+  // The list needs nothing from the fetch, so it is asked meanwhile.
+  const [lines, numbers] = await Promise.all([
+    baseLines(ports, base),
+    ports.openNumbers().catch((error: unknown) => ({ message: `cannot list the open pull requests: ${failureLine(error)}` })),
+  ]);
+  if (!Array.isArray(lines)) return { ok: false, message: lines.message };
   if (!Array.isArray(numbers)) return { ok: false, message: numbers.message };
-  const github = ports.forge === 'github';
-  const diffLines: string[] = [];
+  const added = `+## ${feature}-${kind}-`;
+  // Only each diff's id lines are kept: a pull request with a lockfile in it is megabytes.
+  const addedLines: string[] = [];
   const unread: string[] = [];
   for (let start = 0; start < numbers.length; start += DIFFS_AT_ONCE) {
     const batch = numbers.slice(start, start + DIFFS_AT_ONCE);
-    const diffs = await Promise.all(batch.map((number) => ports.forgeCli(github ? ['pr', 'diff', number] : ['mr', 'diff', number, '--raw'])));
+    const diffs = await Promise.all(batch.map((number) => ports.diff(number)));
     diffs.forEach((diff, index) => {
-      if (diff.ok) diffLines.push(...diff.output.split('\n'));
-      else unread.push(`${github ? '#' : '!'}${batch[index]}: ${firstLine(diff.output)}`);
+      if (diff.ok) addedLines.push(...diff.output.split('\n').filter((line) => line.startsWith(added)));
+      else unread.push(`${batch[index]}: ${diff.output.split('\n')[0]}`);
     });
   }
-  return { ok: true, id: nextDocsId(command.feature, command.kind, grepped.output.split('\n'), diffLines), unread };
+  return { ok: true, id: nextDocsId(feature, kind, lines, addedLines), unread };
 }

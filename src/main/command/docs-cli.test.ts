@@ -34,71 +34,58 @@ describe('nextDocsId', () => {
 
 const answered = (output: string, ok = true): ProgramAnswer => ({ ok, output });
 
-// git and the forge answering from a table of `words joined by spaces` to answers, every call kept.
-function fakePorts(forge: DocsPorts['forge'], answers: Record<string, ProgramAnswer>) {
+// git and the diffs answering from tables of `words joined by spaces` and numbers, every git call kept.
+function fakePorts(git: Record<string, ProgramAnswer>, open: number[] | Error = [], diffs: Record<number, ProgramAnswer> = {}) {
   const asked: string[] = [];
-  const ask = async (words: string[]) => {
-    const key = words.join(' ');
-    asked.push(key);
-    return answers[key] ?? answered(`unexpected: ${key}`, false);
+  const ports: DocsPorts = {
+    git: async (words) => {
+      asked.push(words.join(' '));
+      return git[words.join(' ')] ?? answered(`unexpected: ${words.join(' ')}`, false);
+    },
+    openNumbers: async () => {
+      if (open instanceof Error) throw open;
+      return open;
+    },
+    diff: async (number) => diffs[number] ?? answered(`unexpected diff ${number}`, false),
   };
-  return { asked, ports: { git: ask, forgeCli: ask, forge } satisfies DocsPorts };
+  return { asked, ports };
 }
 
 const BASE = { remote: 'origin', branch: 'main' };
 const FETCH = 'fetch --no-write-fetch-head origin main';
 const GREP = 'grep -h -e ^##  origin/main -- docs';
-const GITHUB_LIST = 'pr list --limit 200 --json number -q .[].number';
-const GITLAB_LIST = 'mr list -P 100 -F json';
 
 describe('findNextDocsId', () => {
-  it('reads every open pull request\'s diff on GitHub and names one it could not read', async () => {
-    const { ports } = fakePorts('github', {
-      [FETCH]: answered(''),
-      [GREP]: answered('## board-rule-4: a'),
-      [GITHUB_LIST]: answered('12\n15'),
-      'pr diff 12': answered('+## board-rule-6: new'),
-      'pr diff 15': answered('HTTP 406: diff too large', false),
+  it('reads every open pull request\'s diff and names one it could not read', async () => {
+    const { ports } = fakePorts({ [FETCH]: answered(''), [GREP]: answered('## board-rule-4: a') }, [12, 15], {
+      12: answered('+## board-rule-6: new\n+## board-decision-9: other'),
+      15: answered('HTTP 406: diff too large\nmore', false),
     });
     expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'rule' }))
-      .toEqual({ ok: true, id: 'board-rule-7', unread: ['#15: HTTP 406: diff too large'] });
-  });
-
-  it('reads the merge requests\' iids and raw diffs on GitLab', async () => {
-    const { ports } = fakePorts('gitlab', {
-      [FETCH]: answered(''),
-      [GREP]: answered('## board-decision-2: a'),
-      [GITLAB_LIST]: answered('[{"iid":7},{"iid":9}]'),
-      'mr diff 7 --raw': answered(''),
-      'mr diff 9 --raw': answered('+## board-decision-5: b'),
-    });
-    expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'decision' })).toEqual({ ok: true, id: 'board-decision-6', unread: [] });
+      .toEqual({ ok: true, id: 'board-rule-7', unread: ['15: HTTP 406: diff too large'] });
   });
 
   it('takes a git grep that matched nothing, and no open pull requests, as none taken', async () => {
-    const { ports } = fakePorts('github', { [FETCH]: answered(''), [GREP]: answered('', false), [GITHUB_LIST]: answered('') });
+    const { ports } = fakePorts({ [FETCH]: answered(''), [GREP]: answered('', false) });
     expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'rule' })).toEqual({ ok: true, id: 'board-rule-1', unread: [] });
   });
 
-  it('refuses on a failed fetch, without asking further', async () => {
-    const { ports, asked } = fakePorts('github', { [FETCH]: answered('fatal: unable to access', false) });
+  it('refuses on a failed fetch, without grepping', async () => {
+    const { ports, asked } = fakePorts({ [FETCH]: answered('fatal: unable to access', false) });
     expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'rule' }))
       .toEqual({ ok: false, message: 'cannot fetch main from origin: fatal: unable to access' });
     expect(asked).toEqual([FETCH]);
   });
 
   it('refuses a git grep that failed with a reason', async () => {
-    const { ports } = fakePorts('github', { [FETCH]: answered(''), [GREP]: answered('fatal: bad revision', false) });
+    const { ports } = fakePorts({ [FETCH]: answered(''), [GREP]: answered('fatal: bad revision', false) });
     expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'rule' }))
       .toEqual({ ok: false, message: 'cannot read docs on origin/main: fatal: bad revision' });
   });
 
-  it('refuses when the list cannot be read, on either forge', async () => {
-    const github = fakePorts('github', { [FETCH]: answered(''), [GREP]: answered(''), [GITHUB_LIST]: answered('gh: not logged in', false) });
-    expect(await findNextDocsId(github.ports, BASE, { feature: 'board', kind: 'rule' }))
+  it('refuses when the open pull requests cannot be listed', async () => {
+    const { ports } = fakePorts({ [FETCH]: answered(''), [GREP]: answered('') }, Object.assign(new Error('gh: not logged in'), { code: 1 }));
+    expect(await findNextDocsId(ports, BASE, { feature: 'board', kind: 'rule' }))
       .toEqual({ ok: false, message: 'cannot list the open pull requests: gh: not logged in' });
-    const gitlab = fakePorts('gitlab', { [FETCH]: answered(''), [GREP]: answered(''), [GITLAB_LIST]: answered('not json') });
-    expect(await findNextDocsId(gitlab.ports, BASE, { feature: 'board', kind: 'rule' }))
-      .toEqual({ ok: false, message: 'glab mr list printed no JSON: not json' });
   });
 });

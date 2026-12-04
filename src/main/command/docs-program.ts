@@ -7,6 +7,9 @@ import { runProgram } from '../app/git';
 import { findNextDocsId, parseDocsCommand } from './docs-cli';
 import { failureLine } from './failure-line';
 import { answering, gitHubIn, retried } from './gh-answer';
+import { openPullRequests } from '../board/merge-request';
+
+const LIST_TIMEOUT_MS = 60_000;
 
 // The whole of `dashboard docs` outside docs-cli.ts: the folder, git, gh or glab, and the answer
 // printed. The project is found as `pr` finds it: --project, else the one the folder is in.
@@ -23,8 +26,10 @@ export async function runDocsProgram(commandArguments: readonly string[]): Promi
     const github = gitHubIn(folder);
     const answer = await findNextDocsId({
       git: (words) => answering('git')(folder, words),
-      forge,
-      forgeCli: forge === 'github' ? (words) => retried(github, words) : (words) => answering('glab')(folder, words),
+      openNumbers: async () => (await openPullRequests(runProgram, folder, LIST_TIMEOUT_MS)).map(({ pull }) => pull.number),
+      diff: forge === 'github'
+        ? (number) => retried(github, ['pr', 'diff', String(number)])
+        : (number) => answering('glab')(folder, ['mr', 'diff', String(number), '--raw']),
     }, base, parsed);
     if (!answer.ok) {
       process.stderr.write(`${answer.message}\n`);
