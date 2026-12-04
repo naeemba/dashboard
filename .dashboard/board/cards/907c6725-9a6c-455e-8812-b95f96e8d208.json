@@ -5,14 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T11:40:30.925Z",
-  "updatedAt": "2026-12-04T13:01:40.334Z",
+  "updatedAt": "2026-12-04T13:15:17.993Z",
   "branch": "heavy-run-guard-reads-wrappers-through-the",
+  "pullRequest": 542,
   "comments": [
     {
       "at": "2026-12-04T13:01:09.282Z",
       "body": "Folded in from three cards filed by workers (now cancelled), all shell-guard gaps in the same reader: (a) 8f75553b: a quote in the middle of a word hides the path — touch \"$HOME\"/.claude/x goes through; (b) 7ac131f5: mv's joined -t/--target-directory folder — mv a --target-directory=$HOME/.claude goes through; (c) 6fce8127: a quoted verb reads as no verb — \"rm\" ~/.claude/x and \"claude\" get through. Fix all of them plus the items above in one PR, a test per exact command."
+    },
+    {
+      "at": "2026-12-04T13:15:17.962Z",
+      "body": "Pull request #542 opened: Guards read wrappers, quoted verbs and backslash escapes through one reader https://github.com/naeemba/dashboard/pull/542"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 0
 }
