@@ -5,6 +5,9 @@ import { installsRun, nearestLockfile, packageManagerGuard } from './package-man
 // Both sides go through `resolve`: on Windows the guard asks for `\work\app\.git` after a join and
 // `D:\work\app\.git` after a `cd` it resolved.
 const files = (...paths: string[]) => (path: string) => paths.map((entry) => resolve(entry)).includes(resolve(path));
+// The folders an install in /work/app reads, through `resolve` for the same reason.
+const resolvedInstalls = (command: string) =>
+  installsRun(command, '/work/app').map((install) => ({ ...install, folder: resolve(install.folder) }));
 
 describe('nearestLockfile', () => {
   it('finds the root lockfile from a package inside the repository', () => {
@@ -55,12 +58,12 @@ describe('installsRun', () => {
   });
 
   it('reads a sh -c as installing in the folder its own cd moves to', () => {
-    expect(installsRun("sh -c 'cd web && npm install'", '/work/app')).toEqual([{ manager: 'npm', folder: '/work/app/web' }]);
+    expect(resolvedInstalls("sh -c 'cd web && npm install'")).toEqual([{ manager: 'npm', folder: resolve('/work/app/web') }]);
   });
 
   it('reads a find -execdir as installing in the folder holding its start path', () => {
-    expect(installsRun(String.raw`find web -maxdepth 0 -execdir npm install \;`, '/work/app')).toEqual([{ manager: 'npm', folder: '/work/app' }]);
-    expect(installsRun(String.raw`find . -maxdepth 0 -execdir npm install \;`, '/work/app')).toEqual([{ manager: 'npm', folder: '/work/app' }]);
+    expect(resolvedInstalls(String.raw`find web -maxdepth 0 -execdir npm install \;`)).toEqual([{ manager: 'npm', folder: resolve('/work/app') }]);
+    expect(resolvedInstalls(String.raw`find . -maxdepth 0 -execdir npm install \;`)).toEqual([{ manager: 'npm', folder: resolve('/work/app') }]);
   });
 
   it.each([
