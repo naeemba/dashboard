@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T11:40:30.925Z",
-  "updatedAt": "2026-12-04T13:15:17.993Z",
+  "updatedAt": "2026-12-04T14:00:21.550Z",
   "branch": "heavy-run-guard-reads-wrappers-through-the",
   "pullRequest": 542,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-04T13:15:17.962Z",
       "body": "Pull request #542 opened: Guards read wrappers, quoted verbs and backslash escapes through one reader https://github.com/naeemba/dashboard/pull/542"
+    },
+    {
+      "at": "2026-12-04T14:00:21.550Z",
+      "body": "Review loop converged in 5 rounds, 9 findings fixed (commits cb21a266 33627fc6 6a9b201f b99b8205), 1 rejected as out of scope (hook-answer.ts:124, main has it too). CI green on the head commit; ready to merge. Two gaps from automated security review are still open in hook-answer.ts. (1) Word starts are read with /\\s/, but bash splits only on space, tab and newline: a form feed before # lets the guard read the rest of the line as a comment while bash runs it. (2) $'...' quoting is not recognised. Worth a follow-up card."
     }
   ],
   "column": "Review",
