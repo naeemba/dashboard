@@ -46,8 +46,10 @@ cannot.
 
 The manager's Feedback section. The header counts the entries shown per level,
 each with its icon in the level's colour (info blue, warn yellow, error red,
-from the theme, so Catppuccin and the default both read), and says the filters
-in force. Entries are grouped by day, newest first. A row is the level's icon,
+from the theme, so Catppuccin and the default both read), and shows the filters
+in force as chips, each with its value and the key that walks it, tinted while
+it narrows the list. Entries are grouped by day, newest first; a row spans the
+section, its title kept to a reading width of 110 characters. A row is the level's icon,
 a title line (the agent's words whole, or what refused and the call it
 refused), then the project, the card or worktree and how long ago, dimmed.
 Agent feedback sits on a raised surface with a bar in its level's colour, the
@@ -56,8 +58,9 @@ app's own events on the page, each tagged `agent` or the event's kind
 is cut to one line.
 
 The arrows walk the rows, Enter (or a click) opens a row whole: why, the call,
-the kind, project, card, branch, folder, pane, session and time. L, K and P walk
-the level, kind and project filters through each value and back to all; Escape
+the kind, project, card, branch, folder, pane, session and time, on the local
+clock. L, K and P (or a click on a chip) walk the level, kind and project
+filters through each value and back to all; Escape
 shows every entry again. The file is read each time you arrive, and again while
 you are there whenever it changes: main watches its data folder for it, since
 the hook and the command write it from other processes.

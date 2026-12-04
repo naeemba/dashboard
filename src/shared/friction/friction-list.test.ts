@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, frictionListText, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, sinceTime, workOf,
+  byDay, entryDetail, filtered, frictionCounts, frictionListText, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, sinceTime, workOf,
 } from './friction-list';
 
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).toISOString();
@@ -84,6 +84,13 @@ describe('a row', () => {
   it('opens on the why, the call and where, never the title again', () => {
     expect(entryDetail(refusal).map(([label]) => label)).toEqual(['why', 'call', 'kind', 'project', 'branch', 'folder', 'pane', 'time']);
     expect(entryDetail(wish).map(([label]) => label)).toEqual(['kind', 'project', 'time']);
+  });
+
+  it('says the time on the local clock, and the log\'s own text when it is no time', () => {
+    const time = entryDetail(refusal).find(([label]) => label === 'time')?.[1];
+    expect(time).toBe(new Date(2026, 11, 3, 14).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' }));
+    expect(time).not.toContain('T');
+    expect(localTime('unknown')).toBe('unknown');
   });
 });
 

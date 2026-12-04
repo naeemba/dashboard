@@ -174,8 +174,14 @@ export function entryDetail(entry: FrictionEntry): [string, string][] {
   field('folder', entry.folder);
   field('pane', entry.pane);
   field('session', entry.session);
-  field('time', entry.time);
+  field('time', localTime(entry.time));
   return detail;
+}
+
+// The entry's time on the machine's own clock, to the second; the log's own text when it is no time.
+export function localTime(time: string): string {
+  const date = new Date(time);
+  return Number.isNaN(date.getTime()) ? time : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
 // A row's key, stable across reads of the file, so the selection and the opened row survive one.
