@@ -316,17 +316,18 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 // written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps
 // its timeout, `stdbuf -o L pnpm test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
 // `&&`: the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
-function heavyParts(command: string): string[] {
+// `withWrappers` keeps each heavy part's wrappers, to tell a line holding only them from one with more.
+function heavyParts(command: string, withWrappers: boolean): string[] {
   return allCommands(command).flatMap((part) => {
     const bare = withoutHeap(bareCommand(part));
     if (invocation(bare, 'cd') !== null) return [bare];
     const heavy = readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
-    return heavy === undefined ? [] : [heavy.rest];
+    return heavy === undefined ? [] : [withWrappers ? bare : heavy.rest];
   });
 }
 
-export function heavyPart(command: string): string {
-  const parts = heavyParts(command);
+export function heavyPart(command: string, withWrappers = false): string {
+  const parts = heavyParts(command, withWrappers);
   while (parts.length > 0 && invocation(parts[parts.length - 1], 'cd') !== null) parts.pop();
   return parts.join(' && ');
 }
@@ -394,7 +395,8 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`);
   }
-  const rest = loneHeavyRun(command) !== null ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
+  // Wrappers read past (`stdbuf -o L`) run nothing on their own, so they are no rest.
+  const rest = heavyPart(command, true) === withoutHeap(command) ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${register(heavy)}${rest} One test`
     + ' file or a filter runs here as before.');

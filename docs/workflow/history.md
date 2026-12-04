@@ -128,4 +128,6 @@ One line per merged change: date and why.
   takes off a `\` that escapes (`rm ~/.cl\aude/settings.json` went through), with a Windows shell's
   body read with `/` for `\`, so its `C:\` paths stay whole (workflow-decision-16). The
   running-app guard reads a `pgrep` behind any wrapper: `kill $(command pgrep -f node)` went through
-  (workflow-decision-7)
+  (workflow-decision-7), and one opening a subshell: `(pgrep -f Dashboard | xargs kill -9)` went
+  through. A command's words are cut at whitespace outside quotes and escapes only, so
+  `rm ~/.claude\ x/y` is no write to `~/.claude`

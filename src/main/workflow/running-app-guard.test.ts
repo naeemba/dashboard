@@ -106,6 +106,7 @@ describe('stopsRunningApp', () => {
     'pkill -f "vitest|node"',
     'kill $(pgrep -f "vitest|node")',
     'kill $(command pgrep -f node)',
+    '(pgrep -f Dashboard | xargs kill -9)',
     'kill $(timeout 5 pgrep -f node)',
     'kill $("pgrep" -f node)',
     "killall -r 'vim|node'",

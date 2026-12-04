@@ -312,6 +312,8 @@ describe('heavyRunGuard', () => {
     expect(reason('pnpm check && git push --force origin main')).toContain('The rest of your line did not run either');
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
+    expect(reason('stdbuf -o L pnpm test')).toContain(`Register it with ${jobRunLine('pnpm test')},`);
+    expect(reason('timeout -s KILL 60 pnpm test')).not.toContain('The rest of your line');
   });
 
   it('hands back a run without a NODE_OPTIONS heap, and names the heap each job already has when it refuses another', () => {

@@ -57,7 +57,7 @@ describe('shared-tooling guard', () => {
     expect(writes('Write', { file_path: path.join(project, 'src', 'a.ts') })).toBe(false);
     expect(writes('Write', {})).toBe(false);
     expect(writes('Read', { file_path: path.join(claude, 'workflows', 'pr-loop.js') })).toBe(false);
-    expect(runs(`mkdir -p ${path.dirname(memory(project))}`)).toBe(false);
+    expect(runs(`mkdir -p "${path.dirname(memory(project))}"`)).toBe(false);
   });
 
   it('refuses a shell command writing there, behind a cd or inside sh -c too', () => {
@@ -69,7 +69,7 @@ describe('shared-tooling guard', () => {
     expect(runs('cat a | tee -a ~/.claude/CLAUDE.md')).toBe(true);
     expect(runs('cp a.js ~/.claude/workflows/')).toBe(true);
     expect(runs('mv ~/.claude/rules/x.md /tmp/x.md')).toBe(true);
-    expect(runs(`rm -rf ${path.resolve('/loop/workflows/old.js')}`)).toBe(true);
+    expect(runs(`rm -rf "${path.resolve('/loop/workflows/old.js')}"`)).toBe(true);
     expect(runs("perl -pi -e 's/a/b/' ~/.claude/rules/x.md")).toBe(true);
     expect(runs("bash -c 'touch ~/.claude/a'")).toBe(true);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);

@@ -101,8 +101,31 @@ export function dequoted(word: string): string {
   return text;
 }
 
-// A command's words, without their quotes or the `)` or `}` closing a subshell or group.
-export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).map((word) => dequoted(word.replace(/[)}]+$/, '')));
+// A command's words as the shell cuts them, at whitespace outside quotes and escapes (`~/.claude\ x` and
+// `"a b"` are one word each), without their quotes or the `)` or `}` closing a subshell or group.
+export function wordsOf(text: string): string[] {
+  const words: string[] = [];
+  let current = '';
+  let quote = '';
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '\\' && quote !== "'") {
+      current += text.slice(index, index + 2);
+      index += 1;
+      continue;
+    }
+    if (!quote && /\s/.test(character)) {
+      if (current) words.push(current);
+      current = '';
+      continue;
+    }
+    if (quote === character) quote = '';
+    else if (!quote && (character === '"' || character === "'")) quote = character;
+    current += character;
+  }
+  if (current) words.push(current);
+  return words.map((word) => dequoted(word.replace(/[)}]+$/, '')));
+}
 
 // A word without the quotes around it.
 const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');

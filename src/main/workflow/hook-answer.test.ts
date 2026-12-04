@@ -42,6 +42,10 @@ describe('wordsOf', () => {
   it('takes off a backslash that escapes, and keeps one bash keeps in double quotes', () => {
     expect(wordsOf(String.raw`rm ~/.cl\aude/x "C:\work\a" 'C:\b' "a\"b" "\$HOME"`)).toEqual(['rm', '~/.claude/x', String.raw`C:\work\a`, String.raw`C:\b`, 'a"b', '$HOME']);
   });
+
+  it('cuts at whitespace outside quotes and escapes only', () => {
+    expect(wordsOf(String.raw`rm ~/.claude\ x/y "a b" 'c d')`)).toEqual(['rm', '~/.claude x/y', 'a b', 'c d']);
+  });
 });
 
 describe('nestedCommands', () => {
