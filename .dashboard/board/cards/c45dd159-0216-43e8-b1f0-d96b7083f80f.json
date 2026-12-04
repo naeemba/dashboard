@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T11:58:57.655Z",
-  "updatedAt": "2026-12-04T12:11:08.815Z",
+  "updatedAt": "2026-12-04T12:12:17.104Z",
   "branch": "interpolate-longest-bash-ms-in-the-three-pr",
   "pullRequest": 539,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-04T12:11:08.815Z",
       "body": "Review loop: converged, ready to merge. 1 round, floor-addressed. One nit fixed in 119a45d1: test titles in dispatch.test.ts and board-cli.test.ts now name the longest Bash timeout instead of 'ten minutes'. Merged main in (dbda4fb2); it went through with no hand resolution. CI passed on the head commit. Nothing left open."
+    },
+    {
+      "at": "2026-12-04T12:12:17.032Z",
+      "body": "Pull request #539 merged: Prompts read the Bash ceiling from LONGEST_BASH_MS https://github.com/naeemba/dashboard/pull/539"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 456
 }
