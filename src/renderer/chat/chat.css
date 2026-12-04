@@ -637,9 +637,8 @@
   color: var(--muted);
 }
 
-/* ⊘ comes from a fallback font that draws it larger than the other job marks, on the job card here
-   and on the manager's queues screen. */
-.chat-job .chat-tool-state.cancelled,
-.queues-mark.cancelled {
+/* ⊘ comes from a fallback font that draws it larger than the other job marks. The manager's queues
+   screen scales it instead (manager.css), as its box is sized in em. */
+.chat-job .chat-tool-state.cancelled {
   font-size: 0.8em;
 }

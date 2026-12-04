@@ -672,6 +672,12 @@
   color: var(--muted);
 }
 
+/* ⊘ comes from a fallback font that draws it larger than the other marks. Scaled rather than set in a
+   smaller font-size, which would shrink the em-sized box and start a cancelled row's text further left. */
+.queues-mark.cancelled {
+  transform: scale(0.8);
+}
+
 .queues-mark.running {
   color: var(--yellow);
 }
