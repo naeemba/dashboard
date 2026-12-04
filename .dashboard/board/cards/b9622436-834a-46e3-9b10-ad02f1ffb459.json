@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-04T13:23:11.823Z",
-  "updatedAt": "2026-12-04T13:23:11.823Z",
-  "column": "Backlog",
-  "order": 3
+  "updatedAt": "2026-12-04T14:04:27.809Z",
+  "branch": "release-keeps-the-readme-current-with-what",
+  "column": "Doing",
+  "order": 1
 }

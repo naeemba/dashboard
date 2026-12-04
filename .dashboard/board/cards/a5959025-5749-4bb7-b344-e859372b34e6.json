@@ -5,12 +5,16 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-04T13:10:33.453Z",
-  "updatedAt": "2026-12-04T14:01:22.921Z",
+  "updatedAt": "2026-12-04T14:05:56.250Z",
   "branch": "friction-log-fixes-from-its-first-day-level",
   "comments": [
     {
       "at": "2026-12-04T13:11:51.647Z",
       "body": "6) A memory-kill entry does not say what was killed. Twice today (12-03 15:15 pane 2:4, 12-04 16:41 pane 2:1) the kernel killed a ~3.6G process named 'MainThread' (total-vm ~23G) while the agent survived; the entry only repeats the generic notice. Record the killed process's pid, name and command line (from the kernel line and /proc, or the scope's process list just before), and find out what 'MainThread' is (a vitest worker, the demo Electron instance, or something else), so the entry names it."
+    },
+    {
+      "at": "2026-12-04T14:05:56.250Z",
+      "body": "Overlap with #544 (Feedback triage): it changes docs/friction/README.md lines 40+ and src/shared/friction/friction-entry.ts; this card edits only the event list (lines 15-27) of that README and leaves friction-entry.ts alone, so no conflict expected. Findings for 6): MainThread is Node's main-thread name (every node process on this machine shows comm MainThread). The kernel's task table at both kills (12-03 15:15:37 pid 3752751 in agent-dashboard-terminal-5-w527.scope; 12-04 16:41:33 pid 2920985 in agent-dashboard-terminal-2-vrmg.scope) lists it right after `npm exec vitest` under the agent's zsh: the main process of an `npx vitest` run from the agent's own Bash (piped to head on 12-03), ~3.6G RSS at the 4G cap. For 5): the multi-folder vitest line already gets one answer from the guard and job run; the 11:22:47 refusal was its `&& eslint <one file>` tail. The disagreement left is eslint over several folders: light to the guard, refused by job run."
     }
   ],
   "column": "Doing",
