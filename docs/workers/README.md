@@ -201,7 +201,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   never holds the queue.
 - Given q1 waiting on its --after card and q2 for a slot in api, when main runs
   `pane queue` or opens the workers popup, then each entry's line ends in its
-  own reason, `waits on card …` and `waits for a slot: …`, and there is no
+  own reason, `after "<card title>"` and `waits for a slot: …`, and there is no
   `held:` line: that is only for what holds every entry, the total cap, the
   budget, or a restart's panes not back yet (workers-decision-11). When q1's
   card is Done with api still at its cap, the open popup's q1 row turns to

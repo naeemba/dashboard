@@ -127,15 +127,25 @@ keeps its last good numbers on screen until the new ones land.
 ### Queues
 
 The queues section is every project's queued pane starts, then the machine's
-jobs, one list the arrows walk. A start reads as `pane queue` prints it: its
-project and queue id, its place in the whole queue, why it waits and what it
-starts (a card shipped or reviewed, or the prompt's head). A reason that holds
-every entry, the total cap or the budget, is said once, as the `held:` line
-above them, and left off each row. Then the jobs, as `job list` reads them:
-running, queued in the order they start with why each waits, and the newest
-five finished, each with how it ended, how long it waited, the panes that
-registered it, its folder and its command. Times are clock times, since the
-screen redraws when a queue changes, not on a timer.
+jobs, one list the arrows walk, drawn as the feedback section is: each group
+under a heading with its count, the starts Waiting, the jobs Running, Waiting
+and Finished (the newest five listed, the count all that `job list` keeps).
+
+A row is the job card's mark (waiting, spinning, a tick once passed, a cross once
+failed, a muted ⊘ once cancelled, `chat/chat-job.ts`) beside two lines. The
+first is the command, monospace, without the `cd <folder> &&` before it and cut
+with an ellipsis, and for a failed job how it failed (`exit 2`) in red. The
+second, muted, is the project and the worktree's whole name (the project of the
+pane that registered it and the job's worktree, as `jobs:read` gives them; a
+folder of another repository by its own name alone, one inside a project that
+is not a repository by its path there, `notes/scripts`), how
+long it ran or has waited, when it ended (`4 minutes ago`) and its panes'
+labels. A start's first line is what it starts, a card's title or the prompt's
+head, and its second its project and what it waits on: its own reason, `after
+"<card title>"` or a slot, or else what holds every start, the total cap or the
+budget. The selected row shows under it the whole command, the job id and
+folder, and why it waits or how it ended. A job's second line is worked out
+again each second while the section shows; nothing else redraws on the clock.
 
 Enter on a job, or a click on it, opens the end of its log. D withdraws a queued
 start through `pane unqueue`, or cancels a queued or running job through `job
@@ -156,8 +166,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   project's run in its own `task-<project>-*.scope` under agents.slice on Linux,
   docs/processes, with its own `TMPDIR` on disk, removed when the task ends:
   `command/pane-temporary.ts`)
-- Queues section: `queues-view.ts`; its rows and what Enter and D take,
-  `queues.ts`, tested beside it. The queue is read through the
+- Queues section: `queues-view.ts` draws, styled beside the feedback section in
+  `manager.css`; its groups, the rows' two lines, the command without its `cd`,
+  the times, and what Enter and D take, `queues.ts`, tested beside it. The queue is read through the
   workers popup's `followQueue` (`chat/chat-workers-view.ts`), the jobs through
   the window's one read of them, `followJobs` (`chat/chat-job-view.ts`), over
   main's `jobs:read` and `jobs:change`; a log through `jobs:log`
@@ -173,9 +184,10 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 ## Scenarios
 
 - Given two pane starts queued behind the budget and a job running, when you
-  open the queues section, then it shows `held:` with the budget's reason over
-  both starts, and the job with the clock time it started; when the job ends,
-  the row turns to done with its exit code without leaving the section.
+  open the queues section, then each start says the budget's reason under its
+  title, and the job is under Running with its time going up; when the job
+  ends, it moves to Finished with a tick, or a cross and its exit code in red,
+  without leaving the section.
 - Given a queued job in the queues section, when you press D on it, then it is
   withdrawn, and the pane that registered it is told it was cancelled by you.
 

@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T14:04:41.481Z",
-  "updatedAt": "2026-12-03T14:04:41.481Z",
-  "column": "Backlog",
-  "order": 18
+  "updatedAt": "2026-12-04T12:00:38.274Z",
+  "branch": "feedback-tab-polish-filter-chips-local-time",
+  "column": "Doing",
+  "order": 0
 }

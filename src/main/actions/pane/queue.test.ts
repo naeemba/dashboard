@@ -81,9 +81,9 @@ describe('pane.start', () => {
     // Titles differ from ids, so a match on titles instead of ids fails this test.
     const cards = [['card', 'Card'], ['cart', 'Cart'], ['zeta', 'Zeta']] as const;
     const board = cards.reduce((each, [id, title]) => addCard(each, { column: 0, card: 0 }, id, title).board, emptyBoard());
-    const { actions, start } = pool({ board: () => board });
+    const { actions, start } = pool({ board: () => board, drainBoard: () => board });
     actions.ready();
-    await expect(start({ after: 'ze' })).resolves.toEqual({ output: `queued q1, 1st: waits on card zeta\n${QUEUED_NEXT}` });
+    await expect(start({ after: 'ze' })).resolves.toEqual({ output: `queued q1, 1st: after "Zeta"\n${QUEUED_NEXT}` });
     await expect(start({ after: 'car' })).resolves.toMatchObject({ refused: expect.stringContaining('more than one') });
   });
 
@@ -291,7 +291,7 @@ describe('the pool\'s other doors', () => {
     const { actions, start, counts } = pool({ cap: () => ({ project: 1, total: 3 }) });
     actions.ready();
     counts.running = 1;
-    const onCard = 'waits on card a';
+    const onCard = 'after "a"';
     const forSlot = 'waits for a slot: 1 running in api, the cap per project is 1';
     await expect(start({ after: 'a' })).resolves.toEqual({ output: `queued q1, 1st: ${onCard}\n${QUEUED_NEXT}` });
     await expect(start()).resolves.toEqual({ output: `queued q2, 2nd: ${forSlot}\n${QUEUED_NEXT}` });

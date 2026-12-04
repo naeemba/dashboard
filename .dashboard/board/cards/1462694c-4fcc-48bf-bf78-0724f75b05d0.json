@@ -5,15 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:14:25.896Z",
-  "updatedAt": "2026-12-04T10:57:16.299Z",
+  "updatedAt": "2026-12-04T12:00:31.534Z",
   "branch": "the-queues-screen-reads-at-a-glance-status",
   "pullRequest": 535,
   "comments": [
     {
       "at": "2026-12-04T10:57:16.238Z",
       "body": "Pull request #535 opened: Queues screen reads at a glance: groups, aligned columns, relative times https://github.com/naeemba/dashboard/pull/535"
+    },
+    {
+      "at": "2026-12-04T11:58:59.093Z",
+      "body": "Review loop: 2 rounds, floor-addressed; CI green on 4142e4f1. Ready to merge. Round 1 fixed 8 threads (styles share the feedback section's, a worktree pairs with its project only when it is that project's, every kept finished job counted). Round 2 fixed the cancelled row's title shifting left. Left open as a follow-up (low): queues.ts:52 matches worktree paths as strings in the renderer; the suggestion is to pair them in main's listedJobs with a shared .claude/worktrees constant. Hand check in the app after release is still owed."
+    },
+    {
+      "at": "2026-12-04T12:00:31.503Z",
+      "body": "Pull request #535 merged: Queues screen reads at a glance: groups, two-line rows, relative times https://github.com/naeemba/dashboard/pull/535"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 455
 }

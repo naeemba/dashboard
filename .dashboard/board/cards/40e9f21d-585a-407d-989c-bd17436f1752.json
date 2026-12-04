@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T10:57:28.505Z",
-  "updatedAt": "2026-12-04T11:56:38.261Z",
+  "updatedAt": "2026-12-04T11:57:19.041Z",
   "branch": "one-set-of-failure-matchers-for-pnpm-check",
   "pullRequest": 538,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-04T11:56:38.261Z",
       "body": "Review loop converged in 2 rounds. Fixed in fe66dec3: the job log is now split on CRLF as well, so an eslint error in a Windows log is kept. That commit adds a test for it. Nothing is open and CI passed on the head commit. Converged, ready to merge."
+    },
+    {
+      "at": "2026-12-04T11:57:19.007Z",
+      "body": "Pull request #538 merged: One set of failure matchers for pnpm check and a job's Failed: block https://github.com/naeemba/dashboard/pull/538"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 454
 }

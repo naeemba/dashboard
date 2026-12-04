@@ -567,66 +567,6 @@ body *:not(.xterm, .xterm *) {
   color: var(--yellow);
 }
 
-/* The queues: two lists of log-like lines, each under a muted heading, the page scrolling as one. */
-.queues-heading {
-  margin: 0 0 4px;
-  color: var(--text-strong);
-  font-weight: 600;
-}
-
-.queues-note {
-  margin: 0 0 4px;
-  padding: 0 8px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/* Two classes, to outrank .command-list's margin and prose cap, which come later in this file. */
-.queues-list.command-list {
-  max-width: none;
-  margin: 0 0 16px;
-  font-family: var(--mono-font);
-  font-size: 12px;
-}
-
-/* A line, not the command row's card, as the log's are; the highlight still outranks it. */
-.queues-list .queues-row {
-  margin: 0;
-  padding: 2px 8px;
-  border: 0;
-  background: none;
-}
-
-.queues-text {
-  margin: 0;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The dialog scrolls, as the diff and doc viewers do: the keys that scroll reach it, and a build
-   log's long lines get the width. */
-.queues-log-viewer-dialog {
-  display: block;
-  align-self: center;
-  width: 92vw;
-  max-height: 90vh;
-  padding: 0 14px 4px;
-  overflow-y: auto;
-}
-
-.queues-log-viewer-dialog[hidden] {
-  display: none;
-}
-
-.queues-log {
-  margin: 0;
-  font-family: var(--mono-font);
-  font-size: 12px;
-  white-space: pre-wrap;
-}
-
 /* Room under the command box before the project rows start; the rows themselves are styled with
    .manager-list's above. */
 .command-list {

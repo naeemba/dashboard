@@ -5,6 +5,9 @@ export type ListedJob = {
   state: 'queued' | 'running' | 'done';
   command: string;
   folder: string;
+  // The repository top of `folder`, and the project of the page the first pane that registered it is on.
+  worktree: string;
+  project: string;
   // The panes that registered it.
   panes: string[];
   queuedAt: string;
