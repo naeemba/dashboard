@@ -20,7 +20,9 @@ Now:
   `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
   scope. Test files, a filter or one folder, `--watch`, `--version`,
   `lint-staged` and git's own hooks still run in the call; two folders or more,
-  or a script given a workspace (`npm run type-check -w api`), are heavy, as is
+  to a test runner or a linter (`eslint src/a src/b`), a `package` script (the
+  build docs/performance makes), or a script given a workspace
+  (`npm run type-check -w api`), are heavy, as is
   one inside a subshell (`(pnpm lint 2>&1 | tail -5)`), a `sh -c` or a
   `find -exec`, or behind a wrapper whose flag takes a value
   (`stdbuf -o L pnpm test`, `timeout -s KILL 60 pnpm test`, handed back as

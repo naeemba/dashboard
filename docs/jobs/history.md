@@ -38,3 +38,6 @@ One line per merged change: date and why.
   not read as xargs
 - 2026-12-04 — a job's `Failed:` block and `pnpm check`'s reasons read the run's output with one
   set of matchers, where each kept its own copy and a fix to one left the other matching the old way
+- 2026-12-04 — a linter given two folders or more and a project's `package` script are heavy: job
+  run refused `eslint` over several folders three times in a row while the guard let it run in the
+  call, and refused `pnpm run package`, which two workers then ran in their own call

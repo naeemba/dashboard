@@ -54,9 +54,11 @@ start and resume but never call a model.
 
 Build once into `.vite/`. The `out/` package is not needed, and its fuses turn
 off `--inspect`. `pnpm run package` rather than `electron-forge package`, so
-`prepackage` refuses while a demo instance still runs out of `.vite/`:
+`prepackage` refuses while a demo instance still runs out of `.vite/`. In a
+session the app started it is a job (by hand, plain `pnpm run package`):
 
-    pnpm install --frozen-lockfile && pnpm run package
+    pnpm install --frozen-lockfile
+    node "$DASHBOARD_COMMAND" job run -- 'pnpm run package'
 
 Start a headless compositor of its own. Nothing appears on your screen:
 

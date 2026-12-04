@@ -91,8 +91,9 @@ export function commandProgram(words: readonly string[]) {
 }
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
-// build:web`, `yarn type-check`, `pnpm lint`, `npm run type-check:backend`.
-const HEAVY_SCRIPT = /^(?:t|test|check|build|typecheck|type-check|tsc|lint)(?::|$)/;
+// build:web`, `yarn type-check`, `pnpm lint`, `npm run type-check:backend`, and `pnpm run package`, the
+// build docs/performance has a worker make for its demo instance.
+const HEAVY_SCRIPT = /^(?:t|test|check|build|typecheck|type-check|tsc|lint|package)(?::|$)/;
 const TYPECHECKER = /^(?:tsc|vue-tsc)$/;
 const BUNDLER = /^(?:vite|next|nuxt|astro|webpack)$/;
 const LINTER = /^(?:eslint|biome)$/;
@@ -116,12 +117,15 @@ const FOLDER = /\/[^/.:]*\/?$/;
 // Whether what a test runner or a script is given is a whole run: nothing, or two folders or more,
 // most of a suite (`vitest run src/features/a src/features/b src/features/c`, which got past the guard
 // on its first day). Files, a filter or one folder are the targeted rerun that confirms a failure.
-const wholeRun = (targets: readonly string[]) => targets.length === 0 || targets.filter((word) => FOLDER.test(word)).length >= 2;
+const severalFolders = (targets: readonly string[]) => targets.filter((word) => FOLDER.test(word)).length >= 2;
+const wholeRun = (targets: readonly string[]) => targets.length === 0 || severalFolders(targets);
 
 // Whether these words, a command typed or a process's argv, run a whole suite, build, typecheck or
 // lint. A run naming what to run, a file, filter or one folder (`vitest run src/a.test.ts`, `pnpm
 // test -- board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light
-// (wholeRun); `go test ./...` is the whole module, and `eslint .` the whole repository.
+// (wholeRun); `go test ./...` is the whole module, and `eslint .` the whole repository. A linter given
+// two folders or more is heavy as a runner is: light to the guard and refused by job run, `eslint
+// src/a src/b` was refused there three times in a row (2026-12-04).
 // ponytail: a flag's value given apart from it (`--reporter dot`) reads as a target.
 // What never ends is no heavy run either (runsForever): one rule, so the guard never sends the queue a
 // run the queue refuses.
@@ -132,7 +136,7 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (program.runner) return wholeRun(rest.filter((word) => word !== 'run'));
   if (TYPECHECKER.test(name)) return true;
   if (BUNDLER.test(name)) return rest[0] === 'build';
-  if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
+  if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || severalFolders(rest) || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
   if (name === 'playwright') return rest[0] === 'test' && wholeRun(rest.slice(1));
   // Compose's build, or its `up --build`: never `run` or `exec`, which run any command in a container,
   // and with no option before it, which can name another Docker host (`--context=prod`, `-H=ssh://…`).
