@@ -1,0 +1,11 @@
+{
+  "id": "907c6725-9a6c-455e-8812-b95f96e8d208",
+  "title": "Heavy-run guard reads wrappers through the shared reader; backslash and quoted verbs",
+  "notes": "Follow-up from PR #536 (card 70d7549a). 1) heavy-runs.ts still reads wrapper flags its own way, so 'stdbuf -o L pnpm test' and 'timeout -s KILL 60 pnpm test' (and 'timeout … xargs npx vitest run') run in the shell instead of the job queue; move it onto the shared nested-command reader while keeping the quoting of the line the guard hands back. 2) 'rm ~/.cl\\aude/settings.json' gets past the shared-tooling guard (backslash escape in a path) without breaking Windows C:\\ paths. 3) '\"rm\" ~/.claude/x' gets past because the verb is matched as raw text (GitHub issue #537).",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-04T11:40:30.925Z",
+  "updatedAt": "2026-12-04T11:40:30.925Z",
+  "column": "Backlog",
+  "order": 22
+}
