@@ -24,8 +24,7 @@ import { LONGEST_BASH_MS } from '../jobs/job-cli';
 // hands the program its targets: `xargs npx vitest run` is a run of the files it is fed, light to the
 // gate, and the guard reads it apart (feedsHeavyRun). A flag's value given apart from it (`stdbuf -o L`)
 // reads as the program here; the guard reads a line's wrappers through pastWrappers, which takes it.
-const LAUNCHERS = WRAPPERS.filter((wrapper) => wrapper !== 'xargs');
-const LAUNCHER = new RegExp(String.raw`^(?:${LAUNCHERS.join('|')}|node|nodejs|npx|pnpx|bunx|python[\d.]*)$`);
+const LAUNCHER = new RegExp(String.raw`^(?:${WRAPPERS.filter((wrapper) => wrapper !== 'xargs').join('|')}|node|nodejs|npx|pnpx|bunx|python[\d.]*)$`);
 const SKIPPED = /^(?:-.*|\d+(?:\.\d+)?[smhd]?)$/;
 // A shell assignment before the program: `BUILD_PATH=/tmp/x npm run build`.
 const ASSIGNMENT = /^\w+=/;
@@ -194,15 +193,11 @@ const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKET
 const anyCommand = (command: string, test: (bare: string) => boolean) => allCommands(command).some((part) => test(bareCommand(part)));
 
 // Whether a command line starts something that never ends.
-export const startsForever = (command: string) => anyCommand(command, (bare) => runsForever(wordsOf(bare)));
+export const startsForever = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsForever(words)));
 
 // Each reading of a bare command past its wrappers (pastWrappers, as every guard reads them): its text
-// as written, its words, and whether xargs is among the wrappers read, feeding the program its targets.
-const readings = (bare: string) => pastWrappers(bare).map((rest) => ({
-  rest,
-  words: wordsOf(rest),
-  fed: wordsOf(bare.slice(0, bare.length - rest.length)).some((word) => basename(word) === 'xargs'),
-}));
+// as written and its words.
+const readings = (bare: string) => pastWrappers(bare).map((rest) => ({ rest, words: wordsOf(rest) }));
 
 // Whether a command line starts a heavy run, behind wrappers and xargs too (`timeout -s KILL 60 pnpm
 // test`): what xargs will feed it is not on the line, so a runner given nothing else is read as the whole
@@ -213,8 +208,9 @@ export const startsHeavyRun = (command: string) => anyCommand(command, (bare) =>
 // vitest run`) and a file named on the line would make it light: the guard refuses it apart, as the
 // line without xargs is the whole run, more than was asked for, and the files named on the line run
 // here. One heavy whatever it is given (`xargs npx tsc --noEmit`) is handed back without xargs.
-const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare)
-  .some(({ words, fed }) => fed && runsHeavy(words) && !runsHeavy([...words, 'a.test.ts'])));
+// A reading at or before xargs is never heavy (LAUNCHER leaves xargs out), so a heavy one is past it.
+const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => invocation(bare, 'xargs') !== null
+  && readings(bare).some(({ words }) => runsHeavy(words) && !runsHeavy([...words, 'a.test.ts'])));
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 
@@ -317,8 +313,8 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
 // `sh -c` or `find -exec` (allCommands), its subshell, and the wrappers its program is read past (as
-// written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps its timeout, `stdbuf -o L pnpm test` and
-// `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
+// written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps
+// its timeout, `stdbuf -o L pnpm test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
 // `&&`: the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
 function heavyParts(command: string): string[] {
   return allCommands(command).flatMap((part) => {

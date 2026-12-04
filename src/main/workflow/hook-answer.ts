@@ -142,10 +142,21 @@ const WRAPPED = new RegExp(String.raw`^${PREFIX}$`);
 // -oL pnpm test`, `stdbuf -o L pnpm test`), so a part has more than one reading, and what follows decides
 // which holds. The wrappers are read without their quotes (`"sudo" rm`). Every guard reads past wrappers
 // through this, so a wrapper added to PREFIX reaches them all; heavy-runs.ts keeps the text it hands back.
+// Inside one wrapper at most one start fails (`timeout` before its duration), so two failing in a row
+// end the reading: a long `gh pr create --body "…"` is read a few words in, not word by word to its end.
 export function pastWrappers(part: string): string[] {
-  return [...part.matchAll(/(?<=^|[\s({])(?=\S)/g)].map((match) => match.index)
-    .filter((start) => WRAPPED.test(part.slice(0, start).replace(/\S+/g, (word) => dequoted(word))))
-    .map((start) => part.slice(start));
+  const readings: string[] = [];
+  let failed = 0;
+  for (const { index } of part.matchAll(/(?<=^|[\s({])(?=\S)/g)) {
+    if (!WRAPPED.test(part.slice(0, index).replace(/\S+/g, dequoted))) {
+      failed += 1;
+      if (failed === 2) break;
+      continue;
+    }
+    readings.push(part.slice(index));
+    failed = 0;
+  }
+  return readings;
 }
 
 // The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path). The verb is a word
