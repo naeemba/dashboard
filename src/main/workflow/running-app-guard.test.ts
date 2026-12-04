@@ -177,4 +177,11 @@ describe('stopsRunningApp', () => {
     expect(stopsRunningApp('pkill -f vitest', onMac)).toBe(false);
     expect(stopsRunningApp('kill 4242', onMac)).toBe(false);
   });
+
+  it('lists the processes once for a line and every command nested in it', () => {
+    let reads = 0;
+    const counted = () => { reads += 1; return processes; };
+    expect(stopsRunningApp(String.raw`pkill -f vitest; find /a /b -exec pkill -f vitest \;`, counted)).toBe(false);
+    expect(reads).toBe(1);
+  });
 });
