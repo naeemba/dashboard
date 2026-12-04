@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T11:23:09.467Z",
-  "updatedAt": "2026-12-02T11:23:09.467Z",
-  "column": "Backlog",
-  "order": 11
+  "updatedAt": "2026-12-04T12:26:21.904Z",
+  "branch": "docs-next-id-verb-for-the-next-free-decisio",
+  "column": "Doing",
+  "order": 0
 }
