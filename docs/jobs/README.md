@@ -65,7 +65,8 @@ Now:
   it, as `pane send` types (jobs-decision-4). A run that did not pass leads with
   a `Failed:` block read from its log (`job-failures.ts`): the test files its
   FAIL lines name, once each, the count and first 8 of tsc's `error TS` lines and of
-  eslint's errors. Once that pane is another agent's, or has none, the
+  eslint's errors, matched as `pnpm check` matches its reasons
+  (`src/shared/jobs/failure-matchers.mjs`). Once that pane is another agent's, or has none, the
   project's main is told instead. A worker that ended its turn on a job is
   paused, not stopped: main is told nothing of it.
 - **`job run --wait`** is a workflow subagent's way (jobs-decision-10): it

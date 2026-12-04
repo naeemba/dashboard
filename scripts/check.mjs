@@ -2,6 +2,7 @@
 // check's own output. The entry is scripts/check-step.mjs, which keeps the full output in a log file.
 import { relative } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { FAILING_TEST, LINT_FILE, LINT_PROBLEM, TYPE_ERROR } from '../src/shared/jobs/failure-matchers.mjs';
 
 // A file's path from the checkout's top, with / between its folders on Windows too, as git and the
 // docs write it.
@@ -19,9 +20,11 @@ const counted = (count, noun, passed) => (count === 0 && !passed ? `no ${noun} c
 // failed, so an eslint that died without its count is named even when the markdown half counted some.
 export const ESLINT_FAILED = 'eslint failed';
 
+const TYPE_ERRORS = new RegExp(TYPE_ERROR, 'g');
+
 const COUNTS = {
   test: (output) => output.match(/^\s*Tests\s+(.+)$/m)?.[1] ?? 'no test count',
-  typecheck: (output, passed) => counted(output.match(/error TS\d+:/g)?.length ?? 0, 'error', passed),
+  typecheck: (output, passed) => counted(output.match(TYPE_ERRORS)?.length ?? 0, 'error', passed),
   lint: (output, passed) => {
     const sum = (markdown) => [...output.matchAll(/✖ (\d+) problems?( \(markdown)?/g)]
       .filter((match) => Boolean(match[2]) === markdown)
@@ -54,21 +57,21 @@ const errorLines = (lines) => lines.filter((line) => /error\b/i.test(line) && !/
 
 const REASONS = {
   test: (lines) => lines.flatMap((line, index) => {
-    const name = line.match(/^\s*FAIL\s+(.+)$/)?.[1];
+    const name = line.match(FAILING_TEST)?.[1];
     if (!name) return [];
     let next = index + 1;
     // Vitest prints one error under all the FAIL lines whose errors are identical, so it skips them too.
-    while (next < lines.length && (lines[next].trim() === '' || /^\s*FAIL\s/.test(lines[next]))) next += 1;
+    while (next < lines.length && (lines[next].trim() === '' || FAILING_TEST.test(lines[next]))) next += 1;
     const error = lines[next]?.trim();
     return [error && !error.startsWith('⎯') ? `${name}: ${error}` : name];
   }),
-  typecheck: (lines) => lines.filter((line) => /error TS\d+:/.test(line)),
+  typecheck: (lines) => lines.filter((line) => TYPE_ERROR.test(line)),
   lint: (lines, root) => {
     let file = '';
     const eslint = lines.flatMap((line) => {
-      const problem = line.match(/^\s+(\d+:\d+)\s+(.+)$/);
+      const problem = line.match(LINT_PROBLEM);
       if (!problem) {
-        if (/^[^\s✖]/.test(line)) file = line.trim();
+        if (LINT_FILE.test(line)) file = line.trim();
         return [];
       }
       return [`${relativePath(root, file)}:${problem[1]}  ${problem[2].replace(/\s{2,}/g, '  ')}`];
