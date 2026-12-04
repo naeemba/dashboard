@@ -49,7 +49,7 @@ describe('a review whose agent ends at work', () => {
     expect(log.started[1].prompt).toContain('the app found it ready and marked it a draft');
     // The worktree the dead agent left is kept, uncommitted fix and all.
     expect(swaps).toHaveLength(1);
-    expect(log.told.at(-1)).toBe(`The review of "Ship it" on pull request #12 restarted after ${KILLED}, in pane 0:0, at re-review of the threads its loop already posted.`);
+    expect(log.told.at(-1)).toBe(`The review of "Ship it" restarted on pull request #12 in pane 0:0, at re-review of the threads its loop already posted, after ${KILLED}.`);
   });
 
   it('is restarted from the first round when no thread is posted yet', async () => {

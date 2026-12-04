@@ -59,7 +59,11 @@ function viewOf(view: string): View {
 // first, and its commits. `:id` is glab's for the project of the folder it runs in.
 function mergeRequestReviewArguments(mergeRequest: number): [string[], string[]] {
   const path = `projects/:id/merge_requests/${mergeRequest}`;
-  return [['api', `${path}/notes?sort=desc&per_page=100`], ['api', `${path}/commits?per_page=100`]];
+  return [mergeRequestNotesArguments(mergeRequest), ['api', `${path}/commits?per_page=100`]];
+}
+
+function mergeRequestNotesArguments(mergeRequest: number): string[] {
+  return ['api', `projects/:id/merge_requests/${mergeRequest}/notes?sort=desc&per_page=100`];
 }
 
 type Note = { body?: unknown; created_at?: unknown; type?: unknown };
@@ -69,16 +73,23 @@ export function mergeRequestFinishedAtHead(notes: string, commits: string): bool
   return commitsAfterFinish(mergeRequestView(notes, commits))?.length === 0;
 }
 
-// GitLab's notes and commits in gh's shape: a note on a line of the diff is one of the loop's threads.
+// GitLab's notes and commits in gh's shape.
 function mergeRequestView(notes: string, commits: string): View {
   try {
-    const read = listOf(JSON.parse(notes) as Note[]);
-    const comments = read.map((note) => ({ body: note.body, createdAt: note.created_at }));
-    const reviews = read.filter((note) => note.type === 'DiffNote').map((note) => ({ submittedAt: note.created_at }));
-    return { comments, reviews, commits: listOf(JSON.parse(commits) as Commit[]).map((commit) => ({ committedDate: commit.committed_date, oid: commit.id })) };
+    return { ...notesView(notes), commits: listOf(JSON.parse(commits) as Commit[]).map((commit) => ({ committedDate: commit.committed_date, oid: commit.id })) };
   } catch {
     return {};
   }
+}
+
+// GitLab's notes in gh's shape: a note on a line of the diff is one of the loop's threads. Throws on what
+// does not parse.
+function notesView(notes: string): View {
+  const read = listOf(JSON.parse(notes) as Note[]);
+  return {
+    comments: read.map((note) => ({ body: note.body, createdAt: note.created_at })),
+    reviews: read.filter((note) => note.type === 'DiffNote').map((note) => ({ submittedAt: note.created_at })),
+  };
 }
 
 // A diff with what moves when the base changes under it left out: blob ids and hunk positions.
@@ -138,7 +149,7 @@ export async function loopProgressOn(run: typeof runProgram, folder: string, pul
   const ask = (program: string, words: string[]) => run(program, words, folder, { timeout });
   try {
     const view = (await projectForge(folder, run)) === 'gitlab'
-      ? mergeRequestView(await ask('glab', mergeRequestReviewArguments(pullRequest)[0]), '[]')
+      ? notesView(await ask('glab', mergeRequestNotesArguments(pullRequest)))
       : viewOf(await ask('gh', ['pr', 'view', String(pullRequest), '--json', 'comments,reviews']));
     return loopProgress(view, since);
   } catch {

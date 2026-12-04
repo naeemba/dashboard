@@ -93,15 +93,15 @@ arms no wakeup: the Workflow tool says when the loop ends. GitLab's `/mr-loop`
 has no such steps and runs as it is (ship-decision-6).
 
 A review whose agent ends at work (killed for memory, crashed) before its loop
-posts `Review loop finished:` is restarted once (`review-restart.ts`), through
-the pane pool, in the worktree it had: what the dead agent left uncommitted
-there is kept. The pull request is asked how far the loop got since the review
-started: with the loop's threads on it (a review on GitHub, a note on the diff
-on GitLab) the restart's first round is a re-review (`startAt: "rereview"`),
-otherwise a review. It goes by the first start's draft mark, and main hears
-`restarted after <ending>`. A second death in the same review, or a restart
-refused, is told to main and nothing more starts. A death after the finish
-comment is any worker's death.
+posts `Review loop finished:` is restarted once (`review-restart.ts`, its
+notices in `review-notices.ts`), through the pane pool, in the worktree it had:
+what the dead agent left uncommitted there is kept. The pull request is asked
+how far the loop got since the review started: with the loop's threads on it (a
+review on GitHub, a note on the diff on GitLab) the restart's first round is a
+re-review (`startAt: "rereview"`), otherwise a review. It goes by the first
+start's draft mark, and main hears `restarted after <ending>`. A second death in
+the same review, or a restart refused, is told to main and nothing more starts.
+A death after the finish comment is any worker's death.
 
 `/pr-loop` is not the app's: it comes from a checkout of
 naeemba/claude-pr-loop, whose `install.sh` links its commands into

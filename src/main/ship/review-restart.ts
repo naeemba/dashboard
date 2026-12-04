@@ -15,17 +15,3 @@ export function restartChoice(progress: LoopProgress | null, restartedBefore: bo
   if (restartedBefore) return 'stop';
   return progress === 'threads' ? 'rereview' : 'review';
 }
-
-export function reviewRestartedNotice(title: string, pullRequest: number, pane: string, after: string, rereview: boolean): string {
-  const at = rereview ? ', at re-review of the threads its loop already posted' : '';
-  return `The review of "${title}" on pull request #${pullRequest} restarted after ${after}, in pane ${pane}${at}.`;
-}
-
-export function reviewStoppedNotice(title: string, pullRequest: number, after: string): string {
-  return `The review of "${title}" on pull request #${pullRequest} ended again before its loop finished, after ${after}. `
-    + 'It was restarted once already, so the app does not restart it again.';
-}
-
-export function restartRefusedNotice(title: string, after: string, refused: string): string {
-  return `The review of "${title}" ended after ${after}, and its restart was refused: ${refused}.`;
-}
