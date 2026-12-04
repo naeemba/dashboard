@@ -5,7 +5,13 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T11:33:26.743Z",
-  "updatedAt": "2026-12-03T11:33:26.743Z",
+  "updatedAt": "2026-12-04T10:50:21.983Z",
+  "comments": [
+    {
+      "at": "2026-12-04T10:50:21.982Z",
+      "body": "Also in scope, from PR #533's review (pre-existing, rejected there as out of scope): a quote in the middle of a word still hides the path (hook-answer.ts:221, e.g. ~/.cl'aude'/x); mv -t / --target-directory is not read (hook-answer.ts:233). Fix them in the shared reader."
+    }
+  ],
   "column": "Backlog",
   "order": 15
 }
