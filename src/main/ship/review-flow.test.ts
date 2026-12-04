@@ -604,11 +604,14 @@ describe('reviewSweep', () => {
     const working = flight(12);
     await expect(reviewSweep(ports(working.entry, { agentWorksIn: () => true }).ports).review(CARD))
       .resolves.toEqual({ refused: 'the agent on "Ship it" is still working', needless: true });
+    // With review.autoLoop off nothing starts it when the agent ends: a start lost, not a needless one.
+    await expect(reviewSweep(ports(working.entry, { agentWorksIn: () => true, autoLoop: () => false }).ports).review(CARD))
+      .resolves.toEqual({ refused: 'the agent on "Ship it" is still working' });
     const early = flight(null);
     await expect(reviewSweep(ports(early.entry).ports).review(CARD))
       .resolves.toMatchObject({ refused: expect.stringMatching(/^"Ship it": the app has not seen a pull request on ship-it yet; it moves the card into Review/) });
     await expect(reviewSweep(ports(early.entry).ports).review('other'))
-      .resolves.toEqual({ refused: 'card other has no worktree to review; ship it first', needless: true });
+      .resolves.toEqual({ refused: 'card other has no worktree to review; ship it first' });
     const twice = flight(12);
     const sweep = reviewSweep(ports(twice.entry).ports);
     const first = sweep.review(CARD);

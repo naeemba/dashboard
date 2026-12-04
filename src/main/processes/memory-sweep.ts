@@ -4,7 +4,7 @@ import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals
 import { drawnMemory, type MemorySnapshot } from '../../shared/processes/scope-memory';
 import { AGENTS_SLICE, sliceOf } from './scope';
 import { capShown, cgroupFile, killCounts, type KillCounts } from './out-of-memory';
-import { kernelLogReader, killedIn, killedText, scopeCommandLines, type KernelLogReader } from './killed-process';
+import { killedProcessMachine, killedIn, killedText, scopeCommandLines, type KilledProcessMachine } from './killed-process';
 
 // The memory each recorded scope holds, read from its memory.current every few seconds and handed to
 // the window by terminal id, and each agent scope's kills for memory (memory.events), told to its
@@ -106,7 +106,7 @@ type KillsLook = { seen: KillsSeen; commandLines: Map<string, Map<number, string
 // (killed-process.ts); answers the next look. Only agents.slice's scopes are capped; a shell's is not,
 // and a job reports its own end.
 async function tellKills(
-  root: string, units: readonly [string, string][], look: KillsLook, tell: MemorySweepPorts['killed'], machine: KernelLogReader,
+  root: string, units: readonly [string, string][], look: KillsLook, tell: MemorySweepPorts['killed'], machine: KilledProcessMachine,
 ): Promise<KillsLook> {
   const folder = (unit: string) => path.join(root, AGENTS_SLICE, unit);
   const agents = units.filter(([, unit]) => sliceOf(unit) === AGENTS_SLICE);
@@ -133,7 +133,7 @@ export type MemorySweepPorts = {
   // A sweep that threw, held on the bar the way the token sweep's is (main.ts).
   sweepFailed(error: unknown): void;
   // The kernel log and /proc, which a test stands in for.
-  machine?: KernelLogReader;
+  machine?: KilledProcessMachine;
 };
 
 function sweepLater(tick: () => void): void {
@@ -149,7 +149,7 @@ export function memorySweep(ports: MemorySweepPorts, platform: NodeJS.Platform =
   if (platform !== 'linux') return () => latest;
   let drawn = drawnMemory(latest);
   let kills: KillsLook = { seen: new Map(), commandLines: new Map() };
-  const machine = ports.machine ?? kernelLogReader;
+  const machine = ports.machine ?? killedProcessMachine;
   const tick = (): Promise<void> => ports.units().then(async (units) => {
     const [snapshot, look] = await Promise.all([readMemory(ports.root, units), tellKills(ports.root, units, kills, ports.killed, machine)]);
     kills = look;

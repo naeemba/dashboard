@@ -30,6 +30,11 @@ export function appUserDataFolder(): string {
   return userDataFolder(process.platform, process.env, homedir());
 }
 
+// The installed app's userData folder, the platform's default, whatever copy this process is a pane of.
+export function installedUserDataFolder(): string {
+  return userDataFolder(process.platform, { ...process.env, DASHBOARD_USER_DATA: undefined }, homedir());
+}
+
 // Replaced whole, never truncated in place: a command reading it mid-write would read no app and start
 // a second one.
 export function writeSocketPointer(userData: string, socketPath: string): void {

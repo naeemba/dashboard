@@ -8,7 +8,7 @@ import { runningProcess } from './running-app-guard';
 
 describe('board guard', () => {
   const nothing = {
-    listProcesses: () => null, appFolder: '/home/me/.config/Dashboard', exists: () => false, listWorktrees: () => null,
+    listProcesses: () => null, appFolders: ['/home/me/.config/Dashboard'], exists: () => false, listWorktrees: () => null,
     tooling: { claude: path.join(os.homedir(), '.claude'), realPath: (file: string) => file, linkTargets: () => [] },
     cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: async () => null, record: () => {},
   };

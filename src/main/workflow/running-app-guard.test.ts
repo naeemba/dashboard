@@ -17,8 +17,8 @@ const processes = [
   running(5002, 'electron', '/home/me/other-app/node_modules/electron/dist/electron .'),
 ];
 const onLinux = () => processes;
-// The user data folder the app runs on, as appUserDataFolder answers it.
-const APP_FOLDER = '/home/me/.config/Dashboard';
+// The user data folders of the user's app: the session's (appUserDataFolder) and the installed default.
+const APP_FOLDERS = ['/home/me/.config/Dashboard'];
 const onMac = () => null;
 
 describe('stopsRunningApp', () => {
@@ -128,7 +128,7 @@ describe('stopsRunningApp', () => {
     'bash -c "pkill -f Dashboard"',
     "sh -c 'killall node'",
   ])('refuses %s', (command) => {
-    expect(stopsRunningApp(command, onLinux, APP_FOLDER)).toBe(true);
+    expect(stopsRunningApp(command, onLinux, APP_FOLDERS)).toBe(true);
   });
 
   it.each([
@@ -174,7 +174,7 @@ describe('stopsRunningApp', () => {
     "pwsh -c 'Get-Process node'",
     'git commit -m "Refuse taskkill /IM Dashboard.exe in the guard"',
   ])('lets %s through', (command) => {
-    expect(stopsRunningApp(command, onLinux, APP_FOLDER)).toBe(false);
+    expect(stopsRunningApp(command, onLinux, APP_FOLDERS)).toBe(false);
   });
 
   // A worker ending the performance demo it started: refused twice on 2026-12-04.
@@ -187,30 +187,34 @@ describe('stopsRunningApp', () => {
       running(6002, 'MainThread', `node ${checkout}/.vite/build/pane-host-entry.js /tmp/qd/userdata/pane-host/panes-1.sock`),
       running(6003, 'Dashboard', `${opt}/Dashboard --type=renderer --user-data-dir=/home/me/.config/Dashboard`),
     ];
-    expect(stopsRunningApp('pgrep -f "user-data-dir=/tmp/qd" | xargs -r kill', withDemo, APP_FOLDER)).toBe(false);
-    expect(stopsRunningApp('pkill -f /tmp/qd/userdata', withDemo, APP_FOLDER)).toBe(false);
-    expect(stopsRunningApp('kill 6000 6001 6002', withDemo, APP_FOLDER)).toBe(false);
+    expect(stopsRunningApp('pgrep -f "user-data-dir=/tmp/qd" | xargs -r kill', withDemo, APP_FOLDERS)).toBe(false);
+    expect(stopsRunningApp('pkill -f /tmp/qd/userdata', withDemo, APP_FOLDERS)).toBe(false);
+    expect(stopsRunningApp('kill 6000 6001 6002', withDemo, APP_FOLDERS)).toBe(false);
     // The app's children carry its own folder, and a pattern that hits one of them is refused.
-    expect(stopsRunningApp('kill 6003', withDemo, APP_FOLDER)).toBe(true);
-    expect(stopsRunningApp('pkill -f user-data-dir', withDemo, APP_FOLDER)).toBe(true);
-    expect(stopsRunningApp('kill 6000 4242', withDemo, APP_FOLDER)).toBe(true);
+    expect(stopsRunningApp('kill 6003', withDemo, APP_FOLDERS)).toBe(true);
+    expect(stopsRunningApp('pkill -f user-data-dir', withDemo, APP_FOLDERS)).toBe(true);
+    expect(stopsRunningApp('kill 6000 4242', withDemo, APP_FOLDERS)).toBe(true);
     // A copy is told by its folder, not the folder's name: one named dashboard is still a copy.
     const named = () => [running(6004, 'electron', `${checkout}/node_modules/electron/dist/electron . --user-data-dir=/tmp/dashboard`)];
-    expect(stopsRunningApp('kill 6004', named, APP_FOLDER)).toBe(false);
-    expect(stopsRunningApp('kill 6004', named, '/tmp/dashboard/')).toBe(true);
+    expect(stopsRunningApp('kill 6004', named, APP_FOLDERS)).toBe(false);
+    expect(stopsRunningApp('kill 6004', named, ['/tmp/dashboard/'])).toBe(true);
+    // From a pane of the demo, the session's folder is the demo's, and the installed app is still the user's.
+    const fromDemo = ['/tmp/qd/userdata', '/home/me/.config/Dashboard'];
+    expect(stopsRunningApp('kill 4245', withDemo, fromDemo)).toBe(true);
+    expect(stopsRunningApp('pkill -f user-data-dir=/home/me/.config/Dashboard', withDemo, fromDemo)).toBe(true);
   });
 
   it('judges a kill by its names where the processes cannot be read', () => {
-    expect(stopsRunningApp('pkill -f Dashboard', onMac, APP_FOLDER)).toBe(true);
-    expect(stopsRunningApp('killall node', onMac, APP_FOLDER)).toBe(true);
-    expect(stopsRunningApp('pkill -f vitest', onMac, APP_FOLDER)).toBe(false);
-    expect(stopsRunningApp('kill 4242', onMac, APP_FOLDER)).toBe(false);
+    expect(stopsRunningApp('pkill -f Dashboard', onMac, APP_FOLDERS)).toBe(true);
+    expect(stopsRunningApp('killall node', onMac, APP_FOLDERS)).toBe(true);
+    expect(stopsRunningApp('pkill -f vitest', onMac, APP_FOLDERS)).toBe(false);
+    expect(stopsRunningApp('kill 4242', onMac, APP_FOLDERS)).toBe(false);
   });
 
   it('lists the processes once for a line and every command nested in it', () => {
     let reads = 0;
     const counted = () => { reads += 1; return processes; };
-    expect(stopsRunningApp(String.raw`pkill -f vitest; find /a /b -exec pkill -f vitest \;`, counted, APP_FOLDER)).toBe(false);
+    expect(stopsRunningApp(String.raw`pkill -f vitest; find /a /b -exec pkill -f vitest \;`, counted, APP_FOLDERS)).toBe(false);
     expect(reads).toBe(1);
   });
 });

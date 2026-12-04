@@ -60,13 +60,14 @@ function userDataOf(process: RunningProcess): string | null {
   return null;
 }
 
-// Whether a process is a copy's started on a user data folder other than the app's, `appFolder`
-// (appUserDataFolder: the one a pane is handed, else the platform's default), the performance demo's
-// (docs/performance): a worker ending its own demo is no kill of the app (2026-12-04, refused twice).
+// Whether a process is a copy's started on a user data folder other than the app's, the performance
+// demo's (docs/performance): a worker ending its own demo is no kill of the app (2026-12-04, refused
+// twice). `appFolders` are the session's (appUserDataFolder) and the installed app's default: from a
+// pane of a copy, the installed app's children name the default and are still the user's app.
 // The app's own children name its folder too; one that names none is the app's.
-function ofCopy(process: RunningProcess, appFolder: string): boolean {
+function ofCopy(process: RunningProcess, appFolders: readonly string[]): boolean {
   const folder = userDataOf(process);
-  return folder !== null && path.resolve(folder) !== path.resolve(appFolder);
+  return folder !== null && !appFolders.some((appFolder) => path.resolve(folder) === path.resolve(appFolder));
 }
 
 // Where the process list cannot be read: the names a pattern must carry to be taken for the app's.
@@ -175,13 +176,13 @@ function foundAndKilled(pipeline: string): Selector[] {
   });
 }
 
-export function stopsRunningApp(command: string, listProcesses: ProcessList, appFolder: string): boolean {
+export function stopsRunningApp(command: string, listProcesses: ProcessList, appFolders: readonly string[]): boolean {
   // The processes, read once for the line and the commands nested in it, and only when one could kill.
   let all: readonly RunningProcess[] | null | undefined;
   const listOnce: ProcessList = () => (all === undefined ? (all = listProcesses()) : all);
   let listed: readonly RunningProcess[] | null | undefined;
   const appProcesses = () => (listed === undefined
-    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine) && !ofCopy(process, appFolder)) ?? null)
+    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine) && !ofCopy(process, appFolders)) ?? null)
     : listed);
   const hitsApp = (selector: Selector) => {
     const app = appProcesses();
@@ -190,7 +191,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
 
   if (pipelines(command).some((pipeline) => foundAndKilled(pipeline).some(hitsApp) || killsWindowsApp(pipeline))) return true;
   return simpleCommands(command).some((part) => {
-    if (nestedCommands(part).some(({ command: nested }) => stopsRunningApp(nested, listOnce, appFolder))) return true;
+    if (nestedCommands(part).some(({ command: nested }) => stopsRunningApp(nested, listOnce, appFolders))) return true;
     const finder = invocation(part, 'pkill|killall');
     if (finder) return selectors(finder.verb, finder.words).some(hitsApp);
     const kill = invocation(part, 'kill');
@@ -208,7 +209,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
 }
 
 // The hook's answer, as `board guard` prints it on stdout; undefined lets the call through.
-export function runningAppGuard(toolName: string, toolInput: unknown, listProcesses: ProcessList, appFolder: string) {
-  const stops = toolName === 'Bash' && stopsRunningApp(textField(toolInput, 'command'), listProcesses, appFolder);
+export function runningAppGuard(toolName: string, toolInput: unknown, listProcesses: ProcessList, appFolders: readonly string[]) {
+  const stops = toolName === 'Bash' && stopsRunningApp(textField(toolInput, 'command'), listProcesses, appFolders);
   return stops ? hookRefusal(RUNNING_APP_REASON) : undefined;
 }

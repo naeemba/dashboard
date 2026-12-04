@@ -39,14 +39,14 @@ export function killedText(killed: readonly KilledProcess[], commandLines: Reado
 }
 
 // What the sweep reads of the machine for it, passed in so a test can stand in for it.
-export type KernelLogReader = {
+export type KilledProcessMachine = {
   // The kernel log since `sinceMs`, or null where it cannot be read.
   kernel(sinceMs: number): Promise<string | null>;
   // A process's command line as a message shows it (shownCommand), or null once it has gone.
   commandLine(pid: number): Promise<string | null>;
 };
 
-export const kernelLogReader: KernelLogReader = {
+export const killedProcessMachine: KilledProcessMachine = {
   kernel: (sinceMs) => probe('journalctl', ['-k', '--quiet', '--no-pager', '--output=cat', `--since=@${Math.floor(sinceMs / 1000)}`]),
   commandLine: (pid) => readFile(`/proc/${pid}/cmdline`, 'utf8')
     .then((text) => shownCommand({ commandLine: text.split('\0').filter((word) => word !== '').join(' ') }), () => null),
@@ -55,10 +55,10 @@ export const kernelLogReader: KernelLogReader = {
 // The command line of every process in the scope's cgroup folder now, by pid, read only for a pid not
 // in `known`, the last look's: a sweep every few seconds reads one file a scope and the new processes.
 export async function scopeCommandLines(
-  folder: string, known: ReadonlyMap<number, string> | undefined, machine: KernelLogReader,
+  folder: string, known: ReadonlyMap<number, string> | undefined, machine: KilledProcessMachine,
 ): Promise<Map<number, string>> {
-  const procs = await cgroupFile(folder, 'cgroup.procs') ?? '';
-  const pids = procs.split('\n').filter((line) => line.trim() !== '').map(Number);
+  const processIdsText = await cgroupFile(folder, 'cgroup.procs') ?? '';
+  const pids = processIdsText.split('\n').filter((line) => line.trim() !== '').map(Number);
   const read = await Promise.all(pids.map(async (pid) => [pid, known?.get(pid) ?? await machine.commandLine(pid)] as const));
   return new Map(read.filter((entry): entry is readonly [number, string] => entry[1] !== null));
 }

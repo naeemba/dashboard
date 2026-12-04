@@ -7,7 +7,7 @@ import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, unregiste
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
 import type { FrictionKind } from '../../shared/friction/friction-entry';
 import { paneContext, recordFriction } from '../friction/friction-log';
-import { appUserDataFolder } from '../command/app-address';
+import { appUserDataFolder, installedUserDataFolder } from '../command/app-address';
 import { jobRequestWords } from '../jobs/job-program';
 import { askNeverStarting } from '../workers/session-socket';
 import type { SessionReply } from '../workers/session-cli';
@@ -35,7 +35,7 @@ import path from 'node:path';
 
 // What the guards read of the machine, passed in so a test can stand in for it.
 export type GuardMachine = {
-  listProcesses: ProcessList; appFolder: string; exists: (path: string) => boolean; listWorktrees: WorktreeList;
+  listProcesses: ProcessList; appFolders: readonly string[]; exists: (path: string) => boolean; listWorktrees: WorktreeList;
   tooling: Omit<ToolingDisk, 'ownFolders'>;
 };
 
@@ -56,7 +56,7 @@ function guardRefusal(
   // Each guard, and whether only the `--jobs` entry runs it: the plain one runs the rest.
   const guards: [GuardKind, boolean, () => Refusal | undefined][] = [
     ['board', false, () => boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')],
-    ['running-app', false, () => runningAppGuard(toolName, input.tool_input, machine.listProcesses, machine.appFolder)],
+    ['running-app', false, () => runningAppGuard(toolName, input.tool_input, machine.listProcesses, machine.appFolders)],
     ['package-manager', false, () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
     ['worktree', false, () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
     ['heavy-run', true, () => (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
@@ -179,7 +179,7 @@ async function registerJob(command: string, folder: string): Promise<SessionRepl
 // hook's input on stdin, the refusal, the notice or '' on stdout, exit 0.
 export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<number> {
   const machine = {
-    listProcesses: procProcesses, appFolder: appUserDataFolder(), exists: existsSync, listWorktrees: gitWorktrees,
+    listProcesses: procProcesses, appFolders: [appUserDataFolder(), installedUserDataFolder()], exists: existsSync, listWorktrees: gitWorktrees,
     tooling: { claude: claudeFolder(process.env, os.homedir()), realPath: existingRealPath, linkTargets },
     cgroup: appCgroup, cgroupFile,
     kills: outOfMemoryKills,

@@ -503,9 +503,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   async function start(id: string, followed: boolean, restart: Restart | undefined): Promise<{ output: string } | Refused> {
     const bySweep = arriving.delete(id);
     const entry = entryForCard(ports.worktrees(), id);
-    // Not needed, as are the two below: a review running already, an agent still at work that starts it
-    // when it ends, or, the usual case, a worktree gone with its merged card.
-    if (entry === undefined) return needless(`card ${id} has no worktree to review; ship it first`);
+    // A worktree gone with its merged card is told apart from a card never shipped only by its board,
+    // which the queue's project would have to be read for: a plain refusal, as a wrong id is.
+    if (entry === undefined) return { refused: `card ${id} has no worktree to review; ship it first` };
+    // Not needed, as is an agent still at work that the sweep starts the review after: one running already.
     // A restart's record still says reviewing: the agent it names is the one that died.
     if ((entry.reviewing && restart === undefined) || starting.has(id)) return needless(`"${entry.title}" is already being reviewed`);
     const slot = ports.slotOf(entry.projectPath);
@@ -518,7 +519,9 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     if (ports.agentWorksIn(slot, entry.pane)) {
       // Unmarked before the refusal says whether a start follows, as `early` would after it.
       reviewed.delete(id);
-      return needless(workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), startsBySweep(id)));
+      // Needless only when the sweep starts it once the agent ends; otherwise nothing ever does.
+      const refusal = workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), startsBySweep(id));
+      return startsBySweep(id) ? needless(refusal) : { refused: refusal };
     }
     // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
     // would have the review's agent started beside it.
