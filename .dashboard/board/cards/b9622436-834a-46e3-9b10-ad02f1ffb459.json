@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-04T13:23:11.823Z",
-  "updatedAt": "2026-12-04T14:27:12.580Z",
+  "updatedAt": "2026-12-04T14:28:19.360Z",
   "branch": "release-keeps-the-readme-current-with-what",
   "pullRequest": 546,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-04T14:27:12.580Z",
       "body": "Review loop converged in 2 rounds, ready to merge. Fixed: the v2.66.0..v2.67.0 log fixture the tests read was git-ignored, now tracked (42df233e); README claimed MCP tools for the pr verbs, corrected (2ed5953f). Nothing rejected or open. CI green on the head commit."
+    },
+    {
+      "at": "2026-12-04T14:28:19.284Z",
+      "body": "Pull request #546 merged: Release stops when the README did not follow user-facing changes; README caught up to 2.67 https://github.com/naeemba/dashboard/pull/546"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 461
 }
