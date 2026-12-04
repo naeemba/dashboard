@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T11:58:57.655Z",
-  "updatedAt": "2026-12-03T11:58:57.655Z",
-  "column": "Backlog",
-  "order": 17
+  "updatedAt": "2026-12-04T11:57:24.203Z",
+  "branch": "interpolate-longest-bash-ms-in-the-three-pr",
+  "column": "Doing",
+  "order": 0
 }
