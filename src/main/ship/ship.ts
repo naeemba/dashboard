@@ -1,6 +1,5 @@
 import { basename, dirname, join } from 'node:path';
 import { namedFiles } from '../../shared/ship/named-files';
-import { WORKTREES_SUFFIX } from '../../shared/ship/git-worktrees';
 import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
 import { BOARD_FOLDER_PATH } from '../board/board-store';
 import { slug } from '../../shared/app/slug';
@@ -63,7 +62,7 @@ export function branchNameFor(title: string, cardId: string, taken: readonly str
 export function worktreesRoot(projectPath: string): string {
   // Through basename and dirname rather than string work, so a trailing slash does not turn
   // /Users/sharp/work/api/ into a folder called ".worktrees".
-  return join(dirname(projectPath), `${basename(projectPath)}${WORKTREES_SUFFIX}`);
+  return join(dirname(projectPath), `${basename(projectPath)}.worktrees`);
 }
 
 export function worktreePathFor(projectPath: string, branch: string): string {

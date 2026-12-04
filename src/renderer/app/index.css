@@ -583,15 +583,18 @@ body *:not(.xterm, .xterm *) {
 
 .queues-held,
 .queues-note {
-  margin: 0 0 16px;
   padding: 0 8px;
-  color: var(--muted);
   font-size: 12px;
 }
 
 .queues-held {
-  margin-bottom: 4px;
+  margin: 0 0 4px;
   color: var(--yellow);
+}
+
+.queues-note {
+  margin: 0 0 16px;
+  color: var(--muted);
 }
 
 .queues-list {
@@ -814,6 +817,9 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.queues-list[hidden],
+.queues-group[hidden],
+.queues-row[hidden],
 .workers[hidden],
 .ink-view[hidden],
 .pane-controls[hidden],

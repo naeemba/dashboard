@@ -8,21 +8,20 @@ const NOW = Date.parse('2026-12-01T10:10:00.000Z');
 const start = (id: string, waits: string | null): QueuedWorker => ({ id, dispatcher: 2, project: 'api', place: '1st', about: 'run fix the bug', waits });
 
 const job = (id: string, state: ListedJob['state'], more: Partial<ListedJob> = {}): ListedJob => ({
-  id, state, command: 'pnpm check', folder: '/work/api.worktrees/fix-the-bug', panes: ['2:3'], queuedAt: '2026-12-01T10:00:00.000Z',
+  id, state, command: 'pnpm check', folder: '/work/api.worktrees/fix-the-bug', worktree: '/work/api.worktrees/fix-the-bug', project: '/work/api', panes: ['2:3'], queuedAt: '2026-12-01T10:00:00.000Z',
   startedAt: null, endedAt: null, log: `/logs/${id}.log`, place: null, waits: null, ended: null, ...more,
 });
 
 const finished = (id: string, ended: string) => job(id, 'done', { startedAt: '2026-12-01T10:01:00.000Z', endedAt: '2026-12-01T10:05:30.000Z', ended });
 
 describe('placeOf', () => {
-  it('names a worktree\'s project and the worktree, cut', () => {
-    expect(placeOf('/work/new-crm.worktrees/treasury-sales-analytics-report/packages/web')).toBe('new-crm · treasury-sales-an…');
-    expect(placeOf('/work/api.worktrees/fix')).toBe('api · fix');
+  it('names the project and its worktree, cut', () => {
+    expect(placeOf({ project: '/work/new-crm', worktree: '/work/new-crm.worktrees/treasury-sales-analytics-report' })).toBe('new-crm · treasury-sales-an…');
+    expect(placeOf({ project: '/work/api', worktree: '/work/api/.claude/worktrees/fix' })).toBe('api · fix');
   });
 
-  it('names a folder in no worktree by itself', () => {
-    expect(placeOf('/home/sharp/Workspace/work/pragma/insta-experiences-te540')).toBe('insta-experiences-te540');
-    expect(placeOf('/work/api.worktrees')).toBe('api.worktrees');
+  it('names a job in the project\'s own checkout by the project alone', () => {
+    expect(placeOf({ project: '/work/pragma/insta', worktree: '/work/pragma/insta' })).toBe('insta');
   });
 });
 
@@ -76,7 +75,7 @@ describe('queuesScreen', () => {
     expect([running.mark, running.place, running.elapsed, running.ago, running.pane]).toEqual(['running', 'api · fix-the-bug', '7m55s', '', 'terminal 4']);
     expect([queued.mark, queued.elapsed]).toEqual(['waiting', '10m00s']);
     expect(queued.detail).toEqual(['pnpm check', 'j21 in /work/api.worktrees/fix-the-bug', 'waits: j20 runs in this worktree']);
-    expect([passed.mark, passed.failure, passed.elapsed, passed.ago]).toEqual(['passed', null, '4m30s', '4 minutes ago']);
+    expect([passed.mark, passed.failure, passed.elapsed, passed.ago]).toEqual(['passed', '', '4m30s', '4 minutes ago']);
   });
 
   it('shows how a failed job failed, and its whole ending under it', () => {

@@ -135,7 +135,7 @@ export function listText(jobs: readonly Job[], waits: ReadonlyMap<string, string
 export function listedJobs(jobs: readonly Job[], waits: ReadonlyMap<string, string>): ListedJob[] {
   const { running, queued, done } = inListOrder(jobs);
   const listed = (job: Job, place: string | null): ListedJob => ({
-    id: job.id, state: job.state, command: job.command, folder: job.folder, panes: job.askers.map((asker) => asker.pane),
+    id: job.id, state: job.state, command: job.command, folder: job.folder, worktree: job.worktree, project: job.askers[0].paneProject, panes: job.askers.map((asker) => asker.pane),
     queuedAt: job.queuedAt, startedAt: job.startedAt ?? null, endedAt: job.endedAt ?? null, log: job.log, place,
     waits: waits.get(job.id) ?? null, ended: job.state === 'done' ? endedText(job) : null,
   });

@@ -3,7 +3,6 @@ import { baseName } from '../../shared/app/base-name';
 import { shortEnding } from '../../shared/jobs/job-result';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
-import { WORKTREES_SUFFIX } from '../../shared/ship/git-worktrees';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { jobState, type JobState } from '../chat/chat-job';
 
@@ -31,7 +30,7 @@ export type QueuesTarget =
 // `detail` is what the selected row shows under it.
 export type QueuesRow = {
   key: string; mark: JobState; place: string; command: string;
-  failure: string | null; elapsed: string; ago: string; pane: string;
+  failure: string; elapsed: string; ago: string; pane: string;
   detail: string[]; target: QueuesTarget;
 };
 
@@ -42,13 +41,11 @@ export type QueuesScreen = { held: string | null; starts: QueuesGroup[]; jobs: Q
 
 const cut = (text: string, limit: number): string => (text.length > limit ? `${text.slice(0, limit - 1)}…` : text);
 
-// A job's folder as its project and worktree, `api · fix-the-bug`, read from where worktreesRoot puts
-// a worktree; a folder in none is its own name.
-export function placeOf(folder: string): string {
-  const segments = folder.split(/[\\/]/).filter(Boolean);
-  const at = segments.findIndex((segment) => segment.endsWith(WORKTREES_SUFFIX));
-  if (at === -1 || at === segments.length - 1) return baseName(folder);
-  return `${segments[at].slice(0, -WORKTREES_SUFFIX.length)} · ${cut(segments[at + 1], WORKTREE_SHOWN)}`;
+// A job's project and worktree by name, `api · fix-the-bug`: the project alone when it ran in the
+// project's own checkout.
+export function placeOf(job: Pick<ListedJob, 'project' | 'worktree'>): string {
+  const project = baseName(job.project);
+  return job.worktree === job.project ? project : `${project} · ${cut(baseName(job.worktree), WORKTREE_SHOWN)}`;
 }
 
 // The command without the `cd <folder> &&` an agent puts before it, the folder being a column of its
@@ -63,20 +60,20 @@ const between = (from: string | null, to: string | number | null): string => {
   return start === undefined || end === undefined ? '' : duration(end - start);
 };
 
-// What a finished job ran, a running one has run and a queued one has waited, at `now`.
-function elapsedOf(job: ListedJob, now: number): string {
-  if (job.state === 'queued') return between(job.queuedAt, now);
-  return between(job.startedAt, job.state === 'running' ? now : job.endedAt);
+// A job's times at `now`: what a finished job ran, a running one has run and a queued one has waited,
+// and how long ago it ended. The view works them out again each second while it shows.
+export function timesOf(job: ListedJob, now: number): { elapsed: string; ago: string } {
+  const elapsed = job.state === 'queued' ? between(job.queuedAt, now) : between(job.startedAt, job.state === 'running' ? now : job.endedAt);
+  return { elapsed, ago: job.endedAt === null ? '' : relativeAge(job.endedAt, now) ?? '' };
 }
 
 function jobRow(job: ListedJob, now: number): QueuesRow {
   const mark = jobState(job);
   const said = job.state === 'queued' ? (job.waits === null ? null : `waits: ${job.waits}`) : job.ended;
   return {
-    key: `job:${job.id}`, mark, place: placeOf(job.folder), command: shownCommand(job.command),
-    failure: mark === 'failed' ? shortEnding(job.ended ?? '') : null,
-    elapsed: elapsedOf(job, now),
-    ago: job.endedAt === null ? '' : relativeAge(job.endedAt, now) ?? '',
+    key: `job:${job.id}`, mark, place: placeOf(job), command: shownCommand(job.command),
+    failure: mark === 'failed' ? shortEnding(job.ended ?? '') : '',
+    ...timesOf(job, now),
     pane: job.panes.map((pane) => paneLabel(paneFromId(pane).index)).join(', '),
     detail: [job.command, `${job.id} in ${job.folder}`, said ?? ''].filter(Boolean),
     target: { kind: 'job', job },
@@ -87,7 +84,7 @@ function jobRow(job: ListedJob, now: number): QueuesRow {
 function startRow(entry: QueueStanding['entries'][number]): QueuesRow {
   return {
     key: entry.id, mark: 'waiting', place: entry.project, command: cut(entry.about, COMMAND_SHOWN),
-    failure: null, elapsed: '', ago: '', pane: entry.id,
+    failure: '', elapsed: '', ago: '', pane: entry.id,
     detail: [entry.about, [`${entry.place} in line`, entry.waits ?? ''].filter(Boolean).join(' · ')],
     target: { kind: 'start', id: entry.id },
   };

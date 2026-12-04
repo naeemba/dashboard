@@ -4,7 +4,7 @@ import type { ListedJob } from '../../shared/jobs/listed-job';
 import { registeredCard, resultCard } from './chat-job';
 
 const listed = (fields: Partial<ListedJob>): ListedJob => ({
-  id: 'j7', state: 'queued', command: 'pnpm test', folder: '/work/app', panes: ['1:2'], queuedAt: '2026-12-01T10:00:00.000Z',
+  id: 'j7', state: 'queued', command: 'pnpm test', folder: '/work/app', worktree: '/work/app', project: '/work/app', panes: ['1:2'], queuedAt: '2026-12-01T10:00:00.000Z',
   startedAt: null, endedAt: null, log: '/data/jobs/j7.log', place: null, waits: null, ended: null, ...fields,
 });
 

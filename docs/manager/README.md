@@ -134,9 +134,10 @@ once, as the held line above them, and left off each row.
 
 Each row lines its columns up with the rest: the job card's mark (waiting,
 spinning, tick or cross, `chat/chat-job.ts`), the project and the worktree's
-name cut short (`new-crm · treasury-sales-an…`, read from the
-`<project>.worktrees` folder), the command without the `cd <folder> &&` before
-it and cut with an ellipsis, then right aligned how a failed job ended (`exit
+name cut short (`new-crm · treasury-sales-an…`: the project of the pane that
+registered it and the job's worktree, as `jobs:read` gives them), the command
+without the `cd <folder> &&` before it and cut with an ellipsis,
+then right aligned how a failed job ended (`exit
 2`), how long it ran or has waited, when it ended (`4 minutes ago`) and, dimmed,
 its panes' labels. A start shows what it starts and its queue id. The selected
 row shows under it the whole command, the job id and folder, and why it waits
