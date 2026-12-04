@@ -12,7 +12,7 @@ import {
   groupedEntries, NO_TRIAGE, triageCounts, triageState, TRIAGE_STATES,
   type CardLink, type FrictionGroup, type Triage, type TriageState,
 } from '../../shared/friction/friction-triage';
-import { linkRows, withCardFrom } from '../../shared/friction/friction-card';
+import { linkRows, withCardFrom } from './friction-card';
 import { baseName } from '../../shared/app/base-name';
 import { icon } from '../app/icons';
 import { searchOverlay } from '../app/overlay';

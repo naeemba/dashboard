@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Board, Card } from '../board/board';
-import type { FrictionEntry } from './friction-entry';
+import type { Board, Card } from '../../shared/board/board';
+import type { FrictionEntry } from '../../shared/friction/friction-entry';
 import { linkRows, withCardFrom } from './friction-card';
-import { groupedEntries } from './friction-triage';
+import { groupedEntries } from '../../shared/friction/friction-triage';
 
 const card = (id: string, title: string): Card => ({ id, title, notes: '', priority: 'medium', parent: null });
 const board = (cards: Record<string, Card[]>): Board => ({ columns: Object.entries(cards).map(([name, each]) => ({ name, cards: each })) });

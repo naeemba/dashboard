@@ -1,8 +1,8 @@
-import { baseName } from '../app/base-name';
-import { ranked, type SearchRow } from '../app/fuzzy';
-import { addCard, backlogColumnIndex, isFinishedColumn, setNotes, type Board } from '../board/board';
-import { rowTitle } from './friction-list';
-import type { CardLink, FrictionGroup } from './friction-triage';
+import { baseName } from '../../shared/app/base-name';
+import { ranked, type SearchRow } from '../../shared/app/fuzzy';
+import { addCard, backlogColumnIndex, isFinishedColumn, setNotes, type Board } from '../../shared/board/board';
+import { rowTitle } from '../../shared/friction/friction-list';
+import type { CardLink, FrictionGroup } from '../../shared/friction/friction-triage';
 
 // The Feedback section's link picker (docs/friction): every card of every open board, and a new card
 // made from the entry on any of them, as rows the arrows walk.

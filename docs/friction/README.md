@@ -99,7 +99,7 @@ from other processes.
   command, and the prompt line every session gets. Tested beside it.
 - `src/shared/friction/friction-triage.ts`: an entry's id, its group, its
   triage state, and the triage file read back and changed. Tested beside it.
-- `src/shared/friction/friction-card.ts`: the link picker's rows and a card
+- `src/renderer/manager/friction-card.ts`: the link picker's rows and a card
   made from an entry. Tested beside it.
 - `src/main/friction/friction-triage-store.ts`: the triage file, its one
   writer `changeTriage` for the app and the command, and each linked card's
