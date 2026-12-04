@@ -149,6 +149,8 @@ export function pastWrappers(part: string): string[] {
   let failed = 0;
   for (const { index } of part.matchAll(/(?<=^|[\s({])(?=\S)/g)) {
     if (!WRAPPED.test(part.slice(0, index).replace(/\S+/g, dequoted))) {
+      // A start after a `(` or `{` inside a word (`A=${HOME}`) is no word's start, and counts for nothing.
+      if (index > 0 && /\S/.test(part[index - 1])) continue;
       failed += 1;
       if (failed === 2) break;
       continue;

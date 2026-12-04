@@ -48,6 +48,7 @@ describe('nestedCommands', () => {
   it("hands on a cmd or PowerShell body's backslashes as slashes, so its Windows paths stay whole", () => {
     expect(nestedCommands(String.raw`cmd //c "rd /s /q C:\Users\me\.claude"`)).toEqual([{ command: 'rd /s /q C:/Users/me/.claude', folder: '.' }]);
     expect(nestedCommands(String.raw`powershell -Command "rm C:\Users\me\.claude\x"`)).toEqual([{ command: 'rm C:/Users/me/.claude/x', folder: '.' }]);
+    expect(nestedCommands('powershell .\\setup.ps1')).toEqual([]);
   });
 });
 

@@ -116,6 +116,9 @@ describe('shared-tooling guard', () => {
     expect(runs("r'm' ~/.claude/x")).toBe(true);
     expect(runs('"/bin/rm" ~/.claude/x')).toBe(true);
     expect(runs('"sudo" rm ~/.claude/x')).toBe(true);
+    expect(runs('env A={x} B={y} rm ~/.claude/x')).toBe(true);
+    expect(runs('timeout ${T} rm ~/.claude/x')).toBe(true);
+    expect(runs('env A=(x) B=(y) rm ~/.claude/x')).toBe(true);
   });
 
   it('refuses a write behind time, stdbuf, xargs or find', () => {
