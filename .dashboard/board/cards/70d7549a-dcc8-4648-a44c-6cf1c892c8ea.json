@@ -5,14 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T11:33:26.743Z",
-  "updatedAt": "2026-12-04T10:51:22.612Z",
+  "updatedAt": "2026-12-04T11:02:16.475Z",
   "branch": "one-reader-of-nested-shell-commands-for-eve",
+  "pullRequest": 536,
   "comments": [
     {
       "at": "2026-12-04T10:50:21.982Z",
       "body": "Also in scope, from PR #533's review (pre-existing, rejected there as out of scope): a quote in the middle of a word still hides the path (hook-answer.ts:221, e.g. ~/.cl'aude'/x); mv -t / --target-directory is not read (hook-answer.ts:233). Fix them in the shared reader."
+    },
+    {
+      "at": "2026-12-04T11:02:16.439Z",
+      "body": "Pull request #536 opened: One reader of nested shell commands for every guard https://github.com/naeemba/dashboard/pull/536"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 1
 }
