@@ -46,8 +46,8 @@ describe('queuesScreen', () => {
     expect(screen.starts.map((group) => [group.heading, group.rows.length])).toEqual([['Waiting', 2]]);
     const [first, second] = screen.starts[0].rows;
     expect([first.mark, first.place, first.command, first.pane]).toEqual(['waiting', 'api', 'run fix the bug', 'q1']);
-    expect(first.detail).toEqual(['run fix the bug', '1st in line · waits for card abc']);
-    expect(second.detail).toEqual(['run fix the bug', '1st in line']);
+    expect(first.detail).toEqual(['1st in line · waits for card abc']);
+    expect(second.detail).toEqual(['1st in line']);
     expect(first.target).toEqual({ kind: 'start', id: 'q1' });
   });
 

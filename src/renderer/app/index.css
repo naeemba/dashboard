@@ -568,9 +568,10 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* The queues (queues-view.ts): two sections, each a list of groups under a heading with its count.
-   A row's cells line up with every other row's in its list through a subgrid: the mark, the project
-   and worktree, the command taking what is left, then the figures right aligned and the pane dimmed.
-   Narrow, the command gives way first, then the place; the pane goes. */
+   A row's cells line up with every other row's in its list through a subgrid, and the place and pane
+   columns are as wide in both lists, so the starts line up with the jobs: the mark, the project and
+   worktree, the command taking what is left, then the figures right aligned and the pane dimmed.
+   Narrow, the pane goes and the place is cut shorter, so the command keeps room to be read. */
 .view-queues {
   container-type: inline-size;
 }
@@ -599,7 +600,7 @@ body *:not(.xterm, .xterm *) {
 
 .queues-list {
   display: grid;
-  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto auto minmax(0, max-content);
+  grid-template-columns: 1.5ch minmax(0, 32ch) minmax(0, 1fr) auto auto auto minmax(0, 24ch);
   column-gap: 14px;
   margin: 0 0 16px;
   padding: 0;
@@ -608,7 +609,6 @@ body *:not(.xterm, .xterm *) {
   font-size: 12px;
 }
 
-.queues-group,
 .queues-row {
   display: grid;
   grid-column: 1 / -1;
@@ -616,7 +616,11 @@ body *:not(.xterm, .xterm *) {
   align-items: baseline;
 }
 
+/* A heading and its count side by side across the whole row, not in the row's narrow mark column. */
 .queues-group {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
   margin-top: 8px;
   padding: 0 8px 2px;
   color: var(--muted);
@@ -701,7 +705,7 @@ body *:not(.xterm, .xterm *) {
 
 @container (max-width: 640px) {
   .queues-list {
-    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto auto;
+    grid-template-columns: 1.5ch minmax(0, 18ch) minmax(12ch, 1fr) auto auto auto;
   }
 
   .queues-row > .queues-pane {

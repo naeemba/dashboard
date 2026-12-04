@@ -80,12 +80,13 @@ function jobRow(job: ListedJob, now: number): QueuesRow {
   };
 }
 
-// Each with only its own reason under it, as `pane queue` prints it: the held line says the rest.
+// Each with only its own reason under it, as `pane queue` prints it: the held line says the rest. What
+// it starts is the row's own text, cut already by the queue.
 function startRow(entry: QueueStanding['entries'][number]): QueuesRow {
   return {
     key: entry.id, mark: 'waiting', place: entry.project, command: cut(entry.about, COMMAND_SHOWN),
     failure: '', elapsed: '', ago: '', pane: entry.id,
-    detail: [entry.about, [`${entry.place} in line`, entry.waits ?? ''].filter(Boolean).join(' · ')],
+    detail: [[`${entry.place} in line`, entry.waits ?? ''].filter(Boolean).join(' · ')],
     target: { kind: 'start', id: entry.id },
   };
 }
