@@ -116,7 +116,8 @@ ending on `a pull request already exists`.
 feature, such as `board-decision-12`: one past the highest
 `## <feature>-<kind>-<n>` heading under `docs/` on the project's base branch,
 fetched first, or added by an open pull request's diff (`gh pr diff`, or
-`glab mr diff --raw` on GitLab, eight at a time). The fetch writes no
+`glab mr diff --raw` on GitLab, eight at a time), less the pull request of the
+branch it runs on, whose own ids it would otherwise step past on every run. The fetch writes no
 `FETCH_HEAD`, which two workers fetching in one repository at once fought over
 (one exit 128). A diff that cannot be read is named on stderr and left out; a
 failed fetch or list exits 1, as does any git, gh or glab call still running

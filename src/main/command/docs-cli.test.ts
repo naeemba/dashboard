@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCS_USAGE, findNextDocsId, nextDocsId, parseDocsCommand, type DocsPorts } from './docs-cli';
+import { DOCS_USAGE, findNextDocsId, nextDocsId, othersNumbers, parseDocsCommand, type DocsPorts } from './docs-cli';
 import type { ProgramAnswer } from './gh-answer';
 
 describe('parseDocsCommand', () => {
@@ -29,6 +29,14 @@ describe('nextDocsId', () => {
 
   it('starts at 1 for a feature with none', () => {
     expect(nextDocsId('jobs', 'rule', [], [])).toBe('jobs-rule-1');
+  });
+});
+
+describe('othersNumbers', () => {
+  it('leaves out the pull request of the branch asking', () => {
+    const open = [{ branch: 'mine', pull: { number: 7 } }, { branch: 'theirs', pull: { number: 8 } }];
+    expect(othersNumbers(open, 'mine')).toEqual([8]);
+    expect(othersNumbers(open, '')).toEqual([7, 8]);
   });
 });
 

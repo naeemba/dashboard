@@ -4,7 +4,7 @@ import { projectNamedInFile } from '../projects/project-named';
 import { baseBranch } from '../app/base-branch';
 import { projectForge } from '../app/forge';
 import { runProgram } from '../app/git';
-import { findNextDocsId, parseDocsCommand } from './docs-cli';
+import { findNextDocsId, othersNumbers, parseDocsCommand } from './docs-cli';
 import { failureLine } from './failure-line';
 import { answering, gitHubIn, retried } from './gh-answer';
 import { openPullRequests } from '../board/merge-request';
@@ -27,7 +27,14 @@ export async function runDocsProgram(commandArguments: readonly string[]): Promi
     const github = gitHubIn(folder, TIMEOUT_MS);
     const answer = await findNextDocsId({
       git: (words) => answering('git', TIMEOUT_MS)(folder, words),
-      openNumbers: async () => (await openPullRequests(runProgram, folder, TIMEOUT_MS)).map(({ pull }) => pull.number),
+      openNumbers: async () => {
+        // The branch the command ran on, none when its folder is in no repository.
+        const [open, head] = await Promise.all([
+          openPullRequests(runProgram, folder, TIMEOUT_MS),
+          answering('git', TIMEOUT_MS)(process.cwd(), ['rev-parse', '--abbrev-ref', 'HEAD']),
+        ]);
+        return othersNumbers(open, head.ok ? head.output : '');
+      },
       diff: forge === 'github'
         ? (number) => retried(github, ['pr', 'diff', String(number)])
         : (number) => answering('glab', TIMEOUT_MS)(folder, ['mr', 'diff', String(number), '--raw']),

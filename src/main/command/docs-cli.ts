@@ -50,7 +50,7 @@ export function nextDocsId(feature: string, kind: IdKind, baseLines: readonly st
 }
 
 // git in the project, read rather than thrown (gh-answer.ts); the open pull requests' numbers, or
-// GitLab's merge requests' iids, throwing when the forge cannot answer (openPullRequests); and one's
+// GitLab's merge requests' iids, less the asking branch's own (othersNumbers), throwing when the forge cannot answer (openPullRequests); and one's
 // diff, through gh or glab.
 export type DocsPorts = {
   git(words: string[]): Promise<ProgramAnswer>;
@@ -58,6 +58,11 @@ export type DocsPorts = {
   diff(number: number): Promise<ProgramAnswer>;
 };
 export type NextIdAnswer = { ok: true; id: string; unread: string[] } | { ok: false; message: string };
+
+// The open pull requests' numbers but the asking branch's own: its ids are the ones it checks, and
+// counting them would print one past each again every time it ran before a second push.
+export const othersNumbers = (open: readonly { branch: string; pull: { number: number } }[], head: string): number[] =>
+  open.filter(({ branch }) => branch !== head).map(({ pull }) => pull.number);
 
 // Diffs asked at once: enough to be quick, few enough to stay under GitHub's limit on concurrent calls.
 const DIFFS_AT_ONCE = 8;
