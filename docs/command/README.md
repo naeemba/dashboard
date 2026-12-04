@@ -119,7 +119,8 @@ fetched first, or added by an open pull request's diff (`gh pr diff`, or
 `glab mr diff --raw` on GitLab, eight at a time). The fetch writes no
 `FETCH_HEAD`, which two workers fetching in one repository at once fought over
 (one exit 128). A diff that cannot be read is named on stderr and left out; a
-failed fetch or list exits 1. `/work-card` names it where workers ran
+failed fetch or list exits 1, as does any git, gh or glab call still running
+after a minute. `/work-card` names it where workers ran
 `for n in $(gh pr list ...); do gh pr diff $n; done | grep`, 8 calls in 4 of 51
 sessions swept.
 
