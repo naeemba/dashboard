@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-04T13:23:11.823Z",
-  "updatedAt": "2026-12-04T14:04:27.809Z",
+  "updatedAt": "2026-12-04T14:11:17.921Z",
   "branch": "release-keeps-the-readme-current-with-what",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 546,
+  "comments": [
+    {
+      "at": "2026-12-04T14:11:17.839Z",
+      "body": "Pull request #546 opened: Release stops when the README did not follow user-facing changes; README caught up to 2.67 https://github.com/naeemba/dashboard/pull/546"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
