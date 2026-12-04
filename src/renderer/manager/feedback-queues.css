@@ -27,7 +27,8 @@
   color: var(--muted);
 }
 
-/* The filters in force, a pill each with the key that walks it; one narrowing the list is tinted. */
+/* The filters in force, each with the key that walks it.
+   The pill and its tint live in manager.css, beside the board chip. */
 .feedback-filters {
   display: flex;
   flex-wrap: wrap;

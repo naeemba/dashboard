@@ -164,12 +164,13 @@
   font-weight: 600;
 }
 
-/* The columns that mean something at a glance: work in hand, and work waiting on someone to look. */
+/* A board column in hand, and a feedback filter narrowing the list: blue. */
 .manager-chip[data-column="doing"],
 .feedback-filter.narrowing {
   background: color-mix(in srgb, var(--blue) 22%, transparent);
 }
 
+/* Work waiting on someone to look. */
 .manager-chip[data-column="review"] {
   background: color-mix(in srgb, var(--yellow) 20%, transparent);
 }
