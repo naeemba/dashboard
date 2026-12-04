@@ -16,13 +16,18 @@ export type JobCard = {
 
 export const JOB_MARKS: Record<JobState, string> = { waiting: '◷', running: '✻', passed: '✓', failed: '✗', gone: '·' };
 
+// Where a listed job stands as its mark says it: the card's and the manager's queues screen's.
+export function jobState(job: ListedJob): Exclude<JobState, 'gone'> {
+  if (job.state === 'queued') return 'waiting';
+  if (job.state === 'running') return 'running';
+  return passedEnding(job.ended ?? '') ? 'passed' : 'failed';
+}
+
 export function registeredCard(id: string, jobs: readonly ListedJob[]): JobCard {
   const job = jobs.find((each) => each.id === id);
   if (job === undefined) return { id, state: 'gone', command: id, folder: '', standing: 'no longer in the job list', lines: null, log: null, waits: null };
-  const ended = job.ended ?? '';
-  const [state, standing]: [JobState, string] = job.state === 'queued' ? ['waiting', `queued ${job.place ?? ''}`.trim()]
-    : job.state === 'running' ? ['running', 'running'] : [passedEnding(ended) ? 'passed' : 'failed', ended];
-  return { id, state, command: job.command, folder: baseName(job.folder), standing, lines: null, log: job.log, waits: job.waits };
+  const standing = job.state === 'queued' ? `queued ${job.place ?? ''}`.trim() : job.state === 'running' ? 'running' : job.ended ?? '';
+  return { id, state: jobState(job), command: job.command, folder: baseName(job.folder), standing, lines: null, log: job.log, waits: job.waits };
 }
 
 export function resultCard(result: JobResult): JobCard {

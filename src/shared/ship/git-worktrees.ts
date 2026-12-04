@@ -2,6 +2,10 @@
 // app's own, with a card and a pane; this is what git itself says, so a worktree an agent session made,
 // or one made by hand, shows up on the manager with the rest instead of sitting on disk unseen.
 
+// What ends the folder a project's worktrees go in, `<project>.worktrees` beside it: worktreesRoot
+// (main/ship/ship.ts) makes it, the manager's queues screen reads a job's project and worktree from it.
+export const WORKTREES_SUFFIX = '.worktrees';
+
 // How long a measured size is kept before the folder is measured again. Long, because a measure walks
 // every file in the folder and a size that is five minutes old still says which worktree is the big one.
 export const SIZE_STALE_MS = 300_000;

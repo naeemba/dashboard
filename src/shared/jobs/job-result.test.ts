@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appFailed, jobResult, passedEnding, registeredJob, registeredLead, resultText, type EndedJob } from './job-result';
+import { appFailed, endedText, jobResult, passedEnding, registeredJob, registeredLead, resultText, shortEnding, type EndedJob } from './job-result';
 
 const job = (id: string, fields: Partial<EndedJob> = {}): EndedJob => ({ id, command: 'pnpm check', folder: `/work/${id}`, log: `/data/jobs/${id}.log`, ...fields });
 const ended = job('j7', { startedAt: '2026-11-30T10:00:00.000Z', endedAt: '2026-11-30T10:04:12.000Z', exitCode: 1 });
@@ -75,6 +75,18 @@ describe('passedEnding', () => {
     expect(passedEnding('exit 0 after 3s')).toBe(true);
     expect(passedEnding('exit 01 after 3s')).toBe(false);
     expect(passedEnding('cancelled by you on the manager')).toBe(false);
+  });
+});
+
+describe('shortEnding', () => {
+  it.each([
+    [ended, 'exit 1'],
+    [job('j8', { cancelledBy: 'you' }), 'cancelled'],
+    [job('j9', { failure: 'the folder is gone' }), 'did not start'],
+    [job('j10', { startedAt: ended.startedAt, ceilingMinutes: 30 }), 'stopped at the ceiling'],
+    [job('j11', { startedAt: ended.startedAt }), 'ended with no exit code'],
+  ])('cuts %o to its opening words', (each, short) => {
+    expect(shortEnding(endedText(each))).toBe(short);
   });
 });
 
