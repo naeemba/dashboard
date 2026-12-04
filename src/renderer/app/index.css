@@ -620,11 +620,21 @@ body *:not(.xterm, .xterm *) {
   outline: var(--focus-outline);
 }
 
+/* A square box on the first line, so a running mark's spinner turns in place rather than swinging the
+   row's whole height around. */
 .queues-mark {
   flex: none;
-  width: 1.2em;
+  align-self: flex-start;
+  width: 1.4em;
+  height: 1.4em;
+  line-height: 1.4em;
   text-align: center;
   color: var(--muted);
+}
+
+/* ⊘ comes from a fallback font that draws it larger than the other marks. */
+.queues-mark.cancelled {
+  font-size: 0.8em;
 }
 
 .queues-mark.running {
