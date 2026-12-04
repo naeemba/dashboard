@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T10:57:28.505Z",
-  "updatedAt": "2026-12-04T11:41:22.500Z",
+  "updatedAt": "2026-12-04T11:46:16.876Z",
   "branch": "one-set-of-failure-matchers-for-pnpm-check",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 538,
+  "comments": [
+    {
+      "at": "2026-12-04T11:46:16.819Z",
+      "body": "Pull request #538 opened: One set of failure matchers for pnpm check and a job's Failed: block https://github.com/naeemba/dashboard/pull/538"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
