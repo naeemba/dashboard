@@ -89,3 +89,47 @@ export function nextAttempt({ status, conclusion, attempt, createdAt, jobs }, re
   if (hours >= maxHours) return `stop ${legs} had no runner in ${maxHours} hours`;
   return `rerun ${legs}`;
 }
+
+// What makes a change one a person using the app would read about in README.md, by the files it
+// changes. A test file never counts.
+const userFacing = [
+  ['a key or action', (file) => /^src\/shared\/keys\/[\w-]*actions\.ts$/.test(file)],
+  ['a setting', (file) => file.startsWith('src/shared/settings/')],
+  ['a screen or manager tab', (file) => file === 'src/shared/keys/modes.ts' || file === 'src/shared/manager/manager-sections.ts'],
+  ['a command verb or MCP tool', (file) => /^src\/main\/.*-cli\.ts$/.test(file) || file === 'src/main/command/mcp-tools.ts'],
+  ['install or platform support', (file) => file === 'forge.config.ts' || file === 'scripts/rebuild.sh'],
+];
+
+// The changes in a range, from `git log --first-parent --format=%x1e%s%x1f%b%x1f --name-only`: one per
+// commit on main, a merged pull request titled `#<n> <its title>`, any other commit by its subject.
+export function changesFromLog(log) {
+  return log
+    .split('\x1e')
+    .filter(Boolean)
+    .map((record) => {
+      const [subject, body, files] = record.split('\x1f');
+      const number = /^Merge pull request (#\d+)/.exec(subject)?.[1];
+      return {
+        title: number ? `${number} ${body.trim().split('\n')[0]}` : subject,
+        files: files.split('\n').filter(Boolean),
+      };
+    });
+}
+
+// Why a release since `tag` waits on README.md, or '' when it need not: some change is user-facing and
+// none of them touched README.md. release.sh skips this with --readme-ok (workflow-decision-18).
+export function readmeRefusal(changes, tag) {
+  if (changes.some((change) => change.files.includes('README.md'))) return '';
+  const lines = changes.flatMap(({ title, files }) => {
+    const kinds = userFacing
+      .filter(([, matches]) => files.some((file) => !file.endsWith('.test.ts') && matches(file)))
+      .map(([kind]) => kind);
+    return kinds.length === 0 ? [] : [`  ${title} (${kinds.join(', ')})`];
+  });
+  if (lines.length === 0) return '';
+  return [
+    `README.md has not changed since ${tag}, and these change what a person sees or runs:`,
+    ...lines,
+    'Update the README in a pull request, or run again with --readme-ok if it needs nothing.',
+  ].join('\n');
+}

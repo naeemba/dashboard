@@ -507,3 +507,29 @@ Windows users waiting on a mac.
   `always()`) and is re-run, as its jobs look like a runnerless leg's. Cancel the Release retry run
   to stop it. Telling them apart needs the check run's annotation, a read per job, not worth it for
   a case nobody has hit.
+
+## workflow-decision-18: A release stops on user-facing changes the README did not follow
+
+Agreed on 2026-12-04. README.md was last changed on 2026-11-27, and 2.64 to 2.67 shipped since
+then without it: the Queues and Feedback tabs, `job run --wait`, the feedback and `docs next-id`
+commands. Nothing at release time asked whether it was still true.
+
+- release.sh, on a bump, reads every commit on main since the last stable tag (a merged pull
+  request by its title, its files against main before it) and asks `readmeRefusal` in
+  `scripts/release-checks.mjs`. A change is user-facing by its files:
+  `src/shared/keys/*actions.ts` (a key or action), `src/shared/settings/` (a setting),
+  `src/shared/keys/modes.ts` or `src/shared/manager/manager-sections.ts` (a screen or manager
+  tab), a `src/main/**/*-cli.ts` or `src/main/command/mcp-tools.ts` (a command verb or MCP tool),
+  `forge.config.ts` or `scripts/rebuild.sh` (install or platform support). A test file never
+  counts.
+- Any commit in the range touching README.md lets the release through: the check cannot tell
+  whether the edit covered every change, and asking would make the README edit a chore done for
+  the script. A user-facing change with no README edit stops it, listing each one.
+- The script only checks. Whoever runs the release writes the README, as a normal pull request, or
+  runs again with `--readme-ok` to say it needs nothing. The command files catch plumbing too
+  (#527 changed `pull-request-write-cli.ts` and nothing a person types); a false stop costs one
+  flag, a missed one a stale README for a release.
+- File paths, not pull request titles or labels: a path is what the change did, and needs no one to
+  remember a label. A screen whose only change is its view (`src/renderer/`) is not caught; the
+  list grows when that misses something real.
+- A resume skips it: the run it watches was dispatched already.

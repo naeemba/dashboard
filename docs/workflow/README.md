@@ -105,7 +105,12 @@ Under vitest `electron` is a stub that does nothing, so no test starts the Elect
 
     scripts/release.sh minor        # or major, or patch; /release minor in Claude Code runs the same
 
-Run it on main, clean and equal to `origin/main`; it refuses otherwise and says which. It waits
+Run it on main, clean and equal to `origin/main`; it refuses otherwise and says which. It stops
+too when a pull request merged since the last release tag changed a key or action, a setting, a
+screen or manager tab, a command verb or MCP tool, or the install, and nothing in that range touched
+`README.md`: it lists those pull requests and what made each one user-facing. Update the README in a
+pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs nothing
+(workflow-decision-18). It waits
 while CI is still running on that commit, and stops as soon as a run has failed. It dispatches
 Release with the bump, watches the run, and once the release is published stops if an app is running
 out of this checkout (`scripts/no-running-app.mjs`, before anything there is rewritten), then pulls
@@ -163,6 +168,10 @@ started (workflow-decision-5).
 - Given `scripts/release.sh <bump>` on a branch other than main, with uncommitted changes, behind or
   ahead of `origin/main`, or with no CI run on that commit or one that failed, when it runs, then it
   stops before dispatching and says which.
+- Given `scripts/release.sh <bump>` with a merged pull request since the last tag that changed
+  `src/shared/keys/actions.ts` and no change to `README.md` since that tag, when it runs, then it
+  stops before dispatching, lists that pull request with "a key or action", and names
+  `--readme-ok`; with `--readme-ok` it goes on.
 - Given `scripts/release.sh <bump>` while CI is still running on that commit, when it runs, then it
   says it is waiting, polls every 15 seconds until every run has finished, and dispatches only if
   all are green.
