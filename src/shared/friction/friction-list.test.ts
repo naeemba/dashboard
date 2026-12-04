@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, frictionListText, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, sinceTime, triageText, workOf,
+  byDay, entryDetail, filtered, frictionCounts, frictionListText, localTime, newEntries, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, seenText, sinceTime, triageParts, triageText, workOf,
 } from './friction-list';
 import { entryId, groupedEntries, NO_TRIAGE, type Triage } from './friction-triage';
 
@@ -115,7 +115,7 @@ describe('feedback list', () => {
       'by triage: 1 new, 1 linked, 0 handled',
       '',
       `${refusal.time} warn heavy-run /work/dashboard · Friction log · pane 2:3`,
-      `  id ${entryId(refusal)}: linked, Guard reads wrappers (Doing)`,
+      `  id ${entryId(refusal)}: linked, Guard reads wrappers · Doing`,
       '  pnpm test',
       '  Nothing ran: a whole test suite...',
       '  Register it.',
@@ -129,9 +129,26 @@ describe('feedback list', () => {
   it('says where a linked entry stands when its card is on no board, a handled one, and one seen again', () => {
     const id = entryId(wish);
     const [group] = groupedEntries([wish]);
-    expect(triageText({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, group)).toBe('linked, card gone');
+    expect(triageText({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, group)).toBe('linked, card gone, not on its board');
     expect(triageText({ records: { [id]: { handled: '2026-12-04T10:00:00Z' } }, cards: {} }, group)).toBe('handled');
-    expect(triageText({ records: { [id]: { handled: '2026-12-01T10:00:00Z' } }, cards: {} }, group)).toBe('new, seen once again after handled');
+    expect(triageText({ records: { [id]: { handled: '2026-12-01T10:00:00Z' } }, cards: {} }, group)).toBe('new, seen again after handled ×1');
+  });
+
+  it('words a row\'s triage the same on screen: repeats, card, handled, seen again', () => {
+    const later = { ...wish, time: '2026-12-05T09:00:00.000Z' };
+    const [group] = groupedEntries([wish, later]);
+    const triage: Triage = { records: { [group.id]: { card: { id: 'c1', project: '/p' }, handled: '2026-12-04T00:00:00Z' } }, cards: { c1: { title: 'Fix', column: 'Doing' } } };
+    expect(triageParts(triage, group)).toEqual([
+      { kind: 'repeats', text: '×2' }, { kind: 'card', text: 'Fix · Doing' }, { kind: 'again', text: 'seen again after handled ×1' },
+    ]);
+    expect(triageText(triage, group)).toBe('new, ×2, Fix · Doing, seen again after handled ×1');
+    expect(seenText(group, (time) => time)).toBe(`2 times, first ${wish.time}`);
+    expect(seenText(groupedEntries([wish])[0], (time) => time)).toBe('once');
+  });
+
+  it('keeps for --new every entry of a new group and none of the rest', () => {
+    const triage: Triage = { records: { [entryId(refusal)]: { handled: '2099-01-01T00:00:00Z' } }, cards: {} };
+    expect(newEntries([wish, refusal], triage)).toEqual([wish]);
   });
 
   it('counts every entry but prints only the newest, saying so', () => {

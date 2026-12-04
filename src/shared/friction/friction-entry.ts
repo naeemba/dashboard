@@ -67,3 +67,8 @@ export function parseFrictionLine(line: string): FrictionEntry | undefined {
   }
   return entry;
 }
+
+// Newest first by the time each says, not the file's order: several processes append to it.
+export function newestFirst<Item extends { time: string }>(entries: readonly Item[]): Item[] {
+  return [...entries].sort((one, other) => Date.parse(other.time) - Date.parse(one.time));
+}

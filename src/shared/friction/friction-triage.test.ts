@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FrictionEntry } from './friction-entry';
 import {
-  entryId, groupedEntries, handledAt, linkedCard, seenAgain, parseTriageRecords, triageCounts, triageState, withHandled, withLink, type Triage,
+  entryId, groupedEntries, handledAt, handledByCard, linkedCard, seenAgain, parseTriageRecords, triageCounts, triageState, withHandled, withLink, type Triage,
 } from './friction-triage';
 
 const refusal = (time: string, project = '/work/dashboard'): FrictionEntry => ({
@@ -70,12 +70,26 @@ describe('triage', () => {
     expect(handledAt({ records: {}, cards: {} }, once.id)).toBeNull();
   });
 
-  it('links and ticks without losing the other, and drops a record left with nothing', () => {
+  it('ticks a link without losing it, and drops a record left with nothing', () => {
     const card = { id: 'c1', project: '/p' };
     const ticked = withHandled(withLink({}, id, card), id, '2026-12-04T00:00:00Z');
     expect(ticked).toEqual({ [id]: { card, handled: '2026-12-04T00:00:00Z' } });
     expect(withHandled(ticked, id, null)).toEqual({ [id]: { card } });
     expect(withHandled(withHandled({}, id, '2026-12-04T00:00:00Z'), id, null)).toEqual({});
+  });
+
+  it('reads linked once a group ticked and seen again is linked: the link replaces the tick', () => {
+    const [again] = groupedEntries([refusal('2026-12-04T00:00:00.000Z')]);
+    const records = withLink({ [again.id]: { handled: '2026-12-03T00:00:00.000Z' } }, again.id, { id: 'c1', project: '/p' });
+    expect(triageState({ records, cards: { c1: { title: 'Fix', column: 'Doing' } } }, again)).toBe('linked');
+  });
+
+  it('says H cannot untick a group its card in Done handles, tick or none', () => {
+    expect(handledByCard(linked('Done'), group)).toBe(true);
+    const ticked = { ...linked('Done'), records: { [id]: { card: { id: 'c1', project: '/p' }, handled: '2026-12-04T00:00:00Z' } } };
+    expect(handledByCard(ticked, group)).toBe(true);
+    expect(handledByCard(linked('Doing'), group)).toBe(false);
+    expect(handledByCard({ records: { [id]: { handled: '2026-12-04T00:00:00Z' } }, cards: {} }, group)).toBe(false);
   });
 
   it('reads the file back, leaving out what is not a record', () => {

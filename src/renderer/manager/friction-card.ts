@@ -1,7 +1,7 @@
 import { baseName } from '../../shared/app/base-name';
 import { ranked, type SearchRow } from '../../shared/app/fuzzy';
 import { addCard, backlogColumnIndex, isFinishedColumn, setNotes, type Board } from '../../shared/board/board';
-import { rowTitle } from '../../shared/friction/friction-list';
+import { rowTitle, seenText } from '../../shared/friction/friction-list';
 import type { CardLink, FrictionGroup } from '../../shared/friction/friction-triage';
 
 // The Feedback section's link picker (docs/friction): every card of every open board, and a new card
@@ -10,8 +10,8 @@ import type { CardLink, FrictionGroup } from '../../shared/friction/friction-tri
 export type LinkChoice = { kind: 'card'; card: CardLink } | { kind: 'new'; project: string };
 export type OpenBoard = { project: { name: string; path: string }; board: Board | null };
 
-// The cards matching what is typed, tightest first, each with its project and column, then a row a
-// board to make a new card on, the entry's own project first. A finished card is listed only once
+// The cards matching what is typed, tightest first, each with its project and column, then a row
+// for each board a new card can be made on, the entry's own project first. A finished card is listed only once
 // something is typed: hundreds of Done cards would bury the new-card rows.
 export function linkRows(boards: readonly OpenBoard[], query: string, entryProject: string | undefined): SearchRow<LinkChoice>[] {
   const searching = query.trim() !== '';
@@ -21,7 +21,8 @@ export function linkRows(boards: readonly OpenBoard[], query: string, entryProje
     .map(({ project, column, card }): SearchRow<LinkChoice> => ({
       name: card.title, detail: `${project.name} · ${column}`, choice: { kind: 'card', card: { id: card.id, project: project.path } },
     }));
-  const ownFirst = [...boards].sort((one, other) => Number(other.project.path === entryProject) - Number(one.project.path === entryProject));
+  // A board that could not be read gets no new-card row: it could only fail.
+  const ownFirst = boards.filter(({ board }) => board !== null).sort((one, other) => Number(other.project.path === entryProject) - Number(one.project.path === entryProject));
   const making = ownFirst.map(({ project }): SearchRow<LinkChoice> => ({
     name: `New card in ${project.name}…`, detail: 'made from this entry, in Backlog', choice: { kind: 'new', project: project.path }, className: 'picker-new',
   }));
@@ -38,7 +39,7 @@ export function withCardFrom(board: Board, id: string, group: FrictionGroup): Bo
   const line = rowTitle(latest).split('\n')[0];
   const title = line.length > TITLE_LIMIT ? `${line.slice(0, TITLE_LIMIT - 1)}…` : line;
   const added = addCard(board, { column: backlogColumnIndex(board), card: 0 }, id, title);
-  const seen = group.entries.length === 1 ? 'once' : `${group.entries.length} times, first ${group.entries.at(-1)!.time}`;
+  const seen = seenText(group, (time) => time);
   const notes = [
     `From the friction log, entry ${group.id} (${latest.kind}, ${latest.level}), seen ${seen}, last ${latest.time}`
       + `${latest.project === undefined ? '' : ` in ${baseName(latest.project)}`}.`,

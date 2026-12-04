@@ -1,7 +1,7 @@
 import { relativeAge } from '../app/age';
 import { baseName } from '../app/base-name';
-import { type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
-import { entryId, groupsById, seenAgain, triageState, type FrictionGroup, type Triage } from './friction-triage';
+import { newestFirst, type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
+import { entryId, groupedEntries, groupsById, seenAgain, triageState, type FrictionGroup, type Triage } from './friction-triage';
 
 // What the friction log reads as, with nothing read here (docs/friction): which entries a filter keeps,
 // the counts per level and kind, the days they fall on, and the words of a row. The manager's feedback
@@ -85,11 +85,6 @@ export function rowSource(entry: FrictionEntry): string {
   return entry.kind === 'feedback' ? 'agent' : entry.kind;
 }
 
-// Newest first by the time each says, not the file's order: several processes append to it.
-export function newestFirst<Item extends { time: string }>(entries: readonly Item[]): Item[] {
-  return [...entries].sort((one, other) => Date.parse(other.time) - Date.parse(one.time));
-}
-
 // Which work it was in: the card's title, else its branch, else the folder when it is not the project's.
 export function workOf(entry: FrictionEntry): string | null {
   if (entry.cardTitle !== undefined) return entry.cardTitle;
@@ -140,22 +135,46 @@ function countsLine(entries: readonly FrictionEntry[], triage: Triage, groups: M
   const total = entries.length;
   const lines = [`${total} ${total === 1 ? 'entry' : 'entries'}: ${counts.levels.error} error, ${counts.levels.warn} warn, ${counts.levels.info} info`];
   if (counts.kinds.length > 0) lines.push(`by kind: ${counts.kinds.map(([kind, count]) => `${kind} ${count}`).join(', ')}`);
+  // Per group, weighted by its size: a state read per entry rereads the whole group each time.
   const states = { new: 0, linked: 0, handled: 0 };
-  for (const entry of entries) states[triageState(triage, groups.get(entryId(entry))!)] += 1;
+  for (const group of groups.values()) states[triageState(triage, group)] += group.entries.length;
   if (total > 0) lines.push(`by triage: ${states.new} new, ${states.linked} linked, ${states.handled} handled`);
   return lines.join('\n');
 }
 
-// Where a group stands: new, handled, or linked to a card, by its title and column when its board has
-// it, and how often it was seen again after it was handled.
-export function triageText(triage: Triage, group: FrictionGroup): string {
-  const parts: string[] = [triageState(triage, group)];
-  const again = seenAgain(triage, group);
-  if (again > 0) parts.push(`seen ${again === 1 ? 'once' : `${again} times`} again after handled`);
+export type TriagePart = { kind: 'repeats' | 'card' | 'handled' | 'again'; text: string };
+
+// What a row says of where its group stands, after its second line: how often it happened, its card's
+// title and column when its board has it, handled, and how often it was seen again after that.
+export function triageParts(triage: Triage, group: FrictionGroup): TriagePart[] {
+  const parts: TriagePart[] = [];
+  if (group.entries.length > 1) parts.push({ kind: 'repeats', text: `×${group.entries.length}` });
   const link = triage.records[group.id]?.card;
   const card = link === undefined ? undefined : triage.cards[link.id];
-  if (link !== undefined) parts.push(card === undefined ? `card ${link.id}` : `${card.title} (${card.column})`);
-  return parts.join(', ');
+  if (link !== undefined) {
+    parts.push({ kind: 'card', text: card === undefined ? `card ${link.id.slice(0, 8)}, not on its board` : `${card.title} · ${card.column}` });
+  }
+  const state = triageState(triage, group);
+  if (state === 'handled') parts.push({ kind: 'handled', text: 'handled' });
+  const again = seenAgain(triage, group);
+  if (again > 0) parts.push({ kind: 'again', text: `seen again after handled ×${again}` });
+  return parts;
+}
+
+// The same for `feedback list`, its state named first whatever it is.
+export function triageText(triage: Triage, group: FrictionGroup): string {
+  const parts = triageParts(triage, group).filter((part) => part.kind !== 'handled').map((part) => part.text);
+  return [triageState(triage, group), ...parts].join(', ');
+}
+
+// How often a group was seen: once, or how many times since its first, at the time `time` words.
+export function seenText(group: FrictionGroup, time: (iso: string) => string): string {
+  return group.entries.length === 1 ? 'once' : `${group.entries.length} times, first ${time(group.entries.at(-1)!.time)}`;
+}
+
+// The entries whose group is new, for `feedback list --new`.
+export function newEntries(entries: readonly FrictionEntry[], triage: Triage): FrictionEntry[] {
+  return groupedEntries(entries).filter((group) => triageState(triage, group) === 'new').flatMap((group) => group.entries);
 }
 
 // How many entries `feedback list` prints unless told: the log holds megabytes, more than a tool

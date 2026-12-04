@@ -1,7 +1,6 @@
 import { isRecord } from '../app/is-record';
 import { cardAt, DONE_COLUMN, isColumnNamed, selectionOf, type Board } from '../board/board';
-import type { FrictionEntry } from './friction-entry';
-import { newestFirst } from './friction-list';
+import { newestFirst, type FrictionEntry } from './friction-entry';
 
 // What has been done about the friction log (docs/friction), kept beside it in its own file: the log's
 // lines are never rewritten. An entry's triage is its group's: every entry of the same kind and the same
@@ -48,12 +47,22 @@ export type FrictionGroup = { id: string; time: string; latest: FrictionEntry; e
 // (whoever moved it there did the work), the later of the two. A Done card with no time on it is ''
 // (handled, at no moment a repeat can be after).
 export function handledAt(triage: Triage, id: string): string | null {
-  const record = triage.records[id];
-  const card = record?.card === undefined ? undefined : triage.cards[record.card.id];
-  const done = card !== undefined && isColumnNamed(card.column, DONE_COLUMN) ? card.updatedAt ?? '' : null;
-  const ticked = record?.handled ?? null;
+  const done = doneAt(triage, id);
+  const ticked = triage.records[id]?.handled ?? null;
   if (ticked === null || done === null) return ticked ?? done;
   return Date.parse(ticked) > Date.parse(done) ? ticked : done;
+}
+
+// When the group's card went to Done, '' for no time on it, or null when it has none in Done.
+function doneAt(triage: Triage, id: string): string | null {
+  const link = triage.records[id]?.card;
+  const card = link === undefined ? undefined : triage.cards[link.id];
+  return card !== undefined && isColumnNamed(card.column, DONE_COLUMN) ? card.updatedAt ?? '' : null;
+}
+
+// Whether H cannot take a handled group back to new: its card in Done handles it, tick or none.
+export function handledByCard(triage: Triage, group: Pick<FrictionGroup, 'id' | 'entries'>): boolean {
+  return triageState(triage, group) === 'handled' && doneAt(triage, group.id) !== null;
 }
 
 // How many of the group's entries came after it was handled: a refusal seen again after its fix
@@ -113,9 +122,10 @@ export function parseTriageRecords(text: string): TriageRecords {
   return records;
 }
 
-// A link replaces the one before and leaves a tick as it was.
+// A link replaces the one before and any tick: it is the newer triage, so a group ticked, seen again
+// and then linked reads linked, not new.
 export function withLink(records: TriageRecords, id: string, card: CardLink): TriageRecords {
-  return { ...records, [id]: { ...records[id], card } };
+  return { ...records, [id]: { card } };
 }
 
 // Ticked at `handled`, or the tick taken off with null; a record left with nothing is dropped.

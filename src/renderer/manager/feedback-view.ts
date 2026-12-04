@@ -5,11 +5,11 @@ import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { FRICTION_KINDS, FRICTION_LEVELS, type FrictionEntry, type FrictionLevel } from '../../shared/friction/friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle,
-  type FrictionFilter,
+  byDay, entryDetail, filtered, frictionCounts, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, seenText,
+  triageParts, type FrictionFilter,
 } from '../../shared/friction/friction-list';
 import {
-  groupedEntries, NO_TRIAGE, seenAgain, triageCounts, triageState, TRIAGE_STATES,
+  groupedEntries, handledByCard, NO_TRIAGE, triageCounts, triageState, TRIAGE_STATES,
   type CardLink, type FrictionGroup, type Triage, type TriageState,
 } from '../../shared/friction/friction-triage';
 import { linkRows, withCardFrom } from './friction-card';
@@ -69,8 +69,9 @@ function filterChip(name: FilterName, key: string, value: string | null, walk: (
 // The manager's feedback section (docs/friction): the friction log, newest first under each day, one
 // row a group of the same entry repeated, that the arrows walk and Enter opens; only the new ones until
 // the triage filter says otherwise. What a row says and what a filter keeps are friction-list.ts's, how
-// entries group and what counts as new friction-triage.ts's. Read on each arrival, and on each change to the file while the
-// section is showing (main watches it: the hook and the command write it from other processes).
+// entries group and what counts as new friction-triage.ts's. Read on each arrival, and while the section
+// is showing on each change to the log or its triage file (main watches them: the hook and the command
+// write them from other processes) or to a board, where a linked card may have moved to Done.
 export function createFeedbackView(options: FeedbackOptions): FeedbackView {
   const view = element('div', 'view view-feedback');
   view.tabIndex = -1;
@@ -90,20 +91,12 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
   let opened: string | null = null;
   let readFailed = false;
 
-  // Where the row stands, after its second line: a count of its repeats, its card's title and column.
+  // Where the row stands, after its second line, each part in its own colour.
   function triageLine(group: FrictionGroup): HTMLElement | null {
-    const state = triageState(triage, group);
-    const again = seenAgain(triage, group);
-    const link = triage.records[group.id]?.card;
-    const card = link === undefined ? undefined : triage.cards[link.id];
-    const parts: HTMLElement[] = [];
-    if (group.entries.length > 1) parts.push(element('span', 'feedback-repeats', `×${group.entries.length}`));
-    if (link !== undefined) parts.push(element('span', 'feedback-card', card === undefined ? `card ${link.id.slice(0, 8)}, not on its board` : `${card.title} · ${card.column}`));
-    if (state === 'handled') parts.push(element('span', 'feedback-handled', 'handled'));
-    if (again > 0) parts.push(element('span', 'feedback-again', `seen again after handled ×${again}`));
+    const parts = triageParts(triage, group);
     if (parts.length === 0) return null;
     const line = element('p', 'feedback-triage');
-    line.append(...parts);
+    line.append(...parts.map((part) => element('span', `feedback-${part.kind}`, part.text)));
     return line;
   }
 
@@ -123,8 +116,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     if (line !== null) body.append(line);
     if (opened === group.id) {
       const detail = element('dl', 'feedback-detail');
-      const first = group.entries.at(-1)!;
-      const seen: [string, string][] = [['id', group.id], ['seen', group.entries.length === 1 ? 'once' : `${group.entries.length} times, first ${localTime(first.time)}`]];
+      const seen: [string, string][] = [['id', group.id], ['seen', seenText(group, localTime)]];
       for (const [label, value] of [...entryDetail(entry), ...seen]) {
         const text = element('dd', '', value);
         text.dir = 'auto';
@@ -177,9 +169,9 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
 
   // `scroll` on arrival only: an entry arriving must not drag a list you scrolled back.
   function read(scroll: boolean): void {
-    Promise.all([options.bridge.readFriction(), options.bridge.readTriage()]).then(([read, readTriage]) => {
-      entries = read;
-      triage = readTriage;
+    Promise.all([options.bridge.readFriction(), options.bridge.readTriage()]).then(([log, nextTriage]) => {
+      entries = log;
+      triage = nextTriage;
       readFailed = false;
       options.onError('');
       draw(scroll);
@@ -249,7 +241,9 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     draw(true);
   }
 
-  options.bridge.onFrictionChange(() => { if (!view.closest('[hidden]')) read(false); });
+  const reread = (): void => { if (!view.closest('[hidden]')) read(false); };
+  options.bridge.onFrictionChange(reread);
+  options.bridge.onBoardChange(reread);
 
   // A click selects the row, then does what Enter does there.
   view.addEventListener('click', (event) => {
@@ -278,7 +272,9 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
         }
         case 'feedback-tick': {
           const group = shown[selected];
-          if (group !== undefined) triaged(options.bridge.tickFriction(group.id, triageState(triage, group) !== 'handled'), 'Not ticked');
+          if (group === undefined) return;
+          if (handledByCard(triage, group)) return options.onError('Handled by its card in Done: move the card back or link another');
+          triaged(options.bridge.tickFriction(group.id, triageState(triage, group) !== 'handled'), 'Not ticked');
           return;
         }
         case 'feedback-filter': return walkFilter(action.filter);

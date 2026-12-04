@@ -50,7 +50,8 @@ cannot.
   ticked **handled**; a linked one counts as handled once its card is in Done.
   An entry that happens again after the moment it was handled (its tick, or
   its card's last change once in Done, the later) makes its group new again:
-  the fix did not hold.
+  the fix did not hold. A link replaces a tick: the group ticked, seen again
+  and then linked reads linked.
   `dashboard feedback link <entry> <card id> [--project <name>]` links one to
   a card on the board of the folder you are in (its checkout's, from a
   worktree), `feedback handled <entry>` ticks one; both are MCP tools too.
@@ -82,25 +83,30 @@ on its board instead. C links the row to a card: a search over every open
 board's cards (Done and Cancelled once something is typed), then a row per
 board to make a new card in its Backlog from the entry, the entry's own
 project first; the new card's description says what the entry said. H ticks
-the row handled, or takes the tick off. T, L, K and P (or a click on a chip)
+the row handled, or takes the tick off; on a row its card in Done handles it
+says so instead, since no tick taken off would bring it back. T, L, K and P (or a click on a chip)
 walk the triage, level, kind and project filters through each value and back
 to all; Escape turns them off, back to only the new. The files are read each
-time you arrive, and again while you are there whenever one changes: main
-watches its data folder for them, since the hook and the command write them
-from other processes.
+time you arrive, and again while you are there whenever one changes, or a
+board does (a linked card moved to Done): main watches its data folder for
+them, since the hook and the command write them from other processes.
 
 ## Files
 
 - `src/shared/friction/friction-entry.ts`: an entry, its levels and kinds, the
   level of an app event, a line read back.
 - `src/shared/friction/friction-list.ts`: what a filter keeps, the counts, the
-  days, a row's title, second line and detail, and `feedback list`'s text.
-  Tested beside it.
+  days, a row's title, second line and detail, its triage words (the same on
+  screen and in `feedback list`), what `--new` keeps, and `feedback list`'s
+  text. Tested beside it.
 - `src/main/friction/friction-log.ts`: the file — `recordFriction`, the one
   writer, which names the card from the worktree records, `readFriction`, and
   a pane call's context. Tested beside it.
 - `src/main/friction/feedback-cli.ts`, `feedback-program.ts`: the `feedback`
   command, and the prompt line every session gets. Tested beside it.
+- `src/main/friction/feedback-triage.ts`: `feedback link` and `feedback
+  handled`, their refusals and the worktree's checkout board, behind ports.
+  Tested beside it.
 - `src/shared/friction/friction-triage.ts`: an entry's id, its group, its
   triage state, and the triage file read back and changed. Tested beside it.
 - `src/renderer/manager/friction-card.ts`: the link picker's rows and a card
