@@ -1,16 +1,13 @@
 import { stripVTControlCharacters } from 'node:util';
+import { FAILING_TEST, LINT_FILE, LINT_PROBLEM, TYPE_ERROR } from '../../shared/jobs/failure-matchers.mjs';
 
 // What a failing job's log says failed, for the head of its result (docs/jobs): its last lines are the
 // run's summary, so the files and errors were grepped out of the log by hand. The test files FAIL lines
 // name, once each (vitest prints one per failing test, jest a duration after the file and the file again
 // in its summary), tsc's `error TSnnnn` lines and eslint's error lines, each kind counted and
-// capped at FAILED_SHOWN.
+// capped at FAILED_SHOWN. The matchers are the ones `pnpm check` reads its reasons with.
 
 export const FAILED_SHOWN = 8;
-
-// eslint's stylish report: a file's path on a line of its own, then a `  12:5  error  message  rule`
-// line per problem, read with its whitespace collapsed.
-const LINT_ERROR = /^(\d+:\d+) error (.*)$/;
 
 // `label` is the singular, given an `s` for any count but one.
 function counted(label: string, items: readonly string[]): string[] {
@@ -27,12 +24,14 @@ export function failedLines(log: string): string[] {
   let file = '';
   for (const line of stripVTControlCharacters(log).split('\n')) {
     const trimmed = line.trim().replace(/\s+/g, ' ');
-    const lintError = /^\s/.test(line) ? LINT_ERROR.exec(trimmed) : null;
-    const failing = /^FAIL (\S+)/.exec(trimmed);
-    if (failing !== null) tests.add(failing[1]);
-    else if (/\berror TS\d+:/.test(line)) types.push(trimmed);
-    else if (lintError !== null) lint.push(`${file}:${lintError[1]} ${lintError[2]}`);
-    else if (/^\S/.test(line)) file = trimmed;
+    // A test's name, or jest's duration, follows its file; an eslint problem's severity leads its message.
+    const failing = FAILING_TEST.exec(trimmed)?.[1].split(' ')[0];
+    const problem = LINT_PROBLEM.exec(line);
+    const [severity, ...message] = problem?.[2].trim().split(/\s+/) ?? [];
+    if (failing !== undefined) tests.add(failing);
+    else if (TYPE_ERROR.test(line)) types.push(trimmed);
+    else if (problem !== null && severity === 'error') lint.push(`${file}:${problem[1]} ${message.join(' ')}`);
+    else if (LINT_FILE.test(line)) file = trimmed;
   }
   return [...counted('failing test file', [...tests]), ...counted('type error', types), ...counted('lint error', lint)];
 }
