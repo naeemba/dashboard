@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:18:44.915Z",
-  "updatedAt": "2026-12-04T10:09:50.851Z",
+  "updatedAt": "2026-12-04T10:21:16.073Z",
   "branch": "a-review-whose-agent-dies-before-the-loop-f",
-  "column": "Doing",
+  "pullRequest": 532,
+  "comments": [
+    {
+      "at": "2026-12-04T10:21:16.038Z",
+      "body": "Pull request #532 opened: Restart a review whose agent dies before its loop finishes, once, at re-review https://github.com/naeemba/dashboard/pull/532"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
