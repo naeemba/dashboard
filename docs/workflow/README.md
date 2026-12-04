@@ -180,8 +180,8 @@ started (workflow-decision-5).
 - Given a finished Release run whose only failures are legs GitHub gave no runner, when Release
   retry runs, then it waits five minutes and re-runs the failed jobs, again after each attempt that
   ends the same way, until the legs build, the run reaches `RELEASE_RETRY_ATTEMPTS` attempts or is
-  `RELEASE_RETRY_HOURS` old, or a job fails after starting; each attempt and the stop are
-  annotations on its run.
+  `RELEASE_RETRY_HOURS` old, or a job other than a runnerless build leg fails; each attempt and
+  the stop are annotations on its run.
 - Given a late leg's re-run builds, when its publish job runs again, then its files are in the
   published release and the download list links them.
 - Given `scripts/release.sh --resume <run id>` on a clean main that `origin/main` is ahead of by the

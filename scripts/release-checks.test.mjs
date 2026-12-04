@@ -129,8 +129,8 @@ describe('nextAttempt', () => {
     expect(next({ ...run, conclusion: 'success', jobs: [] })).toBe('done');
   });
 
-  it('stops on a job that failed after starting, the real runs\' failed publish included', () => {
-    expect(next(realRuns[0])).toBe('stop publish failed after starting; re-run the failed jobs by hand once fixed');
+  it('stops on a failed job other than a runnerless build leg, the real runs\' failed publish included', () => {
+    expect(next(realRuns[0])).toBe('stop publish failed or had no runner; re-run the failed jobs by hand');
   });
 
   it('stops at the attempt cap, then at the hours cap', () => {

@@ -52,7 +52,7 @@ const isRunnerless = (job) => job.name.startsWith('build (') && job.conclusion =
 
 const names = (jobs) => jobs.map((job) => job.name).join(', ');
 
-// The failed jobs that ran, every failure but a runnerless one: the publish job keeps the release a
+// Every failed job but a runnerless build leg: the publish job keeps the release a
 // draft on any, and release.sh stops on any (workflow-decision-17). From `gh run view --json jobs`.
 export function brokenJobs({ jobs }) {
   return names(failedJobs(jobs).filter((job) => !isRunnerless(job)));
@@ -74,7 +74,7 @@ export function nextAttempt({ status, conclusion, attempt, createdAt, jobs }, re
   if (outcome === 'pending' || attempt <= rerunOf) return 'pending';
   if (outcome === 'green') return 'done';
   const broken = brokenJobs({ jobs });
-  if (broken) return `stop ${broken} failed after starting; re-run the failed jobs by hand once fixed`;
+  if (broken) return `stop ${broken} failed or had no runner; re-run the failed jobs by hand`;
   const legs = runnerlessLegs({ jobs });
   if (!legs) return `stop the run ended ${conclusion} with no leg left without a runner`;
   if (attempt >= maxAttempts) return `stop ${legs} had no runner in ${attempt} attempts`;
