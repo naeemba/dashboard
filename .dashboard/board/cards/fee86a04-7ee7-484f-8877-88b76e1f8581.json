@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-03T11:50:21.061Z",
-  "updatedAt": "2026-12-04T10:49:54.970Z",
+  "updatedAt": "2026-12-04T10:51:17.175Z",
   "branch": "read-a-quoted-target-directory-value-in-the",
   "pullRequest": 533,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-04T10:49:54.970Z",
       "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed one finding (0e78633d); two out-of-scope findings rejected as pre-existing, tracked in the follow-up issue: a mid-word quote hiding the path (hook-answer.ts:221) and mv -t/--target-directory not read (hook-answer.ts:233). CI green on the head commit."
+    },
+    {
+      "at": "2026-12-04T10:51:17.139Z",
+      "body": "Pull request #533 merged: Shell guards: read a quoted --target-directory=\"…\" folder https://github.com/naeemba/dashboard/pull/533"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 452
 }
