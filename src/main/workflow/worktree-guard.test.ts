@@ -50,6 +50,11 @@ describe('removesOwnWorktree', () => {
     expect(removesOwnWorktree('(cd ..; cd ..; git worktree remove /project/.adopt-docs)', '/project/.adopt-docs/src', '/project')).toBe(true);
   });
 
+  it('refuses a removal whose cd sits in a sh -c, which leaves the session in the worktree', () => {
+    expect(removesOwnWorktree("sh -c 'cd /project && git worktree remove /project/.adopt-docs'", '/project/.adopt-docs', '/project')).toBe(true);
+    expect(removesOwnWorktree("sh -c 'cd /project && git worktree remove /project/other'", '/project/.adopt-docs', '/project')).toBe(false);
+  });
+
   it('runs a removal after a closed subshell in the shell\'s folder', () => {
     expect(removesOwnWorktree('(cd /other) && git worktree remove .', own)).toBe(true);
     expect(removesOwnWorktree('(cd /project/.adopt-docs) && git worktree remove /project/.adopt-docs', '/project')).toBe(false);

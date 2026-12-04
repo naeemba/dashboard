@@ -193,8 +193,9 @@ assignments, or a path), so a commit message, a PR body or a grep that names one
 Commands split at `;`, `&`, `|` and newlines outside quotes only, so `pkill -f "vite|node"` is
 judged by its whole pattern; a `\` escape and a `#` comment open no quote, so `# it's stuck` on one
 line does not hide the `pkill` on the next; the quoted body of `sh -c` or `bash -c`,
-`powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) is judged as a command line of
-its own.
+`powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash), and the command a `find -exec`
+runs, are judged as a command line of their own (`nestedCommands` in `hook-answer.ts`, the one
+reader of nested commands every guard shares).
 
 `scripts/rebuild.sh`, `scripts/release.sh`, `pnpm run package` and anything into `out/` or `.vite/`
 go through: the hook reads the agent's command, not what a script runs, and the scripts swap a build
@@ -208,7 +209,7 @@ through.
   nothing new to `~/.claude/settings.json`. A second command would have been a second entry in every
   user's settings and a second process per Bash call.
 - **It reads the command's text**, as the board guard does. A script of your own, a command built at
-  run time, a `python -c`, a `find -exec` that runs `pkill` or the process ids an `xargs` is fed
+  run time, a `python -c` or the process ids an `xargs` is fed by anything but `pgrep` or `pidof`
   still get through, a heredoc line that starts with one of the verbs is refused, and a lone `'` in
   a heredoc body (`Don't`) opens a quote that hides every command after it; the hook is a guard
   rail, not a sandbox.
@@ -254,10 +255,11 @@ the skill.
 - **It reads the command's text**, as the other two guards do. A `cd` earlier in the line is
   followed, so `cd storefront && pnpm install` is judged by `storefront/pnpm-lock.yaml`, not the
   root's `package-lock.json` (2026-11-24: new-crm refused it four times); a `cd` inside a `( … )`
-  subshell holds only until it closes, and a `cd` flag (`cd -P dir`) is skipped. An `sh -c` body and
-  a flag's value read as the subcommand (`npm --prefix . install`, `pnpm -C dir install`) are not
-  read correctly. The refusal names the lockfile and the manager and leaves the translation to the
-  agent: `npm ci` has no `pnpm ci`, and `yarn` has no `i`.
+  subshell holds only until it closes, and a `cd` flag (`cd -P dir`) is skipped. A command nested in
+  one (`sh -c '…'`, `find -exec`) is read as the line is. A flag's value read as the subcommand
+  (`npm --prefix . install`, `pnpm -C dir install`) is not read correctly. The refusal names the
+  lockfile and the manager and leaves the translation to the agent: `npm ci` has no `pnpm ci`, and
+  `yarn` has no `i`.
 
 ## workflow-decision-10: An agent stays in its own worktree, held by a hook
 
@@ -437,25 +439,25 @@ into other repositories, so a change there is never one project's.
 `board guard --jobs --worker`, the entry only a worker's settings name (`WORKER_GUARD_HOOKS` in
 `src/main/board/board-guard.ts`, a terminal worker's and a worker screen's alike), refuses an Edit,
 Write or NotebookEdit, or a shell command that writes, of a path in `~/.claude` (or
-`CLAUDE_CONFIG_DIR`) or in a folder a link directly in it points at, reached through the link or
-by its own path; the path's links are followed too (`src/main/workflow/shared-tooling-guard.ts`).
-The refusal says to ask main in the report. What the shell guard reads (`shellWrites` in
+`CLAUDE_CONFIG_DIR`) or in a folder a link directly in it points at, reached through the link or by
+its own path; the path's links are followed too (`src/main/workflow/shared-tooling-guard.ts`). The
+refusal says to ask main in the report. What the shell guard reads (`shellWrites` in
 `hook-answer.ts`, which the board guard reads too): a redirect outside quotes (`>|` included),
-`tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like, and the `-t`
-folder or last path of `cp`, `install` and `ln` (only the last of `rsync`, whose `-t` is
-`--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or inside `sh -c`, with `~`, `$HOME` and
-`$PWD` expanded, and the report file of GNU `time -o`/`--output`. A `find` writes its start paths
-with `-delete`, and runs its `-exec` command once per start path standing for `{}`, up to its `\;`
-or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are read, not
-what it is fed. A quoted message and a heredoc's body are text, not commands: a commit message
-naming `~/.claude` goes through. A heredoc closes at its word as bash reads it, quotes and `\` taken
-off (`<<'END-X'` closes at `END-X`). A heredoc fed to `sh`, `bash`, `zsh` or `dash` with no `-c` is
-the script it runs, and is read as a subshell: a `cd` in it holds only until its end. So is one fed
-to a script file (`bash setup.sh <<EOF`): an answer naming `~/.claude` is refused, since telling a
-script file from a flag's value (`-o pipefail`) by text fails open.
-A script that writes (`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file`, a write
-inside a quoted `$( … )` and a `git` run there get through: the guard reads the command's text, it
-does not run it.
+`tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like (and `mv`'s
+`-t`/`--target-directory` folder), and the `-t` folder or last path of `cp`, `install` and `ln`
+(only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
+inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), `~`, `$HOME`
+and `$PWD` expanded, and the report file of GNU `time -o`/`--output`. A `find` writes its start
+paths with `-delete`, and runs its `-exec` command once per start path standing for `{}`, up to its
+`\;` or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are
+read, not what it is fed. A quoted message and a heredoc's body are text, not commands: a commit
+message naming `~/.claude` goes through. A heredoc closes at its word as bash reads it, quotes and
+`\` taken off (`<<'END-X'` closes at `END-X`). A heredoc fed to `sh`, `bash`, `zsh` or `dash` with
+no `-c` is the script it runs, and is read as a subshell: a `cd` in it holds only until its end. So
+is one fed to a script file (`bash setup.sh <<EOF`): an answer naming `~/.claude` is refused, since
+telling a script file from a flag's value (`-o pipefail`) by text fails open. A script that writes
+(`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file`, a write inside a quoted `$( … )` and
+a `git` run there get through: the guard reads the command's text, it does not run it.
 
 Let through: every read, and the session's own memory folder,
 `~/.claude/projects/<its folder, dashed>/memory`, for its start folder or any worktree of its

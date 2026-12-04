@@ -35,6 +35,10 @@ describe('stopsRunningApp', () => {
     'pgrep electron | xargs kill',
     'pgrep node | xargs kill',
     "pgrep electron | xargs sh -c 'kill $0'",
+    'pgrep electron | time xargs -r kill',
+    String.raw`find /tmp -maxdepth 0 -exec pkill -f Dashboard \;`,
+    String.raw`find /tmp -maxdepth 0 -exec sh -c 'killall electron' \;`,
+    'find ~/.local/opt/dashboard -name x -exec rm -rf {} +',
     'kill -9 $(pidof dashboard)',
     'kill 4242',
     'kill -TERM 4243',
@@ -172,5 +176,12 @@ describe('stopsRunningApp', () => {
     expect(stopsRunningApp('killall node', onMac)).toBe(true);
     expect(stopsRunningApp('pkill -f vitest', onMac)).toBe(false);
     expect(stopsRunningApp('kill 4242', onMac)).toBe(false);
+  });
+
+  it('lists the processes once for a line and every command nested in it', () => {
+    let reads = 0;
+    const counted = () => { reads += 1; return processes; };
+    expect(stopsRunningApp(String.raw`pkill -f vitest; find /a /b -exec pkill -f vitest \;`, counted)).toBe(false);
+    expect(reads).toBe(1);
   });
 });

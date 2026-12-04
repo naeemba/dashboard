@@ -12,7 +12,7 @@
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { basename } from 'node:path';
-import { hookRefusal, invocation, partsWithFolders, shellBody, simpleCommands, SHELL_REDIRECT, textField, wordsOf } from './hook-answer';
+import { allCommands, hookRefusal, invocation, partsWithFolders, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -20,9 +20,11 @@ import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
 // What may stand before the program a command line runs, with its flags, assignments and timeout's
 // duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`.
-// Never xargs, which hands the program its targets: `xargs npx vitest run` is a run of the files it is
-// fed, light to the gate, and the guard reads it apart (feedsHeavyRun).
-const LAUNCHER = /^(?:sudo|env|command|exec|nohup|nice|time|timeout|node|nodejs|npx|pnpx|bunx|python[\d.]*)$/;
+// The wrappers every guard reads past (WRAPPERS), but never xargs, which hands the program its targets:
+// `xargs npx vitest run` is a run of the files it is fed, light to the gate, and the guard reads it
+// apart (feedsHeavyRun).
+const LAUNCHERS = WRAPPERS.filter((wrapper) => wrapper !== 'xargs');
+const LAUNCHER = new RegExp(String.raw`^(?:${LAUNCHERS.join('|')}|node|nodejs|npx|pnpx|bunx|python[\d.]*)$`);
 const SKIPPED = /^(?:-.*|\d+(?:\.\d+)?[smhd]?)$/;
 // A shell assignment before the program: `BUILD_PATH=/tmp/x npm run build`.
 const ASSIGNMENT = /^\w+=/;
@@ -186,16 +188,13 @@ const SUBSTITUTED = /^\s*\w+=\$\(([^)]*)\)?\s*$/;
 // or a substitution inside them (`(OUT=$(pnpm test))`) is no longer the whole part SUBSTITUTED reads.
 const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKETS, '').replace(SUBSTITUTED, '$1');
 
-// xargs with its flags and their numbers: it hands the program its targets from its input.
-const XARGS = /^(?:\S*\/)?xargs(?:\s+(?:-\S+|\d+))*\s+/;
+// xargs with its flags and their numbers, behind any launcher before it (`time xargs`): it hands the
+// program its targets from its input.
+const XARGS = new RegExp(String.raw`^(?:(?:\S*/)?(?:${LAUNCHERS.join('|')})(?:\s+(?:-\S+|\d\S*|\w+=\S*))*\s+)*(?:\S*/)?xargs(?:\s+(?:-\S+|\d+))*\s+`);
 
-// Whether any simple command of a line, or of its `sh -c` body, read bare, passes the test.
-function anyCommand(command: string, test: (bare: string) => boolean): boolean {
-  return simpleCommands(command).some((part) => {
-    const body = shellBody(part);
-    return body === null ? test(bareCommand(part)) : anyCommand(body, test);
-  });
-}
+// Whether any simple command of a line, or of a command nested in one (allCommands), read bare,
+// passes the test.
+const anyCommand = (command: string, test: (bare: string) => boolean) => allCommands(command).some((part) => test(bareCommand(part)));
 
 // Whether a command line starts something that never ends.
 export const startsForever = (command: string) => anyCommand(command, (bare) => runsForever(wordsOf(bare)));
@@ -220,11 +219,7 @@ const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.p
 // reaches the user's manager over D-Bus and starts an uncapped scope anywhere, or a pid written into a
 // cgroup's `cgroup.procs`. The scope is no wall (jobs-decision-1); this is the rail.
 export function leavesScope(command: string): boolean {
-  if (CGROUP_WRITE.test(command)) return true;
-  return simpleCommands(command).some((part) => {
-    const body = shellBody(part);
-    return body === null ? invocation(part, 'systemd-run') !== null : leavesScope(body);
-  });
+  return CGROUP_WRITE.test(command) || allCommands(command).some((part) => invocation(part, 'systemd-run') !== null);
 }
 
 // What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
@@ -318,12 +313,11 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 }
 
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
-// `sh -c`, its subshell and its xargs, its redirects dropped (the job's log takes its output), joined
-// by `&&`: the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
+// `sh -c` or `find -exec` (allCommands), its subshell and its xargs, its redirects dropped (the job's
+// log takes its output), joined by `&&`: the line the guard hands back, which onlyHeavyRuns takes. The
+// rest of the line is left out.
 function heavyParts(command: string): string[] {
-  return simpleCommands(command).flatMap((part) => {
-    const body = shellBody(part);
-    if (body !== null) return heavyParts(body);
+  return allCommands(command).flatMap((part) => {
     const bare = withoutHeap(bareCommand(part).replace(XARGS, ''));
     return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
   });

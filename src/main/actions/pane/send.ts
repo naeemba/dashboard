@@ -1,4 +1,4 @@
-import { invocation, shellBody, simpleCommands } from '../../workflow/hook-answer';
+import { allCommands, invocation } from '../../workflow/hook-answer';
 import { workerPrompt } from '../../workers/dispatch';
 import { action } from '../action';
 import { isPaneId } from '../../../shared/panes/terminals';
@@ -46,16 +46,13 @@ function reportsTurns(ports: Pick<PaneSendPorts, 'agentIn' | 'screenIn' | 'mains
 }
 
 // Whether text typed into a shell starts Claude Code: `claude` as the first word of any of its commands,
-// by name or by path, read the way the running-app guard reads a command line, the bodies `shellBody` reads too.
+// by name or by path, read the way the running-app guard reads a command line, the commands nested in one too.
 // Only asked of a shell at its prompt, since an agent or a program takes the same text as input.
 // ponytail: it reads the text. `npx @anthropic-ai/claude-code`, a `$(…)` or a script of your own that
 // runs claude still gets through; matching those means running the shell. A program that does not read
 // its input, npm test or make, leaves the text for the shell to run once it exits.
 export function startsClaude(text: string): boolean {
-  return simpleCommands(text).some((part) => {
-    const body = shellBody(part);
-    return invocation(part, 'claude') !== null || (body !== null && startsClaude(body));
-  });
+  return allCommands(text).some((part) => invocation(part, 'claude') !== null);
 }
 
 export const STARTS_CLAUDE_REFUSAL = 'typing claude starts a worker with none of the app\'s settings that never'

@@ -65,6 +65,10 @@ describe('startsHeavyRun', () => {
     'TMPDIR=$(mktemp -d) pnpm test',
     'BUILD_PATH=$(mktemp -d) npm run build',
     "rg -l x -g '*.test.ts' . | xargs npx vitest run",
+    'git diff --name-only | time xargs npx vitest run',
+    'stdbuf -oL pnpm test',
+    String.raw`find . -maxdepth 0 -exec pnpm test \;`,
+    "find . -maxdepth 0 -execdir sh -c 'pnpm check' \\;",
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -319,6 +323,11 @@ describe('heavyRunGuard', () => {
 
   it('hands back a run heavy whatever xargs feeds it without xargs, rather than asking for files', () => {
     expect(reason('git diff --name-only | xargs npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')}`);
+    expect(reason('git diff --name-only | time xargs npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')}`);
+  });
+
+  it('hands back the run a find -exec holds', () => {
+    expect(reason(String.raw`find . -maxdepth 0 -exec pnpm check \;`)).toContain(`Register it with ${jobRunLine('pnpm check')}`);
   });
 
   it('names job run --wait to a workflow subagent, which nothing wakes once its turn ends', () => {

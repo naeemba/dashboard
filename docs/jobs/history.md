@@ -29,3 +29,6 @@ One line per merged change: date and why.
 - 2026-12-03 — the guard registers a lone whole run itself and answers
   `registered jN`: 8 of 33 refusals in the 2.66 sweep were the run alone,
   retyped as `job run` at the cost of a turn
+- 2026-12-04 — the heavy-run guard reads a run inside a `find -exec`, behind `time xargs` and
+  behind `stdbuf`, through the reader every guard shares: `find . -exec pnpm test \;` ran in the
+  call (workflow-decision-7)

@@ -21,7 +21,8 @@ Now:
   scope. Test files, a filter or one folder, `--watch`, `--version`,
   `lint-staged` and git's own hooks still run in the call; two folders or more,
   or a script given a workspace (`npm run type-check -w api`), are heavy, as is
-  one inside a subshell (`(pnpm lint 2>&1 | tail -5)`). A runner behind `xargs`
+  one inside a subshell (`(pnpm lint 2>&1 | tail -5)`), a `sh -c` or a
+  `find -exec`. A runner behind `xargs` (or `time xargs`)
   with no files of its own is refused with no line handed back, as without
   xargs it is the whole run: name the files on the line, or register the whole
   run. A typechecker behind xargs is heavy whatever it is fed, so its line
