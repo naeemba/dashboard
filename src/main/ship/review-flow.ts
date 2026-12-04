@@ -520,8 +520,9 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // Unmarked before the refusal says whether a start follows, as `early` would after it.
       reviewed.delete(id);
       // Needless only when the sweep starts it once the agent ends; otherwise nothing ever does.
-      const refusal = workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), startsBySweep(id));
-      return startsBySweep(id) ? needless(refusal) : { refused: refusal };
+      const follows = startsBySweep(id);
+      const refusal = workingRefusal(entry.title, pane ?? '', ports.pausedOn(slot, entry.pane), follows);
+      return follows ? needless(refusal) : { refused: refusal };
     }
     // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
     // would have the review's agent started beside it.
