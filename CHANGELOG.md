@@ -1,5 +1,41 @@
 # Changelog
 
+## v2.68.0 (2026-12-04)
+
+### What's new
+
+- Release: keep re-running a leg GitHub gave no runner until it builds, capped
+- A review whose agent dies before the loop finishes is restarted once at re-review, then main is told
+- Read a quoted --target-directory="…" value in the shell write reader
+- One reader of nested shell commands for every guard
+- One set of failure matchers for pnpm check and the job-finished message
+- The queues screen reads at a glance: status icons, project and worktree names, grouped by state
+- Interpolate LONGEST_BASH_MS in the three prompts that spell out 600000
+- Feedback tab polish: filter chips, local time, width
+- docs next-id verb for the next free decision or rule id
+- Heavy-run guard reads wrappers through the shared reader; backslash and quoted verbs
+- Feedback triage: link an entry to a card, tick it handled, see only what is new
+- Release keeps the README current with what the release changes
+- Friction log fixes from its first day: levels, duplicates, demo kills, package build, folder runs
+
+### What's Changed
+* Release: publish without a leg GitHub gave no runner, and re-run it until it builds by @naeemba in https://github.com/naeemba/dashboard/pull/531
+* Restart a review whose agent dies before its loop finishes, once, at re-review by @naeemba in https://github.com/naeemba/dashboard/pull/532
+* Shell guards: read a quoted --target-directory="…" folder by @naeemba in https://github.com/naeemba/dashboard/pull/533
+* One reader of nested shell commands for every guard by @naeemba in https://github.com/naeemba/dashboard/pull/536
+* One set of failure matchers for pnpm check and a job's Failed: block by @naeemba in https://github.com/naeemba/dashboard/pull/538
+* Queues screen reads at a glance: groups, two-line rows, relative times by @naeemba in https://github.com/naeemba/dashboard/pull/535
+* Prompts read the Bash ceiling from LONGEST_BASH_MS by @naeemba in https://github.com/naeemba/dashboard/pull/539
+* Feedback section: filter chips, local time, rows span the section by @naeemba in https://github.com/naeemba/dashboard/pull/540
+* Add docs next-id: the next docs id free on the base branch and in open pull requests by @naeemba in https://github.com/naeemba/dashboard/pull/541
+* Guards read wrappers, quoted verbs and backslash escapes through one reader by @naeemba in https://github.com/naeemba/dashboard/pull/542
+* Feedback triage: link an entry to a card, tick it handled, see only what is new by @naeemba in https://github.com/naeemba/dashboard/pull/544
+* Release stops when the README did not follow user-facing changes; README caught up to 2.67 by @naeemba in https://github.com/naeemba/dashboard/pull/546
+* Friction log fixes from its first day: levels, duplicates, demo kills, package build, folder runs by @naeemba in https://github.com/naeemba/dashboard/pull/547
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.67.0...v2.68.0
+
 ## v2.67.0 (2026-12-03)
 
 ### What's new
