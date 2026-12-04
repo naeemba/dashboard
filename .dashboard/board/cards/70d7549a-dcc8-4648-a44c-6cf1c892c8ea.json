@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T11:33:26.743Z",
-  "updatedAt": "2026-12-04T11:39:44.505Z",
+  "updatedAt": "2026-12-04T11:41:18.002Z",
   "branch": "one-reader-of-nested-shell-commands-for-eve",
   "pullRequest": 536,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-04T11:39:44.505Z",
       "body": "Review loop: 1 round, floor-addressed. Fixed find -execdir/-okdir folder and {} (6638f5b0), pinned commandsRun nested folder/shell in tests (3bec91e8); Windows CI then failed on those tests' POSIX paths, fixed in 82a85dd6. CI green on 82a85dd6. Still open (low): heavy-runs.ts keeps its own wrapper flag grammar (SKIPPED/XARGS), so 'stdbuf -o L pnpm test' and 'timeout -s KILL 60 pnpm test' skip the job queue, against this card's 'one reader' ask; unquoted backslash (rm ~/.cl\\aude/x) passes the tooling guard; quoted verb ('\"rm\" ~/.claude/x') tracked in #537. Ready for the user to merge, or for a follow-up on heavy-runs first."
+    },
+    {
+      "at": "2026-12-04T11:41:17.971Z",
+      "body": "Pull request #536 merged: One reader of nested shell commands for every guard https://github.com/naeemba/dashboard/pull/536"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 453
 }
