@@ -12,19 +12,19 @@
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { basename } from 'node:path';
-import { allCommands, hookRefusal, invocation, partsWithFolders, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
+import { allCommands, hookRefusal, invocation, partsWithFolders, pastWrappers, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
-// What may stand before the program a command line runs, with its flags, assignments and timeout's
-// duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096 vitest.mjs`, `python3 -m pytest`.
-// The wrappers every guard reads past (WRAPPERS), but never xargs, which hands the program its targets:
-// `xargs npx vitest run` is a run of the files it is fed, light to the gate, and the guard reads it
-// apart (feedsHeavyRun).
-const LAUNCHERS = WRAPPERS.filter((wrapper) => wrapper !== 'xargs');
-const LAUNCHER = new RegExp(String.raw`^(?:${LAUNCHERS.join('|')}|node|nodejs|npx|pnpx|bunx|python[\d.]*)$`);
+// What may stand before the program a process's argv or a command line runs, with its flags,
+// assignments and timeout's duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096
+// vitest.mjs`, `python3 -m pytest`. The wrappers every guard reads past (WRAPPERS), but never xargs, which
+// hands the program its targets: `xargs npx vitest run` is a run of the files it is fed, light to the
+// gate, and the guard reads it apart (feedsHeavyRun). A flag's value given apart from it (`stdbuf -o L`)
+// reads as the program here; the guard reads a line's wrappers through pastWrappers, which takes it.
+const LAUNCHER = new RegExp(String.raw`^(?:${WRAPPERS.filter((wrapper) => wrapper !== 'xargs').join('|')}|node|nodejs|npx|pnpx|bunx|python[\d.]*)$`);
 const SKIPPED = /^(?:-.*|\d+(?:\.\d+)?[smhd]?)$/;
 // A shell assignment before the program: `BUILD_PATH=/tmp/x npm run build`.
 const ASSIGNMENT = /^\w+=/;
@@ -188,30 +188,29 @@ const SUBSTITUTED = /^\s*\w+=\$\(([^)]*)\)?\s*$/;
 // or a substitution inside them (`(OUT=$(pnpm test))`) is no longer the whole part SUBSTITUTED reads.
 const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKETS, '').replace(SUBSTITUTED, '$1');
 
-// xargs with its flags and their numbers, behind any launcher before it (`time xargs`): it hands the
-// program its targets from its input.
-const XARGS = new RegExp(String.raw`^(?:(?:\S*/)?(?:${LAUNCHERS.join('|')})(?:\s+(?:-\S+|\d\S*|\w+=\S*))*\s+)*(?:\S*/)?xargs(?:\s+(?:-\S+|\d+))*\s+`);
-
 // Whether any simple command of a line, or of a command nested in one (allCommands), read bare,
 // passes the test.
 const anyCommand = (command: string, test: (bare: string) => boolean) => allCommands(command).some((part) => test(bareCommand(part)));
 
 // Whether a command line starts something that never ends.
-export const startsForever = (command: string) => anyCommand(command, (bare) => runsForever(wordsOf(bare)));
+export const startsForever = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsForever(words)));
 
-// A simple command's words past its xargs, if it has one.
-const pastXargs = (bare: string) => wordsOf(bare.replace(XARGS, ''));
+// Each reading of a bare command past its wrappers (pastWrappers, as every guard reads them): its text
+// as written and its words.
+const readings = (bare: string) => pastWrappers(bare).map((rest) => ({ rest, words: wordsOf(rest) }));
 
-// Whether a command line starts a heavy run, behind xargs too: what it will be fed is not on the line,
-// so a runner given nothing else is read as the whole run it may be.
-export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => runsHeavy(pastXargs(bare)));
+// Whether a command line starts a heavy run, behind wrappers and xargs too (`timeout -s KILL 60 pnpm
+// test`): what xargs will feed it is not on the line, so a runner given nothing else is read as the whole
+// run it may be.
+export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsHeavy(words)));
 
 // Whether a command line hands a heavy run its targets through xargs (`git diff --name-only | xargs npx
 // vitest run`) and a file named on the line would make it light: the guard refuses it apart, as the
 // line without xargs is the whole run, more than was asked for, and the files named on the line run
 // here. One heavy whatever it is given (`xargs npx tsc --noEmit`) is handed back without xargs.
-const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => XARGS.test(bare) && runsHeavy(pastXargs(bare))
-  && !runsHeavy([...pastXargs(bare), 'a.test.ts']));
+// A reading at or before xargs is never heavy (LAUNCHER leaves xargs out), so a heavy one is past it.
+const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => invocation(bare, 'xargs') !== null
+  && readings(bare).some(({ words }) => runsHeavy(words) && !runsHeavy([...words, 'a.test.ts'])));
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 
@@ -313,18 +312,22 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 }
 
 // The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
-// `sh -c` or `find -exec` (allCommands), its subshell and its xargs, its redirects dropped (the job's
-// log takes its output), joined by `&&`: the line the guard hands back, which onlyHeavyRuns takes. The
-// rest of the line is left out.
-function heavyParts(command: string): string[] {
+// `sh -c` or `find -exec` (allCommands), its subshell, and the wrappers its program is read past (as
+// written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps
+// its timeout, `stdbuf -o L pnpm test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
+// `&&`: the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
+// `withWrappers` keeps each heavy part's wrappers, to tell a line holding only them from one with more.
+function heavyParts(command: string, withWrappers: boolean): string[] {
   return allCommands(command).flatMap((part) => {
-    const bare = withoutHeap(bareCommand(part).replace(XARGS, ''));
-    return invocation(bare, 'cd') !== null || runsHeavy(wordsOf(bare)) ? [bare] : [];
+    const bare = withoutHeap(bareCommand(part));
+    if (invocation(bare, 'cd') !== null) return [bare];
+    const heavy = readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
+    return heavy === undefined ? [] : [withWrappers ? bare : heavy.rest];
   });
 }
 
-export function heavyPart(command: string): string {
-  const parts = heavyParts(command);
+export function heavyPart(command: string, withWrappers = false): string {
+  const parts = heavyParts(command, withWrappers);
   while (parts.length > 0 && invocation(parts[parts.length - 1], 'cd') !== null) parts.pop();
   return parts.join(' && ');
 }
@@ -392,7 +395,8 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`);
   }
-  const rest = loneHeavyRun(command) !== null ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
+  // Wrappers read past (`stdbuf -o L`) run nothing on their own, so they are no rest.
+  const rest = heavyPart(command, true) === withoutHeap(command) ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
   return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${register(heavy)}${rest} One test`
     + ' file or a filter runs here as before.');

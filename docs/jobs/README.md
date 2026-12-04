@@ -22,11 +22,14 @@ Now:
   `lint-staged` and git's own hooks still run in the call; two folders or more,
   or a script given a workspace (`npm run type-check -w api`), are heavy, as is
   one inside a subshell (`(pnpm lint 2>&1 | tail -5)`), a `sh -c` or a
-  `find -exec`. A runner behind `xargs` (or `time xargs`)
-  with no files of its own is refused with no line handed back, as without
-  xargs it is the whole run: name the files on the line, or register the whole
-  run. A typechecker behind xargs is heavy whatever it is fed, so its line
-  comes back without xargs. The queue's gate does not count an xargs process,
+  `find -exec`, or behind a wrapper whose flag takes a value
+  (`stdbuf -o L pnpm test`, `timeout -s KILL 60 pnpm test`, handed back as
+  `pnpm test`), read by the wrapper reader every guard shares. A runner behind
+  `xargs` (or `time xargs`, `timeout -s KILL 60 xargs`) with no files of its
+  own is refused with no line handed back, as without xargs it is the whole
+  run: name the files on the line, or register the whole run. A typechecker
+  behind xargs is heavy whatever it is fed, so its line comes back without
+  xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
 - **A lone whole run is registered by the guard itself**: when the refused
   line is the run and nothing else (`pnpm check`, `cd web && pnpm test`), the

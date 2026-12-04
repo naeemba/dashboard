@@ -160,7 +160,8 @@ the same way inside a `$(...)` under `set -eu`, and the script exited with no `S
 Agreed on 2026-11-09, card 9 of the CLAUDE.md audit (`claude-md-audit.md`). workflow-rule-1 was a
 line an agent had to remember; now a PreToolUse Bash hook refuses the call. It refuses:
 
-- a `pkill`, `killall`, or `kill` fed by `pgrep` or `pidof`, that would hit one of the app's
+- a `pkill`, `killall`, or `kill` fed by `pgrep` or `pidof` (behind any wrapper, quoted or not),
+  that would hit one of the app's
   processes: each pattern is matched against `/proc` the way the command would match it (`-f`
   against the command line, otherwise the process's name), and a process is the app's when its
   command line is out of the installed build (`~/.local/opt/dashboard/`, `Dashboard.app/`,
@@ -446,9 +447,12 @@ refusal says to ask main in the report. What the shell guard reads (`shellWrites
 `tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like (and `mv`'s
 `-t`/`--target-directory` folder), and the `-t` folder or last path of `cp`, `install` and `ln`
 (only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
-inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), `~`, `$HOME`
-and `$PWD` expanded, and the report file of GNU `time -o`/`--output`. A `find` writes its start
-paths with `-delete`, and runs its `-exec` command once per start path standing for `{}`, up to its
+inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's
+too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"` keeps its
+`\`, a `\` ending a line is taken out with its newline, and a `cmd /c` or PowerShell body's `\`
+is read as `/`), `~`, `$HOME` and `$PWD` expanded,
+and the report file of GNU `time -o`/`--output`. A `find` writes its start paths with `-delete`,
+and runs its `-exec` command once per start path standing for `{}`, up to its
 `\;` or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are
 read, not what it is fed. A quoted message and a heredoc's body are text, not commands: a commit
 message naming `~/.claude` goes through. A heredoc closes at its word as bash reads it, quotes and

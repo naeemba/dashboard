@@ -94,7 +94,7 @@ function namesWindowsApp(word: string): boolean {
 
 function killsWindowsApp(pipeline: string): boolean {
   return simpleCommands(pipeline).some((part) => invocation(part, WINDOWS_KILLERS) !== null)
-    && wordsOf(pipeline).flatMap((word) => word.split(/[,:'"]+/)).some(namesWindowsApp);
+    && wordsOf(pipeline).flatMap((word) => word.split(/[\s,:'"]+/)).some(namesWindowsApp);
 }
 
 type Selector = { pattern: string; full: boolean; regex: boolean }
@@ -146,8 +146,10 @@ function killedPids(words: string[]): number[] | 'everything' {
 function foundAndKilled(pipeline: string): Selector[] {
   // `xargs sh -c 'kill $0'` kills too.
   if (!allCommands(pipeline).some((part) => invocation(part, 'kill') !== null)) return [];
-  return [...pipeline.matchAll(/(?:^|[|(`]\s*)(?:sudo\s+)?(pgrep|pidof)\b((?:"[^"]*"|'[^']*'|[^|;&)`"'])*)/g)]
-    .flatMap((match) => selectors(match[1], wordsOf(match[2])));
+  return [...pipeline.matchAll(/(?<=^|[|(`])((?:"[^"]*"|'[^']*'|[^|;&()`"'])*)/g)].flatMap((match) => {
+    const found = invocation(match[1].trim(), 'pgrep|pidof');
+    return found === null ? [] : selectors(found.verb, found.words);
+  });
 }
 
 export function stopsRunningApp(command: string, listProcesses: ProcessList): boolean {

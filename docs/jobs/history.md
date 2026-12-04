@@ -32,5 +32,9 @@ One line per merged change: date and why.
 - 2026-12-04 — the heavy-run guard reads a run inside a `find -exec`, behind `time xargs` and
   behind `stdbuf`, through the reader every guard shares: `find . -exec pnpm test \;` ran in the
   call (workflow-decision-7)
+- 2026-12-04 — the heavy-run guard reads a run's wrappers through the reader every guard shares,
+  where its own reading took a flag's value for the program: `stdbuf -o L pnpm test` and
+  `timeout -s KILL 60 pnpm test` ran in the call, and `timeout -s KILL 60 xargs npx vitest run` was
+  not read as xargs
 - 2026-12-04 — a job's `Failed:` block and `pnpm check`'s reasons read the run's output with one
   set of matchers, where each kept its own copy and a fix to one left the other matching the old way

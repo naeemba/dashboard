@@ -42,54 +42,78 @@ export function hookRefusal(reason: string) {
   return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision: 'deny' as const, permissionDecisionReason: reason } };
 }
 
-// A command line's pipelines, split at `;`, `&&`, `||`, `&` and newlines, and a pipeline's simple
-// commands, split at `|` too. A separator inside quotes is part of its word: `pkill -f "vite|node"`.
-// Outside single quotes a `\` escapes the next character (`it\'s`), and outside quotes a `#` starting a
-// word comments out the rest of its line, so an apostrophe in either opens no quote. The `|` of a `>|`
-// redirect cuts nothing.
-function split(command: string, atPipes: boolean): string[] {
-  const parts: string[] = [];
+// Cuts `text` where `separator` finds one outside quotes and escapes, as the shell reads it: outside
+// single quotes a `\` escapes the next character (`it\'s`), and outside quotes a `#` starting a word
+// comments out the rest of its line, so an apostrophe in either opens no quote. `separator(index,
+// current)` is how many characters a separator at `index` spans, 0 where none stands; `current` is the
+// piece so far. Every cut of a command goes through this, so an escape or quote is read one way.
+function cutOutsideQuotes(text: string, separator: (index: number, current: string) => number): string[] {
+  const pieces: string[] = [];
   let current = '';
   let quote = '';
-  for (let index = 0; index < command.length; index += 1) {
-    const character = command[index];
+  // At the start of a word: after unescaped whitespace or a cut, never after an escape (`issue\ #42`).
+  let wordStart = true;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
     if (character === '\\' && quote !== "'") {
-      current += command.slice(index, index + 2);
+      current += text.slice(index, index + 2);
       index += 1;
+      // A continuation is taken out, not part of a word: `a \<newline>#x` is a comment, `a\<newline>#x` the word `a#x`.
+      if (text[index] !== '\n') wordStart = false;
       continue;
     }
-    if (character === '#' && !quote && /(?:^|\s)$/.test(current)) {
-      const end = command.indexOf('\n', index);
-      index = (end === -1 ? command.length : end) - 1;
+    if (character === '#' && !quote && wordStart) {
+      const end = text.indexOf('\n', index);
+      index = (end === -1 ? text.length : end) - 1;
       continue;
     }
-    const doubled = (character === '|' || character === '&') && command[index + 1] === character;
-    const clobber = character === '|' && current.endsWith('>');
-    const cuts = character === ';' || character === '\n' || character === '&' || (character === '|' && !clobber && (atPipes || doubled));
-    if (quote || !cuts) {
+    const span = quote ? 0 : separator(index, current);
+    if (span === 0) {
       if (quote === character) quote = '';
       else if (!quote && (character === '"' || character === "'")) quote = character;
       current += character;
+      wordStart = /\s/.test(character);
       continue;
     }
-    parts.push(current.trim());
+    pieces.push(current);
     current = '';
-    if (doubled) index += 1;
+    index += span - 1;
+    wordStart = true;
   }
-  return [...parts, current.trim()];
+  return [...pieces, current];
+}
+
+// A command line's pipelines, split at `;`, `&&`, `||`, `&` and newlines, and a pipeline's simple
+// commands, split at `|` too. A separator inside quotes is part of its word: `pkill -f "vite|node"`.
+// The `|` of a `>|` redirect cuts nothing.
+function split(command: string, atPipes: boolean): string[] {
+  return cutOutsideQuotes(command, (index, current) => {
+    const character = command[index];
+    const doubled = (character === '|' || character === '&') && command[index + 1] === character;
+    const clobber = character === '|' && current.endsWith('>');
+    const cuts = character === ';' || character === '\n' || character === '&' || (character === '|' && !clobber && (atPipes || doubled));
+    if (!cuts) return 0;
+    return doubled ? 2 : 1;
+  }).map((part) => part.trim());
 }
 export const pipelines = (command: string) => split(command, false);
 export const simpleCommands = (command: string) => split(command, true);
 
 // A word as the shell hands it on: its quotes taken off wherever they stand, so `~/.cl'aude'/x` is
-// `~/.claude/x`. A `\` outside single quotes is kept with the character it escapes, which opens no quote.
+// `~/.claude/x`, and a `\` that escapes taken off too, as bash does: any outside quotes (`~/.cl\aude`),
+// one before `$`, a backtick, `"` or `\` inside double quotes. A `\` before a newline is a line
+// continuation, taken out with its newline outside single quotes: `~/.cl\<newline>aude` is `~/.claude`.
+// Any other `\` in double quotes is kept, as bash keeps it (`"C:\work"`); a cmd or PowerShell body has
+// none left (shellBody).
+const ESCAPED_IN_DOUBLE_QUOTES = '$`"\\';
 export function dequoted(word: string): string {
   let text = '';
   let quote = '';
   for (let index = 0; index < word.length; index += 1) {
     const character = word[index];
     if (character === '\\' && quote !== "'") {
-      text += word.slice(index, index + 2);
+      const next = word.slice(index + 1, index + 2);
+      if (next !== '\n') text += quote === '"' && !ESCAPED_IN_DOUBLE_QUOTES.includes(next) ? character + next : next;
       index += 1;
     } else if (quote ? character === quote : character === '"' || character === "'") quote = quote ? '' : character;
     else text += character;
@@ -97,8 +121,15 @@ export function dequoted(word: string): string {
   return text;
 }
 
-// A command's words, without their quotes or the `)` or `}` closing a subshell or group.
-export const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean).map((word) => dequoted(word.replace(/[)}]+$/, '')));
+// A command's words as the shell cuts them, at whitespace outside quotes and escapes (`~/.claude\ x` and
+// `"a b"` are one word each), without their quotes or the `)` or `}` closing a subshell or group. A
+// piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`). A
+// quoted empty word (`''`) still has its quotes here, so it stays.
+export function wordsOf(text: string): string[] {
+  return cutOutsideQuotes(text, (index) => (/\s/.test(text[index]) ? 1 : 0))
+    .filter((word) => !/^(?:\\\n)*$/.test(word))
+    .map((word) => dequoted(word.replace(/[)}]+$/, '')));
+}
 
 // A word without the quotes around it.
 const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
@@ -109,13 +140,15 @@ export const anyCase = (word: string) => [...word].map((letter) => `[${letter.to
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
 // The command line a shell is handed to run, unquoted: the quoted body of `sh -c '…'` (bash, zsh,
-// dash too), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs.
+// dash too), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs. cmd and
+// PowerShell escape with `^` and a backtick, never `\`, which is their path's separator: their body's `\`
+// is handed on as `/`, which Windows reads the same, so reading it as bash keeps `C:\work\.claude` whole.
 // ponytail: a PowerShell command given with no -Command is not read.
 function shellBody(part: string): string | null {
   if (invocation(part, 'sh|bash|zsh|dash')) return /\s-\w*c\s+(["'])(.*)\1/.exec(part)?.[2] ?? null;
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
-  return body === undefined ? null : unquoted(body);
+  return body === undefined ? null : unquoted(body).replaceAll('\\', '/');
 }
 
 // What may stand before a verb: a subshell or group opening, then sudo, nice, stdbuf, xargs or time
@@ -129,10 +162,42 @@ const FLAGS = String.raw`(?:\s+-\S+(?:\s+[^-\s]\S*)?)*`;
 const FLAGGED = `(?:${FLAGGED_WRAPPERS.filter((wrapper) => wrapper !== 'time').join('|')}|(?:\\S*/)?time)`;
 const PREFIX = String.raw`(?:[({]\s*)?(?:(?:${FLAGGED}${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
 
-// The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path).
+const WRAPPED = new RegExp(String.raw`^${PREFIX}$`);
+
+// Each way PREFIX reads wrappers off the start of `part`: the rest of its text as written, from where
+// its verb would start, the whole part first. A wrapper's flag may take the next word or not (`stdbuf
+// -oL pnpm test`, `stdbuf -o L pnpm test`), so a part has more than one reading, and what follows decides
+// which holds. The wrappers are read without their quotes (`"sudo" rm`). Every guard reads past wrappers
+// through this, so a wrapper added to PREFIX reaches them all; heavy-runs.ts keeps the text it hands back.
+// Inside one wrapper at most one start fails (`timeout` before its duration), so two failing in a row
+// end the reading: a long `gh pr create --body "…"` is read a few words in, not word by word to its end.
+export function pastWrappers(part: string): string[] {
+  const readings: string[] = [];
+  let failed = 0;
+  for (const { index } of part.matchAll(/(?<=^|[\s({])(?=\S)/g)) {
+    if (!WRAPPED.test(part.slice(0, index).replace(/\S+/g, dequoted))) {
+      // A start after a `(` or `{` inside a word (`A=${HOME}`) is no word's start, and counts for nothing.
+      if (index > 0 && /\S/.test(part[index - 1])) continue;
+      failed += 1;
+      if (failed === 2) break;
+      continue;
+    }
+    readings.push(part.slice(index));
+    failed = 0;
+  }
+  return readings;
+}
+
+// The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path). The verb is a word
+// like any other, read without its quotes: `"rm" x` and `r'm' x` run rm.
 export function invocation(part: string, verbs: string): { verb: string; words: string[] } | null {
-  const match = new RegExp(String.raw`^${PREFIX}(?:\S*/)?(${verbs})(?:\s+(.*))?$`).exec(part);
-  return match ? { verb: match[1], words: wordsOf(match[2] ?? '') } : null;
+  const verb = new RegExp(String.raw`^(?:\S*/)?(${verbs})$`);
+  for (const rest of pastWrappers(part)) {
+    const [first = '', ...words] = wordsOf(rest);
+    const match = verb.exec(first);
+    if (match) return { verb: match[1], words };
+  }
+  return null;
 }
 
 // The folder a `cd` moves to from `base`, or null when the part is no `cd`. Its flags (`-P`, `-L`) are
@@ -313,7 +378,7 @@ function writtenWords(part: string): string[] {
 // when it names none.
 function findStarts(words: readonly string[]): string[] {
   const options = words.slice(words.findIndex((word) => !/^-(?:[HLP]|O\d*)$/.test(word)));
-  const expression = options.findIndex((word) => /^[-(!]|^\\[(!]/.test(word));
+  const expression = options.findIndex((word) => /^[-(!]/.test(word));
   const starts = options.slice(0, expression === -1 ? undefined : expression);
   return starts.length > 0 ? starts : ['.'];
 }

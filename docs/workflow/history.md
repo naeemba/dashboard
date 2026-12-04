@@ -124,3 +124,16 @@ One line per merged change: date and why.
   the heavy-run guard `find . -exec pnpm test \;`, as each kept its own `sh -c`, `xargs` and `find`
   rules. The shell guards also take a word's quotes off mid-word (`rm ~/.cl'aude'/x` went through)
   and read `mv -t`/`--target-directory` (workflow-decision-7, workflow-decision-16)
+- 2026-12-04 — every guard reads a quoted verb (`"rm" ~/.claude/x` and `"claude"` went through) and
+  takes off a `\` that escapes (`rm ~/.cl\aude/settings.json` went through), with a Windows shell's
+  body read with `/` for `\`, so its `C:\` paths stay whole (workflow-decision-16). The
+  running-app guard reads a `pgrep` behind any wrapper: `kill $(command pgrep -f node)` went through
+  (workflow-decision-7), and one opening a subshell: `(pgrep -f Dashboard | xargs kill -9)` went
+  through. A command's words are cut at whitespace outside quotes and escapes only, so
+  `rm ~/.claude\ x/y` is no write to `~/.claude`
+- 2026-12-04 — every guard takes a line continuation out as bash does: `rm -rf \` then
+  `~/.claude/workflows/old.js` on the next line went through (workflow-decision-16). A command's
+  pipelines and its words are cut by one reader of escapes and quotes. A continuation standing as a
+  word of its own is no word (`npx \` then `  vitest run` went through), and a `#` after an escaped
+  space starts no comment (`echo issue\ #42; pnpm test` went through), while one after a
+  continuation and a space does: a quote in that comment hid `pnpm test` on the next line
