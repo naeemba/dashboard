@@ -207,8 +207,9 @@ jobs:
           jobs=$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs)
           broken=$(node scripts/release-checks-step.mjs broken "$jobs")
           if [ -n "$broken" ]; then
-            echo "::error::$broken did not upload, so $TAG is not finished. Re-run the failed jobs to finish it."
-            echo "$broken did not upload, so $TAG is not finished." >> "$GITHUB_STEP_SUMMARY"
+            message="$broken did not upload, so $TAG is not finished. Re-run the failed jobs to finish it."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           late=$(node scripts/release-checks-step.mjs runnerless "$jobs")
@@ -217,6 +218,7 @@ jobs:
           node scripts/release-notes-step.mjs body "$GITHUB_REPOSITORY" "$TAG" "$RUNNER_TEMP/notes.md" "$late" "${assets[@]}" > "$RUNNER_TEMP/body.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md" --draft=false
           if [ -n "$late" ]; then
-            echo "::warning::$TAG is published without $late, which GitHub gave no runner. Release retry re-runs it."
-            echo "$TAG is published without $late, which GitHub gave no runner. Release retry re-runs it." >> "$GITHUB_STEP_SUMMARY"
+            message="$TAG is published without $late, which GitHub gave no runner. Release retry re-runs it."
+            echo "::warning::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
           fi

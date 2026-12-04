@@ -98,7 +98,6 @@ if [ "$outcome" != green ]; then
   late=$(node scripts/release-checks-step.mjs runnerless "$state")
   [ -z "$broken" ] && [ -n "$late" ] \
     || stop "the run failed in ${broken:-a job}, so the release is not finished. Re-run the failed jobs, then scripts/release.sh --resume $run."
-  echo "Published without $late, which GitHub gave no runner; the Release retry workflow re-runs it in the background."
 fi
 
 next="run $run finished, but reading its release failed. Try again: scripts/release.sh --resume $run."

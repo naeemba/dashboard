@@ -104,12 +104,13 @@ describe('runnerlessLegs and brokenJobs', () => {
 });
 
 describe('nextAttempt', () => {
-  const [run] = realRuns.map(published);
+  const publishedRuns = realRuns.map(published);
+  const [run] = publishedRuns;
   const hourLater = '2026-12-01T18:57:08Z';
   const next = (state, rerunOf = 0, now = hourLater) => nextAttempt(state, rerunOf, now, 10, 6);
 
   it('re-runs the leg a real run lost to no runner, once publish has passed', () => {
-    for (const each of realRuns.map(published)) expect(next(each, 0, each.createdAt)).toBe('rerun build (macos)');
+    for (const each of publishedRuns) expect(next(each, 0, each.createdAt)).toBe('rerun build (macos)');
   });
 
   it('waits while the run goes, and until GitHub starts the attempt after the one re-run', () => {

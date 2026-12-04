@@ -68,8 +68,9 @@ export function runnerlessLegs({ jobs }) {
 // 'rerun <legs>' while only runnerless legs failed and the cap allows another attempt; else
 // 'stop <why>'. `now` is an ISO time; the cap is the run's attempts, then the hours since it was made.
 export function nextAttempt({ status, conclusion, attempt, createdAt, jobs }, rerunOf, now, maxAttempts, maxHours) {
-  if (status !== 'completed' || attempt <= rerunOf) return 'pending';
-  if (conclusion === 'success') return 'done';
+  const outcome = runOutcome({ status, conclusion });
+  if (outcome === 'pending' || attempt <= rerunOf) return 'pending';
+  if (outcome === 'green') return 'done';
   const broken = brokenJobs({ jobs });
   if (broken) return `stop ${broken} failed after starting; re-run the failed jobs by hand once fixed`;
   const legs = runnerlessLegs({ jobs });

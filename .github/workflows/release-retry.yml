@@ -57,8 +57,9 @@ jobs:
                 gh run rerun "$RUN" --repo "$GITHUB_REPOSITORY" --failed || echo "::warning::GitHub refused the re-run; watching the run's next attempt."
                 rerun_of=$attempt ;;
               *)
-                echo "::warning::Stopped re-running run $RUN: ${answer#stop }."
-                echo "Stopped re-running run $RUN: ${answer#stop }." >> "$GITHUB_STEP_SUMMARY"
+                message="Stopped re-running run $RUN: ${answer#stop }."
+                echo "::warning::$message"
+                echo "$message" >> "$GITHUB_STEP_SUMMARY"
                 break ;;
             esac
           done
