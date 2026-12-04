@@ -113,3 +113,6 @@ One line per merged change: date and why.
 - 2026-12-03 — release.sh re-runs once a first attempt failed only by a leg GitHub gave no runner:
   the last three releases each stopped on a macOS leg cancelled with no step run, and each passed
   when re-run by hand (workflow-decision-6)
+- 2026-12-03 — a release publishes without a leg GitHub gave no runner, and Release retry re-runs
+  that leg until it builds, capped: the macOS leg of four releases in a row got no runner and held
+  Linux and Windows back as a draft (workflow-decision-17)
