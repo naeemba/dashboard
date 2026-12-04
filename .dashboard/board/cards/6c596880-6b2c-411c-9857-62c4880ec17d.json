@@ -1,0 +1,11 @@
+{
+  "id": "6c596880-6b2c-411c-9857-62c4880ec17d",
+  "title": "Shell guards read the line with a real shell parser instead of hand-rolled word splitting",
+  "notes": "Follow-up from PR #542 (security review, left open): hook-answer.ts:75 treats any whitespace as a word break where bash splits only on space, tab and newline, so x<form feed>#rm ~/.claude/x reads as a comment but runs; $'...' ANSI-C quoting is not recognised (\\' inside does not close it). These follow #533, #536, #542, each closing more gaps in the hand-rolled reader (quotes inside words, escapes, continuations, quoted verbs). Evaluate replacing the reader with a maintained bash parser (e.g. tree-sitter-bash or an existing npm bash AST parser) so word splitting, quoting and comments match bash by construction; keep the guards' decisions as they are, fed from the parsed tree. If a parser is too heavy for the hook's start time, fix the two gaps above by hand with tests. Measure the hook's added time either way.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-04T14:01:06.136Z",
+  "updatedAt": "2026-12-04T14:01:06.136Z",
+  "column": "Backlog",
+  "order": 5
+}
