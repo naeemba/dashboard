@@ -34,3 +34,7 @@ One line per merged change: date and why.
 - 2026-12-01 — A queues section lists every project's queued pane starts and the
   machine's jobs, which only `pane queue`, a Claude screen's workers popup and
   `job list` showed
+- 2026-12-04 — The queues section reads at a glance: grouped by state with
+  counts, a row in aligned columns with the job card's mark, project and
+  worktree names for the folder, the command without its `cd`, and relative
+  times; one long line a job read as no one could

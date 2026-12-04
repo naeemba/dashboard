@@ -567,42 +567,147 @@ body *:not(.xterm, .xterm *) {
   color: var(--yellow);
 }
 
-/* The queues: two lists of log-like lines, each under a muted heading, the page scrolling as one. */
+/* The queues (queues-view.ts): two sections, each a list of groups under a heading with its count.
+   A row's cells line up with every other row's in its list through a subgrid: the mark, the project
+   and worktree, the command taking what is left, then the figures right aligned and the pane dimmed.
+   Narrow, the command gives way first, then the place; the pane goes. */
+.view-queues {
+  container-type: inline-size;
+}
+
 .queues-heading {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   color: var(--text-strong);
   font-weight: 600;
 }
 
+.queues-held,
 .queues-note {
-  margin: 0 0 4px;
+  margin: 0 0 16px;
   padding: 0 8px;
   color: var(--muted);
   font-size: 12px;
 }
 
-/* Two classes, to outrank .command-list's margin and prose cap, which come later in this file. */
-.queues-list.command-list {
-  max-width: none;
+.queues-held {
+  margin-bottom: 4px;
+  color: var(--yellow);
+}
+
+.queues-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto auto minmax(0, max-content);
+  column-gap: 14px;
   margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
   font-family: var(--mono-font);
   font-size: 12px;
 }
 
-/* A line, not the command row's card, as the log's are; the highlight still outranks it. */
-.queues-list .queues-row {
-  margin: 0;
-  padding: 2px 8px;
-  border: 0;
-  background: none;
+.queues-group,
+.queues-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
 }
 
-.queues-text {
-  margin: 0;
+.queues-group {
+  margin-top: 8px;
+  padding: 0 8px 2px;
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.queues-group:first-child {
+  margin-top: 0;
+}
+
+.queues-count {
+  font-weight: 400;
+}
+
+.queues-row {
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.queues-row:hover {
+  background: var(--hover);
+}
+
+.queues-row.highlighted {
+  background: var(--tint);
+}
+
+.queues-row > span {
   min-width: 0;
-  white-space: nowrap;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.queues-mark {
+  justify-self: center;
+  color: var(--muted);
+}
+
+.queues-mark.running {
+  color: var(--yellow);
+}
+
+.queues-mark.passed {
+  color: var(--green);
+}
+
+.queues-mark.failed,
+.queues-failure {
+  color: var(--red);
+}
+
+.queues-place {
+  color: var(--text-strong);
+}
+
+.queues-failure,
+.queues-elapsed,
+.queues-ago {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.queues-ago,
+.queues-pane,
+.queues-detail {
+  color: var(--muted);
+}
+
+/* The selected row's whole command, folder and ending, under the command's column. */
+.queues-detail {
+  grid-column: 3 / -1;
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 640px) {
+  .queues-list {
+    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto auto;
+  }
+
+  .queues-row > .queues-pane {
+    display: none;
+  }
+
+  .queues-detail {
+    grid-column: 2 / -1;
+  }
 }
 
 /* The dialog scrolls, as the diff and doc viewers do: the keys that scroll reach it, and a build

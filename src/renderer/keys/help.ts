@@ -69,10 +69,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',
-  queues: 'Every project\'s queued pane starts in the order they start, each with why it waits, and '
-    + 'the held line when one thing holds them all; then the machine\'s jobs: running, queued, the last '
-    + 'few finished. The open key shows a job\'s log; the withdraw key takes a start out or cancels a job, as '
-    + 'pane unqueue and job cancel do.',
+  queues: 'Every project\'s queued pane starts, under the held line when one thing holds them all; then '
+    + 'the machine\'s jobs grouped running, waiting and the last few finished, each by project and worktree '
+    + 'and time; the selected one with its whole command. The open key shows a job\'s log; the '
+    + 'withdraw key takes a start out or cancels a job.',
   feedback: 'What got in the agents\' way: their own feedback, and the app\'s refusals and failures, '
     + 'newest first under each day. The open key shows an entry whole; the filter keys walk a level, a '
     + 'kind or a project. Agents send it with dashboard feedback; feedback list reads it.',
