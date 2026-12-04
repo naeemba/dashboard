@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-04T13:10:33.453Z",
-  "updatedAt": "2026-12-04T14:18:18.840Z",
+  "updatedAt": "2026-12-04T14:43:26.015Z",
   "branch": "friction-log-fixes-from-its-first-day-level",
   "pullRequest": 547,
   "comments": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-12-04T14:18:18.766Z",
       "body": "Pull request #547 opened: Friction log fixes from its first day: levels, duplicates, demo kills, package build, folder runs https://github.com/naeemba/dashboard/pull/547"
+    },
+    {
+      "at": "2026-12-04T14:43:26.015Z",
+      "body": "Review loop converged (floor-addressed) in 2 rounds: 5 findings addressed, 0 rejected (commits eb230170, 11aa4330); main merged in (e2d4dc3a, docs/friction conflicts auto-resolved). CI green on the head commit. Ready to merge. One nit left open: review-flow.ts:524, compute startsBySweep(id) once for the refusal text and the needless mark."
     }
   ],
   "column": "Review",
