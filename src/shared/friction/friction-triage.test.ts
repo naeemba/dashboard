@@ -92,6 +92,16 @@ describe('triage', () => {
     expect(handledByCard({ records: { [id]: { handled: '2026-12-04T00:00:00Z' } }, cards: {} }, group)).toBe(false);
   });
 
+  it('lets H untick a group its Done card stopped handling: seen again after Done, then ticked', () => {
+    const [again] = groupedEntries([refusal('2026-12-04T12:00:00.000Z')]);
+    const triage: Triage = {
+      records: { [again.id]: { card: { id: 'c1', project: '/p' }, handled: '2026-12-04T13:00:00.000Z' } },
+      cards: { c1: { title: 'Fix the guard', column: 'Done', updatedAt: '2026-12-04T11:00:00.000Z' } },
+    };
+    expect(triageState(triage, again)).toBe('handled');
+    expect(handledByCard(triage, again)).toBe(false);
+  });
+
   it('reads the file back, leaving out what is not a record', () => {
     expect(parseTriageRecords('not json')).toEqual({});
     expect(parseTriageRecords('[1]')).toEqual({});

@@ -60,9 +60,11 @@ function doneAt(triage: Triage, id: string): string | null {
   return card !== undefined && isColumnNamed(card.column, DONE_COLUMN) ? card.updatedAt ?? '' : null;
 }
 
-// Whether H cannot take a handled group back to new: its card in Done handles it, tick or none.
+// Whether H cannot take a handled group back to new: it stays handled with its tick taken off, so its
+// card in Done handles it. A tick put on after the card's Done was seen again is the tick's alone.
 export function handledByCard(triage: Triage, group: Pick<FrictionGroup, 'id' | 'entries'>): boolean {
-  return triageState(triage, group) === 'handled' && doneAt(triage, group.id) !== null;
+  return triageState(triage, group) === 'handled'
+    && triageState({ ...triage, records: withHandled(triage.records, group.id, null) }, group) === 'handled';
 }
 
 // How many of the group's entries came after it was handled: a refusal seen again after its fix
