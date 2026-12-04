@@ -1,5 +1,17 @@
+/* global URL */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ciOutcome, failedJobNames, mainRefusal, runOutcome, runnerlessLegs } from './release-checks.mjs';
+import { brokenJobs, ciOutcome, mainRefusal, nextAttempt, runOutcome, runnerlessLegs } from './release-checks.mjs';
+
+// `gh run view <id> --attempt 1 --json status,conclusion,attempt,createdAt,jobs` of two releases whose
+// macOS leg GitHub gave no runner. Their publish job failed because of it, as it did before
+// workflow-decision-17; the runs below with publish passed are what it does now.
+const realRun = (id) => JSON.parse(readFileSync(new URL(`./release-runs/${id}-attempt-1.json`, import.meta.url), 'utf8'));
+const realRuns = [realRun(46709083954), realRun(47123729386)];
+const published = (run) => ({
+  ...run,
+  jobs: run.jobs.map((job) => (job.name === 'publish' ? { ...job, conclusion: 'success' } : job)),
+});
 
 describe('mainRefusal', () => {
   it('lets a bump and a resume through on a clean main equal to origin/main', () => {
@@ -71,43 +83,57 @@ describe('ciOutcome', () => {
   });
 });
 
-describe('runnerlessLegs', () => {
-  const steps = (count) => Array.from({ length: count }, () => ({}));
-  const passed = { name: 'build (linux)', conclusion: 'success', steps: steps(16) };
-  const runnerless = { name: 'build (macos)', conclusion: 'cancelled', steps: [] };
-  const publish = { name: 'publish', conclusion: 'failure', steps: steps(5) };
-
-  it('names a leg cancelled with no step run on the first attempt, the publish it failed aside', () => {
-    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [passed, runnerless, publish] })).toBe('build (macos)');
+describe('runnerlessLegs and brokenJobs', () => {
+  it('name the macOS leg of the real runs as runnerless, and only their publish as broken', () => {
+    for (const run of realRuns) {
+      expect(runnerlessLegs(run)).toBe('build (macos)');
+      expect(brokenJobs(run)).toBe('publish');
+      expect(brokenJobs(published(run))).toBe('');
+    }
   });
 
-  it('re-runs only once: a second attempt stops', () => {
-    expect(runnerlessLegs({ conclusion: 'failure', attempt: 2, jobs: [passed, runnerless, publish] })).toBe('');
-  });
-
-  it('stops when a leg failed after it started, or was cancelled mid-way', () => {
-    const broke = { name: 'build (windows)', conclusion: 'failure', steps: steps(9) };
-    const cancelled = { name: 'build (macos)', conclusion: 'cancelled', steps: steps(3) };
-    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [runnerless, broke, publish] })).toBe('');
-    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [cancelled, publish] })).toBe('');
-  });
-
-  it('stops when the run was cancelled on purpose', () => {
-    expect(runnerlessLegs({ conclusion: 'cancelled', attempt: 1, jobs: [passed, runnerless, publish] })).toBe('');
-  });
-
-  it('stops when only publish failed', () => {
-    expect(runnerlessLegs({ conclusion: 'failure', attempt: 1, jobs: [passed, publish] })).toBe('');
+  it('count a leg that failed, or was cancelled, after a step ran as broken', () => {
+    const steps = [{ name: 'Set up job' }];
+    const broke = { name: 'build (windows)', conclusion: 'failure', steps };
+    const cancelled = { name: 'build (linux)', conclusion: 'cancelled', steps };
+    const going = { name: 'publish', conclusion: '', steps: [] };
+    const jobs = [broke, cancelled, going, { name: 'build (macos)', conclusion: 'cancelled', steps: [] }];
+    expect(brokenJobs({ jobs })).toBe('build (windows), build (linux)');
+    expect(runnerlessLegs({ jobs })).toBe('build (macos)');
   });
 });
 
-describe('failedJobNames', () => {
-  it('names every failed job for the stop line, never a passed, skipped or unfinished one', () => {
-    const passed = { name: 'build (linux)', conclusion: 'success' };
-    const runnerless = { name: 'build (macos)', conclusion: 'cancelled' };
-    const skipped = { name: 'notes', conclusion: 'skipped' };
-    const going = { name: 'build (windows)', conclusion: '' };
-    const publish = { name: 'publish', conclusion: 'failure' };
-    expect(failedJobNames({ jobs: [passed, runnerless, skipped, going, publish] })).toBe('build (macos), publish');
+describe('nextAttempt', () => {
+  const [run] = realRuns.map(published);
+  const hourLater = '2026-12-01T18:57:08Z';
+  const next = (state, rerunOf = 0, now = hourLater) => nextAttempt(state, rerunOf, now, 10, 6);
+
+  it('re-runs the leg a real run lost to no runner, once publish has passed', () => {
+    for (const each of realRuns.map(published)) expect(next(each, 0, each.createdAt)).toBe('rerun build (macos)');
+  });
+
+  it('waits while the run goes, and until GitHub starts the attempt after the one re-run', () => {
+    expect(next({ ...run, status: 'in_progress' })).toBe('pending');
+    expect(next(run, 1)).toBe('pending');
+    expect(next({ ...run, attempt: 2 }, 1)).toBe('rerun build (macos)');
+  });
+
+  it('is done once the run is green', () => {
+    expect(next({ ...run, conclusion: 'success', jobs: [] })).toBe('done');
+  });
+
+  it('stops on a job that failed after starting, the real runs\' failed publish included', () => {
+    expect(next(realRuns[0])).toBe('stop publish failed after starting; re-run the failed jobs by hand once fixed');
+  });
+
+  it('stops at the attempt cap, then at the hours cap', () => {
+    expect(next({ ...run, attempt: 10 }, 9)).toBe('stop build (macos) had no runner in 10 attempts');
+    expect(next(run, 0, '2026-12-01T23:57:07Z')).toBe('rerun build (macos)');
+    expect(next(run, 0, '2026-12-01T23:57:08Z')).toBe('stop build (macos) had no runner in 6 hours');
+  });
+
+  it('stops when nothing failed for want of a runner', () => {
+    const jobs = run.jobs.filter((job) => job.name !== 'build (macos)');
+    expect(next({ ...run, conclusion: 'cancelled', jobs })).toBe('stop the run ended cancelled with no leg left without a runner');
   });
 });

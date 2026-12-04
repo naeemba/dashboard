@@ -43,21 +43,39 @@ function failedJobs(jobs) {
   return jobs.filter((job) => job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped');
 }
 
-// The names of a finished run's failed jobs, for the line release.sh stops with.
-export function failedJobNames({ jobs }) {
-  return failedJobs(jobs).map((job) => job.name).join(', ');
+// A job GitHub gave no runner: it cancels a hosted job no runner took after about 15 minutes, before
+// any step ran ("The job was not acquired by Runner of type hosted even after multiple attempts").
+// The macOS leg of the last four releases to 2026-12-03 ended this way, and passed when re-run.
+const isRunnerless = (job) => job.conclusion === 'cancelled' && job.steps.length === 0;
+
+const names = (jobs) => jobs.map((job) => job.name).join(', ');
+
+// The failed jobs that ran, every failure but a runnerless one: the publish job keeps the release a
+// draft on any, and release.sh stops on any (workflow-decision-17). From `gh run view --json jobs`.
+export function brokenJobs({ jobs }) {
+  return names(failedJobs(jobs).filter((job) => !isRunnerless(job)));
 }
 
-// The build legs to re-run when GitHub gave them no runner, or '' when the run has to stop. On
-// 2026-12-01 three Release runs in a row had their macOS leg sit without a runner until it was
-// cancelled, no step run, and each passed when re-run. So a first attempt whose failures are only
-// such legs, and the publish job that fails because a leg did, is re-run once; a second attempt
-// that fails stops like any other, and so does a run cancelled from the Actions tab, which finishes
-// 'cancelled' where a runnerless leg's finishes 'failure'. From `gh run view --json conclusion,attempt,jobs`.
-export function runnerlessLegs({ conclusion, attempt, jobs }) {
-  if (attempt !== 1 || conclusion !== 'failure') return '';
-  const failed = failedJobs(jobs);
-  const isRunnerless = (job) => job.conclusion === 'cancelled' && job.steps.length === 0;
-  if (failed.some((job) => job.name !== 'publish' && !isRunnerless(job))) return '';
-  return failed.filter(isRunnerless).map((job) => job.name).join(', ');
+// The jobs GitHub gave no runner. With no broken job beside them, the release is published without
+// their files and the Release retry workflow re-runs them (workflow-decision-17).
+export function runnerlessLegs({ jobs }) {
+  return names(jobs.filter(isRunnerless));
+}
+
+// What the Release retry workflow does next with a Release run, from `gh run view --json
+// status,conclusion,attempt,createdAt,jobs`: 'pending' while it runs, or until GitHub starts the
+// attempt after `rerunOf` (a re-run run reads as the finished attempt until then); 'done' once green;
+// 'rerun <legs>' while only runnerless legs failed and the cap allows another attempt; else
+// 'stop <why>'. `now` is an ISO time; the cap is the run's attempts, then the hours since it was made.
+export function nextAttempt({ status, conclusion, attempt, createdAt, jobs }, rerunOf, now, maxAttempts, maxHours) {
+  if (status !== 'completed' || attempt <= rerunOf) return 'pending';
+  if (conclusion === 'success') return 'done';
+  const broken = brokenJobs({ jobs });
+  if (broken) return `stop ${broken} failed after starting; re-run the failed jobs by hand once fixed`;
+  const legs = runnerlessLegs({ jobs });
+  if (!legs) return `stop the run ended ${conclusion} with no leg left without a runner`;
+  if (attempt >= maxAttempts) return `stop ${legs} had no runner in ${attempt} attempts`;
+  const hours = (Date.parse(now) - Date.parse(createdAt)) / 3_600_000;
+  if (hours >= maxHours) return `stop ${legs} had no runner in ${maxHours} hours`;
+  return `rerun ${legs}`;
 }

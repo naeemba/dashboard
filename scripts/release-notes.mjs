@@ -13,16 +13,21 @@ export function changelogWith(changelog, tag, date, notes) {
 }
 
 // One line per platform, each link one of that platform's files. Squirrel's RELEASES and .nupkg are its
-// update feed, not something a person downloads, so they get no link.
+// update feed, not something a person downloads, so they get no link. `leg` is the release.yml job
+// that builds it.
 const platforms = [
-  { name: 'macOS (Apple silicon)', kinds: [['dmg', /\.dmg$/], ['zip', /-darwin-.*\.zip$/]] },
-  { name: 'Windows (x64)', kinds: [['installer', /Setup\.exe$/]] },
-  { name: 'Linux (x64)', kinds: [['deb', /\.deb$/], ['rpm', /\.rpm$/], ['zip', /-linux-.*\.zip$/]] },
+  { name: 'macOS (Apple silicon)', leg: 'build (macos)', kinds: [['dmg', /\.dmg$/], ['zip', /-darwin-.*\.zip$/]] },
+  { name: 'Windows (x64)', leg: 'build (windows)', kinds: [['installer', /Setup\.exe$/]] },
+  { name: 'Linux (x64)', leg: 'build (linux)', kinds: [['deb', /\.deb$/], ['rpm', /\.rpm$/], ['zip', /-linux-.*\.zip$/]] },
 ];
 
-export function downloadsSection(assetNames, repository, tag) {
+// `lateLegs` are the legs GitHub gave no runner, as runnerlessLegs names them: the release is published
+// without them, so their platform says it is still building (workflow-decision-17).
+export function downloadsSection(assetNames, repository, tag, lateLegs = '') {
   const link = (name) => `https://github.com/${repository}/releases/download/${tag}/${encodeURIComponent(name)}`;
-  const lines = platforms.flatMap(({ name, kinds }) => {
+  const late = lateLegs.split(', ');
+  const lines = platforms.flatMap(({ name, leg, kinds }) => {
+    if (late.includes(leg)) return [`- ${name}: coming shortly`];
     const links = kinds.flatMap(([label, pattern]) =>
       assetNames.filter((asset) => pattern.test(asset)).map((asset) => `[${label}](${link(asset)})`),
     );
@@ -39,8 +44,8 @@ These builds are not signed, so macOS and Windows warn once before the first lau
 `;
 }
 
-export function releaseBody(notes, assetNames, repository, tag) {
-  return [downloadsSection(assetNames, repository, tag), unsignedSection(repository), notes.trim() + '\n'].join('\n');
+export function releaseBody(notes, assetNames, repository, tag, lateLegs = '') {
+  return [downloadsSection(assetNames, repository, tag, lateLegs), unsignedSection(repository), notes.trim() + '\n'].join('\n');
 }
 
 // The board's cards as they were at a tag, read through `git(...args)`, which returns stdout and throws
