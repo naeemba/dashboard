@@ -58,7 +58,8 @@ function cutOutsideQuotes(text: string, separator: (index: number, current: stri
     if (character === '\\' && quote !== "'") {
       current += text.slice(index, index + 2);
       index += 1;
-      wordStart = false;
+      // A continuation is taken out, not part of a word: `a \<newline>#x` is a comment, `a\<newline>#x` the word `a#x`.
+      if (text[index] !== '\n') wordStart = false;
       continue;
     }
     if (character === '#' && !quote && wordStart) {

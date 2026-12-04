@@ -135,4 +135,5 @@ One line per merged change: date and why.
   `~/.claude/workflows/old.js` on the next line went through (workflow-decision-16). A command's
   pipelines and its words are cut by one reader of escapes and quotes. A continuation standing as a
   word of its own is no word (`npx \` then `  vitest run` went through), and a `#` after an escaped
-  space starts no comment (`echo issue\ #42; pnpm test` went through)
+  space starts no comment (`echo issue\ #42; pnpm test` went through), while one after a
+  continuation and a space does: a quote in that comment hid `pnpm test` on the next line

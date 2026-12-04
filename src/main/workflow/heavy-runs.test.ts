@@ -72,6 +72,8 @@ describe('startsHeavyRun', () => {
     'timeout --preserve-status 60 pnpm test',
     'npx \\\n  vitest run',
     'echo issue\\ #42; pnpm test',
+    "git status \\\n# it's fine\npnpm test",
+    'echo a\\\n#b; pnpm test',
     String.raw`find . -maxdepth 0 -exec pnpm test \;`,
     "find . -maxdepth 0 -execdir sh -c 'pnpm check' \\;",
   ])('is heavy: %s', (command) => {
