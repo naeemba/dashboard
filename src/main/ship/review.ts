@@ -130,11 +130,16 @@ export const LONGEST_BACKGROUND_RUN = 'run_in_background, timeout 7200000, the l
 
 // `workflow` is the installed pr-loop.js (loopWorkflow), which a GitHub review calls by path, and `mark`
 // what the app's draft mark found (review-mark.ts): null on GitLab, and on GitHub an unread flag.
-export function reviewPrompt(cardId: string, pullRequest: number, projectPath: string, merge: boolean, forge: Forge, workflow: string, mark: DraftMark | null): string {
+// `rereview` starts the loop's first round at re-review, for a restart on threads it posted (review-restart.ts).
+export function reviewPrompt(
+  cardId: string, pullRequest: number, projectPath: string, merge: boolean, forge: Forge, workflow: string, mark: DraftMark | null, rereview = false,
+): string {
   const board = `cd ${posixQuoted(projectPath)} && node "$DASHBOARD_BOARD"`;
   const sayOnCard = `\`${board} comment ${cardId} "<what happened>"\``;
   const words = FORGE_WORDS[forge];
-  const steps = forge === 'gitlab' ? mergeRequestSteps(pullRequest, sayOnCard) : pullRequestSteps(pullRequest, sayOnCard, workflow, mark ?? 'could not read the draft flag');
+  const steps = forge === 'gitlab'
+    ? mergeRequestSteps(pullRequest, sayOnCard, rereview)
+    : pullRequestSteps(pullRequest, sayOnCard, workflow, mark ?? 'could not read the draft flag', rereview);
   const report = [
     `2. Then, unless the loop stopped short or the ${words.noun} conflicts with the base branch,`,
     ...steps.wait,
@@ -184,6 +189,11 @@ const LAND_WHEN = [
 // `wait` follows step 2's first line; `land` follows LAND_WHEN's.
 type ForgeSteps = { start: string[]; close: string[]; wait: string[]; land: string[] };
 
+// pr-loop.js's args: the number alone, or with the first round at re-review.
+function loopArguments(pullRequest: number, rereview: boolean): string {
+  return rereview ? JSON.stringify({ pr: String(pullRequest), startAt: 'rereview' }) : `"${pullRequest}"`;
+}
+
 // Every mark either way goes through `pr ready`, never gh's own: it refuses marking ready a pull request
 // that conflicts, so the merge of the base is pushed while it is a draft (pull-request-write-cli.ts).
 const READY = 'node "$DASHBOARD_COMMAND" pr ready';
@@ -195,7 +205,7 @@ const READY = 'node "$DASHBOARD_COMMAND" pr ready';
 // the draft flag and the start comment are the app's, made around the agent's start (review-mark.ts),
 // whose `mark` says what it found; the close is one fixed call here, chained into the wait.
 // The `Review loop finished:` heading is what review-finished.ts reads.
-function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: string, mark: DraftMark): ForgeSteps {
+function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: string, mark: DraftMark, rereview: boolean): ForgeSteps {
   const ready = `${READY} ${pullRequest} && <step 2's command>`;
   const conflicts = [
     '   The ready reads GitHub\'s mergeability as it runs and refuses a pull request that conflicts, printing',
@@ -227,7 +237,7 @@ function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: stri
   const { found, close } = byMark[mark];
   return {
     start: [
-      `   - Call the Workflow tool with scriptPath \`${workflow}\` and args \`"${pullRequest}"\`. This is the`,
+      `   - Call the Workflow tool with scriptPath \`${workflow}\` and args \`${loopArguments(pullRequest, rereview)}\`. This is the`,
       '     user\'s request to run that saved workflow: the loop /pr-loop runs, with /pr-loop\'s own steps here and its',
       '     install check, draft flag and start comment made by the app, so do not run /pr-loop itself, and do not mark',
       `     the pull request or comment before the loop: ${found}.`,
@@ -279,7 +289,7 @@ function pullRequestSteps(pullRequest: number, sayOnCard: string, workflow: stri
 // the wait is glab's own and the merge is one glab call after it, pinned to the head noted before the
 // wait: a push during the wait is refused by `--sha` rather than merged. Making those two verbs
 // forge-aware is what would fold this into the gh steps.
-function mergeRequestSteps(mergeRequest: number, sayOnCard: string): ForgeSteps {
+function mergeRequestSteps(mergeRequest: number, sayOnCard: string, rereview: boolean): ForgeSteps {
   const wait = [
     `   wait for its pipeline: \`glab ci status --wait\`, run in the background (${LONGEST_BACKGROUND_RUN}),`,
     '   so you are woken when it exits. A wait stopped at that time limit has not failed: run it once more.',
@@ -289,7 +299,7 @@ function mergeRequestSteps(mergeRequest: number, sayOnCard: string): ForgeSteps 
   return {
     // /mr-loop has no draft or comment steps of its own, so it is run as it is.
     start: [
-      `   - Run /mr-loop ${mergeRequest}.`,
+      `   - Run /mr-loop ${mergeRequest}${rereview ? ', with `"startAt": "rereview"` in its Workflow args' : ''}.`,
     ],
     close: [],
     wait,

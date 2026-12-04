@@ -196,7 +196,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // The worker's Claude ended on its own at work, a death no Stop hook reports, with why: a screen's
   // session error, or the kernel's out-of-memory kill (out-of-memory.ts). It waits on nothing, so main
   // is told as at a stop that said so, and the notice says why. Nothing for a worker already stopped.
-  ended(id: string, why: string): void;
+  // Whether it was at work, which a review's restart goes by (review-restart.ts).
+  ended(id: string, why: string): boolean;
   // The pane's turn ended by its program's own word, a turn stopped with Escape among them, which runs
   // no Stop hook: neither the stall sweep nor the watchdog reads its silence until its next hook.
   turnOver(id: string): void;
@@ -634,15 +635,16 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     return answered('');
   }
 
-  function ended(id: string, why: string): void {
+  function ended(id: string, why: string): boolean {
     // Only a worker at work: one whose last stop ended its work already told main it stopped, and a
     // /exit typed after it, or a crash a minute after a killed tsc, is no death at work. A blocked or
     // paused worker is still at work, and main waits on it.
     const last = states.get(id);
-    if (last?.state === 'done' && !isPaused(last.waiting)) return;
+    if (last?.state === 'done' && !isPaused(last.waiting)) return false;
     endings.set(id, why);
     // Its Claude is gone: no job it registered can wake it, and main hears of the death at once.
     record(id, 'done', { background: 0, scheduled: 0 });
+    return true;
   }
 
   // Every session the app runs, looked at each minute for a stall nothing else wakes (watchdog.ts). A

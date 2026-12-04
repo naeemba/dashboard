@@ -90,6 +90,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       arrived: async () => MOVED,
       landsPullRequest: () => false,
       reviewFinished: async () => false,
+      loopProgress: async () => 'none',
       pullRequestEnded: async () => null,
       forgeOf: async () => 'github',
       loopMissing: () => null,

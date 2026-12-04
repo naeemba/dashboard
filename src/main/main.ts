@@ -248,7 +248,7 @@ const panes = paneShells({
     const endedAt = Date.now();
     void settlePaneDeath(panes.scopeUnits.get(id) ?? null, endedAt, death, {
       log: (cause, clean) => logStore.log(paneExitEntry(projectPath, index, cause, clean, agent, endedAt)),
-      agent: agent ? { replaced: () => panes.shells.has(id), ended: (why) => workerAnswers.ended(id, why), release: () => releaseAgentPane(id) } : undefined,
+      agent: agent ? { replaced: () => panes.shells.has(id), ended: (why) => agentEndedAtWork(id, why), release: () => releaseAgentPane(id) } : undefined,
     });
   },
   workerState: (id, state) => { workerAnswers.notify(id, state); }, turnOver: (id) => workerAnswers.turnOver(id),
@@ -359,6 +359,13 @@ setInterval(() => {
   agentsAtWork.away(remote.current() !== null, Date.now());
   void reviews.run().catch((error: unknown) => failures.hold(`Review check failed: ${failureText(error)}`));
 }, WORKING_REPORT_MS).unref();
+
+// A worker's Claude ended on its own: its main told why when it was at work, and a review's agent
+// restarted once before its loop finishes (review-restart.ts).
+function agentEndedAtWork(id: string, why: string): void {
+  if (!workerAnswers.ended(id, why)) return;
+  reviews.agentEnded(id, why).catch((error: unknown) => failures.hold(`Review restart failed: ${failureText(error)}`));
+}
 
 registerPaneOpeners(table, {
   shellCommand: () => shellCommand, editorSocket: panes.editorSocketOf,
@@ -501,7 +508,7 @@ registerPaneChannels(table, {
 const workerScreens = screenWorkers({
   // The screen host runs their sessions, so they outlive this process too (workers-decision-6).
   file: path.join(app.getPath('userData'), 'screen-workers.json'), changed: () => panesChanged(), newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs, host: workerScreenHost(app.getPath('userData'), buildFolder, app.getPath('home')),
-  tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: (id, why) => { workerAnswers.ended(id, why); }, turnOver: (id) => workerAnswers.turnOver(id),
+  tell: (key, text) => chats.tell(key, text), stop: (key) => chats.stop(key), start: (key) => { session.start.call({ slot: key, from: 'kept' }).catch(() => undefined); }, notify: (id, state, waiting, told) => workerAnswers.notify(id, state, waiting, told), ended: agentEndedAtWork, turnOver: (id) => workerAnswers.turnOver(id),
 });
 // Every change to a pane, from every door: every agent a pane starts, of every kind (workers-decision-8),
 // a pane opened, closed, typed into, and each one back after a restart.
