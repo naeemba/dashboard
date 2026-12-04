@@ -14,6 +14,11 @@ describe('routeDashboardCommand', () => {
     expect(routeDashboardCommand(['pr', '--help'])).toMatchObject({ kind: 'help', text: expect.stringContaining('pr land <number|url|branch>') });
   });
 
+  it('hands docs to its own program', () => {
+    expect(routeDashboardCommand(['docs', 'next-id', 'board', 'rule'])).toEqual({ kind: 'program', noun: 'docs', commandArguments: ['next-id', 'board', 'rule'] });
+    expect(routeDashboardCommand(['docs', '--help'])).toMatchObject({ kind: 'help', text: expect.stringContaining('docs next-id <feature> <decision|rule>') });
+  });
+
   it('hands budget, with or without words, to its own program', () => {
     expect(routeDashboardCommand(['budget'])).toEqual({ kind: 'program', noun: 'budget', commandArguments: [] });
     expect(routeDashboardCommand(['budget', '--cap', '74'])).toEqual({ kind: 'program', noun: 'budget', commandArguments: ['--cap', '74'] });

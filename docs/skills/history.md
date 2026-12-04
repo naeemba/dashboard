@@ -49,3 +49,5 @@ One line per merged change: date and why.
 - 2026-12-03 — `/work-card` reads the card, its subtasks and the in-flight branches' files from
   its prompt: a sweep of 51 sessions found 47 `board show` of the card and 39 calls listing Doing
   and Review and reading branches' files
+- 2026-12-04 — `/work-card` numbers a docs id with `docs next-id` in place of the loop over
+  every open pull request's diff, which broke on GitLab and on a concurrent fetch

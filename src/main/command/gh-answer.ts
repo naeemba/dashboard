@@ -11,7 +11,7 @@ export type ProgramAnswer = { ok: boolean; output: string };
 // gh or git in the folder, its exit read rather than thrown: a failed check is an answer, not a
 // failure. One that could not start (none installed) has no exit code, and still throws. gh runs as
 // long as CI does, inside the scope of the pane or terminal that ran the command.
-export function answering(program: 'gh' | 'git') {
+export function answering(program: 'gh' | 'glab' | 'git') {
   return async (folder: string, words: string[]): Promise<ProgramAnswer> => {
     try {
       return { ok: true, output: await runProgram(program, words, folder) };

@@ -1,6 +1,7 @@
 import { PRIORITIES } from '../../shared/board/board';
 import { actionByName, defaultBinding } from '../../shared/keys/actions';
 import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
+import { ID_KINDS } from './docs-cli';
 
 // The `dashboard` command's verbs as MCP tools, served by `dashboard mcp` (mcp-server.ts). A tool is
 // the command's words and its typed parameters turned back into them: a call runs the same program
@@ -137,6 +138,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
 
   tool('job run', 'Register a whole test suite, build, typecheck or lint with the app\'s machine-wide queue, to run in this session\'s folder; answers its id at once. End your turn: its result is typed into this session', [
     word('command', 'the command, as you would type it in Bash')]),
+  tool('docs next-id', 'The next docs id free for a feature, past every one on the base branch and in the open pull requests; number a new decision or rule with it', [
+    word('feature', 'the feature folder under docs/, such as board'),
+    { ...word('kind', 'which kind of id'), values: ID_KINDS }, PROJECT]),
+
   tool('job list', 'The job queue: running, queued with why each waits, the latest done', []),
   tool('job cancel', 'Withdraw a queued job or stop a running one', [word('id', 'job id, as job_run or job_list prints it')]),
 

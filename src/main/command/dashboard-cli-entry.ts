@@ -6,6 +6,7 @@ import { runFeedbackProgram } from '../friction/feedback-program';
 import { runProjectProgram } from '../projects/project-program';
 import { runSessionProgram } from '../workers/session-program';
 import { runBudgetProgram } from './budget-program';
+import { runDocsProgram } from './docs-program';
 import { endQuietlyWhenOutputCloses } from './closed-output';
 import { serveMcp } from './mcp-program';
 import { routeDashboardCommand } from './dashboard-cli';
@@ -41,6 +42,7 @@ async function run(): Promise<number> {
         case 'pane': return runSessionProgram(route.commandArguments);
         case 'project': return runProjectProgram(route.commandArguments);
         case 'pr': return runPullRequestProgram(route.commandArguments);
+        case 'docs': return runDocsProgram(route.commandArguments);
         case 'budget': return runBudgetProgram(route.commandArguments);
         case 'browser': return runBrowserProgram(route.commandArguments);
         case 'job': return runJobProgram(route.commandArguments);

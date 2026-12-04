@@ -7,6 +7,7 @@ import { BUDGET_USAGE } from './budget-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
+import { DOCS_USAGE } from './docs-cli';
 import { allowedToolRules, COMMAND_ONLY, DASHBOARD_TOOLS, inputSchema, toolArguments, toolNamed } from './mcp-tools';
 
 const named = (name: string) => {
@@ -38,10 +39,10 @@ describe('toolArguments', () => {
 
 describe('the tools against the usages', () => {
   const usages: Record<string, string> = {
-    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, budget: BUDGET_USAGE, job: JOB_USAGE, feedback: FEEDBACK_USAGE,
+    board: BOARD_USAGE, pane: SESSION_USAGE, project: PROJECT_USAGE, browser: BROWSER_USAGE, pr: PULL_REQUEST_USAGE, docs: DOCS_USAGE, budget: BUDGET_USAGE, job: JOB_USAGE, feedback: FEEDBACK_USAGE,
   };
   // `  board list ...`, `  browser back|forward|reload <tab>`: the verbs each usage lists.
-  const usageVerbs = Object.entries(usages).flatMap(([noun, usage]) => [...usage.matchAll(new RegExp(`^  ${noun} ([a-z|]+)`, 'gm'))]
+  const usageVerbs = Object.entries(usages).flatMap(([noun, usage]) => [...usage.matchAll(new RegExp(`^  ${noun} ([a-z][a-z|-]*)`, 'gm'))]
     .flatMap((match) => match[1].split('|').map((verb) => `${noun} ${verb}`)));
 
   it('has a tool for every verb a usage lists, or says why the command keeps it', () => {
