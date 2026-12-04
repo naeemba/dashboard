@@ -331,7 +331,8 @@ function foundWrites(part: string, folder: string): string[] {
 // The command lines a simple command runs inside it, each with the folder it runs in: the body of a
 // `sh -c` (shellBody), or each command a `find` runs by `-exec`, `-execdir`, `-ok` or `-okdir`, up to
 // its `\;` or the `+` right after a `{}`, `'{}'` or `"{}"`, once for each start path as `{}`; an
-// `-execdir` or `-okdir` one runs in the start path. Every guard reads a line's nested commands
+// `-execdir` or `-okdir` one runs in the folder holding the start path, with `{}` as `./<its name>`
+// (a start path of `.` runs in `.` as `./.`). Every guard reads a line's nested commands
 // through this, so a wrapper read here reaches them all; a wrapper that only stands before a verb
 // (`time`, `xargs`) is read by `invocation`.
 // ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
@@ -343,10 +344,11 @@ export function nestedCommands(part: string, folder = '.'): { command: string; f
   if (found === null) return [];
   const starts = findStarts(found.words);
   return [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=(?:\{\}|'\{\}'|"\{\}")\s+)\+)(?=\s|$)/g)]
-    .flatMap((match) => starts.map((each) => ({
-      command: match[2].replaceAll('{}', each),
-      folder: match[1].endsWith('dir') ? resolveWord(each, folder) : folder,
-    })));
+    .flatMap((match) => starts.map((each) => {
+      if (!match[1].endsWith('dir')) return { command: match[2].replaceAll('{}', each), folder };
+      if (each === '.') return { command: match[2].replaceAll('{}', './.'), folder };
+      return { command: match[2].replaceAll('{}', `./${path.basename(each)}`), folder: dirname(resolveWord(each, folder)) };
+    }));
 }
 
 // Each simple command of `command`, and after it the ones nested in it, read the same way: for a guard
