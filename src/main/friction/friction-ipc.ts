@@ -16,14 +16,13 @@ const SETTLE_MS = 250;
 export function registerFriction(table: Channels, userData: string, send: (channel: string) => void): void {
   table.handle('friction:read', (): FrictionEntry[] => readFriction(userData));
   table.handle('friction:triage', (): Triage => readTriage(userData));
-  table.handle('friction:link', (_screen, id: string, card: CardLink): Triage => {
-    changeTriage(userData, (records) => withLink(records, id, card));
+  const changed = (change: Parameters<typeof changeTriage>[1]): Triage => {
+    changeTriage(userData, change);
     return readTriage(userData);
-  });
-  table.handle('friction:tick', (_screen, id: string, handled: boolean): Triage => {
-    changeTriage(userData, (records) => withHandled(records, id, handled ? new Date().toISOString() : null));
-    return readTriage(userData);
-  });
+  };
+  table.handle('friction:link', (_screen, id: string, card: CardLink) => changed((records) => withLink(records, id, card)));
+  table.handle('friction:tick', (_screen, id: string, handled: boolean) => (
+    changed((records) => withHandled(records, id, handled ? new Date().toISOString() : null))));
   let due: NodeJS.Timeout | null = null;
   try {
     watch(userData, (_event, fileName) => {

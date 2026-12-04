@@ -1,6 +1,7 @@
 import { isRecord } from '../app/is-record';
-import { DONE_COLUMN, isColumnNamed, type Board } from '../board/board';
+import { cardAt, DONE_COLUMN, isColumnNamed, selectionOf, type Board } from '../board/board';
 import type { FrictionEntry } from './friction-entry';
+import { newestFirst } from './friction-list';
 
 // What has been done about the friction log (docs/friction), kept beside it in its own file: the log's
 // lines are never rewritten. An entry's triage is its group's: every entry of the same kind and the same
@@ -48,18 +49,13 @@ export function triageState(triage: Triage, id: string): TriageState {
   return card !== undefined && isColumnNamed(card.column, DONE_COLUMN) ? 'handled' : 'linked';
 }
 
-export function isTriageState(value: unknown): value is TriageState {
-  return (TRIAGE_STATES as readonly unknown[]).includes(value);
-}
-
 // One row of the Feedback section: the entries of one group, newest first, at its newest's time.
 export type FrictionGroup = { id: string; time: string; latest: FrictionEntry; entries: FrictionEntry[] };
 
 // The groups, newest first by their newest entry, so a repeat moves its row up to today.
 export function groupedEntries(entries: readonly FrictionEntry[]): FrictionGroup[] {
   const groups = new Map<string, FrictionGroup>();
-  const newest = [...entries].sort((one, other) => Date.parse(other.time) - Date.parse(one.time));
-  for (const entry of newest) {
+  for (const entry of newestFirst(entries)) {
     const id = entryId(entry);
     const group = groups.get(id);
     if (group === undefined) groups.set(id, { id, time: entry.time, latest: entry, entries: [entry] });
@@ -114,9 +110,6 @@ export function withHandled(records: TriageRecords, id: string, handled: string 
 
 // A card on a board, with the column it is in, or undefined.
 export function linkedCard(board: Board | null, id: string): LinkedCard | undefined {
-  for (const column of board?.columns ?? []) {
-    const card = column.cards.find((each) => each.id === id);
-    if (card !== undefined) return { title: card.title, column: column.name };
-  }
-  return undefined;
+  const at = board === null ? null : selectionOf(board, id);
+  return board === null || at === null ? undefined : { title: cardAt(board, at)!.title, column: board.columns[at.column].name };
 }

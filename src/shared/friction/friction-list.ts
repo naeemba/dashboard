@@ -86,7 +86,7 @@ export function rowSource(entry: FrictionEntry): string {
 }
 
 // Newest first by the time each says, not the file's order: several processes append to it.
-function newestFirst<Item extends { time: string }>(entries: readonly Item[]): Item[] {
+export function newestFirst<Item extends { time: string }>(entries: readonly Item[]): Item[] {
   return [...entries].sort((one, other) => Date.parse(other.time) - Date.parse(one.time));
 }
 

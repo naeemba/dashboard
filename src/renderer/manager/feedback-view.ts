@@ -229,7 +229,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     let card: CardLink;
     if (choice.kind === 'card') card = choice.card;
     else {
-      const base = await options.bridge.peekBoard(choice.project);
+      const base = boards.find((each) => each.project.path === choice.project)?.board ?? null;
       if (base === null) throw new Error(`the board of ${baseName(choice.project)} could not be read`);
       card = { id: crypto.randomUUID(), project: choice.project };
       await options.bridge.writeBoard(choice.project, base, withCardFrom(base, card.id, group));

@@ -1,9 +1,9 @@
-import { cardById } from '../../shared/board/board';
+import { cardAt } from '../../shared/board/board';
 import { filtered, frictionListText } from '../../shared/friction/friction-list';
 import { entryId, triageState, withHandled, withLink } from '../../shared/friction/friction-triage';
 import { appUserDataFolder } from '../command/app-address';
 import { isManagerHomeDirectory, peekBoard, projectRoot } from '../board/board-store';
-import { wholeId } from '../board/board-cli';
+import { findCard } from '../board/board-cli';
 import { boardTarget } from '../board/board-target';
 import { worktreeCheckoutOf } from '../board/linked-worktree';
 import { projectNamedInFile } from '../projects/project-named';
@@ -38,8 +38,9 @@ function fail(message: string): number {
   return 1;
 }
 
-// An entry id the log has, the card on the board `board` would use here (the checkout's, from one of
-// its worktrees), then the triage file changed.
+// An entry id the log has, the card on the board `board` would use here, then the triage file changed.
+// From a worktree, its checkout's board even when the worktree has a committed copy of its own, which
+// `board` would read: the link must name the board the app watches, not a copy deleted after merge.
 function triage(userData: string, command: Extract<FeedbackCommand, { verb: 'link' | 'handled' }>): number {
   if (!readFriction(userData).some((entry) => entryId(entry) === command.entry)) {
     return fail(`no entry ${command.entry} in the friction log; feedback list prints each one's id`);
@@ -55,11 +56,11 @@ function triage(userData: string, command: Extract<FeedbackCommand, { verb: 'lin
   if (!target.ok) return fail(target.message);
   const project = worktreeCheckoutOf(target.project) ?? target.project;
   const board = peekBoard(project);
-  const card = board === null ? command.card : wholeId(board, command.card);
-  if (typeof card !== 'string') return fail(card.message);
-  const found = board === null ? undefined : cardById(board, card);
-  if (found === undefined) return fail(`no card ${command.card} on the board of ${project}`);
-  changeTriage(userData, (records) => withLink(records, command.entry, { id: card, project }));
+  if (board === null) return fail(`the board of ${project} could not be read`);
+  const at = findCard(board, command.card);
+  if ('message' in at) return fail(`${at.message} on the board of ${project}`);
+  const found = cardAt(board, at)!;
+  changeTriage(userData, (records) => withLink(records, command.entry, { id: found.id, project }));
   process.stdout.write(`${command.entry} linked to ${found.title}\n`);
   return 0;
 }

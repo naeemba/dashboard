@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FrictionEntry } from './friction-entry';
 import {
-  entryId, groupedEntries, isTriageState, linkedCard, parseTriageRecords, triageCounts, triageState, withHandled, withLink, type Triage,
+  entryId, groupedEntries, linkedCard, parseTriageRecords, triageCounts, triageState, withHandled, withLink, type Triage,
 } from './friction-triage';
 
 const refusal = (time: string, project = '/work/dashboard'): FrictionEntry => ({
@@ -43,7 +43,6 @@ describe('triage', () => {
     // A card no board has stays linked: it may be on a board not open here.
     expect(triageState({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, id)).toBe('linked');
     expect(triageCounts([id, 'other'], linked('Doing'))).toEqual({ new: 1, linked: 1, handled: 0 });
-    expect([isTriageState('new'), isTriageState('done')]).toEqual([true, false]);
   });
 
   it('links and ticks without losing the other, and drops a record left with nothing', () => {
