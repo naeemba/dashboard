@@ -55,9 +55,11 @@ jobs:
                 # A re-run joins Release's concurrency group, where GitHub keeps one pending run and
                 # cancels the other: while another Release run is queued or going, wait for it rather
                 # than cancel a release someone dispatched. A dropped read counts as busy.
-                busy=$(gh run list --workflow release.yml --repo "$GITHUB_REPOSITORY" --limit 20 --json databaseId,status \
-                  --jq "[.[] | select(.databaseId != $RUN and .status != \"completed\")] | length") || busy=1
-                if [ "$busy" != 0 ]; then
+                busy=busy
+                if runs=$(gh run list --workflow release.yml --repo "$GITHUB_REPOSITORY" --limit 20 --json databaseId,status); then
+                  busy=$(node scripts/release-checks-step.mjs busy "$runs" "$RUN")
+                fi
+                if [ "$busy" != free ]; then
                   echo "::notice::Another Release run is queued or going; re-running once it is done."
                   continue
                 fi

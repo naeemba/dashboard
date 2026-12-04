@@ -39,6 +39,13 @@ export function ciOutcome(runs) {
   return outcomes.includes('pending') ? 'pending' : 'green';
 }
 
+// Whether a Release run other than `runId` is queued or going, from `gh run list --json
+// databaseId,status`. A re-run joins Release's concurrency group, where GitHub keeps one pending run and
+// cancels the other, so the retry waits for such a run rather than cancel a release someone dispatched.
+export function otherRunGoing(runs, runId) {
+  return runs.some((run) => run.databaseId !== runId && runOutcome(run) === 'pending');
+}
+
 // The jobs of `gh run view --json jobs` that failed: finished, and neither passed nor skipped.
 function failedJobs(jobs) {
   return jobs.filter((job) => job.conclusion && job.conclusion !== 'success' && job.conclusion !== 'skipped');

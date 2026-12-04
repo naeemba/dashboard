@@ -1,7 +1,7 @@
 /* global URL */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { brokenJobs, ciOutcome, mainRefusal, nextAttempt, runOutcome, runnerlessLegs } from './release-checks.mjs';
+import { brokenJobs, ciOutcome, mainRefusal, nextAttempt, otherRunGoing, runOutcome, runnerlessLegs } from './release-checks.mjs';
 
 // `gh run view <id> --attempt 1 --json status,conclusion,attempt,createdAt,jobs` of two releases whose
 // macOS leg GitHub gave no runner. Their publish job failed because of it, as it did before
@@ -80,6 +80,15 @@ describe('ciOutcome', () => {
   it('is green only when every run succeeded, and names a failed one otherwise', () => {
     expect(ciOutcome([green, green])).toBe('green');
     expect(ciOutcome([green, failed])).toBe('failed failure');
+  });
+});
+
+describe('otherRunGoing', () => {
+  it('is true for another run queued or going, false for a finished one, and ignores the watched run', () => {
+    expect(otherRunGoing([{ databaseId: 2, status: 'queued' }], 1)).toBe(true);
+    expect(otherRunGoing([{ databaseId: 2, status: 'in_progress' }], 1)).toBe(true);
+    expect(otherRunGoing([{ databaseId: 2, status: 'completed' }], 1)).toBe(false);
+    expect(otherRunGoing([{ databaseId: 1, status: 'in_progress' }], 1)).toBe(false);
   });
 });
 
