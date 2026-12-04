@@ -10,7 +10,7 @@ import { LONGEST_BACKGROUND_RUN } from '../ship/review';
 import { browserFileReadRule } from '../browser/browser-page';
 import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
-import { HEAVY_RUNS } from '../jobs/job-cli';
+import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import { pluginsTurnedOff } from './language-servers';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
@@ -170,7 +170,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ' other change takes --worktree: a throwaway worktree, removed when its pane goes unless it holds'
       + ' uncommitted changes or commits no remote has. start --worktree, like ship (see the'
       + ' board\'s usage), answers only once the new worktree\'s packages are installed: give it the same'
-      + ' ten-minute timeout (600000 ms). A worktree that is already'
+      + ` longest Bash timeout (${LONGEST_BASH_MS} ms). A worktree that is already`
       + ' there, one of this repository\'s on a branch you keep, takes --in <folder>: nothing makes or'
       + ' removes it. Research takes none of them and reads this checkout.',
     '',

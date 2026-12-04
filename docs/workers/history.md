@@ -199,5 +199,7 @@ One line per merged change: date and why.
   running carries its last message whole as the report, and one still settling when the pane is let
   go of is told rather than dropped. A sweep found 41 of 51 sessions loading SendMessage only to
   retype their final message (workers-decision-18)
+- 2026-12-04 — The prompts telling main how long to let `pane run --worktree` and `board ship` wait
+  read `LONGEST_BASH_MS` instead of a hand-written 600000, so a change to the ceiling reaches them
 - 2026-12-04 — A start waiting on its --after card says `after "<card title>"`, not
   `waits on card <id>`: the id told the reader nothing without a board lookup

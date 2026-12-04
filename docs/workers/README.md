@@ -127,8 +127,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `pane run --card` making its worktree), then the command keeps waiting and prints the answer. A
   `pane run --worktree` answers only once the project's packages are installed in the new worktree
   (worktree.make, [ship](../ship/README.md)), minutes for a cold `npm ci`, so main's prompt and its
-  usage tell main to give the call a ten-minute timeout (600000 ms) rather than Bash's two-minute
-  default, which would report a failure for a worker that then starts anyway.
+  usage tell main to give the call the longest timeout (`LONGEST_BASH_MS`) rather than Bash's
+  two-minute default, which would report a failure for a worker that then starts anyway.
 - Given 4 of main's workers in a project running, blocked on a question or
   paused on their own background work, when main runs `pane start "<task>"` or
   `board ship <id>`, or the review sweep starts a review, then it answers

@@ -1,4 +1,5 @@
 import { PRIORITIES } from '../../shared/board/board';
+import { LONGEST_BASH_MS } from '../jobs/job-cli';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 
 // The one copy of what the `board` command takes, which both board-cli.ts and dashboard-cli.ts print.
@@ -26,7 +27,7 @@ ship, review and a move into Ship or Review ask the running app, starting it whe
 move into Ship ships the card to an agent in a worktree, and one into Review starts its review loop.
 ship and review start them without a move; review is how to start a loop with the review.autoLoop
 setting off. Each answers only once the project's packages are installed in the card's worktree,
-which can take minutes: give those Bash calls a ten-minute timeout (600000 ms). With the worker cap
+which can take minutes: give those Bash calls the longest timeout (${LONGEST_BASH_MS} ms). With the worker cap
 full (settings workers.cap, ${DEFAULT_WORKER_CAP} in a project, or workers.totalCap, ${DEFAULT_TOTAL_WORKER_CAP} in all, by default) each is
 queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at once, and the project's
 main is told when it starts, and in which pane; \`pane queue <queue id>\` says where it went. A ship
