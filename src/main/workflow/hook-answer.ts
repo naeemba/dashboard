@@ -51,14 +51,17 @@ function cutOutsideQuotes(text: string, separator: (index: number, current: stri
   const pieces: string[] = [];
   let current = '';
   let quote = '';
+  // At the start of a word: after unescaped whitespace or a cut, never after an escape (`issue\ #42`).
+  let wordStart = true;
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
     if (character === '\\' && quote !== "'") {
       current += text.slice(index, index + 2);
       index += 1;
+      wordStart = false;
       continue;
     }
-    if (character === '#' && !quote && /(?:^|\s)$/.test(current)) {
+    if (character === '#' && !quote && wordStart) {
       const end = text.indexOf('\n', index);
       index = (end === -1 ? text.length : end) - 1;
       continue;
@@ -68,11 +71,13 @@ function cutOutsideQuotes(text: string, separator: (index: number, current: stri
       if (quote === character) quote = '';
       else if (!quote && (character === '"' || character === "'")) quote = character;
       current += character;
+      wordStart = /\s/.test(character);
       continue;
     }
     pieces.push(current);
     current = '';
     index += span - 1;
+    wordStart = true;
   }
   return [...pieces, current];
 }
@@ -116,10 +121,12 @@ export function dequoted(word: string): string {
 }
 
 // A command's words as the shell cuts them, at whitespace outside quotes and escapes (`~/.claude\ x` and
-// `"a b"` are one word each), without their quotes or the `)` or `}` closing a subshell or group.
+// `"a b"` are one word each), without their quotes or the `)` or `}` closing a subshell or group. A
+// piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`). A
+// quoted empty word (`''`) still has its quotes here, so it stays.
 export function wordsOf(text: string): string[] {
   return cutOutsideQuotes(text, (index) => (/\s/.test(text[index]) ? 1 : 0))
-    .filter(Boolean)
+    .filter((word) => !/^(?:\\\n)*$/.test(word))
     .map((word) => dequoted(word.replace(/[)}]+$/, '')));
 }
 

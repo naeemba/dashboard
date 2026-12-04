@@ -121,6 +121,9 @@ describe('shared-tooling guard', () => {
     expect(runs('env A={x} B={y} rm ~/.claude/x')).toBe(true);
     expect(runs('timeout ${T} rm ~/.claude/x')).toBe(true);
     expect(runs('env A=(x) B=(y) rm ~/.claude/x')).toBe(true);
+    expect(runs('\\\n  rm ~/.claude/x')).toBe(true);
+    expect(runs('cp -t \\\n  ~/.claude a')).toBe(true);
+    expect(runs('echo a\\ #; rm -rf ~/.claude/x')).toBe(true);
   });
 
   it('refuses a write behind time, stdbuf, xargs or find', () => {

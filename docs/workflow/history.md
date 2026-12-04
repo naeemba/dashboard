@@ -133,4 +133,6 @@ One line per merged change: date and why.
   `rm ~/.claude\ x/y` is no write to `~/.claude`
 - 2026-12-04 — every guard takes a line continuation out as bash does: `rm -rf \` then
   `~/.claude/workflows/old.js` on the next line went through (workflow-decision-16). A command's
-  pipelines and its words are cut by one reader of escapes and quotes
+  pipelines and its words are cut by one reader of escapes and quotes. A continuation standing as a
+  word of its own is no word (`npx \` then `  vitest run` went through), and a `#` after an escaped
+  space starts no comment (`echo issue\ #42; pnpm test` went through)

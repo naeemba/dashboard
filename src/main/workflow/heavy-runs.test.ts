@@ -70,6 +70,8 @@ describe('startsHeavyRun', () => {
     'stdbuf -o L pnpm test',
     'timeout -s KILL 60 pnpm test',
     'timeout --preserve-status 60 pnpm test',
+    'npx \\\n  vitest run',
+    'echo issue\\ #42; pnpm test',
     String.raw`find . -maxdepth 0 -exec pnpm test \;`,
     "find . -maxdepth 0 -execdir sh -c 'pnpm check' \\;",
   ])('is heavy: %s', (command) => {
