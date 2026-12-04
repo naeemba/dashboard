@@ -18,7 +18,16 @@ right](docs/screenshots/terminals.png)
   each in a pane of its own, and hears back when one is done. A pool holds them to 4 running in a
   project and 8 in all (`workers.cap`, `workers.totalCap`); a start past either is queued and
   starts when a slot frees. Alt+W on the Claude screen lists main's workers and its queue, Enter
-  goes to one, D withdraws a queued start. [Workers](docs/workers/README.md)
+  goes to one, D withdraws a queued start. Each pane gets a range of ten ports of its own (`PORT`,
+  `DASHBOARD_PORTS`), and on Linux each agent runs in a systemd scope capped at 4G of memory
+  (`agents` in the settings), so one that runs away is killed alone and main is told why. A turn
+  whose model request has had no answer for 15 minutes is interrupted and resumed.
+  [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
+- **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
+  queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
+  registers it, and the app runs a few at a time and types each result, leading with what failed,
+  into the session that asked. `job run --wait` waits in the call instead, for a workflow subagent.
+  A job shows on the Claude screen as a live card. [Jobs](docs/jobs/README.md)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
@@ -31,8 +40,11 @@ right](docs/screenshots/terminals.png)
   screenshot, click, type), and `browser.proxy` in the settings sends the sites it lists through a
   proxy. [Browser](docs/browser/README.md)
 - **The manager.** What needs you across every project, longest waiting first, a board of every open
-  project, a command run across projects, its own board, notes and terminals, the log.
-  [Manager](docs/manager/README.md)
+  project, a command run across projects, its own board, notes and terminals, the log. Its queues
+  section is every project's queued pane starts and the machine's jobs; its feedback section is what
+  the app recorded getting in its agents' way (every guard refusal, every failed command) and what
+  agents sent with `dashboard feedback`, each entry linked to a card or ticked handled, the new ones
+  first. [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
   this week and all time. [Usage](docs/usage/README.md)
 - **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell; the window's
@@ -86,8 +98,10 @@ launcher: run `~/.local/opt/dashboard/Dashboard`, or point a desktop entry of yo
 
 To cut a release, on main with CI green: `scripts/release.sh minor` (or `major`, `patch`;
 `/release minor` in Claude Code). It runs the Release workflow, waits for it, then installs the new
-version here the way `scripts/rebuild.sh` does. [Workflow](docs/workflow/README.md#how-to-release)
-has the rest.
+version here the way `scripts/rebuild.sh` does. It stops first when a pull request since the
+last release changed a key, a setting, a screen, a command or the install and this README did not
+change: update it, or run again with `--readme-ok`.
+[Workflow](docs/workflow/README.md#how-to-release) has the rest.
 
 On a mac, building signs the app with a self-signed certificate named `Dashboard Local` in the login
 keychain, and fails without it. Create it once in Keychain Access → Certificate Assistant → Create a
@@ -159,6 +173,10 @@ than whatever character the keyboard reports for it, so Option+H is Option+H on 
 means no key at all. Delete the file and everything — keys, theme, font, shell — goes back to how it
 shipped.
 
+The theme can be any terminal theme. Text, bars and dialogs are mixed from its background and
+foreground, so one whose black is lighter than its background, as Catppuccin Mocha's is, stays
+readable on every screen.
+
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes
 effect at the next launch, and on Linux it needs a compositor.
 
@@ -204,10 +222,17 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
     node "$DASHBOARD_BOARD" add "Fix the resize race" --priority high --notes "what goes wrong"
     node "$DASHBOARD_BOARD" ship 0f6a2c5e
     node "$DASHBOARD_BOARD" comment 0f6a2c5e "what was found"
+    node "$DASHBOARD_BOARD" set 0f6a2c5e --title "Fix the resize race on reattach"
 
 Run it with no arguments for the whole usage. It is the only way an agent changes the board: a hook
 refuses a hand edit of the files. A shipped card's column follows its pull request and the app moves
-it. [Board](docs/board/README.md) has the rest.
+it. A worktree with no `.dashboard/` of its own works on its checkout's board.
+[Board](docs/board/README.md) has the rest.
+
+The same command carries the rest of what an agent asks the app: `pane`, `pr` (`create`, `wait`,
+`land`), `job`, `browser`, `feedback` and `docs next-id <feature> <decision|rule>`, the next docs
+id free on the base branch and in every open pull request. Each is an MCP tool of the `dashboard`
+server too. [Command](docs/command/README.md) has every verb.
 
 ## Known limitations
 
