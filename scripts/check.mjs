@@ -20,9 +20,11 @@ const counted = (count, noun, passed) => (count === 0 && !passed ? `no ${noun} c
 // failed, so an eslint that died without its count is named even when the markdown half counted some.
 export const ESLINT_FAILED = 'eslint failed';
 
+const TYPE_ERRORS = new RegExp(TYPE_ERROR, 'g');
+
 const COUNTS = {
   test: (output) => output.match(/^\s*Tests\s+(.+)$/m)?.[1] ?? 'no test count',
-  typecheck: (output, passed) => counted(output.match(new RegExp(TYPE_ERROR, 'g'))?.length ?? 0, 'error', passed),
+  typecheck: (output, passed) => counted(output.match(TYPE_ERRORS)?.length ?? 0, 'error', passed),
   lint: (output, passed) => {
     const sum = (markdown) => [...output.matchAll(/✖ (\d+) problems?( \(markdown)?/g)]
       .filter((match) => Boolean(match[2]) === markdown)
