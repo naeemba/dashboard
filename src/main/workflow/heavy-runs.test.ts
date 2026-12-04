@@ -67,6 +67,9 @@ describe('startsHeavyRun', () => {
     "rg -l x -g '*.test.ts' . | xargs npx vitest run",
     'git diff --name-only | time xargs npx vitest run',
     'stdbuf -oL pnpm test',
+    'stdbuf -o L pnpm test',
+    'timeout -s KILL 60 pnpm test',
+    'timeout --preserve-status 60 pnpm test',
     String.raw`find . -maxdepth 0 -exec pnpm test \;`,
     "find . -maxdepth 0 -execdir sh -c 'pnpm check' \\;",
   ])('is heavy: %s', (command) => {
@@ -270,6 +273,9 @@ describe('heavyPart', () => {
     ['(pnpm exec vitest run 2>&1 | tail -8)', 'pnpm exec vitest run'],
     ['(pnpm lint 2>&1 | tail -5); (pnpm exec vitest run 2>&1 | tail -8)', 'pnpm lint && pnpm exec vitest run'],
     ['(pnpm type-check 2>&1 | tail -5; echo TC=$?)', 'pnpm type-check'],
+    ['stdbuf -o L pnpm test', 'pnpm test'],
+    ['timeout -s KILL 60 pnpm test', 'pnpm test'],
+    ['stdbuf -o L pnpm --filter "@app/web" test 2>&1 | tail -5', 'pnpm --filter "@app/web" test'],
   ])('of %s is %s, which the job door takes', (command, heavy) => {
     expect(startsHeavyRun(command)).toBe(true);
     expect(heavyPart(command)).toBe(heavy);
@@ -315,7 +321,12 @@ describe('heavyRunGuard', () => {
     expect(reason('NODE_OPTIONS=--require=./x.js npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
 
-  it.each(["git diff --name-only | grep '\\.test\\.ts$' | xargs pnpm exec vitest run", 'find src -name "*.test.ts" | xargs -0 -P 4 npx vitest run'])(
+  it.each([
+    "git diff --name-only | grep '\\.test\\.ts$' | xargs pnpm exec vitest run",
+    'find src -name "*.test.ts" | xargs -0 -P 4 npx vitest run',
+    'git diff --name-only | timeout -s KILL 60 xargs npx vitest run',
+    'git diff --name-only | stdbuf -o L xargs npx vitest run',
+  ])(
     'refuses a run xargs feeds by asking for the files on the line, never handing back the whole run: %s', (command) => {
       expect(reason(command)).toContain('Name the files on the line');
       expect(reason(command)).not.toContain('Register it with');
