@@ -35,7 +35,7 @@ import path from 'node:path';
 
 // What the guards read of the machine, passed in so a test can stand in for it.
 export type GuardMachine = {
-  listProcesses: ProcessList; exists: (path: string) => boolean; listWorktrees: WorktreeList;
+  listProcesses: ProcessList; appFolder: string; exists: (path: string) => boolean; listWorktrees: WorktreeList;
   tooling: Omit<ToolingDisk, 'ownFolders'>;
 };
 
@@ -48,24 +48,25 @@ type Refusal = ReturnType<typeof hookRefusal>;
 function guardRefusal(
   inputText: string, boardVariable: string | undefined, programPath: string, machine: GuardMachine, startFolder: string | undefined,
   jobs: boolean, worker: boolean,
-): { refused: Refusal; kind: GuardKind } | null {
+): { refused: Refusal; kind: GuardKind; jobsOnly: boolean } | null {
   const input = JSON.parse(inputText) as { tool_name?: unknown; tool_input?: unknown; cwd?: unknown; agent_id?: unknown };
   const toolName = String(input.tool_name);
   const command = boardVariable === undefined ? programPath : '$DASHBOARD_BOARD';
   const folder = typeof input.cwd === 'string' ? input.cwd : undefined;
-  const guards: [GuardKind, () => Refusal | undefined][] = [
-    ['board', () => boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')],
-    ['running-app', () => runningAppGuard(toolName, input.tool_input, machine.listProcesses)],
-    ['package-manager', () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
-    ['worktree', () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
-    ['heavy-run', () => (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
-    ['shared-tooling', () => (worker
+  // Each guard, and whether only the `--jobs` entry runs it: the plain one runs the rest.
+  const guards: [GuardKind, boolean, () => Refusal | undefined][] = [
+    ['board', false, () => boardGuard(toolName, input.tool_input, command, folder ?? startFolder ?? '')],
+    ['running-app', false, () => runningAppGuard(toolName, input.tool_input, machine.listProcesses, machine.appFolder)],
+    ['package-manager', false, () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
+    ['worktree', false, () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
+    ['heavy-run', true, () => (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
+    ['shared-tooling', true, () => (worker
       ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder))
       : undefined)],
   ];
-  for (const [kind, guard] of guards) {
+  for (const [kind, jobsOnly, guard] of guards) {
     const refused = guard();
-    if (refused !== undefined) return { refused, kind };
+    if (refused !== undefined) return { refused, kind, jobsOnly };
   }
   return null;
 }
@@ -145,15 +146,13 @@ export async function hookAnswer(
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
   // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).
-  if (refusal !== null && !queueRefused && recordedHere(refusal.kind, jobs)) recordRefusal(input, refusal.kind, answer, machine);
+  // The `--jobs` entry never runs alone: the settings that carry it carry the plain entry too, which
+  // hears every call it does (board-guard.ts), runs the same shared guards and refuses alike. So it
+  // writes only its own guards' refusals, or every refusal of a Bash call was in the log twice, a few
+  // milliseconds apart (2026-12-04).
+  if (refusal !== null && !queueRefused && (!jobs || refusal.jobsOnly)) recordRefusal(input, refusal.kind, answer, machine);
   return answer;
 }
-
-// Whether this entry writes a refusal of this guard. The `--jobs` entry never runs alone: the settings
-// that carry it carry the plain entry too, which hears every call it does (board-guard.ts), runs the
-// same guards first and refuses alike. So it writes only its own guards' refusals, or every refusal of
-// a Bash call was in the log twice, a few milliseconds apart (2026-12-04).
-const recordedHere = (kind: GuardKind, jobs: boolean) => !jobs || kind === 'heavy-run' || kind === 'shared-tooling';
 
 // The refusal to print, or the registration the guard made itself in its place, and whether the queue
 // refused that registration and recorded it. Not reaching the app, or main refusing before the queue, is
@@ -180,7 +179,7 @@ async function registerJob(command: string, folder: string): Promise<SessionRepl
 // hook's input on stdin, the refusal, the notice or '' on stdout, exit 0.
 export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<number> {
   const machine = {
-    listProcesses: procProcesses, exists: existsSync, listWorktrees: gitWorktrees,
+    listProcesses: procProcesses, appFolder: appUserDataFolder(), exists: existsSync, listWorktrees: gitWorktrees,
     tooling: { claude: claudeFolder(process.env, os.homedir()), realPath: existingRealPath, linkTargets },
     cgroup: appCgroup, cgroupFile,
     kills: outOfMemoryKills,

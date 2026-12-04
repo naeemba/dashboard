@@ -19,10 +19,9 @@ describe('killedIn', () => {
 });
 
 describe('killedText', () => {
-  it('names each, says so when its command line was never seen, and cuts a long one', () => {
-    const long = `node ${'x'.repeat(400)}`;
-    expect(killedText([{ pid: 22, name: 'tsc', residentKb: 1048576 }], new Map([[22, long]])))
-      .toBe(` It killed pid 22 (tsc, 1G): ${long.slice(0, 300)}….`);
+  it('names each, and says so when its command line was never seen', () => {
+    expect(killedText([{ pid: 22, name: 'tsc', residentKb: 1048576 }], new Map([[22, 'node tsc --noEmit']])))
+      .toBe(' It killed pid 22 (tsc, 1G): node tsc --noEmit.');
     expect(killedText([{ pid: 22, name: 'tsc', residentKb: 1048576 }], undefined))
       .toBe(' It killed pid 22 (tsc, 1G): started and killed between two looks, so its command line was not seen.');
     expect(killedText([], new Map())).toBe('');

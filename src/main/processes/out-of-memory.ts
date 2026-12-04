@@ -18,7 +18,7 @@ export const OUT_OF_MEMORY_MESSAGE = 'fe6faa94e7774663a0da52717891d8ef';
 // apart when the agent is the process killed (measured: the line is in the journal by the time
 // systemd-run returns).
 // ponytail: a tsc killed under a minute before an unrelated crash reads as the crash's cause; the
-// kernel log's pid would tell them apart, but only a reader of the kernel log may read it.
+// kernel log's pid would tell them apart (killed-process.ts reads it for the memory sweep's notice).
 const OUT_OF_MEMORY_WINDOW_MS = 60_000;
 
 function outOfMemoryArguments(unit: string, sinceMs: number): string[] {

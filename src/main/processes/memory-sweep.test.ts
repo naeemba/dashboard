@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
 import type { MemorySnapshot } from '../../shared/processes/scope-memory';
 import { capKillText, memorySweep, readMemory, recordedUnits, risenKills, runningUnits, userServiceCgroup } from './memory-sweep';
-import type { KilledMachine } from './killed-process';
+import type { KernelLogReader } from './killed-process';
 
 const AGENT_CAP = 6 * 1024 ** 3;
 // A machine whose kernel log cannot be read, as on one without journal access.
-const noKernel: KilledMachine = { kernel: async () => null, commandLine: async () => null };
+const noKernel: KernelLogReader = { kernel: async () => null, commandLine: async () => null };
 
 // A user service's cgroup folder with these scopes in it, each holding the bytes given under its cap
 // (memory.max's `max` for none).
@@ -75,7 +75,7 @@ describe('runningUnits', () => {
 
 describe('memorySweep', () => {
   // A sweep over one scope, with its ticks run by hand. Each tick waits for the next to be scheduled.
-  function sweep(root: string, units: () => Promise<[string, string][]>, platform: NodeJS.Platform = 'linux', machine: KilledMachine = noKernel) {
+  function sweep(root: string, units: () => Promise<[string, string][]>, platform: NodeJS.Platform = 'linux', machine: KernelLogReader = noKernel) {
     const published: MemorySnapshot[] = [];
     const told: [string, string][] = [];
     const failures: unknown[] = [];
@@ -115,7 +115,7 @@ describe('memorySweep', () => {
     writeFileSync(path.join(agent, 'memory.events'), 'oom 0\noom_kill 0\n');
     writeFileSync(path.join(agent, 'cgroup.procs'), '100\n200\n');
     const commandLines: Record<number, string> = { 100: 'claude', 200: 'node /w/node_modules/vitest/vitest.mjs run src/a.test.ts' };
-    const machine: KilledMachine = {
+    const machine: KernelLogReader = {
       kernel: async () => [
         'oom-kill:constraint=CONSTRAINT_MEMCG,task_memcg=/user.slice/agents.slice/agent-shop-3-k4f2.scope,task=MainThread,pid=200,uid=1000',
         'Memory cgroup out of memory: Killed process 200 (MainThread) total-vm:23327984kB, anon-rss:3600696kB, file-rss:83872kB, shmem-rss:0kB',

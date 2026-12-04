@@ -16,8 +16,8 @@ cannot.
     `running-app`, `package-manager`, `worktree`), in the hook's own process,
     worded as the agent read it, with the call it refused, once: the
     `board guard --jobs` entry runs beside the plain one, which refuses the
-    same calls first, so it writes only `heavy-run` and `shared-tooling`
-    (`recordedHere`); but a lone run
+    same calls first, so it writes only `heavy-run` and `shared-tooling`,
+    the guards only it runs; but a lone run
     the guard registered and the queue refused, which main records once, as
     `job-refused`, and says so in its reply (`recorded`); an app not reached
     is still the guard's to record;

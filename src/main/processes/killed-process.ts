@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { probe } from './launch-scopes';
+import { cgroupFile } from './out-of-memory';
 import { gigabytes } from '../../shared/processes/scope-memory';
-import type { Probe } from './scope-support';
+import { shownCommand } from '../workflow/heavy-runs';
 
 // Which process the kernel killed for memory in an agent's scope, for the notice main reads and the
 // friction log's `memory-kill` entry (memory-sweep.ts). The kernel's own line names its pid, its name
@@ -28,39 +28,36 @@ export function killedIn(kernel: string, unit: string): KilledProcess[] {
   return killed;
 }
 
-const LONGEST_SHOWN = 300;
-
 // What the notice adds: each process killed, by pid, name and size, with its command line from the
-// sweep's last look at its scope. '' when the kernel log could not be read.
+// sweep's last look at its scope. '' for none.
 export function killedText(killed: readonly KilledProcess[], commandLines: ReadonlyMap<number, string> | undefined): string {
   return killed.map(({ pid, name, residentKb }) => {
-    const line = commandLines?.get(pid);
     const what = name === 'MainThread' ? 'MainThread, a node process' : name;
-    const shown = line === undefined ? 'started and killed between two looks, so its command line was not seen'
-      : line.length > LONGEST_SHOWN ? `${line.slice(0, LONGEST_SHOWN)}…` : line;
+    const shown = commandLines?.get(pid) ?? 'started and killed between two looks, so its command line was not seen';
     return ` It killed pid ${pid} (${what}, ${gigabytes(residentKb / 2 ** 20)}): ${shown}.`;
   }).join('');
 }
 
 // What the sweep reads of the machine for it, passed in so a test can stand in for it.
-export type KilledMachine = {
+export type KernelLogReader = {
   // The kernel log since `sinceMs`, or null where it cannot be read.
   kernel(sinceMs: number): Promise<string | null>;
-  // A process's command line, or null once it has gone.
+  // A process's command line as a message shows it (shownCommand), or null once it has gone.
   commandLine(pid: number): Promise<string | null>;
 };
 
-export const killedMachine = (journal: Probe = probe): KilledMachine => ({
-  kernel: (sinceMs) => journal('journalctl', ['-k', '--quiet', '--no-pager', '--output=cat', `--since=@${Math.floor(sinceMs / 1000)}`]),
-  commandLine: (pid) => readFile(`/proc/${pid}/cmdline`, 'utf8').then((text) => text.split('\0').filter((word) => word !== '').join(' '), () => null),
-});
+export const kernelLogReader: KernelLogReader = {
+  kernel: (sinceMs) => probe('journalctl', ['-k', '--quiet', '--no-pager', '--output=cat', `--since=@${Math.floor(sinceMs / 1000)}`]),
+  commandLine: (pid) => readFile(`/proc/${pid}/cmdline`, 'utf8')
+    .then((text) => shownCommand({ commandLine: text.split('\0').filter((word) => word !== '').join(' ') }), () => null),
+};
 
 // The command line of every process in the scope's cgroup folder now, by pid, read only for a pid not
 // in `known`, the last look's: a sweep every few seconds reads one file a scope and the new processes.
 export async function scopeCommandLines(
-  folder: string, known: ReadonlyMap<number, string> | undefined, machine: KilledMachine,
+  folder: string, known: ReadonlyMap<number, string> | undefined, machine: KernelLogReader,
 ): Promise<Map<number, string>> {
-  const procs = await readFile(path.join(folder, 'cgroup.procs'), 'utf8').catch(() => '');
+  const procs = await cgroupFile(folder, 'cgroup.procs') ?? '';
   const pids = procs.split('\n').filter((line) => line.trim() !== '').map(Number);
   const read = await Promise.all(pids.map(async (pid) => [pid, known?.get(pid) ?? await machine.commandLine(pid)] as const));
   return new Map(read.filter((entry): entry is readonly [number, string] => entry[1] !== null));

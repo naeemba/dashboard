@@ -138,6 +138,6 @@ One line per merged change: date and why.
   space starts no comment (`echo issue\ #42; pnpm test` went through), while one after a
   continuation and a space does: a quote in that comment hid `pnpm test` on the next line
 - 2026-12-04 — the running-app guard lets a worker end its own demo instance: a process on a
-  `--user-data-dir` not named Dashboard, or a host whose socket is in one, is a copy's, never the
-  app's. `pgrep -f "user-data-dir=/tmp/qd" | xargs -r kill` and `kill` of the demo's pid were
+  `--user-data-dir` other than the app's own, or a host whose socket is in one, is a copy's, never
+  the app's. `pgrep -f "user-data-dir=/tmp/qd" | xargs -r kill` and `kill` of the demo's pid were
   refused

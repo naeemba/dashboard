@@ -409,4 +409,4 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
 const LONGEST_SHOWN = 160;
 
 // A process's command line as a message names it, cut at LONGEST_SHOWN.
-export const shownCommand = ({ commandLine }: RunningProcess) => (commandLine.length > LONGEST_SHOWN ? `${commandLine.slice(0, LONGEST_SHOWN)}…` : commandLine);
+export const shownCommand = ({ commandLine }: Pick<RunningProcess, 'commandLine'>) => (commandLine.length > LONGEST_SHOWN ? `${commandLine.slice(0, LONGEST_SHOWN)}…` : commandLine);

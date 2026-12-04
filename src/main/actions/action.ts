@@ -118,9 +118,8 @@ export function isRefused(value: unknown): value is Refused {
 // A start refused because it is no longer needed, which `needless` marks where the refusal is decided
 // (review-flow.ts): nothing was lost, so the friction log leaves it out (queue.ts). 9 of the first day's 9
 // `start-failed` errors were these (2026-12-04).
-type Needless = Refused & { needless: true };
-export const needless = (refused: string): Needless => ({ refused, needless: true });
-export const isNeedless = (value: Refused): boolean => (value as Partial<Needless>).needless === true;
+export const needless = (refused: string) => ({ refused, needless: true as const });
+export const isNeedless = (value: Refused): boolean => 'needless' in value;
 
 // An action's answer as the session socket carries it.
 export function sessionReply(result: { output: string } | Refused): SessionReply {

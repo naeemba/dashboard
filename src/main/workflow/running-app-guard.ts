@@ -21,6 +21,7 @@
 // a heredoc line that starts with a verb is refused, and a lone `'` in a heredoc body (`Don't`) hides
 // every command after it; matching those means running the shell, and this is a guard rail.
 
+import path from 'node:path';
 import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, wordsOf } from './hook-answer';
 
 // A process as /proc shows it: its names (comm, argv[0] and argv[0]'s basename), its argv and its
@@ -59,13 +60,13 @@ function userDataOf(process: RunningProcess): string | null {
   return null;
 }
 
-// Whether a process is a copy's started on a user data folder of its own, the performance demo's
+// Whether a process is a copy's started on a user data folder other than the app's, `appFolder`
+// (appUserDataFolder: the one a pane is handed, else the platform's default), the performance demo's
 // (docs/performance): a worker ending its own demo is no kill of the app (2026-12-04, refused twice).
-// The installed app's children name its folder too, `~/.config/Dashboard`, so only a folder named
-// otherwise is a copy's; one that names none is the app's.
-function ofCopy(process: RunningProcess): boolean {
+// The app's own children name its folder too; one that names none is the app's.
+function ofCopy(process: RunningProcess, appFolder: string): boolean {
   const folder = userDataOf(process);
-  return folder !== null && !/(?:^|[\\/])dashboard[\\/]*$/i.test(folder);
+  return folder !== null && path.resolve(folder) !== path.resolve(appFolder);
 }
 
 // Where the process list cannot be read: the names a pattern must carry to be taken for the app's.
@@ -174,13 +175,13 @@ function foundAndKilled(pipeline: string): Selector[] {
   });
 }
 
-export function stopsRunningApp(command: string, listProcesses: ProcessList): boolean {
+export function stopsRunningApp(command: string, listProcesses: ProcessList, appFolder: string): boolean {
   // The processes, read once for the line and the commands nested in it, and only when one could kill.
   let all: readonly RunningProcess[] | null | undefined;
   const listOnce: ProcessList = () => (all === undefined ? (all = listProcesses()) : all);
   let listed: readonly RunningProcess[] | null | undefined;
   const appProcesses = () => (listed === undefined
-    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine) && !ofCopy(process)) ?? null)
+    ? (listed = listOnce()?.filter((process) => RUNNING_APP.test(process.commandLine) && !ofCopy(process, appFolder)) ?? null)
     : listed);
   const hitsApp = (selector: Selector) => {
     const app = appProcesses();
@@ -189,7 +190,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList): bo
 
   if (pipelines(command).some((pipeline) => foundAndKilled(pipeline).some(hitsApp) || killsWindowsApp(pipeline))) return true;
   return simpleCommands(command).some((part) => {
-    if (nestedCommands(part).some(({ command: nested }) => stopsRunningApp(nested, listOnce))) return true;
+    if (nestedCommands(part).some(({ command: nested }) => stopsRunningApp(nested, listOnce, appFolder))) return true;
     const finder = invocation(part, 'pkill|killall');
     if (finder) return selectors(finder.verb, finder.words).some(hitsApp);
     const kill = invocation(part, 'kill');
@@ -207,7 +208,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList): bo
 }
 
 // The hook's answer, as `board guard` prints it on stdout; undefined lets the call through.
-export function runningAppGuard(toolName: string, toolInput: unknown, listProcesses: ProcessList) {
-  const stops = toolName === 'Bash' && stopsRunningApp(textField(toolInput, 'command'), listProcesses);
+export function runningAppGuard(toolName: string, toolInput: unknown, listProcesses: ProcessList, appFolder: string) {
+  const stops = toolName === 'Bash' && stopsRunningApp(textField(toolInput, 'command'), listProcesses, appFolder);
   return stops ? hookRefusal(RUNNING_APP_REASON) : undefined;
 }
