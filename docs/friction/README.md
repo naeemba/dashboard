@@ -80,7 +80,7 @@ the hook and the command write it from other processes.
 - `src/main/friction/friction-ipc.ts`: `friction:read` for the screen, and
   `friction:change` from a watch on the data folder.
 - `src/renderer/manager/feedback-view.ts`: the Feedback section; its styles in
-  `manager.css`.
+  `feedback-queues.css`.
 - The writers' call sites, each owned by its feature: `guardRefusal` and
   `recordRefusal` in `workflow/guard-program.ts`, `recordRefusal` and `finish`
   in `actions/job/job-queue.ts`, `recordFailedStart` in
