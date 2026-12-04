@@ -12,7 +12,7 @@ export function reviewRestartedNotice(title: string, pullRequest: number, pane: 
 }
 
 export function reviewStoppedNotice(title: string, pullRequest: number, after: string): string {
-  return `The review of "${title}" on pull request #${pullRequest} ended again before its loop finished, after ${after}. `
+  return `The review of "${title}" on pull request #${pullRequest} ended again, after ${after}, and its loop had not said it finished. `
     + 'It was restarted once already, so the app does not restart it again.';
 }
 

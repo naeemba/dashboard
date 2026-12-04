@@ -246,18 +246,17 @@ async function swapWorktree(ports: ReviewPorts, entry: WorktreeEntry): Promise<R
 
 // Outside the project's worktree queue: the mark has no worktree to guard, and gh's retries held every
 // other ship and worktree in the project for minutes while GitHub was down.
-// A restart goes by the first start's draft mark (`kept`): marked again, the pull request that start made
-// a draft would read as the person's and never be marked ready.
+// A restart goes by the first start's draft mark (`restart.mark`): marked again, the pull request that
+// start made a draft would read as the person's and never be marked ready.
 async function startSwapped(
-  ports: ReviewPorts, entry: WorktreeEntry, pullRequest: number, slot: number, restart?: { rereview: boolean; kept: DraftMark | null },
+  ports: ReviewPorts, entry: WorktreeEntry, pullRequest: number, slot: number, restart?: { rereview: boolean; mark: DraftMark | null },
 ): Promise<Swap> {
   const forge = await ports.forgeOf(entry.projectPath);
   // Last before the start, so a swap refused on a dirty worktree, tried again every tick, marks nothing.
   // gh missing altogether is a flag not read, which the agent reads again at the close.
-  let mark = restart === undefined ? null : restart.kept;
-  if (restart === undefined && forge === 'github') {
-    mark = await ports.markStarted(entry.projectPath, pullRequest).catch((): DraftMark => 'could not read the draft flag');
-  }
+  const mark = restart !== undefined ? restart.mark
+    : forge === 'github' ? await ports.markStarted(entry.projectPath, pullRequest).catch((): DraftMark => 'could not read the draft flag')
+    : null;
   const started = await ports.startReview(
     { ...entry, pane: null, reviewing: true },
     slot,
@@ -581,8 +580,8 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // the fix it was making, which a swap would stop on.
       const refused = restart !== undefined ? null : await ports.queue(entry.projectPath, () => swapWorktree(ports, entry)).catch(failed);
       const since = ports.now();
-      const kept = restart === undefined ? undefined : { rereview: restart.rereview, kept: begun.get(id)?.mark ?? null };
-      const swap = refused ?? await startSwapped(ports, entry, pullRequest, slot, kept).catch(failed);
+      const restartWith = restart === undefined ? undefined : { rereview: restart.rereview, mark: begun.get(id)?.mark ?? null };
+      const swap = refused ?? await startSwapped(ports, entry, pullRequest, slot, restartWith).catch(failed);
       // The mark comes back off for a card that was only early. Everything else keeps it: a locked
       // repository, a pane that went, a git step that threw — none of those pass by themselves, and
       // the card carries the line saying so until somebody acts on it.

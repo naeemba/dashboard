@@ -63,7 +63,7 @@ describe('a review whose agent ends at work', () => {
     await sweep.agentEnded('0:0', KILLED);
     await sweep.agentEnded('0:0', KILLED);
     expect(log.started).toHaveLength(2);
-    expect(log.told.at(-1)).toContain('ended again before its loop finished');
+    expect(log.told.at(-1)).toContain('its loop had not said it finished');
   });
 
   it('leaves a review whose loop finished, and an agent in another pane, alone', async () => {

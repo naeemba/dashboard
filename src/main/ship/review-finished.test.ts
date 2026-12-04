@@ -131,28 +131,41 @@ describe('reviewFinished after a merge of the base', () => {
 // A review whose agent died, asked how far its loop got since it started at 13:00.
 describe('loopProgressOn', () => {
   const since = Date.parse('2026-11-16T13:00:00Z');
-  const github = (said: object) => answeringPrograms({ ...remoteAt('git@github.com:me/app.git'), 'gh pr view 12 --json comments,reviews': JSON.stringify(said) });
+  const github = (said: object) => answeringPrograms({ ...remoteAt('git@github.com:me/app.git'), 'gh pr view 12 --json comments,reviews': JSON.stringify(said), 'gh api user': 'me\n' });
+  const mine = { login: 'me' };
   const ask = (run: ReturnType<typeof answeringPrograms>) => loopProgressOn(run, '/w', 12, since, 1000);
 
   it('is finished once the loop\'s finish comment is posted after the start', async () => {
-    expect(await ask(github({ comments: [started, finished], reviews: [{ submittedAt: '2026-11-16T14:00:00Z' }] }))).toBe('finished');
+    expect(await ask(github({ comments: [started, finished], reviews: [{ submittedAt: '2026-11-16T14:00:00Z', author: mine }] }))).toBe('finished');
   });
 
   it('is threads once a review is posted after the start, and none before', async () => {
-    expect(await ask(github({ comments: [started], reviews: [{ submittedAt: '2026-11-16T14:00:00Z' }] }))).toBe('threads');
+    expect(await ask(github({ comments: [started], reviews: [{ submittedAt: '2026-11-16T14:00:00Z', author: mine }] }))).toBe('threads');
     expect(await ask(github({ comments: [started], reviews: [] }))).toBe('none');
+  });
+
+  // A teammate's or a bot's review during the first round is not the loop's threads.
+  it('leaves out a review someone else posted', async () => {
+    expect(await ask(github({ comments: [started], reviews: [{ submittedAt: '2026-11-16T14:00:00Z', author: { login: 'teammate' } }] }))).toBe('none');
   });
 
   // An earlier review's finish and threads are not this one's.
   it('leaves out what was posted before the start', async () => {
     const earlier = { ...finished, createdAt: '2026-11-16T12:00:00Z' };
-    expect(await ask(github({ comments: [earlier], reviews: [{ submittedAt: '2026-11-16T12:00:00Z' }] }))).toBe('none');
+    expect(await ask(github({ comments: [earlier], reviews: [{ submittedAt: '2026-11-16T12:00:00Z', author: mine }] }))).toBe('none');
   });
 
-  it('reads a note on the diff as a thread on GitLab', async () => {
-    const thread = JSON.stringify([{ body: 'Rename it', created_at: '2026-11-16T14:00:00Z', type: 'DiffNote' }, { body: started.body, created_at: '2026-11-16T14:00:00Z' }]);
-    const run = answeringPrograms({ ...remoteAt('git@git.arr.lan:fe/app.git'), 'glab api projects/:id/merge_requests/12/notes': thread });
-    expect(await ask(run)).toBe('threads');
+  it('reads a note on the diff as a thread on GitLab, only its own', async () => {
+    const gitlab = (author: string) => answeringPrograms({
+      ...remoteAt('git@git.arr.lan:fe/app.git'),
+      'glab api user': JSON.stringify({ username: 'me' }),
+      'glab api projects/:id/merge_requests/12/notes': JSON.stringify([
+        { body: 'Rename it', created_at: '2026-11-16T14:00:00Z', type: 'DiffNote', author: { username: author } },
+        { body: started.body, created_at: '2026-11-16T14:00:00Z' },
+      ]),
+    });
+    expect(await ask(gitlab('me'))).toBe('threads');
+    expect(await ask(gitlab('teammate'))).toBe('none');
   });
 
   it('is null when the forge cannot answer', async () => {

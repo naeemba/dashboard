@@ -33,11 +33,12 @@ function reviewViewArguments(pullRequest: number): string[] {
 
 export const FINISHED = 'Review loop finished:';
 
-// `reviews` are the pull request's reviews, each of the loop's inline threads posted in one.
+// `reviews` are the pull request's reviews, each of the loop's inline threads posted in one, with who
+// posted it.
 type View = {
   comments?: { body?: unknown; createdAt?: unknown }[];
   commits?: { committedDate?: unknown; oid?: unknown }[];
-  reviews?: { submittedAt?: unknown }[];
+  reviews?: { submittedAt?: unknown; author?: { login?: unknown } }[];
 };
 
 // `view` is gh's JSON. Anything it cannot read answers false: not knowing is the review going ahead,
@@ -66,7 +67,7 @@ function mergeRequestNotesArguments(mergeRequest: number): string[] {
   return ['api', `projects/:id/merge_requests/${mergeRequest}/notes?sort=desc&per_page=100`];
 }
 
-type Note = { body?: unknown; created_at?: unknown; type?: unknown };
+type Note = { body?: unknown; created_at?: unknown; type?: unknown; author?: { username?: unknown } };
 type Commit = { committed_date?: unknown; id?: unknown };
 
 export function mergeRequestFinishedAtHead(notes: string, commits: string): boolean {
@@ -88,7 +89,7 @@ function notesView(notes: string): View {
   const read = listOf(JSON.parse(notes) as Note[]);
   return {
     comments: read.map((note) => ({ body: note.body, createdAt: note.created_at })),
-    reviews: read.filter((note) => note.type === 'DiffNote').map((note) => ({ submittedAt: note.created_at })),
+    reviews: read.filter((note) => note.type === 'DiffNote').map((note) => ({ submittedAt: note.created_at, author: { login: note.author?.username } })),
   };
 }
 
@@ -135,23 +136,28 @@ export async function reviewFinished(run: typeof runProgram, folder: string, pul
 
 // How far a review's loop got on its pull request since the review started at `since`: its finish
 // comment posted, its threads posted (a review on GitHub, a note on the diff on GitLab), or neither.
-// What a review whose agent died is restarted at (review-restart.ts).
+// What a review whose agent died is restarted at (review-restart.ts). Only threads from `account`, the
+// one the loop posts as, count: a teammate's line comment or a bot's review during the loop's first
+// round would otherwise restart it at re-review, and the full review of the diff would never run.
 export type LoopProgress = 'finished' | 'threads' | 'none';
 
-function loopProgress(view: View, since: number): LoopProgress {
+function loopProgress(view: View, since: number, account: string): LoopProgress {
   const after = (stamps: unknown[]) => (latest(stamps) ?? -Infinity) >= since;
   if (after(finishComments(view).map((comment) => comment.createdAt))) return 'finished';
-  return after(listOf(view.reviews).map((review) => review.submittedAt)) ? 'threads' : 'none';
+  const own = listOf(view.reviews).filter((review) => review.author?.login === account);
+  return after(own.map((review) => review.submittedAt)) ? 'threads' : 'none';
 }
 
 // loopProgress asked of the project's forge, or null when it cannot answer.
 export async function loopProgressOn(run: typeof runProgram, folder: string, pullRequest: number, since: number, timeout: number): Promise<LoopProgress | null> {
   const ask = (program: string, words: string[]) => run(program, words, folder, { timeout });
   try {
-    const view = (await projectForge(folder, run)) === 'gitlab'
-      ? notesView(await ask('glab', mergeRequestNotesArguments(pullRequest)))
-      : viewOf(await ask('gh', ['pr', 'view', String(pullRequest), '--json', 'comments,reviews']));
-    return loopProgress(view, since);
+    if ((await projectForge(folder, run)) === 'gitlab') {
+      const [notes, user] = await Promise.all([ask('glab', mergeRequestNotesArguments(pullRequest)), ask('glab', ['api', 'user'])]);
+      return loopProgress(notesView(notes), since, (JSON.parse(user) as { username?: string }).username ?? '');
+    }
+    const [view, login] = await Promise.all([ask('gh', ['pr', 'view', String(pullRequest), '--json', 'comments,reviews']), ask('gh', ['api', 'user', '--jq', '.login'])]);
+    return loopProgress(viewOf(view), since, login.trim());
   } catch {
     return null;
   }
