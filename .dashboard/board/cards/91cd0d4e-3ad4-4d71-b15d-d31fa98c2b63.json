@@ -1,0 +1,11 @@
+{
+  "id": "91cd0d4e-3ad4-4d71-b15d-d31fa98c2b63",
+  "title": "recordFriction has no row in the actions inventory",
+  "notes": "docs/actions/inventory.md lists every entry point that changes app state and is how actions-rule-1 is audited. The friction log is written by the hook, dashboard feedback and main (src/main/friction/friction-log.ts) with no row saying why no action is needed. Cost: an audit of actions-rule-1 finds writers with no record of the decision. Add a friction section row like notes.write's (one writer each; no action needed). Issue: https://github.com/naeemba/dashboard/issues/545 Review: https://github.com/naeemba/dashboard/pull/544#discussion_r4800532476",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-04T13:38:33.413Z",
+  "updatedAt": "2026-12-04T13:38:33.413Z",
+  "column": "Backlog",
+  "order": 4
+}
