@@ -1,3 +1,4 @@
+import './feedback-queues.css';
 import type { Action } from '../../shared/keys/actions';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
@@ -38,6 +39,18 @@ function countBadge(level: FrictionLevel, count: number): HTMLElement {
   return badge;
 }
 
+type FilterName = Extract<Action, { kind: 'feedback-filter' }>['filter'];
+
+// One filter in force, as a chip: its name, its value, and the key that walks it. A filter narrowing
+// the list is tinted and ringed in blue, so a list cut down never reads as the whole log.
+// A click walks it as its key does.
+function filterChip(name: FilterName, key: string, value: string | null, walk: (name: FilterName) => void): HTMLElement {
+  const chip = element('span', `feedback-filter${value === null ? '' : ' narrowing'}`);
+  chip.addEventListener('click', () => walk(name));
+  chip.append(element('span', '', name), element('b', '', value ?? 'all'), element('kbd', '', key));
+  return chip;
+}
+
 // The manager's feedback section (docs/friction): the friction log, newest first under each day, one
 // row an entry that the arrows walk and Enter opens. What a row says, how the entries group and what a
 // filter keeps are friction-list.ts's. Read on each arrival, and on each change to the file while the
@@ -46,7 +59,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
   const view = element('div', 'view view-feedback');
   view.tabIndex = -1;
   const counts = element('div', 'feedback-counts');
-  const filters = element('p', 'feedback-filters');
+  const filters = element('div', 'feedback-filters');
   const days = element('div', 'feedback-days');
   const empty = element('p', 'feedback-empty');
   view.append(counts, filters, days, empty);
@@ -94,9 +107,11 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     selected = heldIndex(shown.map(entryKey), previous && entryKey(previous), selected);
     const level = frictionCounts(shown).levels;
     counts.replaceChildren(countBadge('error', level.error), countBadge('warn', level.warn), countBadge('info', level.info));
-    const named = (value: string | null) => value ?? 'all';
-    filters.textContent = `level ${named(filter.level)} (L) · kind ${named(filter.kind)} (K)`
-      + ` · project ${named(filter.project === null ? null : baseName(filter.project))} (P)`;
+    filters.replaceChildren(
+      filterChip('level', 'L', filter.level, walkFilter),
+      filterChip('kind', 'K', filter.kind, walkFilter),
+      filterChip('project', 'P', filter.project === null ? null : baseName(filter.project), walkFilter),
+    );
     let index = 0;
     days.replaceChildren(...grouped.map((day) => {
       const section = element('section', 'feedback-day');
@@ -142,7 +157,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
     draw(true);
   }
 
-  function walkFilter(which: 'level' | 'kind' | 'project'): void {
+  function walkFilter(which: FilterName): void {
     if (which === 'level') filter = { ...filter, level: nextFilter(FRICTION_LEVELS, filter.level) };
     else if (which === 'kind') filter = { ...filter, kind: nextFilter(FRICTION_KINDS, filter.kind) };
     else filter = { ...filter, project: nextFilter(projectsOf(entries), filter.project) };
