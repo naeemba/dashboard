@@ -175,6 +175,12 @@ describe('changesFromLog', () => {
     expect(realRange[0]).toEqual({ title: 'Release v2.67.0', files: ['CHANGELOG.md', 'package.json'] });
   });
 
+  it('titles a merge with no body by its subject', () => {
+    expect(changesFromLog('\x1eMerge pull request #7 from o/b\x1f\x1f\nREADME.md\n')).toEqual([
+      { title: '#7 Merge pull request #7 from o/b', files: ['README.md'] },
+    ]);
+  });
+
   it("lists a merge's files against main before it", () => {
     expect(friction.files).toContain('src/shared/manager/manager-sections.ts');
     expect(friction.files).not.toContain('');
