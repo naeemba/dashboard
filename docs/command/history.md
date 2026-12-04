@@ -78,3 +78,5 @@ One line per merged change: date and why.
 - 2026-11-30 — every pane, screen and main runs with `TMPDIR`, `TMP` and `TEMP` at a folder of its
   own under the cache home, freed with its ports; each job and manager task gets one of its own:
   the tmpfs `/tmp` held 9.4G of caches no memory cap counted (command-decision-15)
+- 2026-12-04 — `docs next-id` prints the next docs id free on the base branch and in open pull
+  requests: workers numbered one with a shell loop over every diff, one exiting 128 on FETCH_HEAD

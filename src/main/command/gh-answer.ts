@@ -10,11 +10,12 @@ export type ProgramAnswer = { ok: boolean; output: string };
 
 // gh or git in the folder, its exit read rather than thrown: a failed check is an answer, not a
 // failure. One that could not start (none installed) has no exit code, and still throws. gh runs as
-// long as CI does, inside the scope of the pane or terminal that ran the command.
-export function answering(program: 'gh' | 'git') {
+// long as CI does, inside the scope of the pane or terminal that ran the command, unless given a
+// timeout: one killed by it has no exit code either, so it throws too.
+export function answering(program: 'gh' | 'glab' | 'git', timeout?: number) {
   return async (folder: string, words: string[]): Promise<ProgramAnswer> => {
     try {
-      return { ok: true, output: await runProgram(program, words, folder) };
+      return { ok: true, output: await runProgram(program, words, folder, { timeout }) };
     } catch (error: unknown) {
       if (!isRecord(error) || typeof error.code !== 'number') throw error;
       return { ok: false, output: `${String(error.stdout ?? '')}${String(error.stderr ?? '')}`.trim() };
@@ -23,7 +24,7 @@ export function answering(program: 'gh' | 'git') {
 }
 export type GitHubPorts = { gh(words: string[]): Promise<ProgramAnswer>; wait(milliseconds: number): Promise<void> };
 // gh in the folder, waiting on a real timer: what `dashboard pr` and the app's review start both ask.
-export const gitHubIn = (folder: string): GitHubPorts => ({ gh: (words) => answering('gh')(folder, words), wait: delay });
+export const gitHubIn = (folder: string, timeout?: number): GitHubPorts => ({ gh: (words) => answering('gh', timeout)(folder, words), wait: delay });
 
 // gh's words when the request or its answer was lost on the way, not refused by GitHub: Go's
 // `Post "https://...": unexpected EOF`, a reset or timed-out connection, gh's own line when it cannot

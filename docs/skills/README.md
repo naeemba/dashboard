@@ -65,8 +65,8 @@ covers the same files or area it comments on the card. With a main named in its 
 its turn with a report naming the overlap (the cards or pull requests and the files) and waits for
 main to answer go on or stop in its pane; with none it goes on. In a project with `docs/<feature>/`
 it updates docs by grep, writes the card's `history.md` line in the card's commit, with no pull
-request number, and numbers a new docs id before the commit that adds it, from the ids on
-`<remote>/<base branch>` and in the open pull requests' diffs, then checks it again right before
+request number, and numbers a new docs id with `docs next-id`, free on `<remote>/<base branch>` and
+in the open pull requests' diffs, before the commit that adds it, then checks it again right before
 pushing (skills-decision-3). The checks are the ones `CLAUDE.md` names, else the project's test,
 type-check and lint scripts; a `check` script that runs them all and prints a summary is run once,
 its log read for a failure. Each is registered with the job queue (`job run`), and the worker ends

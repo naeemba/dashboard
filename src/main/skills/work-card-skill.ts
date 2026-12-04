@@ -121,13 +121,11 @@ conflict after review, and one of them is thrown away.
     second commit to add the number is a second push and a second CI run.
   - number a new id before the commit that adds it, never as a placeholder
     like \`-decision-next\`: a project's commit check can refuse one. Take the
-    next number free on \`$3/$2\` and in every open pull request, which other
-    workers are numbering at the same time:
+    next number free on the base branch and in every open pull request, which other
+    workers are numbering at the same time; this prints it, GitHub or GitLab:
 
-        git fetch $3 && { git grep -hE '^## <feature>-(decision|rule)-[0-9]+' $3/$2 -- docs; for n in $(gh pr list --limit 200 --json number -q '.[].number'); do gh pr diff $n; done | grep -E '^\\+## <feature>-(decision|rule)-[0-9]+'; }
+        node "$DASHBOARD_COMMAND" docs next-id <feature> <decision|rule>
 
-    On GitLab the loop is
-    \`for n in $(glab mr list -P 100 -F json --jq '.[].iid'); do glab mr diff $n; done\`.
     Name the ids you took in your report to main.
 - Build what the card asks for, following the project's own rules.
 - The version: $1.

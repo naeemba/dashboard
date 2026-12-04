@@ -14,6 +14,7 @@ its own verbs; this feature only picks the program.
 | `pane` | the `session` command ([workers](../workers/README.md)) | claim [--project], run [--card \| --worktree \| --in <folder>], list [--all] [--reports], send, release, finish, report, notify |
 | `project` | the `project` program ([projects](../projects/README.md)) | list, find, init, add, set, remove, open, close, focus |
 | `pr` | the `pr` program, here | land, wait, create, ready, comment; all but create with `--project` |
+| `docs` | the `docs` program, here | next-id; with `--project` |
 | `budget` | the `budget` program, here | none, --cap or --pace |
 | `browser` | the `browser` program ([browser](../browser/README.md)) | open [--project], tabs, claim, release, go, back, forward, reload, resize, reset, read, screenshot, snapshot, click, type, press, console, network |
 | `job` | the `job` program ([jobs](../jobs/README.md)) | run -- <command>, list, cancel |
@@ -110,6 +111,19 @@ asked (counted before it) is done, and a read lost too waits another round inste
 `comment` does not look first, since one body posted twice on purpose, a round apart, is two
 comments. Workers retried `gh pr create` by hand after a 502 that had opened it, five times,
 ending on `a pull request already exists`.
+
+`docs next-id <feature> <decision|rule>` prints the next docs id free for a
+feature, such as `board-decision-12`: one past the highest
+`## <feature>-<kind>-<n>` heading under `docs/` on the project's base branch,
+fetched first, or added by an open pull request's diff (`gh pr diff`, or
+`glab mr diff --raw` on GitLab, eight at a time), less the pull request of the
+branch it runs on, whose own ids it would otherwise step past on every run. The fetch writes no
+`FETCH_HEAD`, which two workers fetching in one repository at once fought over
+(one exit 128). A diff that cannot be read is named on stderr and left out; a
+failed fetch or list exits 1, as does any git, gh or glab call still running
+after a minute. `/work-card` names it where workers ran
+`for n in $(gh pr list ...); do gh pr diff $n; done | grep`, 8 calls in 4 of 51
+sessions swept.
 
 `budget` reads the 7-day usage of the Claude account from
 `~/.claude/usage-7d.json`, which the user's statusline writes each time it draws
@@ -330,6 +344,7 @@ Folders: `src/main/command/`.
   it, and every flag on a verb's usage line a parameter of its tool); the protocol `mcp-server.ts`,
   `mcp-server.test.ts`; stdin, stdout and the child each call runs, `mcp-program.ts`.
   Given to every screen in `src/main/chat/chat-sessions.ts`
+- The `docs` noun: `docs-cli.ts`, `docs-cli.test.ts`, `docs-program.ts`.
 - The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`;
   the limit is written through settings.cap and settings.pace
   (`src/main/actions/settings/budget.ts`), their port `writeBudget` in

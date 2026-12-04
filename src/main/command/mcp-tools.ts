@@ -1,6 +1,7 @@
 import { PRIORITIES } from '../../shared/board/board';
 import { actionByName, defaultBinding } from '../../shared/keys/actions';
 import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
+import { ID_KINDS } from './docs-cli';
 
 // The `dashboard` command's verbs as MCP tools, served by `dashboard mcp` (mcp-server.ts). A tool is
 // the command's words and its typed parameters turned back into them: a call runs the same program
@@ -107,6 +108,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
 
   tool('budget', 'The 7-day usage against the weekly cap or today\'s pace; an error at or over it, or when the reading is stale', []),
   { name: 'version', words: ['--version'], description: 'The installed Dashboard build, version+commit', parameters: [], allowed: true },
+
+  tool('docs next-id', 'The next docs id free for a feature, past every one on the base branch and in the open pull requests; number a new decision or rule with it', [
+    word('feature', 'the feature folder under docs/, such as board'),
+    { ...word('kind', 'which kind of id'), values: ID_KINDS }, PROJECT]),
 
   tool('browser open', 'Open a tab you hold in the project\'s browser; prints its id', [word('url', 'address'), PROJECT]),
   tool('browser tabs', 'Every tab: id, who holds it, address, title', [PROJECT]),
