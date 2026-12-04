@@ -73,9 +73,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'the machine\'s jobs grouped running, waiting and the last few finished, each by project and worktree '
     + 'and time; the selected one with its whole command. The open key shows a job\'s log; the '
     + 'withdraw key takes a start out or cancels a job.',
-  feedback: 'What got in the agents\' way: their own feedback, and the app\'s refusals and failures, '
-    + 'newest first under each day. The open key shows an entry whole; the filter keys walk a level, a '
-    + 'kind or a project. Agents send it with dashboard feedback; feedback list reads it.',
+  feedback: 'What got in the agents\' way: their feedback and the app\'s refusals and failures, repeats '
+    + 'grouped, only new ones until the triage filter walks on. The open key shows an entry whole or its '
+    + 'card; the link key ties it to a card, the tick key marks it handled; the filter keys walk triage, '
+    + 'level, kind, project.',
   app: 'Hold Ctrl, Cmd or Alt alone and a panel names every key that modifier can still start here. '
     + 'Settings live in ~/.config/dashboard/settings.json, only what you changed, applied live. The worktree list asks before losing unsynced board edits. What\'s new '
     + 'lists what an update brought. The updates key checks for a release. Bar messages fade; '

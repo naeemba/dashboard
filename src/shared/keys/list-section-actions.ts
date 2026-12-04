@@ -32,15 +32,23 @@ export const LIST_SECTION_ACTIONS: ActionEntry[] = [
     mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
   })),
   {
-    name: 'feedback-open', description: 'Show or hide the selected entry whole: its call, its text and where it was',
+    name: 'feedback-open', description: 'Show or hide the selected entry whole, or open the card it is linked to',
     group: 'feedback', scope: 'feedback', action: { kind: 'feedback-open' }, mac: 'Enter', other: 'Enter',
   },
-  ...([['level', 'L'], ['kind', 'K'], ['project', 'P']] as const).map(([filter, key]): ActionEntry => ({
+  {
+    name: 'feedback-link', description: 'Link the selected entry and its repeats to a card, or to a new card made from it',
+    group: 'feedback', scope: 'feedback', action: { kind: 'feedback-link' }, mac: 'C', other: 'C',
+  },
+  {
+    name: 'feedback-tick', description: 'Tick the selected entry and its repeats handled, or take the tick off',
+    group: 'feedback', scope: 'feedback', action: { kind: 'feedback-tick' }, mac: 'H', other: 'H',
+  },
+  ...([['level', 'L'], ['kind', 'K'], ['project', 'P'], ['triage', 'T']] as const).map(([filter, key]): ActionEntry => ({
     name: `feedback-filter-${filter}`, description: `Show only the next ${filter}, then every one again`,
     group: 'feedback', scope: 'feedback', action: { kind: 'feedback-filter', filter }, mac: key, other: key,
   })),
   {
-    name: 'feedback-filter-reset', description: 'Show every entry again',
+    name: 'feedback-filter-reset', description: 'Show every new entry again, the filters off',
     group: 'feedback', scope: 'feedback', action: { kind: 'feedback-filter-reset' }, mac: 'Escape', other: 'Escape',
   },
 ];

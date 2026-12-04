@@ -148,10 +148,14 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('feedback', 'Tell the app what got in your way: a dashboard command that confused you, refused what you believe was right, or lacked something you needed; never progress notes', [
     word('text', 'what happened and what you needed'),
     flag('level', 'info (default) a suggestion or wish, warn confusing or wrongly refused and worked around, error broken and stopped the work', 'string', FRICTION_LEVELS)]),
-  tool('feedback list', 'The friction log: agents\' feedback and the app\'s refusals and failures, the newest 50, with counts per level and kind over all', [
+  tool('feedback list', 'The friction log: agents\' feedback and the app\'s refusals and failures, the newest 50, each with its id and triage, with counts per level, kind and triage over all', [
+    flag('new', 'only entries not yet linked to a card or handled', 'boolean'),
     flag('since', 'only entries from this date (local) or time on'), flag('level', 'only this level', 'string', FRICTION_LEVELS),
     flag('kind', 'only this kind', 'string', FRICTION_KINDS), flag('project', 'only this project, by path or folder name'),
     flag('limit', 'how many of the newest to print, 50 unless set', 'number')]),
+  tool('feedback link', 'Link a friction entry, and every repeat of it, to a card; the card moved to Done, they count as handled', [
+    word('entry', 'entry id, as feedback_list prints it'), word('card', 'card id, or any start of it only one card has'), PROJECT]),
+  tool('feedback handled', 'Tick a friction entry, and every repeat of it, as handled', [word('entry', 'entry id, as feedback_list prints it')]),
 ];
 
 // pr land and pr wait wait on CI for as long as it takes, longer than a tool call should hold a session.

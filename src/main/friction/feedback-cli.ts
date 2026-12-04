@@ -11,10 +11,16 @@ export const FEEDBACK_USAGE = `feedback — what got in an agent's way, kept in 
       info (the default) a suggestion or a wish, warn something confusing or a refusal you believe was
       wrong and worked around, error something broken that stopped the work. The pane, project, card
       and session are attached for you.
-  feedback list [--since <date>] [--level <level>] [--kind <kind>] [--project <name>] [--limit <n>]
-      the newest ${FEEDBACK_LIST_LIMIT} entries kept (--limit for more), with counts per level and kind over
-      every one the filters match; --since narrows it to a date (local) or time on.
-      Kinds: ${FRICTION_KINDS.join(', ')}.`;
+  feedback list [--new] [--since <date>] [--level <level>] [--kind <kind>] [--project <name>] [--limit <n>]
+      the newest ${FEEDBACK_LIST_LIMIT} entries kept (--limit for more), each with its id and whether it is
+      new, linked to a card or handled, with counts over every one the filters match; --new keeps only
+      those nobody has looked at, --since narrows it to a date (local) or time on.
+      Kinds: ${FRICTION_KINDS.join(', ')}.
+  feedback link <entry> <card id> [--project <name>]
+      links an entry, and every entry of the same kind and call, to a card on the board of the folder
+      you are in or of --project; its card moved to Done, the entries count as handled.
+  feedback handled <entry>
+      ticks an entry, and every entry of the same kind and call, as handled.`;
 
 // Said in every session's system prompt (dispatch.ts): agents rarely complain on their own, so they are
 // told when it is wanted and when it is not.
@@ -24,14 +30,16 @@ export const FEEDBACK_PROMPT = 'When a dashboard command confused you, refused s
 
 export type FeedbackCommand =
   | { verb: 'send'; level: FrictionLevel; text: string }
-  | { verb: 'list'; filter: FrictionFilter; limit: number };
+  | { verb: 'list'; filter: FrictionFilter; limit: number; onlyNew: boolean }
+  | { verb: 'link'; entry: string; card: string; project: string | null }
+  | { verb: 'handled'; entry: string };
 
 type Parsed = { ok: true; command: FeedbackCommand } | { ok: false; message: string };
 
 const refuse = (message: string): Parsed => ({ ok: false, message });
 
 function readList(words: readonly string[]): Parsed {
-  const read = readFlagWords(words, ['since', 'level', 'kind', 'project', 'limit']);
+  const read = readFlagWords(words, ['since', 'level', 'kind', 'project', 'limit'], ['new']);
   if ('message' in read) return refuse(read.message);
   if (read.positional.length > 0) return refuse(`feedback list takes only flags: ${read.positional.join(' ')}`);
   const flags = new Map(read.flags);
@@ -43,12 +51,29 @@ function readList(words: readonly string[]): Parsed {
   if (since !== null && Number.isNaN(sinceTime(since))) return refuse(`--since takes a date or time, such as 2026-12-01: ${since}`);
   const limit = Number(flags.get('limit') ?? FEEDBACK_LIST_LIMIT);
   if (!Number.isInteger(limit) || limit < 1) return refuse(`--limit takes a count, such as 100: ${flags.get('limit')}`);
-  return { ok: true, command: { verb: 'list', filter: { level, kind, project: flags.get('project') ?? null, since }, limit } };
+  const filter = { level, kind, project: flags.get('project') ?? null, since };
+  return { ok: true, command: { verb: 'list', filter, limit, onlyNew: flags.has('new') } };
 }
 
-// `list` first is the read; anything else is feedback, its words the text and `--level` anywhere among them.
+function readLink(words: readonly string[]): Parsed {
+  const read = readFlagWords(words, ['project']);
+  if ('message' in read) return refuse(read.message);
+  const [entry, card, ...rest] = read.positional;
+  if (card === undefined || rest.length > 0) return refuse('feedback link takes an entry id and a card id: feedback link <entry> <card id>');
+  return { ok: true, command: { verb: 'link', entry, card, project: new Map(read.flags).get('project') ?? null } };
+}
+
+function readHandled(words: readonly string[]): Parsed {
+  if (words.length !== 1 || words[0].startsWith('--')) return refuse('feedback handled takes one entry id: feedback handled <entry>');
+  return { ok: true, command: { verb: 'handled', entry: words[0] } };
+}
+
+// `list`, `link` or `handled` first is that verb; anything else is feedback, its words the text and
+// `--level` anywhere among them.
 export function parseFeedbackCommand(words: readonly string[]): Parsed {
   if (words[0] === 'list') return readList(words.slice(1));
+  if (words[0] === 'link') return readLink(words.slice(1));
+  if (words[0] === 'handled') return readHandled(words.slice(1));
   const read = readFlagWords(words, ['level']);
   if ('message' in read) return refuse(read.message);
   const level = new Map(read.flags).get('level') ?? 'info';

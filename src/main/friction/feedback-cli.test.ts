@@ -15,8 +15,10 @@ describe('feedback', () => {
 
   it('reads list with its filters, and refuses one it cannot', () => {
     expect(parseFeedbackCommand(['list', '--since', '2026-12-01', '--kind', 'heavy-run', '--project', 'dashboard'])).toEqual({
-      ok: true, command: { verb: 'list', filter: { level: null, kind: 'heavy-run', project: 'dashboard', since: '2026-12-01' }, limit: 50 },
+      ok: true, command: { verb: 'list', filter: { level: null, kind: 'heavy-run', project: 'dashboard', since: '2026-12-01' }, limit: 50, onlyNew: false },
     });
+    expect(parseFeedbackCommand(['list', '--new'])).toMatchObject({ ok: true, command: { onlyNew: true } });
+    expect(parseFeedbackCommand(['list', '--new=yes'])).toMatchObject({ ok: false });
     expect(parseFeedbackCommand(['list', '--since', 'last week'])).toMatchObject({ ok: false, message: expect.stringContaining('--since') });
     expect(parseFeedbackCommand(['list', '--kind', 'tantrum'])).toMatchObject({ ok: false });
     expect(parseFeedbackCommand(['list', 'extra'])).toMatchObject({ ok: false });
@@ -25,5 +27,18 @@ describe('feedback', () => {
     expect(parseFeedbackCommand(['list', '--limit', '200'])).toMatchObject({ ok: true, command: { limit: 200 } });
     expect(parseFeedbackCommand(['list', '--limit', '0'])).toMatchObject({ ok: false, message: expect.stringContaining('--limit') });
     expect(parseFeedbackCommand(['--colour', 'red', 'x'])).toMatchObject({ ok: false });
+  });
+
+  it('reads link and handled, an entry and a card, and refuses what is missing or more', () => {
+    expect(parseFeedbackCommand(['link', 'a1b2c3d4', '964a6154', '--project', 'dashboard'])).toEqual({
+      ok: true, command: { verb: 'link', entry: 'a1b2c3d4', card: '964a6154', project: 'dashboard' },
+    });
+    expect(parseFeedbackCommand(['link', 'a1b2c3d4', '964a6154'])).toMatchObject({ command: { project: null } });
+    expect(parseFeedbackCommand(['link', 'a1b2c3d4'])).toMatchObject({ ok: false, message: expect.stringContaining('feedback link <entry> <card id>') });
+    expect(parseFeedbackCommand(['link', 'a', 'b', 'c'])).toMatchObject({ ok: false });
+    expect(parseFeedbackCommand(['link', 'a', 'b', '--level', 'warn'])).toMatchObject({ ok: false });
+    expect(parseFeedbackCommand(['handled', 'a1b2c3d4'])).toEqual({ ok: true, command: { verb: 'handled', entry: 'a1b2c3d4' } });
+    expect(parseFeedbackCommand(['handled'])).toMatchObject({ ok: false });
+    expect(parseFeedbackCommand(['handled', '--project', 'x'])).toMatchObject({ ok: false });
   });
 });

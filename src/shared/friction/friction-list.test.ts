@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, frictionListText, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, sinceTime, workOf,
+  byDay, entryDetail, filtered, frictionCounts, frictionListText, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, sinceTime, triageText, workOf,
 } from './friction-list';
+import { entryId, NO_TRIAGE, type Triage } from './friction-triage';
 
 const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).toISOString();
 const NOW = new Date(2026, 11, 3, 15).getTime();
@@ -51,8 +52,8 @@ describe('filters and counts', () => {
     const counts = frictionCounts([refusal, refusal, wish]);
     expect(counts.levels).toEqual({ info: 1, warn: 2, error: 0 });
     expect(counts.kinds).toEqual([['heavy-run', 2], ['feedback', 1]]);
-    expect(frictionListText([])).toBe('0 entries: 0 error, 0 warn, 0 info');
-    expect(frictionListText([wish]).split('\n').slice(0, 2)).toEqual(['1 entry: 0 error, 0 warn, 1 info', 'by kind: feedback 1']);
+    expect(frictionListText([], NO_TRIAGE)).toBe('0 entries: 0 error, 0 warn, 0 info');
+    expect(frictionListText([wish], NO_TRIAGE).split('\n').slice(0, 3)).toEqual(['1 entry: 0 error, 0 warn, 1 info', 'by kind: feedback 1', 'by triage: 1 new, 0 linked, 0 handled']);
   });
 
   it('walks a filter through its values and back to all', () => {
@@ -106,25 +107,36 @@ describe('the days', () => {
 });
 
 describe('feedback list', () => {
-  it('prints the counts, then each entry newest first with its call and whole text', () => {
-    expect(frictionListText([wish, refusal]).split('\n')).toEqual([
+  it('prints the counts, then each entry newest first with its id, triage, call and whole text', () => {
+    const triage: Triage = { records: { [entryId(refusal)]: { card: { id: 'c1', project: '/work/dashboard' } } }, cards: { c1: { title: 'Guard reads wrappers', column: 'Doing' } } };
+    expect(frictionListText([wish, refusal], triage).split('\n')).toEqual([
       '2 entries: 0 error, 1 warn, 1 info',
       'by kind: feedback 1, heavy-run 1',
+      'by triage: 1 new, 1 linked, 0 handled',
       '',
       `${refusal.time} warn heavy-run /work/dashboard · Friction log · pane 2:3`,
+      `  id ${entryId(refusal)}: linked, Guard reads wrappers (Doing)`,
       '  pnpm test',
       '  Nothing ran: a whole test suite...',
       '  Register it.',
       '',
       `${wish.time} info feedback /work/shop`,
+      `  id ${entryId(wish)}: new`,
       '  I needed a way to see the job log',
     ]);
   });
 
+  it('says where a linked entry stands when its card is on no board, and a handled one', () => {
+    const id = entryId(wish);
+    expect(triageText({ records: { [id]: { card: { id: 'gone', project: '/p' } } }, cards: {} }, id)).toBe('linked, card gone');
+    expect(triageText({ records: { [id]: { handled: '2026-12-04T10:00:00Z' } }, cards: {} }, id)).toBe('handled');
+  });
+
   it('counts every entry but prints only the newest, saying so', () => {
-    expect(frictionListText(all, 1).split('\n').slice(0, 5)).toEqual([
+    expect(frictionListText(all, NO_TRIAGE, 1).split('\n').slice(0, 6)).toEqual([
       '3 entries: 1 error, 1 warn, 1 info',
       'by kind: memory-kill 1, feedback 1, heavy-run 1',
+      'by triage: 3 new, 0 linked, 0 handled',
       'showing the newest 1; --limit or --since for others',
       '',
       `${refusal.time} warn heavy-run /work/dashboard · Friction log · pane 2:3`,

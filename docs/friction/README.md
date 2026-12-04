@@ -40,11 +40,22 @@ cannot.
   more), with counts per level and kind over every entry the filters match,
   filtered by `--since` (a bare date is local midnight), `--level`, `--kind`
   and `--project`, for a research card. The log holds megabytes, more than a
-  tool result may carry.
+  tool result may carry. Each entry prints its id and where it stands;
+  `--new` keeps only the new ones.
+- **Triage is kept beside the log, never in it**: `friction-triage.json` in the
+  same folder, keyed by an entry's id. The id is a hash of the entry's kind and
+  its call, or its words when it has none, so every repeat of an entry shares
+  it: 33 refusals of `pnpm check` are one id, linked or ticked once, and the
+  34th is already triaged. An entry is **new** until it is linked to a card or
+  ticked **handled**; a linked one counts as handled once its card is in Done.
+  `dashboard feedback link <entry> <card id> [--project <name>]` links one to
+  a card on the board of the folder you are in (its checkout's, from a
+  worktree), `feedback handled <entry>` ticks one; both are MCP tools too.
 
 ### On screen
 
-The manager's Feedback section. The header counts the entries shown per level,
+The manager's Feedback section. It shows only new entries until T walks the
+triage filter on (linked, handled, all). The header counts the entries shown per level,
 each with its icon in the level's colour (info blue, warn yellow, error red,
 from the theme, so Catppuccin and the default both read), and shows the filters
 in force as chips, each with its value and the key that walks it, tinted and
@@ -55,15 +66,24 @@ refused), then the project, the card or worktree and how long ago, dimmed.
 Agent feedback sits on a raised surface with a bar in its level's colour, the
 app's own events on the page, each tagged `agent` or the event's kind
 (`heavy-run`, `memory-kill`). Text wraps; nothing
-is cut to one line.
+is cut to one line. Repeats of an entry are one row at the newest one's time,
+`×33` under it, beside its card's title and column (`Fix the guard · Doing`)
+and `handled`. After the level counts, the header counts the rows new, linked
+and handled under the other filters.
 
 The arrows walk the rows, Enter (or a click) opens a row whole: why, the call,
 the kind, project, card, branch, folder, pane, session and time, on the local
-clock. L, K and P (or a click on a chip) walk the level, kind and project
-filters through each value and back to all; Escape
-shows every entry again. The file is read each time you arrive, and again while
-you are there whenever it changes: main watches its data folder for it, since
-the hook and the command write it from other processes.
+clock, its id and how often it was seen. On a linked row Enter opens its card
+on its board instead. C links the row to a card: a search over every open
+board's cards (Done and Cancelled once something is typed), then a row per
+board to make a new card in its Backlog from the entry, the entry's own
+project first; the new card's description says what the entry said. H ticks
+the row handled, or takes the tick off. T, L, K and P (or a click on a chip)
+walk the triage, level, kind and project filters through each value and back
+to all; Escape turns them off, back to only the new. The files are read each
+time you arrive, and again while you are there whenever one changes: main
+watches its data folder for them, since the hook and the command write them
+from other processes.
 
 ## Files
 
@@ -77,8 +97,16 @@ the hook and the command write it from other processes.
   a pane call's context. Tested beside it.
 - `src/main/friction/feedback-cli.ts`, `feedback-program.ts`: the `feedback`
   command, and the prompt line every session gets. Tested beside it.
-- `src/main/friction/friction-ipc.ts`: `friction:read` for the screen, and
-  `friction:change` from a watch on the data folder.
+- `src/shared/friction/friction-triage.ts`: an entry's id, its group, its
+  triage state, and the triage file read back and changed. Tested beside it.
+- `src/shared/friction/friction-card.ts`: the link picker's rows and a card
+  made from an entry. Tested beside it.
+- `src/main/friction/friction-triage-store.ts`: the triage file, its one
+  writer `changeTriage` for the app and the command, and each linked card's
+  title and column read off its board. Tested beside it.
+- `src/main/friction/friction-ipc.ts`: `friction:read` and `friction:triage`
+  for the screen, `friction:link` and `friction:tick`, and `friction:change`
+  from a watch on the data folder, for either file.
 - `src/renderer/manager/feedback-view.ts`: the Feedback section; its styles in
   `feedback-queues.css`.
 - The writers' call sites, each owned by its feature: `guardRefusal` and
@@ -97,9 +125,17 @@ the hook and the command write it from other processes.
 - Press L twice: only the warnings. P: only one project's. Escape: all again.
 - `dashboard feedback list --since 2026-12-01 --level error` prints the count
   line, then the newest 50 errors since local midnight on 1 December, each
-  with its call and text.
+  with its id, triage, call and text.
+- 33 `pnpm check` refusals are one row, `×33`. C, type `guard`, Enter: the row
+  leaves the new list, and T shows it linked, `Guard reads wrappers ·
+  Doing`. The card moves to Done: T twice shows it under handled.
+- `dashboard feedback list --new` prints only the entries nobody has linked or
+  ticked; `feedback handled <id>` and the next `--new` leaves that one out.
 
 ## Open questions
 
 - Two processes rotating the file at once can drop the older file early; a
-  lock if that is ever seen.
+  lock if that is ever seen. The same for the triage file: a tick in the app
+  and a link from the command in the same instant can lose one.
+- A handled entry that happens again stays handled: it shares its id. A
+  repeat after the fix shipped is not told apart from the ones before it.
