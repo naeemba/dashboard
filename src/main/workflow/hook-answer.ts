@@ -82,14 +82,18 @@ export const pipelines = (command: string) => split(command, false);
 export const simpleCommands = (command: string) => split(command, true);
 
 // A word as the shell hands it on: its quotes taken off wherever they stand, so `~/.cl'aude'/x` is
-// `~/.claude/x`. A `\` outside single quotes is kept with the character it escapes, which opens no quote.
+// `~/.claude/x`, and a `\` that escapes taken off too, as bash does: any outside quotes (`~/.cl\aude`),
+// one before `$`, a backtick, `"`, `\` or a newline inside double quotes. Any other `\` in double quotes is
+// kept, as bash keeps it (`"C:\work"`); a cmd or PowerShell body has none left (shellBody).
+const ESCAPED_IN_DOUBLE_QUOTES = '$`"\\\n';
 export function dequoted(word: string): string {
   let text = '';
   let quote = '';
   for (let index = 0; index < word.length; index += 1) {
     const character = word[index];
     if (character === '\\' && quote !== "'") {
-      text += word.slice(index, index + 2);
+      const next = word.slice(index + 1, index + 2);
+      text += quote === '"' && !ESCAPED_IN_DOUBLE_QUOTES.includes(next) ? character + next : next;
       index += 1;
     } else if (quote ? character === quote : character === '"' || character === "'") quote = quote ? '' : character;
     else text += character;
@@ -109,13 +113,15 @@ export const anyCase = (word: string) => [...word].map((letter) => `[${letter.to
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
 // The command line a shell is handed to run, unquoted: the quoted body of `sh -c '…'` (bash, zsh,
-// dash too), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs.
+// dash too), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs. cmd and
+// PowerShell escape with `^` and a backtick, never `\`, which is their path's separator: their body's `\`
+// is handed on as `/`, which Windows reads the same, so reading it as bash keeps `C:\work\.claude` whole.
 // ponytail: a PowerShell command given with no -Command is not read.
 function shellBody(part: string): string | null {
   if (invocation(part, 'sh|bash|zsh|dash')) return /\s-\w*c\s+(["'])(.*)\1/.exec(part)?.[2] ?? null;
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
-  return body === undefined ? null : unquoted(body);
+  return body === undefined ? null : unquoted(body).replaceAll('\\', '/');
 }
 
 // What may stand before a verb: a subshell or group opening, then sudo, nice, stdbuf, xargs or time
@@ -129,10 +135,29 @@ const FLAGS = String.raw`(?:\s+-\S+(?:\s+[^-\s]\S*)?)*`;
 const FLAGGED = `(?:${FLAGGED_WRAPPERS.filter((wrapper) => wrapper !== 'time').join('|')}|(?:\\S*/)?time)`;
 const PREFIX = String.raw`(?:[({]\s*)?(?:(?:${FLAGGED}${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
 
-// The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path).
+const WRAPPED = new RegExp(String.raw`^${PREFIX}$`);
+
+// Each way PREFIX reads wrappers off the start of `part`: the rest of its text as written, from where
+// its verb would start, the whole part first. A wrapper's flag may take the next word or not (`stdbuf
+// -oL pnpm test`, `stdbuf -o L pnpm test`), so a part has more than one reading, and what follows decides
+// which holds. The wrappers are read without their quotes (`"sudo" rm`). Every guard reads past wrappers
+// through this, so a wrapper added to PREFIX reaches them all; heavy-runs.ts keeps the text it hands back.
+export function pastWrappers(part: string): string[] {
+  return [...part.matchAll(/(?<=^|[\s({])(?=\S)/g)].map((match) => match.index)
+    .filter((start) => WRAPPED.test(part.slice(0, start).replace(/\S+/g, (word) => dequoted(word))))
+    .map((start) => part.slice(start));
+}
+
+// The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path). The verb is a word
+// like any other, read without its quotes: `"rm" x` and `r'm' x` run rm.
 export function invocation(part: string, verbs: string): { verb: string; words: string[] } | null {
-  const match = new RegExp(String.raw`^${PREFIX}(?:\S*/)?(${verbs})(?:\s+(.*))?$`).exec(part);
-  return match ? { verb: match[1], words: wordsOf(match[2] ?? '') } : null;
+  const verb = new RegExp(String.raw`^(?:\S*/)?(${verbs})$`);
+  for (const rest of pastWrappers(part)) {
+    const [first = '', ...words] = wordsOf(rest);
+    const match = verb.exec(first);
+    if (match) return { verb: match[1], words };
+  }
+  return null;
 }
 
 // The folder a `cd` moves to from `base`, or null when the part is no `cd`. Its flags (`-P`, `-L`) are
@@ -313,7 +338,7 @@ function writtenWords(part: string): string[] {
 // when it names none.
 function findStarts(words: readonly string[]): string[] {
   const options = words.slice(words.findIndex((word) => !/^-(?:[HLP]|O\d*)$/.test(word)));
-  const expression = options.findIndex((word) => /^[-(!]|^\\[(!]/.test(word));
+  const expression = options.findIndex((word) => /^[-(!]/.test(word));
   const starts = options.slice(0, expression === -1 ? undefined : expression);
   return starts.length > 0 ? starts : ['.'];
 }

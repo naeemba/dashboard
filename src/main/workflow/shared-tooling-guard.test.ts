@@ -108,6 +108,16 @@ describe('shared-tooling guard', () => {
     expect(runs('mv -t /tmp a.md')).toBe(false);
   });
 
+  it('reads a word as the shell does: a backslash escape, a quote mid-word, a quoted verb or wrapper', () => {
+    expect(runs('rm ~/.cl\\aude/settings.json')).toBe(true);
+    expect(runs('touch "$HOME"/.claude/x')).toBe(true);
+    expect(runs('mv a --target-directory=$HOME/.claude')).toBe(true);
+    expect(runs('"rm" ~/.claude/x')).toBe(true);
+    expect(runs("r'm' ~/.claude/x")).toBe(true);
+    expect(runs('"/bin/rm" ~/.claude/x')).toBe(true);
+    expect(runs('"sudo" rm ~/.claude/x')).toBe(true);
+  });
+
   it('refuses a write behind time, stdbuf, xargs or find', () => {
     expect(runs('time -p cp a ~/.claude/x')).toBe(true);
     expect(runs('stdbuf -oL tee ~/.claude/x')).toBe(true);

@@ -446,9 +446,11 @@ refusal says to ask main in the report. What the shell guard reads (`shellWrites
 `tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like (and `mv`'s
 `-t`/`--target-directory` folder), and the `-t` folder or last path of `cp`, `install` and `ln`
 (only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
-inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), `~`, `$HOME`
-and `$PWD` expanded, and the report file of GNU `time -o`/`--output`. A `find` writes its start
-paths with `-delete`, and runs its `-exec` command once per start path standing for `{}`, up to its
+inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's
+too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"` keeps its
+`\`, and a `cmd /c` or PowerShell body's `\` is read as `/`), `~`, `$HOME` and `$PWD` expanded,
+and the report file of GNU `time -o`/`--output`. A `find` writes its start paths with `-delete`,
+and runs its `-exec` command once per start path standing for `{}`, up to its
 `\;` or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are
 read, not what it is fed. A quoted message and a heredoc's body are text, not commands: a commit
 message naming `~/.claude` goes through. A heredoc closes at its word as bash reads it, quotes and

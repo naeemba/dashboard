@@ -124,3 +124,6 @@ One line per merged change: date and why.
   the heavy-run guard `find . -exec pnpm test \;`, as each kept its own `sh -c`, `xargs` and `find`
   rules. The shell guards also take a word's quotes off mid-word (`rm ~/.cl'aude'/x` went through)
   and read `mv -t`/`--target-directory` (workflow-decision-7, workflow-decision-16)
+- 2026-12-04 — every guard reads a quoted verb (`"rm" ~/.claude/x` and `"claude"` went through) and
+  takes off a `\` that escapes (`rm ~/.cl\aude/settings.json` went through), with a Windows shell's
+  body read with `/` for `\`, so its `C:\` paths stay whole (workflow-decision-16)

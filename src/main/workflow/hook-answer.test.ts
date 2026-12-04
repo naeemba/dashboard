@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { partsWithFolders, resolveWord } from './hook-answer';
+import { invocation, nestedCommands, partsWithFolders, resolveWord, wordsOf } from './hook-answer';
 
 // On Windows a folder a `cd` resolved carries a drive letter and backslashes.
 const posix = (folder: string) => folder.replaceAll('\\', '/').replace(/^[A-Za-z]:/, '');
@@ -35,5 +35,27 @@ describe('resolveWord', () => {
 
   it('reads ~ and $HOME as the home folder', () => {
     for (const word of ['~/a', '$HOME/a', '${HOME}/a']) expect(resolveWord(word, path.resolve('/x'))).toBe(path.join(os.homedir(), 'a'));
+  });
+});
+
+describe('wordsOf', () => {
+  it('takes off a backslash that escapes, and keeps one bash keeps in double quotes', () => {
+    expect(wordsOf(String.raw`rm ~/.cl\aude/x "C:\work\a" 'C:\b' "a\"b" "\$HOME"`)).toEqual(['rm', '~/.claude/x', String.raw`C:\work\a`, String.raw`C:\b`, 'a"b', '$HOME']);
+  });
+});
+
+describe('nestedCommands', () => {
+  it("hands on a cmd or PowerShell body's backslashes as slashes, so its Windows paths stay whole", () => {
+    expect(nestedCommands(String.raw`cmd //c "rd /s /q C:\Users\me\.claude"`)).toEqual([{ command: 'rd /s /q C:/Users/me/.claude', folder: '.' }]);
+    expect(nestedCommands(String.raw`powershell -Command "rm C:\Users\me\.claude\x"`)).toEqual([{ command: 'rm C:/Users/me/.claude/x', folder: '.' }]);
+  });
+});
+
+describe('invocation', () => {
+  it('reads past wrappers whose flag takes the next word, and a quoted verb', () => {
+    expect(invocation('stdbuf -o L rm x', 'rm')).toEqual({ verb: 'rm', words: ['x'] });
+    expect(invocation('timeout -s KILL 60 rm x', 'rm')).toEqual({ verb: 'rm', words: ['x'] });
+    expect(invocation('"rm" x', 'rm')).toEqual({ verb: 'rm', words: ['x'] });
+    expect(invocation('echo rm x', 'rm')).toBeNull();
   });
 });
