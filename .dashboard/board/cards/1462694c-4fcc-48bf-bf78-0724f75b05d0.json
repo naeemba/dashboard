@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:14:25.896Z",
-  "updatedAt": "2026-12-02T11:14:25.896Z",
-  "column": "Backlog",
+  "updatedAt": "2026-12-04T10:46:47.004Z",
+  "branch": "the-queues-screen-reads-at-a-glance-status",
+  "column": "Doing",
   "order": 0
 }
