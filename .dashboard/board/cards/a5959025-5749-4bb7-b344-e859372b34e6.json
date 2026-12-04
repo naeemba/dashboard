@@ -5,13 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-04T13:10:33.453Z",
-  "updatedAt": "2026-12-04T13:11:51.647Z",
+  "updatedAt": "2026-12-04T14:01:22.921Z",
+  "branch": "friction-log-fixes-from-its-first-day-level",
   "comments": [
     {
       "at": "2026-12-04T13:11:51.647Z",
       "body": "6) A memory-kill entry does not say what was killed. Twice today (12-03 15:15 pane 2:4, 12-04 16:41 pane 2:1) the kernel killed a ~3.6G process named 'MainThread' (total-vm ~23G) while the agent survived; the entry only repeats the generic notice. Record the killed process's pid, name and command line (from the kernel line and /proc, or the scope's process list just before), and find out what 'MainThread' is (a vitest worker, the demo Electron instance, or something else), so the entry names it."
     }
   ],
-  "column": "Backlog",
+  "column": "Doing",
   "order": 0
 }
