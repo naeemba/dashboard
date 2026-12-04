@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-02T11:18:44.915Z",
-  "updatedAt": "2026-12-02T11:18:44.916Z",
-  "column": "Backlog",
-  "order": 3
+  "updatedAt": "2026-12-04T10:09:50.851Z",
+  "branch": "a-review-whose-agent-dies-before-the-loop-f",
+  "column": "Doing",
+  "order": 0
 }
