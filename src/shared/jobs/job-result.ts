@@ -57,6 +57,18 @@ export function passedEnding(ended: string): boolean {
   return ended.startsWith(`${EXITED}0`) && /^(?: after |$)/.test(ended.slice(EXITED.length + 1));
 }
 
+// Whether endedText says somebody cancelled the job: a choice, not a failure, which the job's mark
+// shows apart from one.
+export const cancelledEnding = (ended: string): boolean => ended.startsWith(CANCELLED);
+
+// endedText cut to how it ended, without why or how long: `exit 2`, `cancelled`, `did not start`. The
+// manager's queues screen shows it beside a failed job; the whole ending is under the selected row.
+export function shortEnding(ended: string): string {
+  if (ended.startsWith(EXITED)) return ended.split(' after ')[0];
+  const opening = ENDING_OPENINGS.find((each) => ended.startsWith(each));
+  return opening === undefined ? ended : opening.replace(/(?: by)? $|: $/, '');
+}
+
 // How many lines of a finished job's log its notice carries.
 export const RESULT_LINES = 30;
 

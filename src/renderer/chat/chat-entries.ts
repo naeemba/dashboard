@@ -249,7 +249,7 @@ function fillJobCard(element: HTMLDetailsElement, card: JobCard): void {
 
 // A registered job's card is followed (`data-following`) until it ends; one that has ended stays as is.
 function followed(element: HTMLDetailsElement, card: JobCard): void {
-  if (card.state === 'passed' || card.state === 'failed') delete element.dataset.following;
+  if (card.state === 'passed' || card.state === 'failed' || card.state === 'cancelled') delete element.dataset.following;
   else element.dataset.following = card.id;
 }
 

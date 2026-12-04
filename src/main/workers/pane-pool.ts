@@ -1,7 +1,7 @@
 import type { WorkerState } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
-import { isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
+import { cardById, isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, workerAbout, type StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
@@ -139,8 +139,14 @@ export function readiness(entry: QueueEntry, open: (path: string) => boolean, bo
   if (!open(entry.projectPath) && !opensItself) return { state: 'wait', why: `${baseName(entry.projectPath)} is not open` };
   if (!open(entry.dispatcherPath)) return { state: 'wait', why: `${baseName(entry.dispatcherPath)} is not open` };
   if (entry.work.kind !== 'run' && entry.cardId !== null && board === null) return { state: 'wait', why: `the board of ${baseName(entry.projectPath)} cannot be read` };
-  if (entry.after !== null && finishedColumnOf(board, entry.after) === null) return { state: 'wait', why: `waits on card ${entry.after}` };
+  if (entry.after !== null && finishedColumnOf(board, entry.after) === null) return { state: 'wait', why: `after ${cardNamed(board, entry.after)}` };
   return { state: 'ready', why: '' };
+}
+
+// A card as a reason names it, by its title in quotes, or by its id when the board does not have it.
+function cardNamed(board: Board | null, cardId: string): string {
+  const title = board === null ? undefined : cardById(board, cardId)?.title;
+  return title === undefined ? `card ${cardId}` : `"${title}"`;
 }
 
 // Why a queued card's start is over before it began, or null.
@@ -284,11 +290,19 @@ export function ordinal(position: number): string {
   return `${position}${['th', 'st', 'nd', 'rd'][position % 10] ?? 'th'}`;
 }
 
+// What an entry starts in a few words, for the manager's queues screen: a card's title, or the head
+// of the prompt. A review's card is named by id: the queue keeps no title for it.
+export function entryTitle(entry: QueueEntry): string {
+  if (entry.work.kind === 'ship') return entry.work.title;
+  if (entry.work.kind === 'review') return `review of card ${entry.cardId}`;
+  return workerAbout(entry.work.prompt);
+}
+
 // What the entry is, as `pane queue` and the workers popup list it.
 export function entryAbout(entry: QueueEntry): string {
   if (entry.work.kind === 'ship') return `ship ${entry.cardId} "${entry.work.title}"`;
   if (entry.work.kind === 'review') return `review ${entry.cardId}`;
-  return `run ${workerAbout(entry.work.prompt)}`;
+  return `run ${entryTitle(entry)}`;
 }
 
 // `pane queue`: a line per entry in the order they start, each ending in its own reason, then a held

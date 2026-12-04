@@ -112,7 +112,7 @@ back; a click does the same.
 A job the conversation registers with the app's queue (`job run`, or the
 `job_run` tool) is drawn as a card instead of its call: a mark for where it
 stands (waiting, a spinner while it runs, a tick once it passed, a cross once it
-failed or was cancelled), its command, its folder and its place in the queue or
+failed, a muted ⊘ once cancelled), its command, its folder and its place in the queue or
 how it ended, kept live as the queue changes. It is one card per job: when the
 result is typed in, the registering card takes it (its mark, duration and last
 lines) and the result draws nothing of its own, though its turn still starts
