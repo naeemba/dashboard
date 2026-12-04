@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-03T14:04:41.481Z",
-  "updatedAt": "2026-12-04T12:00:38.274Z",
+  "updatedAt": "2026-12-04T12:07:17.283Z",
   "branch": "feedback-tab-polish-filter-chips-local-time",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 540,
+  "comments": [
+    {
+      "at": "2026-12-04T12:07:17.231Z",
+      "body": "Pull request #540 opened: Feedback section: filter chips, local time, rows span the section https://github.com/naeemba/dashboard/pull/540"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
