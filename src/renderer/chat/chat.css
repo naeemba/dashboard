@@ -636,3 +636,10 @@
 .chat-job .chat-tool-state.gone {
   color: var(--muted);
 }
+
+/* ⊘ comes from a fallback font that draws it larger than the other job marks, on the job card here
+   and on the manager's queues screen. */
+.chat-job .chat-tool-state.cancelled,
+.queues-mark.cancelled {
+  font-size: 0.8em;
+}
