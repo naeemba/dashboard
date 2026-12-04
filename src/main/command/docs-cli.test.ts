@@ -20,7 +20,7 @@ describe('parseDocsCommand', () => {
 
 describe('nextDocsId', () => {
   it('is one past the highest on the base branch and added in a diff', () => {
-    expect(nextDocsId('board', 'decision', ['## board-decision-3: x', '## board-decision-11: y'], ['+## board-decision-12: z', ' ## board-decision-40: context', '-## board-decision-50: removed'])).toBe('board-decision-13');
+    expect(nextDocsId('board', 'decision', ['## board-decision-3: x', '## board-decision-next: placeholder', '## board-decision-11: y'], ['+## board-decision-12: z', ' ## board-decision-40: context', '-## board-decision-50: removed'])).toBe('board-decision-13');
   });
 
   it('reads only its own feature and kind, never a longer feature that starts the same', () => {
