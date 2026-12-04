@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-02T11:23:09.467Z",
-  "updatedAt": "2026-12-04T12:26:21.904Z",
+  "updatedAt": "2026-12-04T12:35:17.866Z",
   "branch": "docs-next-id-verb-for-the-next-free-decisio",
-  "column": "Doing",
+  "pullRequest": 541,
+  "comments": [
+    {
+      "at": "2026-12-04T12:35:17.811Z",
+      "body": "Pull request #541 opened: Add docs next-id: the next docs id free on the base branch and in open pull requests https://github.com/naeemba/dashboard/pull/541"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
