@@ -47,8 +47,8 @@ cannot.
 The manager's Feedback section. The header counts the entries shown per level,
 each with its icon in the level's colour (info blue, warn yellow, error red,
 from the theme, so Catppuccin and the default both read), and shows the filters
-in force as chips, each with its value and the key that walks it, tinted while
-it narrows the list. Entries are grouped by day, newest first; a row spans the
+in force as chips, each with its value and the key that walks it, tinted and
+ringed in blue while it narrows the list. Entries are grouped by day, newest first; a row spans the
 section, its title kept to a reading width of 110 characters. A row is the level's icon,
 a title line (the agent's words whole, or what refused and the call it
 refused), then the project, the card or worktree and how long ago, dimmed.

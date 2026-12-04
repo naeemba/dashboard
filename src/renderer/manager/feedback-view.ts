@@ -42,7 +42,7 @@ function countBadge(level: FrictionLevel, count: number): HTMLElement {
 type FilterName = Extract<Action, { kind: 'feedback-filter' }>['filter'];
 
 // One filter in force, as a chip: its name, its value, and the key that walks it. A filter narrowing
-// the list is tinted, so a list cut down never reads as the whole log.
+// the list is tinted and ringed in blue, so a list cut down never reads as the whole log.
 // A click walks it as its key does.
 function filterChip(name: FilterName, key: string, value: string | null, walk: (name: FilterName) => void): HTMLElement {
   const chip = element('span', `feedback-filter${value === null ? '' : ' narrowing'}`);
