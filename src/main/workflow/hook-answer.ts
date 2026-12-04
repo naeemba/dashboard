@@ -42,50 +42,64 @@ export function hookRefusal(reason: string) {
   return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision: 'deny' as const, permissionDecisionReason: reason } };
 }
 
-// A command line's pipelines, split at `;`, `&&`, `||`, `&` and newlines, and a pipeline's simple
-// commands, split at `|` too. A separator inside quotes is part of its word: `pkill -f "vite|node"`.
-// Outside single quotes a `\` escapes the next character (`it\'s`), and outside quotes a `#` starting a
-// word comments out the rest of its line, so an apostrophe in either opens no quote. The `|` of a `>|`
-// redirect cuts nothing.
-function split(command: string, atPipes: boolean): string[] {
-  const parts: string[] = [];
+// Cuts `text` where `separator` finds one outside quotes and escapes, as the shell reads it: outside
+// single quotes a `\` escapes the next character (`it\'s`), and outside quotes a `#` starting a word
+// comments out the rest of its line, so an apostrophe in either opens no quote. `separator(index,
+// current)` is how many characters a separator at `index` spans, 0 where none stands; `current` is the
+// piece so far. Every cut of a command goes through this, so an escape or quote is read one way.
+function cutOutsideQuotes(text: string, separator: (index: number, current: string) => number): string[] {
+  const pieces: string[] = [];
   let current = '';
   let quote = '';
-  for (let index = 0; index < command.length; index += 1) {
-    const character = command[index];
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
     if (character === '\\' && quote !== "'") {
-      current += command.slice(index, index + 2);
+      current += text.slice(index, index + 2);
       index += 1;
       continue;
     }
     if (character === '#' && !quote && /(?:^|\s)$/.test(current)) {
-      const end = command.indexOf('\n', index);
-      index = (end === -1 ? command.length : end) - 1;
+      const end = text.indexOf('\n', index);
+      index = (end === -1 ? text.length : end) - 1;
       continue;
     }
-    const doubled = (character === '|' || character === '&') && command[index + 1] === character;
-    const clobber = character === '|' && current.endsWith('>');
-    const cuts = character === ';' || character === '\n' || character === '&' || (character === '|' && !clobber && (atPipes || doubled));
-    if (quote || !cuts) {
+    const span = quote ? 0 : separator(index, current);
+    if (span === 0) {
       if (quote === character) quote = '';
       else if (!quote && (character === '"' || character === "'")) quote = character;
       current += character;
       continue;
     }
-    parts.push(current.trim());
+    pieces.push(current);
     current = '';
-    if (doubled) index += 1;
+    index += span - 1;
   }
-  return [...parts, current.trim()];
+  return [...pieces, current];
+}
+
+// A command line's pipelines, split at `;`, `&&`, `||`, `&` and newlines, and a pipeline's simple
+// commands, split at `|` too. A separator inside quotes is part of its word: `pkill -f "vite|node"`.
+// The `|` of a `>|` redirect cuts nothing.
+function split(command: string, atPipes: boolean): string[] {
+  return cutOutsideQuotes(command, (index, current) => {
+    const character = command[index];
+    const doubled = (character === '|' || character === '&') && command[index + 1] === character;
+    const clobber = character === '|' && current.endsWith('>');
+    const cuts = character === ';' || character === '\n' || character === '&' || (character === '|' && !clobber && (atPipes || doubled));
+    if (!cuts) return 0;
+    return doubled ? 2 : 1;
+  }).map((part) => part.trim());
 }
 export const pipelines = (command: string) => split(command, false);
 export const simpleCommands = (command: string) => split(command, true);
 
 // A word as the shell hands it on: its quotes taken off wherever they stand, so `~/.cl'aude'/x` is
 // `~/.claude/x`, and a `\` that escapes taken off too, as bash does: any outside quotes (`~/.cl\aude`),
-// one before `$`, a backtick, `"`, `\` or a newline inside double quotes. Any other `\` in double quotes is
-// kept, as bash keeps it (`"C:\work"`); a cmd or PowerShell body has none left (shellBody).
-const ESCAPED_IN_DOUBLE_QUOTES = '$`"\\\n';
+// one before `$`, a backtick, `"` or `\` inside double quotes. A `\` before a newline is a line
+// continuation, taken out with its newline outside single quotes: `~/.cl\<newline>aude` is `~/.claude`.
+// Any other `\` in double quotes is kept, as bash keeps it (`"C:\work"`); a cmd or PowerShell body has
+// none left (shellBody).
+const ESCAPED_IN_DOUBLE_QUOTES = '$`"\\';
 export function dequoted(word: string): string {
   let text = '';
   let quote = '';
@@ -93,7 +107,7 @@ export function dequoted(word: string): string {
     const character = word[index];
     if (character === '\\' && quote !== "'") {
       const next = word.slice(index + 1, index + 2);
-      text += quote === '"' && !ESCAPED_IN_DOUBLE_QUOTES.includes(next) ? character + next : next;
+      if (next !== '\n') text += quote === '"' && !ESCAPED_IN_DOUBLE_QUOTES.includes(next) ? character + next : next;
       index += 1;
     } else if (quote ? character === quote : character === '"' || character === "'") quote = quote ? '' : character;
     else text += character;
@@ -104,27 +118,9 @@ export function dequoted(word: string): string {
 // A command's words as the shell cuts them, at whitespace outside quotes and escapes (`~/.claude\ x` and
 // `"a b"` are one word each), without their quotes or the `)` or `}` closing a subshell or group.
 export function wordsOf(text: string): string[] {
-  const words: string[] = [];
-  let current = '';
-  let quote = '';
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-    if (character === '\\' && quote !== "'") {
-      current += text.slice(index, index + 2);
-      index += 1;
-      continue;
-    }
-    if (!quote && /\s/.test(character)) {
-      if (current) words.push(current);
-      current = '';
-      continue;
-    }
-    if (quote === character) quote = '';
-    else if (!quote && (character === '"' || character === "'")) quote = character;
-    current += character;
-  }
-  if (current) words.push(current);
-  return words.map((word) => dequoted(word.replace(/[)}]+$/, '')));
+  return cutOutsideQuotes(text, (index) => (/\s/.test(text[index]) ? 1 : 0))
+    .filter(Boolean)
+    .map((word) => dequoted(word.replace(/[)}]+$/, '')));
 }
 
 // A word without the quotes around it.

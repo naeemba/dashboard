@@ -449,7 +449,8 @@ refusal says to ask main in the report. What the shell guard reads (`shellWrites
 (only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
 inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's
 too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"` keeps its
-`\`, and a `cmd /c` or PowerShell body's `\` is read as `/`), `~`, `$HOME` and `$PWD` expanded,
+`\`, a `\` ending a line is taken out with its newline, and a `cmd /c` or PowerShell body's `\`
+is read as `/`), `~`, `$HOME` and `$PWD` expanded,
 and the report file of GNU `time -o`/`--output`. A `find` writes its start paths with `-delete`,
 and runs its `-exec` command once per start path standing for `{}`, up to its
 `\;` or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are

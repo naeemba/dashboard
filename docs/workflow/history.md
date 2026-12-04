@@ -131,3 +131,6 @@ One line per merged change: date and why.
   (workflow-decision-7), and one opening a subshell: `(pgrep -f Dashboard | xargs kill -9)` went
   through. A command's words are cut at whitespace outside quotes and escapes only, so
   `rm ~/.claude\ x/y` is no write to `~/.claude`
+- 2026-12-04 — every guard takes a line continuation out as bash does: `rm -rf \` then
+  `~/.claude/workflows/old.js` on the next line went through (workflow-decision-16). A command's
+  pipelines and its words are cut by one reader of escapes and quotes

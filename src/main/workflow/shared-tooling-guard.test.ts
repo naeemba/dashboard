@@ -110,6 +110,8 @@ describe('shared-tooling guard', () => {
 
   it('reads a word as the shell does: a backslash escape, a quote mid-word, a quoted verb or wrapper', () => {
     expect(runs('rm ~/.cl\\aude/settings.json')).toBe(true);
+    expect(runs('rm -rf \\\n~/.claude/workflows/old.js')).toBe(true);
+    expect(runs('rm ~/.cl\\\naude/x')).toBe(true);
     expect(runs('touch "$HOME"/.claude/x')).toBe(true);
     expect(runs('mv a --target-directory=$HOME/.claude')).toBe(true);
     expect(runs('"rm" ~/.claude/x')).toBe(true);
