@@ -107,10 +107,10 @@ Under vitest `electron` is a stub that does nothing, so no test starts the Elect
 
 Run it on main, clean and equal to `origin/main`; it refuses otherwise and says which. It stops
 too when a pull request merged since the last release tag changed a key or action, a setting, a
-screen or manager tab, a command verb or MCP tool, or the install, and nothing in that range touched
-`README.md`: it lists those pull requests and what made each one user-facing. Update the README in a
-pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs nothing
-(workflow-decision-18). It waits
+screen or manager tab, the help dialog, a command verb or MCP tool, or the install, and nothing in
+that range touched `README.md`: it lists those pull requests and what made each one user-facing.
+Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
+nothing (workflow-decision-18). It waits
 while CI is still running on that commit, and stops as soon as a run has failed. It dispatches
 Release with the bump, watches the run, and once the release is published stops if an app is running
 out of this checkout (`scripts/no-running-app.mjs`, before anything there is rewritten), then pulls

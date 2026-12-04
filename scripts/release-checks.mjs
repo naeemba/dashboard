@@ -97,6 +97,9 @@ const userFacing = [
   ['a setting', /^src\/shared\/settings\//],
   ['a screen or manager tab', /^src\/shared\/(keys\/modes|manager\/manager-sections)\.ts$/],
   ['a command verb or MCP tool', /^src\/main\/(.*-cli|command\/mcp-tools)\.ts$/],
+  // keys-rule-2 has every key, mode or screen change update the help dialog, so a screen drawn only
+  // under src/renderer/ still shows here.
+  ['the help dialog', /^src\/renderer\/keys\/help\.ts$/],
   ['install or platform support', /^(forge\.config\.ts|scripts\/rebuild\.sh)$/],
 ];
 

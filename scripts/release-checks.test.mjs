@@ -192,12 +192,17 @@ describe('readmeRefusal', () => {
     const refusal = readmeRefusal(realRange, 'v2.66.0');
     expect(refusal.split('\n')[0]).toBe('README.md has not changed since v2.66.0, and these change what a person sees or runs:');
     expect(refusal).toContain(
-      '  #530 Friction log: the app records what agents run into, and agents can send feedback (a key or action, a screen or manager tab, a command verb or MCP tool)\n',
+      '  #530 Friction log: the app records what agents run into, and agents can send feedback (a key or action, a screen or manager tab, a command verb or MCP tool, the help dialog)\n',
     );
     expect(refusal).toContain('  #525 job run --wait: a workflow subagent waits on its job in its call (a command verb or MCP tool)\n');
     expect(refusal).not.toContain('#523');
     expect(refusal).not.toContain('  board: ');
     expect(refusal.endsWith('run again with --readme-ok if it needs nothing.')).toBe(true);
+  });
+
+  it('flags #530 through the help dialog alone, as a screen drawn only under src/renderer/ would be', () => {
+    const shownOnly = { ...friction, files: friction.files.filter((file) => !file.startsWith('src/shared/') && !file.startsWith('src/main/')) };
+    expect(readmeRefusal([shownOnly], 'v2.66.0')).toContain(`  ${friction.title} (the help dialog)\n`);
   });
 
   it('lets the same range through once one change in it touched README.md', () => {

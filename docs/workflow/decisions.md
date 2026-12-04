@@ -519,7 +519,9 @@ commands. Nothing at release time asked whether it was still true.
   `scripts/release-checks.mjs`. A change is user-facing by its files:
   `src/shared/keys/*actions.ts` (a key or action), `src/shared/settings/` (a setting),
   `src/shared/keys/modes.ts` or `src/shared/manager/manager-sections.ts` (a screen or manager
-  tab), a `src/main/**/*-cli.ts` or `src/main/command/mcp-tools.ts` (a command verb or MCP tool),
+  tab), `src/renderer/keys/help.ts` (the help dialog, which keys-rule-2 has every key, mode
+  and screen change update, so a screen drawn only under `src/renderer/` counts), a
+  `src/main/**/*-cli.ts` or `src/main/command/mcp-tools.ts` (a command verb or MCP tool),
   `forge.config.ts` or `scripts/rebuild.sh` (install or platform support). A test file never
   counts.
 - Any commit in the range touching README.md lets the release through: the check cannot tell
@@ -530,6 +532,5 @@ commands. Nothing at release time asked whether it was still true.
   (#527 changed `pull-request-write-cli.ts` and nothing a person types); a false stop costs one
   flag, a missed one a stale README for a release.
 - File paths, not pull request titles or labels: a path is what the change did, and needs no one to
-  remember a label. A screen whose only change is its view (`src/renderer/`) is not caught; the
-  list grows when that misses something real.
+  remember a label.
 - A resume skips it: the run it watches was dispatched already.
