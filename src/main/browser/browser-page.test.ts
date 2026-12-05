@@ -291,57 +291,92 @@ describe('emulate', () => {
 });
 
 describe('runScript', () => {
+  const NO_WAIT = { waitFor: null, until: null, timeout: null, out: null };
+
+  it('awaits a promise or thenable the script answers, read by value, and lets the reference go', async () => {
+    const { page, sent } = fakePage({
+      'Runtime.evaluate': { result: { type: 'object', subtype: 'promise', objectId: 'promise-1' } },
+      'Runtime.callFunctionOn': { result: { value: 'x' } },
+    });
+    await expect(page.ports.runScript(4, '(async () => "x")()', NO_WAIT)).resolves.toBe('tab 4\'s script answered:\nx');
+    expect(sent.slice(1)).toEqual([
+      'Runtime.callFunctionOn {"objectId":"promise-1","functionDeclaration":"async function () { return await this; }","awaitPromise":true,"returnByValue":true}',
+      'Runtime.releaseObjectGroup {"objectGroup":"browser-eval"}',
+    ]);
+  });
+
+  it('waits on --until in looks of ten seconds at most, and says one that threw or never came true', async () => {
+    const never = fakePage({ 'Runtime.evaluate': { result: { value: false } } });
+    await expect(never.page.ports.runScript(4, '1', { ...NO_WAIT, until: 'window.ready', timeout: 25 }))
+      .resolves.toEqual({ refused: 'window.ready was not true in tab 4 in 25 seconds' });
+    expect(never.sent.map((each) => /, (\d+)\)"/.exec(each)?.[1])).toEqual(['10000', '10000', '5000']);
+    expect(never.sent[0]).toContain('async () => (window.ready\\n)');
+    const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'ReferenceError: ready is not defined' } } } });
+    await expect(thrown.page.ports.runScript(4, '1', { ...NO_WAIT, until: 'ready' }))
+      .resolves.toEqual({ refused: 'tab 4\'s --until threw: ReferenceError: ready is not defined' });
+  });
+
+  it('writes the answer to --out whatever its length, and says a file it could not write', async () => {
+    const { page, folder } = fakePage({ 'Runtime.evaluate': { result: { value: 'short' } } });
+    const out = path.join(folder, 'answer.txt');
+    await expect(page.ports.runScript(4, 'document.title', { ...NO_WAIT, out })).resolves.toBe(`tab 4's script answered 5 characters: ${out}`);
+    expect(readFileSync(out, 'utf8')).toBe('short');
+    const missing = path.join(folder, 'no-such-folder', 'answer.txt');
+    await expect(page.ports.runScript(4, 'document.title', { ...NO_WAIT, out: missing }))
+      .resolves.toMatchObject({ refused: expect.stringContaining(`tab 4's answer could not be written to ${missing}: `) });
+  });
+
   it('waits for a load and the selector, then prints a short answer and saves nothing', async () => {
     const { page, sent, waited, folder } = fakePage({ 'Runtime.evaluate': { result: { value: true } } });
-    await expect(page.ports.runScript(4, 'await 1; document.title', '.job')).resolves.toBe('tab 4\'s script answered:\ntrue');
+    await expect(page.ports.runScript(4, 'await 1; document.title', { ...NO_WAIT, waitFor: '.job' })).resolves.toBe('tab 4\'s script answered:\ntrue');
     expect(waited).toEqual([0]);
-    expect(sent[0]).toMatch(/^Runtime\.evaluate .*\(\\".job\\", 10000\)/);
-    expect(sent[1]).toBe('Runtime.evaluate {"expression":"await 1; document.title","returnByValue":true,"awaitPromise":true,"replMode":true}');
+    expect(sent[0]).toMatch(/^Runtime\.evaluate .*document\.querySelector\(\\".job\\"\), 10000\)/);
+    expect(sent[1]).toBe('Runtime.evaluate {"expression":"await 1; document.title","awaitPromise":true,"replMode":true,"objectGroup":"browser-eval"}');
     expect(existsSync(folder) && readdirSync(folder).length > 0).toBe(false);
   });
 
   it('prints a string as it is, anything else as JSON, and answers nothing for undefined', async () => {
     const titled = fakePage({ 'Runtime.evaluate': { result: { value: 'Engineer' } } });
-    await expect(titled.page.ports.runScript(4, 'document.title', null)).resolves.toBe('tab 4\'s script answered:\nEngineer');
+    await expect(titled.page.ports.runScript(4, 'document.title', NO_WAIT)).resolves.toBe('tab 4\'s script answered:\nEngineer');
     const listed = fakePage({ 'Runtime.evaluate': { result: { value: [{ title: 'Engineer' }] } } });
-    await expect(listed.page.ports.runScript(4, 'jobs()', null))
+    await expect(listed.page.ports.runScript(4, 'jobs()', NO_WAIT))
       .resolves.toBe('tab 4\'s script answered:\n[\n  {\n    "title": "Engineer"\n  }\n]');
     const quiet = fakePage({ 'Runtime.evaluate': { result: { type: 'undefined' } } });
-    await expect(quiet.page.ports.runScript(4, 'void 0', null)).resolves.toBe('tab 4\'s script answered nothing');
+    await expect(quiet.page.ports.runScript(4, 'void 0', NO_WAIT)).resolves.toBe('tab 4\'s script answered nothing');
   });
 
   it('saves an answer past the inline limit to a file and prints its length and path', async () => {
     const long = 'x'.repeat(INLINE_ANSWER_CHARACTERS + 1);
     const text = fakePage({ 'Runtime.evaluate': { result: { value: long } } });
     const file = path.join(text.folder, 'tab-4-2026-11-20T12-00-00-000Z.txt');
-    await expect(text.page.ports.runScript(4, 'page()', null)).resolves.toBe(`tab 4's script answered ${long.length} characters: ${file}`);
+    await expect(text.page.ports.runScript(4, 'page()', NO_WAIT)).resolves.toBe(`tab 4's script answered ${long.length} characters: ${file}`);
     expect(readFileSync(file, 'utf8')).toBe(long);
     const listed = fakePage({ 'Runtime.evaluate': { result: { value: [long] } } });
-    const said = await listed.page.ports.runScript(4, 'jobs()', null);
+    const said = await listed.page.ports.runScript(4, 'jobs()', NO_WAIT);
     expect(JSON.parse(readFileSync(String(said).split(': ')[1], 'utf8'))).toEqual([long]);
     expect(String(said)).toMatch(/\.json$/);
     const atLimit = fakePage({ 'Runtime.evaluate': { result: { value: long.slice(1) } } });
-    await expect(atLimit.page.ports.runScript(4, 'page()', null)).resolves.toBe(`tab 4's script answered:\n${long.slice(1)}`);
+    await expect(atLimit.page.ports.runScript(4, 'page()', NO_WAIT)).resolves.toBe(`tab 4's script answered:\n${long.slice(1)}`);
   });
 
   it('refuses a selector that never matched, and says what the script threw', async () => {
     const waited = fakePage({ 'Runtime.evaluate': { result: { value: false } } });
-    await expect(waited.page.ports.runScript(4, '1', '.job')).resolves.toEqual({ refused: 'nothing in tab 4 matched .job in 10 seconds' });
+    await expect(waited.page.ports.runScript(4, '1', { ...NO_WAIT, waitFor: '.job' })).resolves.toEqual({ refused: 'nothing in tab 4 matched .job in 10 seconds' });
     expect(waited.sent).toHaveLength(1);
     const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'ReferenceError: jobs is not defined\n    at <anonymous>' } } } });
-    await expect(thrown.page.ports.runScript(4, 'jobs()', null)).resolves.toEqual({ refused: 'tab 4\'s script threw: ReferenceError: jobs is not defined' });
+    await expect(thrown.page.ports.runScript(4, 'jobs()', NO_WAIT)).resolves.toEqual({ refused: 'tab 4\'s script threw: ReferenceError: jobs is not defined' });
   });
 
   it('prints a value JSON cannot carry as its text, and a null as JSON, not as no answer', async () => {
     const notANumber = fakePage({ 'Runtime.evaluate': { result: { type: 'number', unserializableValue: 'NaN' } } });
-    await expect(notANumber.page.ports.runScript(4, '0 / 0', null)).resolves.toBe('tab 4\'s script answered:\nNaN');
+    await expect(notANumber.page.ports.runScript(4, '0 / 0', NO_WAIT)).resolves.toBe('tab 4\'s script answered:\nNaN');
     const empty = fakePage({ 'Runtime.evaluate': { result: { type: 'object', subtype: 'null', value: null } } });
-    await expect(empty.page.ports.runScript(4, 'localStorage.getItem("theme")', null)).resolves.toBe('tab 4\'s script answered:\nnull');
+    await expect(empty.page.ports.runScript(4, 'localStorage.getItem("theme")', NO_WAIT)).resolves.toBe('tab 4\'s script answered:\nnull');
   });
 
   it('stops a script still running when the protocol gives up waiting, a throwaway script after it', async () => {
     const { page, sent } = fakePage({ 'Runtime.evaluate': new PageTimeout(4, 'Runtime.evaluate', 15) });
-    await expect(page.ports.runScript(4, 'for (;;) {}', null)).resolves.toEqual({
+    await expect(page.ports.runScript(4, 'for (;;) {}', NO_WAIT)).resolves.toEqual({
       refused: 'tab 4\'s script did not answer in 15 seconds: one still running was stopped,'
         + ' but one awaiting a timer or promise was not, and `browser reload` ends it',
     });

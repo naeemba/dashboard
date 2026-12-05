@@ -57,3 +57,9 @@ One line per merged change: date and why.
   click opens, because job-search forms were reported ready with required parts empty, two
   "Add" buttons could not be told apart, and an agent patched the page's click to upload a cover
   photo
+- 2026-12-06 — `eval` takes `--code`, awaits a promise the script answers, waits on `--until`
+  with `--timeout`, and writes to `--out`; `read` scrolls the page first; the browser skill
+  says when a screenshot is worth taking and the server gives one ToolSearch line for every
+  `browser_` tool, because agents wrote 57 of 106 scripts to files only to run them, polled
+  with repeated evals and 48 screenshots, an async script answered `{}`, and a LinkedIn read
+  missed sections loaded on scroll

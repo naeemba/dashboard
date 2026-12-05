@@ -31,8 +31,8 @@ export function fakePorts(
     focus: (tab) => { done.push(`focus ${tab}`); },
     emulate: async (tab, size) => { done.push(size === null ? `unsize ${tab}` : `size ${tab} ${size.width}x${size.height}`); },
     refsOf: () => new Map(Object.entries(refs)),
-    runScript: async (tab, script, waitFor) => {
-      done.push(`eval ${tab} ${JSON.stringify({ script, waitFor })}`);
+    runScript: async (tab, script, options) => {
+      done.push(`eval ${tab} ${JSON.stringify({ script, ...options })}`);
       return `tab ${tab}'s script answered nothing`;
     },
     fileInputOf: async (_tab, node) => fileInputs[node] ?? null,

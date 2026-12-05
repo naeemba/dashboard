@@ -15,6 +15,10 @@ export type PageAct =
   | { kind: 'press'; key: KeyEvent; node: number | null }
   | { kind: 'upload'; node: number; files: readonly string[] };
 
+// How `browser eval` runs its script: once `waitFor` matches and then `until` is true, each waited on
+// for `timeout` seconds (10 when null), its answer written to the file `out` names when there is one.
+export type ScriptOptions = { waitFor: string | null; until: string | null; timeout: number | null; out: string | null };
+
 export type BrowserPorts = {
   browserOf(projectPath: string): BrowserState;
   // Every project's tabs, for a door that names a tab by its id alone: the browser command.
@@ -48,9 +52,9 @@ export type BrowserPorts = {
   mainOf(pane: string): number;
   // Whether a file is there to upload: a regular file this user can see.
   isFile(file: string): Promise<boolean>;
-  // The script run in the page once `waitFor` matches, if one is given: the line saying where its
+  // The script run in the page once its waits are met: the line saying what it answered or where the
   // answer was saved, or why it was not.
-  runScript(id: number, script: string, waitFor: string | null): Promise<string | Refused>;
+  runScript(id: number, script: string, options: ScriptOptions): Promise<string | Refused>;
   // A new proxy for every project's browser to send its listed hosts through: each session given its
   // PAC script, with its open connections closed so none is reused past the change.
   useProxy(proxy: BrowserProxy | null): Promise<void>;

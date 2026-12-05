@@ -3,12 +3,8 @@
 // skill's description, so the description names the tasks: on 2.55 workers holding every browser_
 // tool still browsed in Claude in Chrome, whose two skills named theirs (browser-decision-8).
 import { DEFAULT_READ_TOKENS } from '../browser/page-reader';
-import { BROWSER_SIGN_IN, CHROME_STAYS, DASHBOARD_TOOLS, MCP_SERVER_NAME } from '../command/mcp-tools';
+import { BROWSER_SIGN_IN, BROWSER_TOOL_SEARCH, CHROME_STAYS, MCP_SERVER_NAME } from '../command/mcp-tools';
 import { LONG_RUNS } from './background-runs';
-
-// Every browser tool's full name, for the one ToolSearch call that loads them.
-const BROWSER_TOOLS = DASHBOARD_TOOLS.filter((each) => each.name.startsWith('browser_'))
-  .map((each) => `mcp__${MCP_SERVER_NAME}__${each.name}`).join(',');
 
 export const DASHBOARD_BROWSER_SKILL = `---
 name: dashboard-browser
@@ -23,7 +19,7 @@ is not one: this skill does not apply there.
 
 - Its sign-ins are kept, per project: a site signed in once stays signed in for
   every later session in that project.
-- \`browser_eval\` runs a script file of any length and prints its answer, or
+- \`browser_eval\` runs code or a script file of any length and prints its answer, or
   saves a long one to a file, so a long extraction is neither cut short nor
   dumped into the session.
 - \`browser_read\` turns the page into markdown in the app, so a page behind a
@@ -35,7 +31,7 @@ is not one: this skill does not apply there.
 When the tools are deferred, load them in one ToolSearch call, not one at a
 time:
 
-    select:${BROWSER_TOOLS}
+    ${BROWSER_TOOL_SEARCH}
 
 ## The steps
 
@@ -45,7 +41,8 @@ time:
    page of your own without a server, open it as a \`data:text/html,...\` address;
    a \`file:\` address is refused.
 2. \`browser_read\` prints the page's main content as markdown, cut at ${DEFAULT_READ_TOKENS}
-   tokens unless \`max-tokens\` says otherwise; \`selector\` reads one part.
+   tokens unless \`max-tokens\` says otherwise; \`selector\` reads one part. It
+   scrolls down the page first, so sections a page loads on scrolling are read.
 3. \`browser_snapshot\` lists what can be clicked or typed in, each with a ref
    such as \`e3\`; \`browser_click\`, \`browser_type\` and \`browser_press\` act on a
    ref. Take a new snapshot after the page changes. Controls come under the
@@ -60,13 +57,21 @@ time:
    answered, so no dialog shows; never patch the page's click). Its path is whole
    or from your folder. Leave the filled form in its tab for the person to review
    and submit; never press Submit unless told.
-4. For anything scripted (every job on a results page, a table's rows), write
-   the script to a file, then \`browser_eval\` the file, with \`wait-for\` naming
-   a selector that is there once the page has rendered. Its last expression is
-   the answer, printed when short; a long one is saved, so read the file whose
-   path it prints.
+4. For anything scripted (every job on a results page, a table's rows),
+   \`browser_eval\` with the script as \`code\`, or as a \`file\` when it is long.
+   Its last expression is the answer, a promise awaited (an async function
+   called last answers what it returns); printed when short, a long one saved,
+   so read the file whose path it prints, and \`out\` writes it to a file of
+   yours whatever its length. To wait for the page first, \`wait-for\` names a
+   selector that is there once it has rendered, and \`until\` an expression
+   looked at every tenth of a second until it is true; each waits 10 seconds
+   unless \`timeout\` says otherwise. Never poll with repeated evals or
+   screenshots. Top-level let and const stay declared in the tab between calls:
+   wrap a script in { } to keep its names its own.
 5. \`browser_screenshot\` for a picture (\`full\` for the whole page, \`element\`
-   for one part); \`browser_resize\` to 390x844 first for a phone's layout.
+   for one part), only to check a layout or to capture a failure: text a read or
+   a snapshot already showed needs no picture. \`browser_resize\` to 390x844
+   first for a phone's layout.
    \`browser_console\` and \`browser_network\` show what the page got wrong.
    A tab you hold runs as a foreground tab though the person never sees it:
    \`document.visibilityState\` reads visible, it paints, and its frames and

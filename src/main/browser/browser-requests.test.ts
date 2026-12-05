@@ -55,14 +55,14 @@ describe('browserRequests', () => {
     await door.ask('2:1', { verb: 'back', tab: 4 });
     await door.ask('2:1', { verb: 'reset', tab: 4 });
     await door.ask('2:1', { verb: 'press', tab: 4, key: 'Enter', ref: null });
-    await door.ask('2:1', { verb: 'eval', tab: 4, script: 'document.title', waitFor: 'main' });
+    await door.ask('2:1', { verb: 'eval', tab: 4, script: 'document.title', waitFor: 'main', until: null, timeout: 5, out: null });
     await door.ask('2:1', { verb: 'close', tab: 5 });
     expect(door.used).toEqual(['2:1 4', '2:1 4', '2:1 4', '2:1 4', '2:1 5']);
     expect(door.calls).toEqual([
       'step {"pane":"2:1","tab":4,"step":"back"}',
       'resize {"pane":"2:1","tab":4}',
       'press {"pane":"2:1","tab":4,"key":"Enter","ref":null}',
-      'eval {"pane":"2:1","tab":4,"script":"document.title","waitFor":"main"}',
+      'eval {"pane":"2:1","tab":4,"script":"document.title","waitFor":"main","until":null,"timeout":5,"out":null}',
       'close {"pane":"2:1","tab":5}',
     ]);
   });

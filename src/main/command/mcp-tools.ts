@@ -135,8 +135,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     TAB, word('key', 'the key'), optionalWord('ref', 'the ref to press it in')]),
   tool('browser upload', 'Set an <input type=file>\'s files, as the file dialog would: a form\'s CV; on a button, answer the file chooser its click opens', [
     TAB, REF, word('files', 'each file\'s path, whole or from the session\'s folder; more than one only when the input takes many', 'strings')]),
-  tool('browser eval', 'Run a JavaScript file in the page; prints its last expression\'s value, or saves a long one to a file and prints the path', [
-    TAB, word('file', 'path of the .js file to run'), flag('wait-for', 'run once this CSS selector matches, 10 seconds at most')]),
+  tool('browser eval', 'Run JavaScript in the page, a file or code; prints its last expression\'s value, a promise awaited, or saves a long one to a file and prints the path', [
+    TAB, optionalWord('file', 'path of a .js file to run, for a long script'), flag('code', 'the JavaScript to run, instead of a file'),
+    flag('wait-for', 'run once this CSS selector matches'), flag('until', 'run once this JavaScript expression is true, looked at every tenth of a second'),
+    flag('timeout', 'seconds each wait takes at most, 10 unless set', 'number'), flag('out', 'always write the answer to this file, and print its path')]),
   tool('browser console', 'The last errors the page logged', [TAB]),
   tool('browser network', 'The last requests that failed', [TAB]),
 
@@ -193,6 +195,13 @@ export const CHROME_STAYS = 'Claude in Chrome stays the right one when the page 
   + ' profile or one of its extensions, or the person asks for Chrome; Playwright when the person asks for it'
   + ' or the project\'s own tests run on it.';
 
+export const MCP_SERVER_NAME = 'dashboard';
+
+// The one ToolSearch query that loads every browser tool, which a session loading them one at a time
+// spent ten calls on.
+export const BROWSER_TOOL_SEARCH = `select:${DASHBOARD_TOOLS.filter((each) => each.name.startsWith('browser_'))
+  .map((each) => `mcp__${MCP_SERVER_NAME}__${each.name}`).join(',')}`;
+
 // What the server tells every session about itself, once, and when its browser is the one to reach
 // for: the retro that asked for this found every page check done in Playwright or Claude in Chrome,
 // and one sentence did not change that, so the browser has a when-to-use block of its own and the
@@ -200,18 +209,17 @@ export const CHROME_STAYS = 'Claude in Chrome stays the right one when the page 
 export const SERVER_INSTRUCTIONS = 'The Dashboard app this session runs in: its board, its worker panes, its projects and its'
   + ` browser. To land a pull request, ${LAND_IN_BASH}; to wait on its CI without merging, ${WAIT_IN_BASH}.`
   + '\n\nWHEN TO USE the browser_ tools, instead of Claude in Chrome (mcp__claude-in-chrome__*) or Playwright'
-  + ' (mcp__plugin_playwright_*): each project\'s browser keeps its own sign-ins, browser_eval runs a script file'
+  + ' (mcp__plugin_playwright_*): each project\'s browser keeps its own sign-ins, browser_eval runs code or a script file'
   + ' of any length and prints its answer, or saves a long one to a file, and browser_screenshot answers with the picture.'
   + '\n- reading any web page: a job board, LinkedIn, a company\'s site, docs, an issue or pull request'
-  + '\n- scraping or extracting from a page: write the script to a file and browser_eval it'
+  + '\n- scraping or extracting from a page: browser_eval its code, or a script file for a long one'
   + '\n- checking a frontend or layout change, at a phone\'s width with browser_resize'
   + '\n- a screenshot of a page, for a pull request or to look at it'
   + '\n- filling in or clicking through a page: browser_snapshot, then browser_click and browser_type, and'
   + ' browser_upload for a file such as a CV; leave the filled form in its tab for the person to review and'
   + ' submit, and never press Submit unless told'
-  + `\nRead the dashboard-browser skill first. ${BROWSER_SIGN_IN} ${CHROME_STAYS}`;
-
-export const MCP_SERVER_NAME = 'dashboard';
+  + `\nRead the dashboard-browser skill first. Load every browser_ tool in one ToolSearch call: ${BROWSER_TOOL_SEARCH}`
+  + `\n${BROWSER_SIGN_IN} ${CHROME_STAYS}`;
 
 export function toolNamed(name: string): DashboardTool | undefined {
   return DASHBOARD_TOOLS.find((each) => each.name === name);

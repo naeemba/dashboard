@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
 import { fakePorts } from './browser-fixture';
-import { browserClick, browserEval, browserPress, browserResize, browserType, browserUpload } from './page';
+import { browserClick, browserEval, browserPress, browserResize, browserType, browserUpload, LONGEST_WAIT_SECONDS } from './page';
 
 const project = '/work/api';
 const tabs = { [project]: { tabs: [{ id: 4, url: 'about:blank', title: '', holder: '3:1' }], active: 4 } };
@@ -106,7 +106,20 @@ describe('browser.eval', () => {
     const ports = held();
     await expect(bind(browserEval, ports).call({ pane: '3:1', tab: 4, script: 'document.title', waitFor: '  ' }))
       .resolves.toEqual({ output: 'tab 4\'s script answered nothing' });
-    expect(ports.done).toEqual(['eval 4 {"script":"document.title","waitFor":null}']);
+    expect(ports.done).toEqual(['eval 4 {"script":"document.title","waitFor":null,"until":null,"timeout":null,"out":null}']);
+  });
+
+  it('takes a timeout of whole seconds up to the longest, and an out file only as a whole path', async () => {
+    const ports = held();
+    const run = (extra: Record<string, unknown>) => bind(browserEval, ports).call({ pane: '3:1', tab: 4, script: '1', ...extra });
+    const refusedTimeout = { refused: `--timeout takes a whole number of seconds from 1 to ${LONGEST_WAIT_SECONDS}` };
+    await expect(run({ timeout: 0 })).resolves.toEqual(refusedTimeout);
+    await expect(run({ timeout: LONGEST_WAIT_SECONDS + 1 })).resolves.toEqual(refusedTimeout);
+    await expect(run({ timeout: 'soon' })).resolves.toEqual(refusedTimeout);
+    await expect(run({ out: 'answer.json' })).resolves.toEqual({ refused: 'answer.json is not a whole path' });
+    expect(ports.done).toEqual([]);
+    await run({ timeout: LONGEST_WAIT_SECONDS, until: ' window.ready ', out: '/work/answer.json' });
+    expect(ports.done).toEqual([`eval 4 {"script":"1","waitFor":null,"until":"window.ready","timeout":${LONGEST_WAIT_SECONDS},"out":"/work/answer.json"}`]);
   });
 
   it('refuses an empty script, and a tab another pane holds', async () => {

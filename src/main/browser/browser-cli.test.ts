@@ -33,8 +33,10 @@ describe('parseBrowserCommand', () => {
     expect(command('press', '3', 'Enter', 'e4')).toEqual({ verb: 'press', tab: 3, key: 'Enter', ref: 'e4' });
     expect(command('upload', '3', 'e4', 'cv.pdf', '/home/me/letter.pdf'))
       .toEqual({ verb: 'upload', tab: 3, ref: 'e4', files: ['cv.pdf', '/home/me/letter.pdf'] });
-    expect(command('eval', '3', 'jobs.js', '--wait-for', '.job')).toEqual({ verb: 'eval', tab: 3, file: 'jobs.js', waitFor: '.job' });
-    expect(command('eval', '3', 'jobs.js')).toEqual({ verb: 'eval', tab: 3, file: 'jobs.js', waitFor: null });
+    expect(command('eval', '3', 'jobs.js', '--wait-for', '.job'))
+      .toEqual({ verb: 'eval', tab: 3, source: { file: 'jobs.js' }, waitFor: '.job', until: null, timeout: null, out: null });
+    expect(command('eval', '3', '--code', 'document.title', '--until', 'window.ready', '--timeout', '30', '--out', 'title.txt'))
+      .toEqual({ verb: 'eval', tab: 3, source: { code: 'document.title' }, waitFor: null, until: 'window.ready', timeout: 30, out: 'title.txt' });
   });
 
   it('refuses what it cannot read, before the app is asked', () => {
@@ -47,7 +49,9 @@ describe('parseBrowserCommand', () => {
     expect(command('click', '3', 'e1', '--full')).toBe('no --full here; this command takes no flags');
     expect(command('read', '3', '--max-tokens=800')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: null });
     expect(command('open')).toBe('browser open takes one address');
-    expect(command('eval', '3')).toBe('browser eval takes a tab id and a script file');
+    expect(command('eval', '3')).toBe('browser eval takes a tab id and a script file, or a tab id and --code');
+    expect(command('eval', '3', 'jobs.js', '--code', '1')).toBe('browser eval takes a tab id and a script file, or a tab id and --code');
+    expect(command('eval', '3', 'jobs.js', '--timeout', 'soon')).toBe('--timeout takes a whole number of seconds');
     expect(command('upload', '3', 'e4')).toBe('browser upload takes a tab id, a ref and one file or more');
     expect(command('fly', '3')).toMatch(/^no such verb: browser fly/);
   });
@@ -62,10 +66,12 @@ describe('wholeFiles', () => {
 });
 
 describe('evalRequest', () => {
-  const evaluate = { verb: 'eval', tab: 3, file: 'jobs.js', waitFor: '.job' } as const;
+  const evaluate = { verb: 'eval', tab: 3, source: { file: 'jobs.js' }, waitFor: '.job', until: null, timeout: 20, out: '/work/out.json' } as const;
 
   it('sends the script the file holds, in place of its path', () => {
-    expect(evalRequest(evaluate, 'document.title')).toEqual({ ok: true, request: { verb: 'eval', tab: 3, waitFor: '.job', script: 'document.title' } });
+    expect(evalRequest(evaluate, 'document.title')).toEqual({
+      ok: true, request: { verb: 'eval', tab: 3, waitFor: '.job', until: null, timeout: 20, out: '/work/out.json', script: 'document.title' },
+    });
   });
 
   it('refuses with the read\'s failure when the file cannot be read', () => {

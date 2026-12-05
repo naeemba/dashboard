@@ -23,8 +23,10 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
   }
   let command: BrowserRequest;
   if (parsed.command.verb === 'eval') {
-    const read = await readFile(parsed.command.file, 'utf8').catch((error: unknown) => ({ failed: failureText(error) }));
-    const evaluated = evalRequest(parsed.command, read);
+    const { source, out } = parsed.command;
+    const read = 'code' in source ? source.code : await readFile(source.file, 'utf8').catch((error: unknown) => ({ failed: failureText(error) }));
+    const whole = out === null ? null : wholeFiles([out], homedir(), process.cwd())[0];
+    const evaluated = evalRequest({ ...parsed.command, out: whole }, read);
     if (!evaluated.ok) {
       process.stderr.write(`${evaluated.message}\n`);
       return 1;

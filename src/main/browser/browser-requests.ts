@@ -73,7 +73,10 @@ async function act(ports: BrowserRequestPorts, pane: string, command: BrowserReq
     case 'type': return sessionReply(await actions.type.call({ ...onTab, ref: command.ref, text: command.text }));
     case 'press': return sessionReply(await actions.press.call({ ...onTab, key: command.key, ref: command.ref }));
     case 'upload': return sessionReply(await actions.upload.call({ ...onTab, ref: command.ref, files: command.files }));
-    case 'eval': return sessionReply(await actions.eval.call({ ...onTab, script: command.script, waitFor: command.waitFor }));
+    case 'eval': {
+      const { script, waitFor, until, timeout, out } = command;
+      return sessionReply(await actions.eval.call({ ...onTab, script, waitFor, until, timeout, out }));
+    }
     case 'read': return reply(await reads.read(pane, command.tab, command));
     case 'screenshot': return reply(await reads.screenshot(pane, command.tab, command));
     case 'snapshot': return reply(await reads.snapshot(pane, command.tab, null));

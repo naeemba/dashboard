@@ -4,7 +4,7 @@ import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
 import { NO_TABS, type BrowserState, type ViewportSize } from '../../shared/browser/browser';
-import type { PageAct } from '../actions/browser/browser-ports';
+import type { PageAct, ScriptOptions } from '../actions/browser/browser-ports';
 import { isRefused } from '../actions/action';
 import { heldTab, tabLines } from './browser-holds';
 import { PageTimeout, type PagePorts } from './browser-views';
@@ -58,13 +58,41 @@ const CHOOSER_WAIT_MS = 5000;
 // The longest answer `browser eval` prints itself; past it the answer goes to a file, whose path is
 // printed. About a screen of text, so a count or a short list costs no second call.
 export const INLINE_ANSWER_CHARACTERS = 2000;
-// How long `browser eval --wait-for` waits for its selector to match, looking every tenth of a second.
-const WAIT_FOR_MS = 10_000;
-const WAIT_SCRIPT = `(selector, ms) => new Promise((done) => {
+// How long each of `browser eval`'s waits takes when --timeout names none, and the longest one look
+// in the page waits: under the protocol's own 15 seconds, so a longer wait is several looks.
+const WAIT_SECONDS = 10;
+const LOOK_MS = 10_000;
+// Looks every tenth of a second until `check` answers something true or `ms` pass; a check that
+// throws, such as a selector the page does not take, throws.
+const WAIT_SCRIPT = `(check, ms) => new Promise((done, fail) => {
   const end = Date.now() + ms;
-  const look = () => document.querySelector(selector) ? done(true) : Date.now() > end ? done(false) : setTimeout(look, 100);
+  const look = async () => {
+    try { if (await check()) return done(true); } catch (error) { return fail(error); }
+    if (Date.now() > end) done(false); else setTimeout(look, 100);
+  };
   look();
 })`;
+// What a script answers that is no plain value, awaited when it is a promise or a thenable, then
+// read by value. replMode awaits only its own wrapper, so `(async () => ...)()` answered {}.
+const SETTLED = 'async function () { return await this; }';
+const SCRIPT_GROUP = 'browser-eval';
+
+// What `browser read` does first: scrolls the page down a screen at a time, so content a page loads
+// only once it is scrolled to (a LinkedIn profile's sections) is there to read, then back where it
+// was. It stops at the bottom once the page stops growing, or after LAZY_STEPS screens.
+// ponytail: scrolls the document only; a page scrolling an inner panel stays unloaded below it.
+const LAZY_STEPS = 20;
+const SCROLL_SCRIPT = `async (steps) => {
+  const page = document.scrollingElement ?? document.documentElement;
+  const start = page.scrollTop;
+  for (let step = 0; step < steps && page.scrollHeight > innerHeight; step++) {
+    const height = page.scrollHeight;
+    page.scrollTop += innerHeight;
+    await new Promise((done) => setTimeout(done, 200));
+    if (page.scrollTop + innerHeight >= page.scrollHeight - 1 && page.scrollHeight === height) break;
+  }
+  page.scrollTop = start;
+}`;
 
 type ReadOptions = { maxTokens: number | null; selector: string | null };
 type ShotOptions = { full: boolean; element: string | null };
@@ -231,6 +259,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   async function read(id: number, { maxTokens, selector }: ReadOptions): Promise<string | Refused> {
+    await evaluate(id, `(${SCROLL_SCRIPT})(${LAZY_STEPS})`).catch(() => undefined);
     const page = await evaluate(id, `(${READ_SCRIPT})(${JSON.stringify(selector)})`);
     if ('thrown' in page) return { refused: selector === null ? `tab ${id}'s page could not be read: ${page.thrown}` : notASelector(selector, page.thrown) };
     const value = page.value as ReaderPage;
@@ -267,20 +296,48 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return save(id, 'png', picture);
   }
 
-  // The script's answer, after the selector it waits for matches: a string as it is, anything else
-  // as JSON, printed when short and else saved to a file whose path is printed, so a long answer
-  // never fills a session (browser-decision-7).
-  // replMode lets the script await at its top level and answers its last expression's value.
-  async function runScript(id: number, script: string, waitFor: string | null): Promise<string | Refused> {
+  // Whether `check`, a function's source, came true within the seconds, looked for LOOK_MS at a time.
+  async function waited(id: number, check: string, seconds: number): Promise<{ value: unknown } | { thrown: string }> {
+    let found: { value: unknown } | { thrown: string } = { value: false };
+    for (let left = seconds * 1000; left > 0 && 'value' in found && found.value !== true; left -= LOOK_MS) {
+      found = await evaluate(id, `(${WAIT_SCRIPT})(${check}, ${Math.min(left, LOOK_MS)})`);
+    }
+    return found;
+  }
+
+  // The script's last expression's value, a promise or thenable it answers awaited. replMode lets
+  // it await at its top level. A value that is an object is held by reference until read.
+  async function scriptAnswer(id: number, script: string): Promise<{ value: unknown } | { thrown: string }> {
+    const ran = await pages.send(id, 'Runtime.evaluate', { expression: script, awaitPromise: true, replMode: true, objectGroup: SCRIPT_GROUP });
+    const objectId = isRecord(ran) && !isRecord(ran.exceptionDetails) && isRecord(ran.result) ? ran.result.objectId : undefined;
+    if (typeof objectId !== 'string') return evaluated(ran);
+    try {
+      return evaluated(await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SETTLED, awaitPromise: true, returnByValue: true }));
+    } finally {
+      await pages.send(id, 'Runtime.releaseObjectGroup', { objectGroup: SCRIPT_GROUP }).catch(() => undefined);
+    }
+  }
+
+  // The script's answer, once its waits are met: a string as it is, anything else as JSON, printed
+  // when short and else saved to a file whose path is printed, so a long answer never fills a
+  // session (browser-decision-7); written to `out` whatever its length when one is named.
+  async function runScript(id: number, script: string, { waitFor, until, timeout, out }: ScriptOptions): Promise<string | Refused> {
     await pages.loaded(id);
+    const seconds = timeout ?? WAIT_SECONDS;
     if (waitFor !== null) {
-      const found = await evaluate(id, `(${WAIT_SCRIPT})(${JSON.stringify(waitFor)}, ${WAIT_FOR_MS})`);
+      const found = await waited(id, `() => document.querySelector(${JSON.stringify(waitFor)})`, seconds);
       if ('thrown' in found) return { refused: notASelector(waitFor, found.thrown) };
-      if (found.value !== true) return { refused: `nothing in tab ${id} matched ${waitFor} in ${WAIT_FOR_MS / 1000} seconds` };
+      if (found.value !== true) return { refused: `nothing in tab ${id} matched ${waitFor} in ${seconds} seconds` };
+    }
+    if (until !== null) {
+      // The newline ends a comment the expression closes with, so it does not swallow the bracket.
+      const found = await waited(id, `async () => (${until}\n)`, seconds);
+      if ('thrown' in found) return { refused: `tab ${id}'s --until threw: ${found.thrown}` };
+      if (found.value !== true) return { refused: `${until} was not true in tab ${id} in ${seconds} seconds` };
     }
     let answer: Awaited<ReturnType<typeof evaluate>>;
     try {
-      answer = await evaluate(id, script, { replMode: true });
+      answer = await scriptAnswer(id, script);
     } catch (error) {
       if (!(error instanceof PageTimeout)) throw error;
       // Handled off the page's thread, so it stops a busy loop. It ends the current or else the next
@@ -297,6 +354,10 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (answer.value === undefined) return `tab ${id}'s script answered nothing`;
     const isText = typeof answer.value === 'string';
     const text = isText ? answer.value as string : JSON.stringify(answer.value, null, 2);
+    if (out !== null) {
+      const failed = await writeFile(out, text).then(() => null, failureText);
+      return failed === null ? `tab ${id}'s script answered ${text.length} characters: ${out}` : { refused: `tab ${id}'s answer could not be written to ${out}: ${failed}` };
+    }
     if (text.length <= INLINE_ANSWER_CHARACTERS) return `tab ${id}'s script answered:\n${text}`;
     const file = await save(id, isText ? 'txt' : 'json', text);
     return `tab ${id}'s script answered ${text.length} characters: ${file}`;
