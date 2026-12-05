@@ -1,0 +1,11 @@
+{
+  "id": "e3ce5e66-8e32-46e3-b591-fd69fbb83592",
+  "title": "Browser eval: inline code, awaits a Promise, waits on a condition; read loads lazy content; clipboard writes work",
+  "notes": "Retro 2026-12-06 + bug report from main-job-search. (1) eval awaits a returned thenable with a timeout: '(async()=>{await new Promise(r=>setTimeout(r,500)); return \"x\"})()' answers {} today. (2) eval takes inline code too (57 of 106 evals needed a separate heredoc to write /tmp/*.js first); the file stays for long scripts. (3) eval --until <expression> --timeout polls in the page (agents polled with repeated evals and screenshots; only --wait-for <css> exists). (4) output inline vs saved-to-file is not predictable for a script: add --out <file> to always write there. (5) read scrolls to load lazy content, or warns when the text is suspiciously short (LinkedIn profile read ~299 tokens, agent then advised adding a Projects section that existed). (6) A page's copy to clipboard (LinkedIn 'Copy link to post') never reaches the system clipboard (wl-paste keeps the old value; neither navigator.clipboard.writeText nor execCommand('copy') were seen called) — find why in the embedded browser (permission handler for clipboard-sanitized-write/clipboard-read? focus?) and make it work as in Chrome. (7) dashboard-browser skill: screenshot only to check layout or capture a failure (48 screenshots in one session, many confirming text a snapshot had), and give one ToolSearch line loading every browser_ tool (a main loaded them one at a time, 10 calls).",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-05T21:49:17.023Z",
+  "updatedAt": "2026-12-05T21:49:17.023Z",
+  "column": "Backlog",
+  "order": 9
+}
