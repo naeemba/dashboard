@@ -205,3 +205,7 @@ One line per merged change: date and why.
   `waits on card <id>`: the id told the reader nothing without a board lookup
 - 2026-12-06 — `pane send` into a pane whose review is starting is refused instead of answering
   `typed` for text that only reached the hidden shell; a fix main sent there was lost unseen
+- 2026-12-06 — A project's main starting work on another project's page is refused and told to ask
+  that project's main: accounting's main started a ledgeria worker that reported to ledger's main,
+  which knew nothing of it, and the user relayed. `pane report` on a released pane says when and by
+  whom, with its last message, where accounting's five lookups got `not a pane of this project`

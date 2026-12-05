@@ -18,6 +18,8 @@ import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice, 
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
+import { askerName, crossProjectRefusal, type Asker } from './cross-project';
+import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog, type WorkflowRun } from './watchdog';
@@ -293,8 +295,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const mainPauses = new Map<string, { waiting: StopWaiting; since: number }>();
   // When each worker's hooks last spoke, for its stall (stall.ts).
   const stalls = stallWatch(ports.stallMinutes);
+  const releasedLedger = releasedPanes();
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
   const forgetWorker = (id: string) => {
+    if (dispatched.has(id) || lastMessages.has(id)) releasedLedger.letGo(id, nameOfPane(id), lastMessages.get(id), Date.now());
     appTurns.delete(id);
     transcripts.delete(id);
     notices.forget(id);
@@ -461,9 +465,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   }
 
   // `pane start`: its --project read here, where the asker is known, then the pool's.
-  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null): Promise<{ output: string } | Refused> | Refused {
+  function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asker: Asker): Promise<{ output: string } | Refused> | Refused {
     const found = command.project === null ? null : ports.findProject(command.project);
     if (found !== null && !found.ok) return { refused: found.message };
+    const crossProject = found === null ? null : crossProjectRefusal(asker, found.path);
+    if (crossProject !== null) return { refused: crossProject };
     const { project, first, after, prompt, card, worktree, as } = command;
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: found?.path ?? projectPath, cardId: card, after, first, returnTo: null,
@@ -539,6 +545,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const lines = sessionLines(ports, {
     stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork,
     lastMessage: (id) => lastMessages.get(id),
+    released: releasedLedger.report,
     dispatched,
     said: (id) => states.get(id),
   });
@@ -585,6 +592,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   });
 
   // Send and release are refused a pane the asker may not touch before the action is asked.
+  // A release or finish the command asked for, by the session it came from (released-panes.ts).
+  const releaseAsked = (id: string, slot: number, asker: Asker, act: () => Promise<{ output: string } | Refused>) => onWorker(id, slot, () => releasedLedger.askedBy(id, askerName(asker), act));
   async function onWorker(id: string, slot: number, act: () => Promise<{ output: string } | Refused>): Promise<SessionReply> {
     const refusal = worker(id, slot);
     return refusal === null ? sessionReply(await act()) : refused(refusal);
@@ -708,10 +717,14 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // The switch's answer, warned when it handed a worker a brief naming another browser (browser-brief.ts).
     const answer = async (): Promise<SessionReply> => {
       switch (command.kind) {
-        case 'claim': return sessionReply(await claim.call({ slot, project: command.project }));
+        case 'claim': {
+          const named = command.project === null ? null : ports.findProject(command.project);
+          const crossProject = named?.ok === true ? crossProjectRefusal(request, named.path) : null;
+          return crossProject === null ? sessionReply(await claim.call({ slot, project: command.project })) : refused(crossProject);
+        }
         case 'list': return lines.list(slot, command.all, command.reports);
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
-        case 'start': return sessionReply(await start(command, projectPath, folder));
+        case 'start': return sessionReply(await start(command, projectPath, folder, request));
         case 'queue': return sessionReply(await pool.queue.call({ queueId: command.queueId }));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ queueId: command.queueId, dispatcherPath: projectPath }));
         case 'run': {
@@ -722,8 +735,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, command.prompt, command.card, command.worktree, folder, command.as));
           return typeof held === 'string' ? refused(held) : await held;
         }
-        case 'release': return await onWorker(command.id, slot, () => release.call({ id: command.id }));
-        case 'finish': return await onWorker(command.id, slot, () => worktrees.finish(command.id));
+        case 'release': return await releaseAsked(command.id, slot, request, () => release.call({ id: command.id }));
+        case 'finish': return await releaseAsked(command.id, slot, request, () => worktrees.finish(command.id));
         case 'report': return lines.report(command.id, slot);
         case 'status': return await lines.status(slot, projectPath);
         case 'landed': return await worktrees.landed(slot, projectPath, command.by, command.name, command.from);

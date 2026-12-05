@@ -21,6 +21,8 @@ export type LinesLedger = {
   lastMessage(id: string): string | undefined;
   // Why the asking slot may not run or release the pane, or null when it may.
   worker(id: string, slot: number): string | null;
+  // What `pane report` says of a pane whose worker was let go of, if one was (released-panes.ts).
+  released(id: string): string | undefined;
   // Each worker a session run started, with the slot whose main ran it and what it was asked.
   dispatched: ReadonlyMap<string, { dispatcher: number; about: string }>;
   mainsWorker(id: string): boolean;
@@ -49,10 +51,16 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
   }
 
   // A worker's line from list and the last message it ended a turn with, so main learns what a worker
-  // got to without reading its session log by hand.
+  // got to without reading its session log by hand. A pane let go of and not open again, of any
+  // project, still answers with when, by whom, and its worker's last message, rather than that it is
+  // not one.
   function report(id: string, slot: number): SessionReply {
     const refusal = ledger.worker(id, slot);
-    if (refusal !== null) return refused(refusal);
+    if (refusal !== null) {
+      const { slot: paneSlot, index } = paneFromId(id);
+      const released = ports.openPanes(paneSlot).includes(index) ? undefined : ledger.released(id);
+      return released === undefined ? refused(refusal) : answered(released);
+    }
     return answered(`${paneLine(id)}\n\n${ledger.lastMessage(id) ?? 'It has not ended a turn since it was started.'}`);
   }
 

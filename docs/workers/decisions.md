@@ -987,3 +987,29 @@ did"; since the Stop hook sends `last_assistant_message`, it does.
   is still taken back. The notice's words are read when it is due, before the worker's state is
   cleared, and the pane is forgotten before its screen is dropped, while main's worker is still
   in it.
+
+## workers-decision-19: Work in another project goes through that project's main
+
+**A project's main asking for a pane on another project's page, by `pane start` or `pane claim` with
+`--project`, or by a `board ship`, `review` or move into either on another project's board, is
+refused with what to do instead: `project open <name>` prints that project's main, and a SendMessage
+to it carries the task and the asker's name. The main that receives one runs it on its own board and
+workers and messages the asker back** (`cross-project.ts`, the main prompt in `dispatch.ts`). The
+user ruled this on 2026-12-06 after the retro of 2026-12-04: accounting's main started a ledgeria
+live test in a pane on ledgeria's page; the worker reported to ledger's main, which did not know the
+task, filed a card and released the pane, and the user had to relay. Accounting then tried five
+lookups, and `pane report 4:1` answered `not a pane of this project` for the released pane.
+
+- **No new door.** SendMessage already reaches `main-<project>`, and `project open` already prints
+  that name once the session can be reached (projects README). A `project ask` command would have
+  been a second way to type into a main.
+- **Who asked is the request's pane, not its folder.** The command now sends its `DASHBOARD_PANE`
+  beside `DASHBOARD_PANE_PROJECT`; only place 0 of a project's page is a main. The manager's main is
+  about no project and dispatches into every one by `--project`, so it is left alone, as are a
+  worker and a command typed outside the app or in a worker pane's shell: you aim those yourself.
+- **The guard sits at the two socket doors**, the session command's and the board's
+  (`actionRequests`): every board verb that reaches the app starts work in its board's project.
+- **A released pane keeps its report.** `released-panes.ts` keeps, per pane id, when its worker was
+  let go of, by whom (the session that ran `pane release` or `finish`, else the app) and its last
+  message, until the next worker there is let go of. `pane report` answers with it, from any
+  project, while the pane is not open again; an open pane answers as before.

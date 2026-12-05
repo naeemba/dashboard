@@ -83,8 +83,9 @@ export type ToolCall = { id: string; name: string; about: string };
 // version is the command's build stamp, which the app refuses unless it is its own: app-handshake.ts.
 // paneProject is the path of the project the pane the command runs in belongs to, its
 // DASHBOARD_PANE_PROJECT (set by leasedPaneEnvironment), never the folder its shell runs in; left out outside a
-// pane, and an app from before it reads past it (own-pane.ts).
-export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string };
+// pane, and an app from before it reads past it (own-pane.ts). pane is the pane's id, its DASHBOARD_PANE,
+// which says whether a project's main asked (cross-project.ts).
+export type SessionRequest = { directory: string; args: readonly string[]; version?: string; paneProject?: string; pane?: string };
 // recorded: the refusal is already in the friction log, written by the queue (job-requests.ts), so the
 // heavy-run guard that asked leaves it there; an app from before it never says so.
 export type SessionReply = { ok: boolean; output: string; recorded?: true };
@@ -125,7 +126,8 @@ one is: queued, starting, or the line its main was told, \`started: ... in <pane
 worker running, blocked on a question or paused on its own background work holds its place; done
 frees it.
 claim opens a worker pane and prints its id: --project opens it on the page of the project
-~/.dashboard/projects.yaml calls that, opening the project first if it is closed. run starts Claude
+~/.dashboard/projects.yaml calls that, opening the project first if it is closed; a project's main
+naming another project, for claim or start, is refused and told to ask that project's main. run starts Claude
 in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
 budget): --card runs it in the worktree the card was shipped into, --worktree in a throwaway one
 removed when its pane goes, unless it holds work not on a remote (run answers once the project's

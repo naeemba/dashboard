@@ -111,6 +111,16 @@ describe('mainPrompt verbs', () => {
     expect(prompt).not.toContain('  run <id>');
   });
 
+  // Accounting's main started a worker on ledgeria's page, which reported to a main that knew nothing of it.
+  it('sends a project\'s main to another project\'s main for work there, and the manager\'s not', () => {
+    const prompt = mainPrompt('/work/api');
+    expect(prompt).toContain('--project naming another project is refused');
+    expect(prompt).toContain('SendMessage that session the task, saying you are main-api');
+    expect(prompt).toContain('A SendMessage from another project\'s main is a task I gave you through it');
+    expect(mainPrompt(MANAGER_FOLDER)).not.toContain('Other projects:');
+    expect(mainPrompt(MANAGER_FOLDER)).toContain('--project puts the pane on the page of the project of that name');
+  });
+
   // ~/.dashboard is in no project: both commands refuse there without --project.
   it('tells the manager\'s main which project ship and pr land run in', () => {
     const prompt = mainPrompt(MANAGER_FOLDER);
