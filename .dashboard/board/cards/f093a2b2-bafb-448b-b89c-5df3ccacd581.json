@@ -1,0 +1,11 @@
+{
+  "id": "f093a2b2-bafb-448b-b89c-5df3ccacd581",
+  "title": "pr land retries a merge refused only because board commits moved the base",
+  "notes": "Friction entry d54f8037: pr land failed with 'Base branch was modified' when a board write (comment/add/move) committed to main between the land's check and its merge (#515, #533). The base moved only by .dashboard/ board commits, which never change what CI tested; pr land should merge again (bounded retries) when every commit the base gained since its check touches only .dashboard/, and stop as today otherwise.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-05T21:49:45.030Z",
+  "updatedAt": "2026-12-05T21:49:45.030Z",
+  "column": "Backlog",
+  "order": 13
+}
