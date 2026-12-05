@@ -16,7 +16,7 @@ import { allCommands, hookRefusal, invocation, partsWithFolders, pastWrappers, s
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
-import { HEAVY_RUN_KINDS, LONGEST_BASH_MS } from '../jobs/job-cli';
+import { HEAVY_RUN_KINDS, LIGHT_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 
 // What may stand before the program a process's argv or a command line runs, with its flags,
 // assignments and timeout's duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096
@@ -444,8 +444,8 @@ export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdv
 // on heavy runs (HEAVY_RUNS) never reaches a subagent's prompt, and 15 of 26 refusals in a day were
 // review and fix subagents running a suite in their own call (2026-12-06). It waits on its job, as its
 // refusal says (registerLine).
-const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine('<command>', true)} One test file, a filter or one`
-  + ' folder still runs in your own call: that is how to tell a failure from load. Run an edit in a call of its own before the check.';
+const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine('<command>', true)} ${LIGHT_RUNS}`
+  + ' Run an edit in a call of its own before the check.';
 
 // The SubagentStart hook's answer, which Claude Code adds to the subagent's context.
 export const SUBAGENT_START_ANSWER = JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_HEAVY_RUNS } });
