@@ -285,8 +285,9 @@ ship cuts a branch. Offline, with no remote, or with a push refused for any
 other reason, or with a sync that fails any other way, the board is written
 where it is as before, and the app logs one
 warning per project (`board` kind) until a sync goes through; the command prints
-it on each run. Not in a worktree: there the `board` command refuses the change
-with the same reason and writes nothing, since a card file written in a worktree
+it on each run that writes something here, never on a read, a refusal or a help
+line. Not in a worktree: there the `board` command refuses the change with the
+same reason and writes nothing, since a card file written in a worktree
 is its branch's and would be merged onto main with the column it had that day
 (`notSyncedRefusal`). A repository whose main refuses pushes therefore refuses
 every board change from its worktrees; only a dropped connection is worth
@@ -411,6 +412,11 @@ board there does not parse, and when it cannot tell which branch on the remote i
   and a start two cards share is refused naming both (`board-cli.test.ts`).
 - Given a card with subtasks, when `board show <id>` runs, then a `Subtasks` block after the
   description lists each one's column, id and title (`board-cli.test.ts`).
+- Given six cards, when `board show <id>... --brief` runs, then each prints its `list` line and its
+  description's first three lines, no trail; without `--brief` each prints in full
+  (`board-cli.test.ts`).
+- Given any board command, when `board <command> --help` runs, then it prints that command's usage
+  lines, reads no board and asks no app (`board-cli.test.ts`).
 - Given `crm` in `~/.dashboard/projects.yaml`, when `dashboard board move <id> Done --project crm`
   runs from any folder, then the card moves on crm's board.
 - Given a worker pane in a card's worktree, when `board move <id> Done` (or

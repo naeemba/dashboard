@@ -233,6 +233,20 @@ function formatCard(board: Board, column: string, card: Card): string {
   ].join('\n');
 }
 
+// One card in a few lines, for `show --brief`: its `list` line and the head of its description. Six
+// cards shown in full came to 28KB, most of it trails main had no use for to pick what to ship.
+const BRIEF_NOTES_LINES = 3;
+function formatBrief(column: string, card: Card): string {
+  const count = commentCount(card);
+  const parts = [...flightParts(card), ...(count === '' ? [] : [count])];
+  const notes = card.notes.split('\n').filter((line) => line.trim() !== '');
+  return [
+    [column, card.priority, card.id, card.title].join('  ') + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`),
+    ...notes.slice(0, BRIEF_NOTES_LINES).map((line) => `  ${line}`),
+    ...(notes.length > BRIEF_NOTES_LINES ? ['  ...'] : []),
+  ].join('\n');
+}
+
 const isHelp = (word: string) => word === '--help' || word === '-h';
 
 // A command's own lines of USAGE, for `board <command> --help`, or null for no such command. Without it
@@ -334,13 +348,18 @@ export function runBoardCommand(
   }
 
   if (command === 'show') {
-    const [id, ...extra] = rest;
-    if (id === undefined) return { ok: false, message: 'show needs a card id' };
-    if (extra.length > 0) return { ok: false, message: 'show takes nothing after the id' };
-    const selection = findCard(board, id);
-    if ('message' in selection) return { ok: false, message: selection.message };
-    const column = board.columns[selection.column];
-    return { ok: true, output: formatCard(board, column.name, column.cards[selection.card]), board: null };
+    const brief = rest.includes('--brief');
+    const ids = rest.filter((word) => word !== '--brief');
+    if (ids.length === 0) return { ok: false, message: 'show needs a card id' };
+    const shown: string[] = [];
+    for (const id of ids) {
+      const selection = findCard(board, id);
+      if ('message' in selection) return { ok: false, message: selection.message };
+      const column = board.columns[selection.column];
+      const card = column.cards[selection.card];
+      shown.push(brief ? formatBrief(column.name, card) : formatCard(board, column.name, card));
+    }
+    return { ok: true, output: shown.join(brief ? '\n' : '\n\n'), board: null };
   }
 
   if (command === 'comment') {

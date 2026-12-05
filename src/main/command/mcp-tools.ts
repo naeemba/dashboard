@@ -57,7 +57,8 @@ const tool = (
 export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board list', 'Cards on the board, Done and Cancelled left out unless all or column names them', [
     flag('all', 'every column', 'boolean'), flag('column', 'only this column'), PROJECT]),
-  tool('board show', 'One card: description, subtasks, trail', [CARD, PROJECT]),
+  tool('board show', 'Cards in full: description, subtasks, trail; brief for each one\'s list line and the head of its description', [
+    word('ids', 'card ids, or any start of each only one card has', 'strings'), flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
   tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
     word('title', 'title'), flag('column', 'column, Backlog when left out'), PRIORITY, NOTES, PROJECT]),
   tool('board move', 'Move a card; into Ship ships it, into Review starts its review, Cancelled for one not to be done', [

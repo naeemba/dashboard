@@ -95,3 +95,6 @@ One line per merged change: date and why.
 - 2026-12-03 — A board write behind `time`, `stdbuf`, `xargs` or `find -exec`, or a removal of the
   board folder itself, is refused: reading the shell let those through where the old match had
   refused some (board-decision-8)
+- 2026-12-06 — `board <command> --help` prints that command's usage, the offline warning prints
+  only over a write, and `board show` takes several ids and `--brief`: `board add --help` was
+  refused with a warning about a write that never happened, and six cards in full came to 28KB

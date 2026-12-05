@@ -7,7 +7,7 @@ import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/setti
 export const USAGE = `board — the Dashboard board of the project you are in
 
   board list [--all] [--column <name>]
-  board show <id>
+  board show <id>... [--brief]
   board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]
   board move <id> <column>
   board ship <id> [--first] [--after <card id>]
@@ -47,5 +47,5 @@ A card that will not be done is kept, not deleted: \`board move <id> Cancelled\`
 Cancelled column after Done, which starts nothing.
 
 --notes replaces the card's description. To record what you found, use \`comment\`: it appends to the
-card's trail and takes nothing away. \`show\` prints one card with its description, its subtasks and its
-trail.`;
+card's trail and takes nothing away. \`show\` prints each card named with its description, its subtasks
+and its trail; --brief prints each one's list line and the first lines of its description.`;

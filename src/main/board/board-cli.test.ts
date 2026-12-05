@@ -177,7 +177,7 @@ describe('add', () => {
         output: '  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]\n\nboard --help says the rest',
       });
     }
-    expect(run(emptyBoard(), 'show', 'card', '--help')).toMatchObject({ ok: true, output: expect.stringMatching(/^ {2}board show <id>\n/) });
+    expect(run(emptyBoard(), 'show', 'card', '--help')).toMatchObject({ ok: true, output: expect.stringMatching(/^ {2}board show <id>\.\.\. \[--brief\]\n/) });
     expect(run(emptyBoard(), 'nope', '--help')).toMatchObject({ ok: false, message: expect.stringMatching(/^no such command: nope/) });
     expect(run(emptyBoard(), 'add', '--notes', 'why'))
       .toEqual({ ok: false, message: 'add needs a title before its flags' });
@@ -444,6 +444,22 @@ describe('show', () => {
 
   it('refuses a card that is not there', () => {
     expect(run(emptyBoard(), 'show', 'nope')).toMatchObject({ ok: false, message: 'no card with id nope' });
+  });
+
+  // Six cards in full came to 28KB of trails: --brief is each card's list line and its description's head.
+  it('shows several cards, and with --brief a few lines each', () => {
+    const { board, id } = withCard('One');
+    const described = boardAfter(boardAfter(board, 'set', id, '--notes', 'a\n\nb\nc\nd', '--branch', 'one'), 'comment', id, 'long trail');
+    const withSecond = boardAfter(described, 'add', 'Two');
+    const second = allCards(withSecond).find((card) => card.title === 'Two')!.id;
+    const full = run(withSecond, 'show', id, second);
+    expect(full.ok && full.output).toContain('long trail');
+    expect(full.ok && full.output).toContain(`\n\nBacklog  medium  ${second}  Two`);
+    expect(run(withSecond, 'show', '--brief', id, second)).toEqual({
+      ok: true, board: null,
+      output: `Backlog  medium  ${id}  One  (one · 1 comment)\n  a\n  b\n  c\n  ...\nBacklog  medium  ${second}  Two`,
+    });
+    expect(run(withSecond, 'show', id, 'nope')).toMatchObject({ ok: false, message: 'no card with id nope' });
   });
 });
 
