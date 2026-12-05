@@ -20,18 +20,22 @@ export type FeedbackTriagePorts = {
 
 export type FeedbackTriageResult = { ok: true; line: string } | { ok: false; message: string };
 
-// An entry id the log has, the card on the board `board` would use here, then the triage file changed.
+// Entry ids the log has, every one, the card on the board `board` would use here, then the triage file
+// changed for each, a line each: triage of a long list is one call, and a typo in one changes none.
 // From a worktree, its checkout's board even when the worktree has a committed copy of its own, which
 // `board` would read: the link must name the board the app watches, not a copy deleted after merge.
 export function feedbackTriage(
   command: Extract<FeedbackCommand, { verb: 'link' | 'handled' }>, ports: FeedbackTriagePorts,
 ): FeedbackTriageResult {
-  if (!ports.entries().some((entry) => entryId(entry) === command.entry)) {
-    return { ok: false, message: `no entry ${command.entry} in the friction log; feedback list prints each one's id` };
+  const known = new Set(ports.entries().map(entryId));
+  const unknown = command.entries.filter((entry) => !known.has(entry));
+  if (unknown.length > 0) {
+    return { ok: false, message: `no entry ${unknown.join(', ')} in the friction log, so nothing changed; feedback list prints each one's id` };
   }
   if (command.verb === 'handled') {
-    ports.change((records) => withHandled(records, command.entry, ports.now()));
-    return { ok: true, line: `${command.entry} handled` };
+    const now = ports.now();
+    ports.change((records) => command.entries.reduce((changed, entry) => withHandled(changed, entry, now), records));
+    return { ok: true, line: command.entries.map((entry) => `${entry} handled`).join('\n') };
   }
   const target = ports.target(command.project);
   if (!target.ok) return target;
@@ -41,6 +45,6 @@ export function feedbackTriage(
   const at = findCard(board, command.card);
   if ('message' in at) return { ok: false, message: `${at.message} on the board of ${project}` };
   const found = cardAt(board, at)!;
-  ports.change((records) => withLink(records, command.entry, { id: found.id, project }));
-  return { ok: true, line: `${command.entry} linked to ${found.title}` };
+  ports.change((records) => command.entries.reduce((changed, entry) => withLink(changed, entry, { id: found.id, project }), records));
+  return { ok: true, line: command.entries.map((entry) => `${entry} linked to ${found.title}`).join('\n') };
 }

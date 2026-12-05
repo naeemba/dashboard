@@ -57,9 +57,10 @@ cannot.
   its card's last change once in Done, the later) makes its group new again:
   the fix did not hold. A link replaces a tick: the group ticked, seen again
   and then linked reads linked.
-  `dashboard feedback link <entry> <card id> [--project <name>]` links one to
-  a card on the board of the folder you are in (its checkout's, from a
-  worktree), `feedback handled <entry>` ticks one; both are MCP tools too.
+  `dashboard feedback link <entry>... <card id> [--project <name>]` links each
+  to a card on the board of the folder you are in (its checkout's, from a
+  worktree), `feedback handled <entry>...` ticks each, so triage of a long
+  list is one call; an id not in the log changes none. Both are MCP tools too.
 
 ### On screen
 

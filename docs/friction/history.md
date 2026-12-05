@@ -17,3 +17,5 @@ One line per merged change: date and why.
   kept beside the log, repeats grouped into one row, and the section and
   `feedback list --new` show only what is new: as the log grew, every visit
   meant reading it all again, and 33 refusals of one call buried a new entry
+- 2026-12-06 — `feedback link` and `feedback handled` take several entry ids, and an unknown one
+  changes none: triage of a long list took a call per entry

@@ -13,7 +13,7 @@ import { ID_KINDS } from './docs-cli';
 type ParameterType = 'string' | 'number' | 'boolean' | 'strings';
 
 // A positional parameter is a word after the verb, in the order listed, `strings` a word for each
-// item and so the last; a flag is `--<name>`, a boolean one a switch, `strings` the flag given once
+// item and so the last, or followed only by a word the command reads off the end; a flag is `--<name>`, a boolean one a switch, `strings` the flag given once
 // for each item.
 export type ToolParameter = {
   name: string;
@@ -154,9 +154,9 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('since', 'only entries from this date (local) or time on'), flag('level', 'only this level', 'string', FRICTION_LEVELS),
     flag('kind', 'only this kind', 'string', FRICTION_KINDS), flag('project', 'only this project, by path or folder name'),
     flag('limit', 'how many of the newest to print, 50 unless set', 'number')]),
-  tool('feedback link', 'Link a friction entry, and every repeat of it, to a card; the card moved to Done, they count as handled', [
-    word('entry', 'entry id, as feedback_list prints it'), word('card', 'card id, or any start of it only one card has'), PROJECT]),
-  tool('feedback handled', 'Tick a friction entry, and every repeat of it, as handled', [word('entry', 'entry id, as feedback_list prints it')]),
+  tool('feedback link', 'Link friction entries, and every repeat of each, to a card; the card moved to Done, they count as handled', [
+    word('entries', 'entry ids, as feedback_list prints them', 'strings'), word('card', 'card id, or any start of it only one card has'), PROJECT]),
+  tool('feedback handled', 'Tick friction entries, and every repeat of each, as handled', [word('entries', 'entry ids, as feedback_list prints them', 'strings')]),
 ];
 
 // pr land and pr wait wait on CI for as long as it takes, longer than a tool call should hold a session.

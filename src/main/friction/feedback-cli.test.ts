@@ -29,15 +29,15 @@ describe('feedback', () => {
     expect(parseFeedbackCommand(['--colour', 'red', 'x'])).toMatchObject({ ok: false });
   });
 
-  it('reads link and handled, an entry and a card, and refuses what is missing or more', () => {
+  it('reads link and handled, entries and a card, and refuses what is missing', () => {
     expect(parseFeedbackCommand(['link', 'a1b2c3d4', '964a6154', '--project', 'dashboard'])).toEqual({
-      ok: true, command: { verb: 'link', entry: 'a1b2c3d4', card: '964a6154', project: 'dashboard' },
+      ok: true, command: { verb: 'link', entries: ['a1b2c3d4'], card: '964a6154', project: 'dashboard' },
     });
     expect(parseFeedbackCommand(['link', 'a1b2c3d4', '964a6154'])).toMatchObject({ command: { project: null } });
-    expect(parseFeedbackCommand(['link', 'a1b2c3d4'])).toMatchObject({ ok: false, message: expect.stringContaining('feedback link <entry> <card id>') });
-    expect(parseFeedbackCommand(['link', 'a', 'b', 'c'])).toMatchObject({ ok: false });
+    expect(parseFeedbackCommand(['link', 'a1b2c3d4'])).toMatchObject({ ok: false, message: expect.stringContaining('feedback link <entry>... <card id>') });
+    expect(parseFeedbackCommand(['link', 'a', 'b', 'c'])).toMatchObject({ ok: true, command: { entries: ['a', 'b'], card: 'c' } });
     expect(parseFeedbackCommand(['link', 'a', 'b', '--level', 'warn'])).toMatchObject({ ok: false });
-    expect(parseFeedbackCommand(['handled', 'a1b2c3d4'])).toEqual({ ok: true, command: { verb: 'handled', entry: 'a1b2c3d4' } });
+    expect(parseFeedbackCommand(['handled', 'a1b2c3d4', 'e5f6a7b8'])).toEqual({ ok: true, command: { verb: 'handled', entries: ['a1b2c3d4', 'e5f6a7b8'] } });
     expect(parseFeedbackCommand(['handled'])).toMatchObject({ ok: false });
     expect(parseFeedbackCommand(['handled', '--project', 'x'])).toMatchObject({ ok: false });
   });

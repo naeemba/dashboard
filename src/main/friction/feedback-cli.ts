@@ -16,11 +16,12 @@ export const FEEDBACK_USAGE = `feedback — what got in an agent's way, kept in 
       new, linked to a card or handled, with counts over every one the filters match; --new keeps only
       those nobody has looked at, --since narrows it to a date (local) or time on.
       Kinds: ${FRICTION_KINDS.join(', ')}.
-  feedback link <entry> <card id> [--project <name>]
-      links an entry, and every entry of the same kind and call, to a card on the board of the folder
-      you are in or of --project; its card moved to Done, the entries count as handled.
-  feedback handled <entry>
-      ticks an entry, and every entry of the same kind and call, as handled.`;
+  feedback link <entry>... <card id> [--project <name>]
+      links each entry, and every entry of the same kind and call, to a card on the board of the
+      folder you are in or of --project; its card moved to Done, the entries count as handled.
+  feedback handled <entry>...
+      ticks each entry, and every entry of the same kind and call, as handled.
+      Either changes nothing when one of the ids is not in the log.`;
 
 // Said in every session's system prompt (dispatch.ts): agents rarely complain on their own, so they are
 // told when it is wanted and when it is not.
@@ -31,8 +32,8 @@ export const FEEDBACK_PROMPT = 'When a dashboard command confused you, refused s
 export type FeedbackCommand =
   | { verb: 'send'; level: FrictionLevel; text: string }
   | { verb: 'list'; filter: FrictionFilter; limit: number; onlyNew: boolean }
-  | { verb: 'link'; entry: string; card: string; project: string | null }
-  | { verb: 'handled'; entry: string };
+  | { verb: 'link'; entries: string[]; card: string; project: string | null }
+  | { verb: 'handled'; entries: string[] };
 
 type Parsed = { ok: true; command: FeedbackCommand } | { ok: false; message: string };
 
@@ -58,14 +59,15 @@ function readList(words: readonly string[]): Parsed {
 function readLink(words: readonly string[]): Parsed {
   const read = readFlagWords(words, ['project']);
   if ('message' in read) return refuse(read.message);
-  const [entry, card, ...rest] = read.positional;
-  if (card === undefined || rest.length > 0) return refuse('feedback link takes an entry id and a card id: feedback link <entry> <card id>');
-  return { ok: true, command: { verb: 'link', entry, card, project: new Map(read.flags).get('project') ?? null } };
+  const entries = read.positional.slice(0, -1);
+  const card = read.positional.at(-1);
+  if (card === undefined || entries.length === 0) return refuse('feedback link takes entry ids and a card id: feedback link <entry>... <card id>');
+  return { ok: true, command: { verb: 'link', entries, card, project: new Map(read.flags).get('project') ?? null } };
 }
 
 function readHandled(words: readonly string[]): Parsed {
-  if (words.length !== 1 || words[0].startsWith('--')) return refuse('feedback handled takes one entry id: feedback handled <entry>');
-  return { ok: true, command: { verb: 'handled', entry: words[0] } };
+  if (words.length === 0 || words.some((word) => word.startsWith('--'))) return refuse('feedback handled takes entry ids: feedback handled <entry>...');
+  return { ok: true, command: { verb: 'handled', entries: [...words] } };
 }
 
 // `list`, `link` or `handled` first is that verb; anything else is feedback, its words the text and
