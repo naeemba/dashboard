@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:38.029Z",
-  "updatedAt": "2026-12-05T23:29:25.909Z",
+  "updatedAt": "2026-12-05T23:35:20.558Z",
   "branch": "parallel-worktree-workers-on-a-project-with",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 554,
+  "comments": [
+    {
+      "at": "2026-12-05T23:35:20.487Z",
+      "body": "Pull request #554 opened: Tell a --worktree worker who else is at work in the project's worktrees https://github.com/naeemba/dashboard/pull/554"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
