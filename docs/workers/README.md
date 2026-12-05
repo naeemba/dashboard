@@ -466,6 +466,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   what was kept, and why. A pane counts as standing in one when its folder is
   inside it in real paths, so a project opened through a symlink still holds
   its throwaways.
+- Given 2:1 at work in a throwaway worktree of the project, when `pane start --worktree "fix the
+  avatar"` starts 2:2, then the reply ends `(others at work: 2:1 (<its task>); told to pull before
+  it pushes and name the commit it pushed)` and 2:2's prompt ends with the same names and asks it to
+  pull before it pushes and tell main the commit it pushed: on a project without pull requests
+  every worker pushes to the same base. A worker still making its worktree is not named yet.
 - Given marking a new throwaway fails (a full disk), when `pane run --worktree`
   runs, then the worker starts anyway and the reply says a restart will not
   sweep that folder.

@@ -86,6 +86,21 @@ describe('pane start', () => {
     expect(started).toMatchObject([{ id: '2:1', prompt: 'fix it', dispatcherPath: '/work/api' }]);
   });
 
+  // A project without pull requests has every worktree worker push to the same base.
+  it('tells a --worktree worker, and main, who else is at work in a worktree of the project', async () => {
+    const { ask, started } = capped(3);
+    await ask(['start', '--worktree', 'dedupe the feed']);
+    await ask(['start', 'plain run']);
+    expect(await ask(['start', '--worktree', 'fix the avatar'])).toMatchObject({
+      ok: true, output: expect.stringContaining('(others at work: 2:1 (dedupe the feed); told to pull before it pushes'),
+    });
+    expect(started.map((each) => each.prompt)).toEqual([
+      'dedupe the feed',
+      'plain run',
+      'fix the avatar\n\nOthers at work in worktrees of this project: 2:1 (dedupe the feed). Pull before you push, and tell main the commit you pushed.',
+    ]);
+  });
+
   it('queues past the cap, refuses run there, and starts the queued one when a worker is done', async () => {
     const { ask, answer, started, told } = capped(1);
     await ask(['start', 'first task']);

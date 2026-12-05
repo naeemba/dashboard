@@ -10,8 +10,7 @@ import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
-import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
-import type { QueueStanding } from '../../shared/workers/worker-roster';
+import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice, tail } from '../../shared/workers/done-report';
@@ -24,6 +23,7 @@ import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog, type WorkflowRun } from './watchdog';
 import { worktreeHeldText } from './worktree-held';
+import { neighboursCaveat, neighboursPrompt, worktreeNeighbours, type Neighbour } from './worktree-neighbours';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
@@ -420,6 +420,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (worktree && held !== undefined) return refused(`${id} still holds ${held.worktreePath} — release it first`);
     let directory = projectPath;
     let caveats = '';
+    let neighbours: Neighbour[] = [];
     const card = typedCard === null ? null : wholeCardId(projectPath, typedCard, ports.pool.board);
     if (isRefused(card)) return refused(card.refused);
     if (card !== null) {
@@ -434,6 +435,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       directory = made.worktreePath;
       if (made.warning !== undefined) caveats = ` (${made.warning})`;
       throwaways.set(id, { worktreePath: directory, projectPath });
+      neighbours = worktreeNeighbours(id, projectPath, throwaways, ports.agentIn, (other) => dispatched.get(other)?.about);
       // Marked only once held here, so the sweep never takes one still being made for a pane. A mark
       // that fails costs only the sweep finding it after a restart, so the worker starts anyway.
       caveats += await ports.markThrowaway(directory).then(
@@ -456,13 +458,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const { index } = paneFromId(id);
     states.delete(id);
     forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt, as, cardId: card, dispatcherPath });
+    const started = await ports.startWorker(id, { directory, prompt: prompt + neighboursPrompt(neighbours), as, cardId: card, dispatcherPath });
     if (isRefused(started)) return refused(started.refused);
     dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     handedWork(id);
     // As its hooks would say it, so a status line counting the asker's workers counts this one now.
     ports.mark(id, 'running');
-    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats} ${paneLink(id)}`);
+    return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats}${neighboursCaveat(neighbours)} ${paneLink(id)}`);
   }
 
   // `pane start`: its --project read here, where the asker is known, then the pool's.
