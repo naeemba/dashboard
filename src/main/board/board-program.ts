@@ -1,7 +1,7 @@
 import { isManagerHomeDirectory, openBoard, projectRoot, putBackSeededDocs, readBoard, seededDocsNow, writeBoard } from './board-store';
 import { failureLine } from '../command/failure-line';
 import { projectNamedInFile } from '../projects/project-named';
-import { asksApp, BOARD_REQUEST, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, withLandedLine, type CommandResult } from './board-cli';
+import { asksApp, BOARD_REQUEST, commandHelp, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, withLandedLine, type CommandResult } from './board-cli';
 import { syncBoard, type BoardSync } from './board-sync-git';
 import { notSyncedRefusal, notSyncedWarning } from './board-sync';
 import { rebaseBoardChange } from '../../shared/board/board-merge';
@@ -28,6 +28,8 @@ async function run(words: readonly string[]): Promise<number> {
     return 1;
   }
   const { project, commandArguments } = target;
+  const help = commandHelp(commandArguments);
+  if (help !== null) return answer({ ok: true, output: help, board: null });
   // A ship, a review and a move into Ship or Review are the app's to do, so the screen, the command
   // and the sweep all mean the same thing by one; docs/actions/README.md says why. The app is started
   // when none answers. asksApp says which; on a worktree's board, or run from a worktree, a move is
@@ -103,13 +105,13 @@ function writeHere(project: string, opened: Board, commandArguments: readonly st
     const inWorktree = holdsWorktree(project);
     // A doc the read rewrote rides the branch as a card file would (notSyncedRefusal), so a worktree
     // gets it back as it was. The read or usage is still answered: only the rewrite is not kept.
-    const docsPutBack = docsBefore !== null && notSyncedRefusal(inWorktree, true, notSynced) !== null;
-    if (docsPutBack) putBackSeededDocs(project, docsBefore);
+    const docsKept = docsBefore !== null && notSyncedRefusal(inWorktree, true, notSynced) === null;
+    if (docsBefore !== null && !docsKept) putBackSeededDocs(project, docsBefore);
     const refusal = notSyncedRefusal(inWorktree, changes, notSynced);
     if (refusal !== null) return { ok: false, message: refusal };
     // Only over something written here: a refusal, a read or a help line warned of a write that never
     // happened, beside a reason (`cannot lock ref`) that had nothing to do with what was asked.
-    if (changes || (docsBefore !== null && !docsPutBack)) process.stderr.write(`${notSyncedWarning(notSynced)}\n`);
+    if (changes || docsKept) process.stderr.write(`${notSyncedWarning(notSynced)}\n`);
   }
   if (result.ok && result.board !== null) writeBoard(project, result.board);
   return result;

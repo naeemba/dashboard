@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SET_FLAGS, asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
+import { SET_FLAGS, asksApp, commandHelp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
@@ -172,13 +172,11 @@ describe('add', () => {
   // refused as a title that is a flag. It answers the command's own usage now, and writes nothing.
   it('answers a command\'s own usage for --help, and refuses a flag where the title should be', () => {
     for (const help of ['--help', '-h']) {
-      expect(run(emptyBoard(), 'add', help)).toEqual({
-        ok: true, board: null,
-        output: '  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]\n\nboard --help says the rest',
-      });
+      expect(commandHelp(['add', help])).toBe('  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]\n\nboard --help says the rest');
     }
-    expect(run(emptyBoard(), 'show', 'card', '--help')).toMatchObject({ ok: true, output: expect.stringMatching(/^ {2}board show <id>\.\.\. \[--brief\]\n/) });
-    expect(run(emptyBoard(), 'nope', '--help')).toMatchObject({ ok: false, message: expect.stringMatching(/^no such command: nope/) });
+    expect(commandHelp(['show', 'card', '--help'])).toMatch(/^ {2}board show <id>\.\.\. \[--brief\]\n/);
+    expect(commandHelp(['nope', '--help'])).toBe(null);
+    expect(commandHelp(['--help'])).toBe(null);
     expect(run(emptyBoard(), 'add', '--notes', 'why'))
       .toEqual({ ok: false, message: 'add needs a title before its flags' });
   });
@@ -507,7 +505,6 @@ describe('asksApp', () => {
   it('asks the app for ship, review and a move into Ship or Review, in any case', () => {
     expect(asksApp(['ship', 'card'], true)).toBe(true);
     expect(asksApp(['review', 'card'], true)).toBe(true);
-    expect(asksApp(['ship', 'card', '--help'], true)).toBe(false);
     expect(asksApp(['move', 'card', 'ship'], true)).toBe(true);
     expect(asksApp(['move', 'card', 'Review'], true)).toBe(true);
   });

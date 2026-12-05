@@ -25,7 +25,7 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
-import { readFlagList, readFlagWords } from '../command/flags';
+import { readFlagList, readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
 
 // Every decision the command line makes. The board it is handed and the board it answers with are
@@ -57,7 +57,7 @@ export const APP_VERBS: readonly string[] = ['move', 'ship', 'review'];
 // the move was written.
 export function asksApp(commandArguments: readonly string[], projectBoard: boolean): boolean {
   const [verb, , column] = commandArguments;
-  if (verb === undefined || !APP_VERBS.includes(verb) || commandArguments.some(isHelp)) return false;
+  if (verb === undefined || !APP_VERBS.includes(verb)) return false;
   if (verb !== 'move' || column === undefined) return true;
   return columnEntry({ column, source: 'command', autoLoop: true, projectBoard }) !== 'nothing';
 }
@@ -183,6 +183,13 @@ function listedColumns(board: Board, words: readonly string[]): { columns: numbe
   return { columns, hidden: board.columns.reduce((sum, column) => sum + column.cards.length, 0) - shown };
 }
 
+// The title and, in brackets, its branch, pull request and trail's length: the end of `list`'s line.
+function titleWithParts(card: Card): string {
+  const count = commentCount(card);
+  const parts = [...flightParts(card), ...(count === '' ? [] : [count])];
+  return card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`);
+}
+
 // One line per card in the columns asked for, left to right and top to bottom — the order the board
 // draws them in, so reading this and reading the screen give the same answer about what is where.
 // With Done and Cancelled left out, a last line says how many cards that hid and how to see them.
@@ -193,16 +200,7 @@ export function formatList(board: Board, columns: readonly number[] = board.colu
   const columnWidth = Math.max(...cards.map((row) => row.column.length));
   const priorityWidth = Math.max(...PRIORITIES.map((priority) => priority.length));
   return [
-    ...cards.map(({ column, card }) => {
-      const count = commentCount(card);
-      const parts = [...flightParts(card), ...(count === '' ? [] : [count])];
-      return [
-        column.padEnd(columnWidth),
-        card.priority.padEnd(priorityWidth),
-        card.id,
-        card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`),
-      ].join('  ');
-    }),
+    ...cards.map(({ column, card }) => [column.padEnd(columnWidth), card.priority.padEnd(priorityWidth), card.id, titleWithParts(card)].join('  ')),
     ...footer,
   ].join('\n');
 }
@@ -237,11 +235,9 @@ function formatCard(board: Board, column: string, card: Card): string {
 // cards shown in full came to 28KB, most of it trails main had no use for to pick what to ship.
 const BRIEF_NOTES_LINES = 3;
 function formatBrief(column: string, card: Card): string {
-  const count = commentCount(card);
-  const parts = [...flightParts(card), ...(count === '' ? [] : [count])];
   const notes = card.notes.split('\n').filter((line) => line.trim() !== '');
   return [
-    [column, card.priority, card.id, card.title].join('  ') + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`),
+    [column, card.priority, card.id, titleWithParts(card)].join('  '),
     ...notes.slice(0, BRIEF_NOTES_LINES).map((line) => `  ${line}`),
     ...(notes.length > BRIEF_NOTES_LINES ? ['  ...'] : []),
   ].join('\n');
@@ -249,9 +245,12 @@ function formatBrief(column: string, card: Card): string {
 
 const isHelp = (word: string) => word === '--help' || word === '-h';
 
-// A command's own lines of USAGE, for `board <command> --help`, or null for no such command. Without it
-// `board add --help` was refused as a title that is a flag, and `board ship <id> --help` asked the app.
-function commandHelp(command: string): string | null {
+// A command's own lines of USAGE, for `board <command> --help`, or null when the words ask no such
+// help. Answered before anything reads the board or asks the app: `board add --help` was refused as a
+// title that is a flag, and `board ship <id> --help` would have asked the app to ship.
+export function commandHelp(commandArguments: readonly string[]): string | null {
+  const [command, ...rest] = commandArguments;
+  if (command === undefined || !rest.some(isHelp)) return null;
   const lines = USAGE.split('\n').filter((line) => line === `  board ${command}` || line.startsWith(`  board ${command} `));
   return lines.length === 0 ? null : [...lines, '', 'board --help says the rest'].join('\n');
 }
@@ -271,8 +270,6 @@ export function runBoardCommand(
   if (command === undefined || isHelp(command)) {
     return { ok: true, output: USAGE, board: null };
   }
-  const help = rest.some(isHelp) ? commandHelp(command) : null;
-  if (help !== null) return { ok: true, output: help, board: null };
 
   if (command === 'list') {
     const listed = listedColumns(board, rest);
@@ -348,9 +345,9 @@ export function runBoardCommand(
   }
 
   if (command === 'show') {
-    const read = readFlagWords(rest, [], ['brief']);
+    const read = readFlagMap(rest, [], ['brief']);
     if ('message' in read) return { ok: false, message: read.message };
-    const brief = new Map(read.flags).has('brief');
+    const brief = read.flags.has('brief');
     const ids = read.positional;
     if (ids.length === 0) return { ok: false, message: 'show needs a card id' };
     const shown: string[] = [];
@@ -401,10 +398,10 @@ export function runBoardCommandOnLatest(
   return runBoardCommand(readAgain(), commandArguments, makeId);
 }
 
-// Whether a command reads the board at all, and so is worth a fetch of origin's: help is not, the
-// whole usage or a command's own.
+// Whether a command reads the board at all, and so is worth a fetch of origin's: help is not.
 export function readsBoard(commandArguments: readonly string[]): boolean {
-  return commandArguments.length > 0 && !commandArguments.some(isHelp);
+  const [command] = commandArguments;
+  return command !== undefined && !isHelp(command);
 }
 
 // What the board command prints when isManagerHomeDirectory says the command was run from $HOME

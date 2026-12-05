@@ -66,8 +66,10 @@ function readLink(words: readonly string[]): Parsed {
 }
 
 function readHandled(words: readonly string[]): Parsed {
-  if (words.length === 0 || words.some((word) => word.startsWith('--'))) return refuse('feedback handled takes entry ids: feedback handled <entry>...');
-  return { ok: true, command: { verb: 'handled', entries: [...words] } };
+  const read = readFlagWords(words, []);
+  if ('message' in read) return refuse(read.message);
+  if (read.positional.length === 0) return refuse('feedback handled takes entry ids: feedback handled <entry>...');
+  return { ok: true, command: { verb: 'handled', entries: read.positional } };
 }
 
 // `list`, `link` or `handled` first is that verb; anything else is feedback, its words the text and
