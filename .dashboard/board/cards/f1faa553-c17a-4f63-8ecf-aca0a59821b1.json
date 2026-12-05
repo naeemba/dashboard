@@ -1,0 +1,11 @@
+{
+  "id": "f1faa553-c17a-4f63-8ecf-aca0a59821b1",
+  "title": "Refusal and output wording: idle pane holding a worktree, budget gate next step, board --help, board show --brief",
+  "notes": "Retro 2026-12-06. (1) pane start --in <worktree> refused '6:1 already has an agent at work in ...' while pane list said 6:1 done: say '6:1 is idle (done) and holds this worktree: pane send 6:1 to continue it, or pane release 6:1'. (2) pane claim/run at the budget gate said 'read 1 hour ago: too old to say' (exit 1); main took 4 calls to find it should pane start (which queues): name the next command. (3) board add --help answered 'add needs a title before its flags' plus an unrelated 'board written here only, not on origin: cannot lock ref' though nothing was written: support --help per subcommand, and print the write warning only when something was written. (4) board show for 6 cards printed 28KB: add --brief (title, column, branch, PR, notes' first lines, comment count). (5) feedback handled/link take one id each: take several ids, so triage of a long list is one call.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-05T21:49:31.424Z",
+  "updatedAt": "2026-12-05T21:49:31.424Z",
+  "column": "Backlog",
+  "order": 11
+}
