@@ -72,6 +72,10 @@ describe('sessionRequests run --in', () => {
     await answer({ directory: '/work/api', args: ['run', '2:1', '--in', '../api.worktrees/card-one', 'one'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:2', '--card', 'card-1', 'two'] }))
       .toEqual({ ok: false, output: '2:1 already has an agent at work in /work/api.worktrees/card-one' });
+    answer.notify('2:1', 'done');
+    expect(await answer({ directory: '/work/api', args: ['run', '2:2', '--card', 'card-1', 'two'] })).toEqual({
+      ok: false, output: '2:1 is idle (done) and holds /work/api.worktrees/card-one: pane send 2:1 to continue it, or pane release 2:1',
+    });
     expect(started.map((each) => each.id)).toEqual(['2:1']);
   });
 

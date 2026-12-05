@@ -161,13 +161,17 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given fewer than 4 running and nothing queued, when main runs `pane start`,
   then it claims a pane and answers as `pane run` does; `pane run <id>` at the
   cap, with the budget's limit reached, or before a restart's panes are all back
-  is refused with the reason the queue gives, saying `pane start` queues it.
-  Under the cap, `pane run <id>`
+  is refused with the reason the queue gives, and a `next:` line under it
+  naming `pane start`, which queues it. Under the cap, `pane run <id>`
   holds its slot from the moment it is asked, so a queued start does not take
   it while a `--worktree` run installs packages.
 - Given a ship, a review or a `pane start` that does not start, now or from the
   queue, then `actions/pane/queue.ts` records it in the friction log as
-  `start-failed` (docs/friction), but a review no longer needed (`needless`).
+  `start-failed` (docs/friction), but a review no longer needed (`needless`),
+  a second start while the first swaps the card's worktree included.
+- Given a worker done in a card's worktree, when `pane run --card` or `--in`
+  asks for that worktree, then the refusal says it is idle (done) and names
+  `pane send` to go on with it or `pane release` to free it.
 - Given a worker whose background task finishes just as its turn ends, when the
   task's notification starts its next turn a moment later, then its slot was
   never free and nothing queued started in it (workers-decision-11).

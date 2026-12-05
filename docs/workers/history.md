@@ -209,3 +209,7 @@ One line per merged change: date and why.
   that project's main: accounting's main started a ledgeria worker that reported to ledger's main,
   which knew nothing of it, and the user relayed. `pane report` on a released pane says when and by
   whom, with its last message, where accounting's five lookups got `not a pane of this project`
+- 2026-12-06 — A worktree held by a done worker says so and names `pane send` and `pane release`, a
+  `pane run` the gates refuse names `pane start` on a line of its own, and a review start while
+  another swaps the worktree is needless: main took four calls to find `pane start`, and a queued
+  review beside the card's move was logged as a failed start

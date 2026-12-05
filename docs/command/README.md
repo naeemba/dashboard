@@ -449,8 +449,8 @@ Folders: `src/main/command/`.
 - Given `budget --cap none`, when `dashboard budget` runs with no reading at all,
   then it says no limit is set and exits 0.
 
-- Given a Claude screen, when it calls `mcp__dashboard__board_show` with `{ "id": "ab12" }`, then
-  it gets what `board show ab12` prints; with an id no card has, a tool error saying so.
+- Given a Claude screen, when it calls `mcp__dashboard__board_show` with `{ "ids": ["ab12"] }`,
+  then it gets what `board show ab12` prints; with an id no card has, a tool error saying so.
 - Given a screen holding tab 3, when it calls `browser_screenshot` with `{ "tab": 3 }`, then the
   answer is the PNG and its path.
 - Given a session outside the app with the server added, when it calls `browser_tabs`, then the

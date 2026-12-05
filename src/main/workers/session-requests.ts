@@ -23,6 +23,7 @@ import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog, type WorkflowRun } from './watchdog';
+import { worktreeHeldText } from './worktree-held';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
@@ -426,7 +427,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (found === undefined) return refused(`card ${card} has no worktree — moving it to Ship makes one`);
       // Two agents in one checkout write over each other's work.
       const working = ports.agentAtWorkIn(found);
-      if (working !== undefined) return refused(`${working} already has an agent at work in ${found}`);
+      if (working !== undefined) return refused(worktreeHeldText(working, found, states.get(working)?.state));
       directory = found;
     } else if (worktree) {
       const made = await ports.makeWorktree(projectPath, prompt);
@@ -448,7 +449,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         // Two agents in one checkout write over each other's work, as with --card. The project's own
         // checkout is left out: main's agent stands there, and a plain run starts one beside it.
         const working = ports.agentAtWorkIn(folderWorktree);
-        if (working !== undefined) return refused(`${working} already has an agent at work in ${folderWorktree}`);
+        if (working !== undefined) return refused(worktreeHeldText(working, folderWorktree, states.get(working)?.state));
       }
       directory = folder;
     }

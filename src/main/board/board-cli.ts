@@ -25,7 +25,7 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
-import { readFlagList } from '../command/flags';
+import { readFlagList, readFlagMap } from '../command/flags';
 import { USAGE } from './board-usage';
 
 // Every decision the command line makes. The board it is handed and the board it answers with are
@@ -183,6 +183,13 @@ function listedColumns(board: Board, words: readonly string[]): { columns: numbe
   return { columns, hidden: board.columns.reduce((sum, column) => sum + column.cards.length, 0) - shown };
 }
 
+// The title and, in brackets, its branch, pull request and trail's length: the end of `list`'s line.
+function titleWithParts(card: Card): string {
+  const count = commentCount(card);
+  const parts = [...flightParts(card), ...(count === '' ? [] : [count])];
+  return card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`);
+}
+
 // One line per card in the columns asked for, left to right and top to bottom — the order the board
 // draws them in, so reading this and reading the screen give the same answer about what is where.
 // With Done and Cancelled left out, a last line says how many cards that hid and how to see them.
@@ -193,16 +200,7 @@ export function formatList(board: Board, columns: readonly number[] = board.colu
   const columnWidth = Math.max(...cards.map((row) => row.column.length));
   const priorityWidth = Math.max(...PRIORITIES.map((priority) => priority.length));
   return [
-    ...cards.map(({ column, card }) => {
-      const count = commentCount(card);
-      const parts = [...flightParts(card), ...(count === '' ? [] : [count])];
-      return [
-        column.padEnd(columnWidth),
-        card.priority.padEnd(priorityWidth),
-        card.id,
-        card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`),
-      ].join('  ');
-    }),
+    ...cards.map(({ column, card }) => [column.padEnd(columnWidth), card.priority.padEnd(priorityWidth), card.id, titleWithParts(card)].join('  ')),
     ...footer,
   ].join('\n');
 }
@@ -233,6 +231,30 @@ function formatCard(board: Board, column: string, card: Card): string {
   ].join('\n');
 }
 
+// One card in a few lines, for `show --brief`: its `list` line and the head of its description. Six
+// cards shown in full came to 28KB, most of it trails main had no use for to pick what to ship.
+const BRIEF_NOTES_LINES = 3;
+function formatBrief(column: string, card: Card): string {
+  const notes = card.notes.split('\n').filter((line) => line.trim() !== '');
+  return [
+    [column, card.priority, card.id, titleWithParts(card)].join('  '),
+    ...notes.slice(0, BRIEF_NOTES_LINES).map((line) => `  ${line}`),
+    ...(notes.length > BRIEF_NOTES_LINES ? ['  ...'] : []),
+  ].join('\n');
+}
+
+const isHelp = (word: string) => word === '--help' || word === '-h';
+
+// A command's own lines of USAGE, for `board <command> --help`, or null when the words ask no such
+// help. Answered before anything reads the board or asks the app: `board add --help` was refused as a
+// title that is a flag, and `board ship <id> --help` would have asked the app to ship.
+export function commandHelp(commandArguments: readonly string[]): string | null {
+  const [command, ...rest] = commandArguments;
+  if (command === undefined || !rest.some(isHelp)) return null;
+  const lines = USAGE.split('\n').filter((line) => line === `  board ${command}` || line.startsWith(`  board ${command} `));
+  return lines.length === 0 ? null : [...lines, '', 'board --help says the rest'].join('\n');
+}
+
 // Exported so create-task refuses the same titles before it makes a worktree to run `add` in.
 export const TITLE_BEFORE_FLAGS = 'add needs a title before its flags';
 export function isFlagWhereTitleGoes(title: string): boolean {
@@ -245,7 +267,7 @@ export function runBoardCommand(
   makeId: () => string = () => crypto.randomUUID(),
 ): CommandResult {
   const [command, ...rest] = commandArguments;
-  if (command === undefined || command === '--help' || command === '-h') {
+  if (command === undefined || isHelp(command)) {
     return { ok: true, output: USAGE, board: null };
   }
 
@@ -257,10 +279,10 @@ export function runBoardCommand(
 
   if (command === 'add') {
     const [title, ...flagArgs] = rest;
-    // A flag where the title should be is a typo, not a title. Without this `board add --help` writes a
-    // card called `--help` into a file the team commits, and answers as if you had meant it. One dash
-    // counts: `-h` is the other spelling this program takes for help, and the only title this refuses
-    // that `--` would not is one starting with a dash, which nobody writes.
+    // A flag where the title should be is a typo, not a title. Without this `board add --column Doing`
+    // writes a card called `--column` into a file the team commits, and answers as if you had meant it.
+    // One dash counts: the only title this refuses that `--` would not is one starting with a dash,
+    // which nobody writes.
     if (title !== undefined && isFlagWhereTitleGoes(title)) return { ok: false, message: TITLE_BEFORE_FLAGS };
     // The same rule parseCard holds a hand-written card to: a card with no title is not a card, and
     // one written here would be dropped the next time the app read the file.
@@ -323,13 +345,20 @@ export function runBoardCommand(
   }
 
   if (command === 'show') {
-    const [id, ...extra] = rest;
-    if (id === undefined) return { ok: false, message: 'show needs a card id' };
-    if (extra.length > 0) return { ok: false, message: 'show takes nothing after the id' };
-    const selection = findCard(board, id);
-    if ('message' in selection) return { ok: false, message: selection.message };
-    const column = board.columns[selection.column];
-    return { ok: true, output: formatCard(board, column.name, column.cards[selection.card]), board: null };
+    const read = readFlagMap(rest, [], ['brief']);
+    if ('message' in read) return { ok: false, message: read.message };
+    const brief = read.flags.has('brief');
+    const ids = read.positional;
+    if (ids.length === 0) return { ok: false, message: 'show needs a card id' };
+    const shown: string[] = [];
+    for (const id of ids) {
+      const selection = findCard(board, id);
+      if ('message' in selection) return { ok: false, message: selection.message };
+      const column = board.columns[selection.column];
+      const card = column.cards[selection.card];
+      shown.push(brief ? formatBrief(column.name, card) : formatCard(board, column.name, card));
+    }
+    return { ok: true, output: shown.join(brief ? '\n' : '\n\n'), board: null };
   }
 
   if (command === 'comment') {
@@ -372,7 +401,7 @@ export function runBoardCommandOnLatest(
 // Whether a command reads the board at all, and so is worth a fetch of origin's: help is not.
 export function readsBoard(commandArguments: readonly string[]): boolean {
   const [command] = commandArguments;
-  return command !== undefined && command !== '--help' && command !== '-h';
+  return command !== undefined && !isHelp(command);
 }
 
 // What the board command prints when isManagerHomeDirectory says the command was run from $HOME

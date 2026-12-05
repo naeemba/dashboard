@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SET_FLAGS, asksApp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
+import { SET_FLAGS, asksApp, commandHelp, finishedByMove, withLandedLine, homeDirectoryRefusal, runBoardCommand, runBoardCommandOnLatest, formatList } from './board-cli';
 import { USAGE } from './board-usage';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 import { allCards, emptyBoard, cardById, type Board } from '../../shared/board/board';
@@ -168,16 +168,16 @@ describe('add', () => {
     expect(result.ok).toBe(true);
   });
 
-  // `board add --help` is an ordinary thing to try, and it was the one spelling of it that wrote: a
-  // card called `--help`, in Todo, in a file the team commits.
-  it('refuses a flag where the title should be', () => {
-    expect(run(emptyBoard(), 'add', '--help'))
-      .toEqual({ ok: false, message: 'add needs a title before its flags' });
+  // `board add --help` is an ordinary thing to try: it once wrote a card called `--help`, then was
+  // refused as a title that is a flag. It answers the command's own usage now, and writes nothing.
+  it('answers a command\'s own usage for --help, and refuses a flag where the title should be', () => {
+    for (const help of ['--help', '-h']) {
+      expect(commandHelp(['add', help])).toBe('  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]\n\nboard --help says the rest');
+    }
+    expect(commandHelp(['show', 'card', '--help'])).toMatch(/^ {2}board show <id>\.\.\. \[--brief\]\n/);
+    expect(commandHelp(['nope', '--help'])).toBe(null);
+    expect(commandHelp(['--help'])).toBe(null);
     expect(run(emptyBoard(), 'add', '--notes', 'why'))
-      .toEqual({ ok: false, message: 'add needs a title before its flags' });
-    // `-h` is the other spelling this program takes for help at the top level, so it is the one
-    // someone tries on a subcommand next.
-    expect(run(emptyBoard(), 'add', '-h'))
       .toEqual({ ok: false, message: 'add needs a title before its flags' });
   });
 
@@ -442,6 +442,22 @@ describe('show', () => {
 
   it('refuses a card that is not there', () => {
     expect(run(emptyBoard(), 'show', 'nope')).toMatchObject({ ok: false, message: 'no card with id nope' });
+  });
+
+  // Six cards in full came to 28KB of trails: --brief is each card's list line and its description's head.
+  it('shows several cards, and with --brief a few lines each', () => {
+    const { board, id } = withCard('One');
+    const described = boardAfter(boardAfter(board, 'set', id, '--notes', 'a\n\nb\nc\nd', '--branch', 'one'), 'comment', id, 'long trail');
+    const withSecond = boardAfter(described, 'add', 'Two');
+    const second = allCards(withSecond).find((card) => card.title === 'Two')!.id;
+    const full = run(withSecond, 'show', id, second);
+    expect(full.ok && full.output).toContain('long trail');
+    expect(full.ok && full.output).toContain(`\n\nBacklog  medium  ${second}  Two`);
+    expect(run(withSecond, 'show', '--brief', id, second)).toEqual({
+      ok: true, board: null,
+      output: `Backlog  medium  ${id}  One  (one · 1 comment)\n  a\n  b\n  c\n  ...\nBacklog  medium  ${second}  Two`,
+    });
+    expect(run(withSecond, 'show', id, 'nope')).toMatchObject({ ok: false, message: 'no card with id nope' });
   });
 });
 

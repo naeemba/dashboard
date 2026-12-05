@@ -148,6 +148,26 @@ describe('the board command on a board git tracks', () => {
     expect(git(checkout, 'status', '--porcelain')).toBe('');
   });
 
+  // A checkout keeps the docs a read rewrote when origin cannot take them, so the read warns that
+  // they are not on origin rather than leaving a changed file nothing says anything about.
+  it('warns of the docs a read rewrote in a checkout when origin cannot be reached', async () => {
+    const bare = remote();
+    const checkout = clone(bare, false);
+    git(checkout, 'checkout', '--quiet', 'main');
+    seedBoardDirectory(checkout);
+    writeBoard(checkout, addCard(emptyBoard(), { column: 1, card: 0 }, 'card', 'the card').board);
+    writeFileSync(join(checkout, '.dashboard', 'CLAUDE.md'), 'Edit board.json directly.\n');
+    git(checkout, 'add', '-A');
+    git(checkout, 'commit', '--quiet', '-m', 'old docs');
+    git(checkout, 'push', '--quiet', 'origin', 'main');
+    git(checkout, 'remote', 'set-url', 'origin', join(temporaryFolder('board-program-gone-'), 'missing.git'));
+    vi.spyOn(process, 'cwd').mockReturnValue(checkout);
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    expect(await runBoardProgram(['list'])).toBe(0);
+    expect(String(stderr.mock.calls.at(-1)?.[0])).toContain('not on origin');
+  });
+
   // A sync that throws for a reason nobody planned for is one more way of not reaching origin: the
   // change is written here, with the warning, rather than refused.
   it('writes the change here when the sync throws, and warns', async () => {
@@ -169,5 +189,11 @@ describe('the board command on a board git tracks', () => {
     expect(String(stderr.mock.calls.at(-1)?.[0])).toContain('not on origin');
     const card = readBoard(checkout, false).board.columns.flatMap((column) => column.cards).find((entry) => entry.id === 'card');
     expect(card?.comments?.map((comment) => comment.body)).toEqual(['hello']);
+    // A read, a refusal and a help line write nothing here, so they warn of nothing.
+    stderr.mockClear();
+    expect(await runBoardProgram(['show', 'card'])).toBe(0);
+    expect(await runBoardProgram(['add', '--help'])).toBe(0);
+    expect(await runBoardProgram(['move', 'card', 'Nowhere'])).toBe(1);
+    expect(stderr.mock.calls.map((call) => String(call[0]))).toEqual([expect.stringMatching(/^no column called Nowhere/)]);
   });
 });

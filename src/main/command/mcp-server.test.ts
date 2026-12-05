@@ -19,9 +19,9 @@ describe('answerLine', () => {
 
   it('calls the tool named with its arguments', async () => {
     const seen: unknown[] = [];
-    const answer = await answerLine(line({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'board_show', arguments: { id: 'ab' } } }), 'v',
+    const answer = await answerLine(line({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'board_show', arguments: { ids: ['ab'] } } }), 'v',
       async (chosen, input) => { seen.push(chosen.name, input); return { content: [{ type: 'text', text: 'card' }], isError: false }; });
-    expect(seen).toEqual(['board_show', { id: 'ab' }]);
+    expect(seen).toEqual(['board_show', { ids: ['ab'] }]);
     expect(answer).toEqual({ jsonrpc: '2.0', id: 3, result: { content: [{ type: 'text', text: 'card' }], isError: false } });
   });
 

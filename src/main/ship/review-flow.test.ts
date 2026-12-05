@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BOARD_FOLDER_PATH, readBoard, writeBoard } from '../board/board-store';
 import { CANCELLED_COLUMN, REVIEW_COLUMN, columnNamed, emptyBoard, moveCardById, type Board } from '../../shared/board/board';
 import { reviewSweep, type ReviewSweep } from './review-flow';
@@ -617,6 +617,25 @@ describe('reviewSweep', () => {
     const first = sweep.review(CARD);
     await expect(sweep.review(CARD)).resolves.toEqual({ refused: '"Ship it" is already being reviewed', needless: true });
     await first;
+  });
+
+  // The swap removes the worktree and adds it back: a second start in that gap is the same needless one,
+  // where it had logged "no worktree to review" as a failed start.
+  it('calls a second start needless while the first swaps the worktree', async () => {
+    const { entry } = flight(12);
+    let swapping = false;
+    let added = () => {};
+    const { ports: made } = ports(entry, {
+      worktrees: () => (swapping ? [] : [entry]),
+      removeWorktree: async () => { swapping = true; return { ok: true, message: '', dirty: [] }; },
+      addWorktree: () => new Promise<void>((resolve) => { added = () => { swapping = false; resolve(); }; }),
+    });
+    const sweep = reviewSweep(made);
+    const first = sweep.review(CARD);
+    await vi.waitFor(() => expect(swapping).toBe(true));
+    await expect(sweep.review(CARD)).resolves.toEqual({ refused: `card ${CARD} is already being reviewed`, needless: true });
+    added();
+    await expect(first).resolves.toMatchObject({ output: expect.stringMatching(/^review started/) });
   });
 
   // Just after the agent opens its pull request: the card is still in Doing with no number on it until

@@ -54,7 +54,7 @@ describe('flagOf', () => {
 const HAND_MATCHED: Record<string, number> = {
   'src/main/command/dashboard-cli.ts': 1, // --version, alone
   'src/main/workers/session-cli.ts': 20, // landed's, --from and the hooks' notify and failed, written by the app
-  'src/main/board/board-cli.ts': 2, // --help
+  'src/main/board/board-cli.ts': 1, // --help
 };
 
 describe('flags read by their exact word', () => {
