@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:38.029Z",
-  "updatedAt": "2026-12-05T23:35:20.558Z",
+  "updatedAt": "2026-12-05T23:46:58.052Z",
   "branch": "parallel-worktree-workers-on-a-project-with",
   "pullRequest": 554,
   "comments": [
     {
       "at": "2026-12-05T23:35:20.487Z",
       "body": "Pull request #554 opened: Tell a --worktree worker who else is at work in the project's worktrees https://github.com/naeemba/dashboard/pull/554"
+    },
+    {
+      "at": "2026-12-05T23:46:58.052Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 2 findings in ce0e4b0e: every --worktree worker, even with nobody beside it, is now asked to pull before it pushes and name its commit; a finished neighbour is named as done. Re-review found nothing open. CI green on the head commit."
     }
   ],
   "column": "Review",
