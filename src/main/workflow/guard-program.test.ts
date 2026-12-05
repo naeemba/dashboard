@@ -77,6 +77,13 @@ describe('board guard', () => {
     expect(await hookAnswer(inSubagent(failure), '/app/board.js', 'board.js', killed, undefined, true, false)).toContain('job run --wait');
   });
 
+  it('tells a subagent the job queue as it starts, as the jobs entry only', async () => {
+    const start = JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'a21fe819', agent_type: 'general-purpose' });
+    const answer = JSON.parse(await hookAnswer(start, '/app/board.js', 'board.js', nothing, '/p', true)) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
+    expect(answer.hookSpecificOutput).toEqual({ hookEventName: 'SubagentStart', additionalContext: expect.stringContaining('job run --wait') });
+    expect(await hookAnswer(start, '/app/board.js', 'board.js', nothing, '/p', false)).toBe('');
+  });
+
   it('registers a lone whole run itself, and leaves the rest to the plain refusal', async () => {
     const asked: string[][] = [];
     const reply = (ok: boolean) => async (command: string, folder: string): Promise<{ ok: boolean; output: string } | null> => {

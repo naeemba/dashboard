@@ -151,7 +151,9 @@ function shellBody(part: string): string | null {
   return body === undefined ? null : unquoted(body).replaceAll('\\', '/');
 }
 
-// What may stand before a verb: a subshell or group opening, then sudo, nice, stdbuf, xargs or time
+// What may stand before a verb: a compound command's keyword (`do`, `then`, `if`: the line's split
+// leaves `do pnpm test` of `for f in a b; do pnpm test; done`, a run no guard read until 2026-12-06),
+// a subshell or group opening, then sudo, nice, stdbuf, xargs or time
 // (each with its flags, time by path too: /usr/bin/time -v), command, exec, nohup, `timeout
 // <duration>` (with its flags) or env (with its assignments), in any order, then an opening again
 // (`time ( … )`). Behind xargs the verb's own words are read; what it is fed is not.
@@ -160,7 +162,8 @@ const FLAGGED_WRAPPERS = ['sudo', 'nice', 'stdbuf', 'xargs', 'time'];
 export const WRAPPERS = [...FLAGGED_WRAPPERS, 'command', 'exec', 'nohup', 'timeout', 'env'];
 const FLAGS = String.raw`(?:\s+-\S+(?:\s+[^-\s]\S*)?)*`;
 const FLAGGED = `(?:${FLAGGED_WRAPPERS.filter((wrapper) => wrapper !== 'time').join('|')}|(?:\\S*/)?time)`;
-const PREFIX = String.raw`(?:[({]\s*)?(?:(?:${FLAGGED}${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
+const KEYWORDS = String.raw`(?:(?:do|then|else|elif|if|while|until|!)\s+)*`;
+const PREFIX = String.raw`${KEYWORDS}(?:[({]\s*)?(?:(?:${FLAGGED}${FLAGS}|command|exec|nohup|timeout${FLAGS}\s+\S+|env(?:\s+\w+=\S*)*)\s+)*(?:[({]\s*)?`;
 
 const WRAPPED = new RegExp(String.raw`^${PREFIX}$`);
 
