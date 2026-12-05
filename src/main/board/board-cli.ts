@@ -57,7 +57,7 @@ export const APP_VERBS: readonly string[] = ['move', 'ship', 'review'];
 // the move was written.
 export function asksApp(commandArguments: readonly string[], projectBoard: boolean): boolean {
   const [verb, , column] = commandArguments;
-  if (verb === undefined || !APP_VERBS.includes(verb)) return false;
+  if (verb === undefined || !APP_VERBS.includes(verb) || commandArguments.some(isHelp)) return false;
   if (verb !== 'move' || column === undefined) return true;
   return columnEntry({ column, source: 'command', autoLoop: true, projectBoard }) !== 'nothing';
 }
@@ -233,6 +233,15 @@ function formatCard(board: Board, column: string, card: Card): string {
   ].join('\n');
 }
 
+const isHelp = (word: string) => word === '--help' || word === '-h';
+
+// A command's own lines of USAGE, for `board <command> --help`, or null for no such command. Without it
+// `board add --help` was refused as a title that is a flag, and `board ship <id> --help` asked the app.
+function commandHelp(command: string): string | null {
+  const lines = USAGE.split('\n').filter((line) => line === `  board ${command}` || line.startsWith(`  board ${command} `));
+  return lines.length === 0 ? null : [...lines, '', 'board --help says the rest'].join('\n');
+}
+
 // Exported so create-task refuses the same titles before it makes a worktree to run `add` in.
 export const TITLE_BEFORE_FLAGS = 'add needs a title before its flags';
 export function isFlagWhereTitleGoes(title: string): boolean {
@@ -245,9 +254,11 @@ export function runBoardCommand(
   makeId: () => string = () => crypto.randomUUID(),
 ): CommandResult {
   const [command, ...rest] = commandArguments;
-  if (command === undefined || command === '--help' || command === '-h') {
+  if (command === undefined || isHelp(command)) {
     return { ok: true, output: USAGE, board: null };
   }
+  const help = rest.some(isHelp) ? commandHelp(command) : null;
+  if (help !== null) return { ok: true, output: help, board: null };
 
   if (command === 'list') {
     const listed = listedColumns(board, rest);
@@ -257,10 +268,10 @@ export function runBoardCommand(
 
   if (command === 'add') {
     const [title, ...flagArgs] = rest;
-    // A flag where the title should be is a typo, not a title. Without this `board add --help` writes a
-    // card called `--help` into a file the team commits, and answers as if you had meant it. One dash
-    // counts: `-h` is the other spelling this program takes for help, and the only title this refuses
-    // that `--` would not is one starting with a dash, which nobody writes.
+    // A flag where the title should be is a typo, not a title. Without this `board add --column Doing`
+    // writes a card called `--column` into a file the team commits, and answers as if you had meant it.
+    // One dash counts: the only title this refuses that `--` would not is one starting with a dash,
+    // which nobody writes.
     if (title !== undefined && isFlagWhereTitleGoes(title)) return { ok: false, message: TITLE_BEFORE_FLAGS };
     // The same rule parseCard holds a hand-written card to: a card with no title is not a card, and
     // one written here would be dropped the next time the app read the file.
@@ -369,10 +380,10 @@ export function runBoardCommandOnLatest(
   return runBoardCommand(readAgain(), commandArguments, makeId);
 }
 
-// Whether a command reads the board at all, and so is worth a fetch of origin's: help is not.
+// Whether a command reads the board at all, and so is worth a fetch of origin's: help is not, the
+// whole usage or a command's own.
 export function readsBoard(commandArguments: readonly string[]): boolean {
-  const [command] = commandArguments;
-  return command !== undefined && command !== '--help' && command !== '-h';
+  return commandArguments.length > 0 && !commandArguments.some(isHelp);
 }
 
 // What the board command prints when isManagerHomeDirectory says the command was run from $HOME

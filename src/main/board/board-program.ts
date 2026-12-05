@@ -103,10 +103,13 @@ function writeHere(project: string, opened: Board, commandArguments: readonly st
     const inWorktree = holdsWorktree(project);
     // A doc the read rewrote rides the branch as a card file would (notSyncedRefusal), so a worktree
     // gets it back as it was. The read or usage is still answered: only the rewrite is not kept.
-    if (docsBefore !== null && notSyncedRefusal(inWorktree, true, notSynced) !== null) putBackSeededDocs(project, docsBefore);
+    const docsPutBack = docsBefore !== null && notSyncedRefusal(inWorktree, true, notSynced) !== null;
+    if (docsPutBack) putBackSeededDocs(project, docsBefore);
     const refusal = notSyncedRefusal(inWorktree, changes, notSynced);
     if (refusal !== null) return { ok: false, message: refusal };
-    process.stderr.write(`${notSyncedWarning(notSynced)}\n`);
+    // Only over something written here: a refusal, a read or a help line warned of a write that never
+    // happened, beside a reason (`cannot lock ref`) that had nothing to do with what was asked.
+    if (changes || (docsBefore !== null && !docsPutBack)) process.stderr.write(`${notSyncedWarning(notSynced)}\n`);
   }
   if (result.ok && result.board !== null) writeBoard(project, result.board);
   return result;

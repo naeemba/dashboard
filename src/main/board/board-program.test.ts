@@ -169,5 +169,11 @@ describe('the board command on a board git tracks', () => {
     expect(String(stderr.mock.calls.at(-1)?.[0])).toContain('not on origin');
     const card = readBoard(checkout, false).board.columns.flatMap((column) => column.cards).find((entry) => entry.id === 'card');
     expect(card?.comments?.map((comment) => comment.body)).toEqual(['hello']);
+    // A read, a refusal and a help line write nothing here, so they warn of nothing.
+    stderr.mockClear();
+    expect(await runBoardProgram(['show', 'card'])).toBe(0);
+    expect(await runBoardProgram(['add', '--help'])).toBe(0);
+    expect(await runBoardProgram(['move', 'card', 'Nowhere'])).toBe(1);
+    expect(stderr.mock.calls.map((call) => String(call[0]))).toEqual([expect.stringMatching(/^no column called Nowhere/)]);
   });
 });

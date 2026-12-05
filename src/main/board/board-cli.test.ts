@@ -168,16 +168,18 @@ describe('add', () => {
     expect(result.ok).toBe(true);
   });
 
-  // `board add --help` is an ordinary thing to try, and it was the one spelling of it that wrote: a
-  // card called `--help`, in Todo, in a file the team commits.
-  it('refuses a flag where the title should be', () => {
-    expect(run(emptyBoard(), 'add', '--help'))
-      .toEqual({ ok: false, message: 'add needs a title before its flags' });
+  // `board add --help` is an ordinary thing to try: it once wrote a card called `--help`, then was
+  // refused as a title that is a flag. It answers the command's own usage now, and writes nothing.
+  it('answers a command\'s own usage for --help, and refuses a flag where the title should be', () => {
+    for (const help of ['--help', '-h']) {
+      expect(run(emptyBoard(), 'add', help)).toEqual({
+        ok: true, board: null,
+        output: '  board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]\n\nboard --help says the rest',
+      });
+    }
+    expect(run(emptyBoard(), 'show', 'card', '--help')).toMatchObject({ ok: true, output: expect.stringMatching(/^ {2}board show <id>\n/) });
+    expect(run(emptyBoard(), 'nope', '--help')).toMatchObject({ ok: false, message: expect.stringMatching(/^no such command: nope/) });
     expect(run(emptyBoard(), 'add', '--notes', 'why'))
-      .toEqual({ ok: false, message: 'add needs a title before its flags' });
-    // `-h` is the other spelling this program takes for help at the top level, so it is the one
-    // someone tries on a subcommand next.
-    expect(run(emptyBoard(), 'add', '-h'))
       .toEqual({ ok: false, message: 'add needs a title before its flags' });
   });
 
@@ -489,6 +491,7 @@ describe('asksApp', () => {
   it('asks the app for ship, review and a move into Ship or Review, in any case', () => {
     expect(asksApp(['ship', 'card'], true)).toBe(true);
     expect(asksApp(['review', 'card'], true)).toBe(true);
+    expect(asksApp(['ship', 'card', '--help'], true)).toBe(false);
     expect(asksApp(['move', 'card', 'ship'], true)).toBe(true);
     expect(asksApp(['move', 'card', 'Review'], true)).toBe(true);
   });
