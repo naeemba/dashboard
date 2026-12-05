@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:23.987Z",
-  "updatedAt": "2026-12-05T21:49:23.987Z",
-  "column": "Backlog",
-  "order": 10
+  "updatedAt": "2026-12-05T21:50:06.611Z",
+  "branch": "heavy-run-guard-say-the-edits-did-not-run-t",
+  "column": "Doing",
+  "order": 1
 }
