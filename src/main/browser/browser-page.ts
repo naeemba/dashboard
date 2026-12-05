@@ -314,7 +314,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     try {
       return evaluated(await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SETTLED, awaitPromise: true, returnByValue: true }));
     } finally {
-      await pages.send(id, 'Runtime.releaseObjectGroup', { objectGroup: SCRIPT_GROUP }).catch(() => undefined);
+      void pages.send(id, 'Runtime.releaseObjectGroup', { objectGroup: SCRIPT_GROUP }).catch(() => undefined);
     }
   }
 

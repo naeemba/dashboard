@@ -117,6 +117,8 @@ describe('browser.eval', () => {
     await expect(run({ timeout: LONGEST_WAIT_SECONDS + 1 })).resolves.toEqual(refusedTimeout);
     await expect(run({ timeout: 'soon' })).resolves.toEqual(refusedTimeout);
     await expect(run({ out: 'answer.json' })).resolves.toEqual({ refused: 'answer.json is not a whole path' });
+    await expect(run({ out: '/work/.dashboard/board/card.json' }))
+      .resolves.toEqual({ refused: '/work/.dashboard/board/card.json is in a .dashboard folder, which only the app and its commands write' });
     expect(ports.done).toEqual([]);
     await run({ timeout: LONGEST_WAIT_SECONDS, until: ' window.ready ', out: '/work/answer.json' });
     expect(ports.done).toEqual([`eval 4 {"script":"1","waitFor":null,"until":"window.ready","timeout":${LONGEST_WAIT_SECONDS},"out":"/work/answer.json"}`]);

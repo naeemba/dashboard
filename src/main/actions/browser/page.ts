@@ -3,7 +3,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { stringOrEmpty } from '../../../shared/app/is-record';
 import type { ViewportSize } from '../../../shared/browser/browser';
 import { isRefused, action } from '../action';
-import { isFilledText } from '../input';
+import { isFilledText, trimmedTextOrNull } from '../input';
 import { KEY_NAMES, keyEventOf, type KeyEvent } from '../../browser/page-keys';
 import { wholeNumber } from '../../browser/browser-tabs';
 import type { BrowserPorts, ScriptOptions } from './browser-ports';
@@ -138,7 +138,8 @@ export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; f
 // why it is an action and not a read.
 // The longest `--timeout` a wait takes: a tool call holds its session for as long.
 export const LONGEST_WAIT_SECONDS = 120;
-const filledOrNull = (value: unknown): string | null => stringOrEmpty(value).trim() || null;
+// An app's own state, such as the board's cards, which the app writes past every hook guarding them.
+export const isInAppState = (file: string): boolean => file.split(/[\\/]/).includes('.dashboard');
 export const browserEval = action<BrowserPorts, AgentTarget & { script: string } & ScriptOptions, { output: string }>('browser.eval', {
   words: ['tab', 'script'],
   input(raw) {
@@ -150,9 +151,10 @@ export const browserEval = action<BrowserPorts, AgentTarget & { script: string }
     if (timed && (timeout === null || timeout < 1 || timeout > LONGEST_WAIT_SECONDS)) {
       return { refused: `--timeout takes a whole number of seconds from 1 to ${LONGEST_WAIT_SECONDS}` };
     }
-    const out = filledOrNull(raw.out);
+    const out = trimmedTextOrNull(raw.out);
     if (out !== null && !path.isAbsolute(out)) return { refused: `${out} is not a whole path` };
-    return { ...target, script: raw.script, waitFor: filledOrNull(raw.waitFor), until: filledOrNull(raw.until), timeout, out };
+    if (out !== null && isInAppState(out)) return { refused: `${out} is in a .dashboard folder, which only the app and its commands write` };
+    return { ...target, script: raw.script, waitFor: trimmedTextOrNull(raw.waitFor), until: trimmedTextOrNull(raw.until), timeout, out };
   },
   async run(ports, { pane, tab, script, ...options }) {
     const found = targetTab(ports, { pane, tab });

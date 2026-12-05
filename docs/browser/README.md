@@ -153,7 +153,8 @@ layout or capturing a failure.
   last expression's value, a promise or thenable awaited, a string as it is and
   anything else as JSON, is printed when it is 2000 characters or fewer, and
   else saved under `browser-files/` and the command prints its length and path;
-  `--out` writes it to that file whatever its length. An exception is refused,
+  `--out` writes it to that file whatever its length, never inside a `.dashboard`
+  folder. An exception is refused,
   and so is a script with no answer after 15 seconds: one still running is
   stopped, one awaiting a timer or promise is not, and `browser reload` ends it.
   A `null` is written as JSON. NaN, Infinity and a BigInt are written as their
