@@ -1,6 +1,9 @@
 import path from 'node:path';
-import { isManagerPath } from '../../shared/manager/manager';
+import type { Refused } from '../../shared/app/bridge';
+import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
+import { realPath } from '../app/real-path';
+import type { ProjectNamed } from '../projects/project-named';
 import { mainSessionName, workerSessionName } from './dispatch';
 import type { SessionRequest } from './session-cli';
 
@@ -12,16 +15,20 @@ import type { SessionRequest } from './session-cli';
 // project that pane is of (DASHBOARD_PANE_PROJECT). Both are absent in a terminal outside the app.
 export type Asker = Pick<SessionRequest, 'pane' | 'paneProject'>;
 
-// The project whose main sent the request, or null when no main did.
-function mainsProject({ pane, paneProject }: Asker): string | null {
-  return pane !== undefined && paneProject !== undefined && paneFromId(pane).index === MAIN_INDEX ? paneProject : null;
-}
-
 // The session a request came from, for a line saying who did something: the main or worker in the pane
 // it ran in, or you, typing it outside the app.
 export function askerName({ pane, paneProject }: Asker): string {
   if (pane === undefined || paneProject === undefined) return 'a command typed outside the app';
-  return mainsProject({ pane, paneProject }) === null ? workerSessionName(paneProject, paneFromId(pane).index) : mainSessionName(paneProject);
+  const { index } = paneFromId(pane);
+  return index === MAIN_INDEX ? mainSessionName(paneProject) : workerSessionName(paneProject, index);
+}
+
+// The project whose main sent the request, or null when no project's main did. The manager's main is
+// known by its slot, which never moves (own-pane.ts): its pane's project is its own folder, ~/.dashboard.
+function mainsProject({ pane, paneProject }: Asker): string | null {
+  if (pane === undefined || paneProject === undefined) return null;
+  const { slot, index } = paneFromId(pane);
+  return index === MAIN_INDEX && slot !== MANAGER_SLOT ? paneProject : null;
 }
 
 // Why a request to start work in `targetPath` (a pane start or claim with --project, a board ship,
@@ -30,10 +37,22 @@ export function askerName({ pane, paneProject }: Asker): string {
 // you type in a terminal, outside the app or in a worker pane's shell, is yours to aim anywhere.
 export function crossProjectRefusal(asker: Asker, targetPath: string): string | null {
   const paneProject = mainsProject(asker);
-  if (paneProject === null || isManagerPath(paneProject) || path.resolve(targetPath) === path.resolve(paneProject)) return null;
+  // Compared in real paths: a board verb's folder is the command's process.cwd(), symlinks resolved,
+  // and the pane's project keeps the spelling projects.yaml gives it.
+  if (paneProject === null || realPath(path.resolve(targetPath)) === realPath(path.resolve(paneProject))) return null;
   return `${targetPath} is another project's: a main never starts work on another project's page.`
     + ` Ask its main instead: \`node "$DASHBOARD_COMMAND" project open <its name>\` opens it if it is closed`
     + ` and prints its main's session name (${mainSessionName(targetPath)} unless another folder took that slug),`
     + ` then SendMessage that session the task, saying you are ${mainSessionName(paneProject)}, so it`
     + ' reports back to you when the work is done.';
+}
+
+// The project a --project word names (null for no word), or why the asker may not start work there:
+// the look-up and refusal `pane start` and `pane claim` share.
+export function projectAsked(asker: Asker, word: string | null, findProject: (word: string) => ProjectNamed): { path: string | null } | Refused {
+  if (word === null) return { path: null };
+  const found = findProject(word);
+  if (!found.ok) return { refused: found.message };
+  const refusal = crossProjectRefusal(asker, found.path);
+  return refusal === null ? { path: found.path } : { refused: refusal };
 }

@@ -18,7 +18,7 @@ import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice, 
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
-import { askerName, crossProjectRefusal, type Asker } from './cross-project';
+import { askerName, projectAsked, type Asker } from './cross-project';
 import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
@@ -466,13 +466,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   // `pane start`: its --project read here, where the asker is known, then the pool's.
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asker: Asker): Promise<{ output: string } | Refused> | Refused {
-    const found = command.project === null ? null : ports.findProject(command.project);
-    if (found !== null && !found.ok) return { refused: found.message };
-    const crossProject = found === null ? null : crossProjectRefusal(asker, found.path);
-    if (crossProject !== null) return { refused: crossProject };
+    const asked = projectAsked(asker, command.project, ports.findProject);
+    if (isRefused(asked)) return asked;
     const { project, first, after, prompt, card, worktree, as } = command;
     return pool.start.call({
-      dispatcherPath: projectPath, projectPath: found?.path ?? projectPath, cardId: card, after, first, returnTo: null,
+      dispatcherPath: projectPath, projectPath: asked.path ?? projectPath, cardId: card, after, first, returnTo: null,
       work: { kind: 'run', project, prompt, card, worktree, folder, as },
     });
   }
@@ -718,9 +716,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const answer = async (): Promise<SessionReply> => {
       switch (command.kind) {
         case 'claim': {
-          const named = command.project === null ? null : ports.findProject(command.project);
-          const crossProject = named?.ok === true ? crossProjectRefusal(request, named.path) : null;
-          return crossProject === null ? sessionReply(await claim.call({ slot, project: command.project })) : refused(crossProject);
+          const asked = projectAsked(request, command.project, ports.findProject);
+          return isRefused(asked) ? refused(asked.refused) : sessionReply(await claim.call({ slot, project: command.project }));
         }
         case 'list': return lines.list(slot, command.all, command.reports);
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));

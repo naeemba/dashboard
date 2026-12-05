@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { releasedPanes, releasedReport } from './released-panes';
+import { releasedPanes } from './released-panes';
 
 describe('releasedPanes', () => {
   it('names who asked for a release, and the app for a worker let go of any other way', async () => {
@@ -11,7 +11,11 @@ describe('releasedPanes', () => {
     expect(ledger.report('2:3')).toBeUndefined();
   });
 
-  it('says so when the time is no time', () => {
-    expect(releasedReport('2:1', { at: Number.NaN, by: 'the app', name: 'w', lastMessage: 'x' })).toContain('at an unknown time');
+  it('keeps only the last worker let go of in a pane', () => {
+    const ledger = releasedPanes();
+    ledger.letGo('2:1', 'api-terminal-2', 'First.', 0);
+    ledger.letGo('2:1', 'api-terminal-2', 'Second.', 0);
+    expect(ledger.report('2:1')).toContain('last message:\n\nSecond.');
+    expect(ledger.report('2:1')).not.toContain('First.');
   });
 });

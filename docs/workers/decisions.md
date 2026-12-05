@@ -1007,6 +1007,11 @@ lookups, and `pane report 4:1` answered `not a pane of this project` for the rel
   beside `DASHBOARD_PANE_PROJECT`; only place 0 of a project's page is a main. The manager's main is
   about no project and dispatches into every one by `--project`, so it is left alone, as are a
   worker and a command typed outside the app or in a worker pane's shell: you aim those yourself.
+  The manager's main is known by its slot, which never moves: its pane's project is `~/.dashboard`,
+  not the renderer's empty path, so a check on the path refused it everything.
+- **Projects are compared in real paths.** A board verb's folder is the command's `process.cwd()`,
+  symlinks resolved, while the pane's project keeps the spelling `projects.yaml` gives it; compared
+  as text, a main reached through a symlink was refused its own board.
 - **The guard sits at the two socket doors**, the session command's and the board's
   (`actionRequests`): every board verb that reaches the app starts work in its board's project.
 - **A released pane keeps its report.** `released-panes.ts` keeps, per pane id, when its worker was

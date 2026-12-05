@@ -32,7 +32,7 @@ export function releasedPanes() {
   };
 }
 
-export function releasedReport(id: string, { at, by, name, lastMessage }: ReleasedPane): string {
+function releasedReport(id: string, { at, by, name, lastMessage }: ReleasedPane): string {
   return `${id} was released at ${clockTime(at) ?? 'an unknown time'} by ${by}; ${name}'s last message:\n\n`
     + (lastMessage ?? 'It had not ended a turn.');
 }
