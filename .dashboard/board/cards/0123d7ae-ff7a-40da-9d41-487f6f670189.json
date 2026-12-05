@@ -5,7 +5,15 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-12-05T21:48:54.944Z",
-  "updatedAt": "2026-12-05T21:48:54.944Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-12-05T21:57:19.494Z",
+  "branch": "pane-send-answers-typed-when-the-pane-s-ses",
+  "pullRequest": 548,
+  "comments": [
+    {
+      "at": "2026-12-05T21:57:19.435Z",
+      "body": "Pull request #548 opened: Refuse pane send while a review is replacing the pane's session https://github.com/naeemba/dashboard/pull/548"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
