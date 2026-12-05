@@ -59,8 +59,12 @@ describe('browser.press', () => {
 });
 
 describe('browser.upload', () => {
-  // e1 takes one file, e2 many, and e3 is a text box.
-  const form = () => fakePorts(tabs, { e1: 101, e2: 102, e3: 103 }, { 101: { multiple: false }, 102: { multiple: true } }, ['/me/cv.pdf', '/me/letter.pdf']);
+  // e1 takes one file, e2 many, e3 is a text box, and e4 a button whose click opens a chooser for
+  // one file, made on the click as node 201.
+  const form = () => fakePorts(
+    tabs, { e1: 101, e2: 102, e3: 103, e4: 104, e5: 105 }, { 101: { multiple: false }, 102: { multiple: true } }, ['/me/cv.pdf', '/me/letter.pdf'],
+    { 104: { node: 201, multiple: false } }, [105],
+  );
   const upload = (ports: ReturnType<typeof form>, ref: string, files: unknown) => bind(browserUpload, ports).call({ pane: '3:1', tab: 4, ref, files });
 
   it('sets the files on the input the ref names', async () => {
@@ -70,13 +74,22 @@ describe('browser.upload', () => {
     expect(ports.done).toEqual(['upload 4 {"node":101,"files":["/me/cv.pdf"]}', 'upload 4 {"node":102,"files":["/me/cv.pdf","/me/letter.pdf"]}']);
   });
 
-  it('refuses a ref that is no file input, a missing file, and two files on an input that takes one', async () => {
+  it('clicks a ref that is no file input, and sets the files on the input whose chooser that opened', async () => {
     const ports = form();
-    await expect(upload(ports, 'e3', ['/me/cv.pdf'])).resolves.toEqual({ refused: 'e3 is not a file input; a snapshot lists those as file' });
+    await expect(upload(ports, 'e4', ['/me/cv.pdf'])).resolves.toEqual({ output: 'put cv.pdf in e4 in tab 4' });
+    expect(ports.done).toEqual(['click 4 104', 'upload 4 {"node":201,"files":["/me/cv.pdf"]}']);
+  });
+
+  it('refuses a ref whose click opened no chooser, a missing file, and two files on an input that takes one', async () => {
+    const ports = form();
+    await expect(upload(ports, 'e3', ['/me/cv.pdf'])).resolves.toEqual({ refused: 'e3 is no file input, and clicking it opened no file chooser' });
+    await expect(upload(ports, 'e5', ['/me/cv.pdf'])).resolves.toEqual({ refused: 'e5 submits its form; upload into the upload button or the file input' });
+    await expect(upload(ports, 'e4', ['/me/cv.pdf', '/me/letter.pdf'])).resolves.toEqual({ refused: 'e4 takes one file, and 2 were named' });
     await expect(upload(ports, 'e1', ['/me/gone.pdf'])).resolves.toEqual({ refused: 'there is no file at /me/gone.pdf' });
     await expect(upload(ports, 'e1', ['/me/cv.pdf', '/me/letter.pdf'])).resolves.toEqual({ refused: 'e1 takes one file, and 2 were named' });
     await expect(upload(ports, 'e2', ['/me/cv.pdf', '/me/gone.pdf'])).resolves.toEqual({ refused: 'there is no file at /me/gone.pdf' });
-    expect(ports.done).toEqual([]);
+    await expect(upload(ports, 'e4', ['/me/gone.pdf'])).resolves.toEqual({ refused: 'there is no file at /me/gone.pdf' });
+    expect(ports.done).toEqual(['click 4 103', 'click 4 104']);
   });
 
   it('refuses no file, and a path that is not whole', async () => {

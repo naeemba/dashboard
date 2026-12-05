@@ -12,7 +12,7 @@ const browsers = new Map<string, BrowserState>([['/work/api', { tabs: [{ id: 4, 
 // A page answering each protocol method from `answers`, a picture unless told otherwise, and recording
 // what it was sent. A method answered with an Error throws it, as the protocol does. `waited` holds,
 // for each wait on a load, how many methods were sent before it.
-function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('browser-page-')) {
+function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('browser-page-'), events: Record<string, Record<string, unknown>> = {}) {
   const sent: string[] = [];
   const waited: number[] = [];
   const pages: PagePorts = {
@@ -25,6 +25,7 @@ function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('br
     size: () => ({ width: 1280, height: 800 }),
     logOf: () => undefined,
     loaded: async () => { waited.push(sent.length); },
+    next: async (_id, method) => events[method] ?? null,
   };
   return { sent, waited, folder, page: browserPage(pages, () => browsers, folder, () => NOW) };
 }
@@ -149,15 +150,81 @@ describe('upload', () => {
     await expect(gone.page.ports.act(4, { kind: 'upload', node: 7, files: ['/cv.pdf'] })).rejects.toThrow(/take a new snapshot$/);
   });
 
-  it('snapshots a file input the page hides, by its name', async () => {
-    const { page } = fakePage({
+  it('snapshots a file input the page hides, by its name, and one in a shadow root or a frame', async () => {
+    const { page, sent } = fakePage({
       'Accessibility.getFullAXTree': { nodes: [] },
-      'DOM.getDocument': { root: { nodeId: 1 } },
-      'DOM.querySelectorAll': { nodeIds: [9] },
-      'DOM.describeNode': { node: { backendNodeId: 7, attributes: ['style', 'display: none', 'name', 'resume'] } },
+      'DOM.getDocument': { root: { nodeName: '#document', children: [
+        { nodeName: 'INPUT', backendNodeId: 7, attributes: ['type', 'file', 'style', 'display: none', 'name', 'resume'] },
+        { nodeName: 'DIV', backendNodeId: 8, shadowRoots: [{ nodeName: '#document-fragment', children: [{ nodeName: 'INPUT', backendNodeId: 9, attributes: ['type', 'file', 'id', 'cover'] }] }] },
+        { nodeName: 'IFRAME', backendNodeId: 10, contentDocument: { nodeName: '#document', children: [{ nodeName: 'INPUT', backendNodeId: 11, attributes: ['type', 'file'] }] } },
+        { nodeName: 'INPUT', backendNodeId: 12, attributes: ['type', 'text', 'name', 'city'] },
+      ] } },
     });
-    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 1 elements\ne1 file "resume"');
-    expect([...page.ports.refsOf(4)]).toEqual([['e1', 7]]);
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 3 elements\nfile inputs the page hides:\ne1 file "resume"\ne2 file "cover"\ne3 file ""');
+    expect([...page.ports.refsOf(4)]).toEqual([['e1', 7], ['e2', 9], ['e3', 11]]);
+    expect(sent.at(-1)).toBe('DOM.disable {}');
+  });
+
+  it('turns the DOM domain off again when getting the document fails', async () => {
+    const { page, sent } = fakePage({ 'Accessibility.getFullAXTree': { nodes: [] }, 'DOM.getDocument': new Error('Target closed') });
+    await expect(page.reads.snapshot('3:1', 4, undefined)).rejects.toThrow('Target closed');
+    expect(sent.at(-1)).toBe('DOM.disable {}');
+  });
+
+  it('keys a radio by its form and name, so a picked one answers only its own question', async () => {
+    const required = [{ name: 'required', value: { value: true } }];
+    const radio = (nodeId: string, name: string, checked = false) =>
+      ({ nodeId, role: { value: 'radio' }, name: { value: name }, backendDOMNodeId: Number(nodeId), properties: [...required, ...(checked ? [{ name: 'checked', value: { value: true } }] : [])] });
+    const input = (backendNodeId: number, name: string) => ({ nodeName: 'INPUT', backendNodeId, attributes: ['type', 'radio', 'name', name] });
+    const { page } = fakePage({
+      'Accessibility.getFullAXTree': { nodes: [
+        { nodeId: '1', role: { value: 'generic' }, childIds: ['2', '3', '4', '5', '6'] },
+        radio('2', 'Yes', true), radio('3', 'No'), radio('4', 'Yes'), radio('5', 'No'), radio('6', 'Maybe'),
+      ] },
+      'DOM.getDocument': { root: { nodeName: '#document', children: [
+        { nodeName: 'FORM', backendNodeId: 20, children: [input(2, 'q1'), input(3, 'q1'), input(4, 'q2'), input(5, 'q2')] },
+        { nodeName: 'FORM', backendNodeId: 21, children: [input(6, 'q1')] },
+      ] } },
+    });
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toMatch(/\nrequired fields still empty: e3 "Yes", e5 "Maybe"$/);
+  });
+
+  it('keys a nameless radio as a group of its own, and a radio in a shadow root apart from the document\'s', async () => {
+    const required = [{ name: 'required', value: { value: true } }];
+    const radio = (nodeId: string, name: string, checked = false) =>
+      ({ nodeId, role: { value: 'radio' }, name: { value: name }, backendDOMNodeId: Number(nodeId), properties: [...required, ...(checked ? [{ name: 'checked', value: { value: true } }] : [])] });
+    const { page } = fakePage({
+      'Accessibility.getFullAXTree': { nodes: [
+        { nodeId: '1', role: { value: 'generic' }, childIds: ['2', '3', '4', '5'] },
+        radio('2', 'I agree', true), radio('3', 'I consent'), radio('4', 'Light', true), radio('5', 'Shadow'),
+      ] },
+      'DOM.getDocument': { root: { nodeName: '#document', children: [
+        { nodeName: 'INPUT', backendNodeId: 2, attributes: ['type', 'radio'] },
+        { nodeName: 'INPUT', backendNodeId: 3, attributes: ['type', 'radio'] },
+        { nodeName: 'INPUT', backendNodeId: 4, attributes: ['type', 'radio', 'name', 'q1'] },
+        { nodeName: 'DIV', backendNodeId: 8, shadowRoots: [{ nodeName: '#document-fragment', backendNodeId: 9, children: [
+          { nodeName: 'INPUT', backendNodeId: 5, attributes: ['type', 'radio', 'name', 'q1'] },
+        ] }] },
+      ] } },
+    });
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toMatch(/\nrequired fields still empty: e2 "I consent", e4 "Shadow"$/);
+  });
+
+  it('clicks a button and answers with the file input whose chooser it opened, catching the chooser only meanwhile', async () => {
+    const { page, sent } = fakePage(
+      { 'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } } },
+      temporaryFolder('browser-page-'),
+      { 'Page.fileChooserOpened': { backendNodeId: 21, mode: 'selectMultiple' } },
+    );
+    await expect(page.ports.chooserOf(4, 7)).resolves.toEqual({ node: 21, multiple: true });
+    expect(sent[1]).toBe('Page.setInterceptFileChooserDialog {"enabled":true}');
+    expect(sent.at(-1)).toBe('Page.setInterceptFileChooserDialog {"enabled":false}');
+    expect(sent.some((line) => line.startsWith('Input.dispatchMouseEvent {"type":"mousePressed"'))).toBe(true);
+    const none = fakePage({ 'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } } });
+    await expect(none.page.ports.chooserOf(4, 7)).resolves.toBeNull();
+    const gone = fakePage({ 'DOM.scrollIntoViewIfNeeded': new Error('No node with given id found') });
+    await expect(gone.page.ports.chooserOf(4, 7)).rejects.toThrow(/take a new snapshot$/);
+    expect(gone.sent.at(-1)).toBe('Page.setInterceptFileChooserDialog {"enabled":false}');
   });
 
   it.each([
@@ -170,6 +237,16 @@ describe('upload', () => {
   ])('reads %s', async (_name, node, expected) => {
     const { page } = fakePage({ 'DOM.describeNode': { node } });
     await expect(page.ports.fileInputOf(4, 7)).resolves.toEqual(expected);
+  });
+
+  it.each([
+    ['a node the page says submits', { 'DOM.resolveNode': { object: { objectId: 'o1' } }, 'Runtime.callFunctionOn': { result: { value: true } } }, true],
+    ['one it says does not', { 'DOM.resolveNode': { object: { objectId: 'o1' } }, 'Runtime.callFunctionOn': { result: { value: false } } }, false],
+    ['one with no object on the page', { 'DOM.resolveNode': {} }, false],
+  ])('reads whether %s submits its form', async (_name, answers, expected) => {
+    const { page, sent } = fakePage(answers);
+    await expect(page.ports.submitsForm(4, 7)).resolves.toBe(expected);
+    expect(sent.filter((line) => line.startsWith('Runtime.callFunctionOn')).every((line) => line.includes('"returnByValue":true'))).toBe(true);
   });
 });
 

@@ -48,6 +48,13 @@ const CARET_TO_END = `function () {
   if (this.isContentEditable) { const range = document.createRange(); range.selectNodeContents(this); range.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(range); return; }
   try { const end = String(this.value ?? '').length; this.setSelectionRange?.(end, end); } catch {}
 }`;
+// A button's type is submit when it names none, which submits only inside a form; one that says so
+// is refused anywhere, as a page's own script may submit on it.
+const SUBMITS_FORM = `function () {
+  return (this.type === 'submit' || this.type === 'image') && (this.form != null || this.hasAttribute('type'));
+}`;
+// How long `browser upload` on a button waits for the file chooser its click opens.
+const CHOOSER_WAIT_MS = 5000;
 // The longest answer `browser eval` prints itself; past it the answer goes to a file, whose path is
 // printed. About a screen of text, so a count or a short list costs no second call.
 export const INLINE_ANSWER_CHARACTERS = 2000;
@@ -153,10 +160,16 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return { x: (quad[0] + quad[4]) / 2, y: (quad[1] + quad[5]) / 2 };
   }
 
-  async function caretToEnd(id: number, node: number): Promise<void> {
+  // The page's own object for the node, for a function run on it.
+  async function objectIdOf(id: number, node: number): Promise<string | undefined> {
     const resolved = await sendToNode(id, 'DOM.resolveNode', node);
     const objectId = isRecord(resolved) && isRecord(resolved.object) ? resolved.object.objectId : undefined;
-    if (typeof objectId === 'string') await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: CARET_TO_END });
+    return typeof objectId === 'string' ? objectId : undefined;
+  }
+
+  async function caretToEnd(id: number, node: number): Promise<void> {
+    const objectId = await objectIdOf(id, node);
+    if (objectId !== undefined) await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: CARET_TO_END });
   }
 
   async function act(id: number, done: PageAct): Promise<void> {
@@ -188,6 +201,33 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     const described = await sendToNode(id, 'DOM.describeNode', node);
     const element = isRecord(described) && isRecord(described.node) ? described.node : {};
     return fileInput(element.nodeName, element.attributes);
+  }
+
+  // Whether a click on the node submits its form: a submit or image input, a button of type submit,
+  // or a button with no type inside a form, which submits by default.
+  async function submitsForm(id: number, node: number): Promise<boolean> {
+    const objectId = await objectIdOf(id, node);
+    if (objectId === undefined) return false;
+    const answer = await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SUBMITS_FORM, returnByValue: true });
+    return isRecord(answer) && isRecord(answer.result) && answer.result.value === true;
+  }
+
+  // The file input a click on the node opens a file chooser for, the chooser caught so no dialog
+  // shows: a button whose page makes its <input type=file> only on the click. Only while it waits is
+  // a chooser caught, so a person's own click in the tab still opens the dialog.
+  async function chooserOf(id: number, node: number): Promise<{ node: number; multiple: boolean } | null> {
+    await pages.send(id, 'Page.enable');
+    await pages.send(id, 'Page.setInterceptFileChooserDialog', { enabled: true });
+    try {
+      const opened = pages.next(id, 'Page.fileChooserOpened', CHOOSER_WAIT_MS);
+      await act(id, { kind: 'click', node });
+      const chooser = await opened;
+      return chooser !== null && typeof chooser.backendNodeId === 'number'
+        ? { node: chooser.backendNodeId, multiple: chooser.mode === 'selectMultiple' }
+        : null;
+    } finally {
+      await pages.send(id, 'Page.setInterceptFileChooserDialog', { enabled: false });
+    }
   }
 
   async function read(id: number, { maxTokens, selector }: ReadOptions): Promise<string | Refused> {
@@ -270,26 +310,47 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return file;
   }
 
-  // Every <input type=file> in the page's document, shown or hidden (page-snapshot.ts says why).
-  async function fileInputsOf(id: number): Promise<FileInputNode[]> {
-    const document = await pages.send(id, 'DOM.getDocument', { depth: 0 });
-    const root = isRecord(document) && isRecord(document.root) ? document.root.nodeId : undefined;
-    const found = await pages.send(id, 'DOM.querySelectorAll', { nodeId: root, selector: 'input[type=file]' });
-    const inputs: FileInputNode[] = [];
-    for (const nodeId of isRecord(found) && Array.isArray(found.nodeIds) ? found.nodeIds : []) {
-      const described = await pages.send(id, 'DOM.describeNode', { nodeId });
-      const element = isRecord(described) && isRecord(described.node) ? described.node : {};
-      if (typeof element.backendNodeId !== 'number') continue;
-      const named = attributesOf(element.attributes);
-      inputs.push({ node: element.backendNodeId, name: named.get('name') || named.get('id') || '' });
+  // Every <input type=file> in the page's document, shown or hidden (page-snapshot.ts says why), and
+  // in its shadow roots and same-process frames, which a querySelectorAll does not reach; and each
+  // radio's group, as the browser keys it: its form, or else its document or shadow root, and its
+  // name, a radio with none a group of its own. A `form` attribute naming another form is not read.
+  // Getting the whole document turns on the DOM domain, which would then send every later change of
+  // the page to main for the tab's life: it is turned off again, as refs are backend node ids, which
+  // the DOM methods take without it.
+  async function formInputsOf(id: number): Promise<{ files: FileInputNode[]; radioGroups: Map<number, string> }> {
+    let document: unknown;
+    try {
+      document = await pages.send(id, 'DOM.getDocument', { depth: -1, pierce: true });
+    } finally {
+      await pages.send(id, 'DOM.disable').catch(() => undefined);
     }
-    return inputs;
+    const files: FileInputNode[] = [];
+    const radioGroups = new Map<number, string>();
+    const walk = (node: unknown, scope: string): void => {
+      if (!isRecord(node)) return;
+      const backendNodeId = typeof node.backendNodeId === 'number' ? node.backendNodeId : undefined;
+      const named = attributesOf(node.attributes);
+      if (fileInput(node.nodeName, node.attributes) !== null && backendNodeId !== undefined) {
+        files.push({ node: backendNodeId, name: named.get('name') || named.get('id') || '' });
+      }
+      if (node.nodeName === 'INPUT' && named.get('type')?.toLowerCase() === 'radio' && backendNodeId !== undefined) {
+        const name = named.get('name') ?? '';
+        radioGroups.set(backendNodeId, name === '' ? `radio ${backendNodeId}` : `${scope} ${name}`);
+      }
+      const inner = node.nodeName === 'FORM' ? `form ${backendNodeId}` : scope;
+      if (Array.isArray(node.children)) for (const child of node.children) walk(child, inner);
+      for (const root of [...(Array.isArray(node.shadowRoots) ? node.shadowRoots : []), node.contentDocument]) {
+        if (isRecord(root)) walk(root, `root ${String(root.backendNodeId)}`);
+      }
+    };
+    walk(isRecord(document) ? document.root : undefined, 'document');
+    return { files, radioGroups };
   }
 
   async function snapshot(id: number): Promise<string> {
-    const tree = await pages.send(id, 'Accessibility.getFullAXTree');
+    const [tree, { files, radioGroups }] = await Promise.all([pages.send(id, 'Accessibility.getFullAXTree'), formInputsOf(id)]);
     const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
-    const made = snapshotOf(id, nodes, await fileInputsOf(id));
+    const made = snapshotOf(id, nodes, files, radioGroups);
     refs.set(id, made.refs);
     return made.text;
   }
@@ -306,7 +367,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   return {
     // The ports the page actions are given (browser-ports.ts).
-    ports: { emulate, act, fileInputOf, runScript, refsOf: (id: number): ReadonlyMap<string, number> => refs.get(id) ?? new Map() },
+    ports: { emulate, act, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, number> => refs.get(id) ?? new Map() },
     reads: {
       tabs: (pane: string, projectPath: string): string => tabLines(allBrowsers().get(projectPath) ?? NO_TABS, pane),
       read: readingPage(read),

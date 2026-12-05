@@ -18,6 +18,7 @@ describe('snapshotOf', () => {
     ]);
     expect(made.text.split('\n')).toEqual([
       'tab 2: 3 elements',
+      'in "Sign in":',
       'e1 textbox "Email" = "me@example.com" focused',
       'e2 checkbox "Remember me"',
       'e3 button "Sign in" disabled',
@@ -42,6 +43,7 @@ describe('snapshotOf', () => {
       'tab 2: 3 elements',
       'e1 file "Choose File"',
       'e2 button "Upload resume"',
+      'file inputs the page hides:',
       'e3 file "resume"',
     ]);
     expect([...made.refs]).toEqual([['e1', 3], ['e2', 4], ['e3', 5]]);
@@ -51,6 +53,116 @@ describe('snapshotOf', () => {
     const many = Array.from({ length: SNAPSHOT_LIMIT + 1 }, (_, place) => node('button', 'b', place + 1));
     const lines = snapshotOf(1, many, [{ node: 9999, name: 'resume' }]).text.split('\n');
     expect(lines.slice(-2)).toEqual([`e${SNAPSHOT_LIMIT + 1} file "resume"`, `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`]);
+  });
+
+  it('walks the tree in the page\'s order, giving each control the heading before it or the named group it is in', () => {
+    // The protocol lists breadth first: both headings come before either button.
+    const tree = (nodeId: string, role: string, name: string, childIds: string[] = [], backendDOMNodeId = Number(nodeId)): AXNode =>
+      ({ nodeId, childIds, ...node(role, name, backendDOMNodeId) });
+    const made = snapshotOf(2, [
+      tree('1', 'RootWebArea', '', ['2', '3', '4', '5', '6', '12']),
+      tree('2', 'heading', 'Experience', ['20']),
+      tree('3', 'generic', '', ['7']),
+      tree('4', 'heading', 'Education'),
+      tree('5', 'generic', '', ['8']),
+      tree('6', 'group', 'Contact', ['11', '9', '10']),
+      tree('12', 'button', 'Save'),
+      tree('20', 'link', 'Experience help'),
+      tree('7', 'button', 'Add'),
+      tree('8', 'button', 'Add'),
+      tree('9', 'heading', 'Phone'),
+      tree('10', 'textbox', 'Number'),
+      tree('11', 'textbox', 'Area'),
+    ]);
+    expect(made.text.split('\n')).toEqual([
+      'tab 2: 6 elements',
+      'in "Experience":',
+      'e1 link "Experience help"',
+      'e2 button "Add"',
+      'in "Education":',
+      'e3 button "Add"',
+      'in "Contact":',
+      'e4 textbox "Area"',
+      'in "Phone":',
+      'e5 textbox "Number"',
+      'in "Education":',
+      'e6 button "Save"',
+    ]);
+  });
+
+  it('marks required and invalid, and ends naming the required fields still empty', () => {
+    const on = (...names: string[]) => ({ properties: names.map((name) => ({ name, value: { value: name === 'invalid' ? 'true' : true } })) });
+    const made = snapshotOf(2, [
+      node('textbox', 'Email', 1, on('required')),
+      node('textbox', 'Phone', 2, { ...on('required', 'invalid'), value: { value: '12' } }),
+      node('checkbox', 'Terms', 3, on('required')),
+      node('checkbox', 'News', 4, on('required', 'checked')),
+      node('combobox', 'Country', 5, { properties: [{ name: 'required', value: { value: false } }, { name: 'invalid', value: { value: 'false' } }] }),
+    ]);
+    expect(made.text.split('\n')).toEqual([
+      'tab 2: 5 elements',
+      'e1 textbox "Email" required',
+      'e2 textbox "Phone" = "12" required invalid',
+      'e3 checkbox "Terms" required',
+      'e4 checkbox "News" required checked',
+      'e5 combobox "Country"',
+      'required fields still empty: e1 "Email", e3 "Terms"',
+    ]);
+  });
+
+  const tree = (nodeId: string, role: string, name: string, more: Partial<AXNode> = {}): AXNode =>
+    ({ nodeId, ...node(role, name, Number(nodeId)), ...more });
+  const required = { name: 'required', value: { value: true } };
+  const checked = { name: 'checked', value: { value: true } };
+
+  it('names a required radio group with none picked once, by its name, and a dropdown still on its placeholder', () => {
+    const made = snapshotOf(2, [
+      tree('1', 'RootWebArea', '', { childIds: ['2', '5', '8', '11', '14'] }),
+      tree('2', 'radiogroup', 'Authorized to work?', { childIds: ['3', '4'] }),
+      tree('3', 'radio', 'Yes', { properties: [required] }),
+      tree('4', 'radio', 'No', { properties: [required] }),
+      tree('5', 'group', 'Relocate?', { childIds: ['6', '7'] }),
+      tree('6', 'radio', 'Yes', { properties: [required] }),
+      tree('7', 'radio', 'No', { properties: [required, checked] }),
+      tree('8', 'combobox', 'Degree', { value: { value: 'Select an option' }, properties: [required], childIds: ['9'] }),
+      tree('9', 'MenuListPopup', '', { childIds: ['10'] }),
+      tree('10', 'MenuListOption', 'Select an option'),
+      tree('11', 'combobox', 'Years', { value: { value: '3' }, properties: [required], childIds: ['12'] }),
+      tree('12', 'MenuListPopup', '', { childIds: ['13'] }),
+      tree('13', 'MenuListOption', 'Select an option'),
+      tree('14', 'combobox', 'Visa', { value: { value: 'Choose' }, properties: [required, { name: 'invalid', value: { value: 'true' } }] }),
+    ]);
+    expect(made.text.split('\n').at(-1)).toBe('required fields still empty: e1 "Authorized to work?", e5 "Degree", e7 "Visa"');
+  });
+
+  it('keeps apart radio questions no group wraps, by their DOM group, else their parent in the tree', () => {
+    const nodes = [
+      tree('1', 'group', 'Questions', { childIds: ['2', '5'] }),
+      tree('2', 'generic', '', { childIds: ['3', '4'] }),
+      tree('3', 'radio', 'Yes', { properties: [required, checked] }),
+      tree('4', 'radio', 'No', { properties: [required] }),
+      tree('5', 'generic', '', { childIds: ['6', '7'] }),
+      tree('6', 'radio', 'Yes', { properties: [required] }),
+      tree('7', 'radio', 'No', { properties: [required] }),
+    ];
+    // Every radio sits in the one fieldset: only the DOM tells the two questions apart.
+    const keyed = new Map([[3, 'form 1 q1'], [4, 'form 1 q1'], [6, 'form 1 q2'], [7, 'form 1 q2']]);
+    expect(snapshotOf(2, nodes, [], keyed).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Questions"');
+    const flat = nodes.slice(1);
+    expect(snapshotOf(2, flat).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Yes"');
+  });
+
+  it('lists a focusable, named generic, a date picker\'s day, and lets a required empty field past the limit', () => {
+    const focusable = { properties: [{ name: 'focusable', value: { value: true } }] };
+    const day = snapshotOf(1, [node('generic', 'January 1, 2024', 1, focusable), node('generic', '', 2, focusable), node('generic', 'Card', 3)]);
+    expect(day.text).toBe('tab 1: 1 elements\ne1 generic "January 1, 2024"');
+    const many = Array.from({ length: SNAPSHOT_LIMIT }, (_, place) => node('button', 'b', place + 1));
+    const required = node('textbox', 'Name', 9999, { properties: [{ name: 'required', value: { value: true } }] });
+    expect(snapshotOf(1, [...many, node('link', 'l', 9998), required]).text.split('\n').slice(-3)).toEqual([
+      `e${SNAPSHOT_LIMIT + 1} textbox "Name" required`,
+      `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`,
+      `required fields still empty: e${SNAPSHOT_LIMIT + 1} "Name"`,
+    ]);
   });
 
   it('says a page has nothing to act on', () => {

@@ -3,11 +3,13 @@ import { NO_TABS } from '../../../shared/browser/browser';
 import type { BrowserPorts } from './browser-ports';
 
 // The views as a list of what was asked of them, for the actions' tests.
-// A node is a file input when `fileInputs` names it, and a file is there when `files` holds it. Every
-// worker reports to page 5's main, another project's than any pane the tests name.
+// A node is a file input when `fileInputs` names it and submits its form when `submitters` holds
+// it, and a file is there when `files` holds it. Every worker reports to page 5's main, another
+// project's than any pane the tests name.
 export function fakePorts(
   start: Record<string, BrowserState> = {}, refs: Record<string, number> = {},
   fileInputs: Record<number, { multiple: boolean }> = {}, files: readonly string[] = [],
+  choosers: Record<number, { node: number; multiple: boolean }> = {}, submitters: readonly number[] = [],
 ): BrowserPorts & { done: string[]; browsers: Map<string, BrowserState> } {
   const browsers = new Map(Object.entries(start));
   const done: string[] = [];
@@ -34,6 +36,11 @@ export function fakePorts(
       return `tab ${tab}'s script answered nothing`;
     },
     fileInputOf: async (_tab, node) => fileInputs[node] ?? null,
+    submitsForm: async (_tab, node) => submitters.includes(node),
+    chooserOf: async (tab, node) => {
+      done.push(`click ${tab} ${node}`);
+      return choosers[node] ?? null;
+    },
     isFile: async (file) => files.includes(file),
     tellMain: (slot, text) => { done.push(`tell ${slot} ${text.split('\n')[0]}`); },
     mainOf: () => 5,

@@ -128,12 +128,12 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     TAB, flag('max-tokens', 'cut at this many', 'number'), flag('selector', 'read only this CSS selector')]),
   tool('browser screenshot', 'A picture of the page', [
     TAB, flag('full', 'the whole page, not only the view', 'boolean'), flag('element', 'only this CSS selector')], true, true),
-  tool('browser snapshot', 'What can be clicked or typed in, each with a ref', [TAB]),
+  tool('browser snapshot', 'What can be clicked or typed in, each with a ref, under its section, with required fields still empty named last', [TAB]),
   tool('browser click', 'Click a ref', [TAB, REF]),
   tool('browser type', 'Type at the end of what a field holds', [TAB, REF, word('text', 'what to type')]),
   tool('browser press', 'Press Enter, Tab, Escape, an arrow or one character, in a ref or the page', [
     TAB, word('key', 'the key'), optionalWord('ref', 'the ref to press it in')]),
-  tool('browser upload', 'Set an <input type=file>\'s files, as the file dialog would: a form\'s CV', [
+  tool('browser upload', 'Set an <input type=file>\'s files, as the file dialog would: a form\'s CV; on a button, answer the file chooser its click opens', [
     TAB, REF, word('files', 'each file\'s path, whole or from the session\'s folder; more than one only when the input takes many', 'strings')]),
   tool('browser eval', 'Run a JavaScript file in the page; prints its last expression\'s value, or saves a long one to a file and prints the path', [
     TAB, word('file', 'path of the .js file to run'), flag('wait-for', 'run once this CSS selector matches, 10 seconds at most')]),

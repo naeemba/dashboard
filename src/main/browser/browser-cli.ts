@@ -66,7 +66,7 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser click <tab> <ref>
   browser type <tab> <ref> "<text>"           types at the end of what the field holds
   browser press <tab> <key> [<ref>]           Enter, Tab, Escape, an arrow, or one character
-  browser upload <tab> <ref> <file>...        set a file input's files, as the file dialog would
+  browser upload <tab> <ref> <file>...        set a file input's files, or answer the chooser a button opens
   browser eval <tab> <script file> [--wait-for <css>]
                                               run the file's JavaScript in the page, once --wait-for
                                               matches (10 seconds at most); prints its last

@@ -52,3 +52,8 @@ One line per merged change: date and why.
 - 2026-11-30 — every worker's system prompt carries the browser rule, and main is warned when a
   brief or a shipped card names Claude in Chrome or Playwright, because on 2.62 two job-search
   workers followed old briefs into Claude in Chrome for ~175 calls and never used this browser
+- 2026-12-06 — a snapshot names each control's section, marks required, invalid and disabled, and
+  ends with the required fields still empty, and `upload` on a button answers the file chooser its
+  click opens, because job-search forms were reported ready with required parts empty, two
+  "Add" buttons could not be told apart, and an agent patched the page's click to upload a cover
+  photo

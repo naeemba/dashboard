@@ -32,6 +32,8 @@ export type PagePorts = {
   logOf(id: number): PageLog | undefined;
   // Settles once the tab's page has stopped loading, or at once when it is not loading.
   loaded(id: number): Promise<void>;
+  // The parameters of the next protocol event of that method from the tab, or null past `ms`.
+  next(id: number, method: string, ms: number): Promise<Record<string, unknown> | null>;
 };
 
 // What send throws for a page that has not answered in its wait, so browser-page.ts stops a script
@@ -309,6 +311,22 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
     },
     logOf: (id) => logs.get(id),
     loaded: (id) => pageLoaded(views.get(id)?.webContents, LOAD_WAIT),
+    next(id, method, ms) {
+      const contents = views.get(id)?.webContents;
+      if (contents === undefined) return Promise.resolve(null);
+      return new Promise((resolve) => {
+        const heard = (_event: unknown, name: string, parameters: Record<string, unknown>): void => {
+          if (name === method) done(parameters);
+        };
+        const timer = setTimeout(() => done(null), ms);
+        function done(answer: Record<string, unknown> | null): void {
+          clearTimeout(timer);
+          contents?.debugger.off('message', heard);
+          resolve(answer);
+        }
+        contents.debugger.on('message', heard);
+      });
+    },
   };
 
   return {
