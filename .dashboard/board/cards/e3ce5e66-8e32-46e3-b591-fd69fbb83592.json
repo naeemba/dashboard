@@ -5,14 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-05T21:49:17.023Z",
-  "updatedAt": "2026-12-05T23:09:05.444Z",
+  "updatedAt": "2026-12-05T23:20:20.052Z",
   "branch": "browser-eval-inline-code-awaits-a-promise-w",
+  "pullRequest": 553,
   "comments": [
     {
       "at": "2026-12-05T23:09:05.444Z",
       "body": "Shares src/main/command/mcp-tools.ts with f1faa553 (Refusal and output wording, branch refusal-and-output-wording-idle-pane-holdin). Its hunks there are the ToolParameter comment and the board show / feedback link / feedback handled tools; this card changes only the browser eval and browser read tools (around line 138). No other file in common."
+    },
+    {
+      "at": "2026-12-05T23:20:19.994Z",
+      "body": "Pull request #553 opened: Browser eval: inline code, awaited promises, --until, --timeout, --out; read scrolls lazy content https://github.com/naeemba/dashboard/pull/553"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 1
 }
