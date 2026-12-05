@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import { board as boardOf } from '../../shared/board/test-board';
 import { STOP_SETTLE_MS } from './pane-pool';
-import { QUEUED_NEXT } from '../actions/pane/queue';
+import { HELD_NEXT, QUEUED_NEXT } from '../actions/pane/queue';
 import { NO_PROJECT_FOLDER } from '../projects/page-folder';
 import { project, readyRequests } from './session-requests-fixture';
 
@@ -90,7 +90,7 @@ describe('pane start', () => {
     const { ask, answer, started, told } = capped(1);
     await ask(['start', 'first task']);
     expect(await ask(['start', 'second task'])).toEqual({ ok: true, output: `queued q2, 1st: 1 running, the total cap is 1\n${QUEUED_NEXT}` });
-    expect(await ask(['run', '2:1', 'more'])).toEqual({ ok: false, output: '1 running, the total cap is 1: pane start queues the work until it can start' });
+    expect(await ask(['run', '2:1', 'more'])).toEqual({ ok: false, output: `1 running, the total cap is 1\n${HELD_NEXT}` });
     expect((await ask(['queue'])).output).toMatch(/^q2\t1st\tapi\trun second task\t/);
     // Blocked on a question, it still holds its slot.
     answer.notify('2:1', 'blocked');
@@ -140,7 +140,7 @@ describe('pane start', () => {
     const ask = (args: string[]) => answer({ directory: '/work/api', args });
     await ask(['start', '--project', 'crm', 'first task']);
     const claimed = (await ask(['claim', '--project', 'crm'])).output;
-    expect(await ask(['run', claimed, 'more'])).toMatchObject({ ok: false, output: expect.stringContaining('pane start queues the work') });
+    expect(await ask(['run', claimed, 'more'])).toMatchObject({ ok: false, output: expect.stringContaining(HELD_NEXT) });
   });
 
   it('releases the pane it claimed for a run that is refused', async () => {

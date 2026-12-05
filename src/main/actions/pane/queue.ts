@@ -269,6 +269,9 @@ function nestedReview(ports: PaneQueuePorts, entry: QueueEntry): boolean {
 
 // Said under every queued answer, so nothing polls for the start.
 export const QUEUED_NEXT = 'its main is told when it starts, and in which pane; pane queue <queue id> says where it went';
+// The next command for a `pane run` the gates refuse, on a line of its own: tacked onto a stale budget
+// reading's long line, main read past it and spent four calls finding pane start.
+export const HELD_NEXT = 'next: pane start, with the same words less the pane id, queues the work until it can start in a pane of its own; pane release lets go of one claimed for it';
 
 // The whole queue, or where one entry is: waiting, starting, or how it left (`settled`). An id this
 // run never queued is answered too, never refused: a `pane queue q12 && ...` goes on either way.
@@ -370,7 +373,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
     forget: (id) => { ports.pool.ciWaits.delete(id); },
     hold(projectPath, start) {
       const why = startHeld(ports, projectPath);
-      if (why !== null) return `${why}: pane start queues the work until it can start`;
+      if (why !== null) return `${why}\n${HELD_NEXT}`;
       const { held } = ports.pool;
       held.push(projectPath);
       return start().finally(() => {

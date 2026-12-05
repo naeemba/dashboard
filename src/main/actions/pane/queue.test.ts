@@ -4,7 +4,7 @@ import { addCard, BACKLOG_COLUMN, emptyBoard } from '../../../shared/board/board
 import { boardWith } from '../../../shared/board/test-board';
 import type { QueueEntry } from '../../workers/pane-pool';
 import type { SavedQueue } from '../../workers/pane-queue-store';
-import { panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
+import { HELD_NEXT, panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
 import { needless } from '../action';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
@@ -354,8 +354,8 @@ describe('the pool\'s other doors', () => {
     await expect(start()).resolves.toEqual({ output: `queued q1, 1st: waits for a slot: 1 running in api, the cap per project is 1\n${QUEUED_NEXT}` });
     void start({ projectPath: '/work/crm' });
     expect(begun).toEqual(['q2']);
-    expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running in api, the cap per project is 1: pane start queues the work until it can start');
-    expect(actions.hold('/work/crm', async () => 'ran')).toBe('1 running in crm, the cap per project is 1: pane start queues the work until it can start');
+    expect(actions.hold('/work/api', async () => 'ran')).toBe(`1 running in api, the cap per project is 1\n${HELD_NEXT}`);
+    expect(actions.hold('/work/crm', async () => 'ran')).toBe(`1 running in crm, the cap per project is 1\n${HELD_NEXT}`);
   });
 
   // A `pane run` right after a restart started a fifth worker under a cap of 4, and one with the
@@ -363,9 +363,9 @@ describe('the pool\'s other doors', () => {
   it('holds a start that never queues to the restart and the budget, as the queue is held', async () => {
     const budget = { held: 'over the 7-day limit' as string | null };
     const { actions } = pool({ budget: () => budget.held });
-    expect(actions.hold('/work/api', async () => 'ran')).toBe('the panes a restart brings back are not all back yet: pane start queues the work until it can start');
+    expect(actions.hold('/work/api', async () => 'ran')).toBe(`the panes a restart brings back are not all back yet\n${HELD_NEXT}`);
     actions.ready();
-    expect(actions.hold('/work/api', async () => 'ran')).toBe('over the 7-day limit: pane start queues the work until it can start');
+    expect(actions.hold('/work/api', async () => 'ran')).toBe(`over the 7-day limit\n${HELD_NEXT}`);
     budget.held = null;
     await expect(actions.hold('/work/api', async () => 'ran')).resolves.toBe('ran');
   });
@@ -374,7 +374,7 @@ describe('the pool\'s other doors', () => {
     const { actions, start } = pool({ cap: total(1) });
     actions.ready();
     void start();
-    expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running, the total cap is 1: pane start queues the work until it can start');
+    expect(actions.hold('/work/api', async () => 'ran')).toBe(`1 running, the total cap is 1\n${HELD_NEXT}`);
   });
 
   // A `pane run --worktree` checked the cap, then spent minutes making the worktree counted nowhere,
@@ -386,7 +386,7 @@ describe('the pool\'s other doors', () => {
     const held = actions.hold('/work/api', () => new Promise<string>((resolve) => { ran = resolve; }));
     expect(typeof held).not.toBe('string');
     await expect(start()).resolves.toEqual({ output: `queued q1, 1st: 1 running, the total cap is 1\n${QUEUED_NEXT}` });
-    expect(actions.hold('/work/api', async () => 'ran')).toBe('1 running, the total cap is 1: pane start queues the work until it can start');
+    expect(actions.hold('/work/api', async () => 'ran')).toBe(`1 running, the total cap is 1\n${HELD_NEXT}`);
     ran('ran');
     await expect(held).resolves.toBe('ran');
     expect(begun).toEqual(['q1']);
