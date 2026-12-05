@@ -5,8 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-05T21:49:17.023Z",
-  "updatedAt": "2026-12-05T23:08:26.683Z",
+  "updatedAt": "2026-12-05T23:09:05.444Z",
   "branch": "browser-eval-inline-code-awaits-a-promise-w",
+  "comments": [
+    {
+      "at": "2026-12-05T23:09:05.444Z",
+      "body": "Shares src/main/command/mcp-tools.ts with f1faa553 (Refusal and output wording, branch refusal-and-output-wording-idle-pane-holdin). Its hunks there are the ToolParameter comment and the board show / feedback link / feedback handled tools; this card changes only the browser eval and browser read tools (around line 138). No other file in common."
+    }
+  ],
   "column": "Doing",
   "order": 1
 }
