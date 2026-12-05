@@ -435,7 +435,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       directory = made.worktreePath;
       if (made.warning !== undefined) caveats = ` (${made.warning})`;
       throwaways.set(id, { worktreePath: directory, projectPath });
-      neighbours = worktreeNeighbours(id, projectPath, throwaways, ports.agentIn, (other) => dispatched.get(other)?.about);
+      neighbours = worktreeNeighbours(projectPath, throwaways, ports.agentIn, (other) => dispatched.get(other)?.about);
       // Marked only once held here, so the sweep never takes one still being made for a pane. A mark
       // that fails costs only the sweep finding it after a restart, so the worker starts anyway.
       caveats += await ports.markThrowaway(directory).then(

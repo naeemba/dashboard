@@ -4,12 +4,12 @@ import { neighboursCaveat, neighboursPrompt, worktreeNeighbours } from './worktr
 const held = (projectPath: string) => ({ worktreePath: `${projectPath}.worktrees/x`, projectPath });
 
 describe('worktreeNeighbours', () => {
-  it('names the other live workers in throwaways of the same project, not itself, a dead one or another project', () => {
+  it('names the live workers in throwaways of the same project, not a dead one or another project', () => {
     const throwaways: [string, ReturnType<typeof held>][] = [
       ['2:1', held('/work/api')], ['2:2', held('/work/api')], ['2:3', held('/work/api')], ['3:1', held('/work/web')],
     ];
     const about = (id: string) => (id === '2:2' ? 'fix the avatar' : undefined);
-    expect(worktreeNeighbours('2:1', '/work/api', throwaways, (id) => id !== '2:3', about)).toEqual([{ id: '2:2', about: 'fix the avatar' }]);
+    expect(worktreeNeighbours('/work/api', throwaways, (id) => id === '2:2' || id === '3:1', about)).toEqual([{ id: '2:2', about: 'fix the avatar' }]);
   });
 });
 

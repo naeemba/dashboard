@@ -6,15 +6,15 @@ import type { Throwaway } from '../actions/worktree/throwaway';
 // commit, one push was refused, and main's deploy shipped the wrong commit.
 export type Neighbour = { id: string; about: string | undefined };
 
+// The new worker's own pane has no agent yet, so `alive` leaves it out.
 export function worktreeNeighbours(
-  id: string,
   projectPath: string,
   throwaways: Iterable<[string, Throwaway]>,
   alive: (id: string) => boolean,
   about: (id: string) => string | undefined,
 ): Neighbour[] {
   return [...throwaways]
-    .filter(([other, held]) => other !== id && held.projectPath === projectPath && alive(other))
+    .filter(([other, held]) => held.projectPath === projectPath && alive(other))
     .map(([other]) => ({ id: other, about: about(other) }));
 }
 
