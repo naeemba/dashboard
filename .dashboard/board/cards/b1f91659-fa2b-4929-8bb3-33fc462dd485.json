@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-05T21:49:09.992Z",
-  "updatedAt": "2026-12-05T21:49:09.992Z",
-  "column": "Backlog",
-  "order": 8
+  "updatedAt": "2026-12-05T22:19:27.297Z",
+  "branch": "browser-forms-snapshot-shows-required-inval",
+  "column": "Doing",
+  "order": 1
 }

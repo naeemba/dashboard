@@ -41,3 +41,7 @@ One line per merged change: date and why.
 - 2026-12-04 — a linter given two folders or more and a project's `package` script are heavy: job
   run refused `eslint` over several folders three times in a row while the guard let it run in the
   call, and refused `pnpm run package`, which two workers then ran in their own call
+- 2026-12-06 — a refused line that held an edit says its edits did not run, job run refuses in
+  the guard's words, a subagent is told the queue as it starts, and a runner fed by a loop's
+  variable is refused like xargs: 26 refusals in a day of new-crm, 11 of them an edit lost with its
+  check and 15 subagents that did not know the queue

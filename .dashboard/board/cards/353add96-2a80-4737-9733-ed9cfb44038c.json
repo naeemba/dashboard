@@ -5,15 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:23.987Z",
-  "updatedAt": "2026-12-05T22:02:19.281Z",
+  "updatedAt": "2026-12-05T22:19:20.193Z",
   "branch": "heavy-run-guard-say-the-edits-did-not-run-t",
   "pullRequest": 549,
   "comments": [
     {
       "at": "2026-12-05T22:02:19.205Z",
       "body": "Pull request #549 opened: Heavy-run guard: say the edits did not run, refuse per-file loops, tell subagents the queue, agree with job run https://github.com/naeemba/dashboard/pull/549"
+    },
+    {
+      "at": "2026-12-05T22:18:06.088Z",
+      "body": "Review loop: converged, ready to merge. 1 round (floor-addressed): 4 low/nit findings in heavy-runs.ts fixed (neutral opening for lines without edits plus a test, loop variable read from the loop itself, one shared light-run sentence with job-cli, comment moved), commits 17476034 018edd9d 7597577b 109f7db8. None rejected, no conflicts, CI green on head."
+    },
+    {
+      "at": "2026-12-05T22:19:20.157Z",
+      "body": "Pull request #549 merged: Heavy-run guard: say the edits did not run, refuse per-file loops, tell subagents the queue, agree with job run https://github.com/naeemba/dashboard/pull/549"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 464
 }

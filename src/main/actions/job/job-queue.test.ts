@@ -5,6 +5,7 @@ import { jobLog } from '../../jobs/job-command';
 import type { SavedJobs } from '../../jobs/job-store';
 import type { Job, MachineReading } from '../../jobs/jobs';
 import { jobQueue, type JobQueuePorts } from './job-queue';
+import { jobRunLine } from '../../workflow/heavy-runs';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
 const PROJECT = '/work/app';
@@ -251,8 +252,19 @@ describe('the run-time ceiling', () => {
   it('refuses a command beside the heavy run, which its allow rule would run unjudged', async () => {
     const { queue, saved } = queueWith();
     expect(await queue.run.call({ command: 'pnpm check && git push --force origin main', folder: '/work/app', environment: {}, pane: '1:2', paneProject: PROJECT }))
-      .toEqual({ refused: expect.stringContaining('job run takes only whole suites') });
+      .toEqual({ refused: expect.stringContaining(`Register it with ${jobRunLine('pnpm check')}`) });
     expect(saved().jobs).toEqual([]);
+  });
+
+  // Refused by job run on 2026-12-06 (ab08740d, 1d330cf3, 405c01ec): each answered as the guard answers it.
+  it.each([
+    ['npx eslint src/a.ts src/b.ts src/c.ts', 'runs in your own call'],
+    ['pnpm lint src && cd ../backend && npx eslint src/a.ts src/b.ts', 'runs in your own call'],
+    ['pnpm install --frozen-lockfile && vitest run src/a src/b', `run anything but the check, other than reading its output, in a call of its own first`],
+    ['pnpm install --frozen-lockfile && vitest run src/a src/b', `Register it with ${jobRunLine('vitest run src/a src/b')}`],
+  ])('refuses %s in the guard\'s words', async (command, words) => {
+    const { run } = queueWith();
+    expect(await run(command)).toEqual({ refused: expect.stringContaining(words) });
   });
 
   it('refuses a cd to a folder that is not there from where it was registered, rather than a job that ends at once', async () => {
@@ -276,7 +288,7 @@ describe('the run-time ceiling', () => {
     await run("cd web && NODE_OPTIONS='--max-old-space-size=12288' npx tsc --noEmit");
     expect(saved().jobs.map((job) => job.command)).toEqual(['pnpm check', 'cd web && npx tsc --noEmit']);
     expect(await run('export NODE_OPTIONS=--max-old-space-size=6144')).toMatchObject({ refused: expect.stringContaining('needs a command') });
-    expect(await run('NODE_OPTIONS=--require=./x.js pnpm check')).toEqual({ refused: expect.stringContaining('job run takes only whole suites') });
+    expect(await run('NODE_OPTIONS=--require=./x.js pnpm check')).toEqual({ refused: expect.stringContaining('Drop that from') });
   });
 });
 

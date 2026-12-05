@@ -238,3 +238,23 @@ the hook cannot hold its call, and its result would be typed into the worker tha
 (jobs-decision-10). Outside a pane, or when the app refuses (a `cd` to no folder), the plain
 refusal stands, with the app's reason when it gave one. The job runs with the hook's environment,
 the Claude process's, not the Bash call's: the pane started both.
+
+## jobs-decision-12: A runner fed by a loop's variable is refused, asking for the files on one line
+
+Decided on 2026-12-06, from a day of new-crm: 13 of 214 direct runs were `for f in …; do npx vitest
+run $f; done`. A loop is not counted heavy by what it runs, since each `vitest run a.test.ts` is
+the targeted run the guard lets through, and the queue's gate sees only that argv. Nor can the queue
+take it: a job holds no loop. So it is read as xargs is (`feedsHeavyRun`): the runner's targets are
+in a variable no line names, without them it is the whole run, and a loop starts the runner once per
+file, or over a glob runs the whole suite. The refusal says the narrowing that is fine: the files
+named on one line, a filter, or one folder, all of which run in the call. A variable that is no
+target of a whole run (`--reporter=$R` beside a file) is not read.
+
+The variable is read from the `$` and the word before it, not from the loop, so it misses both
+ways: a loop with a flag before its variable (`npx vitest run --silent $f`) is let through, read
+as that flag's value, and one file in a variable no loop sets (`npx vitest run "$TEST_FILE"`) is
+refused as a loop. Reading the loop's own variable (`for NAME in`, `while read NAME`) would fix
+both.
+
+The same day the wrapper reader every guard shares read past a compound command's keyword (`do`,
+`then`, `if`): `for f in a b; do pnpm test; done` had run in the call unread.

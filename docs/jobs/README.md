@@ -24,15 +24,29 @@ Now:
   build docs/performance makes), or a script given a workspace
   (`npm run type-check -w api`), are heavy, as is
   one inside a subshell (`(pnpm lint 2>&1 | tail -5)`), a `sh -c` or a
-  `find -exec`, or behind a wrapper whose flag takes a value
+  `find -exec`, after a loop's or an `if`'s keyword (`do pnpm test`), or
+  behind a wrapper whose flag takes a value
   (`stdbuf -o L pnpm test`, `timeout -s KILL 60 pnpm test`, handed back as
   `pnpm test`), read by the wrapper reader every guard shares. A runner behind
   `xargs` (or `time xargs`, `timeout -s KILL 60 xargs`) with no files of its
-  own is refused with no line handed back, as without xargs it is the whole
-  run: name the files on the line, or register the whole run. A typechecker
+  own, or given a shell variable in a loop (`for f in …; do npx vitest run
+  $f; done`), is refused with no line handed back, as without them it is the
+  whole run: name the files on one line, or register the whole run
+  (jobs-decision-12). A typechecker
   behind xargs is heavy whatever it is fed, so its line comes back without
   xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
+- **A refused line that held more than the run** (an edit, a push, a pipe to
+  `tail`) opens `Nothing on this line ran, the rest of it included`, and asks
+  for anything but the check, other than reading its output, in a call of its
+  own first.
+- **`job run` refuses in the guard's words** (`jobRunRefusal`): a line it does
+  not take gets the guard's own refusal of it, or, when the guard lets it
+  through (`npx eslint a.ts b.ts`), that it runs in the agent's own call.
+- **A subagent is told the queue as it starts**: the `--jobs` entry also hears
+  `SubagentStart` and adds the heavy-run line, with `job run --wait`, to the
+  subagent's context, as a worker's own prompt never reaches it (review and
+  fix agents of a review loop included).
 - **A lone whole run is registered by the guard itself**: when the refused
   line is the run and nothing else (`pnpm check`, `cd web && pnpm test`), the
   guard sends it to the queue as `job run` would and refuses with the app's
