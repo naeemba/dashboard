@@ -151,7 +151,7 @@ describe('upload', () => {
   });
 
   it('snapshots a file input the page hides, by its name, and one in a shadow root or a frame', async () => {
-    const { page } = fakePage({
+    const { page, sent } = fakePage({
       'Accessibility.getFullAXTree': { nodes: [] },
       'DOM.getDocument': { root: { nodeName: '#document', children: [
         { nodeName: 'INPUT', backendNodeId: 7, attributes: ['type', 'file', 'style', 'display: none', 'name', 'resume'] },
@@ -162,6 +162,31 @@ describe('upload', () => {
     });
     await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 3 elements\nfile inputs the page hides:\ne1 file "resume"\ne2 file "cover"\ne3 file ""');
     expect([...page.ports.refsOf(4)]).toEqual([['e1', 7], ['e2', 9], ['e3', 11]]);
+    expect(sent.at(-1)).toBe('DOM.disable {}');
+  });
+
+  it('turns the DOM domain off again when getting the document fails', async () => {
+    const { page, sent } = fakePage({ 'Accessibility.getFullAXTree': { nodes: [] }, 'DOM.getDocument': new Error('Target closed') });
+    await expect(page.reads.snapshot('3:1', 4, undefined)).rejects.toThrow('Target closed');
+    expect(sent.at(-1)).toBe('DOM.disable {}');
+  });
+
+  it('keys a radio by its form and name, so a picked one answers only its own question', async () => {
+    const required = [{ name: 'required', value: { value: true } }];
+    const radio = (nodeId: string, name: string, checked = false) =>
+      ({ nodeId, role: { value: 'radio' }, name: { value: name }, backendDOMNodeId: Number(nodeId), properties: [...required, ...(checked ? [{ name: 'checked', value: { value: true } }] : [])] });
+    const input = (backendNodeId: number, name: string) => ({ nodeName: 'INPUT', backendNodeId, attributes: ['type', 'radio', 'name', name] });
+    const { page } = fakePage({
+      'Accessibility.getFullAXTree': { nodes: [
+        { nodeId: '1', role: { value: 'generic' }, childIds: ['2', '3', '4', '5', '6'] },
+        radio('2', 'Yes', true), radio('3', 'No'), radio('4', 'Yes'), radio('5', 'No'), radio('6', 'Maybe'),
+      ] },
+      'DOM.getDocument': { root: { nodeName: '#document', children: [
+        { nodeName: 'FORM', backendNodeId: 20, children: [input(2, 'q1'), input(3, 'q1'), input(4, 'q2'), input(5, 'q2')] },
+        { nodeName: 'FORM', backendNodeId: 21, children: [input(6, 'q1')] },
+      ] } },
+    });
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toMatch(/\nrequired fields still empty: e3 "Yes", e5 "Maybe"$/);
   });
 
   it('clicks a button and answers with the file input whose chooser it opened, catching the chooser only meanwhile', async () => {
@@ -191,6 +216,16 @@ describe('upload', () => {
   ])('reads %s', async (_name, node, expected) => {
     const { page } = fakePage({ 'DOM.describeNode': { node } });
     await expect(page.ports.fileInputOf(4, 7)).resolves.toEqual(expected);
+  });
+
+  it.each([
+    ['a node the page says submits', { 'DOM.resolveNode': { object: { objectId: 'o1' } }, 'Runtime.callFunctionOn': { result: { value: true } } }, true],
+    ['one it says does not', { 'DOM.resolveNode': { object: { objectId: 'o1' } }, 'Runtime.callFunctionOn': { result: { value: false } } }, false],
+    ['one with no object on the page', { 'DOM.resolveNode': {} }, false],
+  ])('reads whether %s submits its form', async (_name, answers, expected) => {
+    const { page, sent } = fakePage(answers);
+    await expect(page.ports.submitsForm(4, 7)).resolves.toBe(expected);
+    expect(sent.filter((line) => line.startsWith('Runtime.callFunctionOn')).every((line) => line.includes('"returnByValue":true'))).toBe(true);
   });
 });
 

@@ -161,7 +161,9 @@ the person asks for it (browser-decision-8).
   field still empty (`required fields still empty: e3 "Email"`), listed even
   past the 300 the snapshot otherwise stops at: a box with no text, a box left
   unticked, a radio group with none picked (named once, by the group), and a
-  dropdown still on its first option or marked invalid.
+  dropdown still on its first option or marked invalid. A radio group is the
+  browser's own, its form and `name`, read from the DOM, so two Yes/No questions
+  in plain `<div>`s stay apart.
   Each `<input type=file>` is listed as role `file`, by its label or its `name`
   or `id`, even one the page hides behind its own upload button (those last,
   under `file inputs the page hides:`), one in a shadow root or a same-process

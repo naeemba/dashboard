@@ -55,13 +55,19 @@ function cut(name: string): string {
 
 type Snapshot = { text: string; refs: Map<string, number> };
 // A section of null is one not known: a file input the page hides is in the DOM but not the tree.
-// A group is the nearest group or radiogroup the node is in, which a radio's answer is shared across.
-type Placed = { node: AXNode; section: string | null; group?: AXNode };
+// A group is the nearest group or radiogroup the node is in, whose name a radio is said by.
+type Placed = { node: AXNode; section: string | null; group?: AXNode; parent?: AXNode };
 
 // An <input type=file> in the DOM, by its node and the name or id it carries. The tree calls a shown
 // one a button "Choose File", and leaves out one the page hides behind its own button (a dropzone's
 // `display: none`), so each is listed as role `file`, hidden or not, for `upload` to name.
 export type FileInputNode = { node: number; name: string };
+
+// What a radio's answer is shared across: its group in the DOM (its form, or else its document or
+// shadow root, and its name), which a fieldset or a radiogroup need not wrap; a radio the DOM walk
+// did not key, an ARIA one, by its group in the tree, else its parent there.
+const radioKeyOf = ({ node, group, parent }: Placed, radioGroups: ReadonlyMap<number, string>): unknown =>
+  (node.backendDOMNodeId === undefined ? undefined : radioGroups.get(node.backendDOMNodeId)) ?? group ?? parent;
 
 const byIdOf = (nodes: readonly AXNode[]): Map<string, AXNode> =>
   new Map(nodes.flatMap((node) => (node.nodeId === undefined ? [] : [[node.nodeId, node] as const])));
@@ -73,23 +79,23 @@ function inPageOrder(nodes: readonly AXNode[], byId: ReadonlyMap<string, AXNode>
   const placed: Placed[] = [];
   // Answers the section for what comes after the node: a heading's name past the heading, the one
   // before it past a section's container.
-  const visit = (node: AXNode, section: string, group: AXNode | undefined): string => {
+  const visit = (node: AXNode, section: string, group: AXNode | undefined, parent: AXNode | undefined): string => {
     const role = node.ignored === true ? '' : text(node.role);
     const name = text(node.name);
     const heading = role === 'heading' && name !== '';
     const container = SECTIONS.has(role) && name !== '';
-    placed.push({ node, section, group });
+    placed.push({ node, section, group, parent });
     const innerGroup = role === 'group' || role === 'radiogroup' ? node : group;
     let inner = heading || container ? name : section;
     for (const child of node.childIds ?? []) {
       const found = byId.get(child);
-      if (found !== undefined) inner = visit(found, inner, innerGroup);
+      if (found !== undefined) inner = visit(found, inner, innerGroup, node);
     }
     if (heading) return name;
     return container ? section : inner;
   };
   let section = '';
-  for (const root of nodes.filter((node) => node.nodeId === undefined || !children.has(node.nodeId))) section = visit(root, section, undefined);
+  for (const root of nodes.filter((node) => node.nodeId === undefined || !children.has(node.nodeId))) section = visit(root, section, undefined, undefined);
   return placed;
 }
 
@@ -123,7 +129,12 @@ function stillEmpty(node: AXNode, role: string, answered: boolean, byId: Readonl
   return role === 'combobox' && (isOn(propertyOf(node, 'invalid')) || value === firstOptionName(node, byId));
 }
 
-export function snapshotOf(id: number, nodes: readonly AXNode[], fileInputs: readonly FileInputNode[] = []): Snapshot {
+export function snapshotOf(
+  id: number,
+  nodes: readonly AXNode[],
+  fileInputs: readonly FileInputNode[] = [],
+  radioGroups: ReadonlyMap<number, string> = new Map(),
+): Snapshot {
   const lines: string[] = [];
   const refs = new Map<string, number>();
   const empty: string[] = [];
@@ -132,16 +143,18 @@ export function snapshotOf(id: number, nodes: readonly AXNode[], fileInputs: rea
   const hiddenFiles = fileInputs.filter((input) => !shown.has(input.node));
   const byId = byIdOf(nodes);
   const listed = [...inPageOrder(nodes, byId), ...hiddenFiles.map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: null }))];
-  const answered = new Set(listed.flatMap(({ node, group }) => (text(node.role) === 'radio' && isChecked(node) ? [group] : [])));
+  const answered = new Set(listed.flatMap((placed) => (text(placed.node.role) === 'radio' && isChecked(placed.node) ? [radioKeyOf(placed, radioGroups)] : [])));
   // A radio group is named once on the last line, by its first radio's ref and the group's name.
-  const namedGroups = new Set<AXNode | undefined>();
+  const namedGroups = new Set<unknown>();
   let left = 0;
   let shownSection: string | null = '';
-  for (const { node, section, group } of listed) {
+  for (const placed of listed) {
+    const { node, section, group } = placed;
     const file = node.backendDOMNodeId === undefined ? undefined : files.get(node.backendDOMNodeId);
     const role = file === undefined ? text(node.role) : 'file';
     if (node.ignored === true || node.backendDOMNodeId === undefined || (file === undefined && !listable(node, role))) continue;
-    const unfilled = stillEmpty(node, role, answered.has(group), byId) && !(role === 'radio' && namedGroups.has(group));
+    const radioKey = role === 'radio' ? radioKeyOf(placed, radioGroups) : undefined;
+    const unfilled = stillEmpty(node, role, answered.has(radioKey), byId) && !(role === 'radio' && namedGroups.has(radioKey));
     // A file input and a required field still empty are let through past the limit: a page has a
     // handful, `upload` has no other way to name one, and the last line names the other.
     if (refs.size >= SNAPSHOT_LIMIT && file === undefined && !unfilled) {
@@ -155,7 +168,7 @@ export function snapshotOf(id: number, nodes: readonly AXNode[], fileInputs: rea
     const ref = `e${refs.size + 1}`;
     refs.set(ref, node.backendDOMNodeId);
     const name = JSON.stringify(cut(text(node.name) || (file ?? '')));
-    if (unfilled && role === 'radio') namedGroups.add(group);
+    if (unfilled && role === 'radio') namedGroups.add(radioKey);
     if (unfilled) empty.push(`${ref} ${role === 'radio' ? JSON.stringify(cut(text(group?.name) || text(node.name))) : name}`);
     const value = text(node.value);
     const states = (node.properties ?? [])

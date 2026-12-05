@@ -311,34 +311,46 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // Every <input type=file> in the page's document, shown or hidden (page-snapshot.ts says why), and
-  // in its shadow roots and same-process frames, which a querySelectorAll does not reach. Getting the
-  // whole document turns on the DOM domain, which would then send every later change of the page
-  // to main for the tab's life: it is turned off again, as refs are backend node ids, which the
-  // DOM methods take without it.
-  async function fileInputsOf(id: number): Promise<FileInputNode[]> {
+  // in its shadow roots and same-process frames, which a querySelectorAll does not reach; and each
+  // radio's group, as the browser keys it: its form, or else its document or shadow root, and its
+  // name, a radio with none a group of its own. A `form` attribute naming another form is not read.
+  // Getting the whole document turns on the DOM domain, which would then send every later change of
+  // the page to main for the tab's life: it is turned off again, as refs are backend node ids, which
+  // the DOM methods take without it.
+  async function formInputsOf(id: number): Promise<{ files: FileInputNode[]; radioGroups: Map<number, string> }> {
     let document: unknown;
     try {
       document = await pages.send(id, 'DOM.getDocument', { depth: -1, pierce: true });
     } finally {
       await pages.send(id, 'DOM.disable').catch(() => undefined);
     }
-    const inputs: FileInputNode[] = [];
-    const walk = (node: unknown): void => {
+    const files: FileInputNode[] = [];
+    const radioGroups = new Map<number, string>();
+    const walk = (node: unknown, scope: string): void => {
       if (!isRecord(node)) return;
-      if (fileInput(node.nodeName, node.attributes) !== null && typeof node.backendNodeId === 'number') {
-        const named = attributesOf(node.attributes);
-        inputs.push({ node: node.backendNodeId, name: named.get('name') || named.get('id') || '' });
+      const backendNodeId = typeof node.backendNodeId === 'number' ? node.backendNodeId : undefined;
+      const named = attributesOf(node.attributes);
+      if (fileInput(node.nodeName, node.attributes) !== null && backendNodeId !== undefined) {
+        files.push({ node: backendNodeId, name: named.get('name') || named.get('id') || '' });
       }
-      for (const below of [node.children, node.shadowRoots, [node.contentDocument]]) if (Array.isArray(below)) below.forEach(walk);
+      if (node.nodeName === 'INPUT' && named.get('type')?.toLowerCase() === 'radio' && backendNodeId !== undefined) {
+        const name = named.get('name') ?? '';
+        radioGroups.set(backendNodeId, name === '' ? `radio ${backendNodeId}` : `${scope} ${name}`);
+      }
+      const inner = node.nodeName === 'FORM' ? `form ${backendNodeId}` : scope;
+      if (Array.isArray(node.children)) for (const child of node.children) walk(child, inner);
+      for (const root of [...(Array.isArray(node.shadowRoots) ? node.shadowRoots : []), node.contentDocument]) {
+        if (isRecord(root)) walk(root, `root ${String(root.backendNodeId)}`);
+      }
     };
-    walk(isRecord(document) ? document.root : undefined);
-    return inputs;
+    walk(isRecord(document) ? document.root : undefined, 'document');
+    return { files, radioGroups };
   }
 
   async function snapshot(id: number): Promise<string> {
-    const [tree, fileInputs] = await Promise.all([pages.send(id, 'Accessibility.getFullAXTree'), fileInputsOf(id)]);
+    const [tree, { files, radioGroups }] = await Promise.all([pages.send(id, 'Accessibility.getFullAXTree'), formInputsOf(id)]);
     const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
-    const made = snapshotOf(id, nodes, fileInputs);
+    const made = snapshotOf(id, nodes, files, radioGroups);
     refs.set(id, made.refs);
     return made.text;
   }

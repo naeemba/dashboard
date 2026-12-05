@@ -110,11 +110,12 @@ describe('snapshotOf', () => {
     ]);
   });
 
+  const tree = (nodeId: string, role: string, name: string, more: Partial<AXNode> = {}): AXNode =>
+    ({ nodeId, ...node(role, name, Number(nodeId)), ...more });
+  const required = { name: 'required', value: { value: true } };
+  const checked = { name: 'checked', value: { value: true } };
+
   it('names a required radio group with none picked once, by its name, and a dropdown still on its placeholder', () => {
-    const tree = (nodeId: string, role: string, name: string, more: Partial<AXNode> = {}): AXNode =>
-      ({ nodeId, ...node(role, name, Number(nodeId)), ...more });
-    const required = { name: 'required', value: { value: true } };
-    const checked = { name: 'checked', value: { value: true } };
     const made = snapshotOf(2, [
       tree('1', 'RootWebArea', '', { childIds: ['2', '5', '8', '11', '14'] }),
       tree('2', 'radiogroup', 'Authorized to work?', { childIds: ['3', '4'] }),
@@ -132,6 +133,23 @@ describe('snapshotOf', () => {
       tree('14', 'combobox', 'Visa', { value: { value: 'Choose' }, properties: [required, { name: 'invalid', value: { value: 'true' } }] }),
     ]);
     expect(made.text.split('\n').at(-1)).toBe('required fields still empty: e1 "Authorized to work?", e5 "Degree", e7 "Visa"');
+  });
+
+  it('keeps apart radio questions no group wraps, by their DOM group, else their parent in the tree', () => {
+    const nodes = [
+      tree('1', 'group', 'Questions', { childIds: ['2', '5'] }),
+      tree('2', 'generic', '', { childIds: ['3', '4'] }),
+      tree('3', 'radio', 'Yes', { properties: [required, checked] }),
+      tree('4', 'radio', 'No', { properties: [required] }),
+      tree('5', 'generic', '', { childIds: ['6', '7'] }),
+      tree('6', 'radio', 'Yes', { properties: [required] }),
+      tree('7', 'radio', 'No', { properties: [required] }),
+    ];
+    // Every radio sits in the one fieldset: only the DOM tells the two questions apart.
+    const keyed = new Map([[3, 'form 1 q1'], [4, 'form 1 q1'], [6, 'form 1 q2'], [7, 'form 1 q2']]);
+    expect(snapshotOf(2, nodes, [], keyed).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Questions"');
+    const flat = nodes.slice(1);
+    expect(snapshotOf(2, flat).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Yes"');
   });
 
   it('lists a focusable, named generic, a date picker\'s day, and lets a required empty field past the limit', () => {
