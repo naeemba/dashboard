@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-05T21:49:09.992Z",
-  "updatedAt": "2026-12-05T22:19:27.297Z",
+  "updatedAt": "2026-12-05T22:30:19.299Z",
   "branch": "browser-forms-snapshot-shows-required-inval",
-  "column": "Doing",
+  "pullRequest": 551,
+  "comments": [
+    {
+      "at": "2026-12-05T22:30:19.248Z",
+      "body": "Pull request #551 opened: Browser forms: snapshot shows sections, required and invalid; upload answers a button's file chooser https://github.com/naeemba/dashboard/pull/551"
+    }
+  ],
+  "column": "Review",
   "order": 1
 }
