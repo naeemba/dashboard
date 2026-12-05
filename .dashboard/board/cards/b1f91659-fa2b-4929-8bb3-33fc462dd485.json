@@ -1,0 +1,11 @@
+{
+  "id": "b1f91659-fa2b-4929-8bb3-33fc462dd485",
+  "title": "Browser forms: snapshot shows required, invalid, section and dialogs; upload catches a file input made on click",
+  "notes": "Retro 2026-12-06, job-search: forms reported ready with required parts empty (3 user corrections). browser_snapshot listed 'e5 button \"Add\"', 'e6 button \"Add\"' with no section (Experience) and no required marker. Also: snapshot does not see inside modal dialogs rendered in shadow DOM (LinkedIn: only 'Dismiss' listed; agent walked shadowRoots by hand), nor open overlays like a flatpickr month picker (7 Experience entries took ~155 calls). browser_upload cannot reach a file input created on click (LinkedIn cover photo; agent monkey-patched HTMLInputElement.prototype.click). Change: snapshot marks required/invalid/disabled and gives each control its nearest heading/legend/label; walks open shadow roots and top-layer dialogs/overlays; ends with a 'required fields still empty: ...' line when any. upload on a button ref catches the file chooser it opens (Electron's will-select-file / session file chooser), so no patching. Update the dashboard-browser skill.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-05T21:49:09.992Z",
+  "updatedAt": "2026-12-05T21:49:09.992Z",
+  "column": "Backlog",
+  "order": 8
+}
