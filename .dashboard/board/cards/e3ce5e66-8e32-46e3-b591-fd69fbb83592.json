@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-05T21:49:17.023Z",
-  "updatedAt": "2026-12-05T23:20:20.052Z",
+  "updatedAt": "2026-12-05T23:35:00.026Z",
   "branch": "browser-eval-inline-code-awaits-a-promise-w",
   "pullRequest": 553,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-05T23:20:19.994Z",
       "body": "Pull request #553 opened: Browser eval: inline code, awaited promises, --until, --timeout, --out; read scrolls lazy content https://github.com/naeemba/dashboard/pull/553"
+    },
+    {
+      "at": "2026-12-05T23:35:00.026Z",
+      "body": "Review loop converged in 2 rounds, CI green on 473ff181: ready to merge. Design change: read scrolls for lazy content only with --scroll; scrolling on every read loaded about 20 screens of an endless feed and added about 4 s. One bot thread is still open and was rejected: a CodeQL sanitization alert on the JSON.stringify'd --wait-for selector."
     }
   ],
   "column": "Review",
