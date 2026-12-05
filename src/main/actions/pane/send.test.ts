@@ -15,7 +15,7 @@ function panes(overrides: Partial<PaneSendPorts> = {}) {
     screenIn: (id) => id === '2:1',
     mainsWorkerIn: (id) => id === '2:3',
     handTo: (id, dispatcherPath) => { handed.push(`${id} ${dispatcherPath}`); },
-    prompt: (id, text) => { (id === '2:1' ? prompted : typed).push(`${id} ${text}`); },
+    prompt: (id, text) => { (id === '2:1' ? prompted : typed).push(`${id} ${text}`); return null; },
     ...overrides,
   });
   return { send, typed, prompted, handed };
@@ -38,6 +38,12 @@ describe('pane.send', () => {
     expect(await send.call({ id: '2:2', text: 'npm test', dispatcherPath: '/work/api' })).toEqual({ output: 'typed into 2:2', handed: false });
     expect(await send.call({ id: '2:4', text: 'run the tests', dispatcherPath: '/work/api' })).toEqual({ output: 'typed into 2:4', handed: false });
     expect(typed).toEqual(['2:2 npm test', '2:4 run the tests']);
+    expect(handed).toEqual([]);
+  });
+
+  it('refuses text no session received, while the pane\'s session is being replaced, and hands nothing over', async () => {
+    const { send, handed } = panes({ prompt: () => 'nothing typed into 2:1: a review is starting' });
+    expect(await send.call({ id: '2:1', text: 'fix it', dispatcherPath: '/work/api' })).toEqual({ refused: 'nothing typed into 2:1: a review is starting' });
     expect(handed).toEqual([]);
   });
 

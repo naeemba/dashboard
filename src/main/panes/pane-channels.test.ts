@@ -44,14 +44,28 @@ describe('panePrompt', () => {
     const promptPane = panePrompt(
       (id) => (id === '2:2' ? { write: (data) => { written.push(data); } } : undefined),
       (id, text) => id === '2:1' && prompted.push(`${id} ${text}`) > 0,
+      () => null,
     );
-    promptPane('2:1', 'close it');
+    expect(promptPane('2:1', 'close it')).toBeNull();
     promptPane('2:2', 'close it');
     promptPane('2:9', 'close it');
     vi.runAllTimers();
     vi.useRealTimers();
     expect(prompted).toEqual(['2:1 close it']);
     expect(written).toEqual(['close it', '\r']);
+  });
+
+  it('types nothing into a pane whose session is being replaced, and says why', () => {
+    const written: string[] = [];
+    const prompted: string[] = [];
+    const promptPane = panePrompt(
+      () => ({ write: (data) => { written.push(data); } }),
+      (id, text) => prompted.push(`${id} ${text}`) > 0,
+      (id) => (id === '2:1' ? 'a review is starting' : null),
+    );
+    expect(promptPane('2:1', 'fix it')).toBe('a review is starting');
+    expect(prompted).toEqual([]);
+    expect(written).toEqual([]);
   });
 });
 

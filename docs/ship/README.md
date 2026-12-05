@@ -204,6 +204,9 @@ Whether its loop already finished is read off the merge request's notes through 
   starts its review (the sweep, `board review`, the MCP tool, a key), then the forge is asked at
   start time and nothing starts: `review-flow.ts`'s `review` is where every door lands, and a test
   pins the swap behind that check (`pull-request-ended.ts`, `review-flow-ended.test.ts`).
+- Given a card's review starting in its pane, when text is sent to that pane from the swap until
+  the new agent starts, then it is refused, and the pane takes text again once the start ends,
+  started or not (`pane-handovers.ts`, `review-flow-handover.test.ts`).
 - Given merging is off (the default), when the review loop and CI finish, then the review merges
   nothing, the card stays in Review with the ending in a comment on it, and the project's main hears
   the rounds, the fixes, what is open, the CI state, and whether a round changed what the card

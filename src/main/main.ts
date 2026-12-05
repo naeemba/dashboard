@@ -60,6 +60,7 @@ import { boardWatchers } from './board/board-watch';
 import { failureReporter, failureText } from '../shared/errors/failure';
 import { dropWrittenFiles } from './nvim/nvim-remote';
 import { landOnPane, paneInterrupt, panePrompt, raiseWindow, registerPaneChannels } from './panes/pane-channels';
+import { paneHandovers } from './panes/pane-handovers';
 import { registerChatSessions } from './chat/chat-sessions';
 import { registerSessionChannels, sessionActions } from './actions/session/session-actions';
 import { startHost, type HeldByMain } from './remote-host/host-wiring';
@@ -230,7 +231,8 @@ const boards = boardWatchers((projectPath) => {
 // editorArguments(shellCommand) in here would freeze it at the shell the project opened with — change
 // the shell afterwards and a project already open would still launch nvim through the old one.
 const terminalCommands = new Map<string, PaneCommand>();
-const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreens.send(id, text));
+const handovers = paneHandovers();
+const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreens.send(id, text), handovers.refusal);
 // Each project's browser tabs, beside the window: browser-actions.ts. Its slotOfProject port is an arrow
 // because slotOfProject is made further down, with the other pane readings.
 const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes });
@@ -661,7 +663,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   dropDeadWorktrees: worktrees.dropDead,
   removeWorktree: worktree.removeForReview,
   addWorktree: worktree.makeAgain,
-  startReview: (entry, slot, prompt) => attachPane(worktrees.record(entry), slot, prompt),
+  startReview: (entry, slot, prompt) => attachPane(worktrees.record(entry), slot, prompt), replacing: handovers.begin,
   loopChecked: () => checkReviewLoop(sayReviewLoop), tellMain: (projectPath, text) => { const slot = slotOfProject(projectPath); if (slot !== -1) chats.tell(slot, text); },
   queue: shipInProject,
   boardLog,

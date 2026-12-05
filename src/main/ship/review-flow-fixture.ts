@@ -85,6 +85,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
         log.started.push({ slot, prompt });
         return { ok: true, entry: started, pane: `${slot}:0` };
       },
+      replacing: () => () => undefined,
       queue: (_key, run) => run(),
       writeBoard: (projectPath, board) => { writeBoard(projectPath, board); },
       arrived: async () => MOVED,

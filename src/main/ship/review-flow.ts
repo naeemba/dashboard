@@ -69,6 +69,9 @@ export type ReviewPorts = {
   // Record the worktree and start the agent on it, answering the way a ship does — with the record it
   // wrote, or with the message saying which step refused.
   startReview: (entry: WorktreeEntry, slot: number, prompt: string) => Promise<ShipResult>;
+  // The pane's session is being replaced, from the swap to the review's start: nothing is typed into
+  // it until the call this answers (pane-handovers.ts).
+  replacing: (pane: string, why: string) => () => void;
   // Run this with the project's git queue held — the same queue the ships use, so a review and a ship
   // of two different cards in one repository cannot land on git's index lock together.
   queue: <T>(key: string, run: () => Promise<T>) => Promise<T>;
@@ -572,12 +575,17 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     ports.loopChecked();
     reviewed.add(id);
     starting.add(id);
+    let endHandover: (() => void) | undefined;
     try {
       // pull-request-ended.ts says why the forge is asked and not the card. Marked, as a card past Review
       // is, and not said on the card: the sweep moves it on next tick, and a line there is one more for
       // main to clear.
       const ended = await ports.pullRequestEnded(entry.projectPath, pullRequest);
       if (ended !== null) return { refused: `"${entry.title}": pull request #${pullRequest} is ${ended}; there is nothing to review` };
+      // The swap drops the pane's screen and the start puts a new session there: text typed in between
+      // reached no session, and main, told `typed`, never sent it again.
+      endHandover = pane === undefined ? undefined
+        : ports.replacing(pane, `the review of "${entry.title}" is replacing its session; send it again in a moment: to the pane the review's start notice names, or to this pane if the review does not start`);
       // Before the swap, and whether or not the swap works: the card is finished and nothing has
       // checked it, which is the whole of what the column says. Already there when card.move ran this.
       editProjectBoard(ports, entry.projectPath, (board) => intoReview(board, id));
@@ -617,6 +625,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       return { refused: swap.message };
     } finally {
       starting.delete(id);
+      endHandover?.();
     }
   }
 
