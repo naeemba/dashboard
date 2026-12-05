@@ -189,6 +189,27 @@ describe('upload', () => {
     await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toMatch(/\nrequired fields still empty: e3 "Yes", e5 "Maybe"$/);
   });
 
+  it('keys a nameless radio as a group of its own, and a radio in a shadow root apart from the document\'s', async () => {
+    const required = [{ name: 'required', value: { value: true } }];
+    const radio = (nodeId: string, name: string, checked = false) =>
+      ({ nodeId, role: { value: 'radio' }, name: { value: name }, backendDOMNodeId: Number(nodeId), properties: [...required, ...(checked ? [{ name: 'checked', value: { value: true } }] : [])] });
+    const { page } = fakePage({
+      'Accessibility.getFullAXTree': { nodes: [
+        { nodeId: '1', role: { value: 'generic' }, childIds: ['2', '3', '4', '5'] },
+        radio('2', 'I agree', true), radio('3', 'I consent'), radio('4', 'Light', true), radio('5', 'Shadow'),
+      ] },
+      'DOM.getDocument': { root: { nodeName: '#document', children: [
+        { nodeName: 'INPUT', backendNodeId: 2, attributes: ['type', 'radio'] },
+        { nodeName: 'INPUT', backendNodeId: 3, attributes: ['type', 'radio'] },
+        { nodeName: 'INPUT', backendNodeId: 4, attributes: ['type', 'radio', 'name', 'q1'] },
+        { nodeName: 'DIV', backendNodeId: 8, shadowRoots: [{ nodeName: '#document-fragment', backendNodeId: 9, children: [
+          { nodeName: 'INPUT', backendNodeId: 5, attributes: ['type', 'radio', 'name', 'q1'] },
+        ] }] },
+      ] } },
+    });
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toMatch(/\nrequired fields still empty: e2 "I consent", e4 "Shadow"$/);
+  });
+
   it('clicks a button and answers with the file input whose chooser it opened, catching the chooser only meanwhile', async () => {
     const { page, sent } = fakePage(
       { 'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } } },
