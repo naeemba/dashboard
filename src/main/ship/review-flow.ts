@@ -506,12 +506,15 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   async function start(id: string, followed: boolean, restart: Restart | undefined): Promise<{ output: string } | Refused> {
     const bySweep = arriving.delete(id);
     const entry = entryForCard(ports.worktrees(), id);
+    // Not needed, as is an agent still at work that the sweep starts the review after: one running already.
+    // Asked before the entry: a start's swap removes the worktree and adds it again, and a second start
+    // in between (a queued one beside the card's move) logged "no worktree" as a failed start.
+    if (starting.has(id)) return needless(`${entry === undefined ? `card ${id}` : `"${entry.title}"`} is already being reviewed`);
     // A worktree gone with its merged card is told apart from a card never shipped only by its board,
     // which the queue's project would have to be read for: a plain refusal, as a wrong id is.
     if (entry === undefined) return { refused: `card ${id} has no worktree to review; ship it first` };
-    // Not needed, as is an agent still at work that the sweep starts the review after: one running already.
     // A restart's record still says reviewing: the agent it names is the one that died.
-    if ((entry.reviewing && restart === undefined) || starting.has(id)) return needless(`"${entry.title}" is already being reviewed`);
+    if (entry.reviewing && restart === undefined) return needless(`"${entry.title}" is already being reviewed`);
     const slot = ports.slotOf(entry.projectPath);
     // Only early, as a dirty worktree is, so the mark sweepOne put on before its move comes off. The
     // move waits on the board's push first, and an agent back at work by then was refused here with
