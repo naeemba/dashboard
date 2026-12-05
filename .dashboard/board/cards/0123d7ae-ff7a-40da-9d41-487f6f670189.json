@@ -5,7 +5,8 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-12-05T21:48:54.944Z",
-  "updatedAt": "2026-12-05T21:48:54.944Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-12-05T21:50:01.832Z",
+  "branch": "pane-send-answers-typed-when-the-pane-s-ses",
+  "column": "Doing",
+  "order": 0
 }
