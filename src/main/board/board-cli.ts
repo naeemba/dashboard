@@ -25,7 +25,7 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
-import { readFlagList } from '../command/flags';
+import { readFlagList, readFlagWords } from '../command/flags';
 import { USAGE } from './board-usage';
 
 // Every decision the command line makes. The board it is handed and the board it answers with are
@@ -348,8 +348,10 @@ export function runBoardCommand(
   }
 
   if (command === 'show') {
-    const brief = rest.includes('--brief');
-    const ids = rest.filter((word) => word !== '--brief');
+    const read = readFlagWords(rest, [], ['brief']);
+    if ('message' in read) return { ok: false, message: read.message };
+    const brief = new Map(read.flags).has('brief');
+    const ids = read.positional;
     if (ids.length === 0) return { ok: false, message: 'show needs a card id' };
     const shown: string[] = [];
     for (const id of ids) {
