@@ -216,6 +216,9 @@ const fedRun = (words: readonly string[]) => runsHeavy(words) && !runsHeavy([...
 // (LAUNCHER leaves xargs out), so a heavy one is past it. A variable's words are read only when the
 // line is light with them, so `pnpm test --reporter=$R` stays the whole run it is.
 // ponytail: a target in `$( )` splits into words read as filters, and is let through.
+// ponytail: read from the `$` and the word before it, not the loop, so a loop with a flag before its
+// variable (`npx vitest run --silent $f`) is let through, and one file in a variable no loop sets
+// (`npx vitest run "$TEST_FILE"`) is refused as a loop; reading the loop's own `for NAME in` fixes both.
 // A word a variable fills that stands where a target does: not a flag's value (`-t "$NAME"` is a filter).
 const variableTarget = (word: string, at: number, words: readonly string[]) => word.includes('$') && !/^-(?!-$)/.test(words[at - 1] ?? '');
 const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => (invocation(bare, 'xargs') !== null

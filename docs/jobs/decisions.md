@@ -250,5 +250,11 @@ file, or over a glob runs the whole suite. The refusal says the narrowing that i
 named on one line, a filter, or one folder, all of which run in the call. A variable that is no
 target of a whole run (`--reporter=$R` beside a file) is not read.
 
+The variable is read from the `$` and the word before it, not from the loop, so it misses both
+ways: a loop with a flag before its variable (`npx vitest run --silent $f`) is let through, read
+as that flag's value, and one file in a variable no loop sets (`npx vitest run "$TEST_FILE"`) is
+refused as a loop. Reading the loop's own variable (`for NAME in`, `while read NAME`) would fix
+both.
+
 The same day the wrapper reader every guard shares read past a compound command's keyword (`do`,
 `then`, `if`): `for f in a b; do pnpm test; done` had run in the call unread.
