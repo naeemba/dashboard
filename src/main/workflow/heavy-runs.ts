@@ -16,7 +16,7 @@ import { allCommands, hookRefusal, invocation, partsWithFolders, pastWrappers, s
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
-import { LONGEST_BASH_MS } from '../jobs/job-cli';
+import { HEAVY_RUN_KINDS, LIGHT_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 
 // What may stand before the program a process's argv or a command line runs, with its flags,
 // assignments and timeout's duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096
@@ -203,18 +203,33 @@ export const startsForever = (command: string) => anyCommand(command, (bare) => 
 // as written and its words.
 const readings = (bare: string) => pastWrappers(bare).map((rest) => ({ rest, words: wordsOf(rest) }));
 
-// Whether a command line starts a heavy run, behind wrappers and xargs too (`timeout -s KILL 60 pnpm
-// test`): what xargs will feed it is not on the line, so a runner given nothing else is read as the whole
-// run it may be.
-export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsHeavy(words)));
+// Whether these words are a whole run that a file named on the line would make light.
+const fedRun = (words: readonly string[]) => runsHeavy(words) && !runsHeavy([...words, 'a.test.ts']);
 
-// Whether a command line hands a heavy run its targets through xargs (`git diff --name-only | xargs npx
-// vitest run`) and a file named on the line would make it light: the guard refuses it apart, as the
-// line without xargs is the whole run, more than was asked for, and the files named on the line run
-// here. One heavy whatever it is given (`xargs npx tsc --noEmit`) is handed back without xargs.
-// A reading at or before xargs is never heavy (LAUNCHER leaves xargs out), so a heavy one is past it.
-const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => invocation(bare, 'xargs') !== null
-  && readings(bare).some(({ words }) => runsHeavy(words) && !runsHeavy([...words, 'a.test.ts'])));
+// Whether a command line hands a test runner or script its targets where no line says them, and a file
+// named on the line would make it light: through xargs (`git diff --name-only | xargs npx vitest run`),
+// or in a shell variable, a loop's (`for f in a.test.ts b.test.ts; do npx vitest run $f; done`, 13 of
+// 214 direct runs in a day of new-crm, 2026-12-06). Without its targets it is the whole run; a loop
+// starts the runner once per file, and over a glob it is the whole suite. The guard refuses it apart,
+// asking for the files on one line, which run here (jobs-decision-12). One heavy whatever it is given
+// (`xargs npx tsc --noEmit`) is handed back without xargs. A reading at or before xargs is never heavy
+// (LAUNCHER leaves xargs out), so a heavy one is past it. A variable's words are read only when the
+// line is light with them, so `pnpm test --reporter=$R` stays the whole run it is.
+// ponytail: a target in `$( )` splits into words read as filters, and is let through.
+// ponytail: read from the `$` and the word before it, not the loop, so a loop with a flag before its
+// variable (`npx vitest run --silent $f`) is let through, and one file in a variable no loop sets
+// (`npx vitest run "$TEST_FILE"`) is refused as a loop; reading the loop's own `for NAME in` fixes both.
+// A word a variable fills that stands where a target does: not a flag's value (`-t "$NAME"` is a filter).
+const variableTarget = (word: string, at: number, words: readonly string[]) => word.includes('$') && !/^-(?!-$)/.test(words[at - 1] ?? '');
+const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => (invocation(bare, 'xargs') !== null
+  ? fedRun(words)
+  : words.some(variableTarget) && !runsHeavy(words) && fedRun(words.filter((word, at) => !variableTarget(word, at, words))))));
+
+// Whether a command line starts a heavy run, behind wrappers, a loop's `do` and xargs too (`timeout -s
+// KILL 60 pnpm test`): what xargs or a variable will feed it is not on the line, so a runner given
+// nothing else is read as the whole run it may be (feedsHeavyRun).
+export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsHeavy(words)))
+  || feedsHeavyRun(command);
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 
@@ -242,7 +257,7 @@ export function leavesScope(command: string): boolean {
 // and the guards read only the outer line, so a job holding `git push --force` would run unjudged.
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
-export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= but a heap, which is dropped (on Linux'
+const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= but a heap, which is dropped (on Linux'
   + ` each job's node already has ${JOB_HEAP_FLAG}; to set one anyway, put it before the program's .js file: node`
   + ' --max-old-space-size=N node_modules/typescript/bin/tsc), no VAR= whose value is a flag or a code file, no flag before the program that runs'
   + ' code or gives a value other than a number, and no flag naming a config, a code file or a flag of its own';
@@ -377,34 +392,66 @@ export const unregisteredRefusal = (command: string, why: string) => hookRefusal
   + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why.replace(/\.?$/, '.')}`
   + ` Once that is fixed, register it with ${registerLine(command, false)}`);
 
+// Whether the line is its heavy runs and nothing else, wrappers read past (`stdbuf -o L`) included.
+const onlyTheRun = (command: string) => heavyPart(command, true) === withoutHeap(command);
+
+// How a refusal opens: a line that held more than the run says the rest of it did not run either. 11
+// of 26 refusals in a day chained an edit with a check (`sed -i … && npx vitest run`), and the edit was
+// lost, sent again in full, or checked for by hand (2026-12-06). The rest may be only a read of the
+// output (`pnpm check 2>&1 | tail -20`), so it is not called an edit.
+const opening = (command: string) => (onlyTheRun(command) ? 'Nothing ran:'
+  : 'Nothing on this line ran, the rest of it included: run anything but the check, other than reading its output, in a call of its own first.');
+
+// Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
+// guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
+// this, so the two never answer one command apart. `subagent` names registerLine's wait.
+function heavyRunAdvice(command: string, subagent: boolean): string | undefined {
+  const register = (line: string) => registerLine(line, subagent);
+  if (leavesScope(command)) {
+    return `Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`
+      + ` goes to the app's job queue: ${register('<command>')}`;
+  }
+  if (!startsHeavyRun(command)) return undefined;
+  if (feedsHeavyRun(command)) {
+    return `${opening(command)} xargs or a loop's variable hands a test runner or script files no line names, and without them`
+      + ' it is the whole run, started once per file in a loop. Name the files on the line, one run for all of them, and'
+      + ` they run here (\`npx vitest run a.test.ts b.test.ts\`), as do a filter and one folder; a whole run goes to the app's job queue: ${register('<command>')}`;
+  }
+  const heavy = heavyPart(command);
+  if (!onlyHeavyRuns(heavy)) {
+    return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
+      + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
+      + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
+  }
+  return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
+    + ` the machine, never in your own call. Register it with ${register(heavy)} One test file, a filter or one folder`
+    + ' runs here as before.';
+}
+
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.
 // `subagent` when the call is a workflow subagent's, whose refusal names registerLine's wait.
 export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = false) {
   if (toolName !== 'Bash') return undefined;
-  const command = textField(toolInput, 'command').trim();
-  const register = (line: string) => registerLine(line, subagent);
-  if (leavesScope(command)) {
-    return hookRefusal(`Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`
-      + ` goes to the app's job queue: ${register('<command>')}`);
-  }
-  if (!startsHeavyRun(command)) return undefined;
-  if (feedsHeavyRun(command)) {
-    return hookRefusal('Nothing ran: xargs hands a test runner or script the files it is fed, which no line says, and'
-      + ' without xargs it is the whole run. Name the files on the line to run them here (`npx vitest run a.test.ts'
-      + ` b.test.ts\`); a whole run goes to the app's job queue: ${register('<command>')}`);
-  }
-  const heavy = heavyPart(command);
-  if (!onlyHeavyRuns(heavy)) {
-    return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
-      + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
-      + ` folder in a call of its own first), then register the rest with ${register('<command>')}`);
-  }
-  // Wrappers read past (`stdbuf -o L`) run nothing on their own, so they are no rest.
-  const rest = heavyPart(command, true) === withoutHeap(command) ? '' : ' The rest of your line did not run either: run it again, other than reading its output, in a call of its own.';
-  return hookRefusal(`Nothing ran: a whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
-    + ` the machine, never in your own call. Register it with ${register(heavy)}${rest} One test`
-    + ' file or a filter runs here as before.');
+  const advice = heavyRunAdvice(textField(toolInput, 'command').trim(), subagent);
+  return advice === undefined ? undefined : hookRefusal(advice);
 }
+
+// Why job run refuses a line onlyHeavyRuns does not take: the guard's own refusal of that line, or,
+// for a line the guard lets through, that it runs in the agent's own call. `npx eslint a.ts b.ts` was
+// refused by job run with only what a job may hold, after the guard had let it through (2026-12-06).
+export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdvice(command, subagent)
+  ?? 'job run takes only whole test suites, builds, typechecks and lints, and nothing on this line is one: files, a filter'
+    + ' or one folder are a targeted run (`npx eslint a.ts b.ts`, `npx vitest run src/a.test.ts`), which runs in your own call.';
+
+// What a subagent is told as it starts (the SubagentStart hook, guard-program.ts): the worker's line
+// on heavy runs (HEAVY_RUNS) never reaches a subagent's prompt, and 15 of 26 refusals in a day were
+// review and fix subagents running a suite in their own call (2026-12-06). It waits on its job, as its
+// refusal says (registerLine).
+const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine('<command>', true)} ${LIGHT_RUNS}`
+  + ' Run an edit in a call of its own before the check.';
+
+// The SubagentStart hook's answer, which Claude Code adds to the subagent's context.
+export const SUBAGENT_START_ANSWER = JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_HEAVY_RUNS } });
 
 const LONGEST_SHOWN = 160;
 

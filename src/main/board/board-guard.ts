@@ -31,7 +31,11 @@ export const GUARD_ENTRY = { matcher: GUARDED_TOOLS, hooks: [{ type: 'command' a
 // (workflow/killed-at-cap.ts): only the app's sessions run in a capped scope.
 const JOBS_ENTRY = { matcher: 'Bash', hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs` }] };
 
-export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY], PostToolUseFailure: [JOBS_ENTRY] };
+// The same command tells a subagent the job queue as it starts (heavy-runs.ts's SUBAGENT_HEAVY_RUNS): no
+// matcher, as SubagentStart's matches the agent's type.
+const SUBAGENT_ENTRY = { hooks: JOBS_ENTRY.hooks };
+
+export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY], PostToolUseFailure: [JOBS_ENTRY], SubagentStart: [SUBAGENT_ENTRY] };
 
 // A worker's: the same, its PreToolUse entry also refusing a write to the tooling every session shares
 // (workflow/shared-tooling-guard.ts), so it hears the file tools too. Main and a session of your own

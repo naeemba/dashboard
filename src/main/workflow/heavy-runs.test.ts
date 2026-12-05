@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, loneHeavyRun, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
+import { heavyPart, heavyRunGuard, jobRunLine, jobRunRefusal, leavesScope, loneHeavyRun, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 
 describe('startsHeavyRun', () => {
@@ -76,6 +76,11 @@ describe('startsHeavyRun', () => {
     'echo a\\\n#b; pnpm test',
     String.raw`find . -maxdepth 0 -exec pnpm test \;`,
     "find . -maxdepth 0 -execdir sh -c 'pnpm check' \\;",
+    // A compound command's keyword before the run, which no guard read past until 2026-12-06.
+    'for f in a b; do pnpm test; done',
+    'if true; then pnpm check; fi',
+    'for f in a.test.ts b.test.ts; do npx vitest run $f; done',
+    'while read f; do npx vitest run "$f"; done < list',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -321,17 +326,20 @@ describe('heavyRunGuard', () => {
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
-    expect(reason('pnpm check && git push --force origin main')).toContain('The rest of your line did not run either');
+    expect(reason('pnpm check && git push --force origin main')).toMatch(/^Nothing on this line ran, the rest of it included: run anything but the check, other than reading its output, in a call of its own first\./);
+    expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toContain('the rest of it included');
+    expect(reason('pnpm check 2>&1 | tail -20')).toMatch(/^Nothing on this line ran, the rest of it included: .*other than reading its output/);
+    expect(reason('pnpm check')).toMatch(/^Nothing ran:/);
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
     expect(reason('stdbuf -o L pnpm test')).toContain(`Register it with ${jobRunLine('pnpm test')},`);
-    expect(reason('timeout -s KILL 60 pnpm test')).not.toContain('The rest of your line');
+    expect(reason('timeout -s KILL 60 pnpm test')).not.toContain('the rest of it included');
   });
 
   it('hands back a run without a NODE_OPTIONS heap, and names the heap each job already has when it refuses another', () => {
     expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')},`);
-    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).not.toContain('The rest of your line');
-    expect(reason('export NODE_OPTIONS=--max-old-space-size=8192 && pnpm check')).not.toContain('The rest of your line');
+    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).not.toContain('the rest of it included');
+    expect(reason('export NODE_OPTIONS=--max-old-space-size=8192 && pnpm check')).not.toContain('the rest of it included');
     expect(reason('NODE_OPTIONS=--require=./x.js npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
 
@@ -340,6 +348,8 @@ describe('heavyRunGuard', () => {
     'find src -name "*.test.ts" | xargs -0 -P 4 npx vitest run',
     'git diff --name-only | timeout -s KILL 60 xargs npx vitest run',
     'git diff --name-only | stdbuf -o L xargs npx vitest run',
+    'for f in a.test.ts b.test.ts; do npx vitest run $f; done',
+    'for f in src/*.test.ts; do pnpm test -- "$f"; done',
   ])(
     'refuses a run xargs feeds by asking for the files on the line, never handing back the whole run: %s', (command) => {
       expect(reason(command)).toContain('Name the files on the line');
@@ -361,6 +371,13 @@ describe('heavyRunGuard', () => {
     expect(subagent).not.toContain('end your turn');
   });
 
+  it('lets a loop through whose variable is no target of a whole run', () => {
+    expect(reason('for f in a b; do echo $f; done')).toBeUndefined();
+    expect(reason('npx vitest run src/a.test.ts --reporter=$R')).toBeUndefined();
+    expect(reason('npx vitest run -t "$NAME"')).toBeUndefined();
+    expect(reason('pnpm test --reporter=$R')).toContain(`Register it with ${jobRunLine('pnpm test --reporter=$R')}`);
+  });
+
   it('refuses leaving the scope, naming the queue', () => {
     expect(reason('systemd-run --user --scope pnpm test')).toContain('leaves this pane\'s scope');
   });
@@ -375,4 +392,21 @@ describe('heavyRunGuard', () => {
     expect(reason(command)).toContain('Drop that from');
     expect(reason(command)).not.toContain(`job run -- '${heavyPart(command)}'`);
   });
+});
+
+describe('jobRunRefusal', () => {
+  it.each([
+    'pnpm check && git push --force origin main',
+    'pnpm install --frozen-lockfile && vitest run src/a src/b',
+    'for f in a.test.ts b.test.ts; do npx vitest run $f; done',
+    'sudo pnpm check',
+  ])('is the guard\'s refusal of %s, word for word', (command) => {
+    expect(jobRunRefusal(command, false)).toBe(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason);
+  });
+
+  it.each(['npx eslint src/a.ts src/b.ts src/c.ts', 'pnpm lint src && cd ../backend && npx eslint src/a.ts src/b.ts'])(
+    'sends %s, which the guard lets through, back to the agent\'s own call', (command) => {
+      expect(heavyRunGuard('Bash', { command })).toBeUndefined();
+      expect(jobRunRefusal(command, false)).toContain('runs in your own call');
+    });
 });
