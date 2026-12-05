@@ -103,8 +103,8 @@ export const browserPress = action<BrowserPorts, AgentTarget & { key: KeyEvent; 
 
 // Files set on an <input type=file>, as a person's pick in the file dialog would: a form's CV. A ref
 // that is no file input is clicked, and the file chooser that opens is caught and answered: a button
-// whose page makes its input only on the click. A path is made whole by the command, against the
-// folder it runs in (browser-program.ts).
+// whose page makes its input only on the click. One that submits its form is refused, not clicked.
+// A path is made whole by the command, against the folder it runs in (browser-program.ts).
 export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; files: string[] }, { output: string }>('browser.upload', {
   words: ['tab', 'ref', 'files'],
   input(raw) {
@@ -122,6 +122,9 @@ export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; f
       if (!await ports.isFile(file)) return { refused: `there is no file at ${file}` };
     }
     const direct = await ports.fileInputOf(input.tab, node);
+    if (direct === null && await ports.submitsForm(input.tab, node)) {
+      return { refused: `${input.ref} submits its form; upload into the upload button or the file input` };
+    }
     const fileInput = direct === null ? await ports.chooserOf(input.tab, node) : { node, ...direct };
     if (fileInput === null) return { refused: `${input.ref} is no file input, and clicking it opened no file chooser` };
     if (input.files.length > 1 && !fileInput.multiple) return { refused: `${input.ref} takes one file, and ${input.files.length} were named` };

@@ -36,6 +36,8 @@ export type BrowserPorts = {
   act(id: number, act: PageAct): Promise<void>;
   // Whether the node is an <input type=file>, and if so whether it takes more than one file.
   fileInputOf(id: number, node: number): Promise<{ multiple: boolean } | null>;
+  // Whether a click on the node submits its form, which `upload` refuses rather than click.
+  submitsForm(id: number, node: number): Promise<boolean>;
   // The node clicked, and the file input whose chooser that opened, caught before any dialog shows;
   // null when no chooser opened.
   chooserOf(id: number, node: number): Promise<{ node: number; multiple: boolean } | null>;

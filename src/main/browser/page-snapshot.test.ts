@@ -43,6 +43,7 @@ describe('snapshotOf', () => {
       'tab 2: 3 elements',
       'e1 file "Choose File"',
       'e2 button "Upload resume"',
+      'file inputs the page hides:',
       'e3 file "resume"',
     ]);
     expect([...made.refs]).toEqual([['e1', 3], ['e2', 4], ['e3', 5]]);
@@ -107,6 +108,30 @@ describe('snapshotOf', () => {
       'e5 combobox "Country"',
       'required fields still empty: e1 "Email", e3 "Terms"',
     ]);
+  });
+
+  it('names a required radio group with none picked once, by its name, and a dropdown still on its placeholder', () => {
+    const tree = (nodeId: string, role: string, name: string, more: Partial<AXNode> = {}): AXNode =>
+      ({ nodeId, ...node(role, name, Number(nodeId)), ...more });
+    const required = { name: 'required', value: { value: true } };
+    const checked = { name: 'checked', value: { value: true } };
+    const made = snapshotOf(2, [
+      tree('1', 'RootWebArea', '', { childIds: ['2', '5', '8', '11', '14'] }),
+      tree('2', 'radiogroup', 'Authorized to work?', { childIds: ['3', '4'] }),
+      tree('3', 'radio', 'Yes', { properties: [required] }),
+      tree('4', 'radio', 'No', { properties: [required] }),
+      tree('5', 'group', 'Relocate?', { childIds: ['6', '7'] }),
+      tree('6', 'radio', 'Yes', { properties: [required] }),
+      tree('7', 'radio', 'No', { properties: [required, checked] }),
+      tree('8', 'combobox', 'Degree', { value: { value: 'Select an option' }, properties: [required], childIds: ['9'] }),
+      tree('9', 'MenuListPopup', '', { childIds: ['10'] }),
+      tree('10', 'MenuListOption', 'Select an option'),
+      tree('11', 'combobox', 'Years', { value: { value: '3' }, properties: [required], childIds: ['12'] }),
+      tree('12', 'MenuListPopup', '', { childIds: ['13'] }),
+      tree('13', 'MenuListOption', 'Select an option'),
+      tree('14', 'combobox', 'Visa', { value: { value: 'Choose' }, properties: [required, { name: 'invalid', value: { value: 'true' } }] }),
+    ]);
+    expect(made.text.split('\n').at(-1)).toBe('required fields still empty: e1 "Authorized to work?", e5 "Degree", e7 "Visa"');
   });
 
   it('lists a focusable, named generic, a date picker\'s day, and lets a required empty field past the limit', () => {

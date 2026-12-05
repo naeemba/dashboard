@@ -36,7 +36,8 @@ const SECTIONS = new Set(['group', 'radiogroup', 'region', 'dialog', 'alertdialo
 // The states worth a word beside the name, as the tree says them.
 const STATES = ['required', 'invalid', 'checked', 'selected', 'expanded', 'disabled', 'focused'];
 
-// What a required field holds when nothing was put in it: a box with no text, a box left unticked.
+// What a required field holds when nothing was put in it: a box with no text, a box left unticked,
+// a radio group with none picked, a dropdown still on its first option or one the tree calls invalid.
 const TYPED_IN = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton']);
 const TICKED = new Set(['checkbox', 'switch']);
 
@@ -53,48 +54,73 @@ function cut(name: string): string {
 }
 
 type Snapshot = { text: string; refs: Map<string, number> };
-type Placed = { node: AXNode; section: string };
+// A section of null is one not known: a file input the page hides is in the DOM but not the tree.
+// A group is the nearest group or radiogroup the node is in, which a radio's answer is shared across.
+type Placed = { node: AXNode; section: string | null; group?: AXNode };
 
 // An <input type=file> in the DOM, by its node and the name or id it carries. The tree calls a shown
 // one a button "Choose File", and leaves out one the page hides behind its own button (a dropzone's
 // `display: none`), so each is listed as role `file`, hidden or not, for `upload` to name.
 export type FileInputNode = { node: number; name: string };
 
+const byIdOf = (nodes: readonly AXNode[]): Map<string, AXNode> =>
+  new Map(nodes.flatMap((node) => (node.nodeId === undefined ? [] : [[node.nodeId, node] as const])));
+
 // The nodes in the page's order, each with its section. The protocol lists the tree breadth first,
 // so the order is the tree's, walked from each root; a node it names no parent for is a root.
-function inPageOrder(nodes: readonly AXNode[]): Placed[] {
-  const byId = new Map(nodes.flatMap((node) => (node.nodeId === undefined ? [] : [[node.nodeId, node] as const])));
+function inPageOrder(nodes: readonly AXNode[], byId: ReadonlyMap<string, AXNode>): Placed[] {
   const children = new Set(nodes.flatMap((node) => node.childIds ?? []));
   const placed: Placed[] = [];
   // Answers the section for what comes after the node: a heading's name past the heading, the one
   // before it past a section's container.
-  const visit = (node: AXNode, section: string): string => {
+  const visit = (node: AXNode, section: string, group: AXNode | undefined): string => {
     const role = node.ignored === true ? '' : text(node.role);
     const name = text(node.name);
     const heading = role === 'heading' && name !== '';
     const container = SECTIONS.has(role) && name !== '';
-    placed.push({ node, section });
+    placed.push({ node, section, group });
+    const innerGroup = role === 'group' || role === 'radiogroup' ? node : group;
     let inner = heading || container ? name : section;
     for (const child of node.childIds ?? []) {
       const found = byId.get(child);
-      if (found !== undefined) inner = visit(found, inner);
+      if (found !== undefined) inner = visit(found, inner, innerGroup);
     }
     if (heading) return name;
     return container ? section : inner;
   };
   let section = '';
-  for (const root of nodes.filter((node) => node.nodeId === undefined || !children.has(node.nodeId))) section = visit(root, section);
+  for (const root of nodes.filter((node) => node.nodeId === undefined || !children.has(node.nodeId))) section = visit(root, section, undefined);
   return placed;
 }
 
 const listable = (node: AXNode, role: string): boolean =>
   INTERACTIVE.has(role) || (FOCUSABLE_NAMED.has(role) && text(node.name) !== '' && isOn(propertyOf(node, 'focusable')));
 
-// A required field with nothing in it yet, which the snapshot's last line names.
-function stillEmpty(node: AXNode, role: string): boolean {
+const isChecked = (node: AXNode): boolean => isOn(propertyOf(node, 'checked'));
+
+// The name of a <select>'s first option, which a placeholder ("Select an option") is.
+function firstOptionName(node: AXNode, byId: ReadonlyMap<string, AXNode>): string | undefined {
+  for (const child of node.childIds ?? []) {
+    const found = byId.get(child);
+    if (found === undefined) continue;
+    if (['option', 'MenuListOption'].includes(text(found.role))) return text(found.name);
+    const below = firstOptionName(found, byId);
+    if (below !== undefined) return below;
+  }
+  return undefined;
+}
+
+// A required field with nothing in it yet, which the snapshot's last line names. A radio is empty
+// when no radio in its group is picked. A dropdown on its first option counts as empty even when
+// that option is a real answer: naming a filled one costs a look, missing an empty one a bad form.
+function stillEmpty(node: AXNode, role: string, answered: boolean, byId: ReadonlyMap<string, AXNode>): boolean {
   if (!isOn(propertyOf(node, 'required'))) return false;
-  if (TICKED.has(role)) return !isOn(propertyOf(node, 'checked'));
-  return TYPED_IN.has(role) && text(node.value) === '';
+  if (TICKED.has(role)) return !isChecked(node);
+  if (role === 'radio') return !answered;
+  if (!TYPED_IN.has(role)) return false;
+  const value = text(node.value);
+  if (value === '') return true;
+  return role === 'combobox' && (isOn(propertyOf(node, 'invalid')) || value === firstOptionName(node, byId));
 }
 
 export function snapshotOf(id: number, nodes: readonly AXNode[], fileInputs: readonly FileInputNode[] = []): Snapshot {
@@ -104,26 +130,33 @@ export function snapshotOf(id: number, nodes: readonly AXNode[], fileInputs: rea
   const files = new Map(fileInputs.map((input) => [input.node, input.name]));
   const shown = new Set(nodes.flatMap((node) => (node.ignored === true ? [] : [node.backendDOMNodeId])));
   const hiddenFiles = fileInputs.filter((input) => !shown.has(input.node));
-  const listed = [...inPageOrder(nodes), ...hiddenFiles.map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: '' }))];
+  const byId = byIdOf(nodes);
+  const listed = [...inPageOrder(nodes, byId), ...hiddenFiles.map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: null }))];
+  const answered = new Set(listed.flatMap(({ node, group }) => (text(node.role) === 'radio' && isChecked(node) ? [group] : [])));
+  // A radio group is named once on the last line, by its first radio's ref and the group's name.
+  const namedGroups = new Set<AXNode | undefined>();
   let left = 0;
-  let shownSection = '';
-  for (const { node, section } of listed) {
+  let shownSection: string | null = '';
+  for (const { node, section, group } of listed) {
     const file = node.backendDOMNodeId === undefined ? undefined : files.get(node.backendDOMNodeId);
     const role = file === undefined ? text(node.role) : 'file';
     if (node.ignored === true || node.backendDOMNodeId === undefined || (file === undefined && !listable(node, role))) continue;
-    const unfilled = stillEmpty(node, role);
+    const unfilled = stillEmpty(node, role, answered.has(group), byId) && !(role === 'radio' && namedGroups.has(group));
     // A file input and a required field still empty are let through past the limit: a page has a
     // handful, `upload` has no other way to name one, and the last line names the other.
     if (refs.size >= SNAPSHOT_LIMIT && file === undefined && !unfilled) {
       left++;
       continue;
     }
-    if (section !== shownSection) lines.push(section === '' ? 'outside any section:' : `in ${JSON.stringify(cut(section))}:`);
+    if (section !== shownSection) {
+      lines.push(section === null ? 'file inputs the page hides:' : section === '' ? 'outside any section:' : `in ${JSON.stringify(cut(section))}:`);
+    }
     shownSection = section;
     const ref = `e${refs.size + 1}`;
     refs.set(ref, node.backendDOMNodeId);
     const name = JSON.stringify(cut(text(node.name) || (file ?? '')));
-    if (unfilled) empty.push(`${ref} ${name}`);
+    if (unfilled && role === 'radio') namedGroups.add(group);
+    if (unfilled) empty.push(`${ref} ${role === 'radio' ? JSON.stringify(cut(text(group?.name) || text(node.name))) : name}`);
     const value = text(node.value);
     const states = (node.properties ?? [])
       .filter((property) => STATES.includes(property.name) && isOn(property.value.value))

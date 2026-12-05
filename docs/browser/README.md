@@ -159,10 +159,14 @@ the person asks for it (browser-decision-8).
   region or form they are in, so two "Add" buttons tell apart. A field is marked
   `required`, `invalid` or `disabled`, and the last line names each required
   field still empty (`required fields still empty: e3 "Email"`), listed even
-  past the 300 the snapshot otherwise stops at.
+  past the 300 the snapshot otherwise stops at: a box with no text, a box left
+  unticked, a radio group with none picked (named once, by the group), and a
+  dropdown still on its first option or marked invalid.
   Each `<input type=file>` is listed as role `file`, by its label or its `name`
-  or `id`, even one the page hides behind its own upload button, one in a shadow
-  root or a same-process frame, and even past the 300.
+  or `id`, even one the page hides behind its own upload button (those last,
+  under `file inputs the page hides:`), one in a shadow root or a same-process
+  frame, and even past the 300. Finding them reads the whole DOM, then turns the
+  DOM domain off, so the page's later changes are not sent to the app.
   `click <tab> <ref>`, `type <tab> <ref> "<text>"` (typed at the end of what the
   field holds) and `press <tab> <key> [<ref>]` act on it.
 - `upload <tab> <ref> <file>...` sets a file input's files, as the file dialog
@@ -170,10 +174,11 @@ the person asks for it (browser-decision-8).
   `~`, or from the folder the command runs in. A ref that is no file input, such
   as a button whose page makes its input only on the click, is clicked, and the
   file chooser that opens, within 5 seconds, is caught and answered, so no dialog
-  shows; only while it waits is a chooser caught. Refused for a ref whose click
-  opened no chooser, a file that is not there, and more than one file on an
-  input without `multiple`. The skill says to leave the filled form for you to
-  review and submit, never pressing Submit unless told.
+  shows; only while it waits is a chooser caught. Refused, unclicked, for a ref
+  that submits its form (a submit button, or a button with no type in a form).
+  Refused for a ref whose click opened no chooser, a file that is not there, and
+  more than one file on an input without `multiple`. The skill says to leave the
+  filled form for you to review and submit, never pressing Submit unless told.
 - `console <tab>` and `network <tab>` print the last 50 errors the page logged
   and requests that failed (a status of 400 or more, or no answer), kept from the
   tab's first load.

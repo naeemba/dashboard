@@ -160,7 +160,7 @@ describe('upload', () => {
         { nodeName: 'INPUT', backendNodeId: 12, attributes: ['type', 'text', 'name', 'city'] },
       ] } },
     });
-    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 3 elements\ne1 file "resume"\ne2 file "cover"\ne3 file ""');
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 3 elements\nfile inputs the page hides:\ne1 file "resume"\ne2 file "cover"\ne3 file ""');
     expect([...page.ports.refsOf(4)]).toEqual([['e1', 7], ['e2', 9], ['e3', 11]]);
   });
 
