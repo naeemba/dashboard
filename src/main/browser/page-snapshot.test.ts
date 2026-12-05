@@ -18,6 +18,7 @@ describe('snapshotOf', () => {
     ]);
     expect(made.text.split('\n')).toEqual([
       'tab 2: 3 elements',
+      'in "Sign in":',
       'e1 textbox "Email" = "me@example.com" focused',
       'e2 checkbox "Remember me"',
       'e3 button "Sign in" disabled',
@@ -51,6 +52,74 @@ describe('snapshotOf', () => {
     const many = Array.from({ length: SNAPSHOT_LIMIT + 1 }, (_, place) => node('button', 'b', place + 1));
     const lines = snapshotOf(1, many, [{ node: 9999, name: 'resume' }]).text.split('\n');
     expect(lines.slice(-2)).toEqual([`e${SNAPSHOT_LIMIT + 1} file "resume"`, `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`]);
+  });
+
+  it('walks the tree in the page\'s order, giving each control the heading before it or the named group it is in', () => {
+    // The protocol lists breadth first: both headings come before either button.
+    const tree = (nodeId: string, role: string, name: string, childIds: string[] = [], backendDOMNodeId = Number(nodeId)): AXNode =>
+      ({ nodeId, childIds, ...node(role, name, backendDOMNodeId) });
+    const made = snapshotOf(2, [
+      tree('1', 'RootWebArea', '', ['2', '3', '4', '5', '6', '12']),
+      tree('2', 'heading', 'Experience', ['20']),
+      tree('3', 'generic', '', ['7']),
+      tree('4', 'heading', 'Education'),
+      tree('5', 'generic', '', ['8']),
+      tree('6', 'group', 'Contact', ['11', '9', '10']),
+      tree('12', 'button', 'Save'),
+      tree('20', 'link', 'Experience help'),
+      tree('7', 'button', 'Add'),
+      tree('8', 'button', 'Add'),
+      tree('9', 'heading', 'Phone'),
+      tree('10', 'textbox', 'Number'),
+      tree('11', 'textbox', 'Area'),
+    ]);
+    expect(made.text.split('\n')).toEqual([
+      'tab 2: 6 elements',
+      'in "Experience":',
+      'e1 link "Experience help"',
+      'e2 button "Add"',
+      'in "Education":',
+      'e3 button "Add"',
+      'in "Contact":',
+      'e4 textbox "Area"',
+      'in "Phone":',
+      'e5 textbox "Number"',
+      'in "Education":',
+      'e6 button "Save"',
+    ]);
+  });
+
+  it('marks required and invalid, and ends naming the required fields still empty', () => {
+    const on = (...names: string[]) => ({ properties: names.map((name) => ({ name, value: { value: name === 'invalid' ? 'true' : true } })) });
+    const made = snapshotOf(2, [
+      node('textbox', 'Email', 1, on('required')),
+      node('textbox', 'Phone', 2, { ...on('required', 'invalid'), value: { value: '12' } }),
+      node('checkbox', 'Terms', 3, on('required')),
+      node('checkbox', 'News', 4, on('required', 'checked')),
+      node('combobox', 'Country', 5, { properties: [{ name: 'required', value: { value: false } }, { name: 'invalid', value: { value: 'false' } }] }),
+    ]);
+    expect(made.text.split('\n')).toEqual([
+      'tab 2: 5 elements',
+      'e1 textbox "Email" required',
+      'e2 textbox "Phone" = "12" required invalid',
+      'e3 checkbox "Terms" required',
+      'e4 checkbox "News" required checked',
+      'e5 combobox "Country"',
+      'required fields still empty: e1 "Email", e3 "Terms"',
+    ]);
+  });
+
+  it('lists a focusable, named generic, a date picker\'s day, and lets a required empty field past the limit', () => {
+    const focusable = { properties: [{ name: 'focusable', value: { value: true } }] };
+    const day = snapshotOf(1, [node('generic', 'January 1, 2024', 1, focusable), node('generic', '', 2, focusable), node('generic', 'Card', 3)]);
+    expect(day.text).toBe('tab 1: 1 elements\ne1 generic "January 1, 2024"');
+    const many = Array.from({ length: SNAPSHOT_LIMIT }, (_, place) => node('button', 'b', place + 1));
+    const required = node('textbox', 'Name', 9999, { properties: [{ name: 'required', value: { value: true } }] });
+    expect(snapshotOf(1, [...many, node('link', 'l', 9998), required]).text.split('\n').slice(-3)).toEqual([
+      `e${SNAPSHOT_LIMIT + 1} textbox "Name" required`,
+      `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`,
+      `required fields still empty: e${SNAPSHOT_LIMIT + 1} "Name"`,
+    ]);
   });
 
   it('says a page has nothing to act on', () => {
