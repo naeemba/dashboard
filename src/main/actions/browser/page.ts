@@ -8,6 +8,7 @@ import { KEY_NAMES, keyEventOf, type KeyEvent } from '../../browser/page-keys';
 import { wholeNumber } from '../../browser/browser-tabs';
 import type { BrowserPorts, ScriptOptions } from './browser-ports';
 import { agentInput, targetTab, type AgentTarget } from './target';
+import { DASHBOARD_FOLDER_NAME } from '../../app/dashboard-folder';
 
 // browser.resize, browser.click, browser.type, browser.press, browser.upload and browser.eval: what an agent does to a page it
 // holds, through the browser command. An element is named by a ref from the tab's last snapshot
@@ -139,7 +140,7 @@ export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; f
 // The longest `--timeout` a wait takes: a tool call holds its session for as long.
 export const LONGEST_WAIT_SECONDS = 120;
 // An app's own state, such as the board's cards, which the app writes past every hook guarding them.
-const isInAppState = (file: string): boolean => file.split(/[\\/]/).includes('.dashboard');
+const isInAppState = (file: string): boolean => file.split(/[\\/]/).includes(DASHBOARD_FOLDER_NAME);
 export const browserEval = action<BrowserPorts, AgentTarget & { script: string } & ScriptOptions, { output: string }>('browser.eval', {
   words: ['tab', 'script'],
   input(raw) {
@@ -153,7 +154,7 @@ export const browserEval = action<BrowserPorts, AgentTarget & { script: string }
     }
     const out = trimmedTextOrNull(raw.out);
     if (out !== null && !path.isAbsolute(out)) return { refused: `${out} is not a whole path` };
-    if (out !== null && isInAppState(out)) return { refused: `${out} is in a .dashboard folder, which only the app and its commands write` };
+    if (out !== null && isInAppState(out)) return { refused: `${out} is in a ${DASHBOARD_FOLDER_NAME} folder, which only the app and its commands write` };
     return { ...target, script: raw.script, waitFor: trimmedTextOrNull(raw.waitFor), until: trimmedTextOrNull(raw.until), timeout, out };
   },
   async run(ports, { pane, tab, script, ...options }) {

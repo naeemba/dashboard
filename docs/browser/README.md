@@ -157,7 +157,11 @@ layout or capturing a failure.
   anything else as JSON, is printed when it is 2000 characters or fewer, and
   else saved under `browser-files/` and the command prints its length and path;
   `--out` writes it to that file whatever its length, never inside a `.dashboard`
-  folder. An exception is refused,
+  folder: the app writes it past every hook, for a main as much as a worker,
+  and reads it back as the board. The worker-only shared-tooling guard
+  (workflow-decision-16) is not asked: it is a hook on a worker's own tool
+  calls, which a script in a shell already gets past, and the app has no
+  worker's view of `~/.claude` to ask it with. An exception is refused,
   and so is a script with no answer after 15 seconds: one still running is
   stopped, one awaiting a timer or promise is not, and `browser reload` ends it.
   A `null` is written as JSON. NaN, Infinity and a BigInt are written as their
