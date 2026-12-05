@@ -13,8 +13,8 @@ import { ID_KINDS } from './docs-cli';
 type ParameterType = 'string' | 'number' | 'boolean' | 'strings';
 
 // A positional parameter is a word after the verb, in the order listed, `strings` a word for each
-// item and so the last, or followed only by a word the command reads off the end; a flag is `--<name>`, a boolean one a switch, `strings` the flag given once
-// for each item.
+// item and so the last, or followed only by a word the command reads off the end; a flag is
+// `--<name>`, a boolean one a switch, `strings` the flag given once for each item.
 export type ToolParameter = {
   name: string;
   type: ParameterType;
