@@ -575,16 +575,17 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     ports.loopChecked();
     reviewed.add(id);
     starting.add(id);
-    // The swap drops the pane's screen and the start puts a new session there: text typed in between
-    // reached no session, and main, told `typed`, never sent it again.
-    const handedOver = pane === undefined ? undefined
-      : ports.replacing(pane, `the review of "${entry.title}" is replacing its session; send it again to the pane the review's start notice names`);
+    let handedOver: (() => void) | undefined;
     try {
       // pull-request-ended.ts says why the forge is asked and not the card. Marked, as a card past Review
       // is, and not said on the card: the sweep moves it on next tick, and a line there is one more for
       // main to clear.
       const ended = await ports.pullRequestEnded(entry.projectPath, pullRequest);
       if (ended !== null) return { refused: `"${entry.title}": pull request #${pullRequest} is ${ended}; there is nothing to review` };
+      // The swap drops the pane's screen and the start puts a new session there: text typed in between
+      // reached no session, and main, told `typed`, never sent it again.
+      handedOver = pane === undefined ? undefined
+        : ports.replacing(pane, `the review of "${entry.title}" is replacing its session; send it again to the pane the review's start notice names`);
       // Before the swap, and whether or not the swap works: the card is finished and nothing has
       // checked it, which is the whole of what the column says. Already there when card.move ran this.
       editProjectBoard(ports, entry.projectPath, (board) => intoReview(board, id));

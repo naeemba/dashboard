@@ -4,6 +4,8 @@ import { flight, ports, sweepWith } from './review-flow-fixture';
 
 // Text main sends the card's pane while its review starts reached no session (the swap drops the
 // screen before the new one starts), and was answered `typed`: the pane refuses it until the start.
+const refused = 'nothing typed into 0:3: the review of "Ship it" is replacing its session; send it again to the pane the review\'s start notice names';
+
 it('refuses text for the card\'s pane from the swap to the review\'s start, and takes it again after', async () => {
   const handovers = paneHandovers();
   const { entry } = flight(12);
@@ -20,10 +22,7 @@ it('refuses text for the card\'s pane from the swap to the review\'s start, and 
     },
   });
   await sweepWith(made).run();
-  expect(refusals).toEqual([
-    'nothing typed into 0:3: the review of "Ship it" is replacing its session; send it again to the pane the review\'s start notice names',
-    'nothing typed into 0:3: the review of "Ship it" is replacing its session; send it again to the pane the review\'s start notice names',
-  ]);
+  expect(refusals).toEqual([refused, refused]);
   expect(handovers.refusal('0:3')).toBeNull();
 });
 
