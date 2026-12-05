@@ -102,7 +102,8 @@ export function snapshotOf(id: number, nodes: readonly AXNode[], fileInputs: rea
   const refs = new Map<string, number>();
   const empty: string[] = [];
   const files = new Map(fileInputs.map((input) => [input.node, input.name]));
-  const hiddenFiles = fileInputs.filter((input) => !nodes.some((node) => node.ignored !== true && node.backendDOMNodeId === input.node));
+  const shown = new Set(nodes.flatMap((node) => (node.ignored === true ? [] : [node.backendDOMNodeId])));
+  const hiddenFiles = fileInputs.filter((input) => !shown.has(input.node));
   const listed = [...inPageOrder(nodes), ...hiddenFiles.map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: '' }))];
   let left = 0;
   let shownSection = '';
@@ -131,6 +132,6 @@ export function snapshotOf(id: number, nodes: readonly AXNode[], fileInputs: rea
   }
   if (lines.length === 0) return { text: `tab ${id} has nothing to click or type in`, refs };
   const more = left === 0 ? [] : [`… ${left} more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`];
-  const unfilled = empty.length === 0 ? [] : [`required fields still empty: ${empty.join(', ')}`];
-  return { text: [`tab ${id}: ${refs.size} elements`, ...lines, ...more, ...unfilled].join('\n'), refs };
+  const emptyLine = empty.length === 0 ? [] : [`required fields still empty: ${empty.join(', ')}`];
+  return { text: [`tab ${id}: ${refs.size} elements`, ...lines, ...more, ...emptyLine].join('\n'), refs };
 }

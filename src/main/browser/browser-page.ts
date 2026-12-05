@@ -308,9 +308,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   async function snapshot(id: number): Promise<string> {
-    const tree = await pages.send(id, 'Accessibility.getFullAXTree');
+    const [tree, fileInputs] = await Promise.all([pages.send(id, 'Accessibility.getFullAXTree'), fileInputsOf(id)]);
     const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
-    const made = snapshotOf(id, nodes, await fileInputsOf(id));
+    const made = snapshotOf(id, nodes, fileInputs);
     refs.set(id, made.refs);
     return made.text;
   }
