@@ -35,22 +35,32 @@ describe('read', () => {
     const { page } = fakePage({
       'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'SyntaxError: \'##\' is not valid\n    at <anonymous>' } } },
     });
-    await expect(page.reads.read('3:1', 4, { maxTokens: null, selector: '##' }))
+    await expect(page.reads.read('3:1', 4, { maxTokens: null, selector: '##', scroll: false }))
       .resolves.toEqual({ refused: '## is not a selector the page takes: SyntaxError: \'##\' is not valid' });
   });
 
   it('falls back to the exception\'s text, and refuses a selector that matched nothing', async () => {
     const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught' } } });
-    await expect(thrown.page.reads.read('3:1', 4, { maxTokens: null, selector: null }))
+    await expect(thrown.page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false }))
       .resolves.toEqual({ refused: 'tab 4\'s page could not be read: Uncaught' });
     const empty = fakePage({ 'Runtime.evaluate': { result: { value: { tree: null } } } });
-    await expect(empty.page.reads.read('3:1', 4, { maxTokens: null, selector: 'main' }))
+    await expect(empty.page.reads.read('3:1', 4, { maxTokens: null, selector: 'main', scroll: false }))
       .resolves.toEqual({ refused: 'nothing in tab 4 matches main' });
+  });
+
+  it('scrolls the page first only when asked', async () => {
+    const scrolls = async (scroll: boolean) => {
+      const { page, sent } = fakePage({ 'Runtime.evaluate': { result: { value: { tree: null } } } });
+      await page.reads.read('3:1', 4, { maxTokens: null, selector: 'main', scroll });
+      return sent.filter((line) => line.includes('scrollTop')).length;
+    };
+    expect(await scrolls(false)).toBe(0);
+    expect(await scrolls(true)).toBe(1);
   });
 
   it('reads only a tab the pane holds', async () => {
     const { page, sent } = fakePage({});
-    await expect(page.reads.read('3:2', 4, { maxTokens: null, selector: null })).resolves.toEqual({ refused: 'tab 4 is held by pane 3:1' });
+    await expect(page.reads.read('3:2', 4, { maxTokens: null, selector: null, scroll: false })).resolves.toEqual({ refused: 'tab 4 is held by pane 3:1' });
     expect(sent).toEqual([]);
   });
 });
@@ -59,7 +69,7 @@ describe('read', () => {
 describe('every read of the page', () => {
   const NOT_THE_PAGE = ['tabs', 'console', 'network'];
   const ask: Record<string, (page: ReturnType<typeof fakePage>['page']) => Promise<unknown>> = {
-    read: (page) => page.reads.read('3:1', 4, { maxTokens: null, selector: null }),
+    read: (page) => page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false }),
     screenshot: (page) => page.reads.screenshot('3:1', 4, { full: true, element: null }),
     snapshot: (page) => page.reads.snapshot('3:1', 4, undefined),
   };

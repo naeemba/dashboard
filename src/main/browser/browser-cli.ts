@@ -22,7 +22,7 @@ export type BrowserCommand =
   | ({ verb: typeof ON_TAB_ONLY[number] } & OnTab)
   | ({ verb: 'go'; url: string } & OnTab)
   | ({ verb: 'resize'; width: number; height: number } & OnTab)
-  | ({ verb: 'read'; maxTokens: number | null; selector: string | null } & OnTab)
+  | ({ verb: 'read'; maxTokens: number | null; selector: string | null; scroll: boolean } & OnTab)
   | ({ verb: 'screenshot'; full: boolean; element: string | null } & OnTab)
   | ({ verb: 'click'; ref: string } & OnTab)
   | ({ verb: 'type'; ref: string; text: string } & OnTab)
@@ -60,8 +60,9 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser back|forward|reload <tab>
   browser resize <tab> <width>x<height>       lay the page out at that size, as a phone: 390x844
   browser reset <tab>                         lay it out at the view's own size again
-  browser read <tab> [--max-tokens <n>] [--selector <css>]
-                                              the page's main content as markdown, read here
+  browser read <tab> [--max-tokens <n>] [--selector <css>] [--scroll]
+                                              the page's main content as markdown, read here;
+                                              --scroll first loads what appears on scrolling
   browser screenshot <tab> [--full] [--element <css>]
                                               a PNG of the page; prints its path
   browser snapshot <tab>                      what can be clicked or typed in, each with a ref (e3)
@@ -96,7 +97,7 @@ const refuse = (message: string): Parsed => ({ ok: false, message });
 const FLAGS: Record<string, [string[], string[]]> = {
   open: [['project'], []],
   tabs: [['project'], []],
-  read: [['max-tokens', 'selector'], []],
+  read: [['max-tokens', 'selector'], ['scroll']],
   screenshot: [['element'], ['full']],
   eval: [['wait-for', 'until', 'timeout', 'code', 'out'], []],
 };
@@ -126,7 +127,7 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       const typed = flags.get('max-tokens');
       const maxTokens = typed === undefined ? null : wholeNumber(typed);
       if (typed !== undefined && (maxTokens === null || maxTokens < 1)) return refuse('--max-tokens takes a whole number above 0');
-      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null } };
+      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null, scroll: flags.has('scroll') } };
     }
     case 'screenshot': {
       const element = flags.get('element') ?? null;

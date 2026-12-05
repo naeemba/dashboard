@@ -13,10 +13,11 @@ import { snapshotOf, type AXNode, type FileInputNode } from './page-snapshot';
 
 // The one module that drives a page's content, over the DevTools protocol browser-views.ts attaches
 // to a tab: the reads the browser command answers (read, screenshot, snapshot, console, network,
-// tabs), and what the page actions do (browser.resize, click, type, press, eval). A read changes no
-// browser state, so it is no action, but it is held to the same claim: a pane reads only a tab it
-// holds. Its own few decisions (what a page's exception reads as, how a picture is cut, how long a
-// saved file is kept, a script past the protocol's wait stopped, a stale ref's protocol error said
+// tabs), and what the page actions do (browser.resize, click, type, press, eval). A read asks for no
+// change, so it is no action (what `read --scroll` makes a page load is the page's own doing,
+// browser-decision-2), but it is held to the same claim: a pane reads only a tab it holds. Its own
+// few decisions (what a page's exception reads as, how a picture is cut, how long a saved file is
+// kept, a script past the protocol's wait stopped, a stale ref's protocol error said
 // as "take a new snapshot", a reset laying the page out at the view's own size before it clears)
 // are tested through fake PagePorts in browser-page.test.ts; the rest is page-reader.ts's,
 // page-snapshot.ts's, page-log.ts's and browser-holds.ts's.
@@ -77,9 +78,9 @@ const WAIT_SCRIPT = `(check, ms) => new Promise((done, fail) => {
 const SETTLED = 'async function () { return await this; }';
 const SCRIPT_GROUP = 'browser-eval';
 
-// What `browser read` does first: scrolls the page down a screen at a time, so content a page loads
-// only once it is scrolled to (a LinkedIn profile's sections) is there to read, then back where it
-// was. It stops at the bottom once the page stops growing, or after LAZY_STEPS screens.
+// What `browser read --scroll` does first: scrolls the page down a screen at a time, so content a
+// page loads only once it is scrolled to (a LinkedIn profile's sections) is there to read, then back
+// where it was. It stops at the bottom once the page stops growing, or after LAZY_STEPS screens.
 // ponytail: scrolls the document only; a page scrolling an inner panel stays unloaded below it.
 const LAZY_STEPS = 20;
 const SCROLL_SCRIPT = `async (steps) => {
@@ -94,7 +95,7 @@ const SCROLL_SCRIPT = `async (steps) => {
   page.scrollTop = start;
 }`;
 
-type ReadOptions = { maxTokens: number | null; selector: string | null };
+type ReadOptions = { maxTokens: number | null; selector: string | null; scroll: boolean };
 type ShotOptions = { full: boolean; element: string | null };
 
 const notASelector = (selector: string, reason: string): string => `${selector} is not a selector the page takes: ${reason}`;
@@ -258,8 +259,8 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     }
   }
 
-  async function read(id: number, { maxTokens, selector }: ReadOptions): Promise<string | Refused> {
-    await evaluate(id, `(${SCROLL_SCRIPT})(${LAZY_STEPS})`).catch(() => undefined);
+  async function read(id: number, { maxTokens, selector, scroll }: ReadOptions): Promise<string | Refused> {
+    if (scroll) await evaluate(id, `(${SCROLL_SCRIPT})(${LAZY_STEPS})`).catch(() => undefined);
     const page = await evaluate(id, `(${READ_SCRIPT})(${JSON.stringify(selector)})`);
     if ('thrown' in page) return { refused: selector === null ? `tab ${id}'s page could not be read: ${page.thrown}` : notASelector(selector, page.thrown) };
     const value = page.value as ReaderPage;

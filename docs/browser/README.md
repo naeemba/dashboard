@@ -129,17 +129,20 @@ layout or capturing a failure.
 - `read`, `screenshot`, `snapshot` and `eval` wait, 10 seconds at most, for a
   page still loading, so a page just opened or sent somewhere is read once it
   is there.
-- `read <tab> [--max-tokens <n>] [--selector <css>]` prints the page's main
+- `read <tab> [--max-tokens <n>] [--selector <css>] [--scroll]` prints the page's main
   content as markdown with its token estimate first: the page's `<main>` or
   `<article>`, else the body, without scripts, styles, navigation, the page's
   header and footer, forms or anything hidden (a `display: contents` wrapper,
   which GitHub keeps a pull request's conversation in, is not); links on the
   page's own site are their path, and a long query string is cut. Made in the
   app, so a page behind a login never goes to a reading service. Cut at 4000
-  tokens unless told. It first scrolls the page down a screen at a time, up to
-  20 screens, until it stops growing, then back where it was, so sections a
-  page loads only when scrolled to (a LinkedIn profile's) are read; a page
-  scrolling an inner panel instead of the document is not scrolled.
+  tokens unless told. `--scroll` first scrolls the page down a screen at a
+  time, up to 20 screens, until it stops growing, then back where it was, so
+  sections a page loads only when scrolled to (a LinkedIn profile's) are read;
+  a page scrolling an inner panel instead of the document is not scrolled. It
+  is asked for, not done on every read: on an endless feed it loads 20 screens
+  the read never prints, a list marks what scrolls into view as seen, and a
+  long page pays about 4 seconds.
 - `screenshot <tab> [--full] [--element <css>]` saves a PNG in the app's user
   data folder, under `browser-files/` (only you read it), and prints its
   path. A full page is cut at 4000 by 16000 pixels. A file there is kept a day:
