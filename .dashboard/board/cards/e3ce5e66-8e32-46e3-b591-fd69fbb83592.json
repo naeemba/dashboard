@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-05T21:49:17.023Z",
-  "updatedAt": "2026-12-05T21:49:17.023Z",
-  "column": "Backlog",
-  "order": 9
+  "updatedAt": "2026-12-05T23:08:26.683Z",
+  "branch": "browser-eval-inline-code-awaits-a-promise-w",
+  "column": "Doing",
+  "order": 1
 }
