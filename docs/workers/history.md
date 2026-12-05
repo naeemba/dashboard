@@ -213,7 +213,7 @@ One line per merged change: date and why.
   `pane run` the gates refuse names `pane start` on a line of its own, and a review start while
   another swaps the worktree is needless: main took four calls to find `pane start`, and a queued
   review beside the card's move was logged as a failed start
-- 2026-12-06 — A `--worktree` worker started beside others in the project's throwaways is told who
-  they are, to pull before it pushes and to tell main the commit it pushed, and main's reply names
-  them: three workers on a project without pull requests pushed to main over each other, and a
-  deploy shipped the wrong commit
+- 2026-12-06 — Every `--worktree` worker is asked to pull before it pushes and tell main the commit
+  it pushed, and one started beside others in the project's throwaways, and main's reply, names
+  them (a finished one as done): three workers on a project without pull requests pushed to main
+  over each other, and a deploy shipped the wrong commit

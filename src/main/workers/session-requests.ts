@@ -23,7 +23,7 @@ import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog, type WorkflowRun } from './watchdog';
 import { worktreeHeldText } from './worktree-held';
-import { neighboursCaveat, neighboursPrompt, worktreeNeighbours, type Neighbour } from './worktree-neighbours';
+import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
@@ -420,7 +420,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (worktree && held !== undefined) return refused(`${id} still holds ${held.worktreePath} — release it first`);
     let directory = projectPath;
     let caveats = '';
-    let neighbours: Neighbour[] = [];
+    // Set only for a --worktree run: every worktree worker is asked to pull before it pushes.
+    let neighbours: Neighbour[] | null = null;
     const card = typedCard === null ? null : wholeCardId(projectPath, typedCard, ports.pool.board);
     if (isRefused(card)) return refused(card.refused);
     if (card !== null) {
@@ -435,7 +436,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       directory = made.worktreePath;
       if (made.warning !== undefined) caveats = ` (${made.warning})`;
       throwaways.set(id, { worktreePath: directory, projectPath });
-      neighbours = worktreeNeighbours(projectPath, throwaways, ports.agentIn, (other) => dispatched.get(other)?.about);
+      neighbours = worktreeNeighbours(projectPath, throwaways, ports.agentIn, (other) => dispatched.get(other)?.about, (other) => states.get(other)?.state);
       // Marked only once held here, so the sweep never takes one still being made for a pane. A mark
       // that fails costs only the sweep finding it after a restart, so the worker starts anyway.
       caveats += await ports.markThrowaway(directory).then(
@@ -458,7 +459,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const { index } = paneFromId(id);
     states.delete(id);
     forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + neighboursPrompt(neighbours), as, cardId: card, dispatcherPath });
+    const started = await ports.startWorker(id, { directory, prompt: prompt + worktreePrompt(neighbours), as, cardId: card, dispatcherPath });
     if (isRefused(started)) return refused(started.refused);
     dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     handedWork(id);
