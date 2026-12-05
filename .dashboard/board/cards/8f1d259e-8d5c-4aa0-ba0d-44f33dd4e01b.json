@@ -1,0 +1,11 @@
+{
+  "id": "8f1d259e-8d5c-4aa0-ba0d-44f33dd4e01b",
+  "title": "Browser snapshot reaches forms in iframes, including frames from another site",
+  "notes": "Follow-up to #551 (browser forms). #551 found the snapshot already shows shadow DOM and modal dialogs in a throwaway Electron 45 script, but not iframes, so embedded job forms (Greenhouse, Workday on a company's own site) are invisible to snapshot, click, type and upload. Cover same-process and out-of-process frames: attach to each frame target (CDP Target.setAutoAttach with flatten, or webContents.mainFrame.framesInSubtree), give refs that say which frame they live in, and make click/type/upload/eval act in that frame. Also check the real case that started this: main-job-search on 2026-12-06 saw LinkedIn's dialog listed as only 'Dismiss' and walked shadowRoots by hand in eval to click Save; confirm in the project browser (a signed-in LinkedIn tab, ask main-job-search via its main for a page) whether that was an iframe, a closed shadow root, or something #551 now covers. Update the dashboard-browser skill.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-05T22:29:57.607Z",
+  "updatedAt": "2026-12-05T22:29:57.607Z",
+  "column": "Backlog",
+  "order": 14
+}
