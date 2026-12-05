@@ -65,7 +65,10 @@ kept on disk per project folder, apart from every other project and from the
 app's own window, and the next open of the project is still signed in. A page is
 refused the camera, the microphone, the location, notifications and the screen,
 and a page that only checks (`Notification.permission`) is told the same; it may
-write to the clipboard.
+write to the clipboard, which reaches the system's: a page's copy button clicked
+by an agent puts its text where `wl-paste` reads it. A click lands at the
+element's middle, so a copy that never happens is first a click that hit
+something drawn over the button.
 
 Every site goes direct unless `browser.proxy` in the settings file lists its
 host; a listed one goes through that proxy, in every project's browser
@@ -108,7 +111,9 @@ whose description names them too, with the steps from open to release and
 what to do on a sign-in page:
 ask the person to sign in once in this browser. Claude in Chrome stays for a
 page that needs the person's own Chrome profile or an extension in it, or when
-the person asks for it (browser-decision-8).
+the person asks for it (browser-decision-8). Both give the one ToolSearch query
+that loads every `browser_` tool, and the skill keeps screenshots to checking a
+layout or capturing a failure.
 
 - `open <url> [--project <name|aka>]` opens a tab the pane holds and prints its
   id. It opens behind the tab you are on, or on screen in a project with none.
@@ -124,29 +129,44 @@ the person asks for it (browser-decision-8).
 - `read`, `screenshot`, `snapshot` and `eval` wait, 10 seconds at most, for a
   page still loading, so a page just opened or sent somewhere is read once it
   is there.
-- `read <tab> [--max-tokens <n>] [--selector <css>]` prints the page's main
+- `read <tab> [--max-tokens <n>] [--selector <css>] [--scroll]` prints the page's main
   content as markdown with its token estimate first: the page's `<main>` or
   `<article>`, else the body, without scripts, styles, navigation, the page's
   header and footer, forms or anything hidden (a `display: contents` wrapper,
   which GitHub keeps a pull request's conversation in, is not); links on the
   page's own site are their path, and a long query string is cut. Made in the
   app, so a page behind a login never goes to a reading service. Cut at 4000
-  tokens unless told.
+  tokens unless told. `--scroll` first scrolls the page down a screen at a
+  time, up to 20 screens, until it stops growing, then back where it was, so
+  sections a page loads only when scrolled to (a LinkedIn profile's) are read;
+  a page scrolling an inner panel instead of the document is not scrolled. It
+  is asked for, not done on every read: on an endless feed it loads 20 screens
+  the read never prints, a list marks what scrolls into view as seen, and a
+  long page pays about 4 seconds.
 - `screenshot <tab> [--full] [--element <css>]` saves a PNG in the app's user
   data folder, under `browser-files/` (only you read it), and prints its
   path. A full page is cut at 4000 by 16000 pixels. A file there is kept a day:
   each one saved clears out those older. A session the app starts may open
   them without asking, in the folder that copy of the app saves into.
-- `eval <tab> <script file> [--wait-for <css>]` reads the file where the
-  command runs and runs it in the page, top-level `await` allowed, once
-  `--wait-for` matches (10 seconds at most, else refused). Its last
-  expression's value, a string as it is and anything else as JSON, is
-  printed when it is 2000 characters or fewer, and else saved under
-  `browser-files/` and the command prints its length and path; an
-  exception is refused, and so is a script with no answer after 15 seconds: one
-  still running is stopped, one awaiting a timer or promise is not, and
-  `browser reload` ends it. A `null` is written as JSON. NaN,
-  Infinity and a BigInt are written as their text. It is the `browser.eval`
+- `eval <tab> <script file> | --code "<js>" [--wait-for <css>] [--until "<js>"]
+  [--timeout <seconds>] [--out <file>]` runs the file, read where the command
+  runs, or `--code`, in the page, top-level `await` allowed, once `--wait-for`
+  matches and then `--until`, an expression looked at every tenth of a second,
+  is true; each waits 10 seconds, or `--timeout` up to 120, else refused. Its
+  last expression's value, a promise or thenable awaited, a string as it is and
+  anything else as JSON, is printed when it is 2000 characters or fewer, and
+  else saved under `browser-files/` and the command prints its length and path;
+  `--out` writes it to that file whatever its length, never inside a `.dashboard`
+  folder: the app writes it past every hook, for a main as much as a worker,
+  and reads it back as the board. The worker-only shared-tooling guard
+  (workflow-decision-16) is not asked: it is a hook on a worker's own tool
+  calls, which a script in a shell already gets past, and the app has no
+  worker's view of `~/.claude` to ask it with. An exception is refused,
+  and so is a script with no answer after 15 seconds: one still running is
+  stopped, one awaiting a timer or promise is not, and `browser reload` ends it.
+  A `null` is written as JSON. NaN, Infinity and a BigInt are written as their
+  text. Top-level `let` and `const` stay declared in the tab between calls. It
+  is the `browser.eval`
   action, not a read: a script can change the page (browser-decision-7).
 - `snapshot <tab>` lists what can be clicked or typed in, from the page's
   accessibility tree, each with a ref (`e3`) good until the next snapshot. A ref

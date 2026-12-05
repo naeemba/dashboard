@@ -3,6 +3,7 @@ import { readFlagMap } from '../command/flags';
 import { wholePath } from '../app/whole-path';
 import { wholeNumber } from './browser-tabs';
 import { DEFAULT_READ_TOKENS } from './page-reader';
+import type { ScriptOptions } from '../actions/browser/browser-ports';
 
 // The `dashboard browser` command's words: what each verb takes, read by the command so a typo is
 // answered without the app, and sent to the app as one parsed command (browser-requests.ts). Every
@@ -21,26 +22,27 @@ export type BrowserCommand =
   | ({ verb: typeof ON_TAB_ONLY[number] } & OnTab)
   | ({ verb: 'go'; url: string } & OnTab)
   | ({ verb: 'resize'; width: number; height: number } & OnTab)
-  | ({ verb: 'read'; maxTokens: number | null; selector: string | null } & OnTab)
+  | ({ verb: 'read'; maxTokens: number | null; selector: string | null; scroll: boolean } & OnTab)
   | ({ verb: 'screenshot'; full: boolean; element: string | null } & OnTab)
   | ({ verb: 'click'; ref: string } & OnTab)
   | ({ verb: 'type'; ref: string; text: string } & OnTab)
   | ({ verb: 'press'; key: string; ref: string | null } & OnTab)
   | ({ verb: 'upload'; ref: string; files: string[] } & OnTab)
-  | ({ verb: 'eval'; file: string; waitFor: string | null } & OnTab);
+  | ({ verb: 'eval'; source: { file: string } | { code: string } } & ScriptOptions & OnTab);
 
-// What the command sends the app: eval's file read here, where its path means what the agent meant.
+// What the command sends the app: eval's file read here, where its path means what the agent meant,
+// and so is its --out made whole.
 export type BrowserRequest =
   | Exclude<BrowserCommand, { verb: 'eval' }>
-  | ({ verb: 'eval'; script: string; waitFor: string | null } & OnTab);
+  | ({ verb: 'eval'; script: string } & ScriptOptions & OnTab);
 
 // eval's request once its file is read: the script it holds, or the read's failure as the refusal.
 export const evalRequest = (
-  { tab, waitFor }: Extract<BrowserCommand, { verb: 'eval' }>,
+  { tab, waitFor, until, timeout, out }: Extract<BrowserCommand, { verb: 'eval' }>,
   read: string | { failed: string },
 ): { ok: true; request: Extract<BrowserRequest, { verb: 'eval' }> } | { ok: false; message: string } =>
   typeof read === 'string'
-    ? { ok: true, request: { verb: 'eval', tab, waitFor, script: read } }
+    ? { ok: true, request: { verb: 'eval', tab, waitFor, until, timeout, out, script: read } }
     : { ok: false, message: `the script file could not be read: ${read.failed}` };
 
 // Each file to upload as the agent meant it: from `~`, whole, or from the folder the command runs in.
@@ -58,8 +60,9 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser back|forward|reload <tab>
   browser resize <tab> <width>x<height>       lay the page out at that size, as a phone: 390x844
   browser reset <tab>                         lay it out at the view's own size again
-  browser read <tab> [--max-tokens <n>] [--selector <css>]
-                                              the page's main content as markdown, read here
+  browser read <tab> [--max-tokens <n>] [--selector <css>] [--scroll]
+                                              the page's main content as markdown, read here;
+                                              --scroll first loads what appears on scrolling
   browser screenshot <tab> [--full] [--element <css>]
                                               a PNG of the page; prints its path
   browser snapshot <tab>                      what can be clicked or typed in, each with a ref (e3)
@@ -67,11 +70,13 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser type <tab> <ref> "<text>"           types at the end of what the field holds
   browser press <tab> <key> [<ref>]           Enter, Tab, Escape, an arrow, or one character
   browser upload <tab> <ref> <file>...        set a file input's files, or answer the chooser a button opens
-  browser eval <tab> <script file> [--wait-for <css>]
-                                              run the file's JavaScript in the page, once --wait-for
-                                              matches (10 seconds at most); prints its last
-                                              expression's value, or saves a long one and prints
-                                              its path
+  browser eval <tab> <script file> | --code "<js>"
+        [--wait-for <css>] [--until "<js>"] [--timeout <seconds>] [--out <file>]
+                                              run the file's or --code's JavaScript in the page,
+                                              once --wait-for matches and then --until is true (each
+                                              waited on 10 seconds, or --timeout); prints its last
+                                              expression's value, a promise awaited, or saves a long
+                                              one and prints its path; --out always writes it there
   browser console <tab>                       the last errors the page logged
   browser network <tab>                       the last requests that failed
 
@@ -92,9 +97,9 @@ const refuse = (message: string): Parsed => ({ ok: false, message });
 const FLAGS: Record<string, [string[], string[]]> = {
   open: [['project'], []],
   tabs: [['project'], []],
-  read: [['max-tokens', 'selector'], []],
+  read: [['max-tokens', 'selector'], ['scroll']],
   screenshot: [['element'], ['full']],
-  eval: [['wait-for'], []],
+  eval: [['wait-for', 'until', 'timeout', 'code', 'out'], []],
 };
 
 // The words that are no flag, then the flags anywhere among them as readFlagWords reads them
@@ -122,7 +127,7 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       const typed = flags.get('max-tokens');
       const maxTokens = typed === undefined ? null : wholeNumber(typed);
       if (typed !== undefined && (maxTokens === null || maxTokens < 1)) return refuse('--max-tokens takes a whole number above 0');
-      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null } };
+      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null, scroll: flags.has('scroll') } };
     }
     case 'screenshot': {
       const element = flags.get('element') ?? null;
@@ -139,7 +144,16 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       if (words.length < 2) return refuse('browser upload takes a tab id, a ref and one file or more');
       return { ok: true, command: { verb, tab, ref: words[0], files: words.slice(1) } };
     }
-    case 'eval': return takes(1, 'a tab id and a script file') ?? { ok: true, command: { verb, tab, file: words[0], waitFor: flags.get('wait-for') ?? null } };
+    case 'eval': {
+      const code = flags.get('code');
+      if (words.length !== (code === undefined ? 1 : 0)) return refuse('browser eval takes a tab id and a script file, or a tab id and --code');
+      const typed = flags.get('timeout');
+      const timeout = typed === undefined ? null : wholeNumber(typed);
+      if (typed !== undefined && timeout === null) return refuse('--timeout takes a whole number of seconds');
+      const source = code === undefined ? { file: words[0] } : { code };
+      const [waitFor, until, out] = ['wait-for', 'until', 'out'].map((name) => flags.get(name) ?? null);
+      return { ok: true, command: { verb, tab, source, waitFor, until, timeout, out } };
+    }
     default: return refuse(`no such verb: browser ${verb}\n\n${BROWSER_USAGE}`);
   }
 }

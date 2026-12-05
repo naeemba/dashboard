@@ -109,7 +109,7 @@ conflict after review, and one of them is thrown away.
 - To look at any page, read it, check a frontend change on it, or screenshot
   it for the pull request, use the project's browser, never Playwright or
   Claude in Chrome: the \`browser_\` tools, whose screenshot answers with the
-  picture and whose \`browser_eval\` runs a script file in the page, or
+  picture and whose \`browser_eval\` runs code or a script file in the page, or
   \`node "$DASHBOARD_COMMAND" browser --help\`.
 - When the project keeps its docs in \`docs/<feature>/\`:
   - update a feature's docs there by grep: \`grep -n\` its \`README.md\` for
