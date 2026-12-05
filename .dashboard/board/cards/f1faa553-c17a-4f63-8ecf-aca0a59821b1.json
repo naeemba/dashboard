@@ -5,7 +5,13 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:31.424Z",
-  "updatedAt": "2026-12-05T21:49:31.424Z",
+  "updatedAt": "2026-12-05T21:57:54.939Z",
+  "comments": [
+    {
+      "at": "2026-12-05T21:57:54.939Z",
+      "body": "Also: friction b20235ad (2026-12-05T21:57:35Z) logged start-failed at error level, 'card 0123d7ae has no worktree to review; ship it first', for a review queued (q14886) on a card whose worktree existed; the review then started on #548 in pane 2:1 anyway. Find why the second start read no worktree (a duplicate review start racing the first?) and make it needless, not an error, as #547 did for the other needless starts."
+    }
+  ],
   "column": "Backlog",
   "order": 11
 }
