@@ -16,7 +16,7 @@ import { allCommands, hookRefusal, invocation, partsWithFolders, pastWrappers, s
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
-import { LONGEST_BASH_MS } from '../jobs/job-cli';
+import { HEAVY_RUN_KINDS, LONGEST_BASH_MS } from '../jobs/job-cli';
 
 // What may stand before the program a process's argv or a command line runs, with its flags,
 // assignments and timeout's duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096
@@ -216,9 +216,11 @@ const fedRun = (words: readonly string[]) => runsHeavy(words) && !runsHeavy([...
 // (LAUNCHER leaves xargs out), so a heavy one is past it. A variable's words are read only when the
 // line is light with them, so `pnpm test --reporter=$R` stays the whole run it is.
 // ponytail: a target in `$( )` splits into words read as filters, and is let through.
+// A word a variable fills that stands where a target does: not a flag's value (`-t "$NAME"` is a filter).
+const variableTarget = (word: string, at: number, words: readonly string[]) => word.includes('$') && !/^-(?!-$)/.test(words[at - 1] ?? '');
 const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => (invocation(bare, 'xargs') !== null
   ? fedRun(words)
-  : words.some((word) => word.includes('$')) && !runsHeavy(words) && fedRun(words.filter((word) => !word.includes('$'))))));
+  : words.some(variableTarget) && !runsHeavy(words) && fedRun(words.filter((word, at) => !variableTarget(word, at, words))))));
 
 // Whether a command line starts a heavy run, behind wrappers, a loop's `do` and xargs too (`timeout -s
 // KILL 60 pnpm test`): what xargs or a variable will feed it is not on the line, so a runner given
@@ -252,7 +254,7 @@ export function leavesScope(command: string): boolean {
 // and the guards read only the outer line, so a job holding `git push --force` would run unjudged.
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
-export const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= but a heap, which is dropped (on Linux'
+const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= but a heap, which is dropped (on Linux'
   + ` each job's node already has ${JOB_HEAP_FLAG}; to set one anyway, put it before the program's .js file: node`
   + ' --max-old-space-size=N node_modules/typescript/bin/tsc), no VAR= whose value is a flag or a code file, no flag before the program that runs'
   + ' code or gives a value other than a number, and no flag naming a config, a code file or a flag of its own';
@@ -390,7 +392,10 @@ export const unregisteredRefusal = (command: string, why: string) => hookRefusal
 // How a refusal opens: a line that held more than the run says its edits did not run either. 11 of 26
 // refusals in a day chained an edit with a check (`sed -i … && npx vitest run`), and the edit was lost,
 // sent again in full, or checked for by hand (2026-12-06).
-const opening = (command: string) => (heavyPart(command, true) === withoutHeap(command) ? 'Nothing ran:'
+// Whether the line is its heavy runs and nothing else, wrappers read past (`stdbuf -o L`) included.
+const onlyTheRun = (command: string) => heavyPart(command, true) === withoutHeap(command);
+
+const opening = (command: string) => (onlyTheRun(command) ? 'Nothing ran:'
   : 'Nothing on this line ran, your edits included: run the edit alone, then the check.');
 
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
@@ -414,10 +419,8 @@ function heavyRunAdvice(command: string, subagent: boolean): string | undefined 
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
   }
-  // Wrappers read past (`stdbuf -o L`) run nothing on their own, so they are no rest.
-  const rest = heavyPart(command, true) === withoutHeap(command) ? '' : ' Run the rest of your line, other than reading its output, in a call of its own.';
   return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
-    + ` the machine, never in your own call.${rest} Register it with ${register(heavy)} One test file, a filter or one folder`
+    + ` the machine, never in your own call. Register it with ${register(heavy)} One test file, a filter or one folder`
     + ' runs here as before.';
 }
 
@@ -440,12 +443,11 @@ export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdv
 // on heavy runs (HEAVY_RUNS) never reaches a subagent's prompt, and 15 of 26 refusals in a day were
 // review and fix subagents running a suite in their own call (2026-12-06). It waits on its job, as its
 // refusal says (registerLine).
-export const SUBAGENT_HEAVY_RUNS = 'A whole test suite, build, typecheck or lint (`pnpm check`, `pnpm test`, `tsc`, `eslint .`)'
-  + ` never runs in your own Bash call: register it with ${registerLine('<command>', true)} One test file, a filter or one`
+const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine('<command>', true)} One test file, a filter or one`
   + ' folder still runs in your own call: that is how to tell a failure from load. Run an edit in a call of its own before the check.';
 
 // The SubagentStart hook's answer, which Claude Code adds to the subagent's context.
-export const subagentStartAnswer = () => JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_HEAVY_RUNS } });
+export const SUBAGENT_START_ANSWER = JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_HEAVY_RUNS } });
 
 const LONGEST_SHOWN = 160;
 

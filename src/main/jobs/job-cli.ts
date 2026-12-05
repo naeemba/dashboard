@@ -39,9 +39,13 @@ or docker compose up without -d, which never end, and a job still running after 
 // Said by the work-card skill, the review's prompt and every session's system prompt (dispatch.ts):
 // eight panes running their own checks at once took the load to 57-80 on 16 cores and OOM-killed tsc
 // twice (retro 2.62.0), so a heavy run goes to the app's job queue (docs/jobs), and the guard refuses
-// one in an agent's own call (workflow/heavy-runs.ts).
-export const HEAVY_RUNS = 'A whole test suite, build, typecheck or lint (`pnpm check`, `pnpm test`, `tsc`, `eslint .`)'
-  + ' never runs in your own Bash call: register it with `node "$DASHBOARD_COMMAND" job run -- \'<command>\'`'
+// one in an agent's own call (workflow/heavy-runs.ts). HEAVY_RUN_KINDS opens a subagent's line too
+// (heavy-runs.ts's SUBAGENT_HEAVY_RUNS), so the two never name heavy runs apart.
+export const HEAVY_RUN_KINDS = 'A whole test suite, build, typecheck or lint (`pnpm check`, `pnpm test`, `tsc`, `eslint .`)'
+  + ' never runs in your own Bash call';
+
+export const HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with`
+  + ' `node "$DASHBOARD_COMMAND" job run -- \'<command>\'`'
   + ' (or the job_run tool), which answers with its job id at once, then end your turn. The app runs it'
   + ' a few at a time on the machine and types its exit code, last lines and log path into this session'
   + ' when it ends; never wait, poll or sleep for it. One test file, or a filter, still runs in your'

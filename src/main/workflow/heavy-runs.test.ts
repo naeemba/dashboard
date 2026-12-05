@@ -373,6 +373,7 @@ describe('heavyRunGuard', () => {
   it('lets a loop through whose variable is no target of a whole run', () => {
     expect(reason('for f in a b; do echo $f; done')).toBeUndefined();
     expect(reason('npx vitest run src/a.test.ts --reporter=$R')).toBeUndefined();
+    expect(reason('npx vitest run -t "$NAME"')).toBeUndefined();
     expect(reason('pnpm test --reporter=$R')).toContain(`Register it with ${jobRunLine('pnpm test --reporter=$R')}`);
   });
 

@@ -3,7 +3,7 @@ import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
-import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
+import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, SUBAGENT_START_ANSWER, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
 import type { FrictionKind } from '../../shared/friction/friction-entry';
 import { paneContext, recordFriction } from '../friction/friction-log';
@@ -144,7 +144,7 @@ export async function hookAnswer(
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
-  if (input.hook_event_name === 'SubagentStart') return jobs ? subagentStartAnswer() : '';
+  if (input.hook_event_name === 'SubagentStart') return jobs ? SUBAGENT_START_ANSWER : '';
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
   // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).
