@@ -70,7 +70,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board comment', 'Append to a card\'s trail; the way to record what you found', [CARD, word('text', 'the comment'), PROJECT]),
 
   tool('pane start', 'Start Claude on the task in a worker pane it claims, now, or queued while the worker cap is full; card and worktree answer once packages are installed', [
-    word('prompt', 'the task'), flag('project', 'on that project\'s page, opening the project'), flag('card', 'run in the worktree this card was shipped into'),
+    word('prompt', 'the task'), flag('project', 'on that project\'s page, opening the project; refused to a project\'s main for another project'), flag('card', 'run in the worktree this card was shipped into'),
     flag('worktree', 'run in a throwaway worktree', 'boolean'), flag('in', 'run in this existing folder'),
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'),

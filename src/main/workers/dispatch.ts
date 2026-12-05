@@ -132,6 +132,15 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     'Dispatch rule: a pane is for a task I asked for (do X, review X, research X), never for a lookup you'
       + ' need mid-task; those stay inline or in the Agent tool.',
     '',
+    ...(manager ? [] : ['Other projects: work in another project goes to that project\'s main, never to a pane, a ship or a'
+      + ' review you start on its page (the app refuses them). `node "$DASHBOARD_COMMAND" project open <name>` opens it if'
+      + ' it is closed and prints its main\'s session name; SendMessage that session the task, saying you are'
+      + ` ${mainSessionName(projectPath)}, and it reports back to you. A repository that is not a project yet is listed first`
+      + ' with `node "$DASHBOARD_COMMAND" project add <path> --name <name>`; never a pane on this page working in'
+      + ' another repository.', '']),
+    'A SendMessage from another project\'s main is a task I gave you through it: put it on your board, run it as'
+      + ' you would one of mine, and when it is done SendMessage that main what came of it.',
+    '',
     'Every command below except pr land, pr wait, budget --cap and budget --pace is also a tool of the dashboard MCP server, named for its words'
       + ' (mcp__dashboard__pane_start, board_ship, browser_screenshot) and taking them as parameters: call the'
       + ' tool where there is one.',
@@ -143,12 +152,17 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '                         answering `queued <queue id>, <position>: <why it waits>`; a worker',
     '                         waiting only on CI in the background gives its slot back. You are',
     '                         told when a queued start starts. A reason on an entry\'s line holds',
-    '                         only that entry. --project puts the pane on the page of',
-    '                         the project of that name, opening it if it is closed. Work in a',
-    '                         repository that is not a project yet goes on its own page:',
-    '                         `node "$DASHBOARD_COMMAND" project add <path> --name <name>`, then',
-    '                         `pane start --project <name>`; never a pane on this page working in',
-    '                         another repository. --first queues it at the head, behind any queued',
+    '                         only that entry.',
+    ...(manager ? [
+      '                         --project puts the pane on the page of the project of that name,',
+      '                         opening it if it is closed. Work in a repository that is not a',
+      '                         project yet goes on its own page:',
+      '                         `node "$DASHBOARD_COMMAND" project add <path> --name <name>`, then',
+      '                         `pane start --project <name>`.',
+    ] : [
+      '                         --project naming another project is refused: see Other projects.',
+    ]),
+    '                         --first queues it at the head, behind any queued',
     '                         review; --after holds it until that card is Done or Cancelled, for a',
     '                         card that would conflict with another\'s open pull request.',
     '  queue [<queue id>]     what is queued, in order, each line ending in why that entry waits;',

@@ -62,6 +62,16 @@ describe('the action registry', () => {
     await expect(answer({ directory: '/', args: ['claim'] })).resolves.toEqual({ ok: true, output: 'the session command' });
   });
 
+  // A project's main asks another project's main rather than shipping on its board (workers-decision-19).
+  it('refuses a board request from a project\'s main for another project\'s board', async () => {
+    const answer = actionRequests([{ ...bind(echo, null), name: 'card.move' }], otherwise);
+    const asked = { directory: '/work/api', pane: '2:0', paneProject: '/work/api' };
+    const reply = await answer({ ...asked, args: [BOARD_REQUEST, 'move', '/work/crm', 'card', 'Done'] });
+    expect(reply.ok).toBe(false);
+    expect(reply.output).toContain('/work/crm is another project\'s');
+    expect((await answer({ ...asked, args: [BOARD_REQUEST, 'move', '/work/api', 'card', 'Done'] })).ok).toBe(true);
+  });
+
   it('reads an action\'s flags after its words, and refuses one it cannot read with the usage', async () => {
     const flagged = { ...bind(echo, null), name: 'card.ship', words: ['id'], flags: { first: 'switch', after: 'value' } } as const;
     const answer = actionRequests([flagged], otherwise);

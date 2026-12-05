@@ -4,6 +4,7 @@ import type { Refused } from '../../shared/app/bridge';
 import type { Board } from '../../shared/board/board';
 import type { MoveSource } from '../../shared/board/column-entry';
 import { BOARD_REQUEST, wholeId } from '../board/board-cli';
+import { crossProjectRefusal } from '../workers/cross-project';
 import { readFlagWords } from '../command/flags';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 
@@ -173,6 +174,9 @@ export function actionRequests(
     if (bound === undefined || folder === undefined) {
       return refused('the board request was not one the app could read');
     }
+    // Every verb that reaches the app starts work in the board's project (APP_VERBS).
+    const crossProject = crossProjectRefusal(request, folder);
+    if (crossProject !== null) return refused(crossProject);
     const read = readFlags(rest, bound.flags ?? {});
     if ('message' in read) return refused(`${read.message}\n${usage(verb, bound)}`);
     const { positional, flagged } = read;

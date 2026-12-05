@@ -26,6 +26,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `pane list`, `status` and `report` and the workers roster in
   `session-lines.ts`, and `session-request-ports.ts`, its ports built from
   what main holds
+- A project's main refused work on another project's page, and who sent a
+  request: `cross-project.ts`; what `pane report` keeps of a released pane:
+  `released-panes.ts` (workers-decision-19)
 - The folder `pane run --in` may start a worker in: `run-folder.ts`
 - Which browser a worker uses and the warning on a brief naming another:
   `browser-brief.ts` (browser-decision-12)
@@ -272,7 +275,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   session that ended on its own ends `Its last message: ` and the last 600 on
   one line. `pane report <id>` prints the pane's line from `pane list` and the
   same 4000, kept while the worker works again and dropped when the pane is run
-  again or released (workers-decision-1, workers-decision-18).
+  again or released (workers-decision-1, workers-decision-18). Once the pane is
+  released and not open again, `pane report <id>`, from any project, answers
+  `<id> was released at <time> by <session>; <worker>'s last message:` and
+  that message (`released-panes.ts`, workers-decision-19).
 - Given a worker finished with nothing left running and its notice is still in
   the 10-second settle or held for main's turn, when its pane is released, run
   again or given to a review, then the notice is told at once rather than
@@ -333,10 +339,18 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a pane claimed with `--project`, when the asker runs it, then it works
   in that project as `<project>-terminal-<n>` and reports to the asker's main;
   any other project but the pane's own is refused it.
+- Given a project's main, when it runs `pane start` or `pane claim --project`
+  naming another project, or a `board ship`, `review` or move into either on
+  another project's board, then it is refused and told to SendMessage that
+  project's main the task, naming itself, after `project open <name>` prints
+  that main's session name; its prompt says so, and that a SendMessage from
+  another project's main is a task to run and report back on. The manager's
+  main, a worker, and a command typed outside the app are not refused
+  (`cross-project.ts`, workers-decision-19).
 - Given main has work in a repository that is not a project yet, when it
   dispatches it, then its prompt says to run `project add <path> --name <name>`
-  and `pane start --project <name>`, never a pane on its own page in that
-  repository.
+  and ask that project's main, never a pane on its own page in that repository;
+  the manager's main runs `pane start --project <name>`.
 - Given main runs a worker, when `pane run` answers, then the line ends with
   `dashboard://pane/<id>`, which the Claude screen draws as a link to the pane;
   `pane claim` still prints the bare id, since main passes it straight to `run`.
