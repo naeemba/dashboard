@@ -346,8 +346,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a card's review is starting in pane 2:3 (the worktree swapped, the new
   agent not yet started), when `pane send 2:3` runs, then nothing is typed and
   it is refused with `nothing typed into 2:3: the review of "<title>" is
-  replacing its session`; a job's result or the browser's question for that pane
-  is dropped the same way, never typed into its hidden shell.
+  replacing its session; send it again in a moment: ...`, which holds whether
+  the start goes ahead or stops (a dirty worktree, a refusal), when the pane
+  takes text again; a job's result or the browser's question for that pane is
+  dropped the same way, never typed into its hidden shell.
 - Given an agent in a pane that no main dispatched (a Claude screen you opened,
   a card's agent), when a main runs `pane send` into it, then the text ends with
   the line telling it to end its turn with its report to that main, the pane is that main's worker
