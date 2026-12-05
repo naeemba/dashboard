@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:31.424Z",
-  "updatedAt": "2026-12-05T23:14:19.854Z",
+  "updatedAt": "2026-12-05T23:27:45.585Z",
   "branch": "refusal-and-output-wording-idle-pane-holdin",
   "pullRequest": 552,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-05T23:14:19.807Z",
       "body": "Pull request #552 opened: Refusal and output wording: idle pane holding a worktree, run's next step, board help and show --brief, feedback over several ids https://github.com/naeemba/dashboard/pull/552"
+    },
+    {
+      "at": "2026-12-05T23:27:45.585Z",
+      "body": "Review loop: 1 round, floor-addressed, CI green on head. Fixed: board_show docs/fixtures now { ids: [...] }, test for the 'not on origin' warning in the checkout, comment re-wrap. Left open (low): ship-flow and review-flow refusals still say '<pane> has an agent at work' for a done holder (item 1's wording reaches only pane start --in; the other doors need worker state threaded in, a follow-up); -h/--help anywhere in args prints usage (kept on purpose). Converged, ready to merge."
     }
   ],
   "column": "Review",
