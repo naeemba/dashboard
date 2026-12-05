@@ -260,7 +260,7 @@ describe('the run-time ceiling', () => {
   it.each([
     ['npx eslint src/a.ts src/b.ts src/c.ts', 'runs in your own call'],
     ['pnpm lint src && cd ../backend && npx eslint src/a.ts src/b.ts', 'runs in your own call'],
-    ['pnpm install --frozen-lockfile && vitest run src/a src/b', `run the edit alone, then the check`],
+    ['pnpm install --frozen-lockfile && vitest run src/a src/b', `run anything but the check, other than reading its output, in a call of its own first`],
     ['pnpm install --frozen-lockfile && vitest run src/a src/b', `Register it with ${jobRunLine('vitest run src/a src/b')}`],
   ])('refuses %s in the guard\'s words', async (command, words) => {
     const { run } = queueWith();

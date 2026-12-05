@@ -392,11 +392,12 @@ export const unregisteredRefusal = (command: string, why: string) => hookRefusal
 // Whether the line is its heavy runs and nothing else, wrappers read past (`stdbuf -o L`) included.
 const onlyTheRun = (command: string) => heavyPart(command, true) === withoutHeap(command);
 
-// How a refusal opens: a line that held more than the run says its edits did not run either. 11 of 26
-// refusals in a day chained an edit with a check (`sed -i … && npx vitest run`), and the edit was lost,
-// sent again in full, or checked for by hand (2026-12-06).
+// How a refusal opens: a line that held more than the run says the rest of it did not run either. 11
+// of 26 refusals in a day chained an edit with a check (`sed -i … && npx vitest run`), and the edit was
+// lost, sent again in full, or checked for by hand (2026-12-06). The rest may be only a read of the
+// output (`pnpm check 2>&1 | tail -20`), so it is not called an edit.
 const opening = (command: string) => (onlyTheRun(command) ? 'Nothing ran:'
-  : 'Nothing on this line ran, your edits included: run the edit alone, then the check.');
+  : 'Nothing on this line ran, the rest of it included: run anything but the check, other than reading its output, in a call of its own first.');
 
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
 // guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read

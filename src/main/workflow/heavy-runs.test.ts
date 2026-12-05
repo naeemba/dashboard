@@ -326,19 +326,20 @@ describe('heavyRunGuard', () => {
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
-    expect(reason('pnpm check && git push --force origin main')).toMatch(/^Nothing on this line ran, your edits included: run the edit alone, then the check\./);
-    expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toContain('your edits included');
+    expect(reason('pnpm check && git push --force origin main')).toMatch(/^Nothing on this line ran, the rest of it included: run anything but the check, other than reading its output, in a call of its own first\./);
+    expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toContain('the rest of it included');
+    expect(reason('pnpm check 2>&1 | tail -20')).toMatch(/^Nothing on this line ran, the rest of it included: .*other than reading its output/);
     expect(reason('pnpm check')).toMatch(/^Nothing ran:/);
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
     expect(reason('stdbuf -o L pnpm test')).toContain(`Register it with ${jobRunLine('pnpm test')},`);
-    expect(reason('timeout -s KILL 60 pnpm test')).not.toContain('your edits included');
+    expect(reason('timeout -s KILL 60 pnpm test')).not.toContain('the rest of it included');
   });
 
   it('hands back a run without a NODE_OPTIONS heap, and names the heap each job already has when it refuses another', () => {
     expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')},`);
-    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).not.toContain('your edits included');
-    expect(reason('export NODE_OPTIONS=--max-old-space-size=8192 && pnpm check')).not.toContain('your edits included');
+    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).not.toContain('the rest of it included');
+    expect(reason('export NODE_OPTIONS=--max-old-space-size=8192 && pnpm check')).not.toContain('the rest of it included');
     expect(reason('NODE_OPTIONS=--require=./x.js npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
 

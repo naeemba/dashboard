@@ -36,9 +36,10 @@ Now:
   behind xargs is heavy whatever it is fed, so its line comes back without
   xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
-- **A refused line that held more than the run** (an edit, a push) opens
-  `Nothing on this line ran, your edits included: run the edit alone, then the
-  check`.
+- **A refused line that held more than the run** (an edit, a push, a pipe to
+  `tail`) opens `Nothing on this line ran, the rest of it included`, and asks
+  for anything but the check, other than reading its output, in a call of its
+  own first.
 - **`job run` refuses in the guard's words** (`jobRunRefusal`): a line it does
   not take gets the guard's own refusal of it, or, when the guard lets it
   through (`npx eslint a.ts b.ts`), that it runs in the agent's own call.
