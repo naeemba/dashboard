@@ -389,12 +389,12 @@ export const unregisteredRefusal = (command: string, why: string) => hookRefusal
   + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why.replace(/\.?$/, '.')}`
   + ` Once that is fixed, register it with ${registerLine(command, false)}`);
 
-// How a refusal opens: a line that held more than the run says its edits did not run either. 11 of 26
-// refusals in a day chained an edit with a check (`sed -i … && npx vitest run`), and the edit was lost,
-// sent again in full, or checked for by hand (2026-12-06).
 // Whether the line is its heavy runs and nothing else, wrappers read past (`stdbuf -o L`) included.
 const onlyTheRun = (command: string) => heavyPart(command, true) === withoutHeap(command);
 
+// How a refusal opens: a line that held more than the run says its edits did not run either. 11 of 26
+// refusals in a day chained an edit with a check (`sed -i … && npx vitest run`), and the edit was lost,
+// sent again in full, or checked for by hand (2026-12-06).
 const opening = (command: string) => (onlyTheRun(command) ? 'Nothing ran:'
   : 'Nothing on this line ran, your edits included: run the edit alone, then the check.');
 
