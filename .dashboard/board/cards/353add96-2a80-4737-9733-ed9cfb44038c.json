@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:23.987Z",
-  "updatedAt": "2026-12-05T21:50:06.611Z",
+  "updatedAt": "2026-12-05T22:02:19.281Z",
   "branch": "heavy-run-guard-say-the-edits-did-not-run-t",
-  "column": "Doing",
+  "pullRequest": 549,
+  "comments": [
+    {
+      "at": "2026-12-05T22:02:19.205Z",
+      "body": "Pull request #549 opened: Heavy-run guard: say the edits did not run, refuse per-file loops, tell subagents the queue, agree with job run https://github.com/naeemba/dashboard/pull/549"
+    }
+  ],
+  "column": "Review",
   "order": 1
 }
