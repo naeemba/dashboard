@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-05T21:49:02.528Z",
-  "updatedAt": "2026-12-05T22:24:19.416Z",
+  "updatedAt": "2026-12-05T22:56:43.427Z",
   "branch": "work-in-another-project-goes-through-that-p",
   "pullRequest": 550,
   "comments": [
     {
       "at": "2026-12-05T22:24:19.380Z",
       "body": "Pull request #550 opened: Work in another project goes through that project's main https://github.com/naeemba/dashboard/pull/550"
+    },
+    {
+      "at": "2026-12-05T22:56:43.427Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 4 findings in da2e8783: the manager's main was refused every dispatch into a project (it sent ~/.dashboard as its project), a main reached through a symlink was refused its own board (paths now compared by real path), pane start and pane claim now share one --project look-up (projectAsked), and the released-pane test now checks that a second release replaces the first. Round 2 re-review found nothing. CI green on the head commit. Nothing open."
     }
   ],
   "column": "Review",
