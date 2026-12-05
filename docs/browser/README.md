@@ -151,15 +151,27 @@ the person asks for it (browser-decision-8).
 - `snapshot <tab>` lists what can be clicked or typed in, from the page's
   accessibility tree, each with a ref (`e3`) good until the next snapshot. A ref
   whose element the page has since dropped or hidden says to take a new one.
+  The tree holds shadow DOM, open or closed, and, while a modal `<dialog>` is
+  open, only what is in it; an iframe's page is not in it. A date picker's day,
+  a span the page makes focusable and labels, is listed as `generic`. Controls
+  are listed in page order under a line naming their section (`in
+  "Experience":`): the nearest heading before them, or the fieldset, dialog,
+  region or form they are in, so two "Add" buttons tell apart. A field is marked
+  `required`, `invalid` or `disabled`, and the last line names each required
+  field still empty (`required fields still empty: e3 "Email"`), listed even
+  past the 300 the snapshot otherwise stops at.
   Each `<input type=file>` is listed as role `file`, by its label or its `name`
-  or `id`, even one the page hides behind its own upload button, and even past
-  the 300 the snapshot otherwise stops at.
+  or `id`, even one the page hides behind its own upload button, one in a shadow
+  root or a same-process frame, and even past the 300.
   `click <tab> <ref>`, `type <tab> <ref> "<text>"` (typed at the end of what the
   field holds) and `press <tab> <key> [<ref>]` act on it.
 - `upload <tab> <ref> <file>...` sets a file input's files, as the file dialog
   would, and the page gets its change event: a form's CV. A path is whole, from
-  `~`, or from the folder the command runs in. Refused for a ref that is not an
-  `<input type=file>`, a file that is not there, and more than one file on an
+  `~`, or from the folder the command runs in. A ref that is no file input, such
+  as a button whose page makes its input only on the click, is clicked, and the
+  file chooser that opens, within 5 seconds, is caught and answered, so no dialog
+  shows; only while it waits is a chooser caught. Refused for a ref whose click
+  opened no chooser, a file that is not there, and more than one file on an
   input without `multiple`. The skill says to leave the filled form for you to
   review and submit, never pressing Submit unless told.
 - `console <tab>` and `network <tab>` print the last 50 errors the page logged

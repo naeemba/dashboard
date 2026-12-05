@@ -8,6 +8,7 @@ import type { BrowserPorts } from './browser-ports';
 export function fakePorts(
   start: Record<string, BrowserState> = {}, refs: Record<string, number> = {},
   fileInputs: Record<number, { multiple: boolean }> = {}, files: readonly string[] = [],
+  choosers: Record<number, { node: number; multiple: boolean }> = {},
 ): BrowserPorts & { done: string[]; browsers: Map<string, BrowserState> } {
   const browsers = new Map(Object.entries(start));
   const done: string[] = [];
@@ -34,6 +35,10 @@ export function fakePorts(
       return `tab ${tab}'s script answered nothing`;
     },
     fileInputOf: async (_tab, node) => fileInputs[node] ?? null,
+    chooserOf: async (tab, node) => {
+      done.push(`click ${tab} ${node}`);
+      return choosers[node] ?? null;
+    },
     isFile: async (file) => files.includes(file),
     tellMain: (slot, text) => { done.push(`tell ${slot} ${text.split('\n')[0]}`); },
     mainOf: () => 5,

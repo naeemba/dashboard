@@ -101,8 +101,10 @@ export const browserPress = action<BrowserPorts, AgentTarget & { key: KeyEvent; 
   },
 });
 
-// Files set on an <input type=file>, as a person's pick in the file dialog would: a form's CV. A
-// path is made whole by the command, against the folder it runs in (browser-program.ts).
+// Files set on an <input type=file>, as a person's pick in the file dialog would: a form's CV. A ref
+// that is no file input is clicked, and the file chooser that opens is caught and answered: a button
+// whose page makes its input only on the click. A path is made whole by the command, against the
+// folder it runs in (browser-program.ts).
 export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; files: string[] }, { output: string }>('browser.upload', {
   words: ['tab', 'ref', 'files'],
   input(raw) {
@@ -116,13 +118,14 @@ export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; f
   async run(ports, input) {
     const node = heldNode(ports, input, input.ref);
     if (isRefused(node)) return node;
-    const fileInput = await ports.fileInputOf(input.tab, node);
-    if (fileInput === null) return { refused: `${input.ref} is not a file input; a snapshot lists those as file` };
-    if (input.files.length > 1 && !fileInput.multiple) return { refused: `${input.ref} takes one file, and ${input.files.length} were named` };
     for (const file of input.files) {
       if (!await ports.isFile(file)) return { refused: `there is no file at ${file}` };
     }
-    await ports.act(input.tab, { kind: 'upload', node, files: input.files });
+    const direct = await ports.fileInputOf(input.tab, node);
+    const fileInput = direct === null ? await ports.chooserOf(input.tab, node) : { node, ...direct };
+    if (fileInput === null) return { refused: `${input.ref} is no file input, and clicking it opened no file chooser` };
+    if (input.files.length > 1 && !fileInput.multiple) return { refused: `${input.ref} takes one file, and ${input.files.length} were named` };
+    await ports.act(input.tab, { kind: 'upload', node: fileInput.node, files: input.files });
     const count = input.files.length === 1 ? path.basename(input.files[0]) : `${input.files.length} files`;
     return { output: `put ${count} in ${input.ref} in tab ${input.tab}` };
   },

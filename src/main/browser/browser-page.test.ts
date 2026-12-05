@@ -12,7 +12,7 @@ const browsers = new Map<string, BrowserState>([['/work/api', { tabs: [{ id: 4, 
 // A page answering each protocol method from `answers`, a picture unless told otherwise, and recording
 // what it was sent. A method answered with an Error throws it, as the protocol does. `waited` holds,
 // for each wait on a load, how many methods were sent before it.
-function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('browser-page-')) {
+function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('browser-page-'), events: Record<string, Record<string, unknown>> = {}) {
   const sent: string[] = [];
   const waited: number[] = [];
   const pages: PagePorts = {
@@ -25,6 +25,7 @@ function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('br
     size: () => ({ width: 1280, height: 800 }),
     logOf: () => undefined,
     loaded: async () => { waited.push(sent.length); },
+    next: async (_id, method) => events[method] ?? null,
   };
   return { sent, waited, folder, page: browserPage(pages, () => browsers, folder, () => NOW) };
 }
@@ -149,15 +150,35 @@ describe('upload', () => {
     await expect(gone.page.ports.act(4, { kind: 'upload', node: 7, files: ['/cv.pdf'] })).rejects.toThrow(/take a new snapshot$/);
   });
 
-  it('snapshots a file input the page hides, by its name', async () => {
+  it('snapshots a file input the page hides, by its name, and one in a shadow root or a frame', async () => {
     const { page } = fakePage({
       'Accessibility.getFullAXTree': { nodes: [] },
-      'DOM.getDocument': { root: { nodeId: 1 } },
-      'DOM.querySelectorAll': { nodeIds: [9] },
-      'DOM.describeNode': { node: { backendNodeId: 7, attributes: ['style', 'display: none', 'name', 'resume'] } },
+      'DOM.getDocument': { root: { nodeName: '#document', children: [
+        { nodeName: 'INPUT', backendNodeId: 7, attributes: ['type', 'file', 'style', 'display: none', 'name', 'resume'] },
+        { nodeName: 'DIV', backendNodeId: 8, shadowRoots: [{ nodeName: '#document-fragment', children: [{ nodeName: 'INPUT', backendNodeId: 9, attributes: ['type', 'file', 'id', 'cover'] }] }] },
+        { nodeName: 'IFRAME', backendNodeId: 10, contentDocument: { nodeName: '#document', children: [{ nodeName: 'INPUT', backendNodeId: 11, attributes: ['type', 'file'] }] } },
+        { nodeName: 'INPUT', backendNodeId: 12, attributes: ['type', 'text', 'name', 'city'] },
+      ] } },
     });
-    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 1 elements\ne1 file "resume"');
-    expect([...page.ports.refsOf(4)]).toEqual([['e1', 7]]);
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 3 elements\ne1 file "resume"\ne2 file "cover"\ne3 file ""');
+    expect([...page.ports.refsOf(4)]).toEqual([['e1', 7], ['e2', 9], ['e3', 11]]);
+  });
+
+  it('clicks a button and answers with the file input whose chooser it opened, catching the chooser only meanwhile', async () => {
+    const { page, sent } = fakePage(
+      { 'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } } },
+      temporaryFolder('browser-page-'),
+      { 'Page.fileChooserOpened': { backendNodeId: 21, mode: 'selectMultiple' } },
+    );
+    await expect(page.ports.chooserOf(4, 7)).resolves.toEqual({ node: 21, multiple: true });
+    expect(sent[1]).toBe('Page.setInterceptFileChooserDialog {"enabled":true}');
+    expect(sent.at(-1)).toBe('Page.setInterceptFileChooserDialog {"enabled":false}');
+    expect(sent.some((line) => line.startsWith('Input.dispatchMouseEvent {"type":"mousePressed"'))).toBe(true);
+    const none = fakePage({ 'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } } });
+    await expect(none.page.ports.chooserOf(4, 7)).resolves.toBeNull();
+    const gone = fakePage({ 'DOM.scrollIntoViewIfNeeded': new Error('No node with given id found') });
+    await expect(gone.page.ports.chooserOf(4, 7)).rejects.toThrow(/take a new snapshot$/);
+    expect(gone.sent.at(-1)).toBe('Page.setInterceptFileChooserDialog {"enabled":false}');
   });
 
   it.each([

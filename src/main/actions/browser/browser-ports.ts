@@ -36,6 +36,9 @@ export type BrowserPorts = {
   act(id: number, act: PageAct): Promise<void>;
   // Whether the node is an <input type=file>, and if so whether it takes more than one file.
   fileInputOf(id: number, node: number): Promise<{ multiple: boolean } | null>;
+  // The node clicked, and the file input whose chooser that opened, caught before any dialog shows;
+  // null when no chooser opened.
+  chooserOf(id: number, node: number): Promise<{ node: number; multiple: boolean } | null>;
   // A message into that page's main session, queued behind its turn: the tabs a pane let go of left open.
   tellMain(slot: number, text: string): void;
   // The page whose main a worker pane reports to: the one that dispatched it, which may be another
