@@ -139,7 +139,7 @@ export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; f
 // The longest `--timeout` a wait takes: a tool call holds its session for as long.
 export const LONGEST_WAIT_SECONDS = 120;
 // An app's own state, such as the board's cards, which the app writes past every hook guarding them.
-export const isInAppState = (file: string): boolean => file.split(/[\\/]/).includes('.dashboard');
+const isInAppState = (file: string): boolean => file.split(/[\\/]/).includes('.dashboard');
 export const browserEval = action<BrowserPorts, AgentTarget & { script: string } & ScriptOptions, { output: string }>('browser.eval', {
   words: ['tab', 'script'],
   input(raw) {
