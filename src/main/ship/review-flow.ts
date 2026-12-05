@@ -69,6 +69,9 @@ export type ReviewPorts = {
   // Record the worktree and start the agent on it, answering the way a ship does — with the record it
   // wrote, or with the message saying which step refused.
   startReview: (entry: WorktreeEntry, slot: number, prompt: string) => Promise<ShipResult>;
+  // The pane's session is being replaced, from the swap to the review's start: nothing is typed into
+  // it until the call this answers (pane-handovers.ts).
+  replacing: (pane: string, why: string) => () => void;
   // Run this with the project's git queue held — the same queue the ships use, so a review and a ship
   // of two different cards in one repository cannot land on git's index lock together.
   queue: <T>(key: string, run: () => Promise<T>) => Promise<T>;
@@ -572,6 +575,10 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     ports.loopChecked();
     reviewed.add(id);
     starting.add(id);
+    // The swap drops the pane's screen and the start puts a new session there: text typed in between
+    // reached no session, and main, told `typed`, never sent it again.
+    const handedOver = pane === undefined ? undefined
+      : ports.replacing(pane, `the review of "${entry.title}" is replacing its session; send it again to the pane the review's start notice names`);
     try {
       // pull-request-ended.ts says why the forge is asked and not the card. Marked, as a card past Review
       // is, and not said on the card: the sweep moves it on next tick, and a line there is one more for
@@ -617,6 +624,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       return { refused: swap.message };
     } finally {
       starting.delete(id);
+      handedOver?.();
     }
   }
 

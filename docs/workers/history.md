@@ -203,3 +203,5 @@ One line per merged change: date and why.
   read `LONGEST_BASH_MS` instead of a hand-written 600000, so a change to the ceiling reaches them
 - 2026-12-04 — A start waiting on its --after card says `after "<card title>"`, not
   `waits on card <id>`: the id told the reader nothing without a board lookup
+- 2026-12-06 — `pane send` into a pane whose review is starting is refused instead of answering
+  `typed` for text that only reached the hidden shell; a fix main sent there was lost unseen

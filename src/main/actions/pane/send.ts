@@ -34,8 +34,9 @@ export type PaneSendPorts = {
   // The pane is that main's worker from now on: its stop is told there and main may release it.
   handTo(id: string, dispatcherPath: string): void;
   // The text as the screen's next prompt, or typed into the pane's shell when it has none, Enter
-  // pressed a moment after (panePrompt).
-  prompt(id: string, text: string): void;
+  // pressed a moment after (panePrompt). Answers why nothing was typed, for a pane whose session is
+  // being replaced (pane-handovers.ts), else null.
+  prompt(id: string, text: string): string | null;
 };
 
 // Whether the pane's agent says when its turn ends: a Claude screen always does, through its own
@@ -68,9 +69,12 @@ export const paneSend = action<PaneSendPorts, PaneSendInput, { output: string; h
   async run(ports, { id, text, dispatcherPath }) {
     if (!ports.agentIn(id) && !ports.programRunsIn(id) && startsClaude(text)) return { refused: STARTS_CLAUDE_REFUSAL };
     const handed = reportsTurns(ports, id);
-    if (handed) ports.handTo(id, dispatcherPath);
     const typed = handed ? workerPrompt(text, dispatcherPath) : text;
-    ports.prompt(id, typed);
+    // Handed over only once typed: the session the text was refused for is not the main's worker.
+    // Before any report of the turn, which the session's hooks and the Enter typed after both wait for.
+    const refused = ports.prompt(id, typed);
+    if (refused !== null) return { refused };
+    if (handed) ports.handTo(id, dispatcherPath);
     return { output: `typed into ${id}`, handed };
   },
 });
