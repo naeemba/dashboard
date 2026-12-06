@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:10:36.655Z",
-  "updatedAt": "2026-12-06T14:51:52.129Z",
+  "updatedAt": "2026-12-06T14:56:35.798Z",
   "branch": "shell-guards-readers-outside-the-shared-loo",
+  "pullRequest": 570,
   "comments": [
     {
       "at": "2026-12-06T14:51:52.129Z",
       "body": "Left for another card. These readers still match the raw line: WRITES_INTO (running-app-guard.ts) and CGROUP_WRITE (heavy-runs.ts) both run SHELL_REDIRECT on raw text, so `echo x > ~/.local/opt/dash''board/x` gets through. shellBody's Windows branch finds -c, -Command and /c with a raw regex, so `pwsh $'-c' '…'` hides its body from every guard. The env/pastWrappers case on this card is already fixed on main by an earlier PR."
+    },
+    {
+      "at": "2026-12-06T14:56:35.716Z",
+      "body": "Pull request #570 opened: Shell guards: read find's -delete, -fprint, -exec end and open -a from the words bash hands the verb https://github.com/naeemba/dashboard/pull/570"
     }
   ],
-  "column": "Doing",
-  "order": 0
+  "column": "Review",
+  "order": 4
 }
