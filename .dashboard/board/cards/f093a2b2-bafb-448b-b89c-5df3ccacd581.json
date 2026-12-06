@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:45.030Z",
-  "updatedAt": "2026-12-05T21:49:45.030Z",
-  "column": "Backlog",
-  "order": 13
+  "updatedAt": "2026-12-06T11:25:39.489Z",
+  "branch": "pr-land-retries-a-merge-refused-only-becaus",
+  "column": "Doing",
+  "order": 0
 }

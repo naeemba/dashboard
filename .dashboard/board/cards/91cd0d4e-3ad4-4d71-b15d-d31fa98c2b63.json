@@ -5,7 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T13:38:33.413Z",
-  "updatedAt": "2026-12-04T13:38:33.413Z",
-  "column": "Backlog",
-  "order": 4
+  "updatedAt": "2026-12-06T11:27:22.026Z",
+  "branch": "recordfriction-has-no-row-in-the-actions-in",
+  "pullRequest": 555,
+  "comments": [
+    {
+      "at": "2026-12-06T11:27:21.989Z",
+      "body": "Pull request #555 opened: docs(actions): inventory row for recordFriction https://github.com/naeemba/dashboard/pull/555"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
