@@ -145,3 +145,6 @@ One line per merged change: date and why.
   `--user-data-dir` other than the app's own, or a host whose socket is in one, is a copy's, never
   the app's. `pgrep -f "user-data-dir=/tmp/qd" | xargs -r kill` and `kill` of the demo's pid were
   refused
+- 2026-12-06 — the shell guards cut words at space, tab and newline only and read `$'…'` past
+  its `\'`, so `echo hi<form feed>#; rm ~/.claude/x` and `echo $'\'' ; rm ~/.claude/x` are refused;
+  a bash parser was timed and left out (workflow-decision-19)

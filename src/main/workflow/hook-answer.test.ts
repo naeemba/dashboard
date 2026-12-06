@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { invocation, nestedCommands, partsWithFolders, resolveWord, wordsOf } from './hook-answer';
+import { invocation, nestedCommands, partsWithFolders, resolveWord, shellWrites, wordsOf } from './hook-answer';
 
 // On Windows a folder a `cd` resolved carries a drive letter and backslashes.
 const posix = (folder: string) => folder.replaceAll('\\', '/').replace(/^[A-Za-z]:/, '');
@@ -45,6 +45,42 @@ describe('wordsOf', () => {
 
   it('cuts at whitespace outside quotes and escapes only', () => {
     expect(wordsOf(String.raw`rm ~/.claude\ x/y "a b" 'c d')`)).toEqual(['rm', '~/.claude x/y', 'a b', 'c d']);
+  });
+});
+
+// Bash's blanks are space and tab: a form feed or vertical tab is part of a word, so a `#` after one
+// starts no comment and the line goes on.
+describe('word breaks', () => {
+  const claude = path.join(os.homedir(), '.claude/x');
+
+  it('reads a # after a form feed or vertical tab as part of the word, not a comment', () => {
+    for (const blank of ['\f', '\v']) expect(shellWrites(`echo hi${blank}#; rm ~/.claude/x`, '/work')).toEqual([claude]);
+  });
+
+  it('cuts words at space, tab and newline only', () => {
+    expect(wordsOf('rm\fa b\tc\nd')).toEqual(['rm\fa', 'b', 'c', 'd']);
+  });
+});
+
+// Inside `$'…'` a `\` escapes, so `\'` closes nothing, and the word is the escapes decoded.
+describe('ANSI-C quoting', () => {
+  const claude = path.join(os.homedir(), '.claude/x');
+
+  it("reads past a \\' inside $'…' to the commands after it", () => {
+    expect(shellWrites(String.raw`echo $'\'' ; rm ~/.claude/x`, '/work')).toEqual([claude]);
+    expect(shellWrites(String.raw`echo $'it\'s' > ~/.claude/x`, '/work')).toEqual([claude]);
+  });
+
+  it('decodes its escapes, and reads a $ inside double quotes or after a backslash as no quote', () => {
+    expect(wordsOf(String.raw`rm ~/$'.cl\x61ude'/x $'\101\u0042\cA\q' "$'a" \$'b'`)).toEqual(['rm', '~/.claude/x', 'AB\x01\\q', "$'a", '$b']);
+  });
+
+  it('keeps an escape past the last code point rather than throw', () => {
+    expect(wordsOf(String.raw`echo $'\UFFFFFFFF'`)).toEqual(['echo', String.raw`\UFFFFFFFF`]);
+  });
+
+  it("reads the body of sh -c $'…'", () => {
+    expect(nestedCommands(String.raw`bash -c $'rm ~/.cl\x61ude/x'`)).toEqual([{ command: 'rm ~/.claude/x', folder: '.' }]);
   });
 });
 

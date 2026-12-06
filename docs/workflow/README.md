@@ -28,7 +28,8 @@ tested beside it, run by `board guard --jobs --worker`, a worker's entry only;
 workflow-decision-16), `src/main/workflow/guard-program.ts` (`board guard` itself: the guards in
 order and what they read of the machine, `/proc` and `git worktree list`, tested beside it, and
 as `board guard --jobs` the heavy-run guard of docs/jobs),
-`src/main/workflow/hook-answer.ts` (what the guards share, tested beside it),
+`src/main/workflow/hook-answer.ts` (what the guards share, a hand-written bash reader,
+workflow-decision-19, tested beside it),
 `scripts/node-pty-built.mjs` and `scripts/no-running-app.mjs` (its rule in
 `scripts/running-app.mjs`, tested beside it), written in Node so the same hook runs on a mac,
 Linux and Windows; `pnpm check` (its summary and reasons in

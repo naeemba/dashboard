@@ -42,10 +42,40 @@ export function hookRefusal(reason: string) {
   return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision: 'deny' as const, permissionDecisionReason: reason } };
 }
 
+// Bash's blanks, where a word ends: space and tab, and newline, which ends the command too. A form feed
+// or vertical tab is part of a word, so `echo hi<form feed>#; rm x` runs the rm.
+const BLANK = /[ \t\n]/;
+
+// The index of the `'` closing a `$'…'` whose body starts at `start`, or the text's length when none
+// does: inside it a `\` escapes the next character, so `$'it\'s'` is one quote.
+function ansiQuoteEnd(text: string, start: number): number {
+  for (let index = start; index < text.length; index += 1) {
+    if (text[index] === '\\') index += 1;
+    else if (text[index] === "'") return index;
+  }
+  return text.length;
+}
+
+// Whether a `$'…'` opens at `index`, read outside quotes and after any escape: `\$'x'` is a `$` and a quote.
+const opensAnsiQuote = (text: string, index: number) => text[index] === '$' && text[index + 1] === "'";
+
+// A `$'…'` body as bash hands it on, its escapes decoded: `\n`, `\x41`, `\101`, `\u0042`, `\cA`, `\'`.
+// An escape bash does not know keeps its `\` (`\q`), as does one past the last code point (`\UFFFFFFFF`).
+const ANSI_ESCAPES: Record<string, string> = { a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
+const ansiDecoded = (body: string) => body.replace(
+  /\\(?:([0-7]{1,3})|x([\dA-Fa-f]{1,2})|u([\dA-Fa-f]{1,4})|U([\dA-Fa-f]{1,8})|c(.)|(.))/gs,
+  (escape, octal?: string, hex?: string, unicode?: string, wideUnicode?: string, control?: string, other?: string) => {
+    const code = octal ? Number.parseInt(octal, 8) : Number.parseInt(hex ?? unicode ?? wideUnicode ?? '', 16);
+    if (!Number.isNaN(code)) return code > 0x10ffff ? escape : String.fromCodePoint(code);
+    if (control !== undefined) return String.fromCodePoint(control.codePointAt(0)! & 0x1f);
+    return ANSI_ESCAPES[other!] ?? escape;
+  },
+);
+
 // Cuts `text` where `separator` finds one outside quotes and escapes, as the shell reads it: outside
-// single quotes a `\` escapes the next character (`it\'s`), and outside quotes a `#` starting a word
-// comments out the rest of its line, so an apostrophe in either opens no quote. `separator(index,
-// current)` is how many characters a separator at `index` spans, 0 where none stands; `current` is the
+// single quotes a `\` escapes the next character (`it\'s`), inside `$'…'` too, and outside quotes a
+// `#` starting a word comments out the rest of its line, so an apostrophe in either opens no quote.
+// `separator(index, current)` is how many characters a separator at `index` spans, 0 where none stands; `current` is the
 // piece so far. Every cut of a command goes through this, so an escape or quote is read one way.
 function cutOutsideQuotes(text: string, separator: (index: number, current: string) => number): string[] {
   const pieces: string[] = [];
@@ -62,6 +92,13 @@ function cutOutsideQuotes(text: string, separator: (index: number, current: stri
       if (text[index] !== '\n') wordStart = false;
       continue;
     }
+    if (!quote && opensAnsiQuote(text, index)) {
+      const end = ansiQuoteEnd(text, index + 2);
+      current += text.slice(index, end + 1);
+      index = end;
+      wordStart = false;
+      continue;
+    }
     if (character === '#' && !quote && wordStart) {
       const end = text.indexOf('\n', index);
       index = (end === -1 ? text.length : end) - 1;
@@ -72,7 +109,7 @@ function cutOutsideQuotes(text: string, separator: (index: number, current: stri
       if (quote === character) quote = '';
       else if (!quote && (character === '"' || character === "'")) quote = character;
       current += character;
-      wordStart = /\s/.test(character);
+      wordStart = BLANK.test(character);
       continue;
     }
     pieces.push(current);
@@ -100,7 +137,7 @@ export const pipelines = (command: string) => split(command, false);
 export const simpleCommands = (command: string) => split(command, true);
 
 // A word as the shell hands it on: its quotes taken off wherever they stand, so `~/.cl'aude'/x` is
-// `~/.claude/x`, and a `\` that escapes taken off too, as bash does: any outside quotes (`~/.cl\aude`),
+// `~/.claude/x`, a `$'…'` with its escapes decoded (ansiDecoded), and a `\` that escapes taken off too, as bash does: any outside quotes (`~/.cl\aude`),
 // one before `$`, a backtick, `"` or `\` inside double quotes. A `\` before a newline is a line
 // continuation, taken out with its newline outside single quotes: `~/.cl\<newline>aude` is `~/.claude`.
 // Any other `\` in double quotes is kept, as bash keeps it (`"C:\work"`); a cmd or PowerShell body has
@@ -115,18 +152,22 @@ export function dequoted(word: string): string {
       const next = word.slice(index + 1, index + 2);
       if (next !== '\n') text += quote === '"' && !ESCAPED_IN_DOUBLE_QUOTES.includes(next) ? character + next : next;
       index += 1;
+    } else if (!quote && opensAnsiQuote(word, index)) {
+      const end = ansiQuoteEnd(word, index + 2);
+      text += ansiDecoded(word.slice(index + 2, end));
+      index = end;
     } else if (quote ? character === quote : character === '"' || character === "'") quote = quote ? '' : character;
     else text += character;
   }
   return text;
 }
 
-// A command's words as the shell cuts them, at whitespace outside quotes and escapes (`~/.claude\ x` and
+// A command's words as the shell cuts them, at blanks outside quotes and escapes (`~/.claude\ x` and
 // `"a b"` are one word each), without their quotes or the `)` or `}` closing a subshell or group. A
 // piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`). A
 // quoted empty word (`''`) still has its quotes here, so it stays.
 export function wordsOf(text: string): string[] {
-  return cutOutsideQuotes(text, (index) => (/\s/.test(text[index]) ? 1 : 0))
+  return cutOutsideQuotes(text, (index) => (BLANK.test(text[index]) ? 1 : 0))
     .filter((word) => !/^(?:\\\n)*$/.test(word))
     .map((word) => dequoted(word.replace(/[)}]+$/, '')));
 }
@@ -140,12 +181,16 @@ export const anyCase = (word: string) => [...word].map((letter) => `[${letter.to
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
 // The command line a shell is handed to run, unquoted: the quoted body of `sh -c '…'` (bash, zsh,
-// dash too), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs. cmd and
+// dash too; a `$'…'` one with its escapes decoded), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs. cmd and
 // PowerShell escape with `^` and a backtick, never `\`, which is their path's separator: their body's `\`
 // is handed on as `/`, which Windows reads the same, so reading it as bash keeps `C:\work\.claude` whole.
 // ponytail: a PowerShell command given with no -Command is not read.
 function shellBody(part: string): string | null {
-  if (invocation(part, 'sh|bash|zsh|dash')) return /\s-\w*c\s+(["'])(.*)\1/.exec(part)?.[2] ?? null;
+  if (invocation(part, 'sh|bash|zsh|dash')) {
+    const quoted = /\s-\w*c\s+(\$?)(["'])(.*)\2/.exec(part);
+    if (quoted === null) return null;
+    return quoted[1] && quoted[2] === "'" ? ansiDecoded(quoted[3]) : quoted[3];
+  }
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
   return body === undefined ? null : unquoted(body).replaceAll('\\', '/');
@@ -288,7 +333,7 @@ const WRITES_LAST = 'cp|install|ln|rsync';
 // rest of their word, so an `i` after one is theirs: `-Ilib` only reads.
 const IN_PLACE: Record<string, RegExp> = { sed: /^-\w*i|^--in-place/, perl: /^-[^-IMmexE]*i/ };
 
-// `text` with every character inside quotes, and every `\`-escaped one, made `_`, the quotes kept.
+// `text` with every character inside quotes (`$'…'` too), and every `\`-escaped one, made `_`, the quotes kept.
 function maskQuotes(text: string): string {
   let masked = '';
   let quote = '';
@@ -297,6 +342,10 @@ function maskQuotes(text: string): string {
     if (character === '\\' && quote !== "'") {
       masked += '_'.repeat(text.slice(index, index + 2).length);
       index += 1;
+    } else if (!quote && opensAnsiQuote(text, index)) {
+      const end = ansiQuoteEnd(text, index + 2);
+      masked += `$'${'_'.repeat(end - index - 2)}${end < text.length ? "'" : ''}`;
+      index = end;
     } else if (quote === character || (!quote && (character === '"' || character === "'"))) {
       quote = quote ? '' : character;
       masked += character;
