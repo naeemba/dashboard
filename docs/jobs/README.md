@@ -37,10 +37,10 @@ Now:
   xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
 - **A test runner rooted at a drive's root, the home folder, one above it
-  (`/`, `/home`) or `/tmp`** (`--root`, `-r`, `--dir`, `--rootDir`, `--roots`) is heavy whatever
-  it is given, as it crawls every file under that folder even for one test
-  file. The guard never registers it and says to put the test file in the
-  worktree instead.
+  (`/`, `/home`) or `/tmp`** (`--root`, `-r`, `--dir`, `--rootDir`,
+  `--roots`) is heavy whatever it is given, as it crawls every file under
+  that folder even for one test file. The guard never registers it and says
+  to put the test file in the worktree instead.
 - **A refused line that held more than the run** (an edit, a push, a pipe to
   `tail`) opens `Nothing on this line ran, the rest of it included`, and asks
   for anything but the check, other than reading its output, in a call of its
