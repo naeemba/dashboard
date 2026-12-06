@@ -89,10 +89,10 @@ describe('findInPage', () => {
     expect(findInPage(page(pay), 'salary', 4000).text.split('\n').slice(3)).toEqual(['## Pay', '…', 'three', 'salary here', 'five']);
   });
 
-  it('takes a # comment inside code for code, not a heading', () => {
+  it('takes a # comment inside code for code, not a heading, and prints it fenced', () => {
     const install: ReaderNode = ['main', [['h2', ['Installation']], ['p', ['Run this:']], ['pre', ['# clone it\ngit clone x\ncd x']]]];
     expect(findInPage(page(install), 'git clone', 4000).text.split('\n').slice(3))
-      .toEqual(['## Installation', '…', '# clone it', 'git clone x', 'cd x']);
+      .toEqual(['## Installation', '…', '```', '# clone it', 'git clone x', 'cd x', '```']);
   });
 
   it('refuses a pattern that backtracks past its time, naming it as typed', () => {

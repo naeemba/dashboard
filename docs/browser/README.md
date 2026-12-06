@@ -158,8 +158,9 @@ layout or capturing a failure.
   each under its nearest heading with the block before and after it from the
   same section, and `…` where blocks between two shown ones, or between the
   heading and its first shown block, were left out. A `# ` line in code is
-  code, not a heading. Text matches in any case, its regex characters meant
-  literally; `/source/` is a regular expression, also in any case, and so is
+  code, not a heading, and shown code lines are printed inside a fence.
+  Text matches in any case, its regex characters meant literally; `/source/`
+  is a regular expression, also in any case, and so is
   `/source/flags` when all after the last slash are flags (`/a/is`), so a
   path such as `/jobs/apply` is text. The first line says how many
   blocks matched, what it printed and the page's whole estimate, left out; or

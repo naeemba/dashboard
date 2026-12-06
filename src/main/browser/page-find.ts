@@ -7,7 +7,8 @@ import { failureText } from '../../shared/errors/failure';
 import { cutToTokens, estimateTokens, pageBody, pageHeader, SHORT_NOTE, type ReaderPage, type Reading } from './page-reader';
 
 // Text is found anywhere in a block, in any case; `/source/flags` is a regular expression, in any
-// case too, only when what follows the last slash is flags, so a path such as /jobs/apply is text. g and y are dropped: they make a pattern remember where it last matched.
+// case too, only when what follows the last slash is flags, so a path such as /jobs/apply is text.
+// g and y are dropped: they make a pattern remember where it last matched.
 export function findPattern(typed: string): RegExp | Refused {
   if (typed.trim() === '') return { refused: '--find takes the text or /regex/ to look for' };
   const slashed = /^\/(.+)\/([dgimsuvy]*)$/s.exec(typed);
@@ -36,7 +37,8 @@ const HEADING = /^#{1,6} /;
 
 // The matching blocks with a neighbour either side from their own section, under the section's
 // heading; '…' where blocks between two shown ones were left out. A fence line is no block: a match
-// inside code shows its line alone, and a `# ` comment inside code is no heading.
+// inside code shows its line alone, and a `# ` comment inside code is no heading. Shown code lines
+// get a fence of their own around them, so a `# ` comment in them does not read as a heading.
 // ponytail: a block is a line, so a long paragraph is shown whole; split by sentence if that costs.
 export function findInPage(page: ReaderPage, typed: string, pattern: RegExp, maxTokens: number): Found | Refused {
   const header = pageHeader(page);
@@ -45,7 +47,7 @@ export function findInPage(page: ReaderPage, typed: string, pattern: RegExp, max
   let fenced = false;
   const blocks = body.split('\n').flatMap((line) => {
     if (line.startsWith('```')) fenced = !fenced;
-    else if (line.trim() !== '') return [{ line, heading: !fenced && HEADING.test(line) }];
+    else if (line.trim() !== '') return [{ line, fenced, heading: !fenced && HEADING.test(line) }];
     return [];
   });
   const lines = blocks.map((block) => block.line);
@@ -59,16 +61,23 @@ export function findInPage(page: ReaderPage, typed: string, pattern: RegExp, max
     for (const near of [at - 1, at, at + 1]) if (sectionOf[near] === sectionOf[at]) shown.add(near);
   });
   const out: string[] = [];
+  let open = false; // inside a fence printed around shown code lines
+  const push = (text: string, code = false): void => {
+    if (code !== open) out.push('```');
+    open = code;
+    out.push(text);
+  };
   let last = -2; // no line: its section is undefined, so the first shown line opens one
   for (const at of [...shown].sort((a, b) => a - b)) {
     const section = sectionOf[at];
     if (sectionOf[last] !== section) {
-      out.push('');
-      if (section >= 0 && !shown.has(section)) out.push(...(at > section + 1 ? [lines[section], '…'] : [lines[section]]));
-    } else if (at !== last + 1) out.push('…');
-    out.push(lines[at]);
+      push('');
+      if (section >= 0 && !shown.has(section)) for (const line of at > section + 1 ? [lines[section], '…'] : [lines[section]]) push(line);
+    } else if (at !== last + 1) push('…');
+    push(lines[at], blocks[at].fenced);
     last = at;
   }
+  if (open) out.push('```');
   const matches = hits.filter(Boolean).length;
   return { ...cutToTokens(`${header}\n${out.join('\n')}`.trimEnd(), maxTokens), matches, pageTokens };
 }
