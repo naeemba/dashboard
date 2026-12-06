@@ -80,3 +80,6 @@ One line per merged change: date and why.
   the tmpfs `/tmp` held 9.4G of caches no memory cap counted (command-decision-15)
 - 2026-12-04 — `docs next-id` prints the next docs id free on the base branch and in open pull
   requests: workers numbered one with a shell loop over every diff, one exiting 128 on FETCH_HEAD
+- 2026-12-06 — `pr land` merges again when GitHub refused with `Base branch was modified` and the
+  base gained only `.dashboard/` files since the checks: board writes landed between a land's check
+  and its merge and stopped it twice, though they never change what CI tested

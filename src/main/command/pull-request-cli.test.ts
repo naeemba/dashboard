@@ -298,7 +298,7 @@ describe.each([
   ['pr land', landPullRequest, 'merged 12 at abc123, no workflow runs on its changed files'],
 ] as const)('%s on a head no check ran on', (door, run, passes) => {
   const skippedChecks = JSON.stringify([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED', workflowName: 'CI' }]);
-  const skippedHead = { ok: true, output: `${open.output} false ${skippedChecks}` };
+  const skippedHead = { ok: true, output: `${open.output} false base000 ${skippedChecks}` };
   const srcOnly = { ok: true, output: 'on:\n  pull_request:\n    paths: [\'src/**\']\n' };
   const ciOnly = { ok: true, output: '.github/workflows/ci.yml' };
   const files = { ok: true, output: 'docs/board/history.md\nREADME.md' };
@@ -348,14 +348,14 @@ describe.each([
 
   // Seen: new-crm #1328, a draft whose pushes' runs all skipped, called green.
   it('waits a minute on a head whose checks all skipped, then refuses it as no run', async () => {
-    const draftSkipped = { ok: true, output: `${open.output} true ${skippedChecks}` };
+    const draftSkipped = { ok: true, output: `${open.output} true base000 ${skippedChecks}` };
     const github = fakeGitHub({ 'pr view': [open, draftSkipped, draftSkipped], 'pr checks': [{ ok: true, output: 'all green' }, { ok: true, output: 'all green' }] });
     expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'only skipped checks on abc123, and 12 is a draft, which CI may skip; mark it ready (pr ready 12) and run it again if it should run' });
     expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
   });
 
   it.each([['a draft', 'true', 'only skipped checks on abc123, and 12 is a draft'], ['a ready one', 'false', 'only skipped checks on abc123 a minute on, and .github/workflows/ci.yml should run on it']])('takes checks it cannot read on %s as no run, never as passed', async (_which, isDraft, refusal) => {
-    const garbled = { ok: true, output: `${open.output} ${isDraft} [{"conclusion":` };
+    const garbled = { ok: true, output: `${open.output} ${isDraft} base000 [{"conclusion":` };
     const github = fakeGitHub({ 'pr view': [open, garbled, garbled], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': [files, ciOnly, ciOnly, everyChange] });
     expect(await run(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining(refusal) });
     expect(merges(github)).toBe(0);
@@ -363,7 +363,7 @@ describe.each([
 
   it('waits on the run that starts after the skipped ones', async () => {
     const ran = JSON.stringify([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED' }, { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' }]);
-    const github = fakeGitHub({ 'pr view': [open, skippedHead, { ok: true, output: `${open.output} false ${ran}` }], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [open, skippedHead, { ok: true, output: `${open.output} false base000 ${ran}` }], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: door === 'pr land' ? 'merged 12 at abc123' : 'checks passed on abc123' });
     expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
     expect(github.asked.filter((each) => each.startsWith('pr view'))).toHaveLength(3);
@@ -394,7 +394,7 @@ describe.each([
   it('watches again when a check is still queued once the watch ends', async () => {
     const queued = JSON.stringify([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED' }, { __typename: 'CheckRun', status: 'IN_PROGRESS', conclusion: '' }]);
     const ran = JSON.stringify([{ __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SKIPPED' }, { __typename: 'CheckRun', status: 'COMPLETED', conclusion: 'SUCCESS' }]);
-    const github = fakeGitHub({ 'pr view': [open, { ok: true, output: `${open.output} false ${queued}` }, { ok: true, output: `${open.output} false ${ran}` }], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [open, { ok: true, output: `${open.output} false base000 ${queued}` }, { ok: true, output: `${open.output} false base000 ${ran}` }], 'pr checks': [{ ok: true, output: '' }, { ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: door === 'pr land' ? 'merged 12 at abc123' : 'checks passed on abc123' });
     expect(github.asked.filter((each) => each.startsWith('pr checks'))).toHaveLength(2);
     expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);

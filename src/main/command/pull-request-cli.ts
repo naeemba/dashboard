@@ -11,6 +11,7 @@ import { isWriteVerb, onePullRequest, parseWriteCommand, type ParsedWrite, WRITE
 import { type GitHubPorts, isNetworkError, type ProgramAnswer, retried, RETRY_MINUTES, RETRY_WAITS_MS } from './gh-answer';
 import { checksRunning, onlySkipped } from '../board/pull-request-status';
 import { workflowRuns } from './workflow-triggers';
+import { baseMoved, baseMovedPast, BASE_MOVED_TRIES, BASE_MOVED_WAIT_MS } from './base-moved';
 import { conflictAnswer, type ConflictAnswer, conflicting, type Conflicts, readHead, stateAndHead } from './pull-request-head';
 
 // How many times one land hands a conflict to the branch's agent, and how long it waits on pushes in all,
@@ -41,7 +42,9 @@ changed files, each workflow read at the head and at the base; anywhere else it 
 its CI did not start on that commit (a push, or gh pr merge by hand, if it never will). A pull
 request GitHub says conflicts with its base is refused at once, naming the files, since CI does not
 run on it. A merge call that fails is checked against the pull request: merged at that commit is
-merged. A conflict git merges cleanly (GitHub ignores a merge driver in .gitattributes) is merged
+merged. One refused because the base branch moved is merged again ${BASE_MOVED_WAIT_MS / 1000}
+seconds on, at most ${BASE_MOVED_TRIES} times, when every file the base changed since the checks is
+under .dashboard/ (board writes); a base that gained anything else stops the land, naming the files. A conflict git merges cleanly (GitHub ignores a merge driver in .gitattributes) is merged
 and pushed to the branch by wait and land themselves, printing \`merged <remote>/<base> into
 <branch> cleanly at <sha>\`. A land that finds a real conflict sends /pr-conflicts to the agent
 working its branch (pane conflicted), prints \`sent /pr-conflicts <n> to <pane>\`. Either then waits
@@ -161,7 +164,8 @@ const lines = (output: string) => output.split('\n').map((line) => line.trim()).
 // detail comes first and its verdict last, so the last line is always the one to read. moved is a line
 // per head the wait started over from, printed before the verdict.
 // noChecks is why nothing had to run: a repository with no CI, or no workflow that runs on the change.
-type Passed = { ok: true; sha: string; base: string; branch: string; noChecks?: string; moved?: string };
+// baseSha is the base's commit when the checks were done, which a merge refused on a moved base compares to.
+type Passed = { ok: true; sha: string; base: string; branch: string; url: string; baseSha: string; noChecks?: string; moved?: string };
 type Checked = Passed | LandAnswer;
 
 // The line a wait that started over prints before whatever the new head's wait says.
@@ -217,7 +221,7 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   const after = await patiently(ports, stateAndHead(target));
   if (isNetworkError(after)) return lost(after, `reading ${target} after its checks`);
   if (!after.ok) return after;
-  const now = readHead(after).sha;
+  const { sha: now, baseSha } = readHead(after);
   if (now !== sha) return movedFrom(sha, now, await checksPassed(ports, target, after));
   // A run queued after the watch ended (pr ready, then land at once) is waited on, never passed. gh's
   // watch may end at once while it stays queued, so a pause comes first, or the re-watch spins.
@@ -231,7 +235,7 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
     return checksPassed(ports, target, after, true);
   }
   if (!checks.ok && !none) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
-  if (!none && !skipped) return { ok: true, sha, base, branch };
+  if (!none && !skipped) return { ok: true, sha, base, branch, url, baseSha };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, a change no workflow's filters take, or a pull request that came to conflict after the first look.
   if (conflicting(after)) return conflictAnswer(target, { base, sha, branch });
@@ -240,7 +244,7 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   // Some repositories' CI skips a draft and some runs on it, so only a draft with no checks is refused.
   if (draft) return { ok: false, output: `${nothing}, and ${target} is a draft, which CI may skip; mark it ready (pr ready ${target}) and run it again if it should run` };
   const reason = await whyNoneRan(ports, target, { sha, base, branch, url, skipped }, nothing);
-  return typeof reason === 'string' ? { ok: true, sha, base, branch, noChecks: reason } : reason;
+  return typeof reason === 'string' ? { ok: true, sha, base, branch, url, baseSha, noChecks: reason } : reason;
 }
 
 // Why no check had to run on the head, or the refusal: a repository whose merged pull requests reported
@@ -319,12 +323,26 @@ async function newHead(ports: GitHubPorts, target: string, sha: string, budget: 
 
 const landOnce = (ports: CheckPorts, target: string) => onceChecked(ports, target, (passed) => mergeChecked(ports, target, passed));
 
-async function mergeChecked(ports: CheckPorts, target: string, { sha, base, branch, noChecks }: Passed): Promise<LandAnswer> {
+async function mergeChecked(ports: CheckPorts, target: string, passed: Passed, tries = 0): Promise<LandAnswer> {
+  const { sha, base, branch, noChecks } = passed;
   const merged = await mergeAt(ports, target, sha);
   if (merged.conflicting === true) return conflictAnswer(target, { base, sha, branch });
   if (isNetworkError(merged)) return { ok: false, output: `${merged.output}\n\nlost gh's answer merging ${target} at ${sha}; it may have merged, check before running it again` };
+  if (baseMoved(merged) && tries < BASE_MOVED_TRIES) {
+    const why = await whyNotMergeAgain(ports, target, passed);
+    if (why !== undefined) return { ok: false, output: `${merged.output}\n\n${why}; gh refused to merge ${target} at ${sha}` };
+    await ports.wait(BASE_MOVED_WAIT_MS);
+    return mergeChecked(ports, target, passed, tries + 1);
+  }
   if (!merged.ok) return { ok: false, output: `${merged.output}\n\ngh refused to merge ${target} at ${sha}` };
   return { ok: true, output: `merged ${target} at ${sha}${noChecks === undefined ? '' : `, ${noChecks}`}`, base, branch };
+}
+
+// A base moved only by board commits is merged onto again (base-moved.ts); anything else stops the land.
+async function whyNotMergeAgain(ports: GitHubPorts, target: string, { url, baseSha, base }: Passed): Promise<string | undefined> {
+  const place = pullRequestPlace(url);
+  if (place === undefined || baseSha === '') return `${base} moved since the checks, and gh gave no repository or base commit for ${target} to compare`;
+  return baseMovedPast(ports, place, baseSha, base);
 }
 
 // What a land prints before its verdict: the app's answer to `pane landed` for the branch it merged, a

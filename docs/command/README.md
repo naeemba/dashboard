@@ -45,11 +45,16 @@ branch, through `branches`, `branches-ignore`, `paths` and `paths-ignore` (`work
 Anything else is refused, since CI that never started on the commit is not a pass
 (command-decision-7, command-decision-14); a workflow that should have run is named in the
 refusal. A merge call that fails is read back from the pull request: merged at the noted commit is
-reported merged (the merge went through and only gh's answer was lost). A network error on any gh
-call, `error connecting to api.github.com` and a TLS handshake timeout among them, is tried again
-for about four minutes, each wait longer (`RETRY_WAITS_MS`), and is never read as a failed check
-(only gh's own lines are read, never a check row's description); one that outlasts them says gh's
-answer was lost, never that a check failed or the merge was refused. A
+reported merged (the merge went through and only gh's answer was lost). One GitHub refused with
+`Base branch was modified`, because a board write committed to the base between the check and the
+merge, is merged again 10 seconds on, at most `BASE_MOVED_TRIES` times, when every file the base
+changed since the checks (GitHub's compare from the base commit read after the watch) is under
+`.dashboard/`, which never changes what CI tested (`base-moved.ts`); a base that gained anything
+else, was rewritten, or could not be compared stops the land as before, the refusal naming why.
+A network error on any gh call, `error connecting to api.github.com` and a TLS handshake timeout
+among them, is tried again for about four minutes, each wait longer (`RETRY_WAITS_MS`), and is
+never read as a failed check (only gh's own lines are read, never a check row's description); one
+that outlasts them says gh's answer was lost, never that a check failed or the merge was refused. A
 pull request GitHub calls `CONFLICTING`, at the first look, when no checks start, or when the merge
 is refused, is not waited on, since CI does not run on it: the files come from `git merge-tree` on
 the project's remote's base and the head commit, touching no checkout. A failed check, a conflict or
@@ -396,6 +401,9 @@ Folders: `src/main/command/`.
   pull request is merged at the noted commit, when `pr land` reads it back, then it prints
   `merged 12 at <sha>`; still open, it tries the merge again, waiting longer each time, as long as
   `RETRY_WAITS_MS` lasts.
+- Given a board comment commits to main between `pr land 12`'s check and its merge, when GitHub
+  refuses the merge with `Base branch was modified`, then it merges again and prints `merged 12 at
+  <sha>`; had main gained `src/a.ts` instead, it stops, naming `src/a.ts`, and exits 1.
 - Given a check fails, when `pr land` waits on it, then nothing is merged and the checks print, the
   verdict last.
 - Given gh answers `error connecting to api.github.com` for a minute, when `pr land` asks, then it

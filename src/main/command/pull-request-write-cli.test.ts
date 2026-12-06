@@ -75,7 +75,7 @@ describe('pr create', () => {
 });
 
 describe('pr ready', () => {
-  const head = (mergeable: string, draft: boolean) => ({ ok: true, output: `OPEN abc123 main ${mergeable} ${url} fix-it ${String(draft)} []` });
+  const head = (mergeable: string, draft: boolean) => ({ ok: true, output: `OPEN abc123 main ${mergeable} ${url} fix-it ${String(draft)} base000 []` });
 
   it('says a ready pull request is ready already', async () => {
     const github = fakeGitHub({ 'pr view': [head('MERGEABLE', false)] });
