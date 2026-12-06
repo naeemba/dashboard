@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:58:17.700Z",
-  "updatedAt": "2026-12-06T15:37:40.218Z",
+  "updatedAt": "2026-12-06T15:38:36.020Z",
   "branch": "guards-do-not-expand-the-windows-home-folde",
   "pullRequest": 571,
   "comments": [
@@ -28,8 +28,12 @@
     {
       "at": "2026-12-06T15:37:40.218Z",
       "body": "Not carded on purpose: an en/em dash before a PowerShell flag (Copy-Item x –Destination:…) and a New-Item -Name whose folder comes through a pipe still get past the guard. Both need a deliberately unusual spelling; the guards catch everyday mistakes, not an adversary. Card it if a worker is ever seen using one."
+    },
+    {
+      "at": "2026-12-06T15:38:35.992Z",
+      "body": "Pull request #571 merged: Shell guards: read the Windows home folder and PowerShell/cmd removals and moves https://github.com/naeemba/dashboard/pull/571"
     }
   ],
-  "column": "Review",
-  "order": 5
+  "column": "Done",
+  "order": 484
 }
