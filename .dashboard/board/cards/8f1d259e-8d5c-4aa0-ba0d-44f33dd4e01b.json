@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T22:29:57.607Z",
-  "updatedAt": "2026-12-05T22:29:57.607Z",
-  "column": "Backlog",
-  "order": 14
+  "updatedAt": "2026-12-06T13:23:44.506Z",
+  "branch": "browser-snapshot-reaches-forms-in-iframes-i",
+  "column": "Doing",
+  "order": 0
 }
