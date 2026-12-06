@@ -264,7 +264,7 @@ export function pastWrappers(part: string): string[] {
 }
 
 // Each word of `text` as written, and the index it starts at, cut at blanks outside quotes and escapes.
-// A piece that is only line continuations is no word: bash takes it out (`npx \\<newline>  vitest`).
+// A piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`).
 function wordsAt(text: string): { start: number; word: string }[] {
   const starts = [0];
   const pieces = cutOutsideQuotes(text, (index) => {
