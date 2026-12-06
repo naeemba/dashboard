@@ -1,0 +1,11 @@
+{
+  "id": "05202d50-24c7-4977-be45-f308b91dba8f",
+  "title": "browser screenshot --full warns when the page is too tall to read once shrunk",
+  "notes": "User ask (2026-12-06). Screenshots are lossless PNG (browser-page.ts shot: format png), full pages up to 4000x16000. Claude prices an image by pixels after shrinking it to ~1.15 megapixels, so file size costs nothing but a tall full-page shot is shrunk until its text is unreadable: the tokens buy nothing. When a --full shot's height/width would shrink text below readable (e.g. taller than ~3x its width, or the scale to 1.15MP under ~0.5), add a line to the answer: 'page is <h>px tall: shrunk to fit, its text will not be readable; use --element <css> or a viewport shot of the part you need'. Still save the picture. Decision module with a test; one line in the dashboard-browser skill.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-06T13:37:45.468Z",
+  "updatedAt": "2026-12-06T13:37:45.469Z",
+  "column": "Backlog",
+  "order": 20
+}
