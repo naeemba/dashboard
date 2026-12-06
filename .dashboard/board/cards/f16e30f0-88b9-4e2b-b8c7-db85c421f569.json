@@ -1,0 +1,11 @@
+{
+  "id": "f16e30f0-88b9-4e2b-b8c7-db85c421f569",
+  "title": "Guards do not expand the Windows home folder ($USERPROFILE, $env:USERPROFILE, %USERPROFILE%)",
+  "notes": "resolveWord in src/main/workflow/hook-answer.ts only expands ~, $HOME and ${HOME}. Because of that, pwsh -c 'Remove-Item -Recurse $env:USERPROFILE\\.claude\\rules', cmd //c \"rd /s /q %USERPROFILE%\\.claude\\rules\" and rm -rf \"$USERPROFILE/.claude/rules\" all get past the shared-tooling guard. On a Windows host, a worker using the usual PowerShell or cmd spelling deletes the shared rules folder and nothing refuses it. Fix: expand those spellings to os.homedir() in resolveWord. Issue: https://github.com/naeemba/dashboard/issues/563 Review: https://github.com/naeemba/dashboard/pull/562#discussion_r4816852127",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-06T12:58:17.700Z",
+  "updatedAt": "2026-12-06T12:58:17.700Z",
+  "column": "Backlog",
+  "order": 19
+}
