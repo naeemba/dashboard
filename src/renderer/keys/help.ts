@@ -42,7 +42,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'arrive. Draw with mouse, pen or touch; the keys pick tool, colour and width.',
   browser: 'A project\'s or the manager\'s own browser: tabs, an address bar with back, forward and '
     + 'reload, and the page, signed in apart from every other and from the app. These keys work in the '
-    + 'page; every other key is the page\'s. Up from the address walks the tabs. An agent\'s tab names '
+    + 'page too; every other key is the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   manager: 'The first tab, and no project: no shells, so the terminal and nvim keys do nothing here. '
     + 'Needs you lists what waits on you across the open projects, oldest first; under it, each '
