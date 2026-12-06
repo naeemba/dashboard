@@ -73,6 +73,11 @@ describe('readingText', () => {
     expect(readingText(3, { text: '# T', tokens: 9000, cut: true }, 4000).split('\n')[0])
       .toBe('tab 3: ~4000 of ~9000 tokens; cut, so --max-tokens or --selector for the rest');
   });
+
+  it('puts the short-read note under the estimate', () => {
+    expect(readingText(3, { text: '# T', tokens: 299, cut: false }, 4000, true))
+      .toBe('tab 3: ~299 tokens\nshort for this page: content may load on scroll, try --scroll\n\n# T');
+  });
 });
 
 describe('shortForPage', () => {
@@ -80,8 +85,6 @@ describe('shortForPage', () => {
 
   it('notes a short read of a page several screens tall', () => {
     expect(shortForPage(299, 4, whole)).toBe(true);
-    expect(readingText(3, { text: '# T', tokens: 299, cut: false }, 4000, true))
-      .toBe('tab 3: ~299 tokens\nshort for this page: content may load on scroll, try --scroll\n\n# T');
   });
 
   it('leaves a long read, a short page, a scrolled read and a selector\'s part alone', () => {

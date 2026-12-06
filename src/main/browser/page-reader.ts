@@ -18,8 +18,8 @@ export const READ_SCRIPT = `(selector) => {
     'FORM', 'BUTTON', 'SELECT', 'INPUT', 'TEXTAREA', 'DIALOG', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'IMG', 'PICTURE', 'HEAD']);
   const ROLES = /^(navigation|banner|contentinfo|complementary|search|dialog|menu|menubar)$/;
   const root = selector ? document.querySelector(selector) : (document.querySelector('main, article, [role="main"]') || document.body);
-  const screens = (document.scrollingElement ?? document.documentElement).scrollHeight / innerHeight;
-  if (!root) return { title: document.title, url: location.href, tree: null, screens };
+  const page = { title: document.title, url: location.href, screens: (document.scrollingElement ?? document.documentElement).scrollHeight / innerHeight };
+  if (!root) return { ...page, tree: null };
   const walk = (node) => {
     if (node.nodeType === 3) return node.textContent;
     if (node.nodeType !== 1) return null;
@@ -38,7 +38,7 @@ export const READ_SCRIPT = `(selector) => {
     }
     return node.tagName === 'A' && node.href ? [node.tagName.toLowerCase(), children, node.href] : [node.tagName.toLowerCase(), children];
   };
-  return { title: document.title, url: location.href, tree: walk(root), screens };
+  return { ...page, tree: walk(root) };
 }`;
 
 // What `browser read` gives when not told: a long article, and a fraction of any context.
