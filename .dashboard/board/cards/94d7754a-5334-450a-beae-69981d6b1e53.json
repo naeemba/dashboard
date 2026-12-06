@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T11:39:20.969Z",
-  "updatedAt": "2026-12-06T12:34:05.105Z",
+  "updatedAt": "2026-12-06T12:35:37.221Z",
   "branch": "browser-has-a-back-button-beside-the-addres",
   "pullRequest": 559,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-06T12:34:05.105Z",
       "body": "Review loop converged, ready to merge. 1 round, 3 nits fixed (navigated param can't carry an id; header comment rewrapped; 'too' restored in browser blurb). Nothing open, CI green on head."
+    },
+    {
+      "at": "2026-12-06T12:35:37.153Z",
+      "body": "Pull request #559 merged: Browser: back, forward and reload buttons beside the address bar https://github.com/naeemba/dashboard/pull/559"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 473
 }
