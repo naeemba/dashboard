@@ -21,24 +21,30 @@ right](docs/screenshots/terminals.png)
   goes to one, D withdraws a queued start. Each pane gets a range of ten ports of its own (`PORT`,
   `DASHBOARD_PORTS`), and on Linux each agent runs in a systemd scope capped at 4G of memory
   (`agents` in the settings), so one that runs away is killed alone and main is told why. A turn
-  whose model request has had no answer for 15 minutes is interrupted and resumed.
+  whose model request has had no answer for 15 minutes is interrupted and resumed. Work in another
+  project goes to that project's main: `project open <name>` names it, and main sends it the task.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
   registers it, and the app runs a few at a time and types each result, leading with what failed,
-  into the session that asked. `job run --wait` waits in the call instead, for a workflow subagent.
-  A job shows on the Claude screen as a live card. [Jobs](docs/jobs/README.md)
+  into the session that asked. `job run --wait` waits in the call instead, for a workflow subagent;
+  every subagent is told of the queue. A loop running the suite once per file counts as the whole
+  run. A job shows on the Claude screen as a live card. [Jobs](docs/jobs/README.md)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
-  on, `dashboard pr land` merges it once CI is green. Agents edit the board only through the `board`
-  command. [Board](docs/board/README.md), [Ship](docs/ship/README.md)
+  on, `dashboard pr land` merges it once CI is green, and merges again when only board commits moved
+  the base meanwhile. Agents edit the board only through the `board` command.
+  [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
 - **The browser.** A web browser per project with its own sign-ins, so a site signed in once stays
-  signed in for that project. Agents drive the same tabs with `dashboard browser` (open, read,
-  screenshot, click, type), and `browser.proxy` in the settings sends the sites it lists through a
-  proxy. [Browser](docs/browser/README.md)
+  signed in for that project, with back, forward and reload buttons beside the address bar. Agents
+  drive the same tabs with `dashboard browser`: `snapshot` lists a page's controls by section,
+  iframe forms included, with the required fields still empty; `click`, `type` and `press` answer
+  what changed; `read --find` prints only the matching blocks; `eval --code` runs inline code and
+  `--until` waits on it; `upload` answers a button's file chooser. `browser.proxy` in the settings
+  sends the sites it lists through a proxy. [Browser](docs/browser/README.md)
 - **The manager.** What needs you across every project, longest waiting first, a board of every open
   project, a command run across projects, its own board, notes and terminals, the log. Its queues
   section is every project's queued pane starts and the machine's jobs; its feedback section is what
@@ -219,14 +225,16 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
 
     node "$DASHBOARD_BOARD" list
     node "$DASHBOARD_BOARD" show 0f6a2c5e
+    node "$DASHBOARD_BOARD" show 0f6a2c5e 3d81b7a0 --brief
     node "$DASHBOARD_BOARD" add "Fix the resize race" --priority high --notes "what goes wrong"
     node "$DASHBOARD_BOARD" ship 0f6a2c5e
     node "$DASHBOARD_BOARD" comment 0f6a2c5e "what was found"
     node "$DASHBOARD_BOARD" set 0f6a2c5e --title "Fix the resize race on reattach"
 
-Run it with no arguments for the whole usage. It is the only way an agent changes the board: a hook
-refuses a hand edit of the files. A shipped card's column follows its pull request and the app moves
-it. A worktree with no `.dashboard/` of its own works on its checkout's board.
+Run it with no arguments for the whole usage, or `<command> --help` for one command's. It is the
+only way an agent changes the board: a hook refuses a hand edit of the files. A shipped card's
+column follows its pull request and the app moves it. A worktree with no `.dashboard/` of its own
+works on its checkout's board.
 [Board](docs/board/README.md) has the rest.
 
 The same command carries the rest of what an agent asks the app: `pane`, `pr` (`create`, `wait`,
