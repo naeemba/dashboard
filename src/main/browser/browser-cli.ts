@@ -39,11 +39,11 @@ export type BrowserRequest =
 
 // eval's request once its file is read: the script it holds, or the read's failure as the refusal.
 export const evalRequest = (
-  { tab, waitFor, until, timeout, out }: Extract<BrowserCommand, { verb: 'eval' }>,
+  { tab, waitFor, until, timeout, out, frame }: Extract<BrowserCommand, { verb: 'eval' }>,
   read: string | { failed: string },
 ): { ok: true; request: Extract<BrowserRequest, { verb: 'eval' }> } | { ok: false; message: string } =>
   typeof read === 'string'
-    ? { ok: true, request: { verb: 'eval', tab, waitFor, until, timeout, out, script: read } }
+    ? { ok: true, request: { verb: 'eval', tab, waitFor, until, timeout, out, frame, script: read } }
     : { ok: false, message: `the script file could not be read: ${read.failed}` };
 
 // Each file to upload as the agent meant it: from `~`, whole, or from the folder the command runs in.
@@ -74,12 +74,13 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser press <tab> <key> [<ref>]           Enter, Tab, Escape, an arrow, or one character
   browser upload <tab> <ref> <file>...        set a file input's files, or answer the chooser a button opens
   browser eval <tab> <script file> | --code "<js>"
-        [--wait-for <css>] [--until "<js>"] [--timeout <seconds>] [--out <file>]
+        [--wait-for <css>] [--until "<js>"] [--timeout <seconds>] [--out <file>] [--frame <f1>]
                                               run the file's or --code's JavaScript in the page,
                                               once --wait-for matches and then --until is true (each
                                               waited on 10 seconds, or --timeout); prints its last
                                               expression's value, a promise awaited, or saves a long
-                                              one and prints its path; --out always writes it there
+                                              one and prints its path; --out always writes it there;
+                                              --frame runs it in a frame the last snapshot named
   browser console <tab>                       the last errors the page logged
   browser network <tab>                       the last requests that failed
 
@@ -102,7 +103,7 @@ const FLAGS: Record<string, [string[], string[]]> = {
   tabs: [['project'], []],
   read: [['max-tokens', 'selector', 'find'], ['scroll']],
   screenshot: [['element'], ['full']],
-  eval: [['wait-for', 'until', 'timeout', 'code', 'out'], []],
+  eval: [['wait-for', 'until', 'timeout', 'code', 'out', 'frame'], []],
 };
 
 // The words that are no flag, then the flags anywhere among them as readFlagWords reads them
@@ -157,8 +158,8 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       const timeout = typed === undefined ? null : wholeNumber(typed);
       if (typed !== undefined && timeout === null) return refuse('--timeout takes a whole number of seconds');
       const source = code === undefined ? { file: words[0] } : { code };
-      const [waitFor, until, out] = ['wait-for', 'until', 'out'].map((name) => flags.get(name) ?? null);
-      return { ok: true, command: { verb, tab, source, waitFor, until, timeout, out } };
+      const [waitFor, until, out, frame] = ['wait-for', 'until', 'out', 'frame'].map((name) => flags.get(name) ?? null);
+      return { ok: true, command: { verb, tab, source, waitFor, until, timeout, out, frame } };
     }
     default: return refuse(`no such verb: browser ${verb}\n\n${BROWSER_USAGE}`);
   }

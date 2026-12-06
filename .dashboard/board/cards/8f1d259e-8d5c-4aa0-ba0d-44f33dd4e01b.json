@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T22:29:57.607Z",
-  "updatedAt": "2026-12-06T13:42:16.902Z",
+  "updatedAt": "2026-12-06T14:15:37.257Z",
   "branch": "browser-snapshot-reaches-forms-in-iframes-i",
   "pullRequest": 566,
   "comments": [
@@ -16,8 +16,16 @@
     {
       "at": "2026-12-06T13:42:16.854Z",
       "body": "Pull request #566 opened: Browser snapshot reaches forms in iframes, a frame from another site included https://github.com/naeemba/dashboard/pull/566"
+    },
+    {
+      "at": "2026-12-06T14:06:48.936Z",
+      "body": "Review loop: converged, ready to merge. 2 rounds (floor-addressed), 7 fixes landed, 1 CodeQL sanitization finding rejected (no trust boundary). Merged main to clear a one-line import conflict in browser-page.ts; pnpm check passed and CI is green on the head commit. Still open from the card: the LinkedIn check (iframe vs closed shadow root) was never done, because there was no signed-in job-search tab."
+    },
+    {
+      "at": "2026-12-06T14:15:37.179Z",
+      "body": "Pull request #566 merged: Browser snapshot reaches forms in iframes, a frame from another site included https://github.com/naeemba/dashboard/pull/566"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 480
 }

@@ -3,9 +3,9 @@ import { NO_TABS } from '../../../shared/browser/browser';
 import type { BrowserPorts } from './browser-ports';
 
 // The views as a list of what was asked of them, for the actions' tests.
-// A node is a file input when `fileInputs` names it and submits its form when `submitters` holds
-// it, and a file is there when `files` holds it. Every worker reports to page 5's main, another
-// project's than any pane the tests name.
+// A ref names a node in the page's own session. A node is a file input when `fileInputs` names it
+// and submits its form when `submitters` holds it, and a file is there when `files` holds it. Every
+// worker reports to page 5's main, another project's than any pane the tests name.
 export function fakePorts(
   start: Record<string, BrowserState> = {}, refs: Record<string, number> = {},
   fileInputs: Record<number, { multiple: boolean }> = {}, files: readonly string[] = [],
@@ -30,16 +30,17 @@ export function fakePorts(
     place: (placed) => { done.push(placed === null ? 'place none' : `place ${placed.projectPath} ${JSON.stringify(placed.bounds)}`); },
     focus: (tab) => { done.push(`focus ${tab}`); },
     emulate: async (tab, size) => { done.push(size === null ? `unsize ${tab}` : `size ${tab} ${size.width}x${size.height}`); },
-    refsOf: () => new Map(Object.entries(refs)),
+    refsOf: () => new Map(Object.entries(refs).map(([ref, node]) => [ref, { session: '', node }])),
     runScript: async (tab, script, options) => {
       done.push(`eval ${tab} ${JSON.stringify({ script, ...options })}`);
       return `tab ${tab}'s script answered nothing`;
     },
-    fileInputOf: async (_tab, node) => fileInputs[node] ?? null,
-    submitsForm: async (_tab, node) => submitters.includes(node),
-    chooserOf: async (tab, node) => {
+    fileInputOf: async (_tab, { node }) => fileInputs[node] ?? null,
+    submitsForm: async (_tab, { node }) => submitters.includes(node),
+    chooserOf: async (tab, { session, node }) => {
       done.push(`click ${tab} ${node}`);
-      return choosers[node] ?? null;
+      const chooser = choosers[node];
+      return chooser === undefined ? null : { node: { session, node: chooser.node }, multiple: chooser.multiple };
     },
     isFile: async (file) => files.includes(file),
     tellMain: (slot, text) => { done.push(`tell ${slot} ${text.split('\n')[0]}`); },

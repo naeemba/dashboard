@@ -131,7 +131,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('find', 'only the blocks that match this text, or /regex/, any case, each under its heading with a block either side')]),
   tool('browser screenshot', 'A picture of the page', [
     TAB, flag('full', 'the whole page, not only the view', 'boolean'), flag('element', 'only this CSS selector')], true, true),
-  tool('browser snapshot', 'What can be clicked or typed in, each with a ref, under its section, with required fields still empty named last', [TAB]),
+  tool('browser snapshot', 'What can be clicked or typed in, every frame\'s included, each with a ref, under its section, with required fields still empty named last', [TAB]),
   tool('browser click', 'Click a ref', [TAB, REF]),
   tool('browser type', 'Type at the end of what a field holds', [TAB, REF, word('text', 'what to type')]),
   tool('browser press', 'Press Enter, Tab, Escape, an arrow or one character, in a ref or the page', [
@@ -141,7 +141,8 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('browser eval', 'Run JavaScript in the page, a file or code; prints its last expression\'s value, a promise awaited, or saves a long one to a file and prints the path', [
     TAB, optionalWord('file', 'path of a .js file to run, for a long script'), flag('code', 'the JavaScript to run, instead of a file'),
     flag('wait-for', 'run once this CSS selector matches'), flag('until', 'run once this JavaScript expression is true, looked at every tenth of a second'),
-    flag('timeout', 'seconds each wait takes at most, 10 unless set', 'number'), flag('out', 'always write the answer to this file, and print its path')]),
+    flag('timeout', 'seconds each wait takes at most, 10 unless set', 'number'), flag('out', 'always write the answer to this file, and print its path'),
+    flag('frame', 'run it in this frame of the page, as the last snapshot names it: f1')]),
   tool('browser console', 'The last errors the page logged', [TAB]),
   tool('browser network', 'The last requests that failed', [TAB]),
 

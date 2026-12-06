@@ -24,17 +24,34 @@ export type BrowserViewsMain = {
 
 // What browser-page.ts drives a page's content with: the DevTools protocol, the view's own size, and
 // what the page logged. The protocol goes through the tab's own webContents.debugger, never a
-// --remote-debugging-port, which would hand the app's window and terminals to anyone who asks.
+// --remote-debugging-port, which would hand the app's window and terminals to anyone who asks. A
+// session of '' is the page's own; another is a frame from another site's, which page-frames.ts
+// attaches to and names.
 export type PagePorts = {
-  send(id: number, method: string, parameters?: Record<string, unknown>): Promise<unknown>;
+  send(id: number, method: string, parameters?: Record<string, unknown>, session?: string): Promise<unknown>;
   // The view's size, hidden as an agent's tab is too: where it was last drawn, else what it was made at.
   size(id: number): ViewportSize;
   logOf(id: number): PageLog | undefined;
   // Settles once the tab's page has stopped loading, or at once when it is not loading.
   loaded(id: number): Promise<void>;
-  // The parameters of the next protocol event of that method from the tab, or null past `ms`.
-  next(id: number, method: string, ms: number): Promise<Record<string, unknown> | null>;
+  // The parameters of the next protocol event of that method from the session, or null past `ms`.
+  next(id: number, method: string, ms: number, session?: string): Promise<Record<string, unknown> | null>;
+  // The parameters of every event of that method the session sends while `run` goes: what a command
+  // sends before it answers, as Target.setAutoAttach does each frame it attaches to.
+  heard(id: number, session: string, method: string, run: () => Promise<unknown>): Promise<Record<string, unknown>[]>;
 };
+
+// A protocol event as the debugger hands it on: the page's own with a session of ''.
+type DebuggerMessage = (event: unknown, method: string, parameters: Record<string, unknown>, session?: string) => void;
+
+// Each event of that method from the session handed to `heard` until the answer is called.
+function listen(contents: WebContents, session: string, method: string, heard: (parameters: Record<string, unknown>) => void): () => void {
+  const message: DebuggerMessage = (_event, name, parameters, from = '') => {
+    if (name === method && from === session) heard(parameters);
+  };
+  contents.debugger.on('message', message);
+  return () => { contents.debugger.off('message', message); };
+}
 
 // What send throws for a page that has not answered in its wait, so browser-page.ts stops a script
 // still running then, not left to run on beside the next one.
@@ -299,7 +316,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
 
   // The tab's protocol, attached on its first use and kept for the tab's life.
   const pages: PagePorts = {
-    async send(id, method, parameters) {
+    async send(id, method, parameters, session = '') {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) throw new Error(`tab ${id} is closed`);
       if (!contents.debugger.isAttached()) contents.debugger.attach('1.3');
@@ -308,7 +325,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
         timer = setTimeout(() => reject(new PageTimeout(id, method, PROTOCOL_TIMEOUT / 1000)), PROTOCOL_TIMEOUT);
       });
       try {
-        return await Promise.race([contents.debugger.sendCommand(method, parameters), late]);
+        return await Promise.race([contents.debugger.sendCommand(method, parameters, session === '' ? undefined : session), late]);
       } finally {
         clearTimeout(timer);
       }
@@ -319,21 +336,30 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
     },
     logOf: (id) => logs.get(id),
     loaded: (id) => pageLoaded(views.get(id)?.webContents, LOAD_WAIT),
-    next(id, method, ms) {
+    next(id, method, ms, session = '') {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return Promise.resolve(null);
       return new Promise((resolve) => {
-        const heard = (_event: unknown, name: string, parameters: Record<string, unknown>): void => {
-          if (name === method) done(parameters);
-        };
         const timer = setTimeout(() => done(null), ms);
+        const stop = listen(contents, session, method, done);
         function done(answer: Record<string, unknown> | null): void {
           clearTimeout(timer);
-          contents?.debugger.off('message', heard);
+          stop();
           resolve(answer);
         }
-        contents.debugger.on('message', heard);
       });
+    },
+    async heard(id, session, method, run) {
+      const contents = views.get(id)?.webContents;
+      if (contents === undefined) throw new Error(`tab ${id} is closed`);
+      const found: Record<string, unknown>[] = [];
+      const stop = listen(contents, session, method, (parameters) => found.push(parameters));
+      try {
+        await run();
+      } finally {
+        stop();
+      }
+      return found;
     },
   };
 

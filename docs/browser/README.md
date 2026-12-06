@@ -178,8 +178,9 @@ layout or capturing a failure.
   is kept a day: each one saved clears out those older. A session the app starts may open
   them without asking, in the folder that copy of the app saves into.
 - `eval <tab> <script file> | --code "<js>" [--wait-for <css>] [--until "<js>"]
-  [--timeout <seconds>] [--out <file>]` runs the file, read where the command
-  runs, or `--code`, in the page, top-level `await` allowed, once `--wait-for`
+  [--timeout <seconds>] [--out <file>] [--frame <f1>]` runs the file, read where
+  the command runs, or `--code`, in the page, or with `--frame` in a frame the
+  last snapshot named, top-level `await` allowed, once `--wait-for`
   matches and then `--until`, an expression looked at every tenth of a second,
   is true; each waits 10 seconds, or `--timeout` up to 120, else refused. Its
   last expression's value, a promise or thenable awaited, a string as it is and
@@ -201,22 +202,32 @@ layout or capturing a failure.
   accessibility tree, each with a ref (`e3`) good until the next snapshot. A ref
   whose element the page has since dropped or hidden says to take a new one.
   The tree holds shadow DOM, open or closed, and, while a modal `<dialog>` is
-  open, only what is in it; an iframe's page is not in it. A date picker's day,
-  a span the page makes focusable and labels, is listed as `generic`. Controls
-  are listed in page order under a line naming their section (`in
-  "Experience":`): the nearest heading before them, or the fieldset, dialog,
-  region or form they are in, so two "Add" buttons tell apart. A field is marked
-  `required`, `invalid` or `disabled`, and the last line names each required
-  field still empty (`required fields still empty: e3 "Email"`), listed even
-  past the 300 the snapshot otherwise stops at: a box with no text, a box left
-  unticked, a radio group with none picked (named once, by the group), and a
-  dropdown still on its first option or marked invalid. A radio group is the
+  open, only what is in it. An iframe's page is not in it, so each frame's tree
+  is read on its own and listed after the page's under `in frame f1:`, and a
+  `frames:` line names every frame by its address for `eval --frame`. A frame
+  from another site (a Greenhouse or Workday form on a company's site) runs in a
+  process of its own: the snapshot attaches to it, and to its own frames from
+  other sites in turn, and its refs act through that attachment, its file
+  chooser included. Each snapshot attaches afresh, so a frame's refs from an
+  earlier one say to take a new snapshot (browser-decision-13), as does `eval
+  --frame` on a frame that has left. A frame that fails to answer (an ad that
+  navigated away) is listed empty rather than failing the snapshot, and each
+  frame has its own 300, so a long host page leaves an embedded form whole. A
+  date picker's day, a span the page makes focusable and labels, is listed as
+  `generic`. Controls are listed in page order under a line naming their section
+  (`in "Experience":`): the nearest heading before them, or the fieldset,
+  dialog, region or form they are in, so two "Add" buttons tell apart. A field
+  is marked `required`, `invalid` or `disabled`, and the last line names each
+  required field still empty (`required fields still empty: e3 "Email"`), listed
+  even past the 300 the snapshot otherwise stops at: a box with no text, a box
+  left unticked, a radio group with none picked (named once, by the group), and
+  a dropdown still on its first option or marked invalid. A radio group is the
   browser's own, its form and `name`, read from the DOM, so two Yes/No questions
   in plain `<div>`s stay apart.
   Each `<input type=file>` is listed as role `file`, by its label or its `name`
   or `id`, even one the page hides behind its own upload button (those last,
-  under `file inputs the page hides:`), one in a shadow root or a same-process
-  frame, and even past the 300. Finding them reads the whole DOM, then turns the
+  under `file inputs the page hides:`), one in a shadow root or a frame, and
+  even past the 300. Finding them reads the whole DOM, then turns the
   DOM domain off, so the page's later changes are not sent to the app.
   `click <tab> <ref>`, `type <tab> <ref> "<text>"` (typed at the end of what the
   field holds) and `press <tab> <key> [<ref>]` act on it.
@@ -295,6 +306,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `page-reader.ts`, `page-find.ts`, `page-snapshot.ts`, `page-log.ts`,
   `page-keys.ts`: the markdown, what `read --find` keeps of it, the snapshot,
   the console and request log, the keys `press` sends
+- `page-frames.ts`: the page's frames, each attached to and named, and where
+  `eval --frame` runs
 - `browser-cli.ts`, `browser-program.ts`, `browser-requests.ts`: the command's
   words, its process, and its door in the app
 

@@ -188,3 +188,18 @@ of a card whose title, description or comments do, answers with a warning line. 
 command is answered through `briefWarned` and every ship through card.ship, so each door is
 covered. A brief that only points at a file is not read: the worker's rule covers the file. Claude
 in Chrome stays for the cases browser-decision-8 names. (2026-11-30)
+
+## browser-decision-13: Frames are attached afresh on each snapshot, and a ref keeps its frame's session
+
+A page's accessibility tree leaves its iframes out, and a frame from another site runs in a
+process the page's own protocol session cannot drive. Each snapshot reads every frame's tree on
+its own, and attaches to each frame from another site through `Target.setAutoAttach` (flattened,
+frames only), a frame's own frames from other sites through it in turn; in Electron 45 a command
+to that session (a mouse event at the node's box in the frame's own coordinates, typing, files,
+its file chooser) acts in the frame, scrolled into view in the page. Auto-attach is turned off
+and on again each time: on alone again names no frame it attached before, so the sessions are
+never tracked for the tab's life, and a ref from an earlier snapshot into a frame says to take a
+new one. A ref stays `e3`, numbered across the page, and carries the frame's session; its line
+sits under `in frame f1:`. `eval --frame` runs in a frame by that name, in the frame's own world,
+found by turning Runtime on for a moment, since on for good it would send every console call to
+main. (2026-12-06)

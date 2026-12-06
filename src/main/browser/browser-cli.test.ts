@@ -37,9 +37,9 @@ describe('parseBrowserCommand', () => {
     expect(command('upload', '3', 'e4', 'cv.pdf', '/home/me/letter.pdf'))
       .toEqual({ verb: 'upload', tab: 3, ref: 'e4', files: ['cv.pdf', '/home/me/letter.pdf'] });
     expect(command('eval', '3', 'jobs.js', '--wait-for', '.job'))
-      .toEqual({ verb: 'eval', tab: 3, source: { file: 'jobs.js' }, waitFor: '.job', until: null, timeout: null, out: null });
-    expect(command('eval', '3', '--code', 'document.title', '--until', 'window.ready', '--timeout', '30', '--out', 'title.txt'))
-      .toEqual({ verb: 'eval', tab: 3, source: { code: 'document.title' }, waitFor: null, until: 'window.ready', timeout: 30, out: 'title.txt' });
+      .toEqual({ verb: 'eval', tab: 3, source: { file: 'jobs.js' }, waitFor: '.job', until: null, timeout: null, out: null, frame: null });
+    expect(command('eval', '3', '--code', 'document.title', '--until', 'window.ready', '--timeout', '30', '--out', 'title.txt', '--frame', 'f2'))
+      .toEqual({ verb: 'eval', tab: 3, source: { code: 'document.title' }, waitFor: null, until: 'window.ready', timeout: 30, out: 'title.txt', frame: 'f2' });
   });
 
   it('refuses what it cannot read, before the app is asked', () => {
@@ -70,11 +70,11 @@ describe('wholeFiles', () => {
 });
 
 describe('evalRequest', () => {
-  const evaluate = { verb: 'eval', tab: 3, source: { file: 'jobs.js' }, waitFor: '.job', until: null, timeout: 20, out: '/work/out.json' } as const;
+  const evaluate = { verb: 'eval', tab: 3, source: { file: 'jobs.js' }, waitFor: '.job', until: null, timeout: 20, out: '/work/out.json', frame: 'f1' } as const;
 
   it('sends the script the file holds, in place of its path', () => {
     expect(evalRequest(evaluate, 'document.title')).toEqual({
-      ok: true, request: { verb: 'eval', tab: 3, waitFor: '.job', until: null, timeout: 20, out: '/work/out.json', script: 'document.title' },
+      ok: true, request: { verb: 'eval', tab: 3, waitFor: '.job', until: null, timeout: 20, out: '/work/out.json', frame: 'f1', script: 'document.title' },
     });
   });
 

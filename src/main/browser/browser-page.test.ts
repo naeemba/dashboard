@@ -7,25 +7,34 @@ import { browserPage, browserFileReadRule, INLINE_ANSWER_CHARACTERS } from './br
 import { PageTimeout, type PagePorts } from './browser-views';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
+const inPage = (node: number) => ({ session: '', node });
 const browsers = new Map<string, BrowserState>([['/work/api', { tabs: [{ id: 4, url: 'about:blank', title: '', holder: '3:1' }], active: 4 }]]);
 
 // A page answering each protocol method from `answers`, a picture unless told otherwise, and recording
-// what it was sent. A method answered with an Error throws it, as the protocol does. `waited` holds,
-// for each wait on a load, how many methods were sent before it.
-function fakePage(answers: Record<string, unknown>, folder = temporaryFolder('browser-page-'), events: Record<string, Record<string, unknown>> = {}) {
+// what it was sent, and through which session past the page's own. A method answered with an Error
+// throws it, as the protocol does; one answered with a function answers what it returns for the
+// parameters and session. `waited` holds, for each wait on a load, how many methods were sent before
+// it. `heard` holds the events a session sends while a command goes, by session and method.
+type Answering = (parameters: Record<string, unknown>, session: string) => unknown;
+function fakePage(
+  answers: Record<string, unknown>, folder = temporaryFolder('browser-page-'), events: Record<string, Record<string, unknown>> = {},
+  heard: Record<string, Record<string, unknown>[]> = {},
+) {
   const sent: string[] = [];
   const waited: number[] = [];
   const pages: PagePorts = {
-    async send(_id, method, parameters) {
-      sent.push(`${method} ${JSON.stringify(parameters ?? {})}`);
-      const answer = { 'Page.captureScreenshot': { data: 'cG5n' }, ...answers }[method];
+    async send(_id, method, parameters, session = '') {
+      sent.push(`${method} ${JSON.stringify(parameters ?? {})}${session === '' ? '' : ` @${session}`}`);
+      const given = { 'Page.captureScreenshot': { data: 'cG5n' }, ...answers }[method];
+      const answer = typeof given === 'function' ? (given as Answering)(parameters ?? {}, session) : given;
       if (answer instanceof Error) throw answer;
       return answer;
     },
     size: () => ({ width: 1280, height: 800 }),
     logOf: () => undefined,
     loaded: async () => { waited.push(sent.length); },
-    next: async (_id, method) => events[method] ?? null,
+    next: async (_id, method, _ms, session = '') => events[`${session} ${method}`.trim()] ?? null,
+    heard: async (_id, session, method, run) => { await run(); return heard[`${session} ${method}`.trim()] ?? []; },
   };
   return { sent, waited, folder, page: browserPage(pages, () => browsers, folder, () => NOW) };
 }
@@ -138,45 +147,46 @@ describe('screenshot', () => {
 describe('type', () => {
   it('puts the caret at the end of the field before typing into it', async () => {
     const { page, sent } = fakePage({ 'DOM.resolveNode': { object: { objectId: 'field-1' } } });
-    await page.ports.act(4, { kind: 'type', node: 7, text: ' red' });
+    await page.ports.act(4, { kind: 'type', node: inPage(7), text: ' red' });
     expect(sent.map((line) => line.split(' ')[0])).toEqual(['DOM.focus', 'DOM.resolveNode', 'Runtime.callFunctionOn', 'Input.insertText']);
   });
 
   it('says a node the page hid since the snapshot is stale, not the protocol\'s "not focusable"', async () => {
     const { page, sent } = fakePage({ 'DOM.focus': new Error('Element is not focusable') });
-    await expect(page.ports.act(4, { kind: 'type', node: 7, text: 'red' }))
+    await expect(page.ports.act(4, { kind: 'type', node: inPage(7), text: 'red' }))
       .rejects.toThrow('the element is not on the page as the last snapshot saw it (Element is not focusable); take a new snapshot');
     expect(sent.map((line) => line.split(' ')[0])).toEqual(['DOM.focus']);
   });
 
   it('says a closed tab as itself, not as a stale ref', async () => {
     const { page } = fakePage({ 'DOM.focus': new Error('tab 4 is closed') });
-    await expect(page.ports.act(4, { kind: 'type', node: 7, text: 'red' })).rejects.toThrow(/^tab 4 is closed$/);
+    await expect(page.ports.act(4, { kind: 'type', node: inPage(7), text: 'red' })).rejects.toThrow(/^tab 4 is closed$/);
   });
 });
 
 describe('click', () => {
   it('says a node the page hid since the snapshot is stale when scrolling to it fails', async () => {
     const { page, sent } = fakePage({ 'DOM.scrollIntoViewIfNeeded': new Error('Node does not have a layout object') });
-    await expect(page.ports.act(4, { kind: 'click', node: 7 }))
+    await expect(page.ports.act(4, { kind: 'click', node: inPage(7) }))
       .rejects.toThrow('the element is not on the page as the last snapshot saw it (Node does not have a layout object); take a new snapshot');
     expect(sent.map((line) => line.split(' ')[0])).toEqual(['DOM.scrollIntoViewIfNeeded']);
   });
 
-  it.each(['Element is not focusable', 'Could not compute box model.', 'Node does not have a layout object', 'No node with given id found', 'Node is detached from document', 'Could not find node with given id'])(
+  it.each(['Element is not focusable', 'Could not compute box model.', 'Node does not have a layout object', 'No node with given id found', 'Node is detached from document', 'Could not find node with given id',
+    'Session with given id not found.', 'No session with given id'])(
     'says the protocol\'s "%s" as a stale ref', async (message) => {
       const { page } = fakePage({ 'DOM.scrollIntoViewIfNeeded': new Error(message) });
-      await expect(page.ports.act(4, { kind: 'click', node: 7 })).rejects.toThrow(/take a new snapshot$/);
+      await expect(page.ports.act(4, { kind: 'click', node: inPage(7) })).rejects.toThrow(/take a new snapshot$/);
     });
 });
 
 describe('upload', () => {
   it('sets the files on the node, and says a node gone since the snapshot is stale', async () => {
     const { page, sent } = fakePage({});
-    await page.ports.act(4, { kind: 'upload', node: 7, files: ['/home/me/cv.pdf'] });
+    await page.ports.act(4, { kind: 'upload', node: inPage(7), files: ['/home/me/cv.pdf'] });
     expect(sent).toEqual(['DOM.setFileInputFiles {"files":["/home/me/cv.pdf"],"backendNodeId":7}']);
     const gone = fakePage({ 'DOM.setFileInputFiles': new Error('No node with given id found') });
-    await expect(gone.page.ports.act(4, { kind: 'upload', node: 7, files: ['/cv.pdf'] })).rejects.toThrow(/take a new snapshot$/);
+    await expect(gone.page.ports.act(4, { kind: 'upload', node: inPage(7), files: ['/cv.pdf'] })).rejects.toThrow(/take a new snapshot$/);
   });
 
   it('snapshots a file input the page hides, by its name, and one in a shadow root or a frame', async () => {
@@ -190,7 +200,7 @@ describe('upload', () => {
       ] } },
     });
     await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe('tab 4: 3 elements\nfile inputs the page hides:\ne1 file "resume"\ne2 file "cover"\ne3 file ""');
-    expect([...page.ports.refsOf(4)]).toEqual([['e1', 7], ['e2', 9], ['e3', 11]]);
+    expect([...page.ports.refsOf(4)]).toEqual([['e1', inPage(7)], ['e2', inPage(9)], ['e3', inPage(11)]]);
     expect(sent.at(-1)).toBe('DOM.disable {}');
   });
 
@@ -245,14 +255,14 @@ describe('upload', () => {
       temporaryFolder('browser-page-'),
       { 'Page.fileChooserOpened': { backendNodeId: 21, mode: 'selectMultiple' } },
     );
-    await expect(page.ports.chooserOf(4, 7)).resolves.toEqual({ node: 21, multiple: true });
+    await expect(page.ports.chooserOf(4, inPage(7))).resolves.toEqual({ node: inPage(21), multiple: true });
     expect(sent[1]).toBe('Page.setInterceptFileChooserDialog {"enabled":true}');
     expect(sent.at(-1)).toBe('Page.setInterceptFileChooserDialog {"enabled":false}');
     expect(sent.some((line) => line.startsWith('Input.dispatchMouseEvent {"type":"mousePressed"'))).toBe(true);
     const none = fakePage({ 'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } } });
-    await expect(none.page.ports.chooserOf(4, 7)).resolves.toBeNull();
+    await expect(none.page.ports.chooserOf(4, inPage(7))).resolves.toBeNull();
     const gone = fakePage({ 'DOM.scrollIntoViewIfNeeded': new Error('No node with given id found') });
-    await expect(gone.page.ports.chooserOf(4, 7)).rejects.toThrow(/take a new snapshot$/);
+    await expect(gone.page.ports.chooserOf(4, inPage(7))).rejects.toThrow(/take a new snapshot$/);
     expect(gone.sent.at(-1)).toBe('Page.setInterceptFileChooserDialog {"enabled":false}');
   });
 
@@ -265,7 +275,7 @@ describe('upload', () => {
     ['a button', { nodeName: 'BUTTON', attributes: ['type', 'file'] }, null],
   ])('reads %s', async (_name, node, expected) => {
     const { page } = fakePage({ 'DOM.describeNode': { node } });
-    await expect(page.ports.fileInputOf(4, 7)).resolves.toEqual(expected);
+    await expect(page.ports.fileInputOf(4, inPage(7))).resolves.toEqual(expected);
   });
 
   it.each([
@@ -274,7 +284,7 @@ describe('upload', () => {
     ['one with no object on the page', { 'DOM.resolveNode': {} }, false],
   ])('reads whether %s submits its form', async (_name, answers, expected) => {
     const { page, sent } = fakePage(answers);
-    await expect(page.ports.submitsForm(4, 7)).resolves.toBe(expected);
+    await expect(page.ports.submitsForm(4, inPage(7))).resolves.toBe(expected);
     expect(sent.filter((line) => line.startsWith('Runtime.callFunctionOn')).every((line) => line.includes('"returnByValue":true'))).toBe(true);
   });
 });
@@ -319,8 +329,86 @@ describe('emulate', () => {
   });
 });
 
+describe('frames', () => {
+  // A page with a frame of its own process (C) and one from another site in session S1, whose node
+  // ids are the same numbers as the page's: a picked radio in the page and an unpicked one in S1,
+  // both keyed "q1" in their documents, and a file input in each frame.
+  const required = [{ name: 'required', value: { value: true } }];
+  const radio = (id: number, checked: boolean) => ({ nodeId: String(id), role: { value: 'radio' }, name: { value: 'Yes' }, backendDOMNodeId: id,
+    properties: [...required, ...(checked ? [{ name: 'checked', value: { value: true } }] : [])] });
+  const input = (backendNodeId: number, ...attributes: string[]) => ({ nodeName: 'INPUT', backendNodeId, attributes });
+  const framedAnswers = {
+    'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } },
+    'Page.getFrameTree': (_parameters: Record<string, unknown>, session: string) => (session === ''
+      ? { frameTree: { frame: { id: 'M', url: 'https://acme.example/' }, childFrames: [{ frame: { id: 'C', url: 'https://acme.example/apply' } }] } }
+      : { frameTree: { frame: { id: 'X', url: 'https://boards.example/form' } } }),
+    'Accessibility.getFullAXTree': (parameters: Record<string, unknown>, session: string) =>
+      ({ nodes: session === 'S1' ? [radio(2, false)] : parameters.frameId === 'C' ? [] : [radio(2, true)] }),
+    'DOM.getDocument': (_parameters: Record<string, unknown>, session: string) => ({ root: { nodeName: '#document', children: session === 'S1'
+      ? [input(2, 'type', 'radio', 'name', 'q1'), input(9, 'type', 'file', 'name', 'resume')]
+      : [input(2, 'type', 'radio', 'name', 'q1'), { nodeName: 'IFRAME', backendNodeId: 5, frameId: 'C', contentDocument: { nodeName: '#document', backendNodeId: 6, children: [input(8, 'type', 'file', 'name', 'cover')] } }] } }),
+  };
+  const attached = { 'Target.attachedToTarget': [{ sessionId: 'S1', targetInfo: { type: 'iframe' } }] };
+  const framed = () => fakePage(framedAnswers, temporaryFolder('browser-page-'), { 'S1 Page.fileChooserOpened': { backendNodeId: 21, mode: 'selectSingle' } }, attached);
+
+  it('snapshots each frame in its own session, its file inputs under it and its radios apart from the page\'s', async () => {
+    const { page } = framed();
+    await expect(page.reads.snapshot('3:1', 4, undefined)).resolves.toBe([
+      'tab 4: 4 elements',
+      'frames: f1 "https://acme.example/apply", f2 "https://boards.example/form"',
+      'e1 radio "Yes" required checked',
+      'in frame f1:',
+      'file inputs the page hides:',
+      'e2 file "cover"',
+      'in frame f2:',
+      'e3 radio "Yes" required',
+      'file inputs the page hides:',
+      'e4 file "resume"',
+      'required fields still empty: e3 "Yes"',
+    ].join('\n'));
+    expect([...page.ports.refsOf(4)]).toEqual([['e1', inPage(2)], ['e2', inPage(8)], ['e3', { session: 'S1', node: 2 }], ['e4', { session: 'S1', node: 9 }]]);
+  });
+
+  it('clicks, types and answers a file chooser through the frame\'s own session', async () => {
+    const { page, sent } = framed();
+    const node = { session: 'S1', node: 3 };
+    await page.ports.act(4, { kind: 'type', node, text: 'Ada' });
+    await expect(page.ports.chooserOf(4, node)).resolves.toEqual({ node: { session: 'S1', node: 21 }, multiple: false });
+    expect(sent.filter((line) => !line.endsWith(' @S1'))).toEqual([]);
+  });
+
+  it('runs a script in a frame the last snapshot named, and refuses one it did not', async () => {
+    const { page, sent } = framed();
+    const where = { waitFor: null, until: null, timeout: null, out: null };
+    await expect(page.ports.runScript(4, 'document.title', { ...where, frame: 'f2' })).resolves.toEqual({ refused: 'tab 4\'s last snapshot has no frame f2; take one with `browser snapshot 4`' });
+    await page.reads.snapshot('3:1', 4, undefined);
+    sent.length = 0;
+    await page.ports.runScript(4, 'document.title', { ...where, frame: 'f2' });
+    expect(sent[0]).toBe('Runtime.evaluate {"expression":"document.title","awaitPromise":true,"replMode":true,"objectGroup":"browser-eval"} @S1');
+    await expect(page.ports.runScript(4, 'document.title', { ...where, frame: 'f1' })).resolves.toEqual({ refused: 'frame f1 has left tab 4\'s page; take a new snapshot' });
+  });
+
+  it('says a frame from another site whose session went since the snapshot has left', async () => {
+    const { page } = fakePage({ ...framedAnswers, 'Runtime.evaluate': new Error('Session with given id not found.') }, undefined, {}, attached);
+    await page.reads.snapshot('3:1', 4, undefined);
+    await expect(page.ports.runScript(4, 'document.title', { waitFor: null, until: null, timeout: null, out: null, frame: 'f2' }))
+      .resolves.toEqual({ refused: 'frame f2 has left tab 4\'s page; take a new snapshot' });
+  });
+
+  it('snapshots the page when a frame from another site fails to answer, and still fails when the page does', async () => {
+    const failing = (session: string) => fakePage({
+      ...framedAnswers,
+      'Accessibility.getFullAXTree': (parameters: Record<string, unknown>, from: string) =>
+        (from === session ? new Error('Session with given id not found.') : framedAnswers['Accessibility.getFullAXTree'](parameters, from)),
+    }, undefined, {}, attached);
+    const lines = String(await failing('S1').page.reads.snapshot('3:1', 4, undefined)).split('\n');
+    expect(lines.filter((line) => line.startsWith('e'))).toEqual(['e1 radio "Yes" required checked', 'e2 file "cover"', 'e3 file "resume"']);
+    await expect(failing('').page.reads.snapshot('3:1', 4, undefined)).rejects.toThrow('Session with given id not found.');
+  });
+});
+
 describe('runScript', () => {
-  const NO_WAIT = { waitFor: null, until: null, timeout: null, out: null };
+  const NO_WAIT = { waitFor: null, until: null, timeout: null, out: null, frame: null };
 
   it('awaits a promise or thenable the script answers, read by value, and lets the reference go', async () => {
     const { page, sent } = fakePage({

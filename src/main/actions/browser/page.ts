@@ -6,7 +6,7 @@ import { isRefused, action } from '../action';
 import { isFilledText, trimmedTextOrNull } from '../input';
 import { KEY_NAMES, keyEventOf, type KeyEvent } from '../../browser/page-keys';
 import { wholeNumber } from '../../browser/browser-tabs';
-import type { BrowserPorts, ScriptOptions } from './browser-ports';
+import type { BrowserPorts, PageNode, ScriptOptions } from './browser-ports';
 import { agentInput, targetTab, type AgentTarget } from './target';
 import { DASHBOARD_FOLDER_NAME } from '../../app/dashboard-folder';
 
@@ -45,7 +45,7 @@ export const browserResize = action<BrowserPorts, AgentTarget & { size: Viewport
 });
 
 // The element a ref names in the tab's last snapshot, once the pane holds the tab.
-function heldNode(ports: BrowserPorts, { pane, tab }: AgentTarget, ref: string): number | Refused {
+function heldNode(ports: BrowserPorts, { pane, tab }: AgentTarget, ref: string): PageNode | Refused {
   const found = targetTab(ports, { pane, tab });
   if (isRefused(found)) return found;
   return ports.refsOf(tab).get(ref) ?? { refused: `tab ${tab}'s last snapshot has no ${ref}; take one with \`browser snapshot ${tab}\`` };
@@ -97,7 +97,7 @@ export const browserPress = action<BrowserPorts, AgentTarget & { key: KeyEvent; 
   async run(ports, input) {
     const held = input.ref === null ? targetTab(ports, input) : heldNode(ports, input, input.ref);
     if (isRefused(held)) return held;
-    await ports.act(input.tab, { kind: 'press', key: input.key, node: typeof held === 'number' ? held : null });
+    await ports.act(input.tab, { kind: 'press', key: input.key, node: 'session' in held ? held : null });
     return { output: `pressed ${input.key.key === ' ' ? 'Space' : input.key.key} in tab ${input.tab}` };
   },
 });
@@ -155,7 +155,7 @@ export const browserEval = action<BrowserPorts, AgentTarget & { script: string }
     const out = trimmedTextOrNull(raw.out);
     if (out !== null && !path.isAbsolute(out)) return { refused: `${out} is not a whole path` };
     if (out !== null && isInAppState(out)) return { refused: `${out} is in a ${DASHBOARD_FOLDER_NAME} folder, which only the app and its commands write` };
-    return { ...target, script: raw.script, waitFor: trimmedTextOrNull(raw.waitFor), until: trimmedTextOrNull(raw.until), timeout, out };
+    return { ...target, script: raw.script, waitFor: trimmedTextOrNull(raw.waitFor), until: trimmedTextOrNull(raw.until), timeout, out, frame: trimmedTextOrNull(raw.frame) };
   },
   async run(ports, { pane, tab, script, ...options }) {
     const found = targetTab(ports, { pane, tab });
