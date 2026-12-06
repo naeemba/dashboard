@@ -5,7 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:58:17.700Z",
-  "updatedAt": "2026-12-06T12:58:17.700Z",
-  "column": "Backlog",
-  "order": 19
+  "updatedAt": "2026-12-06T15:02:36.220Z",
+  "branch": "guards-do-not-expand-the-windows-home-folde",
+  "pullRequest": 571,
+  "comments": [
+    {
+      "at": "2026-12-06T14:58:57.981Z",
+      "body": "Overlap with ba57c614 (#570): both change src/main/workflow/hook-answer.ts and its test, docs/workflow/decisions.md and history.md. Different functions: this card changes resolveWord and CHANGES_EACH, #570 changes foundWrites/nestedCommands. Expect a history.md tail conflict only. Scope note: the card's pwsh Remove-Item and cmd rd examples also needed those verbs read, so Remove-Item, rd, del and erase (any case) joined CHANGES_EACH."
+    },
+    {
+      "at": "2026-12-06T15:02:36.178Z",
+      "body": "Pull request #571 opened: Shell guards: read the Windows home folder and PowerShell/cmd removals and moves https://github.com/naeemba/dashboard/pull/571"
+    }
+  ],
+  "column": "Review",
+  "order": 5
 }

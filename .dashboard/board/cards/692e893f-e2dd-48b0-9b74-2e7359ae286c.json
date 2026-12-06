@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T13:39:47.182Z",
-  "updatedAt": "2026-12-06T14:55:34.570Z",
+  "updatedAt": "2026-12-06T14:56:49.472Z",
   "branch": "browser-click-and-type-answer-what-changed",
   "pullRequest": 569,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-06T14:55:34.570Z",
       "body": "Review loop converged in 3 rounds, ready to merge. It fixed 8 findings and rejected none (commits 1beec188, e72ca6cf, a5e5e39b): a field that only took focus no longer counts as a change; an act whose look afterwards fails still answers as done; frame names are kept per tab; a refused region snapshot leaves the tab's refs and frames alone; docs and tool descriptions updated. The README file list conflicted with main; I merged main in (663cf11d) and kept both lines. CI is green on the head commit. Nothing left open."
+    },
+    {
+      "at": "2026-12-06T14:56:49.441Z",
+      "body": "Pull request #569 merged: browser: click, type and press answer what changed; snapshot takes --selector or --near https://github.com/naeemba/dashboard/pull/569"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 482
 }
