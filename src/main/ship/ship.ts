@@ -1,6 +1,6 @@
 import { basename, dirname, join } from 'node:path';
 import { namedFiles } from '../../shared/ship/named-files';
-import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
+import { insideDashboardFolder } from '../app/dashboard-folder';
 import { BOARD_FOLDER_PATH } from '../board/board-store';
 import { slug } from '../../shared/app/slug';
 import { BUMP_VERSION, KEEP_VERSION, NO_REVIEW_LOOP, REVIEW_LOOP } from '../skills/work-card-skill';
@@ -123,7 +123,7 @@ export function changedFiles(porcelain: string): string[] {
 // over a .dashboard/ edit (and a board sync puts the board's files back to HEAD first), so the
 // exemption costs at most a fast-forward that stays behind, never lost work.
 export function blockingChanges(porcelain: string): string[] {
-  return changedFiles(porcelain.replace(/^\?\?.*$/gm, '')).filter((path) => !path.startsWith(`${DASHBOARD_FOLDER_NAME}/`));
+  return changedFiles(porcelain.replace(/^\?\?.*$/gm, '')).filter((path) => !insideDashboardFolder(path));
 }
 
 // Why a fast-forward of a checkout failed, in words a person can act on. Letting untracked files past

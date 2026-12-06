@@ -22,6 +22,9 @@ export function answering(program: 'gh' | 'glab' | 'git', timeout?: number) {
     }
   };
 }
+// What gh printed, a trimmed line each, blank ones left out.
+export const lines = (output: string) => output.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+
 export type GitHubPorts = { gh(words: string[]): Promise<ProgramAnswer>; wait(milliseconds: number): Promise<void> };
 // gh in the folder, waiting on a real timer: what `dashboard pr` and the app's review start both ask.
 export const gitHubIn = (folder: string, timeout?: number): GitHubPorts => ({ gh: (words) => answering('gh', timeout)(folder, words), wait: delay });

@@ -5,6 +5,8 @@ import { isManagerPath } from '../../shared/manager/manager';
 // The folder everything the dashboard keeps about a page lives in, so there is one thing to commit or
 // to ignore.
 export const DASHBOARD_FOLDER_NAME = '.dashboard';
+// A repository path (forward slashes, from git or GitHub) inside that folder.
+export const insideDashboardFolder = (path: string) => path.startsWith(`${DASHBOARD_FOLDER_NAME}/`);
 
 // A path inside a page's .dashboard. A project's sits in the project itself, so everything the
 // dashboard keeps about it commits or is ignored with the rest of the repository.
