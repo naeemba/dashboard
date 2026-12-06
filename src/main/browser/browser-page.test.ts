@@ -384,6 +384,18 @@ describe('frames', () => {
       .resolves.toEqual({ refused: 'frame f2 has left tab 4\'s page; take a new snapshot' });
   });
 
+  it('keeps refs and frames on the sessions a refused region snapshot attached afresh', async () => {
+    const reattached = { 'Target.attachedToTarget': [{ sessionId: 'S1', targetInfo: { type: 'iframe' } }] };
+    const { page, sent } = fakePage({ ...framedAnswers, 'Runtime.evaluate': { result: { type: 'object', subtype: 'null', value: null } } }, undefined, {}, reattached);
+    await page.reads.snapshot('3:1', 4, undefined);
+    reattached['Target.attachedToTarget'][0].sessionId = 'S2';
+    await expect(page.reads.snapshot('3:1', 4, { selector: 'form', near: null })).resolves.toEqual({ refused: 'nothing in tab 4 matches form' });
+    expect(page.ports.refsOf(4).get('e3')).toEqual({ session: 'S2', node: 2 });
+    sent.length = 0;
+    await page.ports.runScript(4, 'document.title', { waitFor: null, until: null, timeout: null, out: null, frame: 'f2' });
+    expect(sent[0]).toMatch(/ @S2$/);
+  });
+
   it('snapshots the page when a frame from another site fails to answer, and still fails when the page does', async () => {
     const failing = (session: string) => fakePage({
       ...framedAnswers,

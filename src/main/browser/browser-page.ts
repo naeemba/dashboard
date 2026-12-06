@@ -495,13 +495,13 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     };
   }
 
-  // The page as a look found it, kept as the tab's last view: every ref it lists pointed at the
-  // session it is now reached through, and its frames the ones `eval --frame` names, each frame from
-  // another site having been attached afresh (browser-decision-13).
-  function see(id: number, found: readonly PageFrame[], view: PageView): Refs {
+  // What every look owes the tab, answered or not: a look attaches each frame from another site
+  // afresh (browser-decision-13), so every ref it lists is pointed at the session it is now reached
+  // through, and its frames become the ones `eval --frame` names. Only an answered look is also
+  // kept as the tab's last view.
+  function repoint(id: number, found: readonly PageFrame[], view: PageView): Refs {
     const tabRefs = refsOf(id);
     repointRefs(tabRefs, view.listed);
-    views.set(id, view);
     frames.set(id, new Map(found.map((frame) => [frame.name, frame])));
     return tabRefs;
   }
@@ -523,24 +523,27 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // The whole page, or the region the options name: inside the selector's element, or the elements
-  // under the same section as the ref, in its frame. A refused one leaves the tab's last view as it
-  // was: the agent never read this look, so the next act's changes are still told against the last.
+  // under the same section as the ref, in its frame. A refused one still repoints the tab's refs and
+  // frames, but leaves its last view as it was: the agent never read this look, so the next act's
+  // changes are still told against the last.
   async function snapshot(id: number, { selector, near }: SnapshotOptions = { selector: null, near: null }): Promise<string | Refused> {
     const [region, seen] = await Promise.all([selector === null ? undefined : regionOf(id, selector), look(id)]);
+    const view = viewOf(seen.frames, isRefused(region) ? undefined : region);
+    const tabRefs = repoint(id, seen.found, view);
     if (isRefused(region)) return region;
-    const view = viewOf(seen.frames, region);
     let listed: Listed[] = view.listed;
     let label: string | null = null;
     if (selector !== null) {
       listed = listed.filter((each) => each.inRegion);
       label = `in ${selector}`;
     } else if (near !== null) {
-      const around = view.listed.find((each) => refsOf(id).byKey.get(each.key) === near);
+      const around = view.listed.find((each) => tabRefs.byKey.get(each.key) === near);
       if (around === undefined) return { refused: `${near} is not on tab ${id}'s page now; take a whole snapshot` };
       listed = listed.filter((each) => each.frame === around.frame && each.section === around.section);
       label = `near ${near}`;
     }
-    return snapshotText(id, listed, see(id, seen.found, view), seen.frames, label);
+    views.set(id, view);
+    return snapshotText(id, listed, tabRefs, seen.frames, label);
   }
 
   // What changed on the page since the agent last saw it (page-changes.ts), once it had a moment to
@@ -551,7 +554,8 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     const before = views.get(id) ?? null;
     const { found, frames: seen } = await look(id);
     const view = viewOf(seen);
-    const tabRefs = see(id, found, view);
+    const tabRefs = repoint(id, found, view);
+    views.set(id, view);
     const acted = target === null ? undefined : before?.listed.find((each) => each.node.session === target.session && each.node.node === target.node);
     return changesBetween(before, view, tabRefs, acted?.key ?? null).join('\n');
   }

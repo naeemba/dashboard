@@ -197,9 +197,10 @@ layout or capturing a failure.
   from another site (a Greenhouse or Workday form on a company's site) runs in a
   process of its own: the snapshot attaches to it, and to its own frames from
   other sites in turn, and its refs act through that attachment, its file
-  chooser included. Each snapshot attaches afresh (browser-decision-13); a ref
-  into a frame still there is pointed at the new attachment, and one into a
-  frame that has left says to take a new snapshot, as does `eval --frame`. A
+  chooser included. Each snapshot attaches afresh (browser-decision-13), a
+  refused `--selector` or `--near` too; a ref into a frame still there is
+  pointed at the new attachment, and one into a frame that has left says to take
+  a new snapshot, as does `eval --frame`. A
   frame keeps its name (`f2`) for the tab's life, a new frame taking the next
   number (browser-decision-14). A frame that fails to answer (an ad that
   navigated away) is listed empty rather than failing the snapshot, and each
