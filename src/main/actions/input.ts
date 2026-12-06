@@ -14,6 +14,11 @@ export function isFilledTextOrNull(value: unknown): value is string | null {
   return value === null || isFilledText(value);
 }
 
+// Text with its spaces trimmed, or null for none or only spaces: an optional flag's value.
+export function trimmedTextOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
 // A pane id a door sent, checked by isPaneId (terminals.ts). Every action that reads a pane id refuses
 // a missing or misspelt one with NO_PANE, so `pane close` and `browser release` say the same thing for the
 // same empty id.

@@ -3,11 +3,12 @@ import type { Refused } from '../../../shared/app/bridge';
 import { stringOrEmpty } from '../../../shared/app/is-record';
 import type { ViewportSize } from '../../../shared/browser/browser';
 import { isRefused, action } from '../action';
-import { isFilledText } from '../input';
+import { isFilledText, trimmedTextOrNull } from '../input';
 import { KEY_NAMES, keyEventOf, type KeyEvent } from '../../browser/page-keys';
 import { wholeNumber } from '../../browser/browser-tabs';
-import type { BrowserPorts } from './browser-ports';
+import type { BrowserPorts, ScriptOptions } from './browser-ports';
 import { agentInput, targetTab, type AgentTarget } from './target';
+import { DASHBOARD_FOLDER_NAME } from '../../app/dashboard-folder';
 
 // browser.resize, browser.click, browser.type, browser.press, browser.upload and browser.eval: what an agent does to a page it
 // holds, through the browser command. An element is named by a ref from the tab's last snapshot
@@ -136,19 +137,30 @@ export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; f
 
 // A script the agent wrote, run in the page it holds: anything a page's own code may do, which is
 // why it is an action and not a read.
-export const browserEval = action<BrowserPorts, AgentTarget & { script: string; waitFor: string | null }, { output: string }>('browser.eval', {
+// The longest `--timeout` a wait takes: a tool call holds its session for as long.
+export const LONGEST_WAIT_SECONDS = 120;
+// An app's own state, such as the board's cards, which the app writes past every hook guarding them.
+const isInAppState = (file: string): boolean => file.split(/[\\/]/).includes(DASHBOARD_FOLDER_NAME);
+export const browserEval = action<BrowserPorts, AgentTarget & { script: string } & ScriptOptions, { output: string }>('browser.eval', {
   words: ['tab', 'script'],
   input(raw) {
     const target = agentInput(raw);
     if (isRefused(target)) return target;
     if (typeof raw.script !== 'string' || raw.script.trim() === '') return { refused: 'the script is empty' };
-    const waitFor = stringOrEmpty(raw.waitFor).trim();
-    return { ...target, script: raw.script, waitFor: waitFor === '' ? null : waitFor };
+    const timed = raw.timeout !== undefined && raw.timeout !== null;
+    const timeout = timed ? wholeNumber(raw.timeout) : null;
+    if (timed && (timeout === null || timeout < 1 || timeout > LONGEST_WAIT_SECONDS)) {
+      return { refused: `--timeout takes a whole number of seconds from 1 to ${LONGEST_WAIT_SECONDS}` };
+    }
+    const out = trimmedTextOrNull(raw.out);
+    if (out !== null && !path.isAbsolute(out)) return { refused: `${out} is not a whole path` };
+    if (out !== null && isInAppState(out)) return { refused: `${out} is in a ${DASHBOARD_FOLDER_NAME} folder, which only the app and its commands write` };
+    return { ...target, script: raw.script, waitFor: trimmedTextOrNull(raw.waitFor), until: trimmedTextOrNull(raw.until), timeout, out };
   },
-  async run(ports, { pane, tab, script, waitFor }) {
+  async run(ports, { pane, tab, script, ...options }) {
     const found = targetTab(ports, { pane, tab });
     if (isRefused(found)) return found;
-    const said = await ports.runScript(tab, script, waitFor);
+    const said = await ports.runScript(tab, script, options);
     return isRefused(said) ? said : { output: said };
   },
 });

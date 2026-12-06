@@ -67,7 +67,7 @@ and `page-reader.ts` turns it into markdown, so the rules are tested without a
 browser. Console errors and failed requests come from Electron's own events,
 kept from a tab's first load, so they are there before anyone asks.
 
-## browser-decision-7: Pages go to this browser, and a script is a file
+## browser-decision-7: Pages go to this browser, a long script is a file
 
 A retro on 2026-11-24 counted no `browser_` call against 140 to Playwright and
 Claude in Chrome: their page scripts were capped at 1 KB, Playwright refused
@@ -80,6 +80,9 @@ a file with a one-line reply, so a long answer does not fill the session. A
 short answer is printed instead: saving every one cost a second call to read a
 count, and piping the reply line into `cat` failed. Past 2000 characters, about
 a screen, it goes to the file.
+A short script goes inline with `--code` since 2026-12-06: agents wrote 57 of
+106 scripts to a file in /tmp only to run them. The file stays for a long one,
+which a command line would cut or quote away.
 `--wait-for` replaces the `sleep` a script took to let a page render. It is an
 action because a script can click, type and navigate like the actions do.
 
