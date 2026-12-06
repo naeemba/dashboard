@@ -29,10 +29,13 @@ export function repositoryTop(folder: string, exists: (path: string) => boolean)
   }
 }
 
-// A word of the command as a path from `base`, with `$PWD`, `~` and `$HOME` read. On Windows the shell is Git
-// Bash, whose `/c/work` is `C:\work`, where node would read `C:\c\work`.
+// A word of the command as a path from `base`, with `$PWD`, `~` and the home folder read: `$HOME`, and
+// Windows' `$USERPROFILE` (Git Bash), `$env:USERPROFILE` (PowerShell) and `%USERPROFILE%` (cmd), in any
+// case, as PowerShell and cmd read a name. On Windows the shell is Git Bash, whose `/c/work` is
+// `C:\work`, where node would read `C:\c\work`.
 export function resolveWord(word: string, base: string, platform = process.platform): string {
-  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base).replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, os.homedir());
+  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base)
+    .replace(/^(?:~|\$(?:env:)?(?:HOME|USERPROFILE)|\$\{(?:HOME|USERPROFILE)\}|%USERPROFILE%)(?=\/|$)/i, os.homedir());
   if (platform !== 'win32') return path.posix.resolve(base, expanded);
   return path.win32.resolve(base, expanded.replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`));
 }
@@ -364,8 +367,10 @@ export function partsWithFolders(command: string, folder: string) {
 // `maskQuotes` and `maskTests` of the command, so a `>` in a quoted message or a comparison is none.
 // ponytail: `>& file` is not read, since `simpleCommands` cuts the line at its `&`.
 const REDIRECT = /(?<![<>])\d*>>?\|?\s*(?!&)("[^"]*"|'[^']*'|[^\s;|&<>()]+)/g;
-// The verbs that change every path they are given: removed, moved away, made, changed in place.
-const CHANGES_EACH = 'rm|rmdir|mv|touch|mkdir|chmod|chown|truncate|tee|unlink|shred';
+// The verbs that change every path they are given: removed, moved away, made, changed in place. Then
+// the removals of PowerShell and cmd, in any case: `Remove-Item`, and `rd`, `del` and `erase`, which
+// both read (`rmdir` is in the first list). A cmd switch (`/s`) is read as a path, which keeps nothing.
+const CHANGES_EACH = `rm|rmdir|mv|touch|mkdir|chmod|chown|truncate|tee|unlink|shred|${['remove-item', 'rd', 'del', 'erase'].map(anyCase).join('|')}`;
 // The verbs that write only their last path, copying the others into it.
 const WRITES_LAST = 'cp|install|ln|rsync';
 // The flag that edits in place, for each verb that has one. Perl's -I, -M, -m, -e, -x and -E take the

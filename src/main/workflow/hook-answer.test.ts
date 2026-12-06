@@ -34,8 +34,10 @@ describe('resolveWord', () => {
     expect(resolveWord('/c/work', '/x', 'linux')).toBe('/c/work');
   });
 
-  it('reads ~ and $HOME as the home folder', () => {
-    for (const word of ['~/a', '$HOME/a', '${HOME}/a']) expect(resolveWord(word, path.resolve('/x'))).toBe(path.join(os.homedir(), 'a'));
+  it('reads ~, $HOME and each Windows spelling of the home folder as the home folder', () => {
+    const words = ['~/a', '$HOME/a', '${HOME}/a', '$USERPROFILE/a', '${USERPROFILE}/a', '$env:USERPROFILE/a', '$env:userprofile/a', '%USERPROFILE%/a', '%userprofile%/a'];
+    for (const word of words) expect(resolveWord(word, path.resolve('/x'))).toBe(path.join(os.homedir(), 'a'));
+    expect(resolveWord('$USERPROFILEX/a', path.resolve('/x'))).toBe(path.resolve('/x', '$USERPROFILEX/a'));
   });
 });
 

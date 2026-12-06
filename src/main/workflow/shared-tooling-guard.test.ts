@@ -75,6 +75,11 @@ describe('shared-tooling guard', () => {
     expect(runs(String.raw`sh -c "rm \"$HOME/.claude/x\""`)).toBe(true);
     expect(runs(String.raw`bash -c "rm ~/.cl\\aude/x"`)).toBe(true);
     expect(runs(String.raw`powershell -Command "rm \"$HOME\.claude\x\""`)).toBe(true);
+    expect(runs(String.raw`pwsh -c 'Remove-Item -Recurse $env:USERPROFILE\.claude\rules'`)).toBe(true);
+    expect(runs(String.raw`cmd //c "rd /s /q %USERPROFILE%\.claude\rules"`)).toBe(true);
+    expect(runs(String.raw`cmd /c "DEL %userprofile%\.claude\settings.json"`)).toBe(true);
+    expect(runs('rm -rf "$USERPROFILE/.claude/rules"')).toBe(true);
+    expect(runs(String.raw`cmd //c "rd /s /q %USERPROFILE%\work\old"`)).toBe(false);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
     expect(runs('cp a --target-directory="$HOME/.claude"')).toBe(true);

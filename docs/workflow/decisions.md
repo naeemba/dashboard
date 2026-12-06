@@ -445,7 +445,8 @@ Write or NotebookEdit, or a shell command that writes, of a path in `~/.claude` 
 its own path; the path's links are followed too (`src/main/workflow/shared-tooling-guard.ts`). The
 refusal says to ask main in the report. What the shell guard reads (`shellWrites` in
 `hook-answer.ts`, which the board guard reads too): a redirect outside quotes (`>|` included),
-`tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like (and `mv`'s
+`tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like, PowerShell's
+and cmd's `Remove-Item`, `rd`, `del` and `erase` among them (and `mv`'s
 `-t`/`--target-directory` folder), and the `-t` folder or last path of `cp`, `install` and `ln`
 (only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
 inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's
@@ -455,7 +456,8 @@ dequoted as bash hands it on, and the `\` left after that is read as `/`), a `$'
 closing `'` past any `\'` and its escapes decoded as bash decodes them (`$'.cl\x61ude'`, an
 octal one cut to a byte, the body ended at a NUL; `$$'x'` is the pid and a plain quote),
 words cut at space, tab and newline only, as bash cuts them (a
-`#` after a form feed starts no comment), `~`, `$HOME` and `$PWD` expanded,
+`#` after a form feed starts no comment), `~`, `$HOME`, `$PWD` and the Windows home folder
+(`$USERPROFILE`, `$env:USERPROFILE`, `%USERPROFILE%`, any case) expanded,
 and the report file of GNU `time -o`/`--output`. A `find` writes its start paths with `-delete`,
 and runs its `-exec` command once per start path standing for `{}`, up to its
 `\;` or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are

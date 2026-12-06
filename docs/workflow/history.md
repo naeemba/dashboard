@@ -154,3 +154,7 @@ One line per merged change: date and why.
 - 2026-12-06 — the words before a verb are cut at blanks outside quotes, as `wordsOf` cuts them,
   so a wrapper's quoted value with a space (`env A="x y" rm ~/.claude/x`,
   `sudo -u "a b" rm ~/.claude/x`) no longer hides the verb behind it
+- 2026-12-06 — the shell guards read the Windows home folder (`$USERPROFILE`, `$env:USERPROFILE`,
+  `%USERPROFILE%`) as `~`, and PowerShell's and cmd's `Remove-Item`, `rd`, `del` and `erase` as
+  removals, so `pwsh -c 'Remove-Item -Recurse $env:USERPROFILE\.claude\rules'` and
+  `cmd //c "rd /s /q %USERPROFILE%\.claude\rules"` are refused like `rm -rf ~/.claude/rules`
