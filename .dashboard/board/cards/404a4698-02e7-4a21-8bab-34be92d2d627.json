@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-06T11:24:38.284Z",
-  "updatedAt": "2026-12-06T13:45:11.765Z",
+  "updatedAt": "2026-12-06T13:46:35.942Z",
   "branch": "browser-read-warns-when-the-page-text-is-su",
   "pullRequest": 565,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-06T13:45:11.765Z",
       "body": "Review loop converged in 1 round, ready to merge. Round 1 found one nit: a test now covers a page exactly 3 screens tall (fb2e7012). Nothing rejected, nothing open, no conflicts. CI is green on the head commit."
+    },
+    {
+      "at": "2026-12-06T13:46:35.907Z",
+      "body": "Pull request #565 merged: browser read: note a short read of a tall page and point at --scroll https://github.com/naeemba/dashboard/pull/565"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 478
 }
