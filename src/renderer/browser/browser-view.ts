@@ -1,7 +1,8 @@
 import './browser.css';
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { NO_TABS, type BrowserState, type BrowserStep, type BrowserTab, type BrowserVerb } from '../../shared/browser/browser';
-import { BROWSER_ACTIONS, type BrowserCommand } from '../../shared/keys/browser-actions';
+import type { BrowserCommand } from '../../shared/keys/browser-actions';
+import { actionByName } from '../../shared/keys/actions';
 import { failureText } from '../../shared/errors/failure';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
@@ -71,8 +72,8 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
   // so a key changed in the settings is the one it names.
   const stepButton = (step: BrowserStep, glyph: IconName): HTMLButtonElement => {
     const name = `browser-${step}`;
-    const text = BROWSER_ACTIONS.find((entry) => entry.name === name)?.description ?? step;
-    const button = iconOnlyButton('browser-step', glyph, text, () => run('step', { step }));
+    const text = actionByName(name)?.description ?? step;
+    const button = iconOnlyButton('browser-step', glyph, text, () => commands[step]());
     button.tabIndex = -1;
     button.addEventListener('mouseenter', () => { button.title = `${text} (${options.binding(name)})`; });
     return button;
