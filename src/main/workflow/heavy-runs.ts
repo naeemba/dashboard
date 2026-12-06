@@ -12,7 +12,7 @@
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, posix, relative } from 'node:path';
+import { basename, dirname, isAbsolute, relative } from 'node:path';
 import { allCommands, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
@@ -132,7 +132,7 @@ function topFolder(folder: string): boolean {
   if (!/^(?:[~/]|\$\{?HOME\b|[A-Za-z]:[\\/])/.test(folder)) return false;
   const resolved = resolveWord(folder, '/');
   const up = relative(resolved, homedir());
-  return resolved === dirname(resolved) || posix.resolve('/', folder) === '/tmp' || resolved === tmpdir() || (!up.startsWith('..') && !isAbsolute(up));
+  return resolved === dirname(resolved) || resolveWord(folder, '/', 'linux') === '/tmp' || resolved === tmpdir() || (!up.startsWith('..') && !isAbsolute(up));
 }
 
 // Whether a test runner is rooted at a topFolder, where even one test file has it crawl every
