@@ -194,7 +194,7 @@ export const anyCase = (word: string) => [...word].map((letter) => `[${letter.to
 
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
-// The command line a shell is handed to run, unquoted: the word after `sh -c` (bash, zsh, dash too),
+// The command line a shell is handed to run, unquoted: the operand after `sh -c` (bash, zsh, dash too),
 // its quotes taken off as any word's, or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c`
 // from Git Bash) runs. cmd and PowerShell escape with `^` and a backtick, never `\`, which is their path's separator: their body's `\`
 // is handed on as `/`, which Windows reads the same, so reading it as bash keeps `C:\work\.claude` whole.
@@ -202,12 +202,24 @@ const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase
 function shellBody(part: string): string | null {
   const shell = invocation(part, 'sh|bash|zsh|dash');
   if (shell) {
-    const flag = shell.words.findIndex((word) => /^-\w*c$/.test(word));
-    return flag === -1 ? null : shell.words[flag + 1] ?? null;
+    const flag = shell.words.findIndex((word) => /^-[^-]*c/.test(word));
+    return flag === -1 ? null : firstOperand(shell.words.slice(flag + 1));
   }
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
   return body === undefined ? null : unquoted(body).replaceAll('\\', '/');
+}
+
+// The first word of a shell's that is not an option, the string a `-c` (anywhere in its cluster:
+// `-ec`, `-ce`) runs: other flags (`-e`, `+x`) and an `-o`/`-O` setting's name are skipped, up to `--`.
+function firstOperand(words: readonly string[]): string | null {
+  for (let index = 0; index < words.length; index += 1) {
+    const word = words[index];
+    if (word === '--') return words[index + 1] ?? null;
+    if (/^[-+][oO]$/.test(word)) index += 1;
+    else if (!/^[-+]/.test(word)) return word;
+  }
+  return null;
 }
 
 // What may stand before a verb: a compound command's keyword (`do`, `then`, `if`: the line's split

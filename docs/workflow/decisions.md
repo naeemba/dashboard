@@ -554,6 +554,10 @@ maintained parser was weighed in place of the reader, timed in node on this mach
   means rewriting all six guards' readings, not one reader.
 
 So the reader stays, and each gap is fixed in it with a test: `cutOutsideQuotes`, `dequoted` and
-`maskQuotes`, the three loops every reading goes through. The two fixes add about 8 µs to a line's
+`maskQuotes`, the three loops the line's cutting and its words go through. Some readers still match
+the raw line and are not covered yet: `pastWrappers` cuts at blanks, `foundWrites` matches `-delete`
+and `-fprint`, the `find -exec` end in `nestedCommands` knows only `\;`, `';'`, `";"` and `+`, and
+`running-app-guard.ts` matches `-a Dashboard`, so `find ~/.claude $'-delete'` still gets through
+them. The two fixes add about 8 µs to a line's
 reading (62 to 70 µs for `shellWrites`). Revisit if a parser appears that is synchronous, matches
 bash on these lines, and loads in a few milliseconds.
