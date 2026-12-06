@@ -450,7 +450,10 @@ refusal says to ask main in the report. What the shell guard reads (`shellWrites
 inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's
 too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"` keeps its
 `\`, a `\` ending a line is taken out with its newline, and a `cmd /c` or PowerShell body's `\`
-is read as `/`), `~`, `$HOME` and `$PWD` expanded,
+is read as `/`), a `$'…'` read to its closing `'` past any `\'` and its escapes decoded as
+bash decodes them (`$'.cl\x61ude'`, an octal one cut to a byte, the body ended at a NUL; `$$'x'`
+is the pid and a plain quote), words cut at space, tab and newline only, as bash cuts them (a
+`#` after a form feed starts no comment), `~`, `$HOME` and `$PWD` expanded,
 and the report file of GNU `time -o`/`--output`. A `find` writes its start paths with `-delete`,
 and runs its `-exec` command once per start path standing for `{}`, up to its
 `\;` or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are
@@ -534,3 +537,27 @@ commands. Nothing at release time asked whether it was still true.
 - File paths, not pull request titles or labels: a path is what the change did, and needs no one to
   remember a label.
 - A resume skips it: the run it watches was dispatched already.
+
+## workflow-decision-19: The guards read a command line by hand, not with a bash parser
+
+Agreed on 2026-12-06. Four fixes in a row (#533, #536, #542, then this one) each closed a gap in the
+hand-written reader in `hook-answer.ts`, the last two a line bash runs that the reader took for a
+comment or a quote: `echo hi<form feed>#; rm ~/.claude/x` and `echo $'\'' ; rm ~/.claude/x`. A
+maintained parser was weighed in place of the reader, timed in node on this machine:
+
+- tree-sitter-bash (web-tree-sitter, 1.5 MB of wasm): about 16 ms to load and 5 ms for the first
+  parse, on every Bash call the hook sees. It reads `x<form feed>#rm` as a comment too, so it
+  does not match bash by construction even on the gap that asked for it.
+- sh-syntax (mvdan/sh built to wasm, 4.4 MB): reads both lines as bash does, but costs 55 to 75
+  ms a call, and parses only asynchronously, while every guard is synchronous.
+- Either way, every guard reads strings (`simpleCommands`, `pastWrappers`, `wordsOf`), so a tree
+  means rewriting all six guards' readings, not one reader.
+
+So the reader stays, and each gap is fixed in it with a test: `cutOutsideQuotes`, `dequoted` and
+`maskQuotes`, the three loops the line's cutting and its words go through. Some readers still match
+the raw line and are not covered yet: `pastWrappers` cuts at blanks, `foundWrites` matches `-delete`
+and `-fprint`, the `find -exec` end in `nestedCommands` knows only `\;`, `';'`, `";"` and `+`, and
+`running-app-guard.ts` matches `-a Dashboard`, so `find ~/.claude $'-delete'` still gets through
+them. The two fixes add about 8 µs to a line's
+reading (62 to 70 µs for `shellWrites`). Revisit if a parser appears that is synchronous, matches
+bash on these lines, and loads in a few milliseconds.
