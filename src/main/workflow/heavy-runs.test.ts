@@ -100,6 +100,15 @@ describe('startsHeavyRun', () => {
     expect(startsHeavyRun('npx vitest run --root /home probe.test.ts')).toBe(true);
   });
 
+  it.runIf(process.platform === 'win32')('is heavy: npx vitest run --root C:/ probe.test.ts', () => {
+    expect(startsHeavyRun('npx vitest run --root C:/ probe.test.ts')).toBe(true);
+  });
+
+  // Z: is never the runner's home drive: `relative` answers it with the home path itself.
+  it.runIf(process.platform === 'win32')('is light: npx vitest run --root /z/work src/a.test.ts', () => {
+    expect(startsHeavyRun('npx vitest run --root /z/work src/a.test.ts')).toBe(false);
+  });
+
   // `~` expands before `..` is read: with home at /home/me this is /home/tmp, not /tmp.
   it.skipIf(process.platform === 'win32' || dirname(homedir()) === '/')('is light: npx vitest run --root ~/../tmp src/a.test.ts', () => {
     expect(startsHeavyRun('npx vitest run --root ~/../tmp src/a.test.ts')).toBe(false);
@@ -354,6 +363,10 @@ describe('heavyRunGuard', () => {
 
   it('tells a run rooted at the top to put its file in the worktree', () => {
     expect(reason('npx vitest run --root / /tmp/probe.test.ts')).toContain('put the test file in the worktree');
+  });
+
+  it('registers a package manager given its own --dir at home, which roots no runner', () => {
+    expect(reason('pnpm --dir ~ check')).toContain('Register it with');
   });
 
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
