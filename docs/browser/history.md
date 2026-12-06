@@ -72,3 +72,6 @@ One line per merged change: date and why.
 - 2026-12-06 — `browser read` notes when its text is short for a page several
   screens tall and points at `--scroll`, because scrolling stopped being done
   on every read and a LinkedIn profile read of ~299 tokens missed its Projects
+- 2026-12-06 — `browser screenshot --full` says when a page is too tall to read
+  once shrunk to the model's 2576-pixel long edge and 3.75 megapixels, because
+  a 16000-pixel page arrives as an unreadable strip and its tokens buy nothing

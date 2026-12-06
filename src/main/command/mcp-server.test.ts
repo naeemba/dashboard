@@ -63,6 +63,13 @@ describe('callTool', () => {
     expect(answer.content).toEqual([{ type: 'image', data: 'BASE64', mimeType: 'image/png' }, { type: 'text', text: '/shots/tab-1.png' }]);
   });
 
+  it('reads the picture from the first line when a note follows the path', async () => {
+    const read: string[] = [];
+    await callTool(tool('browser_screenshot'), [], async () => ({ code: 0, output: '/shots/tab-1.png\npage is 16000px tall\n' }),
+      async (file) => { read.push(file); return 'BASE64'; });
+    expect(read).toEqual(['/shots/tab-1.png']);
+  });
+
   it('browser_eval is not answered as a picture: its short answer comes back whole as text', async () => {
     expect(toolNamed('browser_eval')?.image).toBe(false);
     const said = 'tab 4\'s script answered:\n[\n  "Engineer"\n]\n';

@@ -5,7 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T13:39:39.646Z",
-  "updatedAt": "2026-12-06T13:39:39.647Z",
-  "column": "Backlog",
-  "order": 21
+  "updatedAt": "2026-12-06T14:04:26.345Z",
+  "branch": "browser-read-find-returns-only-the-sections",
+  "comments": [
+    {
+      "at": "2026-12-06T14:04:26.345Z",
+      "body": "Overlap check: #566 (iframes snapshot, card 8f1d259e) changes files this card will also change: src/main/browser/browser-cli.ts, browser-page.ts, browser-requests.ts, src/main/command/mcp-tools.ts, src/main/skills/dashboard-browser-skill.ts, docs/browser/{README,decisions,history}.md. Different area: #566 adds eval --frame and frame-aware snapshot; it does not touch readPage, page-reader.ts or the read verb's parse/flags line. This card adds a new page-reader-find module and only the read lines of those files, so any conflict should be a line or two in the usage text, mcp-tools and the skill."
+    }
+  ],
+  "column": "Doing",
+  "order": 1
 }
