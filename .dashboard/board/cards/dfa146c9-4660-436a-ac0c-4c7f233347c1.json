@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-05T23:28:25.102Z",
-  "updatedAt": "2026-12-06T11:57:33.363Z",
+  "updatedAt": "2026-12-06T11:58:36.368Z",
   "branch": "ship-and-review-into-a-worktree-an-idle-pan",
   "pullRequest": 557,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-06T11:57:33.363Z",
       "body": "Review loop converged in 2 rounds. Round 1 fixed 3 findings in d2d88d6c: ship/review now take one worktreeHeld answer instead of two ports paired at each call site; a sweep review's hold is noted once per holding pane; projectOfFolder moved to its own module. CI green on the head commit. Converged, ready to merge."
+    },
+    {
+      "at": "2026-12-06T11:58:36.331Z",
+      "body": "Pull request #557 merged: ship and review into a worktree an idle pane holds say so, as pane run does https://github.com/naeemba/dashboard/pull/557"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 472
 }
