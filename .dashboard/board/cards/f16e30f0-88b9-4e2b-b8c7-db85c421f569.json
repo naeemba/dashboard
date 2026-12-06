@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:58:17.700Z",
-  "updatedAt": "2026-12-06T14:56:55.946Z",
+  "updatedAt": "2026-12-06T14:58:57.982Z",
   "branch": "guards-do-not-expand-the-windows-home-folde",
+  "comments": [
+    {
+      "at": "2026-12-06T14:58:57.981Z",
+      "body": "Overlap with ba57c614 (#570): both change src/main/workflow/hook-answer.ts and its test, docs/workflow/decisions.md and history.md. Different functions: this card changes resolveWord and CHANGES_EACH, #570 changes foundWrites/nestedCommands. Expect a history.md tail conflict only. Scope note: the card's pwsh Remove-Item and cmd rd examples also needed those verbs read, so Remove-Item, rd, del and erase (any case) joined CHANGES_EACH."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
