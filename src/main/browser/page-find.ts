@@ -1,0 +1,65 @@
+// `browser read --find`: only the blocks of the page that match, each under its nearest heading with
+// a block either side, so an agent after one fact spends its tokens on that fact and not the page.
+// It works on the markdown readPage makes, a block a line: a paragraph, a list item, a table row.
+import { failureText } from '../../shared/errors/failure';
+import { cutToTokens, estimateTokens, pageBody, pageHeader, type ReaderPage, type Reading } from './page-reader';
+
+// Text is found anywhere in a block, in any case; `/source/flags` is a regular expression, in any
+// case too. g and y are dropped: they make a pattern remember where it last matched.
+export function findPattern(typed: string): RegExp | { refused: string } {
+  if (typed.trim() === '') return { refused: '--find takes the text or /regex/ to look for' };
+  const literal = /^\/(.+)\/([a-z]*)$/s.exec(typed);
+  if (literal === null) return new RegExp(typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  try {
+    return new RegExp(literal[1], [...new Set(`${literal[2].replace(/[gy]/g, '')}i`)].join(''));
+  } catch (error: unknown) {
+    return { refused: `--find ${typed} is not a regular expression: ${failureText(error)}` };
+  }
+}
+
+export type Found = Reading & { matches: number; pageTokens: number };
+
+const HEADING = /^#{1,6} /;
+
+// The matching blocks with a neighbour either side from their own section, under the section's
+// heading; '…' where blocks between two shown ones were left out. A fence line is no block: a match
+// inside code shows its line alone.
+// ponytail: a block is a line, so a long paragraph is shown whole; split by sentence if that costs.
+export function findInPage(page: ReaderPage, pattern: RegExp, maxTokens: number): Found {
+  const header = pageHeader(page);
+  const body = pageBody(page);
+  const pageTokens = estimateTokens(`${header}\n\n${body}`);
+  const lines = body.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('```'));
+  let heading = -1;
+  const sectionOf = lines.map((line, at) => (HEADING.test(line) ? (heading = at) : heading));
+  const shown = new Set<number>();
+  let matches = 0;
+  lines.forEach((line, at) => {
+    if (!pattern.test(line)) return;
+    matches += 1;
+    for (const near of [at - 1, at, at + 1]) if (sectionOf[near] === sectionOf[at]) shown.add(near);
+  });
+  const out: string[] = [];
+  let last = -2;
+  for (const at of [...shown].sort((a, b) => a - b)) {
+    const section = sectionOf[at];
+    if (last < 0 || sectionOf[last] !== section) {
+      out.push('');
+      if (section >= 0 && !shown.has(section)) out.push(lines[section]);
+    } else if (at !== last + 1) out.push('…');
+    out.push(lines[at]);
+    last = at;
+  }
+  return { ...cutToTokens(`${header}\n${out.join('\n')}`.trimEnd(), maxTokens), matches, pageTokens };
+}
+
+// What `browser read --find` prints: how many blocks matched and that the rest was left out, first.
+export function foundText(id: number, found: Found, typed: string, maxTokens: number, short = false): string {
+  const note = short ? '\nshort for this page: content may load on scroll, try --scroll' : '';
+  if (found.matches === 0) return `tab ${id}: no match for ${typed} in ~${found.pageTokens} tokens${note}\n\n${found.text}`;
+  const count = `${found.matches} ${found.matches === 1 ? 'match' : 'matches'} for ${typed}`;
+  const spent = found.cut
+    ? `~${maxTokens} of ~${found.tokens} tokens; cut, so --max-tokens or a narrower --find for the rest`
+    : `~${found.tokens} tokens`;
+  return `tab ${id}: ${count}, ${spent}; the rest of the page's ~${found.pageTokens} left out${note}\n\n${found.text}`;
+}

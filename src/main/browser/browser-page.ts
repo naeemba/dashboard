@@ -8,6 +8,7 @@ import type { PageAct, ScriptOptions } from '../actions/browser/browser-ports';
 import { isRefused } from '../actions/action';
 import { heldTab, tabLines } from './browser-holds';
 import { PageTimeout, type PagePorts } from './browser-views';
+import { findInPage, findPattern, foundText } from './page-find';
 import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
 import { unreadableShotNote } from './shot-size';
 import { snapshotOf, type AXNode, type FileInputNode } from './page-snapshot';
@@ -96,7 +97,7 @@ const SCROLL_SCRIPT = `async (steps) => {
   page.scrollTop = start;
 }`;
 
-type ReadOptions = { maxTokens: number | null; selector: string | null; scroll: boolean };
+type ReadOptions = { maxTokens: number | null; selector: string | null; scroll: boolean; find: string | null };
 type ShotOptions = { full: boolean; element: string | null };
 
 const notASelector = (selector: string, reason: string): string => `${selector} is not a selector the page takes: ${reason}`;
@@ -260,13 +261,19 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     }
   }
 
-  async function read(id: number, { maxTokens, selector, scroll }: ReadOptions): Promise<string | Refused> {
+  async function read(id: number, { maxTokens, selector, scroll, find }: ReadOptions): Promise<string | Refused> {
+    const pattern = find === null ? null : findPattern(find);
+    if (pattern !== null && !(pattern instanceof RegExp)) return pattern;
     if (scroll) await evaluate(id, `(${SCROLL_SCRIPT})(${LAZY_STEPS})`).catch(() => undefined);
     const page = await evaluate(id, `(${READ_SCRIPT})(${JSON.stringify(selector)})`);
     if ('thrown' in page) return { refused: selector === null ? `tab ${id}'s page could not be read: ${page.thrown}` : notASelector(selector, page.thrown) };
     const value = page.value as ReaderPage;
     if (selector !== null && value.tree === null) return { refused: `nothing in tab ${id} matches ${selector}` };
     const budget = maxTokens ?? DEFAULT_READ_TOKENS;
+    if (find !== null && pattern !== null) {
+      const found = findInPage(value, pattern, budget);
+      return foundText(id, found, find, budget, shortForPage(found.pageTokens, value.screens, { scroll, selector }));
+    }
     const reading = readPage(value, budget);
     return readingText(id, reading, budget, shortForPage(reading.tokens, value.screens, { scroll, selector }));
   }

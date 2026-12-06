@@ -127,7 +127,8 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('browser reset', 'Lay the page out at the view\'s own size again', [TAB]),
   tool('browser read', 'The page\'s main content as markdown, with its token estimate', [
     TAB, flag('max-tokens', 'cut at this many', 'number'), flag('selector', 'read only this CSS selector'),
-    flag('scroll', 'scroll down first, so sections a page loads on scrolling (a LinkedIn profile\'s) are read', 'boolean')]),
+    flag('scroll', 'scroll down first, so sections a page loads on scrolling (a LinkedIn profile\'s) are read', 'boolean'),
+    flag('find', 'only the blocks that match this text, or /regex/, any case, each under its heading with a block either side')]),
   tool('browser screenshot', 'A picture of the page', [
     TAB, flag('full', 'the whole page, not only the view', 'boolean'), flag('element', 'only this CSS selector')], true, true),
   tool('browser snapshot', 'What can be clicked or typed in, each with a ref, under its section, with required fields still empty named last', [TAB]),
