@@ -78,3 +78,6 @@ One line per merged change: date and why.
 - 2026-12-06 — click, type and press answer what changed on the page, with refs,
   and `snapshot` takes `--selector` or `--near` for one region, because filling
   seven Experience entries took 48 clicks and 47 whole snapshots
+- 2026-12-06 — `browser read --find` prints only the blocks that match, under
+  their heading with a block either side, because an agent after one fact
+  read up to 4000 tokens of the page or guessed a `--selector`

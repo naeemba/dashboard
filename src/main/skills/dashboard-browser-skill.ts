@@ -40,7 +40,12 @@ time:
    and \`browser_claim\` takes one. Every other tool takes that id. To check a
    page of your own without a server, open it as a \`data:text/html,...\` address;
    a \`file:\` address is refused.
-2. \`browser_read\` prints the page's main content as markdown, cut at ${DEFAULT_READ_TOKENS}
+2. After one fact on a page (a salary, a date, a price, a name), \`browser_read\`
+   with \`find\` first: the text, or a /regex/, any case. It prints only the
+   blocks that match, each under its heading with a block either side, and
+   says how many matched; a few hundred tokens where the page is thousands.
+   "no match" means look for another word, or read the page.
+   \`browser_read\` alone prints the page's main content as markdown, cut at ${DEFAULT_READ_TOKENS}
    tokens unless \`max-tokens\` says otherwise; \`selector\` reads one part. \`scroll\`
    scrolls down the page first, so sections a page loads on scrolling (a
    LinkedIn profile's) are read; it loads more of an endless feed, so leave it

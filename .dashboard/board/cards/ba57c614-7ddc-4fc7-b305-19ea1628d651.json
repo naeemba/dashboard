@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:10:36.655Z",
-  "updatedAt": "2026-12-06T12:10:36.655Z",
-  "column": "Backlog",
-  "order": 18
+  "updatedAt": "2026-12-06T14:46:40.802Z",
+  "branch": "shell-guards-readers-outside-the-shared-loo",
+  "column": "Doing",
+  "order": 0
 }

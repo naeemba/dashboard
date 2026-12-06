@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T13:39:39.646Z",
-  "updatedAt": "2026-12-06T14:12:36.800Z",
+  "updatedAt": "2026-12-06T14:46:35.923Z",
   "branch": "browser-read-find-returns-only-the-sections",
   "pullRequest": 568,
   "comments": [
@@ -16,8 +16,16 @@
     {
       "at": "2026-12-06T14:12:36.762Z",
       "body": "Pull request #568 opened: browser read --find: print only the blocks of the page that match https://github.com/naeemba/dashboard/pull/568"
+    },
+    {
+      "at": "2026-12-06T14:45:14.031Z",
+      "body": "Review loop: floor-addressed after 3 rounds, and the low tail was fixed too. Commits 316c60b5, d6014a36, a02148fb, 55ef7585. Merges cleanly. CI on 55ef7585: checks, windows and Analyze pass. The CodeQL gate fails only on the deliberate /(a+)+$/ in page-find.test.ts:100, the regex the 200 ms timeout test needs. Open: dismiss that alert in GitHub as 'used in tests', then it is ready to merge."
+    },
+    {
+      "at": "2026-12-06T14:46:35.852Z",
+      "body": "Pull request #568 merged: browser read --find: print only the blocks of the page that match https://github.com/naeemba/dashboard/pull/568"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 481
 }
