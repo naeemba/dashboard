@@ -16,7 +16,7 @@ const boardOnly = { ok: true, output: 'ahead\n.dashboard/board/cards/1.json\n.da
 const merges = (github: { asked: string[] }) => github.asked.filter((each) => each === MERGE).length;
 
 describe('a land whose merge GitHub refused because the base moved', () => {
-  it('merges again when everything the base gained since the checks is board files', async () => {
+  it('merges again when everything the base gained since the land read it is board files', async () => {
     const github = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [green], 'pr merge': [baseMoved, green], 'api --hostname': [tip, boardOnly] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at abc123', base: 'main', branch: 'fix-it' });
     expect(github.asked).toEqual(expect.arrayContaining([TIP, COMPARE]));
@@ -38,7 +38,7 @@ describe('a land whose merge GitHub refused because the base moved', () => {
     expect(merges(github)).toBe(1);
   });
 
-  it('stops on a base rewritten since the checks, or one gh could not compare', async () => {
+  it('stops on a base rewritten since the land read it, or one gh could not compare', async () => {
     const rewritten = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [green], 'pr merge': [baseMoved], 'api --hostname': [tip, { ok: true, output: 'diverged\n' }] });
     expect(await landPullRequest(rewritten.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('main was rewritten since the land read it (diverged of base000)') });
     const unanswered = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [green], 'pr merge': [baseMoved], 'api --hostname': [tip, { ok: false, output: 'HTTP 404' }] });
@@ -48,7 +48,7 @@ describe('a land whose merge GitHub refused because the base moved', () => {
     expect(merges(rewritten) + merges(unanswered) + merges(blank)).toBe(3);
   });
 
-  it('stops without comparing when gh gave no base commit or url for the head', async () => {
+  it('stops without comparing when gh could not read the base or gave no url', async () => {
     const github = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [green], 'pr merge': [baseMoved], 'api --hostname': [{ ok: false, output: 'HTTP 404' }] });
     expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('gh gave no repository or base commit for 12 to compare') });
     expect(github.asked).not.toContain(COMPARE);
