@@ -295,8 +295,8 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   async function screenshot(id: number, { full, element }: ShotOptions): Promise<string | Refused> {
-    const { picture, note } = element !== null ? { picture: await elementShot(id, element), note: null }
-      : full ? await fullShot(id) : { picture: await shot(id), note: null };
+    const { picture, note } = full && element === null ? await fullShot(id)
+      : { picture: element !== null ? await elementShot(id, element) : await shot(id), note: null };
     if (isRefused(picture)) return picture;
     if (picture.length === 0) return { refused: `tab ${id} drew nothing to take a picture of` };
     // The path stays the first line: the MCP tool answers with the picture it names (mcp-server.ts).
