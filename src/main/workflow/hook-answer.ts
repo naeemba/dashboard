@@ -437,6 +437,22 @@ function pathOperands(words: readonly string[]): string[] {
   return words.flatMap((word) => /^-[A-Za-z]+:(.+)$/.exec(word)?.[1] ?? (word.startsWith('-') ? [] : [word]));
 }
 
+// The value of the PowerShell flag at `flag`: bound with a colon (`-Des:X`), else the next word, which a
+// colon with nothing after it binds too (`-Destination: X`).
+function flagValue(words: readonly string[], flag: number): string {
+  return /:(.+)/.exec(words[flag])?.[1] ?? words[flag + 1] ?? '';
+}
+
+// What a New-Item (ni, md) given a `-Name` makes: the name under each path operand, `-Path` among them.
+// The name alone is already an operand, read under the current folder that a missing `-Path` means.
+function newItemPaths(made: { verb: string; words: string[] } | null): string[] {
+  if (made === null || !/^(?:new-item|ni|md)$/i.test(made.verb)) return [];
+  const flag = made.words.findIndex((word) => /^-n[a-z]*(?::|$)/i.test(word));
+  if (flag === -1) return [];
+  const name = flagValue(made.words, flag);
+  return pathOperands(made.words).map((folder) => `${folder}/${name}`);
+}
+
 // Where a Windows copy writes: Copy-Item's `-Destination` (`-Des`, `-Destination:X`), else every
 // operand after the first, since a flag's value (`-Filter *.md`), a cmd switch (`/s`) or robocopy's
 // file filters can come before or after the destination; all of them when the source is named by a
@@ -446,7 +462,7 @@ function windowsCopiedInto(copied: { verb: string; words: string[] } | null): st
   if (copied === null) return [];
   const { words } = copied;
   const flag = words.findIndex((word) => /^-des[a-z]*(?::|$)/i.test(word));
-  if (flag !== -1) return [/:(.*)/.exec(words[flag])?.[1] ?? words[flag + 1] ?? ''];
+  if (flag !== -1) return [flagValue(words, flag)];
   const operands = pathOperands(words);
   return words.some((word) => /^-(?:pa|li|lp|ps)[a-z]*(?::|$)/i.test(word)) ? operands : operands.slice(1);
 }
@@ -499,7 +515,7 @@ function writtenWords(part: string): string[] {
   const moved = each?.verb === 'mv' ? targetFolder(each.words) : null;
   const inPlace = invocation(bare, Object.keys(IN_PLACE).join('|'));
   const edited = inPlace?.words.some((word) => IN_PLACE[inPlace.verb].test(word)) ? operands(inPlace.words) : [];
-  return [...redirected, ...pathOperands(each?.words ?? []), ...(moved === null ? [] : [moved]), ...copiedInto(invocation(bare, WRITES_LAST)), ...windowsCopiedInto(invocation(bare, WINDOWS_COPIES)), ...edited, ...timeReport(bare)];
+  return [...redirected, ...pathOperands(each?.words ?? []), ...newItemPaths(each), ...(moved === null ? [] : [moved]), ...copiedInto(invocation(bare, WRITES_LAST)), ...windowsCopiedInto(invocation(bare, WINDOWS_COPIES)), ...edited, ...timeReport(bare)];
 }
 
 // The paths a `find` starts from, after its -H, -L, -P or -O options and before its expression: `.`

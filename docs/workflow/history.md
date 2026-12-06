@@ -172,3 +172,6 @@ One line per merged change: date and why.
   (`Remove-Item -Path:$env:USERPROFILE\.claude\rules`), and every operand of a Windows copy after
   the first (all of them when a `-Path` names the source), so a `-Filter *.md` or a `/evil` before
   the destination no longer hides it
+- 2026-12-06 — the shell guards read `-Destination: X` (a colon, then a space) as the copy's
+  destination, and a `New-Item`'s `-Name` joined to its `-Path`, so
+  `New-Item -Path $env:USERPROFILE -Name .claude\rules\evil.md` is refused

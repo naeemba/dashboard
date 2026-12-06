@@ -454,7 +454,8 @@ and cmd's removals, moves and writers (`Remove-Item`, `rd`, `del`, `Move-Item`, 
 folder), the `-t` folder or last path of `cp`, `install` and `ln` (only the last of `rsync`, whose
 `-t` is `--times`), and the destination of `Copy-Item`, `copy`, `xcopy` and `robocopy` (its
 `-Destination`, else every operand after the first, or all of them when a `-Path` names the
-source), a PowerShell flag's colon-bound value (`-Path:X`) read as a path, behind a `cd`,
+source), a `New-Item`'s `-Name` joined to its `-Path`, a PowerShell flag's colon-bound value
+(`-Path:X`, or the next word after `-Destination: `) read as a path, behind a `cd`,
 `time`, `stdbuf` or `xargs` or inside `sh -c`, with a word's quotes taken off wherever they stand
 (`~/.cl'aude'/x`),
 the verb's too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"`
