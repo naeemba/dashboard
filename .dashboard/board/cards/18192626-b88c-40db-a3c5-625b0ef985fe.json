@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T13:22:23.504Z",
-  "updatedAt": "2026-12-04T13:22:23.504Z",
-  "column": "Backlog",
-  "order": 1
+  "updatedAt": "2026-12-06T12:50:43.116Z",
+  "branch": "guards-read-a-nested-shell-body-as-the-oute",
+  "column": "Doing",
+  "order": 0
 }
