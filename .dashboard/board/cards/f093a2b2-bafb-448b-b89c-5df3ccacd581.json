@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:45.030Z",
-  "updatedAt": "2026-12-06T11:52:01.648Z",
+  "updatedAt": "2026-12-06T11:53:35.254Z",
   "branch": "pr-land-retries-a-merge-refused-only-becaus",
   "pullRequest": 556,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-06T11:52:01.647Z",
       "body": "Review loop converged, ready to merge. 2 rounds, 5 findings addressed, 0 rejected, nothing open. Round 1 changed the compare: the land now reads main's tip just before the merge and checks commits since then, instead of since baseRefOid (the base at the last push). Round 2 fixed tests: the tip read is checked to come before the merge, and tests are renamed. Commits 3417b364, e65ae751, cdd1bd19. CI green on cdd1bd19, merges cleanly into main."
+    },
+    {
+      "at": "2026-12-06T11:53:35.216Z",
+      "body": "Pull request #556 merged: pr land merges again when only board commits moved the base https://github.com/naeemba/dashboard/pull/556"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 471
 }
