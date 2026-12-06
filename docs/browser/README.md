@@ -150,7 +150,9 @@ layout or capturing a failure.
   a page scrolling an inner panel instead of the document is not scrolled. It
   is asked for, not done on every read: on an endless feed it loads 20 screens
   the read never prints, a list marks what scrolls into view as seen, and a
-  long page pays about 4 seconds.
+  long page pays about 4 seconds. A read without `--scroll` or `--selector`
+  under 500 tokens of a page 3 or more screens tall says under its estimate
+  that the content may load on scroll, and to try `--scroll`.
 - `screenshot <tab> [--full] [--element <css>]` saves a PNG in the app's user
   data folder, under `browser-files/` (only you read it), and prints its
   path. A full page is cut at 4000 by 16000 pixels. A file there is kept a day:

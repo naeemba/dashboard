@@ -44,7 +44,8 @@ time:
    tokens unless \`max-tokens\` says otherwise; \`selector\` reads one part. \`scroll\`
    scrolls down the page first, so sections a page loads on scrolling (a
    LinkedIn profile's) are read; it loads more of an endless feed, so leave it
-   off there.
+   off there. A read that says it is short for the page missed such sections:
+   read again with \`scroll\`.
 3. \`browser_snapshot\` lists what can be clicked or typed in, each with a ref
    such as \`e3\`; \`browser_click\`, \`browser_type\` and \`browser_press\` act on a
    ref. Take a new snapshot after the page changes. Controls come under the

@@ -66,3 +66,6 @@ One line per merged change: date and why.
 - 2026-12-06 — Back, forward and reload buttons at the left of the address bar,
   greyed when the tab has nowhere to go, because back had a key but nothing to
   click
+- 2026-12-06 — `browser read` notes when its text is short for a page several
+  screens tall and points at `--scroll`, because scrolling stopped being done
+  on every read and a LinkedIn profile read of ~299 tokens missed its Projects
