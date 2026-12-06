@@ -303,9 +303,3 @@ export function snapshotText(id: number, listed: readonly Listed[], refs: Refs, 
   const emptyLine = empty.length === 0 ? [] : [`required fields still empty: ${empty.join(', ')}`];
   return [`tab ${id}: ${shown} elements${where}`, ...framesLine, ...lines, ...more, ...emptyLine].join('\n');
 }
-
-// A whole snapshot with refs of its own, numbered from e1.
-export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): { text: string; refs: Map<string, PageNode> } {
-  const refs = newRefs();
-  return { text: snapshotText(id, viewOf(frames).listed, refs, frames, null), refs: refs.byRef };
-}

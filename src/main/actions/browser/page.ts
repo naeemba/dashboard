@@ -6,7 +6,7 @@ import { isRefused, action } from '../action';
 import { isFilledText, trimmedTextOrNull } from '../input';
 import { KEY_NAMES, keyEventOf, type KeyEvent } from '../../browser/page-keys';
 import { wholeNumber } from '../../browser/browser-tabs';
-import type { BrowserPorts, PageNode, ScriptOptions } from './browser-ports';
+import type { BrowserPorts, PageAct, PageNode, ScriptOptions } from './browser-ports';
 import { agentInput, targetTab, type AgentTarget } from './target';
 import { DASHBOARD_FOLDER_NAME } from '../../app/dashboard-folder';
 
@@ -60,14 +60,19 @@ function refTarget(raw: Record<string, unknown>): AgentTarget & { ref: string } 
   return ref === '' ? { refused: 'no element was named: a ref from `browser snapshot`, like e3' } : { ...target, ref };
 }
 
+// The act done, said, and what it changed on the page under it.
+async function actAndSay(ports: BrowserPorts, tab: number, act: Exclude<PageAct, { kind: 'upload' }>, said: string): Promise<string> {
+  await ports.act(tab, act);
+  return `${said}\n${await ports.changesAfter(tab, act.node)}`;
+}
+
 export const browserClick = action<BrowserPorts, AgentTarget & { ref: string }, { output: string }>('browser.click', {
   words: ['tab', 'ref'],
   input: refTarget,
   async run(ports, input) {
     const node = heldNode(ports, input, input.ref);
     if (isRefused(node)) return node;
-    await ports.act(input.tab, { kind: 'click', node });
-    return { output: `clicked ${input.ref} in tab ${input.tab}\n${await ports.changesAfter(input.tab, node)}` };
+    return { output: await actAndSay(ports, input.tab, { kind: 'click', node }, `clicked ${input.ref} in tab ${input.tab}`) };
   },
 });
 
@@ -81,8 +86,7 @@ export const browserType = action<BrowserPorts, AgentTarget & { ref: string; tex
   async run(ports, input) {
     const node = heldNode(ports, input, input.ref);
     if (isRefused(node)) return node;
-    await ports.act(input.tab, { kind: 'type', node, text: input.text });
-    return { output: `typed into ${input.ref} in tab ${input.tab}\n${await ports.changesAfter(input.tab, node)}` };
+    return { output: await actAndSay(ports, input.tab, { kind: 'type', node, text: input.text }, `typed into ${input.ref} in tab ${input.tab}`) };
   },
 });
 
@@ -98,9 +102,8 @@ export const browserPress = action<BrowserPorts, AgentTarget & { key: KeyEvent; 
   async run(ports, input) {
     const held = input.ref === null ? targetTab(ports, input) : heldNode(ports, input, input.ref);
     if (isRefused(held)) return held;
-    const node = 'session' in held ? held : null;
-    await ports.act(input.tab, { kind: 'press', key: input.key, node });
-    return { output: `pressed ${input.key.key === ' ' ? 'Space' : input.key.key} in tab ${input.tab}\n${await ports.changesAfter(input.tab, node)}` };
+    const act: PageAct = { kind: 'press', key: input.key, node: 'session' in held ? held : null };
+    return { output: await actAndSay(ports, input.tab, act, `pressed ${input.key.key === ' ' ? 'Space' : input.key.key} in tab ${input.tab}`) };
   },
 });
 

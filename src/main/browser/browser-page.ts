@@ -1,5 +1,6 @@
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
@@ -102,7 +103,7 @@ const SCROLL_SCRIPT = `async (steps) => {
 type ReadOptions = { maxTokens: number | null; selector: string | null; scroll: boolean };
 type ShotOptions = { full: boolean; element: string | null };
 // A snapshot of a region: what is inside the element a CSS selector matches, or under the section a ref is in.
-export type SnapshotOptions = { selector: string | null; near: string | null };
+type SnapshotOptions = { selector: string | null; near: string | null };
 
 // How long after a click, type or press the page is given to answer it before what changed is read:
 // a page's own script that shows a dialog or a field's error runs after the event, not in it.
@@ -110,6 +111,7 @@ export type SnapshotOptions = { selector: string | null; near: string | null };
 const SETTLE_MS = 300;
 
 const notASelector = (selector: string, reason: string): string => `${selector} is not a selector the page takes: ${reason}`;
+const noMatch = (id: number, selector: string): Refused => ({ refused: `nothing in tab ${id} matches ${selector}` });
 
 // What Runtime.evaluate answers: the value, or the exception the expression threw. NaN, Infinity,
 // -0 and a BigInt, which JSON cannot carry, come as unserializableValue, a string. A null comes as
@@ -152,7 +154,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   // Each tab's refs, one numbering for every snapshot and change summary (page-snapshot.ts), the page
   // as it last answered either, which the next act's summary is told against, and the frames its
   // last snapshot named.
-  // ponytail: a closed tab's refs stay, and a tab's grow with each node it lists; drop them on close if it shows.
+  // ponytail: a closed tab's refs and view stay, and a tab's refs grow with each node it lists; drop them on close if it shows.
   const refs = new Map<number, Refs>();
   const views = new Map<number, PageView>();
   const frames = new Map<number, Map<string, PageFrame>>();
@@ -288,7 +290,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     const page = await evaluate(id, `(${READ_SCRIPT})(${JSON.stringify(selector)})`);
     if ('thrown' in page) return { refused: selector === null ? `tab ${id}'s page could not be read: ${page.thrown}` : notASelector(selector, page.thrown) };
     const value = page.value as ReaderPage;
-    if (selector !== null && value.tree === null) return { refused: `nothing in tab ${id} matches ${selector}` };
+    if (selector !== null && value.tree === null) return noMatch(id, selector);
     const budget = maxTokens ?? DEFAULT_READ_TOKENS;
     const reading = readPage(value, budget);
     return readingText(id, reading, budget, shortForPage(reading.tokens, value.screens, { scroll, selector }));
@@ -312,7 +314,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       + ` element.scrollIntoView({ block: 'center' }); const box = element.getBoundingClientRect();`
       + ' return { x: box.x + scrollX, y: box.y + scrollY, width: box.width, height: box.height }; })()');
     if ('thrown' in box) return { refused: notASelector(selector, box.thrown) };
-    if (!isRecord(box.value)) return { refused: `nothing in tab ${id} matches ${selector}` };
+    if (!isRecord(box.value)) return noMatch(id, selector);
     const [x, y, width, height] = [box.value.x, box.value.y, box.value.width, box.value.height].map((side) => Math.max(0, Math.round(Number(side) || 0)));
     if (width === 0 || height === 0) return { refused: `${selector} in tab ${id} has no size on screen` };
     return shot(id, { clip: { x, y, width, height, scale: 1 } });
@@ -489,17 +491,29 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     };
   }
 
+  // The page as a look found it, kept as the tab's last view: every ref it lists pointed at the
+  // session it is now reached through, and its frames the ones `eval --frame` names, each frame from
+  // another site having been attached afresh (browser-decision-13).
+  function see(id: number, { found, frames: seen }: Awaited<ReturnType<typeof look>>, region?: PageNode): { view: PageView; tabRefs: Refs } {
+    const view = viewOf(seen, region);
+    const tabRefs = refsOf(id);
+    repointRefs(tabRefs, view.listed);
+    views.set(id, view);
+    frames.set(id, new Map(found.map((frame) => [frame.name, frame])));
+    return { view, tabRefs };
+  }
+
   // The element the selector first matches in the page itself, as a node the tree names.
   async function regionOf(id: number, selector: string): Promise<PageNode | Refused> {
     const found = await pages.send(id, 'Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(selector)})` });
     const answer = evaluated(found);
     if ('thrown' in answer) return { refused: notASelector(selector, answer.thrown) };
     const objectId = isRecord(found) && isRecord(found.result) ? found.result.objectId : undefined;
-    if (typeof objectId !== 'string') return { refused: `nothing in tab ${id} matches ${selector}` };
+    if (typeof objectId !== 'string') return noMatch(id, selector);
     try {
       const described = await pages.send(id, 'DOM.describeNode', { objectId });
       const node = isRecord(described) && isRecord(described.node) ? described.node.backendNodeId : undefined;
-      return typeof node === 'number' ? { session: '', node } : { refused: `nothing in tab ${id} matches ${selector}` };
+      return typeof node === 'number' ? { session: '', node } : noMatch(id, selector);
     } finally {
       void pages.send(id, 'Runtime.releaseObject', { objectId }).catch(() => undefined);
     }
@@ -508,12 +522,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   // The whole page, or the region the options name: inside the selector's element, or the elements
   // under the same section as the ref, in its frame.
   async function snapshot(id: number, { selector, near }: SnapshotOptions = { selector: null, near: null }): Promise<string | Refused> {
-    const region = selector === null ? undefined : await regionOf(id, selector);
+    const [region, seen] = await Promise.all([selector === null ? undefined : regionOf(id, selector), look(id)]);
     if (isRefused(region)) return region;
-    const seen = await look(id);
-    const view = viewOf(seen.frames, region);
-    const tabRefs = refsOf(id);
-    repointRefs(tabRefs, view.listed);
+    const { view, tabRefs } = see(id, seen, region);
     let listed: Listed[] = view.listed;
     let label: string | null = null;
     if (selector !== null) {
@@ -525,28 +536,18 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       listed = listed.filter((each) => each.frame === around.frame && each.section === around.section);
       label = `near ${near}`;
     }
-    const text = snapshotText(id, listed, tabRefs, seen.frames, label);
-    views.set(id, view);
-    frames.set(id, new Map(seen.found.map((frame) => [frame.name, frame])));
-    return text;
+    return snapshotText(id, listed, tabRefs, seen.frames, label);
   }
 
   // What changed on the page since the agent last saw it (page-changes.ts), once it had a moment to
   // answer the act and any load the act began is done.
   async function changesAfter(id: number, target: PageNode | null): Promise<string> {
-    await new Promise((settle) => { setTimeout(settle, SETTLE_MS); });
+    await delay(SETTLE_MS);
     await pages.loaded(id);
-    const { found, frames: seen } = await look(id);
-    const view = viewOf(seen);
-    const tabRefs = refsOf(id);
-    repointRefs(tabRefs, view.listed);
     const before = views.get(id) ?? null;
+    const { view, tabRefs } = see(id, await look(id));
     const acted = target === null ? undefined : before?.listed.find((each) => each.node.session === target.session && each.node.node === target.node);
-    const lines = changesBetween(before, view, tabRefs, acted?.key ?? null);
-    views.set(id, view);
-    // The look attached each frame from another site afresh: `eval --frame` goes through the new session.
-    frames.set(id, new Map(found.map((frame) => [frame.name, frame])));
-    return lines.join('\n');
+    return changesBetween(before, view, tabRefs, acted?.key ?? null).join('\n');
   }
 
   // Each read, for the tab the pane names, once it is the pane's.

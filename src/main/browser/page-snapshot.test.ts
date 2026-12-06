@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newRefs, refOf, repointRefs, SNAPSHOT_LIMIT, snapshotOf, viewOf, type AXNode, type FileInputNode, type SnapshotFrame } from './page-snapshot';
+import { newRefs, refOf, repointRefs, SNAPSHOT_LIMIT, snapshotText, viewOf, type AXNode, type FileInputNode, type SnapshotFrame } from './page-snapshot';
 
 const node = (role: string, name: string, backendDOMNodeId: number, more: Partial<AXNode> = {}): AXNode => ({
   role: { value: role }, name: { value: name }, backendDOMNodeId, ...more,
@@ -9,6 +9,12 @@ const node = (role: string, name: string, backendDOMNodeId: number, more: Partia
 const onePage = (nodes: AXNode[], fileInputs: FileInputNode[] = [], radioGroups = new Map<number, string>()): SnapshotFrame =>
   ({ name: '', session: '', url: 'https://acme.example/jobs/1', nodes, fileInputs, radioGroups });
 const inPage = (node: number) => ({ session: '', node });
+
+// A whole snapshot of a tab with no refs handed out yet, as browser-page.ts makes one.
+function snapshotOf(id: number, frames: readonly SnapshotFrame[]) {
+  const refs = newRefs();
+  return { text: snapshotText(id, viewOf(frames).listed, refs, frames, null), refs: refs.byRef };
+}
 
 describe('snapshotOf', () => {
   it('keeps only what can be clicked or typed in, each with a ref to its node', () => {
