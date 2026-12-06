@@ -11,6 +11,7 @@
 // It routes work and is not a security boundary (jobs-decision-7): a command that gets past it runs
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
+import { homedir, tmpdir } from 'node:os';
 import { basename } from 'node:path';
 import { allCommands, hookRefusal, invocation, partsWithFolders, pastWrappers, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
@@ -120,6 +121,20 @@ const FOLDER = /\/[^/.:]*\/?$/;
 const severalFolders = (targets: readonly string[]) => targets.filter((word) => FOLDER.test(word)).length >= 2;
 const wholeRun = (targets: readonly string[]) => targets.length === 0 || severalFolders(targets);
 
+// A test runner's option naming the folder it crawls from: vitest's `--root`, `-r` and `--dir`, jest's
+// `--rootDir` and `--roots`.
+const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--roots)(?:=(.*))?$/;
+// /, the home folder and /tmp, as typed or as the shell has read them in a process's argv.
+const TOP_FOLDERS = new Set(['/', '~', '$HOME', homedir(), '/tmp', tmpdir()]);
+
+// Whether a test runner is rooted at one of TOP_FOLDERS, where even one test file has it crawl every
+// file under that folder: `vitest run --root / /tmp/pr558/probe.test.ts` was killed at 3.5G in a
+// pane's 4G scope twice in a day (2026-12-06). It is heavy whatever it is given.
+const rootedAtTop = (words: readonly string[]) => words.some((word, at) => {
+  const match = ROOT_FLAG.exec(word);
+  return match !== null && TOP_FOLDERS.has((match[1] ?? words[at + 1] ?? '').replace(/(.)\/+$/, '$1'));
+});
+
 // Whether these words, a command typed or a process's argv, run a whole suite, build, typecheck or
 // lint. A run naming what to run, a file, filter or one folder (`vitest run src/a.test.ts`, `pnpm
 // test -- board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light
@@ -133,7 +148,8 @@ export function runsHeavy(words: readonly string[]): boolean {
   const program = commandProgram(words);
   if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return false;
   const { name, rest } = program;
-  if (program.runner) return wholeRun(rest.filter((word) => word !== 'run'));
+  const whole = (targets: readonly string[]) => rootedAtTop(program.script) || wholeRun(targets);
+  if (program.runner) return whole(rest.filter((word) => word !== 'run'));
   if (TYPECHECKER.test(name)) return true;
   if (BUNDLER.test(name)) return rest[0] === 'build';
   if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || severalFolders(rest) || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
@@ -154,8 +170,8 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
   if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
   if (!program.manager || rest.length === 0) return false;
-  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && wholeRun(rest.slice(2));
-  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) : runsHeavy(program.script);
+  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && whole(rest.slice(2));
+  return HEAVY_SCRIPT.test(rest[0]) ? whole(rest.slice(1)) : runsHeavy(program.script);
 }
 
 // A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,
@@ -230,6 +246,10 @@ const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => reading
 // nothing else is read as the whole run it may be (feedsHeavyRun).
 export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsHeavy(words)))
   || feedsHeavyRun(command);
+
+// Whether a command line starts a heavy run rooted at the top (rootedAtTop). The guard never registers
+// one, which would crawl the same folders at the job's cap: its refusal says to move the file instead.
+const startsRootedRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsHeavy(words) && rootedAtTop(words)));
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 
@@ -376,7 +396,7 @@ export const registerLine = (command: string, subagent: boolean) => (subagent
 // (jobs-decision-11), or null. A line with anything else, a redirect or a pipe to tail too, is
 // refused as before: `sed -i … && pnpm test` registered alone would test the code before the edit.
 export function loneHeavyRun(command: string): string | null {
-  if (leavesScope(command) || !startsHeavyRun(command) || feedsHeavyRun(command)) return null;
+  if (leavesScope(command) || !startsHeavyRun(command) || feedsHeavyRun(command) || startsRootedRun(command)) return null;
   const heavy = heavyPart(command);
   return onlyHeavyRuns(heavy) && heavy === withoutHeap(command) ? heavy : null;
 }
@@ -423,7 +443,9 @@ function heavyRunAdvice(command: string, subagent: boolean): string | undefined 
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
   }
-  return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
+  const rooted = startsRootedRun(command) ? ' A test runner rooted at /, the home folder or /tmp crawls every file under it, even'
+    + ' for one test file: put the test file in the worktree and run it there, with no root option.' : '';
+  return `${opening(command)}${rooted} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${register(heavy)} One test file, a filter or one folder`
     + ' runs here as before.';
 }

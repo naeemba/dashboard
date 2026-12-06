@@ -45,3 +45,6 @@ One line per merged change: date and why.
   the guard's words, a subagent is told the queue as it starts, and a runner fed by a loop's
   variable is refused like xargs: 26 refusals in a day of new-crm, 11 of them an edit lost with its
   check and 15 subagents that did not know the queue
+- 2026-12-06 — a test runner rooted at `/`, the home folder or `/tmp` is heavy and told to move
+  its file into the worktree: `vitest run --root / /tmp/pr558/probe.test.ts` passed the guard as
+  one file and was killed at 3.5G in a pane's 4G scope twice in a day
