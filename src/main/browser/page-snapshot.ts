@@ -59,7 +59,7 @@ type Snapshot = { text: string; refs: Map<string, PageNode> };
 // A section of null is one not known: a file input the page hides is in the DOM but not the tree.
 // A group is the nearest group or radiogroup the node is in, whose name a radio is said by.
 type Placed = { node: AXNode; section: string | null; group?: AXNode; parent?: AXNode };
-type InFrame = Placed & { frame: SnapshotFrame; byId: ReadonlyMap<string, AXNode> };
+type InFrame = Placed & { frame: SnapshotFrame; byId: ReadonlyMap<string, AXNode>; files: ReadonlyMap<number, string> };
 
 // An <input type=file> in the DOM, by its node and the name or id it carries. The tree calls a shown
 // one a button "Choose File", and leaves out one the page hides behind its own button (a dropzone's
@@ -149,7 +149,8 @@ function placedIn(frame: SnapshotFrame): InFrame[] {
   const byId = byIdOf(frame.nodes);
   const shown = new Set(frame.nodes.flatMap((node) => (node.ignored === true ? [] : [node.backendDOMNodeId])));
   const hidden = frame.fileInputs.filter((input) => !shown.has(input.node)).map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: null }));
-  return [...inPageOrder(frame.nodes, byId), ...hidden].map((placed) => ({ ...placed, frame, byId }));
+  const files = new Map(frame.fileInputs.map((input) => [input.node, input.name]));
+  return [...inPageOrder(frame.nodes, byId), ...hidden].map((placed) => ({ ...placed, frame, byId, files }));
 }
 
 export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): Snapshot {
@@ -164,8 +165,8 @@ export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): Snapsh
   let shownSection: string | null = '';
   let shownFrame = '';
   for (const placed of listed) {
-    const { node, section, group, frame, byId } = placed;
-    const file = node.backendDOMNodeId === undefined ? undefined : frame.fileInputs.find((input) => input.node === node.backendDOMNodeId)?.name;
+    const { node, section, group, frame, byId, files } = placed;
+    const file = node.backendDOMNodeId === undefined ? undefined : files.get(node.backendDOMNodeId);
     const role = file === undefined ? text(node.role) : 'file';
     if (node.ignored === true || node.backendDOMNodeId === undefined || (file === undefined && !listable(node, role))) continue;
     const radioKey = role === 'radio' ? radioKeyOf(placed) : undefined;

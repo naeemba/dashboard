@@ -44,6 +44,15 @@ export type PagePorts = {
 // A protocol event as the debugger hands it on: the page's own with a session of ''.
 type DebuggerMessage = (event: unknown, method: string, parameters: Record<string, unknown>, session?: string) => void;
 
+// Each event of that method from the session handed to `heard` until the answer is called.
+function listen(contents: WebContents, session: string, method: string, heard: (parameters: Record<string, unknown>) => void): () => void {
+  const message: DebuggerMessage = (_event, name, parameters, from = '') => {
+    if (name === method && from === session) heard(parameters);
+  };
+  contents.debugger.on('message', message);
+  return () => { contents.debugger.off('message', message); };
+}
+
 // What send throws for a page that has not answered in its wait, so browser-page.ts stops a script
 // still running then, not left to run on beside the next one.
 export class PageTimeout extends Error {
@@ -331,30 +340,24 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return Promise.resolve(null);
       return new Promise((resolve) => {
-        const heard: DebuggerMessage = (_event, name, parameters, from = '') => {
-          if (name === method && from === session) done(parameters);
-        };
         const timer = setTimeout(() => done(null), ms);
+        const stop = listen(contents, session, method, done);
         function done(answer: Record<string, unknown> | null): void {
           clearTimeout(timer);
-          contents?.debugger.off('message', heard);
+          stop();
           resolve(answer);
         }
-        contents.debugger.on('message', heard);
       });
     },
     async heard(id, session, method, run) {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) throw new Error(`tab ${id} is closed`);
       const found: Record<string, unknown>[] = [];
-      const listen: DebuggerMessage = (_event, name, parameters, from = '') => {
-        if (name === method && from === session) found.push(parameters);
-      };
-      contents.debugger.on('message', listen);
+      const stop = listen(contents, session, method, (parameters) => found.push(parameters));
       try {
         await run();
       } finally {
-        contents.debugger.off('message', listen);
+        stop();
       }
       return found;
     },

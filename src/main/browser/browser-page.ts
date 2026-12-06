@@ -411,7 +411,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       const backendNodeId = typeof node.backendNodeId === 'number' ? node.backendNodeId : undefined;
       const named = attributesOf(node.attributes);
       if (fileInput(node.nodeName, node.attributes) !== null && backendNodeId !== undefined) {
-        files.set(frame, [...files.get(frame) ?? [], { node: backendNodeId, name: named.get('name') || named.get('id') || '' }]);
+        const found = files.get(frame) ?? [];
+        files.set(frame, found);
+        found.push({ node: backendNodeId, name: named.get('name') || named.get('id') || '' });
       }
       if (node.nodeName === 'INPUT' && named.get('type')?.toLowerCase() === 'radio' && backendNodeId !== undefined) {
         const name = named.get('name') ?? '';
@@ -435,9 +437,10 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       Promise.all(found.map((frame) => pages.send(id, 'Accessibility.getFullAXTree', frame.root ? {} : { frameId: frame.frameId }, frame.session))),
       Promise.all(tops.map((top) => formInputsOf(id, top.session, top.frameId))),
     ]);
+    const bySession = new Map(tops.map((top, index) => [top.session, inputs[index]]));
     const made = snapshotOf(id, found.map((frame, index) => {
       const tree = trees[index];
-      const { files, radioGroups } = inputs[tops.findIndex((top) => top.session === frame.session)];
+      const { files, radioGroups } = bySession.get(frame.session) ?? { files: new Map(), radioGroups: new Map() };
       const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
       return { name: frame.name, session: frame.session, url: frame.url, nodes, fileInputs: files.get(frame.frameId) ?? [], radioGroups };
     }));
