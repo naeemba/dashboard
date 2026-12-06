@@ -195,8 +195,9 @@ assignment), so a commit message, a PR body or a grep that names one goes throug
 Commands split at `;`, `&`, `|` and newlines outside quotes only, so `pkill -f "vite|node"` is
 judged by its whole pattern; a `\` escape and a `#` comment open no quote, so `# it's stuck` on one
 line does not hide the `pkill` on the next; the quoted body of `sh -c` or `bash -c`,
-`powershell -Command`, `pwsh -c` (any `-`, `--`, `/` or `//` spelling PowerShell's parser takes:
-`/c`, `-Comm`, `--command`, `-cwa`) or `cmd /c` (`//c` from Git Bash), its flag read as a word too
+`powershell -Command`, `pwsh -c` (any spelling PowerShell's parser takes: the word trimmed, then
+`-` or an en dash, em dash or horizontal bar, single or doubled, `/` or `//`: `/c`, `–c`, `-Comm`,
+`--command`, `-cwa`, `' -c'`) or `cmd /c` (`//c` from Git Bash), its flag read as a word too
 (`pwsh $'-c'`), the words after every flag word read as a body (`pwsh -wd /c -c …` reads
 the `-c` one), and
 the command a `find -exec`

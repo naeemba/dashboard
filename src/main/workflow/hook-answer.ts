@@ -202,8 +202,10 @@ const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase
 
 // The command lines a shell is handed to run, as the outer bash hands them on: the operand after `sh -c`
 // (bash, zsh, dash too), its quotes taken off as any word's, or what a `cmd /c` or `/k` (`//c` from Git
-// Bash) or a PowerShell command flag runs. PowerShell reads `-`, `--`, `/` or `//` before any prefix of
-// `command` from `c` on (`-c`, `-Comm`, `--command`, `/c`), or `-CommandWithArgs`/`-cwa`. A flag word can
+// Bash) or a PowerShell command flag runs. PowerShell trims a flag word, then reads a dash (`-`, or the
+// en dash, em dash or horizontal bar a pasted doc makes of it), the same dash doubled, `/` or `//` before
+// any prefix of `command` from `c` on (`-c`, `–c`, `-Comm`, `--command`, `/c`, `' -c'`), or
+// `-CommandWithArgs`/`-cwa`. A flag word can
 // be another flag's value (`pwsh -wd /c -c …`), so the words after every flag word are a body of their
 // own, each read as any word's (`pwsh $'-c'` is `pwsh -c`) and joined by a blank as PowerShell joins
 // them, so `"rm \"$HOME\.claude\""` reaches PowerShell as `rm "$HOME\.claude"`; a body that starts at
@@ -220,8 +222,8 @@ function shellBodies(part: string): string[] {
   }
   const windows = invocation(part, WINDOWS_SHELLS);
   if (!windows) return [];
-  const runs = /^cmd/i.test(windows.verb) ? /^\/\/?[ck]$/i : /^(?:--?|\/\/?)(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?|commandwithargs|cwa)$/i;
-  return windows.words.flatMap((word, index) => runs.test(word) ? [windows.words.slice(index + 1).join(' ').replaceAll('\\', '/')] : []);
+  const runs = /^cmd/i.test(windows.verb) ? /^\/\/?[ck]$/i : /^(?:([-–—―])\1?|\/\/?)(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?|commandwithargs|cwa)$/i;
+  return windows.words.flatMap((word, index) => runs.test(word.trim()) ? [windows.words.slice(index + 1).join(' ').replaceAll('\\', '/')] : []);
 }
 
 // The first word of a shell's that is not an option, read from the `-c` cluster on (`-ec`, `-ce`): the

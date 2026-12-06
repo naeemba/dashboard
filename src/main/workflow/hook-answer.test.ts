@@ -109,7 +109,7 @@ describe('nestedCommands', () => {
     expect(nestedCommands("pwsh -WorkingDirectory /c -Command 'rm -rf ~/.claude'")).toEqual([
       { command: '-Command rm -rf ~/.claude', folder: '.' }, { command: 'rm -rf ~/.claude', folder: '.' },
     ]);
-    for (const line of ["pwsh /c 'rm -rf ~/.claude'", "powershell //c 'rm -rf ~/.claude'", "pwsh -Comm 'rm -rf ~/.claude'", "pwsh --command 'rm -rf ~/.claude'", "pwsh -cwa 'rm -rf ~/.claude'"]) {
+    for (const line of ["pwsh /c 'rm -rf ~/.claude'", "powershell //c 'rm -rf ~/.claude'", "pwsh -Comm 'rm -rf ~/.claude'", "pwsh –c 'rm -rf ~/.claude'", "pwsh ——Command 'rm -rf ~/.claude'", "pwsh ' -c' 'rm -rf ~/.claude'", "pwsh --command 'rm -rf ~/.claude'", "pwsh -cwa 'rm -rf ~/.claude'"]) {
       expect(nestedCommands(line)).toEqual([{ command: 'rm -rf ~/.claude', folder: '.' }]);
     }
     expect(nestedCommands("cmd '/c' rd /s ~/.claude")).toEqual([{ command: 'rd /s ~/.claude', folder: '.' }]);
