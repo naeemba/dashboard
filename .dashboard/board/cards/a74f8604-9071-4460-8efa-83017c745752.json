@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T15:28:58.739Z",
-  "updatedAt": "2026-12-06T15:56:39.590Z",
+  "updatedAt": "2026-12-06T15:58:36.302Z",
   "branch": "guards-an-upper-case-exe-cmd-exe-powershell",
-  "column": "Doing",
+  "pullRequest": 574,
+  "comments": [
+    {
+      "at": "2026-12-06T15:58:36.270Z",
+      "body": "Pull request #574 opened: Shell guards: read a Windows shell's .exe suffix in any case https://github.com/naeemba/dashboard/pull/574"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
