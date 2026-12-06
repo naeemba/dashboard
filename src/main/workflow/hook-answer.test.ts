@@ -125,4 +125,11 @@ describe('invocation', () => {
     expect(invocation('"rm" x', 'rm')).toEqual({ verb: 'rm', words: ['x'] });
     expect(invocation('echo rm x', 'rm')).toBeNull();
   });
+
+  it('reads a wrapper value quoted with a blank in it as one word', () => {
+    expect(invocation('env A="x y" rm ~/.claude/x', 'rm')).toEqual({ verb: 'rm', words: ['~/.claude/x'] });
+    expect(invocation("sudo -u 'a b' rm x", 'rm')).toEqual({ verb: 'rm', words: ['x'] });
+    expect(invocation('(sudo -u "a b" rm x)', 'rm')).toEqual({ verb: 'rm', words: ['x'] });
+    expect(invocation('"sudo rm" x', 'rm')).toBeNull();
+  });
 });

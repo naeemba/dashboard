@@ -1,0 +1,18 @@
+{
+  "id": "692e893f-e2dd-48b0-9b74-2e7359ae286c",
+  "title": "browser click and type answer what changed, and snapshot takes a region",
+  "notes": "User goal (2026-12-06): faster, fewer tokens for browser work. Retro: filling 7 Experience entries took ~155 calls, 48 clicks and 47 snapshots, a full accessibility tree after every click. (1) click, type and press answer a short change summary after the page settles: navigation (new url/title), a dialog or overlay that opened or closed (its name and its controls with refs), fields whose value or invalid state changed, and new or removed controls near the target, capped to a few lines; refs from it stay valid like a snapshot's. So the next action rarely needs a whole snapshot. (2) snapshot --selector <css> (or --near <ref>) snapshots only that subtree, so a form section or dialog costs its own size. Keep refs one numbering per tab so mixing regional and full snapshots works. Decision modules with tests; update the dashboard-browser skill (act, read the summary, snapshot only when lost).",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-06T13:39:47.182Z",
+  "updatedAt": "2026-12-06T13:47:11.457Z",
+  "branch": "browser-click-and-type-answer-what-changed",
+  "comments": [
+    {
+      "at": "2026-12-06T13:47:11.457Z",
+      "body": "Overlaps #566 (card 8f1d259e, iframe snapshot, in Review). This card has to change the same files: src/main/browser/page-snapshot.ts and browser-page.ts (snapshot of a subtree, one ref numbering per tab, a change summary after click/type/press), src/main/actions/browser/page.ts (browserClick/Type/Press answer the summary), src/main/browser/browser-cli.ts and src/main/command/mcp-tools.ts (snapshot --selector/--near), src/main/skills/dashboard-browser-skill.ts, docs/browser/*. #566 reworks how snapshot walks frames and numbers refs, which the region snapshot and the summary build on. Holding until main says go on or #566 merges."
+    }
+  ],
+  "column": "Doing",
+  "order": 0
+}

@@ -8,7 +8,7 @@ import type { PageAct, PageNode, ScriptOptions } from '../actions/browser/browse
 import { isRefused } from '../actions/action';
 import { heldTab, tabLines } from './browser-holds';
 import { PageTimeout, type PagePorts } from './browser-views';
-import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, type ReaderPage } from './page-reader';
+import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
 import { framesOf, PAGE_ITSELF, scriptPlaceOf, type PageFrame, type ScriptPlace } from './page-frames';
 import { snapshotOf, type AXNode, type FileInputNode } from './page-snapshot';
 
@@ -273,7 +273,8 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     const value = page.value as ReaderPage;
     if (selector !== null && value.tree === null) return { refused: `nothing in tab ${id} matches ${selector}` };
     const budget = maxTokens ?? DEFAULT_READ_TOKENS;
-    return readingText(id, readPage(value, budget), budget);
+    const reading = readPage(value, budget);
+    return readingText(id, reading, budget, shortForPage(reading.tokens, value.screens, { scroll, selector }));
   }
 
   // The page's whole length at its own width, drawn past the viewport.

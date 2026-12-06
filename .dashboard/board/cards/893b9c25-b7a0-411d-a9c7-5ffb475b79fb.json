@@ -5,15 +5,23 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T13:22:30.284Z",
-  "updatedAt": "2026-12-06T13:11:35.847Z",
+  "updatedAt": "2026-12-06T13:24:36.696Z",
   "branch": "guards-cut-a-wrapper-s-quoted-value-with-a",
   "pullRequest": 564,
   "comments": [
     {
       "at": "2026-12-06T13:11:35.779Z",
       "body": "Pull request #564 opened: Guards cut a wrapper's quoted value with a space as one word https://github.com/naeemba/dashboard/pull/564"
+    },
+    {
+      "at": "2026-12-06T13:24:00.303Z",
+      "body": "Review loop converged, ready to merge: 1 round, 2 nits fixed (wordsAt comment example back to a single backslash; wordsAt moved beside wordsOf), commits b0b79f7d and a4525a91. No conflicts, CI green on the head commit."
+    },
+    {
+      "at": "2026-12-06T13:24:36.653Z",
+      "body": "Pull request #564 merged: Guards cut a wrapper's quoted value with a space as one word https://github.com/naeemba/dashboard/pull/564"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 477
 }

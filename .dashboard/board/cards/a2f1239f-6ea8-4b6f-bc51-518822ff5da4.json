@@ -1,0 +1,11 @@
+{
+  "id": "a2f1239f-6ea8-4b6f-bc51-518822ff5da4",
+  "title": "browser read --find returns only the sections of the page that match",
+  "notes": "User ask (2026-12-06): make the browser faster and cheaper in tokens for agents. Today an agent after one fact reads up to 4000 tokens of the page or guesses a --selector. Add 'browser read <tab> --find \"<text or /regex/>\"' (and the browser_read tool's find): return only the blocks that match, each as its nearest heading plus the matching paragraph/list item/table row, with a line of context, under the usual title/url header and token estimate; say how many matches and that the rest was left out; 'no match for ...' when none. Works with --selector and --scroll. Decision module beside page-reader.ts with a test (readPage already builds the markdown tree). Update the dashboard-browser skill: --find first when after a specific fact.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-06T13:39:39.646Z",
+  "updatedAt": "2026-12-06T13:39:39.647Z",
+  "column": "Backlog",
+  "order": 21
+}

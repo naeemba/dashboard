@@ -5,7 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T22:29:57.607Z",
-  "updatedAt": "2026-12-05T22:29:57.607Z",
-  "column": "Backlog",
-  "order": 14
+  "updatedAt": "2026-12-06T13:42:16.902Z",
+  "branch": "browser-snapshot-reaches-forms-in-iframes-i",
+  "pullRequest": 566,
+  "comments": [
+    {
+      "at": "2026-12-06T13:37:38.357Z",
+      "body": "Frames done on branch (snapshot/click/type/upload/eval --frame across same-process, cross-site and nested cross-site frames; checked end to end in a throwaway Electron 45 against 127.0.0.1/localhost pages). LinkedIn check NOT done: job-search is not open in the app and no main-job-search session runs, so there was no signed-in tab to look at. A hint from the card itself: main-job-search reached Save by walking element.shadowRoot, which only works on open shadow roots, and the tree already shows those (#551). So the 'Dismiss only' snapshot was more likely a pre-#551 build, the 300 cap, or a non-modal overlay than an iframe. Unconfirmed."
+    },
+    {
+      "at": "2026-12-06T13:42:16.854Z",
+      "body": "Pull request #566 opened: Browser snapshot reaches forms in iframes, a frame from another site included https://github.com/naeemba/dashboard/pull/566"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
