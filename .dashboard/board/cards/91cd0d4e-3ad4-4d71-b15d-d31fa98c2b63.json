@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T13:38:33.413Z",
-  "updatedAt": "2026-12-04T13:38:33.413Z",
-  "column": "Backlog",
-  "order": 4
+  "updatedAt": "2026-12-06T11:25:44.052Z",
+  "branch": "recordfriction-has-no-row-in-the-actions-in",
+  "column": "Doing",
+  "order": 1
 }
