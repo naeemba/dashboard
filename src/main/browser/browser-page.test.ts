@@ -98,7 +98,7 @@ describe('screenshot', () => {
   it('saves a full page too tall to read once shrunk, and says so under the path', async () => {
     const tall = fakePage({ 'Page.getLayoutMetrics': { cssContentSize: { width: 1280, height: 20_000 } }, 'Page.captureScreenshot': { data: 'cG5n' } });
     const answer = await tall.page.reads.screenshot('3:1', 4, { full: true, element: null });
-    expect(String(answer).split('\n')).toEqual([expect.stringMatching(/\.png$/), expect.stringContaining('page is 16000px tall')]);
+    expect(String(answer).split('\n')).toEqual([expect.stringMatching(/\.png$/), expect.stringContaining('page is 20000px tall')]);
     const short = fakePage({ 'Page.getLayoutMetrics': { cssContentSize: { width: 1280, height: 2000 } }, 'Page.captureScreenshot': { data: 'cG5n' } });
     expect(String(await short.page.reads.screenshot('3:1', 4, { full: true, element: null }))).not.toContain('\n');
   });

@@ -277,10 +277,11 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     const metrics = await pages.send(id, 'Page.getLayoutMetrics');
     const content = isRecord(metrics) && isRecord(metrics.cssContentSize) ? metrics.cssContentSize : {};
     const width = Math.min(Math.ceil(Number(content.width) || 0), WIDEST_SHOT);
-    const height = Math.min(Math.ceil(Number(content.height) || 0), TALLEST_SHOT);
+    const pageHeight = Math.ceil(Number(content.height) || 0);
+    const height = Math.min(pageHeight, TALLEST_SHOT);
     if (width === 0 || height === 0) return { picture: await shot(id), note: null };
     const picture = await shot(id, { captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
-    return { picture, note: unreadableShotNote(width, height) };
+    return { picture, note: unreadableShotNote(width, height, pageHeight) };
   }
 
   async function elementShot(id: number, selector: string): Promise<Buffer | Refused> {

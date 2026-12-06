@@ -156,10 +156,10 @@ layout or capturing a failure.
 - `screenshot <tab> [--full] [--element <css>]` saves a PNG in the app's user
   data folder, under `browser-files/` (only you read it), and prints its
   path. A full page is cut at 4000 by 16000 pixels. One shrunk below half its
-  size to fit the model's 1.15 megapixels, or over three times as tall as it is
-  wide, is still saved, with a line under the path saying its text will not be
-  readable and to use `--element` or a viewport shot. A file there is kept a day:
-  each one saved clears out those older. A session the app starts may open
+  size to fit the model's 2576-pixel long edge and 4784 visual tokens (about
+  3.75 megapixels) is still saved, with a line under the path saying its text
+  will not be readable and to use `--element` or a viewport shot. A file there
+  is kept a day: each one saved clears out those older. A session the app starts may open
   them without asking, in the folder that copy of the app saves into.
 - `eval <tab> <script file> | --code "<js>" [--wait-for <css>] [--until "<js>"]
   [--timeout <seconds>] [--out <file>]` runs the file, read where the command
