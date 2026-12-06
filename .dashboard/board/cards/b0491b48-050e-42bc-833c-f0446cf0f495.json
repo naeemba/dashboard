@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-06T12:07:21.092Z",
-  "updatedAt": "2026-12-06T12:35:51.877Z",
+  "updatedAt": "2026-12-06T12:42:35.982Z",
   "branch": "heavy-run-guard-treats-a-test-runner-rooted",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 561,
+  "comments": [
+    {
+      "at": "2026-12-06T12:42:35.905Z",
+      "body": "Pull request #561 opened: Heavy-run guard treats a test runner rooted at /, home or /tmp as heavy https://github.com/naeemba/dashboard/pull/561"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
