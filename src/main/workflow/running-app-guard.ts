@@ -199,19 +199,18 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
       const pids = killedPids(kill.words);
       return pids === 'everything' || pids.some((pid) => appProcesses()?.some((process) => process.pid === pid) ?? false);
     }
-    // The installed build in the line as written (a Windows `\` path outside quotes, which bash would
-    // take off) or in the words the verb is handed (`~/.local/opt/dash''board`).
-    const namesInstalled = (run: { words: string[] } | null) => run !== null && (INSTALLED.test(part) || INSTALLED.test(run.words.join(' ')));
     // Whether `part` runs one of `verbs` and each pattern matches the line as written or the words the
-    // verb is handed, so a quoted spelling bash reads as the same word (`open -a $'Dashboard'`) is too.
+    // verb is handed: a quoted spelling bash reads as the same word (`open -a $'Dashboard'`,
+    // `~/.local/opt/dash''board`) is caught in the words, a Windows `\` path outside quotes, which bash
+    // would take off, in the line.
     const tells = (verbs: string, ...patterns: RegExp[]) => {
       const said = invocation(part, verbs)?.words.join(' ');
       return said !== undefined && patterns.every((pattern) => pattern.test(part) || pattern.test(said));
     };
     return tells('osascript', /\bquit\b/, /dashboard/i)
       || tells('open', /(?:^|\s)-a\s+Dashboard\b|Dashboard\.app/i)
-      || namesInstalled(invocation(part, FILE_VERBS))
-      || (tells('find', /(?:^|\s)-(?:delete|exec(?:dir)?|ok(?:dir)?)(?=\s|$)/) && namesInstalled(invocation(part, 'find')))
+      || tells(FILE_VERBS, INSTALLED)
+      || tells('find', /(?:^|\s)-(?:delete|exec(?:dir)?|ok(?:dir)?)(?=\s|$)/, INSTALLED)
       || tells('systemctl', /\b(?:stop|kill|restart)\b/, /\b(?:agents|panes)\.slice\b/)
       || WRITES_INTO.test(part);
   });
