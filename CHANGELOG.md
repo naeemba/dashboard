@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.69.1 (2026-12-06)
+
+### What's Changed
+* Command bundles load again: move the browser file folder out of browser-page by @naeemba in https://github.com/naeemba/dashboard/pull/577
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.69.0...v2.69.1
+
 ## v2.69.0 (2026-12-06)
 
 ### What's new
