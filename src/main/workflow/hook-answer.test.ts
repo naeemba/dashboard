@@ -81,6 +81,11 @@ describe('ANSI-C quoting', () => {
 
   it("reads the body of sh -c $'…'", () => {
     expect(nestedCommands(String.raw`bash -c $'rm ~/.cl\x61ude/x'`)).toEqual([{ command: 'rm ~/.claude/x', folder: '.' }]);
+    expect(nestedCommands(String.raw`bash -c $"rm ~/.cl\x61ude/x"`)).toEqual([{ command: String.raw`rm ~/.cl\x61ude/x`, folder: '.' }]);
+  });
+
+  it("reads an unclosed $'… as quoted to the end of the line, as bash waits for its close", () => {
+    expect(shellWrites(String.raw`echo $'a\' > ~/.claude/x`, '/work')).toEqual([]);
   });
 });
 
