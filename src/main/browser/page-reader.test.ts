@@ -85,6 +85,7 @@ describe('shortForPage', () => {
 
   it('notes a short read of a page several screens tall', () => {
     expect(shortForPage(299, 4, whole)).toBe(true);
+    expect(shortForPage(299, 3, whole)).toBe(true);
   });
 
   it('leaves a long read, a short page, a scrolled read and a selector\'s part alone', () => {
