@@ -50,9 +50,12 @@ time:
    ref. Take a new snapshot after the page changes. Controls come under the
    heading, fieldset or dialog they sit in (in "Experience":), so two "Add"
    buttons tell apart; a field is marked required, invalid or disabled. The
-   snapshot already holds shadow DOM and an open dialog: never walk shadowRoots
-   by hand. Before saying a form is filled, take a snapshot and read its last
-   line: "required fields still empty: ..." names what is left.
+   snapshot already holds shadow DOM, an open dialog and every iframe, a form
+   embedded from another site included: never walk shadowRoots or frames by
+   hand. A frame's controls come under "in frame f1:", and its refs act there
+   like any other; \`browser_eval\` with \`frame\` f1 runs a script in it. Before
+   saying a form is filled, take a snapshot and read its last line: "required
+   fields still empty: ..." names what is left.
    A form that needs a file, such as a CV: \`browser_upload\` the file into the
    ref the snapshot lists with the role file, or into the upload button itself
    when there is none (the click is made and the file chooser it opens is

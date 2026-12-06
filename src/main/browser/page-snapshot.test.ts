@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { SNAPSHOT_LIMIT, snapshotOf, type AXNode } from './page-snapshot';
+import { SNAPSHOT_LIMIT, snapshotOf, type AXNode, type FileInputNode, type SnapshotFrame } from './page-snapshot';
 
 const node = (role: string, name: string, backendDOMNodeId: number, more: Partial<AXNode> = {}): AXNode => ({
   role: { value: role }, name: { value: name }, backendDOMNodeId, ...more,
 });
 
+// The page itself, its nodes in the page's own session.
+const onePage = (nodes: AXNode[], fileInputs: FileInputNode[] = [], radioGroups = new Map<number, string>()): SnapshotFrame =>
+  ({ name: '', session: '', url: 'https://acme.example/jobs/1', nodes, fileInputs, radioGroups });
+const inPage = (node: number) => ({ session: '', node });
+
 describe('snapshotOf', () => {
   it('keeps only what can be clicked or typed in, each with a ref to its node', () => {
-    const made = snapshotOf(2, [
+    const made = snapshotOf(2, [onePage([
       node('RootWebArea', 'Example', 1),
       node('heading', 'Sign in', 2),
       node('textbox', 'Email', 3, { value: { value: 'me@example.com' }, properties: [{ name: 'focused', value: { value: true } }] }),
@@ -15,7 +20,7 @@ describe('snapshotOf', () => {
       node('button', 'Sign  in', 5, { properties: [{ name: 'disabled', value: { value: true } }] }),
       node('link', 'Hidden', 6, { ignored: true }),
       { role: { value: 'button' }, name: { value: 'No node' } },
-    ]);
+    ])]);
     expect(made.text.split('\n')).toEqual([
       'tab 2: 3 elements',
       'in "Sign in":',
@@ -23,22 +28,22 @@ describe('snapshotOf', () => {
       'e2 checkbox "Remember me"',
       'e3 button "Sign in" disabled',
     ]);
-    expect([...made.refs]).toEqual([['e1', 3], ['e2', 4], ['e3', 5]]);
+    expect([...made.refs]).toEqual([['e1', inPage(3)], ['e2', inPage(4)], ['e3', inPage(5)]]);
   });
 
   it('cuts a long name, and says how many it left past the limit', () => {
     const many = Array.from({ length: SNAPSHOT_LIMIT + 2 }, (_, place) => node('link', 'x'.repeat(100), place + 1));
-    const lines = snapshotOf(1, many).text.split('\n');
+    const lines = snapshotOf(1, [onePage(many)]).text.split('\n');
     expect(lines[1]).toBe(`e1 link "${'x'.repeat(79)}…"`);
     expect(lines.at(-1)).toBe(`… 2 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`);
   });
 
   it('lists each file input as a file, the one the tree shows and the one the page hides', () => {
-    const made = snapshotOf(2, [
+    const made = snapshotOf(2, [onePage([
       node('button', 'Choose File', 3),
       node('button', 'Upload resume', 4),
       node('button', '', 5, { ignored: true }),
-    ], [{ node: 3, name: 'cover' }, { node: 5, name: 'resume' }]);
+    ], [{ node: 3, name: 'cover' }, { node: 5, name: 'resume' }])]);
     expect(made.text.split('\n')).toEqual([
       'tab 2: 3 elements',
       'e1 file "Choose File"',
@@ -46,12 +51,12 @@ describe('snapshotOf', () => {
       'file inputs the page hides:',
       'e3 file "resume"',
     ]);
-    expect([...made.refs]).toEqual([['e1', 3], ['e2', 4], ['e3', 5]]);
+    expect([...made.refs]).toEqual([['e1', inPage(3)], ['e2', inPage(4)], ['e3', inPage(5)]]);
   });
 
   it('lists a file input past the limit', () => {
     const many = Array.from({ length: SNAPSHOT_LIMIT + 1 }, (_, place) => node('button', 'b', place + 1));
-    const lines = snapshotOf(1, many, [{ node: 9999, name: 'resume' }]).text.split('\n');
+    const lines = snapshotOf(1, [onePage(many, [{ node: 9999, name: 'resume' }])]).text.split('\n');
     expect(lines.slice(-2)).toEqual([`e${SNAPSHOT_LIMIT + 1} file "resume"`, `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`]);
   });
 
@@ -59,7 +64,7 @@ describe('snapshotOf', () => {
     // The protocol lists breadth first: both headings come before either button.
     const tree = (nodeId: string, role: string, name: string, childIds: string[] = [], backendDOMNodeId = Number(nodeId)): AXNode =>
       ({ nodeId, childIds, ...node(role, name, backendDOMNodeId) });
-    const made = snapshotOf(2, [
+    const made = snapshotOf(2, [onePage([
       tree('1', 'RootWebArea', '', ['2', '3', '4', '5', '6', '12']),
       tree('2', 'heading', 'Experience', ['20']),
       tree('3', 'generic', '', ['7']),
@@ -73,7 +78,7 @@ describe('snapshotOf', () => {
       tree('9', 'heading', 'Phone'),
       tree('10', 'textbox', 'Number'),
       tree('11', 'textbox', 'Area'),
-    ]);
+    ])]);
     expect(made.text.split('\n')).toEqual([
       'tab 2: 6 elements',
       'in "Experience":',
@@ -92,13 +97,13 @@ describe('snapshotOf', () => {
 
   it('marks required and invalid, and ends naming the required fields still empty', () => {
     const on = (...names: string[]) => ({ properties: names.map((name) => ({ name, value: { value: name === 'invalid' ? 'true' : true } })) });
-    const made = snapshotOf(2, [
+    const made = snapshotOf(2, [onePage([
       node('textbox', 'Email', 1, on('required')),
       node('textbox', 'Phone', 2, { ...on('required', 'invalid'), value: { value: '12' } }),
       node('checkbox', 'Terms', 3, on('required')),
       node('checkbox', 'News', 4, on('required', 'checked')),
       node('combobox', 'Country', 5, { properties: [{ name: 'required', value: { value: false } }, { name: 'invalid', value: { value: 'false' } }] }),
-    ]);
+    ])]);
     expect(made.text.split('\n')).toEqual([
       'tab 2: 5 elements',
       'e1 textbox "Email" required',
@@ -116,7 +121,7 @@ describe('snapshotOf', () => {
   const checked = { name: 'checked', value: { value: true } };
 
   it('names a required radio group with none picked once, by its name, and a dropdown still on its placeholder', () => {
-    const made = snapshotOf(2, [
+    const made = snapshotOf(2, [onePage([
       tree('1', 'RootWebArea', '', { childIds: ['2', '5', '8', '11', '14'] }),
       tree('2', 'radiogroup', 'Authorized to work?', { childIds: ['3', '4'] }),
       tree('3', 'radio', 'Yes', { properties: [required] }),
@@ -131,7 +136,7 @@ describe('snapshotOf', () => {
       tree('12', 'MenuListPopup', '', { childIds: ['13'] }),
       tree('13', 'MenuListOption', 'Select an option'),
       tree('14', 'combobox', 'Visa', { value: { value: 'Choose' }, properties: [required, { name: 'invalid', value: { value: 'true' } }] }),
-    ]);
+    ])]);
     expect(made.text.split('\n').at(-1)).toBe('required fields still empty: e1 "Authorized to work?", e5 "Degree", e7 "Visa"');
   });
 
@@ -147,18 +152,18 @@ describe('snapshotOf', () => {
     ];
     // Every radio sits in the one fieldset: only the DOM tells the two questions apart.
     const keyed = new Map([[3, 'form 1 q1'], [4, 'form 1 q1'], [6, 'form 1 q2'], [7, 'form 1 q2']]);
-    expect(snapshotOf(2, nodes, [], keyed).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Questions"');
+    expect(snapshotOf(2, [onePage(nodes, [], keyed)]).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Questions"');
     const flat = nodes.slice(1);
-    expect(snapshotOf(2, flat).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Yes"');
+    expect(snapshotOf(2, [onePage(flat)]).text.split('\n').at(-1)).toBe('required fields still empty: e3 "Yes"');
   });
 
   it('lists a focusable, named generic, a date picker\'s day, and lets a required empty field past the limit', () => {
     const focusable = { properties: [{ name: 'focusable', value: { value: true } }] };
-    const day = snapshotOf(1, [node('generic', 'January 1, 2024', 1, focusable), node('generic', '', 2, focusable), node('generic', 'Card', 3)]);
+    const day = snapshotOf(1, [onePage([node('generic', 'January 1, 2024', 1, focusable), node('generic', '', 2, focusable), node('generic', 'Card', 3)])]);
     expect(day.text).toBe('tab 1: 1 elements\ne1 generic "January 1, 2024"');
     const many = Array.from({ length: SNAPSHOT_LIMIT }, (_, place) => node('button', 'b', place + 1));
     const required = node('textbox', 'Name', 9999, { properties: [{ name: 'required', value: { value: true } }] });
-    expect(snapshotOf(1, [...many, node('link', 'l', 9998), required]).text.split('\n').slice(-3)).toEqual([
+    expect(snapshotOf(1, [onePage([...many, node('link', 'l', 9998), required])]).text.split('\n').slice(-3)).toEqual([
       `e${SNAPSHOT_LIMIT + 1} textbox "Name" required`,
       `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`,
       `required fields still empty: e${SNAPSHOT_LIMIT + 1} "Name"`,
@@ -166,6 +171,28 @@ describe('snapshotOf', () => {
   });
 
   it('says a page has nothing to act on', () => {
-    expect(snapshotOf(1, [node('heading', 'Hi', 1)]).text).toBe('tab 1 has nothing to click or type in');
+    expect(snapshotOf(1, [onePage([node('heading', 'Hi', 1)])]).text).toBe('tab 1 has nothing to click or type in');
+  });
+
+  it('lists each frame after the page, under its name, its refs in its own session, and names every frame for eval', () => {
+    const required = { properties: [{ name: 'required', value: { value: true } }] };
+    const form: SnapshotFrame = {
+      name: 'f1', session: 'S1', url: 'https://boards.example/form', radioGroups: new Map(),
+      nodes: [node('textbox', 'Name', 3, required)], fileInputs: [{ node: 9, name: 'resume' }],
+    };
+    const ad: SnapshotFrame = { name: 'f2', session: 'S2', url: 'https://ads.example/', nodes: [node('heading', 'Sale', 3)], fileInputs: [], radioGroups: new Map() };
+    const made = snapshotOf(2, [onePage([node('button', 'Apply', 3)]), form, ad]);
+    expect(made.text).toBe([
+      'tab 2: 3 elements',
+      'frames: f1 "https://boards.example/form", f2 "https://ads.example/"',
+      'e1 button "Apply"',
+      'in frame f1:',
+      'e2 textbox "Name" required',
+      'file inputs the page hides:',
+      'e3 file "resume"',
+      'required fields still empty: e2 "Name"',
+    ].join('\n'));
+    expect([...made.refs]).toEqual([['e1', inPage(3)], ['e2', { session: 'S1', node: 3 }], ['e3', { session: 'S1', node: 9 }]]);
+    expect(snapshotOf(2, [onePage([]), ad]).text).toBe('tab 2 has nothing to click or type in\nframes: f2 "https://ads.example/"');
   });
 });

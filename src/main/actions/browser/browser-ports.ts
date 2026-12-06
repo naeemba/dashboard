@@ -8,16 +8,21 @@ import type { KeyEvent } from '../../browser/page-keys';
 // decides anything: every rule is in the actions, browser-tabs.ts and browser-holds.ts, so each action
 // is tested against a fake of these (browser-fixture.ts).
 
-// What an agent does in a page, on an element a snapshot named (its DOM node), or a key to the page.
+// An element a snapshot named: its DOM node, in the protocol session of the frame it is in, '' for
+// the page's own and same-process frames, a frame from another site's own session for one of its.
+export type PageNode = { session: string; node: number };
+
+// What an agent does in a page, on an element a snapshot named, or a key to the page.
 export type PageAct =
-  | { kind: 'click'; node: number }
-  | { kind: 'type'; node: number; text: string }
-  | { kind: 'press'; key: KeyEvent; node: number | null }
-  | { kind: 'upload'; node: number; files: readonly string[] };
+  | { kind: 'click'; node: PageNode }
+  | { kind: 'type'; node: PageNode; text: string }
+  | { kind: 'press'; key: KeyEvent; node: PageNode | null }
+  | { kind: 'upload'; node: PageNode; files: readonly string[] };
 
 // How `browser eval` runs its script: once `waitFor` matches and then `until` is true, each waited on
-// for `timeout` seconds (10 when null), its answer written to the file `out` names when there is one.
-export type ScriptOptions = { waitFor: string | null; until: string | null; timeout: number | null; out: string | null };
+// for `timeout` seconds (10 when null), its answer written to the file `out` names when there is one,
+// in the frame of the last snapshot `frame` names (f1), or the page itself when null.
+export type ScriptOptions = { waitFor: string | null; until: string | null; timeout: number | null; out: string | null; frame: string | null };
 
 export type BrowserPorts = {
   browserOf(projectPath: string): BrowserState;
@@ -36,15 +41,15 @@ export type BrowserPorts = {
   // The page laid out as if its window were this size, or as the view is again for null.
   emulate(id: number, size: ViewportSize | null): Promise<void>;
   // The element refs the tab's last snapshot handed out, each to its DOM node.
-  refsOf(id: number): ReadonlyMap<string, number>;
+  refsOf(id: number): ReadonlyMap<string, PageNode>;
   act(id: number, act: PageAct): Promise<void>;
   // Whether the node is an <input type=file>, and if so whether it takes more than one file.
-  fileInputOf(id: number, node: number): Promise<{ multiple: boolean } | null>;
+  fileInputOf(id: number, node: PageNode): Promise<{ multiple: boolean } | null>;
   // Whether a click on the node submits its form, which `upload` refuses rather than click.
-  submitsForm(id: number, node: number): Promise<boolean>;
+  submitsForm(id: number, node: PageNode): Promise<boolean>;
   // The node clicked, and the file input whose chooser that opened, caught before any dialog shows;
   // null when no chooser opened.
-  chooserOf(id: number, node: number): Promise<{ node: number; multiple: boolean } | null>;
+  chooserOf(id: number, node: PageNode): Promise<{ node: PageNode; multiple: boolean } | null>;
   // A message into that page's main session, queued behind its turn: the tabs a pane let go of left open.
   tellMain(slot: number, text: string): void;
   // The page whose main a worker pane reports to: the one that dispatched it, which may be another

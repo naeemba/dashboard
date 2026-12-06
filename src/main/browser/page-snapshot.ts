@@ -1,10 +1,12 @@
+import type { PageNode } from '../actions/browser/browser-ports';
 import { oneLine } from './page-reader';
 
 // `browser snapshot`: the page's accessibility tree trimmed to what can be clicked or typed in, each
 // with a short ref (e1, e2) that click, type and press name it by. Made from Chromium's own tree
 // (Accessibility.getFullAXTree), whose roles and names are what a screen reader would say. The tree
 // already holds what open and closed shadow roots render, and only a modal <dialog>'s content while
-// one is open; an iframe's page is not in it.
+// one is open; an iframe's page is not in it, so each frame's tree is asked for on its own
+// (page-frames.ts) and listed after the page's, under its name, f1, f2, for `eval --frame`.
 
 // The fields of a DevTools AXNode read here; everything else it carries is left.
 type AXValue = { value?: unknown };
@@ -53,21 +55,34 @@ function cut(name: string): string {
   return name.length <= NAME_LIMIT ? name : `${name.slice(0, NAME_LIMIT - 1).trimEnd()}…`;
 }
 
-type Snapshot = { text: string; refs: Map<string, number> };
+type Snapshot = { text: string; refs: Map<string, PageNode> };
 // A section of null is one not known: a file input the page hides is in the DOM but not the tree.
 // A group is the nearest group or radiogroup the node is in, whose name a radio is said by.
 type Placed = { node: AXNode; section: string | null; group?: AXNode; parent?: AXNode };
+type InFrame = Placed & { frame: SnapshotFrame; byId: ReadonlyMap<string, AXNode> };
 
 // An <input type=file> in the DOM, by its node and the name or id it carries. The tree calls a shown
 // one a button "Choose File", and leaves out one the page hides behind its own button (a dropzone's
 // `display: none`), so each is listed as role `file`, hidden or not, for `upload` to name.
 export type FileInputNode = { node: number; name: string };
 
+// One frame of the page: its name ('' the page itself), the protocol session its nodes are in, its
+// tree, and its DOM's file inputs and radio groups (browser-page.ts), keyed apart from every other
+// session's, whose node ids may be the same numbers.
+export type SnapshotFrame = {
+  name: string;
+  session: string;
+  url: string;
+  nodes: readonly AXNode[];
+  fileInputs: readonly FileInputNode[];
+  radioGroups: ReadonlyMap<number, string>;
+};
+
 // What a radio's answer is shared across: its group in the DOM (its form, or else its document or
 // shadow root, and its name), which a fieldset or a radiogroup need not wrap; a radio the DOM walk
 // did not key, an ARIA one, by its group in the tree, else its parent there.
-const radioKeyOf = ({ node, group, parent }: Placed, radioGroups: ReadonlyMap<number, string>): unknown =>
-  (node.backendDOMNodeId === undefined ? undefined : radioGroups.get(node.backendDOMNodeId)) ?? group ?? parent;
+const radioKeyOf = ({ node, group, parent, frame }: InFrame): unknown =>
+  (node.backendDOMNodeId === undefined ? undefined : frame.radioGroups.get(node.backendDOMNodeId)) ?? group ?? parent;
 
 const byIdOf = (nodes: readonly AXNode[]): Map<string, AXNode> =>
   new Map(nodes.flatMap((node) => (node.nodeId === undefined ? [] : [[node.nodeId, node] as const])));
@@ -129,31 +144,31 @@ function stillEmpty(node: AXNode, role: string, answered: boolean, byId: Readonl
   return role === 'combobox' && (isOn(propertyOf(node, 'invalid')) || value === firstOptionName(node, byId));
 }
 
-export function snapshotOf(
-  id: number,
-  nodes: readonly AXNode[],
-  fileInputs: readonly FileInputNode[] = [],
-  radioGroups: ReadonlyMap<number, string> = new Map(),
-): Snapshot {
+// Each frame's nodes in page order, then the file inputs its page hides.
+function placedIn(frame: SnapshotFrame): InFrame[] {
+  const byId = byIdOf(frame.nodes);
+  const shown = new Set(frame.nodes.flatMap((node) => (node.ignored === true ? [] : [node.backendDOMNodeId])));
+  const hidden = frame.fileInputs.filter((input) => !shown.has(input.node)).map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: null }));
+  return [...inPageOrder(frame.nodes, byId), ...hidden].map((placed) => ({ ...placed, frame, byId }));
+}
+
+export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): Snapshot {
   const lines: string[] = [];
-  const refs = new Map<string, number>();
+  const refs = new Map<string, PageNode>();
   const empty: string[] = [];
-  const files = new Map(fileInputs.map((input) => [input.node, input.name]));
-  const shown = new Set(nodes.flatMap((node) => (node.ignored === true ? [] : [node.backendDOMNodeId])));
-  const hiddenFiles = fileInputs.filter((input) => !shown.has(input.node));
-  const byId = byIdOf(nodes);
-  const listed = [...inPageOrder(nodes, byId), ...hiddenFiles.map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: null }))];
-  const answered = new Set(listed.flatMap((placed) => (text(placed.node.role) === 'radio' && isChecked(placed.node) ? [radioKeyOf(placed, radioGroups)] : [])));
+  const listed = frames.flatMap(placedIn);
+  const answered = new Set(listed.flatMap((placed) => (text(placed.node.role) === 'radio' && isChecked(placed.node) ? [radioKeyOf(placed)] : [])));
   // A radio group is named once on the last line, by its first radio's ref and the group's name.
   const namedGroups = new Set<unknown>();
   let left = 0;
   let shownSection: string | null = '';
+  let shownFrame = '';
   for (const placed of listed) {
-    const { node, section, group } = placed;
-    const file = node.backendDOMNodeId === undefined ? undefined : files.get(node.backendDOMNodeId);
+    const { node, section, group, frame, byId } = placed;
+    const file = node.backendDOMNodeId === undefined ? undefined : frame.fileInputs.find((input) => input.node === node.backendDOMNodeId)?.name;
     const role = file === undefined ? text(node.role) : 'file';
     if (node.ignored === true || node.backendDOMNodeId === undefined || (file === undefined && !listable(node, role))) continue;
-    const radioKey = role === 'radio' ? radioKeyOf(placed, radioGroups) : undefined;
+    const radioKey = role === 'radio' ? radioKeyOf(placed) : undefined;
     const unfilled = stillEmpty(node, role, answered.has(radioKey), byId) && !(role === 'radio' && namedGroups.has(radioKey));
     // A file input and a required field still empty are let through past the limit: a page has a
     // handful, `upload` has no other way to name one, and the last line names the other.
@@ -161,12 +176,17 @@ export function snapshotOf(
       left++;
       continue;
     }
+    if (frame.name !== shownFrame) {
+      lines.push(`in frame ${frame.name}:`);
+      shownFrame = frame.name;
+      shownSection = '';
+    }
     if (section !== shownSection) {
       lines.push(section === null ? 'file inputs the page hides:' : section === '' ? 'outside any section:' : `in ${JSON.stringify(cut(section))}:`);
     }
     shownSection = section;
     const ref = `e${refs.size + 1}`;
-    refs.set(ref, node.backendDOMNodeId);
+    refs.set(ref, { session: frame.session, node: node.backendDOMNodeId });
     const name = JSON.stringify(cut(text(node.name) || (file ?? '')));
     if (unfilled && role === 'radio') namedGroups.add(radioKey);
     if (unfilled) empty.push(`${ref} ${role === 'radio' ? JSON.stringify(cut(text(group?.name) || text(node.name))) : name}`);
@@ -176,8 +196,11 @@ export function snapshotOf(
       .map((property) => (property.value.value === 'mixed' ? `${property.name}=mixed` : property.name));
     lines.push([ref, role, name, value === '' ? '' : `= ${JSON.stringify(cut(value))}`, ...states].filter((part) => part !== '').join(' '));
   }
-  if (lines.length === 0) return { text: `tab ${id} has nothing to click or type in`, refs };
+  // Every frame, listed or not, for `eval --frame`: a frame of text alone has nothing to list.
+  const inner = frames.filter((frame) => frame.name !== '');
+  const framesLine = inner.length === 0 ? [] : [`frames: ${inner.map((frame) => `${frame.name} ${JSON.stringify(cut(frame.url))}`).join(', ')}`];
+  if (lines.length === 0) return { text: [`tab ${id} has nothing to click or type in`, ...framesLine].join('\n'), refs };
   const more = left === 0 ? [] : [`… ${left} more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`];
   const emptyLine = empty.length === 0 ? [] : [`required fields still empty: ${empty.join(', ')}`];
-  return { text: [`tab ${id}: ${refs.size} elements`, ...lines, ...more, ...emptyLine].join('\n'), refs };
+  return { text: [`tab ${id}: ${refs.size} elements`, ...framesLine, ...lines, ...more, ...emptyLine].join('\n'), refs };
 }
