@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-06T11:24:38.284Z",
-  "updatedAt": "2026-12-06T13:24:41.588Z",
+  "updatedAt": "2026-12-06T13:35:38.012Z",
   "branch": "browser-read-warns-when-the-page-text-is-su",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 565,
+  "comments": [
+    {
+      "at": "2026-12-06T13:35:37.968Z",
+      "body": "Pull request #565 opened: browser read: note a short read of a tall page and point at --scroll https://github.com/naeemba/dashboard/pull/565"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
