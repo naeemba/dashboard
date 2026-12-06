@@ -175,7 +175,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       if (title !== null) record(projectPath, id, { title });
     });
     // A navigation written down with where the tab's history now stands, for the back and forward buttons.
-    const navigated = (change: Partial<BrowserTab> = {}): void => record(projectPath, id, {
+    const navigated = (change: Partial<Omit<BrowserTab, 'id'>> = {}): void => record(projectPath, id, {
       ...change, canGoBack: contents.navigationHistory.canGoBack(), canGoForward: contents.navigationHistory.canGoForward(),
     });
     contents.on('did-navigate', (_event, url) => {
