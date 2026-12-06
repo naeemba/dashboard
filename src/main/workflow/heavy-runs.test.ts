@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { heavyPart, heavyRunGuard, jobRunLine, jobRunRefusal, leavesScope, loneHeavyRun, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
@@ -81,8 +82,36 @@ describe('startsHeavyRun', () => {
     'if true; then pnpm check; fi',
     'for f in a.test.ts b.test.ts; do npx vitest run $f; done',
     'while read f; do npx vitest run "$f"; done < list',
+    // A runner rooted at /, the home folder or /tmp crawls everything under it: two 3.5G kills (2026-12-06).
+    'node_modules/.bin/vitest run --root / /tmp/pr558/probe.test.ts',
+    'npx vitest run --root=/ probe.test.ts',
+    'npx vitest run -r ~ probe.test.ts',
+    'npx vitest run --dir /tmp/ probe.test.ts',
+    'npx vitest run --root ${HOME}/ probe.test.ts',
+    'npx jest --rootDir "$HOME" probe.test.ts',
+    'pnpm test -- --root / probe.test.ts',
+    'npm run test -- --root / probe.test.ts',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
+  });
+
+  // A folder above home that is no drive's root: on Windows `/home` is a folder of the current drive.
+  it.skipIf(process.platform === 'win32')('is heavy: npx vitest run --root /home probe.test.ts', () => {
+    expect(startsHeavyRun('npx vitest run --root /home probe.test.ts')).toBe(true);
+  });
+
+  it.runIf(process.platform === 'win32')('is heavy: npx vitest run --root C:/ probe.test.ts', () => {
+    expect(startsHeavyRun('npx vitest run --root C:/ probe.test.ts')).toBe(true);
+  });
+
+  // Z: is never the runner's home drive: `relative` answers it with the home path itself.
+  it.runIf(process.platform === 'win32')('is light: npx vitest run --root /z/work src/a.test.ts', () => {
+    expect(startsHeavyRun('npx vitest run --root /z/work src/a.test.ts')).toBe(false);
+  });
+
+  // `~` expands before `..` is read: with home at /home/me this is /home/tmp, not /tmp.
+  it.skipIf(process.platform === 'win32' || dirname(homedir()) === '/')('is light: npx vitest run --root ~/../tmp src/a.test.ts', () => {
+    expect(startsHeavyRun('npx vitest run --root ~/../tmp src/a.test.ts')).toBe(false);
   });
 
   it.each([
@@ -119,6 +148,11 @@ describe('startsHeavyRun', () => {
     'node "$DASHBOARD_COMMAND" job run -- pnpm check',
     'V=$(ls -d ./node_modules/vitest)',
     'xargs -I {} npx vitest run {}',
+    'npx vitest run --root /tmp/pr558 probe.test.ts',
+    'npx vitest run --root packages/web src/a.test.ts',
+    'npx vitest run --root . src/a.test.ts',
+    'npx vitest run --root ~/project src/a.test.ts',
+    'npx vitest run --root $PWD src/a.test.ts',
   ])('is light: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(false);
   });
@@ -131,6 +165,8 @@ describe('startsHeavyRun', () => {
     expect(runsHeavy(['node', '/app/node_modules/vitest/vitest.mjs'])).toBe(true);
     // xargs feeds the run its files, which its argv in /proc never shows.
     expect(runsHeavy(['xargs', '-0', 'npx', 'vitest', 'run'])).toBe(false);
+    // The shell has read `$HOME` by the time the process starts.
+    expect(runsHeavy(['node', '/app/node_modules/.bin/vitest', 'run', '--root', homedir(), 'probe.test.ts'])).toBe(true);
   });
 
   // The guard, the job run door and the gate's reading of /proc all go through runsHeavy: a run seen
@@ -274,6 +310,8 @@ describe('loneHeavyRun', () => {
     ['git diff --name-only | xargs npx vitest run', null],
     ['NODE_OPTIONS=--require=./x.js pnpm test', null],
     ['npx vitest run src/a.test.ts', null],
+    // A job rooted at / would crawl it too, at the job's cap: the agent moves the file instead.
+    ['npx vitest run --root / /tmp/probe.test.ts', null],
   ])('%s registers %s', (command, line) => {
     expect(loneHeavyRun(command)).toBe(line);
   });
@@ -322,6 +360,14 @@ describe('leavesScope', () => {
 
 describe('heavyRunGuard', () => {
   const reason = (command: string) => heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason;
+
+  it('tells a run rooted at the top to put its file in the worktree', () => {
+    expect(reason('npx vitest run --root / /tmp/probe.test.ts')).toContain('put the test file in the worktree');
+  });
+
+  it('registers a package manager given its own --dir at home, which roots no runner', () => {
+    expect(reason('pnpm --dir ~ check')).toContain('Register it with');
+  });
 
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);

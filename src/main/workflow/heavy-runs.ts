@@ -11,8 +11,9 @@
 // It routes work and is not a security boundary (jobs-decision-7): a command that gets past it runs
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
-import { basename } from 'node:path';
-import { allCommands, hookRefusal, invocation, partsWithFolders, pastWrappers, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, relative } from 'node:path';
+import { allCommands, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -120,6 +121,28 @@ const FOLDER = /\/[^/.:]*\/?$/;
 const severalFolders = (targets: readonly string[]) => targets.filter((word) => FOLDER.test(word)).length >= 2;
 const wholeRun = (targets: readonly string[]) => targets.length === 0 || severalFolders(targets);
 
+// A test runner's option naming the folder it crawls from: vitest's `--root`, `-r` and `--dir`, jest's
+// `--rootDir` and `--roots`.
+const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--roots)(?:=(.*))?$/;
+// Whether a folder is a drive's or the filesystem's root, the home folder or one above it (`/home`), or
+// /tmp. It is read as the shell would (`~/`, `$HOME`, `/tmp/..`, Git Bash's `/d`); a relative one is
+// never one of them, `$PWD` included. On Windows `relative` answers a path on another drive with that
+// path itself, which is no folder above home.
+function topFolder(folder: string): boolean {
+  if (!/^(?:[~/]|\$\{?HOME\b|[A-Za-z]:[\\/])/.test(folder)) return false;
+  const resolved = resolveWord(folder, '/');
+  const up = relative(resolved, homedir());
+  return resolved === dirname(resolved) || resolveWord(folder, '/', 'linux') === '/tmp' || resolved === tmpdir() || (!up.startsWith('..') && !isAbsolute(up));
+}
+
+// Whether a test runner is rooted at a topFolder, where even one test file has it crawl every
+// file under that folder: `vitest run --root / /tmp/pr558/probe.test.ts` was killed at 3.5G in a
+// pane's 4G scope twice in a day (2026-12-06). It is heavy whatever it is given.
+const rootedAtTop = (words: readonly string[]) => words.some((word, at) => {
+  const match = ROOT_FLAG.exec(word);
+  return match !== null && topFolder(match[1] ?? words[at + 1] ?? '');
+});
+
 // Whether these words, a command typed or a process's argv, run a whole suite, build, typecheck or
 // lint. A run naming what to run, a file, filter or one folder (`vitest run src/a.test.ts`, `pnpm
 // test -- board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light
@@ -133,7 +156,7 @@ export function runsHeavy(words: readonly string[]): boolean {
   const program = commandProgram(words);
   if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return false;
   const { name, rest } = program;
-  if (program.runner) return wholeRun(rest.filter((word) => word !== 'run'));
+  if (program.runner) return wholeRun(rest.filter((word) => word !== 'run')) || rootedAtTop(program.script);
   if (TYPECHECKER.test(name)) return true;
   if (BUNDLER.test(name)) return rest[0] === 'build';
   if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || severalFolders(rest) || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
@@ -154,8 +177,8 @@ export function runsHeavy(words: readonly string[]): boolean {
   if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
   if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
   if (!program.manager || rest.length === 0) return false;
-  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && wholeRun(rest.slice(2));
-  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) : runsHeavy(program.script);
+  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && (wholeRun(rest.slice(2)) || rootedAtTop(program.script));
+  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) || rootedAtTop(program.script) : runsHeavy(program.script);
 }
 
 // A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,
@@ -196,8 +219,11 @@ const bareCommand = (part: string) => part.replace(REDIRECT, '').replace(BRACKET
 // passes the test.
 const anyCommand = (command: string, test: (bare: string) => boolean) => allCommands(command).some((part) => test(bareCommand(part)));
 
+// Whether any reading of any simple command of a line (anyCommand, readings) has words that pass the test.
+const anyReading = (command: string, test: (words: readonly string[]) => boolean) => anyCommand(command, (bare) => readings(bare).some(({ words }) => test(words)));
+
 // Whether a command line starts something that never ends.
-export const startsForever = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsForever(words)));
+export const startsForever = (command: string) => anyReading(command, runsForever);
 
 // Each reading of a bare command past its wrappers (pastWrappers, as every guard reads them): its text
 // as written and its words.
@@ -228,8 +254,13 @@ const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => reading
 // Whether a command line starts a heavy run, behind wrappers, a loop's `do` and xargs too (`timeout -s
 // KILL 60 pnpm test`): what xargs or a variable will feed it is not on the line, so a runner given
 // nothing else is read as the whole run it may be (feedsHeavyRun).
-export const startsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => runsHeavy(words)))
-  || feedsHeavyRun(command);
+export const startsHeavyRun = (command: string) => anyReading(command, runsHeavy) || feedsHeavyRun(command);
+
+// Whether a command line starts a heavy run rooted at the top (rootedAtTop), read as runsHeavy reads it:
+// over what the program is given, so a package manager's own `--dir` is no runner's root. The guard
+// never registers one, which would crawl the same folders at the job's cap: its refusal says to move
+// the file instead.
+const startsRootedRun = (command: string) => anyReading(command, (words) => runsHeavy(words) && rootedAtTop(commandProgram(words)?.script ?? []));
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 
@@ -376,7 +407,7 @@ export const registerLine = (command: string, subagent: boolean) => (subagent
 // (jobs-decision-11), or null. A line with anything else, a redirect or a pipe to tail too, is
 // refused as before: `sed -i … && pnpm test` registered alone would test the code before the edit.
 export function loneHeavyRun(command: string): string | null {
-  if (leavesScope(command) || !startsHeavyRun(command) || feedsHeavyRun(command)) return null;
+  if (leavesScope(command) || !startsHeavyRun(command) || feedsHeavyRun(command) || startsRootedRun(command)) return null;
   const heavy = heavyPart(command);
   return onlyHeavyRuns(heavy) && heavy === withoutHeap(command) ? heavy : null;
 }
@@ -422,6 +453,10 @@ function heavyRunAdvice(command: string, subagent: boolean): string | undefined 
     return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
+  }
+  if (startsRootedRun(command)) {
+    return `${opening(command)} A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one`
+      + ' test file, past the memory a pane has: put the test file in the worktree and run it there with no root option.';
   }
   return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
     + ` the machine, never in your own call. Register it with ${register(heavy)} One test file, a filter or one folder`
