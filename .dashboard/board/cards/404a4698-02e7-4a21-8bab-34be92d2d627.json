@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-06T11:24:38.284Z",
-  "updatedAt": "2026-12-06T11:24:38.284Z",
-  "column": "Backlog",
-  "order": 16
+  "updatedAt": "2026-12-06T13:24:41.588Z",
+  "branch": "browser-read-warns-when-the-page-text-is-su",
+  "column": "Doing",
+  "order": 1
 }
