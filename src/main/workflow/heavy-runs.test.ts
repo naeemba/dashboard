@@ -88,12 +88,16 @@ describe('startsHeavyRun', () => {
     'npx vitest run -r ~ probe.test.ts',
     'npx vitest run --dir /tmp/ probe.test.ts',
     'npx vitest run --root ${HOME}/ probe.test.ts',
-    'npx vitest run --root /home probe.test.ts',
     'npx jest --rootDir "$HOME" probe.test.ts',
     'pnpm test -- --root / probe.test.ts',
     'npm run test -- --root / probe.test.ts',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
+  });
+
+  // A folder above home that is no drive's root: on Windows `/home` is a folder of the current drive.
+  it.skipIf(process.platform === 'win32')('is heavy: npx vitest run --root /home probe.test.ts', () => {
+    expect(startsHeavyRun('npx vitest run --root /home probe.test.ts')).toBe(true);
   });
 
   it.each([

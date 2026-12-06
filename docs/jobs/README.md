@@ -36,8 +36,8 @@ Now:
   behind xargs is heavy whatever it is fed, so its line comes back without
   xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
-- **A test runner rooted at the home folder, one above it (`/`, `/home`) or
-  `/tmp`** (`--root`, `-r`, `--dir`, `--rootDir`, `--roots`) is heavy whatever
+- **A test runner rooted at a drive's root, the home folder, one above it
+  (`/`, `/home`) or `/tmp`** (`--root`, `-r`, `--dir`, `--rootDir`, `--roots`) is heavy whatever
   it is given, as it crawls every file under that folder even for one test
   file. The guard never registers it and says to put the test file in the
   worktree instead.
