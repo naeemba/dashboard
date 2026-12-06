@@ -211,7 +211,7 @@ export const WINDOWS_MOVES = ['Move-Item', 'Rename-Item', 'mi', 'rni', 'move', '
 export const WINDOWS_COPIES = ['Copy-Item', 'cpi', 'copy', 'xcopy', 'robocopy'].map(anyCase).join('|');
 const WINDOWS_WRITERS = ['Set-Content', 'sc', 'Add-Content', 'ac', 'Out-File', 'New-Item', 'ni', 'md'].map(anyCase).join('|');
 
-const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
+const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.${anyCase('exe')})?`;
 
 // The command lines a shell is handed to run, as the outer bash hands them on: the operand after `sh -c`
 // (bash, zsh, dash too), its quotes taken off as any word's, or what a `cmd /c` or `/k` (`//c` from Git
