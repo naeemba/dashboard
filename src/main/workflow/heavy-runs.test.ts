@@ -87,6 +87,8 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root=/ probe.test.ts',
     'npx vitest run -r ~ probe.test.ts',
     'npx vitest run --dir /tmp/ probe.test.ts',
+    'npx vitest run --root ${HOME}/ probe.test.ts',
+    'npx vitest run --root /home probe.test.ts',
     'npx jest --rootDir "$HOME" probe.test.ts',
     'pnpm test -- --root / probe.test.ts',
   ])('is heavy: %s', (command) => {
@@ -129,6 +131,8 @@ describe('startsHeavyRun', () => {
     'xargs -I {} npx vitest run {}',
     'npx vitest run --root /tmp/pr558 probe.test.ts',
     'npx vitest run --root packages/web src/a.test.ts',
+    'npx vitest run --root . src/a.test.ts',
+    'npx vitest run --root ~/project src/a.test.ts',
   ])('is light: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(false);
   });
@@ -335,6 +339,11 @@ describe('leavesScope', () => {
 });
 
 describe('heavyRunGuard', () => {
+  it('tells a run rooted at the top to put its file in the worktree', () => {
+    const reason = heavyRunGuard('Bash', { command: 'npx vitest run --root / /tmp/probe.test.ts' })?.hookSpecificOutput.permissionDecisionReason;
+    expect(reason).toContain('put the test file in the worktree');
+  });
+
   const reason = (command: string) => heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason;
 
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
@@ -405,13 +414,6 @@ describe('heavyRunGuard', () => {
     'cd `pwd`/web && pnpm test'])('names what job run would refuse in %s, rather than a line it refuses', (command) => {
     expect(reason(command)).toContain('Drop that from');
     expect(reason(command)).not.toContain(`job run -- '${heavyPart(command)}'`);
-  });
-});
-
-describe('a run rooted at the top', () => {
-  it('is told to put its file in the worktree', () => {
-    const reason = heavyRunGuard('Bash', { command: 'npx vitest run --root / /tmp/probe.test.ts' })?.hookSpecificOutput.permissionDecisionReason;
-    expect(reason).toContain('put the test file in the worktree');
   });
 });
 
