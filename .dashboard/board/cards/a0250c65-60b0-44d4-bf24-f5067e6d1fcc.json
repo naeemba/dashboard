@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T14:56:49.174Z",
-  "updatedAt": "2026-12-06T15:11:20.985Z",
+  "updatedAt": "2026-12-06T15:16:35.888Z",
   "branch": "shell-guards-the-last-three-raw-line-reader",
+  "pullRequest": 572,
   "comments": [
     {
       "at": "2026-12-06T15:11:20.985Z",
       "body": "Overlap: #571 (card f16e30f0) changes running-app-guard.ts, heavy-runs.ts and hook-answer.ts too, but in other functions (resolveWord/HOME_WORD, topFolder, CHANGES_EACH, WINDOWS_FILE_VERBS, import lines). This card changes WRITES_INTO, CGROUP_WRITE/leavesScope and shellBody. Going on; only the import lines may need a merge."
+    },
+    {
+      "at": "2026-12-06T15:16:35.840Z",
+      "body": "Pull request #572 opened: Shell guards: read redirects into the app or a cgroup.procs, and a Windows shell's -c, from the words bash hands them https://github.com/naeemba/dashboard/pull/572"
     }
   ],
-  "column": "Doing",
-  "order": 0
+  "column": "Review",
+  "order": 6
 }
