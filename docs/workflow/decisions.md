@@ -453,28 +453,35 @@ Write or NotebookEdit, or a shell command that writes, of a path in `~/.claude` 
 its own path; the path's links are followed too (`src/main/workflow/shared-tooling-guard.ts`). The
 refusal says to ask main in the report. What the shell guard reads (`shellWrites` in
 `hook-answer.ts`, which the board guard reads too): a redirect outside quotes (`>|` included),
-`tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like (and `mv`'s
-`-t`/`--target-directory` folder), and the `-t` folder or last path of `cp`, `install` and `ln`
-(only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
-inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's
-too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"` keeps its
-`\`, a `\` ending a line is taken out with its newline, and a `cmd /c` or PowerShell body is
-dequoted as bash hands it on, and the `\` left after that is read as `/`), a `$'…'` read to its
-closing `'` past any `\'` and its escapes decoded as bash decodes them (`$'.cl\x61ude'`, an
-octal one cut to a byte, the body ended at a NUL; `$$'x'` is the pid and a plain quote),
-words cut at space, tab and newline only, as bash cuts them (a
-`#` after a form feed starts no comment), `~`, `$HOME` and `$PWD` expanded,
-and the report file of GNU `time -o`/`--output`. A `find` writes its start paths with `-delete`,
-and runs its `-exec` command once per start path standing for `{}`, up to its
-`\;` or a `+` right after `{}` (quoted or not). Behind `xargs` only the command's own words are
-read, not what it is fed. A quoted message and a heredoc's body are text, not commands: a commit
-message naming `~/.claude` goes through. A heredoc closes at its word as bash reads it, quotes and
-`\` taken off (`<<'END-X'` closes at `END-X`). A heredoc fed to `sh`, `bash`, `zsh` or `dash` with
-no `-c` is the script it runs, and is read as a subshell: a `cd` in it holds only until its end. So
-is one fed to a script file (`bash setup.sh <<EOF`): an answer naming `~/.claude` is refused, since
-telling a script file from a flag's value (`-o pipefail`) by text fails open. A script that writes
-(`python -c "open(..., 'w')"`, `node -e`), `dd of=`, `>& file`, a write inside a quoted `$( … )` and
-a `git` run there get through: the guard reads the command's text, it does not run it.
+`tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like, PowerShell's
+and cmd's removals, moves and writers (`Remove-Item`, `rd`, `del`, `Move-Item`, `ren`,
+`Set-Content`, `Out-File`, `New-Item`, `md`…) among them (and `mv`'s `-t`/`--target-directory`
+folder), the `-t` folder or last path of `cp`, `install` and `ln` (only the last of `rsync`, whose
+`-t` is `--times`), and the destination of `Copy-Item`, `copy`, `xcopy` and `robocopy` (its
+`-Destination`, else every operand after the first, or all of them when a `-Path` names the
+source), a `New-Item`'s `-Name` joined to its `-Path`, a PowerShell flag's colon-bound value
+(`-Path:X`, or the next word after `-Destination: `) read as a path, behind a `cd`,
+`time`, `stdbuf` or `xargs` or inside `sh -c`, with a word's quotes taken off wherever they stand
+(`~/.cl'aude'/x`),
+the verb's too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"`
+keeps its `\`, a `\` ending a line is taken out with its newline, and a `cmd /c` or PowerShell body
+is dequoted as bash hands it on, and the `\` left after that is read as `/`), a `$'…'` read to its
+closing `'` past any `\'` and its escapes decoded as bash decodes them (`$'.cl\x61ude'`, an octal
+one cut to a byte, the body ended at a NUL; `$$'x'` is the pid and a plain quote), words cut at
+space, tab and newline only, as bash cuts them (a `#` after a form feed starts no comment), `~`,
+`$HOME`, `$PWD` and the Windows home folder (`$USERPROFILE`, `$env:USERPROFILE`,
+`${env:USERPROFILE}`, `%USERPROFILE%`, any case) expanded, and the report file of GNU `time
+-o`/`--output`. A `find` writes its start paths with `-delete`, and runs its `-exec` command once
+per start path standing for `{}`, up to its `\;` or a `+` right after `{}` (quoted or not). Behind
+`xargs` only the command's own words are read, not what it is fed. A quoted message and a heredoc's
+body are text, not commands: a commit message naming `~/.claude` goes through. A heredoc closes at
+its word as bash reads it, quotes and `\` taken off (`<<'END-X'` closes at `END-X`). A heredoc fed
+to `sh`, `bash`, `zsh` or `dash` with no `-c` is the script it runs, and is read as a subshell: a
+`cd` in it holds only until its end. So is one fed to a script file (`bash setup.sh <<EOF`): an
+answer naming `~/.claude` is refused, since telling a script file from a flag's value (`-o
+pipefail`) by text fails open. A script that writes (`python -c "open(..., 'w')"`, `node -e`), `dd
+of=`, `>& file`, a write inside a quoted `$( … )` and a `git` run there get through: the guard reads
+the command's text, it does not run it.
 
 Let through: every read, and the session's own memory folder,
 `~/.claude/projects/<its folder, dashed>/memory`, for its start folder or any worktree of its

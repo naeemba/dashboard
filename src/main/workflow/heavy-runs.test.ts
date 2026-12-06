@@ -89,6 +89,8 @@ describe('startsHeavyRun', () => {
     'npx vitest run --dir /tmp/ probe.test.ts',
     'npx vitest run --root ${HOME}/ probe.test.ts',
     'npx jest --rootDir "$HOME" probe.test.ts',
+    'npx vitest run --root %USERPROFILE% probe.test.ts',
+    'npx vitest run --root $env:USERPROFILE probe.test.ts',
     'pnpm test -- --root / probe.test.ts',
     'npm run test -- --root / probe.test.ts',
   ])('is heavy: %s', (command) => {

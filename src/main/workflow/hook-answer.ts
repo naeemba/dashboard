@@ -29,10 +29,16 @@ export function repositoryTop(folder: string, exists: (path: string) => boolean)
   }
 }
 
-// A word of the command as a path from `base`, with `$PWD`, `~` and `$HOME` read. On Windows the shell is Git
-// Bash, whose `/c/work` is `C:\work`, where node would read `C:\c\work`.
+// A word's start that names the home folder: `~`, `$HOME`, and Windows' `$USERPROFILE` (Git Bash),
+// `$env:USERPROFILE` or `${env:USERPROFILE}` (PowerShell) and `%USERPROFILE%` (cmd). Every spelling is
+// matched in any case, bash's too, on purpose: `$home` is unset in bash, but a wrong refusal costs less
+// than a wrong pass.
+export const HOME_WORD = /^(?:~|\$(?:env:)?(?:HOME|USERPROFILE)|\$\{(?:env:)?(?:HOME|USERPROFILE)\}|%USERPROFILE%)(?=\/|$)/i;
+
+// A word of the command as a path from `base`, with `$PWD` and the home folder (HOME_WORD) read. On
+// Windows the shell is Git Bash, whose `/c/work` is `C:\work`, where node would read `C:\c\work`.
 export function resolveWord(word: string, base: string, platform = process.platform): string {
-  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base).replace(/^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/, os.homedir());
+  const expanded = word.replace(/^(?:\$PWD|\$\{PWD\}|\$\(pwd\))(?=\/|$)/, base).replace(HOME_WORD, os.homedir());
   if (platform !== 'win32') return path.posix.resolve(base, expanded);
   return path.win32.resolve(base, expanded.replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`));
 }
@@ -197,6 +203,13 @@ export function wordsOf(text: string): string[] {
 
 // A word matched in any case, for a Windows name: its filesystem and shells ignore case, Linux's do not.
 export const anyCase = (word: string) => [...word].map((letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`).join('');
+
+// What PowerShell (with its aliases) and cmd remove a file or folder with, move or rename one with,
+// copy one with, and write or make one with.
+export const WINDOWS_REMOVALS = ['Remove-Item', 'ri', 'del', 'erase', 'rd', 'rmdir'].map(anyCase).join('|');
+export const WINDOWS_MOVES = ['Move-Item', 'Rename-Item', 'mi', 'rni', 'move', 'ren'].map(anyCase).join('|');
+export const WINDOWS_COPIES = ['Copy-Item', 'cpi', 'copy', 'xcopy', 'robocopy'].map(anyCase).join('|');
+const WINDOWS_WRITERS = ['Set-Content', 'sc', 'Add-Content', 'ac', 'Out-File', 'New-Item', 'ni', 'md'].map(anyCase).join('|');
 
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
@@ -372,8 +385,9 @@ export function partsWithFolders(command: string, folder: string) {
 // `maskQuotes` and `maskTests` of the command, so a `>` in a quoted message or a comparison is none.
 // ponytail: `>& file` is not read, since `simpleCommands` cuts the line at its `&`.
 const REDIRECT = /(?<![<>])\d*>>?\|?\s*(?!&)("[^"]*"|'[^']*'|[^\s;|&<>()]+)/g;
-// The verbs that change every path they are given: removed, moved away, made, changed in place.
-const CHANGES_EACH = 'rm|rmdir|mv|touch|mkdir|chmod|chown|truncate|tee|unlink|shred';
+// The verbs that change every path they are given: removed, moved away, made, changed in place, the
+// Windows removals, moves and writers among them. A cmd switch (`/s`) is read as a path, which keeps nothing.
+const CHANGES_EACH = `rm|rmdir|mv|touch|mkdir|chmod|chown|truncate|tee|unlink|shred|${WINDOWS_REMOVALS}|${WINDOWS_MOVES}|${WINDOWS_WRITERS}`;
 // The verbs that write only their last path, copying the others into it.
 const WRITES_LAST = 'cp|install|ln|rsync';
 // The flag that edits in place, for each verb that has one. Perl's -I, -M, -m, -e, -x and -E take the
@@ -425,6 +439,42 @@ function copiedInto(copied: { verb: string; words: string[] } | null): string[] 
   return verb === 'ln' && operands.length === 1 ? [path.basename(operands[0])] : operands.slice(-1);
 }
 
+// The words of a command that name paths: every word that is no flag, and the value of a PowerShell
+// flag bound with a colon (`-Path:X`). No POSIX verb takes a `-x:` flag, so theirs read the same.
+function pathOperands(words: readonly string[]): string[] {
+  return words.flatMap((word) => /^-[A-Za-z]+:(.+)$/.exec(word)?.[1] ?? (word.startsWith('-') ? [] : [word]));
+}
+
+// The value of the PowerShell flag at `flag`: bound with a colon (`-Des:X`), else the next word, which a
+// colon with nothing after it binds too (`-Destination: X`).
+function flagValue(words: readonly string[], flag: number): string {
+  return /:(.+)/.exec(words[flag])?.[1] ?? words[flag + 1] ?? '';
+}
+
+// What a New-Item (ni, md, mkdir) given a `-Name` makes: the name under each path operand, `-Path` among them.
+// The name alone is already an operand, read under the current folder that a missing `-Path` means.
+function newItemPaths(made: { verb: string; words: string[] } | null): string[] {
+  if (made === null || !/^(?:new-item|ni|md|mkdir)$/i.test(made.verb)) return [];
+  const flag = made.words.findIndex((word) => /^-n[a-z]*(?::|$)/i.test(word));
+  if (flag === -1) return [];
+  const name = flagValue(made.words, flag);
+  return pathOperands(made.words).map((folder) => `${folder}/${name}`);
+}
+
+// Where a Windows copy writes: Copy-Item's `-Destination` (`-Des`, `-Destination:X`), else every
+// operand after the first, since a flag's value (`-Filter *.md`), a cmd switch (`/s`) or robocopy's
+// file filters can come before or after the destination; all of them when the source is named by a
+// flag (`-Path`, `-LiteralPath:X`), which frees the destination to come first. A switch read as a
+// path names nothing under a guarded folder; a one-segment path (`/evil`) is a path to PowerShell.
+function windowsCopiedInto(copied: { verb: string; words: string[] } | null): string[] {
+  if (copied === null) return [];
+  const { words } = copied;
+  const flag = words.findIndex((word) => /^-des[a-z]*(?::|$)/i.test(word));
+  if (flag !== -1) return [flagValue(words, flag)];
+  const operands = pathOperands(words);
+  return words.some((word) => /^-(?:pa|li|lp|ps)[a-z]*(?::|$)/i.test(word)) ? operands : operands.slice(1);
+}
+
 // `text` with everything inside `(( … ))` (`$(( … ))` too) and `[[ … ]]` made `_`, nested brackets
 // counted: arithmetic and tests, where `<<` is a shift and `>` a comparison, never a heredoc or redirect.
 function maskTests(text: string): string {
@@ -474,7 +524,7 @@ export function writtenWords(part: string): string[] {
   const moved = each?.verb === 'mv' ? targetFolder(each.words) : null;
   const inPlace = invocation(bare, Object.keys(IN_PLACE).join('|'));
   const edited = inPlace?.words.some((word) => IN_PLACE[inPlace.verb].test(word)) ? operands(inPlace.words) : [];
-  return [...redirected, ...operands(each?.words ?? []), ...(moved === null ? [] : [moved]), ...copiedInto(invocation(bare, WRITES_LAST)), ...edited, ...timeReport(bare)];
+  return [...redirected, ...pathOperands(each?.words ?? []), ...newItemPaths(each), ...(moved === null ? [] : [moved]), ...copiedInto(invocation(bare, WRITES_LAST)), ...windowsCopiedInto(invocation(bare, WINDOWS_COPIES)), ...edited, ...timeReport(bare)];
 }
 
 // The paths a `find` starts from, after its -H, -L, -P or -O options and before its expression: `.`

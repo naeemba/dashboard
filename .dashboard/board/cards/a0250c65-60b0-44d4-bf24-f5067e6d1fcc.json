@@ -5,7 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T14:56:49.174Z",
-  "updatedAt": "2026-12-06T14:56:49.175Z",
-  "column": "Backlog",
-  "order": 20
+  "updatedAt": "2026-12-06T15:48:46.012Z",
+  "branch": "shell-guards-the-last-three-raw-line-reader",
+  "pullRequest": 572,
+  "comments": [
+    {
+      "at": "2026-12-06T15:11:20.985Z",
+      "body": "Overlap: #571 (card f16e30f0) changes running-app-guard.ts, heavy-runs.ts and hook-answer.ts too, but in other functions (resolveWord/HOME_WORD, topFolder, CHANGES_EACH, WINDOWS_FILE_VERBS, import lines). This card changes WRITES_INTO, CGROUP_WRITE/leavesScope and shellBody. Going on; only the import lines may need a merge."
+    },
+    {
+      "at": "2026-12-06T15:16:35.840Z",
+      "body": "Pull request #572 opened: Shell guards: read redirects into the app or a cgroup.procs, and a Windows shell's -c, from the words bash hands them https://github.com/naeemba/dashboard/pull/572"
+    },
+    {
+      "at": "2026-12-06T15:48:46.012Z",
+      "body": "Review loop converged in 4 rounds, 5 findings fixed, 0 rejected (commits 9475f4bb, d2757599, da93efeb): pwsh read by its own flag, every -Command spelling and dash read, raw cgroup check dropped. Ready to merge once CI passes. Still open, from security reviews: PowerShell mixed dashes, U+0085 padding, -EncodedCommand; cmd /d /c, /cdir, /r; eval and >& redirects into cgroup.procs. Suggested follow-up card: fail closed on any Windows shell flag the guard cannot classify."
+    }
+  ],
+  "column": "Review",
+  "order": 6
 }

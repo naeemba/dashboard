@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:10:36.655Z",
-  "updatedAt": "2026-12-06T15:09:05.684Z",
+  "updatedAt": "2026-12-06T15:10:35.934Z",
   "branch": "shell-guards-readers-outside-the-shared-loo",
   "pullRequest": 570,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-06T15:09:05.684Z",
       "body": "Review loop converged after 1 round (floor-addressed), ready to merge. Fixed 3 low/nit threads: a ponytail: comment on foundWrites naming the wider refusal (find -name '-delete' is refused), the decisions/history wording now says the words are read as well as the raw line, and namesInstalled was dropped for tells(). Commits 44a7ae1c, 21ec1e76, 508c67b7. CI green on the head commit. Nothing left open."
+    },
+    {
+      "at": "2026-12-06T15:10:35.866Z",
+      "body": "Pull request #570 merged: Shell guards: read find's -delete, -fprint, -exec end and open -a from the words bash hands the verb https://github.com/naeemba/dashboard/pull/570"
     }
   ],
-  "column": "Review",
-  "order": 4
+  "column": "Done",
+  "order": 483
 }

@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:58:17.700Z",
-  "updatedAt": "2026-12-06T15:02:36.220Z",
+  "updatedAt": "2026-12-06T15:38:36.020Z",
   "branch": "guards-do-not-expand-the-windows-home-folde",
   "pullRequest": 571,
   "comments": [
@@ -16,8 +16,24 @@
     {
       "at": "2026-12-06T15:02:36.178Z",
       "body": "Pull request #571 opened: Shell guards: read the Windows home folder and PowerShell/cmd removals and moves https://github.com/naeemba/dashboard/pull/571"
+    },
+    {
+      "at": "2026-12-06T15:33:43.858Z",
+      "body": "Review loop ran 4 rounds and ended floor-addressed, ready to merge once CI passes. It fixed 9 findings and rejected none: Windows copies, writers and ${env:USERPROFILE} are now read, as are colon-bound -Path:/-Destination: values, every Windows copy operand after the first, and New-Item/md/mkdir -Name under -Path. Commits 263f7fe3, e7fec18b, fb2e3c28, 826233a3. Two narrow gaps remain, beyond what the card asked for: an en dash or em dash before a PowerShell parameter name, and New-Item -Path supplied through a pipe."
+    },
+    {
+      "at": "2026-12-06T15:36:56.724Z",
+      "body": "Converged, ready to merge: CI passed on 826233a3."
+    },
+    {
+      "at": "2026-12-06T15:37:40.218Z",
+      "body": "Not carded on purpose: an en/em dash before a PowerShell flag (Copy-Item x –Destination:…) and a New-Item -Name whose folder comes through a pipe still get past the guard. Both need a deliberately unusual spelling; the guards catch everyday mistakes, not an adversary. Card it if a worker is ever seen using one."
+    },
+    {
+      "at": "2026-12-06T15:38:35.992Z",
+      "body": "Pull request #571 merged: Shell guards: read the Windows home folder and PowerShell/cmd removals and moves https://github.com/naeemba/dashboard/pull/571"
     }
   ],
-  "column": "Review",
-  "order": 5
+  "column": "Done",
+  "order": 484
 }

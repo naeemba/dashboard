@@ -13,7 +13,7 @@
 
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, relative } from 'node:path';
-import { allCommands, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, textField, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
+import { allCommands, HOME_WORD, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, textField, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -125,11 +125,11 @@ const wholeRun = (targets: readonly string[]) => targets.length === 0 || several
 // `--rootDir` and `--roots`.
 const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--roots)(?:=(.*))?$/;
 // Whether a folder is a drive's or the filesystem's root, the home folder or one above it (`/home`), or
-// /tmp. It is read as the shell would (`~/`, `$HOME`, `/tmp/..`, Git Bash's `/d`); a relative one is
+// /tmp. It is read as the shell would (`~/`, `$HOME` or another HOME_WORD, `/tmp/..`, Git Bash's `/d`); a relative one is
 // never one of them, `$PWD` included. On Windows `relative` answers a path on another drive with that
 // path itself, which is no folder above home.
 function topFolder(folder: string): boolean {
-  if (!/^(?:[~/]|\$\{?HOME\b|[A-Za-z]:[\\/])/.test(folder)) return false;
+  if (!/^(?:\/|[A-Za-z]:[\\/])/.test(folder) && !HOME_WORD.test(folder)) return false;
   const resolved = resolveWord(folder, '/');
   const up = relative(resolved, homedir());
   return resolved === dirname(resolved) || resolveWord(folder, '/', 'linux') === '/tmp' || resolved === tmpdir() || (!up.startsWith('..') && !isAbsolute(up));
