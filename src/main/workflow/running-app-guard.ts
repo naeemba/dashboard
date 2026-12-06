@@ -202,8 +202,8 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
     // The installed build in the line as written (a Windows `\` path outside quotes, which bash would
     // take off) or in the words the verb is handed (`~/.local/opt/dash''board`).
     const namesInstalled = (run: { words: string[] } | null) => run !== null && (INSTALLED.test(part) || INSTALLED.test(run.words.join(' ')));
-    const removesFound = (found: { words: string[] } | null) => namesInstalled(found)
-      && (found?.words.some((word) => /^-(?:delete|exec(?:dir)?|ok(?:dir)?)$/.test(word)) ?? false);
+    const removesFound = (found: { words: string[] } | null) => found !== null && namesInstalled(found)
+      && found.words.some((word) => /^-(?:delete|exec(?:dir)?|ok(?:dir)?)$/.test(word));
     // Whether `part` runs one of `verbs` with words matching every pattern. The words are read as the
     // verb is handed them, so a quoted spelling bash reads as the same word (`open -a $'Dashboard'`) is too.
     const tells = (verbs: string, ...patterns: RegExp[]) => {
