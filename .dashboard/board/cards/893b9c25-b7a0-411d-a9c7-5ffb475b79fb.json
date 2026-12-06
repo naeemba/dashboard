@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T13:22:30.284Z",
-  "updatedAt": "2026-12-04T13:22:30.284Z",
-  "column": "Backlog",
-  "order": 2
+  "updatedAt": "2026-12-06T13:05:45.225Z",
+  "branch": "guards-cut-a-wrapper-s-quoted-value-with-a",
+  "column": "Doing",
+  "order": 0
 }
