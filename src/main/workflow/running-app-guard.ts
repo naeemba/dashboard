@@ -199,11 +199,19 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
       const pids = killedPids(kill.words);
       return pids === 'everything' || pids.some((pid) => appProcesses()?.some((process) => process.pid === pid) ?? false);
     }
-    return (invocation(part, 'osascript') !== null && /\bquit\b/.test(part) && /dashboard/i.test(part))
-      || (invocation(part, 'open') !== null && /-a\s+["']?Dashboard\b|Dashboard\.app/i.test(part))
-      || (invocation(part, FILE_VERBS) !== null && INSTALLED.test(part))
-      || (invocation(part, 'find') !== null && /\s-(?:delete|exec(?:dir)?|ok(?:dir)?)\b/.test(part) && INSTALLED.test(part))
-      || (invocation(part, 'systemctl') !== null && /\b(?:stop|kill|restart)\b/.test(part) && /\b(?:agents|panes)\.slice\b/.test(part))
+    // Whether `part` runs one of `verbs` and each pattern matches the line as written or the words the
+    // verb is handed: a quoted spelling bash reads as the same word (`open -a $'Dashboard'`,
+    // `~/.local/opt/dash''board`) is caught in the words, a Windows `\` path outside quotes, which bash
+    // would take off, in the line.
+    const tells = (verbs: string, ...patterns: RegExp[]) => {
+      const said = invocation(part, verbs)?.words.join(' ');
+      return said !== undefined && patterns.every((pattern) => pattern.test(part) || pattern.test(said));
+    };
+    return tells('osascript', /\bquit\b/, /dashboard/i)
+      || tells('open', /(?:^|\s)-a\s+Dashboard\b|Dashboard\.app/i)
+      || tells(FILE_VERBS, INSTALLED)
+      || tells('find', /(?:^|\s)-(?:delete|exec(?:dir)?|ok(?:dir)?)(?=\s|$)/, INSTALLED)
+      || tells('systemctl', /\b(?:stop|kill|restart)\b/, /\b(?:agents|panes)\.slice\b/)
       || WRITES_INTO.test(part);
   });
 }

@@ -479,17 +479,20 @@ function findStarts(words: readonly string[]): string[] {
 
 // What a `find` writes itself: the paths it starts from, for a `-delete`, and the file after an
 // `-fprint`, `-fprint0`, `-fprintf` or `-fls`. What its -exec runs is a command of its own (nestedCommands).
+// ponytail: a predicate's operand spelled like an action (`find ~/.claude -name '-delete'`) reads as
+// that action, a wider refusal, never a hole; skip the operands of -name, -path and the like if it bites.
 function foundWrites(part: string, folder: string): string[] {
   const found = invocation(part, 'find');
   if (found === null) return [];
-  const deleted = /\s-delete(?=\s|$)/.test(part) ? findStarts(found.words).map((each) => resolveWord(each, folder)) : [];
-  const printed = [...part.matchAll(/\s-(?:fprint0?|fprintf|fls)\s+(\S+)/g)].map((match) => resolveWord(dequoted(match[1]), folder));
+  const { words } = found;
+  const deleted = words.includes('-delete') ? findStarts(words).map((each) => resolveWord(each, folder)) : [];
+  const printed = words.flatMap((word, at) => (/^-(?:fprint0?|fprintf|fls)$/.test(word) && at + 1 < words.length ? [resolveWord(words[at + 1], folder)] : []));
   return [...deleted, ...printed];
 }
 
 // The command lines a simple command runs inside it, each with the folder it runs in: the body of a
 // `sh -c` (shellBody), or each command a `find` runs by `-exec`, `-execdir`, `-ok` or `-okdir`, up to
-// its `\;` or the `+` right after a `{}`, `'{}'` or `"{}"`, once for each start path as `{}`; an
+// its `;` or the `+` right after a `{}`, in any spelling (execBodies), once for each start path as `{}`; an
 // `-execdir` or `-okdir` one runs in the folder holding the start path, with `{}` as `./<its name>`
 // (a start path of `.` runs in `.` as `./.`). Every guard reads a line's nested commands
 // through this, so a wrapper read here reaches them all; a wrapper that only stands before a verb
@@ -502,12 +505,34 @@ export function nestedCommands(part: string, folder = '.'): { command: string; f
   const found = invocation(part, 'find');
   if (found === null) return [];
   const starts = findStarts(found.words);
-  return [...part.matchAll(/\s-(exec|execdir|ok|okdir)\s+(.*?)\s+(?:\\;|["'];["']|(?<=(?:\{\}|'\{\}'|"\{\}")\s+)\+)(?=\s|$)/g)]
-    .flatMap((match) => starts.map((each) => {
-      if (!match[1].endsWith('dir')) return { command: match[2].replaceAll('{}', each), folder };
-      if (each === '.') return { command: match[2].replaceAll('{}', './.'), folder };
-      return { command: match[2].replaceAll('{}', `./${path.basename(each)}`), folder: dirname(resolveWord(each, folder)) };
-    }));
+  return execBodies(part).flatMap(({ inDir, body }) => starts.map((each) => {
+    if (!inDir) return { command: body.replaceAll('{}', each), folder };
+    if (each === '.') return { command: body.replaceAll('{}', './.'), folder };
+    return { command: body.replaceAll('{}', `./${path.basename(each)}`), folder: dirname(resolveWord(each, folder)) };
+  }));
+}
+
+// Each command a `find` runs by `-exec`, `-execdir`, `-ok` or `-okdir`, as written, with whether it runs
+// in the found file's folder. Its ends are read from the words find is handed, so any spelling of `;`
+// (`\;`, `';'`, `$';'`) or of a `+` after `{}` ends it, and a `;` or `+` inside a quoted word does not.
+// A `)` closing a subshell is no part of the word. One with no end read here (`$END` that expands to
+// `;`) runs the rest of the line, so a guard reads more, never less.
+function execBodies(part: string): { inDir: boolean; body: string }[] {
+  const words = wordsAt(part);
+  // Not wordsOf, which takes a `}` off too and so hands `{}` on as `{`.
+  const handed = words.map(({ word }) => dequoted(word.replace(/\)+$/, '')));
+  const bodies: { inDir: boolean; body: string }[] = [];
+  for (let at = 0; at < words.length; at += 1) {
+    const flag = /^-(exec|execdir|ok|okdir)$/.exec(handed[at]);
+    if (!flag) continue;
+    if (at + 1 >= words.length) break;
+    let end = at + 2;
+    while (end < words.length && handed[end] !== ';' && !(handed[end] === '+' && handed[end - 1] === '{}')) end += 1;
+    const last = words[end - 1];
+    bodies.push({ inDir: flag[1].endsWith('dir'), body: part.slice(words[at + 1].start, last.start + last.word.length) });
+    at = end;
+  }
+  return bodies;
 }
 
 // Each simple command of `command`, and after it the ones nested in it, read the same way: for a guard

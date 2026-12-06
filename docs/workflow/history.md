@@ -154,3 +154,7 @@ One line per merged change: date and why.
 - 2026-12-06 — the words before a verb are cut at blanks outside quotes, as `wordsOf` cuts them,
   so a wrapper's quoted value with a space (`env A="x y" rm ~/.claude/x`,
   `sudo -u "a b" rm ~/.claude/x`) no longer hides the verb behind it
+- 2026-12-06 — a `find`'s `-delete`, `-fprint` and the end of its `-exec`, and the running-app
+  guard's `open -a`, `osascript` and `systemctl` checks, read the words bash hands the verb, and
+  not only the line: `find ~/.claude $'-delete'`, `find ~/.claude -exec rm -rf {} $';'` and
+  `open -a $'Dashboard'` went through, and so did `rm -rf ~/.local/opt/dash''board`
