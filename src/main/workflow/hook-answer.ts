@@ -150,7 +150,7 @@ export const simpleCommands = (command: string) => split(command, true);
 // one before `$`, a backtick, `"` or `\` inside double quotes. A `\` before a newline is a line
 // continuation, taken out with its newline outside single quotes: `~/.cl\<newline>aude` is `~/.claude`.
 // Any other `\` in double quotes is kept, as bash keeps it (`"C:\work"`); a cmd or PowerShell body has
-// none left (shellBody).
+// none left (shellBodies).
 const ESCAPED_IN_DOUBLE_QUOTES = '$`"\\';
 export function dequoted(word: string): string {
   let text = '';
@@ -200,26 +200,28 @@ export const anyCase = (word: string) => [...word].map((letter) => `[${letter.to
 
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
-// The command line a shell is handed to run, as the outer bash hands it on: the operand after `sh -c`
-// (bash, zsh, dash too), its quotes taken off as any word's, or what a `powershell -Command`, `pwsh -c`
-// or `cmd /c` (`//c` from Git Bash) runs, each shell's own flag only, so `pwsh -wd /c -c …` runs what
-// follows the `-c`: the words after that flag, read as any word's (`pwsh $'-c'` is
-// `pwsh -c`) and joined by a blank as PowerShell joins them, so `"rm \"$HOME\.claude\""` reaches
-// PowerShell as `rm "$HOME\.claude"`. cmd and PowerShell escape with `^` and a backtick, never `\`,
-// which is their path's separator: the `\` bash leaves in their body is handed on as `/`, which Windows
-// reads the same, so reading it as bash keeps `C:\work\.claude` whole.
+// The command lines a shell is handed to run, as the outer bash hands them on: the operand after `sh -c`
+// (bash, zsh, dash too), its quotes taken off as any word's, or what a `cmd /c` or `/k` (`//c` from Git
+// Bash) or a PowerShell command flag runs. PowerShell reads `-`, `--`, `/` or `//` before any prefix of
+// `command` from `c` on (`-c`, `-Comm`, `--command`, `/c`), or `-CommandWithArgs`/`-cwa`. A flag word can
+// be another flag's value (`pwsh -wd /c -c …`), so the words after every flag word are a body of their
+// own, each read as any word's (`pwsh $'-c'` is `pwsh -c`) and joined by a blank as PowerShell joins
+// them, so `"rm \"$HOME\.claude\""` reaches PowerShell as `rm "$HOME\.claude"`; a body that starts at
+// a flag's value starts with the next flag, a verb no guard matches. cmd and PowerShell escape with `^`
+// and a backtick, never `\`, which is their path's separator: the `\` bash leaves in their body is handed
+// on as `/`, which Windows reads the same, so reading it as bash keeps `C:\work\.claude` whole.
 // ponytail: a PowerShell command given with no -Command is not read.
-function shellBody(part: string): string | null {
+function shellBodies(part: string): string[] {
   const shell = invocation(part, 'sh|bash|zsh|dash');
   if (shell) {
     const flag = shell.words.findIndex((word) => /^-[^-]*c/.test(word));
-    return flag === -1 ? null : firstOperand(shell.words.slice(flag));
+    const body = flag === -1 ? null : firstOperand(shell.words.slice(flag));
+    return body === null ? [] : [body];
   }
   const windows = invocation(part, WINDOWS_SHELLS);
-  if (!windows) return null;
-  const runs = /^cmd/i.test(windows.verb) ? /^\/\/?[ck]$/i : /^-c(?:ommand)?$/i;
-  const flag = windows.words.findIndex((word) => runs.test(word));
-  return flag === -1 ? null : windows.words.slice(flag + 1).join(' ').replaceAll('\\', '/');
+  if (!windows) return [];
+  const runs = /^cmd/i.test(windows.verb) ? /^\/\/?[ck]$/i : /^(?:--?|\/\/?)(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?|commandwithargs|cwa)$/i;
+  return windows.words.flatMap((word, index) => runs.test(word) ? [windows.words.slice(index + 1).join(' ').replaceAll('\\', '/')] : []);
 }
 
 // The first word of a shell's that is not an option, read from the `-c` cluster on (`-ec`, `-ce`): the
@@ -302,7 +304,7 @@ function cdTarget(part: string, base: string): string | null {
 // ponytail: `bash setup.sh <<EOF` reads its script's answers as commands too, an extra refusal when one
 // names a path the guard keeps; telling a script file from a flag's value (`-o pipefail`) fails open.
 function feedsShell(line: string): boolean {
-  return simpleCommands(line).some((part) => shellBody(part) === null && invocation(part, 'sh|bash|zsh|dash') !== null);
+  return simpleCommands(line).some((part) => shellBodies(part).length === 0 && invocation(part, 'sh|bash|zsh|dash') !== null);
 }
 
 // A command line without its heredocs' bodies and closing words: the text a command reads, not
@@ -496,7 +498,7 @@ function foundWrites(part: string, folder: string): string[] {
 }
 
 // The command lines a simple command runs inside it, each with the folder it runs in: the body of a
-// `sh -c` (shellBody), or each command a `find` runs by `-exec`, `-execdir`, `-ok` or `-okdir`, up to
+// `sh -c` (shellBodies), or each command a `find` runs by `-exec`, `-execdir`, `-ok` or `-okdir`, up to
 // its `;` or the `+` right after a `{}`, in any spelling (execBodies), once for each start path as `{}`; an
 // `-execdir` or `-okdir` one runs in the folder holding the start path, with `{}` as `./<its name>`
 // (a start path of `.` runs in `.` as `./.`). Every guard reads a line's nested commands
@@ -505,8 +507,8 @@ function foundWrites(part: string, folder: string): string[] {
 // ponytail: a `{}` stands for its start path, never the files under it, so `find dir -exec rm {} +`
 // is seen only by a guard that refuses dir itself (all do: the board folder, ~/.claude, the installed app).
 export function nestedCommands(part: string, folder = '.'): { command: string; folder: string }[] {
-  const body = shellBody(part);
-  if (body !== null) return [{ command: body, folder }];
+  const bodies = shellBodies(part);
+  if (bodies.length > 0) return bodies.map((command) => ({ command, folder }));
   const found = invocation(part, 'find');
   if (found === null) return [];
   const starts = findStarts(found.words);
