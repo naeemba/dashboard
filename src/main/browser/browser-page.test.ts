@@ -95,6 +95,14 @@ describe('screenshot', () => {
     expect(flat.sent).toEqual(['Page.getLayoutMetrics {}', 'Page.captureScreenshot {"format":"png"}']);
   });
 
+  it('saves a full page too tall to read once shrunk, and says so under the path', async () => {
+    const tall = fakePage({ 'Page.getLayoutMetrics': { cssContentSize: { width: 1280, height: 20_000 } }, 'Page.captureScreenshot': { data: 'cG5n' } });
+    const answer = await tall.page.reads.screenshot('3:1', 4, { full: true, element: null });
+    expect(String(answer).split('\n')).toEqual([expect.stringMatching(/\.png$/), expect.stringContaining('page is 20000px tall')]);
+    const short = fakePage({ 'Page.getLayoutMetrics': { cssContentSize: { width: 1280, height: 2000 } }, 'Page.captureScreenshot': { data: 'cG5n' } });
+    expect(String(await short.page.reads.screenshot('3:1', 4, { full: true, element: null }))).not.toContain('\n');
+  });
+
   it('refuses an element with no height, and a picture with nothing in it', async () => {
     const flat = fakePage({ 'Runtime.evaluate': { result: { value: { x: 1.4, y: 2, width: 30, height: 0 } } } });
     await expect(flat.page.reads.screenshot('3:1', 4, { full: false, element: 'hr' })).resolves.toEqual({ refused: 'hr in tab 4 has no size on screen' });
