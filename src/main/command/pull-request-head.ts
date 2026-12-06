@@ -10,11 +10,11 @@ export type Conflicts = { base: string; sha: string; branch: string };
 export type ConflictAnswer = ProgramAnswer & { conflicts?: Conflicts };
 
 // The pull request's state, head commit, base branch, mergeability, url, head branch, whether it is
-// a draft, the base's commit and its checks, as `OPEN <sha> main MERGEABLE https://... fix-it false <base sha> [{...}]`.
-export const stateAndHead = (target: string) => ['pr', 'view', target, '--json', 'state,headRefOid,baseRefName,mergeable,url,headRefName,isDraft,baseRefOid,statusCheckRollup', '-q', '.state + " " + .headRefOid + " " + .baseRefName + " " + .mergeable + " " + .url + " " + .headRefName + " " + (.isDraft | tostring) + " " + .baseRefOid + " " + (.statusCheckRollup | tojson)'];
+// a draft and its checks, as `OPEN <sha> main MERGEABLE https://... fix-it false [{...}]`.
+export const stateAndHead = (target: string) => ['pr', 'view', target, '--json', 'state,headRefOid,baseRefName,mergeable,url,headRefName,isDraft,statusCheckRollup', '-q', '.state + " " + .headRefOid + " " + .baseRefName + " " + .mergeable + " " + .url + " " + .headRefName + " " + (.isDraft | tostring) + " " + (.statusCheckRollup | tojson)'];
 export const readHead = (answer: ProgramAnswer) => {
-  const [state = '', sha = '', base = '', mergeable = '', url = '', branch = '', draft = '', baseSha = '', ...checks] = answer.output.trim().split(' ');
-  return { state, sha, base, mergeable, url, branch, draft: draft === 'true', baseSha, checks: checks.join(' ') };
+  const [state = '', sha = '', base = '', mergeable = '', url = '', branch = '', draft = '', ...checks] = answer.output.trim().split(' ');
+  return { state, sha, base, mergeable, url, branch, draft: draft === 'true', checks: checks.join(' ') };
 };
 
 // GitHub's word on the head as read now. UNKNOWN, while GitHub is still working it out after a push
