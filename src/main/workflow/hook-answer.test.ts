@@ -75,6 +75,11 @@ describe('ANSI-C quoting', () => {
     expect(wordsOf(String.raw`rm ~/$'.cl\x61ude'/x $'\101\u0042\cA\q' "$'a" \$'b'`)).toEqual(['rm', '~/.claude/x', 'AB\x01\\q', "$'a", '$b']);
   });
 
+  it("cuts an octal escape to a byte and the body at a NUL, and reads $$'…' as the pid and a plain quote", () => {
+    expect(wordsOf(String.raw`rm ~/$'\456claude'/x ~/$'.claude\0junk'/x`)).toEqual(['rm', '~/.claude/x', '~/.claude/x']);
+    expect(shellWrites(String.raw`echo $$'\' ; rm ~/.claude/x #'`, '/work')).toEqual([claude]);
+  });
+
   it('keeps an escape past the last code point rather than throw', () => {
     expect(wordsOf(String.raw`echo $'\UFFFFFFFF'`)).toEqual(['echo', String.raw`\UFFFFFFFF`]);
   });

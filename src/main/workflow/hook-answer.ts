@@ -58,19 +58,22 @@ function ansiQuoteEnd(text: string, start: number): number {
 
 // Whether a `$'…'` opens at `index`, read outside quotes and after any escape: `\$'x'` is a `$` and a quote.
 const opensAnsiQuote = (text: string, index: number) => text[index] === '$' && text[index + 1] === "'";
+// Whether `$$`, the shell's pid, stands at `index`: read as one, so `$$'x'` is the pid and a plain quote.
+const isPid = (text: string, index: number) => text.startsWith('$$', index);
 
 // A `$'…'` body as bash hands it on, its escapes decoded: `\n`, `\x41`, `\101`, `\u0042`, `\cA`, `\'`.
 // An escape bash does not know keeps its `\` (`\q`), as does one past the last code point (`\UFFFFFFFF`).
+// An octal escape is a byte, as bash cuts it (`\456` is `.`), and a NUL ends the body (`$'.claude\0x'`).
 const ANSI_ESCAPES: Record<string, string> = { a: '\x07', b: '\b', e: '\x1b', E: '\x1b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
 const ansiDecoded = (body: string) => body.replace(
   /\\(?:([0-7]{1,3})|x([\dA-Fa-f]{1,2})|u([\dA-Fa-f]{1,4})|U([\dA-Fa-f]{1,8})|c(.)|(.))/gs,
   (escape, octal?: string, hex?: string, unicode?: string, wideUnicode?: string, control?: string, other?: string) => {
-    const code = octal ? Number.parseInt(octal, 8) : Number.parseInt(hex ?? unicode ?? wideUnicode ?? '', 16);
+    const code = octal ? Number.parseInt(octal, 8) & 0xff : Number.parseInt(hex ?? unicode ?? wideUnicode ?? '', 16);
     if (!Number.isNaN(code)) return code > 0x10ffff ? escape : String.fromCodePoint(code);
     if (control !== undefined) return String.fromCodePoint(control.codePointAt(0)! & 0x1f);
     return ANSI_ESCAPES[other!] ?? escape;
   },
-);
+).split('\0')[0];
 
 // Cuts `text` where `separator` finds one outside quotes and escapes, as the shell reads it: outside
 // single quotes a `\` escapes the next character (`it\'s`), inside `$'…'` too, and outside quotes a
@@ -90,6 +93,12 @@ function cutOutsideQuotes(text: string, separator: (index: number, current: stri
       index += 1;
       // A continuation is taken out, not part of a word: `a \<newline>#x` is a comment, `a\<newline>#x` the word `a#x`.
       if (text[index] !== '\n') wordStart = false;
+      continue;
+    }
+    if (!quote && isPid(text, index)) {
+      current += '$$';
+      index += 1;
+      wordStart = false;
       continue;
     }
     if (!quote && opensAnsiQuote(text, index)) {
@@ -152,6 +161,11 @@ export function dequoted(word: string): string {
       const next = word.slice(index + 1, index + 2);
       if (next !== '\n') text += quote === '"' && !ESCAPED_IN_DOUBLE_QUOTES.includes(next) ? character + next : next;
       index += 1;
+    } else if (!quote && isPid(word, index)) {
+      text += '$$';
+      index += 1;
+    } else if (!quote && word.startsWith('$"', index)) {
+      // A `$"…"` is translated for the locale, which leaves it a `"…"`.
     } else if (!quote && opensAnsiQuote(word, index)) {
       const end = ansiQuoteEnd(word, index + 2);
       text += ansiDecoded(word.slice(index + 2, end));
@@ -180,16 +194,16 @@ export const anyCase = (word: string) => [...word].map((letter) => `[${letter.to
 
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
-// The command line a shell is handed to run, unquoted: the quoted body of `sh -c '…'` (bash, zsh,
-// dash too; a `$'…'` one with its escapes decoded), or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash) runs. cmd and
-// PowerShell escape with `^` and a backtick, never `\`, which is their path's separator: their body's `\`
+// The command line a shell is handed to run, unquoted: the word after `sh -c` (bash, zsh, dash too),
+// its quotes taken off as any word's, or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c`
+// from Git Bash) runs. cmd and PowerShell escape with `^` and a backtick, never `\`, which is their path's separator: their body's `\`
 // is handed on as `/`, which Windows reads the same, so reading it as bash keeps `C:\work\.claude` whole.
 // ponytail: a PowerShell command given with no -Command is not read.
 function shellBody(part: string): string | null {
-  if (invocation(part, 'sh|bash|zsh|dash')) {
-    const quoted = /\s-\w*c\s+(\$?)(["'])(.*)\2/.exec(part);
-    if (quoted === null) return null;
-    return quoted[1] && quoted[2] === "'" ? ansiDecoded(quoted[3]) : quoted[3];
+  const shell = invocation(part, 'sh|bash|zsh|dash');
+  if (shell) {
+    const flag = shell.words.findIndex((word) => /^-\w*c$/.test(word));
+    return flag === -1 ? null : shell.words[flag + 1] ?? null;
   }
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
@@ -341,6 +355,9 @@ function maskQuotes(text: string): string {
     const character = text[index];
     if (character === '\\' && quote !== "'") {
       masked += '_'.repeat(text.slice(index, index + 2).length);
+      index += 1;
+    } else if (!quote && isPid(text, index)) {
+      masked += '$$';
       index += 1;
     } else if (!quote && opensAnsiQuote(text, index)) {
       const end = ansiQuoteEnd(text, index + 2);
