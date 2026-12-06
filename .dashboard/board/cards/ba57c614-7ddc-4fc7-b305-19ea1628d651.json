@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:10:36.655Z",
-  "updatedAt": "2026-12-06T14:46:40.802Z",
+  "updatedAt": "2026-12-06T14:51:52.129Z",
   "branch": "shell-guards-readers-outside-the-shared-loo",
+  "comments": [
+    {
+      "at": "2026-12-06T14:51:52.129Z",
+      "body": "Left for another card. These readers still match the raw line: WRITES_INTO (running-app-guard.ts) and CGROUP_WRITE (heavy-runs.ts) both run SHELL_REDIRECT on raw text, so `echo x > ~/.local/opt/dash''board/x` gets through. shellBody's Windows branch finds -c, -Command and /c with a raw regex, so `pwsh $'-c' '…'` hides its body from every guard. The env/pastWrappers case on this card is already fixed on main by an earlier PR."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
