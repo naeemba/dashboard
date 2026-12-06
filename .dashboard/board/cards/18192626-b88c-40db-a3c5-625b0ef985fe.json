@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T13:22:23.504Z",
-  "updatedAt": "2026-12-06T13:04:32.719Z",
+  "updatedAt": "2026-12-06T13:05:37.195Z",
   "branch": "guards-read-a-nested-shell-body-as-the-oute",
   "pullRequest": 562,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-06T13:04:32.719Z",
       "body": "Review loop converged in 2 rounds, ready to merge. Fixed: workflow decisions doc now says a cmd/PowerShell body is dequoted before backslashes turn to slashes (2f928ae8). Rejected as out of scope: hook-answer.ts:209 gap, which predates this PR and is in the follow-up issue. CI green on the head commit."
+    },
+    {
+      "at": "2026-12-06T13:05:37.131Z",
+      "body": "Pull request #562 merged: Guards dequote a cmd or PowerShell body as bash hands it on https://github.com/naeemba/dashboard/pull/562"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 475
 }
