@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-05T21:49:45.030Z",
-  "updatedAt": "2026-12-06T11:25:39.489Z",
+  "updatedAt": "2026-12-06T11:33:34.732Z",
   "branch": "pr-land-retries-a-merge-refused-only-becaus",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 556,
+  "comments": [
+    {
+      "at": "2026-12-06T11:33:34.695Z",
+      "body": "Pull request #556 opened: pr land merges again when only board commits moved the base https://github.com/naeemba/dashboard/pull/556"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
