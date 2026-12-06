@@ -9,9 +9,10 @@ import { isModified } from '../keys/shortcuts';
 import { iconOnlyButton, type IconName } from '../app/icons';
 import { browserPlacement, type BrowserSpot } from './browser-placement';
 
-// A project's browser screen: a row of tabs, back, forward and reload beside an address bar under it, and the box the tab's web page
-// is drawn in. The page itself is main's, a native view laid over that box (browser-views.ts); this
-// draws everything around it and asks a browser action for every change. docs/browser/README.md.
+// A project's browser screen: a row of tabs, back, forward and reload beside an address bar under
+// it, and the box the tab's web page is drawn in. The page itself is main's, a native view laid
+// over that box (browser-views.ts); this draws everything around it and asks a browser action for
+// every change. docs/browser/README.md.
 
 export type BrowserOptions = {
   bridge: DashboardBridge;
