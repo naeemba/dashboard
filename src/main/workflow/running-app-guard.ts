@@ -199,11 +199,22 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
       const pids = killedPids(kill.words);
       return pids === 'everything' || pids.some((pid) => appProcesses()?.some((process) => process.pid === pid) ?? false);
     }
-    return (invocation(part, 'osascript') !== null && /\bquit\b/.test(part) && /dashboard/i.test(part))
-      || (invocation(part, 'open') !== null && /-a\s+["']?Dashboard\b|Dashboard\.app/i.test(part))
-      || (invocation(part, FILE_VERBS) !== null && INSTALLED.test(part))
-      || (invocation(part, 'find') !== null && /\s-(?:delete|exec(?:dir)?|ok(?:dir)?)\b/.test(part) && INSTALLED.test(part))
-      || (invocation(part, 'systemctl') !== null && /\b(?:stop|kill|restart)\b/.test(part) && /\b(?:agents|panes)\.slice\b/.test(part))
+    // The installed build in the line as written (a Windows `\` path outside quotes, which bash would
+    // take off) or in the words the verb is handed (`~/.local/opt/dash''board`).
+    const namesInstalled = (run: { words: string[] } | null) => run !== null && (INSTALLED.test(part) || INSTALLED.test(run.words.join(' ')));
+    const removesFound = (found: { words: string[] } | null) => namesInstalled(found)
+      && (found?.words.some((word) => /^-(?:delete|exec(?:dir)?|ok(?:dir)?)$/.test(word)) ?? false);
+    // Whether `part` runs one of `verbs` with words matching every pattern. The words are read as the
+    // verb is handed them, so a quoted spelling bash reads as the same word (`open -a $'Dashboard'`) is too.
+    const tells = (verbs: string, ...patterns: RegExp[]) => {
+      const said = invocation(part, verbs)?.words.join(' ');
+      return said !== undefined && patterns.every((pattern) => pattern.test(said));
+    };
+    return tells('osascript', /\bquit\b/, /dashboard/i)
+      || tells('open', /(?:^|\s)-a\s+Dashboard\b|Dashboard\.app/i)
+      || namesInstalled(invocation(part, FILE_VERBS))
+      || removesFound(invocation(part, 'find'))
+      || tells('systemctl', /\b(?:stop|kill|restart)\b/, /\b(?:agents|panes)\.slice\b/)
       || WRITES_INTO.test(part);
   });
 }
