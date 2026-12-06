@@ -176,6 +176,18 @@ export function dequoted(word: string): string {
   return text;
 }
 
+// Each word of `text` as written, and the index it starts at, cut at blanks outside quotes and escapes.
+// A piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`).
+function wordsAt(text: string): { start: number; word: string }[] {
+  const starts = [0];
+  const pieces = cutOutsideQuotes(text, (index) => {
+    if (!BLANK.test(text[index])) return 0;
+    starts.push(index + 1);
+    return 1;
+  });
+  return pieces.map((word, at) => ({ start: starts[at], word })).filter(({ word }) => !/^(?:\\\n)*$/.test(word));
+}
+
 // A command's words as the shell cuts them, at blanks outside quotes and escapes (`~/.claude\ x` and
 // `"a b"` are one word each, wordsAt), without their quotes or the `)` or `}` closing a subshell or
 // group. A quoted empty word (`''`) still has its quotes here, so it stays.
@@ -261,18 +273,6 @@ export function pastWrappers(part: string): string[] {
     before += `${dequoted(word).replace(/\s/g, '_')} `;
   }
   return readings;
-}
-
-// Each word of `text` as written, and the index it starts at, cut at blanks outside quotes and escapes.
-// A piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`).
-function wordsAt(text: string): { start: number; word: string }[] {
-  const starts = [0];
-  const pieces = cutOutsideQuotes(text, (index) => {
-    if (!BLANK.test(text[index])) return 0;
-    starts.push(index + 1);
-    return 1;
-  });
-  return pieces.map((word, at) => ({ start: starts[at], word })).filter(({ word }) => !/^(?:\\\n)*$/.test(word));
 }
 
 // The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path). The verb is a word
