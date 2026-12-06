@@ -15,7 +15,7 @@ import type { ScriptOptions } from '../actions/browser/browser-ports';
 export const BROWSER_REQUEST = 'browser-request';
 
 type OnTab = { tab: number };
-const ON_TAB_ONLY = ['claim', 'release', 'close', 'back', 'forward', 'reload', 'reset', 'snapshot', 'console', 'network'] as const;
+const ON_TAB_ONLY = ['claim', 'release', 'close', 'back', 'forward', 'reload', 'reset', 'console', 'network'] as const;
 const isOnTabOnly = (verb: string): verb is typeof ON_TAB_ONLY[number] => (ON_TAB_ONLY as readonly string[]).includes(verb);
 export type BrowserCommand =
   | { verb: 'open'; url: string; project: string | null }
@@ -25,6 +25,7 @@ export type BrowserCommand =
   | ({ verb: 'resize'; width: number; height: number } & OnTab)
   | ({ verb: 'read'; maxTokens: number | null; selector: string | null; scroll: boolean; find: string | null } & OnTab)
   | ({ verb: 'screenshot'; full: boolean; element: string | null } & OnTab)
+  | ({ verb: 'snapshot'; selector: string | null; near: string | null } & OnTab)
   | ({ verb: 'click'; ref: string } & OnTab)
   | ({ verb: 'type'; ref: string; text: string } & OnTab)
   | ({ verb: 'press'; key: string; ref: string | null } & OnTab)
@@ -68,8 +69,11 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
                                               under its heading with a block either side
   browser screenshot <tab> [--full] [--element <css>]
                                               a PNG of the page; prints its path
-  browser snapshot <tab>                      what can be clicked or typed in, each with a ref (e3)
-  browser click <tab> <ref>
+  browser snapshot <tab> [--selector <css>] [--near <ref>]
+                                              what can be clicked or typed in, each with a ref (e3);
+                                              --selector only inside that element, --near only the
+                                              section the ref is in
+  browser click <tab> <ref>                   click, type and press print what changed on the page
   browser type <tab> <ref> "<text>"           types at the end of what the field holds
   browser press <tab> <key> [<ref>]           Enter, Tab, Escape, an arrow, or one character
   browser upload <tab> <ref> <file>...        set a file input's files, or answer the chooser a button opens
@@ -89,9 +93,9 @@ the one the user is on. The user can take any tab back; your next call on it the
 theirs. Close each tab you are done with before you finish: your tabs go back to the user when your
 pane is released or your agent exits, and they stay open. A main's tab unused for a while gets one
 question from the app; close it, or leave it and it stays. A worker is never asked. --project opens
-a tab in another open project's browser. A ref is good until the page changes; take a new snapshot
-then. read prints its token estimate first, and cuts at --max-tokens (${DEFAULT_READ_TOKENS} by
-default).`;
+a tab in another open project's browser. A ref stays the tab's name for its element until the page
+drops it: one from what click, type or press print works as a snapshot's does. read prints its
+token estimate first, and cuts at --max-tokens (${DEFAULT_READ_TOKENS} by default).`;
 
 type Parsed = { ok: true; command: BrowserCommand } | { ok: false; message: string };
 
@@ -103,6 +107,7 @@ const FLAGS: Record<string, [string[], string[]]> = {
   tabs: [['project'], []],
   read: [['max-tokens', 'selector', 'find'], ['scroll']],
   screenshot: [['element'], ['full']],
+  snapshot: [['selector', 'near'], []],
   eval: [['wait-for', 'until', 'timeout', 'code', 'out', 'frame'], []],
 };
 
@@ -140,6 +145,11 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       const element = flags.get('element') ?? null;
       if (element !== null && flags.has('full')) return refuse('a screenshot is of the full page or of one element, not both');
       return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, full: flags.has('full'), element } };
+    }
+    case 'snapshot': {
+      const [selector, near] = ['selector', 'near'].map((name) => flags.get(name) ?? null);
+      if (selector !== null && near !== null) return refuse('a snapshot is of the page, inside a selector or near a ref, one of them');
+      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, selector, near } };
     }
     case 'click': return takes(1, 'a tab id and a ref from `browser snapshot`') ?? { ok: true, command: { verb, tab, ref: words[0] } };
     case 'type': return takes(2, 'a tab id, a ref and the text') ?? { ok: true, command: { verb, tab, ref: words[0], text: words[1] } };

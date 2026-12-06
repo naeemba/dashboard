@@ -395,6 +395,18 @@ describe('frames', () => {
       .resolves.toEqual({ refused: 'frame f2 has left tab 4\'s page; take a new snapshot' });
   });
 
+  it('keeps refs and frames on the sessions a refused region snapshot attached afresh', async () => {
+    const reattached = { 'Target.attachedToTarget': [{ sessionId: 'S1', targetInfo: { type: 'iframe' } }] };
+    const { page, sent } = fakePage({ ...framedAnswers, 'Runtime.evaluate': { result: { type: 'object', subtype: 'null', value: null } } }, undefined, {}, reattached);
+    await page.reads.snapshot('3:1', 4, undefined);
+    reattached['Target.attachedToTarget'][0].sessionId = 'S2';
+    await expect(page.reads.snapshot('3:1', 4, { selector: 'form', near: null })).resolves.toEqual({ refused: 'nothing in tab 4 matches form' });
+    expect(page.ports.refsOf(4).get('e3')).toEqual({ session: 'S2', node: 2 });
+    sent.length = 0;
+    await page.ports.runScript(4, 'document.title', { waitFor: null, until: null, timeout: null, out: null, frame: 'f2' });
+    expect(sent[0]).toMatch(/ @S2$/);
+  });
+
   it('snapshots the page when a frame from another site fails to answer, and still fails when the page does', async () => {
     const failing = (session: string) => fakePage({
       ...framedAnswers,
@@ -505,5 +517,60 @@ describe('browserFileReadRule', () => {
   it('names the folder as an absolute path, a Windows drive included', () => {
     expect(browserFileReadRule('/home/me/.config/Dashboard')).toBe('Read(//home/me/.config/Dashboard/browser-files/**)');
     expect(browserFileReadRule('C:\\Users\\me\\AppData\\Roaming\\Dashboard')).toBe('Read(//c/Users/me/AppData/Roaming/Dashboard/browser-files/**)');
+  });
+});
+
+describe('a region snapshot and what an act changed', () => {
+  // A page whose tree is the one `tree` holds when asked: a form (node 20) with a heading and two
+  // fields, then a button outside it.
+  const box = (id: string, role: string, name: string, node: number, more: Record<string, unknown> = {}) =>
+    ({ nodeId: id, role: { value: role }, name: { value: name }, backendDOMNodeId: node, ...more });
+  const page = (value: string, extra: Record<string, unknown>[] = []) => [
+    box('1', 'RootWebArea', 'Apply', 1, { childIds: ['2', '6', ...extra.map((node) => String(node.nodeId))] }),
+    box('2', 'form', 'Application', 20, { childIds: ['3', '4', '5'] }),
+    box('3', 'heading', 'You', 21),
+    box('4', 'textbox', 'Name', 22, { value: { value } }),
+    box('5', 'textbox', 'Email', 23),
+    box('6', 'button', 'Help', 24),
+    ...extra,
+  ];
+  const region = () => {
+    let tree = page('');
+    const made = fakePage({
+      'Accessibility.getFullAXTree': () => ({ nodes: tree }),
+      'DOM.getDocument': { root: { nodeName: '#document' } },
+      'Runtime.evaluate': (parameters: Record<string, unknown>) =>
+        (String(parameters.expression).includes('#nothing') ? { result: { subtype: 'null', value: null } } : { result: { objectId: 'form-object' } }),
+      'DOM.describeNode': { node: { backendNodeId: 20 } },
+    });
+    return { ...made, set: (next: Record<string, unknown>[]) => { tree = next; } };
+  };
+
+  it('snapshots only inside a selector or the section near a ref, keeping each node\'s ref', async () => {
+    const { page: tab } = region();
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: 'e3' })).resolves.toEqual({ refused: 'e3 is not on tab 4\'s page now; take a whole snapshot' });
+    await expect(tab.reads.snapshot('3:1', 4, { selector: 'form', near: null }))
+      .resolves.toBe('tab 4: 2 elements in form\nin "You":\ne1 textbox "Name"\ne2 textbox "Email"');
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: null }))
+      .resolves.toBe('tab 4: 3 elements\nin "You":\ne1 textbox "Name"\ne2 textbox "Email"\noutside any section:\ne3 button "Help"');
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: 'e3' })).resolves.toBe('tab 4: 1 elements near e3\ne3 button "Help"');
+    await expect(tab.reads.snapshot('3:1', 4, { selector: '#nothing', near: null })).resolves.toEqual({ refused: 'nothing in tab 4 matches #nothing' });
+  });
+
+  it('answers an act with what changed since the last look, a new element taking the next ref', async () => {
+    const { page: tab, set } = region();
+    await tab.reads.snapshot('3:1', 4, { selector: null, near: null });
+    set(page('Ada', [box('7', 'button', 'Remove', 25)]));
+    await expect(tab.ports.changesAfter(4, inPage(22))).resolves.toBe('changed: e1 textbox "Name" = "Ada"\nnew: e4 button "Remove"');
+    expect(tab.ports.refsOf(4).get('e4')).toEqual(inPage(25));
+    await expect(tab.ports.changesAfter(4, null)).resolves.toBe('nothing on the page changed');
+  });
+
+  it('tells an act against the last look answered, not a refused one', async () => {
+    const { page: tab, set } = region();
+    await tab.reads.snapshot('3:1', 4, { selector: null, near: null });
+    set(page('', [box('7', 'button', 'Retry', 25)]));
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: 'e9' })).resolves.toHaveProperty('refused');
+    await expect(tab.ports.changesAfter(4, null)).resolves.toBe('new: e4 button "Retry"');
   });
 });

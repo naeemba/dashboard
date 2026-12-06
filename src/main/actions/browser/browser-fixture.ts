@@ -48,6 +48,7 @@ export function fakePorts(
     useProxy: async (next) => {
       done.push(`proxy ${next === null ? 'direct' : next.server}`);
     },
+    changesAfter: async () => 'nothing on the page changed',
     act: async (tab, act) => { done.push(`${act.kind} ${tab} ${JSON.stringify({ ...act, kind: undefined })}`); },
   };
 }

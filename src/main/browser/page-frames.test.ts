@@ -59,6 +59,14 @@ describe('framesOf', () => {
     await expect(framesOf(failing(''), 4)).rejects.toThrow('Session with given id not found.');
   });
 
+  it('keeps a frame\'s name across looks, a new frame taking the next number', async () => {
+    const page = (children: unknown[]) => fakeFrames({ '': { frameTree: tree('M', 'https://acme.example/', children) } }, {}).pages;
+    const names = new Map<string, string>();
+    await framesOf(page([tree('A', 'https://ads.example/'), tree('G', 'https://boards.example/')]), 4, names);
+    const after = await framesOf(page([tree('C', 'https://chat.example/'), tree('G', 'https://boards.example/')]), 4, names);
+    expect(after.map(({ name, frameId }) => `${name} ${frameId}`)).toEqual([' M', 'f3 C', 'f2 G']);
+  });
+
   it('reads a page that answers no frame tree as the page alone', async () => {
     const { pages } = fakeFrames({}, {});
     expect(await framesOf(pages, 4)).toEqual([{ name: '', session: '', frameId: null, url: '', root: true }]);

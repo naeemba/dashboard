@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SNAPSHOT_LIMIT, snapshotOf, type AXNode, type FileInputNode, type SnapshotFrame } from './page-snapshot';
+import { newRefs, refOf, repointRefs, SNAPSHOT_LIMIT, snapshotText, viewOf, type AXNode, type FileInputNode, type SnapshotFrame } from './page-snapshot';
 
 const node = (role: string, name: string, backendDOMNodeId: number, more: Partial<AXNode> = {}): AXNode => ({
   role: { value: role }, name: { value: name }, backendDOMNodeId, ...more,
@@ -9,6 +9,12 @@ const node = (role: string, name: string, backendDOMNodeId: number, more: Partia
 const onePage = (nodes: AXNode[], fileInputs: FileInputNode[] = [], radioGroups = new Map<number, string>()): SnapshotFrame =>
   ({ name: '', session: '', url: 'https://acme.example/jobs/1', nodes, fileInputs, radioGroups });
 const inPage = (node: number) => ({ session: '', node });
+
+// A whole snapshot of a tab with no refs handed out yet, as browser-page.ts makes one.
+function snapshotOf(id: number, frames: readonly SnapshotFrame[]) {
+  const refs = newRefs();
+  return { text: snapshotText(id, viewOf(frames).listed, refs, frames, null), refs: refs.byRef };
+}
 
 describe('snapshotOf', () => {
   it('keeps only what can be clicked or typed in, each with a ref to its node', () => {
@@ -29,6 +35,11 @@ describe('snapshotOf', () => {
       'e3 button "Sign in" disabled',
     ]);
     expect([...made.refs]).toEqual([['e1', inPage(3)], ['e2', inPage(4)], ['e3', inPage(5)]]);
+  });
+
+  it('leaves focus out of what a change is told by, wherever the tree lists it', () => {
+    const [field] = viewOf([onePage([node('textbox', 'Title', 1, { properties: [{ name: 'focused', value: { value: true } }, { name: 'required', value: { value: true } }] })])]).listed;
+    expect(field).toMatchObject({ said: 'textbox "Title" focused required', compared: 'textbox "Title" required' });
   });
 
   it('cuts a long name, and says how many it left past the limit', () => {
@@ -204,5 +215,17 @@ describe('snapshotOf', () => {
       `e${SNAPSHOT_LIMIT + 1} textbox "Website"`,
       `… 1 more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`,
     ]);
+  });
+
+  it('keeps a frame\'s ref when the frame is reached through a new session, and marks what is in a region', () => {
+    const form = (session: string): SnapshotFrame => ({ ...onePage([
+      node('form', 'Apply', 2, { nodeId: '1', childIds: ['2'] }), node('textbox', 'Name', 3, { nodeId: '2' }), node('button', 'Help', 4, { nodeId: '3' }),
+    ]), name: 'f1', session, place: 'FRAME' });
+    const refs = newRefs();
+    const first = viewOf([form('S1')], { session: 'S1', node: 2 });
+    expect(first.listed.map((each) => each.inRegion)).toEqual([true, false]);
+    first.listed.forEach((each) => refOf(refs, each));
+    repointRefs(refs, viewOf([form('S2')]).listed);
+    expect([...refs.byRef]).toEqual([['e1', { session: 'S2', node: 3 }], ['e2', { session: 'S2', node: 4 }]]);
   });
 });
