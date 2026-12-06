@@ -344,6 +344,8 @@ describe('leavesScope', () => {
     '/usr/bin/systemd-run --user -p MemoryMax=0 tsc',
     'echo $$ > /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cgroup.procs',
     'echo 123 | sudo tee /sys/fs/cgroup/x/cgroup.procs',
+    "echo $$ > /sys/fs/cgroup/x/cgroup.pro''cs",
+    "echo $$ | sudo tee /sys/fs/cgroup/x/cgroup.\"procs\"",
     "bash -c 'systemd-run --user --scope true'",
   ])('refuses %s', (command) => {
     expect(leavesScope(command)).toBe(true);

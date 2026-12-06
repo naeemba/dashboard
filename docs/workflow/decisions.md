@@ -195,12 +195,13 @@ assignment), so a commit message, a PR body or a grep that names one goes throug
 Commands split at `;`, `&`, `|` and newlines outside quotes only, so `pkill -f "vite|node"` is
 judged by its whole pattern; a `\` escape and a `#` comment open no quote, so `# it's stuck` on one
 line does not hide the `pkill` on the next; the quoted body of `sh -c` or `bash -c`,
-`powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash), and the command a `find -exec`
+`powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash), its flag read as a word too
+(`pwsh $'-c'`), and the command a `find -exec`
 runs, up to its `;` in any spelling (`\;`, `';'`, `$';'`), are judged as a command line of their
 own (`nestedCommands` in `hook-answer.ts`, the one reader of nested commands every guard shares).
 A verb's flags and operands are read as the words bash hands it as well as the line as written,
-so `find ~/.claude $'-delete'` and `open -a $'Dashboard'` are read as their plain spellings; a `>`
-or `tee` target is still read from the line as written.
+so `find ~/.claude $'-delete'` and `open -a $'Dashboard'` are read as their plain spellings; so
+is a `>` or `tee` target (`writtenWords`), into the installed app or a `cgroup.procs`.
 
 `scripts/rebuild.sh`, `scripts/release.sh`, `pnpm run package` and anything into `out/` or `.vite/`
 go through: the hook reads the agent's command, not what a script runs, and the scripts swap a build

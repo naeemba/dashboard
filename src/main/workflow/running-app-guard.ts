@@ -22,7 +22,7 @@
 // every command after it; matching those means running the shell, and this is a guard rail.
 
 import path from 'node:path';
-import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, wordsOf } from './hook-answer';
+import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, wordsOf, writtenWords } from './hook-answer';
 
 // A process as /proc shows it: its names (comm, argv[0] and argv[0]'s basename), its argv and its
 // command line.
@@ -202,7 +202,8 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
     // Whether `part` runs one of `verbs` and each pattern matches the line as written or the words the
     // verb is handed: a quoted spelling bash reads as the same word (`open -a $'Dashboard'`,
     // `~/.local/opt/dash''board`) is caught in the words, a Windows `\` path outside quotes, which bash
-    // would take off, in the line.
+    // would take off, in the line. A redirect or tee into the build is read the same two ways: the line
+    // for that `\` path, the files the part writes (writtenWords) for `> ~/.local/opt/dash''board/x`.
     const tells = (verbs: string, ...patterns: RegExp[]) => {
       const said = invocation(part, verbs)?.words.join(' ');
       return said !== undefined && patterns.every((pattern) => pattern.test(part) || pattern.test(said));
@@ -212,7 +213,7 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
       || tells(FILE_VERBS, INSTALLED)
       || tells('find', /(?:^|\s)-(?:delete|exec(?:dir)?|ok(?:dir)?)(?=\s|$)/, INSTALLED)
       || tells('systemctl', /\b(?:stop|kill|restart)\b/, /\b(?:agents|panes)\.slice\b/)
-      || WRITES_INTO.test(part);
+      || WRITES_INTO.test(part) || writtenWords(part).some((word) => INSTALLED.test(word));
   });
 }
 
