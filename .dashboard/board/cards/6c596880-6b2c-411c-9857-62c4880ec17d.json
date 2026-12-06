@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T14:01:06.136Z",
-  "updatedAt": "2026-12-04T14:01:06.136Z",
-  "column": "Backlog",
-  "order": 5
+  "updatedAt": "2026-12-06T11:53:39.970Z",
+  "branch": "shell-guards-read-the-line-with-a-real-shel",
+  "column": "Doing",
+  "order": 0
 }
