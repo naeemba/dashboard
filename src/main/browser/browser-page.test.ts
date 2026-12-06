@@ -153,7 +153,8 @@ describe('click', () => {
     expect(sent.map((line) => line.split(' ')[0])).toEqual(['DOM.scrollIntoViewIfNeeded']);
   });
 
-  it.each(['Element is not focusable', 'Could not compute box model.', 'Node does not have a layout object', 'No node with given id found', 'Node is detached from document', 'Could not find node with given id'])(
+  it.each(['Element is not focusable', 'Could not compute box model.', 'Node does not have a layout object', 'No node with given id found', 'Node is detached from document', 'Could not find node with given id',
+    'Session with given id not found.', 'No session with given id'])(
     'says the protocol\'s "%s" as a stale ref', async (message) => {
       const { page } = fakePage({ 'DOM.scrollIntoViewIfNeeded': new Error(message) });
       await expect(page.ports.act(4, { kind: 'click', node: inPage(7) })).rejects.toThrow(/take a new snapshot$/);
@@ -317,7 +318,7 @@ describe('frames', () => {
   const radio = (id: number, checked: boolean) => ({ nodeId: String(id), role: { value: 'radio' }, name: { value: 'Yes' }, backendDOMNodeId: id,
     properties: [...required, ...(checked ? [{ name: 'checked', value: { value: true } }] : [])] });
   const input = (backendNodeId: number, ...attributes: string[]) => ({ nodeName: 'INPUT', backendNodeId, attributes });
-  const framed = () => fakePage({
+  const framedAnswers = {
     'DOM.getBoxModel': { model: { content: [0, 0, 10, 0, 10, 10, 0, 10] } },
     'Page.getFrameTree': (_parameters: Record<string, unknown>, session: string) => (session === ''
       ? { frameTree: { frame: { id: 'M', url: 'https://acme.example/' }, childFrames: [{ frame: { id: 'C', url: 'https://acme.example/apply' } }] } }
@@ -327,8 +328,9 @@ describe('frames', () => {
     'DOM.getDocument': (_parameters: Record<string, unknown>, session: string) => ({ root: { nodeName: '#document', children: session === 'S1'
       ? [input(2, 'type', 'radio', 'name', 'q1'), input(9, 'type', 'file', 'name', 'resume')]
       : [input(2, 'type', 'radio', 'name', 'q1'), { nodeName: 'IFRAME', backendNodeId: 5, frameId: 'C', contentDocument: { nodeName: '#document', backendNodeId: 6, children: [input(8, 'type', 'file', 'name', 'cover')] } }] } }),
-  }, temporaryFolder('browser-page-'), { 'S1 Page.fileChooserOpened': { backendNodeId: 21, mode: 'selectSingle' } },
-  { 'Target.attachedToTarget': [{ sessionId: 'S1', targetInfo: { type: 'iframe' } }] });
+  };
+  const attached = { 'Target.attachedToTarget': [{ sessionId: 'S1', targetInfo: { type: 'iframe' } }] };
+  const framed = () => fakePage(framedAnswers, temporaryFolder('browser-page-'), { 'S1 Page.fileChooserOpened': { backendNodeId: 21, mode: 'selectSingle' } }, attached);
 
   it('snapshots each frame in its own session, its file inputs under it and its radios apart from the page\'s', async () => {
     const { page } = framed();
@@ -365,6 +367,24 @@ describe('frames', () => {
     await page.ports.runScript(4, 'document.title', { ...where, frame: 'f2' });
     expect(sent[0]).toBe('Runtime.evaluate {"expression":"document.title","awaitPromise":true,"replMode":true,"objectGroup":"browser-eval"} @S1');
     await expect(page.ports.runScript(4, 'document.title', { ...where, frame: 'f1' })).resolves.toEqual({ refused: 'frame f1 has left tab 4\'s page; take a new snapshot' });
+  });
+
+  it('says a frame from another site whose session went since the snapshot has left', async () => {
+    const { page } = fakePage({ ...framedAnswers, 'Runtime.evaluate': new Error('Session with given id not found.') }, undefined, {}, attached);
+    await page.reads.snapshot('3:1', 4, undefined);
+    await expect(page.ports.runScript(4, 'document.title', { waitFor: null, until: null, timeout: null, out: null, frame: 'f2' }))
+      .resolves.toEqual({ refused: 'frame f2 has left tab 4\'s page; take a new snapshot' });
+  });
+
+  it('snapshots the page when a frame from another site fails to answer, and still fails when the page does', async () => {
+    const failing = (session: string) => fakePage({
+      ...framedAnswers,
+      'Accessibility.getFullAXTree': (parameters: Record<string, unknown>, from: string) =>
+        (from === session ? new Error('Session with given id not found.') : framedAnswers['Accessibility.getFullAXTree'](parameters, from)),
+    }, undefined, {}, attached);
+    const lines = String(await failing('S1').page.reads.snapshot('3:1', 4, undefined)).split('\n');
+    expect(lines.filter((line) => line.startsWith('e'))).toEqual(['e1 radio "Yes" required checked', 'e2 file "cover"', 'e3 file "resume"']);
+    await expect(failing('').page.reads.snapshot('3:1', 4, undefined)).rejects.toThrow('Session with given id not found.');
   });
 });
 

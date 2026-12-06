@@ -3,9 +3,9 @@ import { NO_TABS } from '../../../shared/browser/browser';
 import type { BrowserPorts } from './browser-ports';
 
 // The views as a list of what was asked of them, for the actions' tests.
-// A ref names a node in the page's own session. A node is a file input when `fileInputs` names it and submits its form when `submitters` holds
-// it, and a file is there when `files` holds it. Every worker reports to page 5's main, another
-// project's than any pane the tests name.
+// A ref names a node in the page's own session. A node is a file input when `fileInputs` names it
+// and submits its form when `submitters` holds it, and a file is there when `files` holds it. Every
+// worker reports to page 5's main, another project's than any pane the tests name.
 export function fakePorts(
   start: Record<string, BrowserState> = {}, refs: Record<string, number> = {},
   fileInputs: Record<number, { multiple: boolean }> = {}, files: readonly string[] = [],

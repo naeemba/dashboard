@@ -47,7 +47,8 @@ export async function framesOf(pages: PagePorts, id: number): Promise<PageFrame[
       if (session === '') await pages.send(id, 'Target.setAutoAttach', AUTO_ATTACH_OFF);
       await pages.send(id, 'Target.setAutoAttach', AUTO_ATTACH, session);
     });
-    for (const { sessionId } of attached) if (typeof sessionId === 'string') await visit(sessionId);
+    // A frame that left or hung while it was walked is left out, never the page with it.
+    for (const { sessionId } of attached) if (typeof sessionId === 'string') await visit(sessionId).catch(() => undefined);
   };
   await visit('');
   return found.map((frame, index) => ({ ...frame, name: index === 0 ? '' : `f${index}` }));

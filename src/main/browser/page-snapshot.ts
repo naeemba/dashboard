@@ -161,6 +161,9 @@ export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): Snapsh
   const answered = new Set(listed.flatMap((placed) => (text(placed.node.role) === 'radio' && isChecked(placed.node) ? [radioKeyOf(placed)] : [])));
   // A radio group is named once on the last line, by its first radio's ref and the group's name.
   const namedGroups = new Set<unknown>();
+  // Each frame has its own limit: frames are listed last, and a long host page would push an
+  // embedded form's fields out past a shared one.
+  const listedIn = new Map<string, number>();
   let left = 0;
   let shownSection: string | null = '';
   let shownFrame = '';
@@ -173,10 +176,12 @@ export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): Snapsh
     const unfilled = stillEmpty(node, role, answered.has(radioKey), byId) && !(role === 'radio' && namedGroups.has(radioKey));
     // A file input and a required field still empty are let through past the limit: a page has a
     // handful, `upload` has no other way to name one, and the last line names the other.
-    if (refs.size >= SNAPSHOT_LIMIT && file === undefined && !unfilled) {
+    const count = listedIn.get(frame.name) ?? 0;
+    if (count >= SNAPSHOT_LIMIT && file === undefined && !unfilled) {
       left++;
       continue;
     }
+    listedIn.set(frame.name, count + 1);
     if (frame.name !== shownFrame) {
       lines.push(`in frame ${frame.name}:`);
       shownFrame = frame.name;

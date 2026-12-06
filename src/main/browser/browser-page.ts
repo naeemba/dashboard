@@ -331,13 +331,25 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (name === null) return PAGE_ITSELF;
     const frame = frames.get(id)?.get(name);
     if (frame === undefined) return { refused: `tab ${id}'s last snapshot has no frame ${name}; take one with \`browser snapshot ${id}\`` };
-    return await scriptPlaceOf(pages, id, frame) ?? { refused: `frame ${name} has left tab ${id}'s page; take a new snapshot` };
+    return await scriptPlaceOf(pages, id, frame) ?? frameLeft(id, name);
+  }
+  const frameLeft = (id: number, name: string): Refused => ({ refused: `frame ${name} has left tab ${id}'s page; take a new snapshot` });
+
+  // A frame from another site that navigated since the snapshot took its session with it: the
+  // protocol's "no session" is said as the frame having left, as a stale ref is.
+  async function runScript(id: number, script: string, options: ScriptOptions): Promise<string | Refused> {
+    try {
+      return await runScriptIn(id, script, options);
+    } catch (error) {
+      if (options.frame === null || !STALE_NODE.test(failureText(error))) throw error;
+      return frameLeft(id, options.frame);
+    }
   }
 
   // The script's answer, once its waits are met: a string as it is, anything else as JSON, printed
   // when short and else saved to a file whose path is printed, so a long answer never fills a
   // session (browser-decision-7); written to `out` whatever its length when one is named.
-  async function runScript(id: number, script: string, { waitFor, until, timeout, out, frame }: ScriptOptions): Promise<string | Refused> {
+  async function runScriptIn(id: number, script: string, { waitFor, until, timeout, out, frame }: ScriptOptions): Promise<string | Refused> {
     await pages.loaded(id);
     const place = await placeOf(id, frame);
     if (isRefused(place)) return place;
@@ -429,13 +441,16 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // Each frame's tree, asked for apart: the page's own leaves its frames out. A session's top frame
-  // is asked for with no id, the page's own as before frames were read.
+  // is asked for with no id, the page's own as before frames were read. An inner frame that fails to
+  // answer (an ad that navigated away, a renderer that hung) is read as empty, so it costs only its
+  // own lines; the page's own still throws.
   async function snapshot(id: number): Promise<string> {
     const found = await framesOf(pages, id);
     const tops = found.filter((frame) => frame.root);
+    const unlessInner = <T>(frame: PageFrame, read: Promise<T>): Promise<T | undefined> => (frame.name === '' ? read : read.catch(() => undefined));
     const [trees, inputs] = await Promise.all([
-      Promise.all(found.map((frame) => pages.send(id, 'Accessibility.getFullAXTree', frame.root ? {} : { frameId: frame.frameId }, frame.session))),
-      Promise.all(tops.map((top) => formInputsOf(id, top.session, top.frameId))),
+      Promise.all(found.map((frame) => unlessInner(frame, pages.send(id, 'Accessibility.getFullAXTree', frame.root ? {} : { frameId: frame.frameId }, frame.session)))),
+      Promise.all(tops.map((top) => unlessInner(top, formInputsOf(id, top.session, top.frameId)))),
     ]);
     const bySession = new Map(tops.map((top, index) => [top.session, inputs[index]]));
     const made = snapshotOf(id, found.map((frame, index) => {

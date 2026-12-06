@@ -188,7 +188,11 @@ layout or capturing a failure.
   process of its own: the snapshot attaches to it, and to its own frames from
   other sites in turn, and its refs act through that attachment, its file
   chooser included. Each snapshot attaches afresh, so a frame's refs from an
-  earlier one say to take a new snapshot (browser-decision-13). A date picker's
+  earlier one say to take a new snapshot (browser-decision-13), as does `eval
+  --frame` on a frame that has left. A frame that fails to answer (an ad that
+  navigated away) is listed empty rather than failing the snapshot, and each
+  frame has its own 300, so a long host page leaves an embedded form whole. A
+  date picker's
   day, a span the page makes focusable and labels, is listed as `generic`. Controls
   are listed in page order under a line naming their section (`in
   "Experience":`): the nearest heading before them, or the fieldset, dialog,

@@ -195,4 +195,14 @@ describe('snapshotOf', () => {
     expect([...made.refs]).toEqual([['e1', inPage(3)], ['e2', { session: 'S1', node: 3 }], ['e3', { session: 'S1', node: 9 }]]);
     expect(snapshotOf(2, [onePage([]), ad]).text).toBe('tab 2 has nothing to click or type in\nframes: f2 "https://ads.example/"');
   });
+
+  it('gives each frame its own limit, so a long host page leaves an embedded form\'s optional fields', () => {
+    const links = Array.from({ length: SNAPSHOT_LIMIT + 1 }, (_, place) => node('link', 'l', place + 1));
+    const form: SnapshotFrame = { name: 'f1', session: 'S1', url: 'https://boards.example/form', nodes: [node('textbox', 'Website', 3)], fileInputs: [], radioGroups: new Map() };
+    expect(snapshotOf(2, [onePage(links), form]).text.split('\n').slice(-3)).toEqual([
+      'in frame f1:',
+      `e${SNAPSHOT_LIMIT + 1} textbox "Website"`,
+      `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`,
+    ]);
+  });
 });
