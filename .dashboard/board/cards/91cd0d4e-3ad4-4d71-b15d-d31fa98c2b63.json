@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T13:38:33.413Z",
-  "updatedAt": "2026-12-06T11:37:04.117Z",
+  "updatedAt": "2026-12-06T11:38:35.330Z",
   "branch": "recordfriction-has-no-row-in-the-actions-in",
   "pullRequest": 555,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-06T11:37:04.117Z",
       "body": "Review loop converged, ready to merge. 1 round: one nit fixed in 14661e7a (the friction rows filed dashboard feedback under CLI-over-socket, though it writes the log itself with no app). Nothing open; CI green on the head commit."
+    },
+    {
+      "at": "2026-12-06T11:38:35.279Z",
+      "body": "Pull request #555 merged: docs(actions): inventory row for recordFriction https://github.com/naeemba/dashboard/pull/555"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 470
 }
