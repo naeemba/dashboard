@@ -124,6 +124,8 @@ describe('shared-tooling guard', () => {
     expect(runs('env A={x} B={y} rm ~/.claude/x')).toBe(true);
     expect(runs('timeout ${T} rm ~/.claude/x')).toBe(true);
     expect(runs('env A=(x) B=(y) rm ~/.claude/x')).toBe(true);
+    expect(runs('env A="x y" rm ~/.claude/x')).toBe(true);
+    expect(runs('sudo -u "a b" rm ~/.claude/x')).toBe(true);
     expect(runs('\\\n  rm ~/.claude/x')).toBe(true);
     expect(runs('cp -t \\\n  ~/.claude a')).toBe(true);
     expect(runs('echo a\\ #; rm -rf ~/.claude/x')).toBe(true);
