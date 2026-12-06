@@ -30,7 +30,7 @@ describe('browser.click and browser.type', () => {
     const ports = held();
     await expect(bind(browserClick, ports).call({ pane: '3:1', tab: 4, ref: 'e1' })).resolves.toEqual({ output: 'clicked e1 in tab 4' });
     await bind(browserType, ports).call({ pane: '3:1', tab: 4, ref: 'e1', text: 'hello' });
-    expect(ports.done).toEqual(['click 4 {"node":101}', 'type 4 {"node":101,"text":"hello"}']);
+    expect(ports.done).toEqual(['click 4 {"node":{"session":"","node":101}}', 'type 4 {"node":{"session":"","node":101},"text":"hello"}']);
   });
 
   it('refuses a ref the snapshot did not hand out, and typing nothing', async () => {
@@ -49,7 +49,7 @@ describe('browser.press', () => {
     await bind(browserPress, ports).call({ pane: '3:1', tab: 4, key: 'Tab', ref: 'e1' });
     expect(ports.done).toEqual([
       'press 4 {"key":{"key":"Enter","code":"Enter","keyCode":13,"text":"\\r"},"node":null}',
-      'press 4 {"key":{"key":"Tab","code":"Tab","keyCode":9},"node":101}',
+      'press 4 {"key":{"key":"Tab","code":"Tab","keyCode":9},"node":{"session":"","node":101}}',
     ]);
   });
 
@@ -71,13 +71,13 @@ describe('browser.upload', () => {
     const ports = form();
     await expect(upload(ports, 'e1', ['/me/cv.pdf'])).resolves.toEqual({ output: 'put cv.pdf in e1 in tab 4' });
     await expect(upload(ports, 'e2', ['/me/cv.pdf', '/me/letter.pdf'])).resolves.toEqual({ output: 'put 2 files in e2 in tab 4' });
-    expect(ports.done).toEqual(['upload 4 {"node":101,"files":["/me/cv.pdf"]}', 'upload 4 {"node":102,"files":["/me/cv.pdf","/me/letter.pdf"]}']);
+    expect(ports.done).toEqual(['upload 4 {"node":{"session":"","node":101},"files":["/me/cv.pdf"]}', 'upload 4 {"node":{"session":"","node":102},"files":["/me/cv.pdf","/me/letter.pdf"]}']);
   });
 
   it('clicks a ref that is no file input, and sets the files on the input whose chooser that opened', async () => {
     const ports = form();
     await expect(upload(ports, 'e4', ['/me/cv.pdf'])).resolves.toEqual({ output: 'put cv.pdf in e4 in tab 4' });
-    expect(ports.done).toEqual(['click 4 104', 'upload 4 {"node":201,"files":["/me/cv.pdf"]}']);
+    expect(ports.done).toEqual(['click 4 104', 'upload 4 {"node":{"session":"","node":201},"files":["/me/cv.pdf"]}']);
   });
 
   it('refuses a ref whose click opened no chooser, a missing file, and two files on an input that takes one', async () => {
@@ -106,7 +106,7 @@ describe('browser.eval', () => {
     const ports = held();
     await expect(bind(browserEval, ports).call({ pane: '3:1', tab: 4, script: 'document.title', waitFor: '  ' }))
       .resolves.toEqual({ output: 'tab 4\'s script answered nothing' });
-    expect(ports.done).toEqual(['eval 4 {"script":"document.title","waitFor":null,"until":null,"timeout":null,"out":null}']);
+    expect(ports.done).toEqual(['eval 4 {"script":"document.title","waitFor":null,"until":null,"timeout":null,"out":null,"frame":null}']);
   });
 
   it('takes a timeout of whole seconds up to the longest, and an out file only as a whole path', async () => {
@@ -121,7 +121,7 @@ describe('browser.eval', () => {
       .resolves.toEqual({ refused: '/work/.dashboard/board/card.json is in a .dashboard folder, which only the app and its commands write' });
     expect(ports.done).toEqual([]);
     await run({ timeout: LONGEST_WAIT_SECONDS, until: ' window.ready ', out: '/work/answer.json' });
-    expect(ports.done).toEqual([`eval 4 {"script":"1","waitFor":null,"until":"window.ready","timeout":${LONGEST_WAIT_SECONDS},"out":"/work/answer.json"}`]);
+    expect(ports.done).toEqual([`eval 4 {"script":"1","waitFor":null,"until":"window.ready","timeout":${LONGEST_WAIT_SECONDS},"out":"/work/answer.json","frame":null}`]);
   });
 
   it('refuses an empty script, and a tab another pane holds', async () => {

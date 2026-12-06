@@ -4,17 +4,19 @@ import type { Refused } from '../../shared/app/bridge';
 import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
 import { NO_TABS, type BrowserState, type ViewportSize } from '../../shared/browser/browser';
-import type { PageAct, ScriptOptions } from '../actions/browser/browser-ports';
+import type { PageAct, PageNode, ScriptOptions } from '../actions/browser/browser-ports';
 import { isRefused } from '../actions/action';
 import { heldTab, tabLines } from './browser-holds';
 import { PageTimeout, type PagePorts } from './browser-views';
 import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
+import { framesOf, PAGE_ITSELF, scriptPlaceOf, type PageFrame, type ScriptPlace } from './page-frames';
 import { unreadableShotNote } from './shot-size';
 import { snapshotOf, type AXNode, type FileInputNode } from './page-snapshot';
 
 // The one module that drives a page's content, over the DevTools protocol browser-views.ts attaches
 // to a tab: the reads the browser command answers (read, screenshot, snapshot, console, network,
-// tabs), and what the page actions do (browser.resize, click, type, press, eval). A read asks for no
+// tabs), and what the page actions do (browser.resize, click, type, press, eval), in the frame of the
+// page the snapshot found the element in (page-frames.ts). A read asks for no
 // change, so it is no action (what `read --scroll` makes a page load is the page's own doing,
 // browser-decision-2), but it is held to the same claim: a pane reads only a tab it holds. Its own
 // few decisions (what a page's exception reads as, how a picture is cut, how long a saved file is
@@ -43,7 +45,7 @@ export function browserFileReadRule(userData: string): string {
 const FILE_KEPT_MS = 24 * 60 * 60 * 1000;
 // What the protocol says of a node the page dropped or hid since the snapshot, said as the ref being
 // stale. Any other failure, a closed tab or a hung page, is said as itself.
-const STALE_NODE = /not focusable|box model|layout object|no node|detached|could not find node/i;
+const STALE_NODE = /not focusable|box model|layout object|no node|detached|could not find node|session with given id/i;
 // Where a typed text goes in the field: at the end of what it holds. Focus alone leaves the caret
 // where the field last had it, the start of one filled from its HTML that nobody has clicked.
 const CARET_TO_END = `function () {
@@ -139,12 +141,13 @@ function fileInput(nodeName: unknown, attributes: unknown): { multiple: boolean 
 }
 
 export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<string, BrowserState>, folder: string, now: () => number = Date.now) {
-  // Each tab's refs from its last snapshot, to the DOM node each names.
+  // Each tab's refs from its last snapshot, to the DOM node each names, and the frames it named.
   // ponytail: a closed tab's refs stay, a small map per tab ever snapshotted; drop them on close if it shows.
-  const refs = new Map<number, Map<string, number>>();
+  const refs = new Map<number, Map<string, PageNode>>();
+  const frames = new Map<number, Map<string, PageFrame>>();
 
-  async function evaluate(id: number, expression: string, extra: { replMode?: boolean } = {}): Promise<{ value: unknown } | { thrown: string }> {
-    return evaluated(await pages.send(id, 'Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, ...extra }));
+  async function evaluate(id: number, expression: string, { session, contextId }: ScriptPlace = PAGE_ITSELF): Promise<{ value: unknown } | { thrown: string }> {
+    return evaluated(await pages.send(id, 'Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, contextId }, session));
   }
 
   // The tabs an agent laid out at a size of its own, so a release clears only those and a tab never
@@ -171,9 +174,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return Buffer.from(isRecord(answer) && typeof answer.data === 'string' ? answer.data : '', 'base64');
   }
 
-  async function sendToNode(id: number, method: string, node: number, extra: Record<string, unknown> = {}): Promise<unknown> {
+  async function sendToNode(id: number, method: string, { session, node }: PageNode, extra: Record<string, unknown> = {}): Promise<unknown> {
     try {
-      return await pages.send(id, method, { ...extra, backendNodeId: node });
+      return await pages.send(id, method, { ...extra, backendNodeId: node }, session);
     } catch (error) {
       const text = failureText(error);
       if (!STALE_NODE.test(text)) throw error;
@@ -182,7 +185,8 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // The middle of the element on the page, scrolled into view first.
-  async function middleOf(id: number, node: number): Promise<{ x: number; y: number }> {
+  // In the node's frame's coordinates, which a mouse event sent through its session lands at.
+  async function middleOf(id: number, node: PageNode): Promise<{ x: number; y: number }> {
     await sendToNode(id, 'DOM.scrollIntoViewIfNeeded', node);
     const box = await sendToNode(id, 'DOM.getBoxModel', node);
     const quad = isRecord(box) && isRecord(box.model) && Array.isArray(box.model.content) ? box.model.content as number[] : [];
@@ -191,22 +195,22 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // The page's own object for the node, for a function run on it.
-  async function objectIdOf(id: number, node: number): Promise<string | undefined> {
+  async function objectIdOf(id: number, node: PageNode): Promise<string | undefined> {
     const resolved = await sendToNode(id, 'DOM.resolveNode', node);
     const objectId = isRecord(resolved) && isRecord(resolved.object) ? resolved.object.objectId : undefined;
     return typeof objectId === 'string' ? objectId : undefined;
   }
 
-  async function caretToEnd(id: number, node: number): Promise<void> {
+  async function caretToEnd(id: number, node: PageNode): Promise<void> {
     const objectId = await objectIdOf(id, node);
-    if (objectId !== undefined) await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: CARET_TO_END });
+    if (objectId !== undefined) await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: CARET_TO_END }, node.session);
   }
 
   async function act(id: number, done: PageAct): Promise<void> {
     if (done.kind === 'click') {
       const { x, y } = await middleOf(id, done.node);
       for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
-        await pages.send(id, 'Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+        await pages.send(id, 'Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 }, done.node.session);
       }
       return;
     }
@@ -218,16 +222,17 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (done.node !== null) await sendToNode(id, 'DOM.focus', done.node);
     if (done.kind === 'type') {
       await caretToEnd(id, done.node);
-      await pages.send(id, 'Input.insertText', { text: done.text });
+      await pages.send(id, 'Input.insertText', { text: done.text }, done.node.session);
       return;
     }
     const { key, code, keyCode, text } = done.key;
     const shared = { key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
-    await pages.send(id, 'Input.dispatchKeyEvent', { type: text === undefined ? 'rawKeyDown' : 'keyDown', ...shared, ...(text === undefined ? {} : { text }) });
-    await pages.send(id, 'Input.dispatchKeyEvent', { type: 'keyUp', ...shared });
+    const session = done.node?.session ?? '';
+    await pages.send(id, 'Input.dispatchKeyEvent', { type: text === undefined ? 'rawKeyDown' : 'keyDown', ...shared, ...(text === undefined ? {} : { text }) }, session);
+    await pages.send(id, 'Input.dispatchKeyEvent', { type: 'keyUp', ...shared }, session);
   }
 
-  async function fileInputOf(id: number, node: number): Promise<{ multiple: boolean } | null> {
+  async function fileInputOf(id: number, node: PageNode): Promise<{ multiple: boolean } | null> {
     const described = await sendToNode(id, 'DOM.describeNode', node);
     const element = isRecord(described) && isRecord(described.node) ? described.node : {};
     return fileInput(element.nodeName, element.attributes);
@@ -235,28 +240,30 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   // Whether a click on the node submits its form: a submit or image input, a button of type submit,
   // or a button with no type inside a form, which submits by default.
-  async function submitsForm(id: number, node: number): Promise<boolean> {
+  async function submitsForm(id: number, node: PageNode): Promise<boolean> {
     const objectId = await objectIdOf(id, node);
     if (objectId === undefined) return false;
-    const answer = await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SUBMITS_FORM, returnByValue: true });
+    const answer = await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SUBMITS_FORM, returnByValue: true }, node.session);
     return isRecord(answer) && isRecord(answer.result) && answer.result.value === true;
   }
 
   // The file input a click on the node opens a file chooser for, the chooser caught so no dialog
   // shows: a button whose page makes its <input type=file> only on the click. Only while it waits is
-  // a chooser caught, so a person's own click in the tab still opens the dialog.
-  async function chooserOf(id: number, node: number): Promise<{ node: number; multiple: boolean } | null> {
-    await pages.send(id, 'Page.enable');
-    await pages.send(id, 'Page.setInterceptFileChooserDialog', { enabled: true });
+  // a chooser caught, so a person's own click in the tab still opens the dialog. A frame from another
+  // site opens its chooser in its own session, which alone catches it.
+  async function chooserOf(id: number, node: PageNode): Promise<{ node: PageNode; multiple: boolean } | null> {
+    const { session } = node;
+    await pages.send(id, 'Page.enable', {}, session);
+    await pages.send(id, 'Page.setInterceptFileChooserDialog', { enabled: true }, session);
     try {
-      const opened = pages.next(id, 'Page.fileChooserOpened', CHOOSER_WAIT_MS);
+      const opened = pages.next(id, 'Page.fileChooserOpened', CHOOSER_WAIT_MS, session);
       await act(id, { kind: 'click', node });
       const chooser = await opened;
       return chooser !== null && typeof chooser.backendNodeId === 'number'
-        ? { node: chooser.backendNodeId, multiple: chooser.mode === 'selectMultiple' }
+        ? { node: { session, node: chooser.backendNodeId }, multiple: chooser.mode === 'selectMultiple' }
         : null;
     } finally {
-      await pages.send(id, 'Page.setInterceptFileChooserDialog', { enabled: false });
+      await pages.send(id, 'Page.setInterceptFileChooserDialog', { enabled: false }, session);
     }
   }
 
@@ -306,55 +313,77 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // Whether `check`, a function's source, came true within the seconds, looked for LOOK_MS at a time.
-  async function waited(id: number, check: string, seconds: number): Promise<{ value: unknown } | { thrown: string }> {
+  async function waited(id: number, check: string, seconds: number, place: ScriptPlace): Promise<{ value: unknown } | { thrown: string }> {
     let found: { value: unknown } | { thrown: string } = { value: false };
     for (let left = seconds * 1000; left > 0 && 'value' in found && found.value !== true; left -= LOOK_MS) {
-      found = await evaluate(id, `(${WAIT_SCRIPT})(${check}, ${Math.min(left, LOOK_MS)})`);
+      found = await evaluate(id, `(${WAIT_SCRIPT})(${check}, ${Math.min(left, LOOK_MS)})`, place);
     }
     return found;
   }
 
   // The script's last expression's value, a promise or thenable it answers awaited. replMode lets
   // it await at its top level. A value that is an object is held by reference until read.
-  async function scriptAnswer(id: number, script: string): Promise<{ value: unknown } | { thrown: string }> {
-    const ran = await pages.send(id, 'Runtime.evaluate', { expression: script, awaitPromise: true, replMode: true, objectGroup: SCRIPT_GROUP });
+  async function scriptAnswer(id: number, script: string, { session, contextId }: ScriptPlace): Promise<{ value: unknown } | { thrown: string }> {
+    const ran = await pages.send(id, 'Runtime.evaluate', { expression: script, awaitPromise: true, replMode: true, objectGroup: SCRIPT_GROUP, contextId }, session);
     const objectId = isRecord(ran) && !isRecord(ran.exceptionDetails) && isRecord(ran.result) ? ran.result.objectId : undefined;
     if (typeof objectId !== 'string') return evaluated(ran);
     try {
-      return evaluated(await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SETTLED, awaitPromise: true, returnByValue: true }));
+      return evaluated(await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SETTLED, awaitPromise: true, returnByValue: true }, session));
     } finally {
-      void pages.send(id, 'Runtime.releaseObjectGroup', { objectGroup: SCRIPT_GROUP }).catch(() => undefined);
+      void pages.send(id, 'Runtime.releaseObjectGroup', { objectGroup: SCRIPT_GROUP }, session).catch(() => undefined);
+    }
+  }
+
+  // Where a script runs: the page itself, or the frame of the last snapshot `name` names.
+  async function placeOf(id: number, name: string | null): Promise<ScriptPlace | Refused> {
+    if (name === null) return PAGE_ITSELF;
+    const frame = frames.get(id)?.get(name);
+    if (frame === undefined) return { refused: `tab ${id}'s last snapshot has no frame ${name}; take one with \`browser snapshot ${id}\`` };
+    return await scriptPlaceOf(pages, id, frame) ?? frameLeft(id, name);
+  }
+  const frameLeft = (id: number, name: string): Refused => ({ refused: `frame ${name} has left tab ${id}'s page; take a new snapshot` });
+
+  // A frame from another site that navigated since the snapshot took its session with it: the
+  // protocol's "no session" is said as the frame having left, as a stale ref is.
+  async function runScript(id: number, script: string, options: ScriptOptions): Promise<string | Refused> {
+    try {
+      return await runScriptIn(id, script, options);
+    } catch (error) {
+      if (options.frame === null || !STALE_NODE.test(failureText(error))) throw error;
+      return frameLeft(id, options.frame);
     }
   }
 
   // The script's answer, once its waits are met: a string as it is, anything else as JSON, printed
   // when short and else saved to a file whose path is printed, so a long answer never fills a
   // session (browser-decision-7); written to `out` whatever its length when one is named.
-  async function runScript(id: number, script: string, { waitFor, until, timeout, out }: ScriptOptions): Promise<string | Refused> {
+  async function runScriptIn(id: number, script: string, { waitFor, until, timeout, out, frame }: ScriptOptions): Promise<string | Refused> {
     await pages.loaded(id);
+    const place = await placeOf(id, frame);
+    if (isRefused(place)) return place;
     const seconds = timeout ?? WAIT_SECONDS;
     if (waitFor !== null) {
-      const found = await waited(id, `() => document.querySelector(${JSON.stringify(waitFor)})`, seconds);
+      const found = await waited(id, `() => document.querySelector(${JSON.stringify(waitFor)})`, seconds, place);
       if ('thrown' in found) return { refused: notASelector(waitFor, found.thrown) };
       if (found.value !== true) return { refused: `nothing in tab ${id} matched ${waitFor} in ${seconds} seconds` };
     }
     if (until !== null) {
       // The newline ends a comment the expression closes with, so it does not swallow the bracket.
-      const found = await waited(id, `async () => (${until}\n)`, seconds);
+      const found = await waited(id, `async () => (${until}\n)`, seconds, place);
       if ('thrown' in found) return { refused: `tab ${id}'s --until threw: ${found.thrown}` };
       if (found.value !== true) return { refused: `${until} was not true in tab ${id} in ${seconds} seconds` };
     }
     let answer: Awaited<ReturnType<typeof evaluate>>;
     try {
-      answer = await scriptAnswer(id, script);
+      answer = await scriptAnswer(id, script, place);
     } catch (error) {
       if (!(error instanceof PageTimeout)) throw error;
       // Handled off the page's thread, so it stops a busy loop. It ends the current or else the next
       // execution, and answers only when one ends: the throwaway `0` is that next one, so a
       // termination meant for a script that is awaiting never reaches page code, and neither waits.
       await Promise.all([
-        pages.send(id, 'Runtime.terminateExecution').catch(() => undefined),
-        pages.send(id, 'Runtime.evaluate', { expression: '0' }).catch(() => undefined),
+        pages.send(id, 'Runtime.terminateExecution', {}, place.session).catch(() => undefined),
+        pages.send(id, 'Runtime.evaluate', { expression: '0', contextId: place.contextId }, place.session).catch(() => undefined),
       ]);
       return { refused: `tab ${id}'s script did not answer in ${error.seconds} seconds: one still running was stopped,`
         + ' but one awaiting a timer or promise was not, and `browser reload` ends it' };
@@ -380,48 +409,66 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return file;
   }
 
-  // Every <input type=file> in the page's document, shown or hidden (page-snapshot.ts says why), and
-  // in its shadow roots and same-process frames, which a querySelectorAll does not reach; and each
-  // radio's group, as the browser keys it: its form, or else its document or shadow root, and its
-  // name, a radio with none a group of its own. A `form` attribute naming another form is not read.
-  // Getting the whole document turns on the DOM domain, which would then send every later change of
-  // the page to main for the tab's life: it is turned off again, as refs are backend node ids, which
-  // the DOM methods take without it.
-  async function formInputsOf(id: number): Promise<{ files: FileInputNode[]; radioGroups: Map<number, string> }> {
+  // Every <input type=file> in the session's documents, shown or hidden (page-snapshot.ts says why),
+  // by the frame it is in, the session's top one or a same-process frame under it, whose element
+  // names it; and in shadow roots, which a querySelectorAll does not reach. And each radio's group,
+  // as the browser keys it: its form, or else its document or shadow root, and its name, a radio
+  // with none a group of its own, each keyed by its session, whose node ids another's may share. A
+  // `form` attribute naming another form is not read. Getting the whole document turns on the DOM
+  // domain, which would then send every later change of the page to main for the tab's life: it is
+  // turned off again, as refs are backend node ids, which the DOM methods take without it.
+  async function formInputsOf(id: number, session: string, top: string | null): Promise<{ files: Map<string | null, FileInputNode[]>; radioGroups: Map<number, string> }> {
     let document: unknown;
     try {
-      document = await pages.send(id, 'DOM.getDocument', { depth: -1, pierce: true });
+      document = await pages.send(id, 'DOM.getDocument', { depth: -1, pierce: true }, session);
     } finally {
-      await pages.send(id, 'DOM.disable').catch(() => undefined);
+      await pages.send(id, 'DOM.disable', {}, session).catch(() => undefined);
     }
-    const files: FileInputNode[] = [];
+    const files = new Map<string | null, FileInputNode[]>();
     const radioGroups = new Map<number, string>();
-    const walk = (node: unknown, scope: string): void => {
+    const walk = (node: unknown, scope: string, frame: string | null): void => {
       if (!isRecord(node)) return;
       const backendNodeId = typeof node.backendNodeId === 'number' ? node.backendNodeId : undefined;
       const named = attributesOf(node.attributes);
       if (fileInput(node.nodeName, node.attributes) !== null && backendNodeId !== undefined) {
-        files.push({ node: backendNodeId, name: named.get('name') || named.get('id') || '' });
+        const found = files.get(frame) ?? [];
+        files.set(frame, found);
+        found.push({ node: backendNodeId, name: named.get('name') || named.get('id') || '' });
       }
       if (node.nodeName === 'INPUT' && named.get('type')?.toLowerCase() === 'radio' && backendNodeId !== undefined) {
         const name = named.get('name') ?? '';
-        radioGroups.set(backendNodeId, name === '' ? `radio ${backendNodeId}` : `${scope} ${name}`);
+        radioGroups.set(backendNodeId, `${session} ${name === '' ? `radio ${backendNodeId}` : `${scope} ${name}`}`);
       }
       const inner = node.nodeName === 'FORM' ? `form ${backendNodeId}` : scope;
-      if (Array.isArray(node.children)) for (const child of node.children) walk(child, inner);
-      for (const root of [...(Array.isArray(node.shadowRoots) ? node.shadowRoots : []), node.contentDocument]) {
-        if (isRecord(root)) walk(root, `root ${String(root.backendNodeId)}`);
-      }
+      if (Array.isArray(node.children)) for (const child of node.children) walk(child, inner, frame);
+      if (Array.isArray(node.shadowRoots)) for (const root of node.shadowRoots) walk(root, `root ${String(isRecord(root) ? root.backendNodeId : undefined)}`, frame);
+      if (isRecord(node.contentDocument)) walk(node.contentDocument, `root ${String(node.contentDocument.backendNodeId)}`, typeof node.frameId === 'string' ? node.frameId : frame);
     };
-    walk(isRecord(document) ? document.root : undefined, 'document');
+    walk(isRecord(document) ? document.root : undefined, 'document', top);
     return { files, radioGroups };
   }
 
+  // Each frame's tree, asked for apart: the page's own leaves its frames out. A session's top frame
+  // is asked for with no id, the page's own as before frames were read. An inner frame that fails to
+  // answer (an ad that navigated away, a renderer that hung) is read as empty, so it costs only its
+  // own lines; the page's own still throws.
   async function snapshot(id: number): Promise<string> {
-    const [tree, { files, radioGroups }] = await Promise.all([pages.send(id, 'Accessibility.getFullAXTree'), formInputsOf(id)]);
-    const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
-    const made = snapshotOf(id, nodes, files, radioGroups);
+    const found = await framesOf(pages, id);
+    const tops = found.filter((frame) => frame.root);
+    const unlessInner = <T>(frame: PageFrame, read: Promise<T>): Promise<T | undefined> => (frame.name === '' ? read : read.catch(() => undefined));
+    const [trees, inputs] = await Promise.all([
+      Promise.all(found.map((frame) => unlessInner(frame, pages.send(id, 'Accessibility.getFullAXTree', frame.root ? {} : { frameId: frame.frameId }, frame.session)))),
+      Promise.all(tops.map((top) => unlessInner(top, formInputsOf(id, top.session, top.frameId)))),
+    ]);
+    const bySession = new Map(tops.map((top, index) => [top.session, inputs[index]]));
+    const made = snapshotOf(id, found.map((frame, index) => {
+      const tree = trees[index];
+      const { files, radioGroups } = bySession.get(frame.session) ?? { files: new Map(), radioGroups: new Map() };
+      const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
+      return { name: frame.name, session: frame.session, url: frame.url, nodes, fileInputs: files.get(frame.frameId) ?? [], radioGroups };
+    }));
     refs.set(id, made.refs);
+    frames.set(id, new Map(found.map((frame) => [frame.name, frame])));
     return made.text;
   }
 
@@ -437,7 +484,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   return {
     // The ports the page actions are given (browser-ports.ts).
-    ports: { emulate, act, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, number> => refs.get(id) ?? new Map() },
+    ports: { emulate, act, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, PageNode> => refs.get(id) ?? new Map() },
     reads: {
       tabs: (pane: string, projectPath: string): string => tabLines(allBrowsers().get(projectPath) ?? NO_TABS, pane),
       read: readingPage(read),
