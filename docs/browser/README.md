@@ -162,7 +162,9 @@ layout or capturing a failure.
   blocks matched, what it printed and the page's whole estimate, left out; or
   `no match for <text>` with the page's estimate, under the title and address.
   Works with `--selector` and `--scroll`, and is cut at `--max-tokens` like a
-  read. A pattern that does not compile is refused before the app is asked.
+  read. A pattern that does not compile is refused before the app is asked,
+  and one still matching after a second is stopped and refused, so a pattern
+  that backtracks without end never holds the app.
 - `screenshot <tab> [--full] [--element <css>]` saves a PNG in the app's user
   data folder, under `browser-files/` (only you read it), and prints its
   path. A full page is cut at 4000 by 16000 pixels. One shrunk below half its

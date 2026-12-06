@@ -1,6 +1,7 @@
 // `browser read --find`: only the blocks of the page that match, each under its nearest heading with
 // a block either side, so an agent after one fact spends its tokens on that fact and not the page.
 // It works on the markdown readPage makes, a block a line: a paragraph, a list item, a table row.
+import vm from 'node:vm';
 import { failureText } from '../../shared/errors/failure';
 import { cutToTokens, estimateTokens, pageBody, pageHeader, type ReaderPage, type Reading } from './page-reader';
 
@@ -19,23 +20,36 @@ export function findPattern(typed: string): RegExp | { refused: string } {
 
 export type Found = Reading & { matches: number; pageTokens: number };
 
+// A pattern that backtracks without end, (a+)+ on a long line, would hold the app's main process and
+// every pane with it, so the lines are tested in a context the time limit stops.
+const FIND_TIMEOUT_MS = 1000;
+export function matchingLines(lines: readonly string[], pattern: RegExp, timeout = FIND_TIMEOUT_MS): boolean[] | null {
+  try {
+    return vm.runInNewContext('lines.map((line) => pattern.test(line))', { lines, pattern }, { timeout }) as boolean[];
+  } catch {
+    return null;
+  }
+}
+
 const HEADING = /^#{1,6} /;
 
 // The matching blocks with a neighbour either side from their own section, under the section's
 // heading; '…' where blocks between two shown ones were left out. A fence line is no block: a match
 // inside code shows its line alone.
 // ponytail: a block is a line, so a long paragraph is shown whole; split by sentence if that costs.
-export function findInPage(page: ReaderPage, pattern: RegExp, maxTokens: number): Found {
+export function findInPage(page: ReaderPage, pattern: RegExp, maxTokens: number): Found | { refused: string } {
   const header = pageHeader(page);
   const body = pageBody(page);
   const pageTokens = estimateTokens(`${header}\n\n${body}`);
   const lines = body.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('```'));
+  const hits = matchingLines(lines, pattern);
+  if (hits === null) return { refused: `--find ${pattern.source} took over ${FIND_TIMEOUT_MS / 1000}s on this page; try a simpler pattern` };
   let heading = -1;
   const sectionOf = lines.map((line, at) => (HEADING.test(line) ? (heading = at) : heading));
   const shown = new Set<number>();
   let matches = 0;
-  lines.forEach((line, at) => {
-    if (!pattern.test(line)) return;
+  hits.forEach((hit, at) => {
+    if (!hit) return;
     matches += 1;
     for (const near of [at - 1, at, at + 1]) if (sectionOf[near] === sectionOf[at]) shown.add(near);
   });

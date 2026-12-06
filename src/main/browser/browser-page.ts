@@ -272,6 +272,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     const budget = maxTokens ?? DEFAULT_READ_TOKENS;
     if (find !== null && pattern !== null) {
       const found = findInPage(value, pattern, budget);
+      if ('refused' in found) return found;
       return foundText(id, found, find, budget, shortForPage(found.pageTokens, value.screens, { scroll, selector }));
     }
     const reading = readPage(value, budget);

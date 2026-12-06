@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findInPage, findPattern, foundText } from './page-find';
+import { findInPage as findOrRefuse, findPattern, foundText, matchingLines, type Found } from './page-find';
 import type { ReaderNode } from './page-reader';
 
 const page = (tree: ReaderNode) => ({ title: 'Senior engineer', url: 'https://example.com/jobs/7', tree, screens: 1 });
@@ -7,6 +7,12 @@ const pattern = (typed: string): RegExp => {
   const made = findPattern(typed);
   if (!(made instanceof RegExp)) throw new Error(made.refused);
   return made;
+};
+
+const findInPage = (...args: Parameters<typeof findOrRefuse>): Found => {
+  const found = findOrRefuse(...args);
+  if ('refused' in found) throw new Error(found.refused);
+  return found;
 };
 
 const JOB: ReaderNode = ['main', [
@@ -72,6 +78,13 @@ describe('findInPage', () => {
     const found = findInPage(page(JOB), pattern('you will'), 20);
     expect(found.cut).toBe(true);
     expect(found.tokens).toBeLessThan(found.pageTokens);
+  });
+});
+
+describe('matchingLines', () => {
+  it('gives up on a pattern that backtracks past its time, rather than hold the app', () => {
+    expect(matchingLines(['Salary', 'Equity'], pattern('salary'))).toEqual([true, false]);
+    expect(matchingLines([`${'a'.repeat(40)}!`], pattern('/(a+)+$/'), 50)).toBeNull();
   });
 });
 
