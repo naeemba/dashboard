@@ -22,7 +22,7 @@
 // every command after it; matching those means running the shell, and this is a guard rail.
 
 import path from 'node:path';
-import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, WINDOWS_COPIES, WINDOWS_MOVES, WINDOWS_REMOVALS, wordsOf, writtenWords } from './hook-answer';
+import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, WINDOWS_COPIES, WINDOWS_MOVES, WINDOWS_REMOVALS, windowsProgram, wordsOf, writtenWords } from './hook-answer';
 
 // A process as /proc shows it: its names (comm, argv[0] and argv[0]'s basename), its argv and its
 // command line.
@@ -106,7 +106,7 @@ const FILE_VERBS = `cp|mv|rm|rsync|ditto|ln|tar|unzip|install|unlink|${WINDOWS_F
 // that, as a wildcard, names one of the app's images (the app and its hosts run as Dashboard.exe or
 // node.exe, its Claude as claude.exe). A pid (`/PID`, `-Id`) is not known and goes through.
 // ponytail: wmic, PowerShell's `kill` alias and Git Bash's `kill -f` are not read.
-const WINDOWS_KILLERS = [String.raw`${anyCase('taskkill')}(?:\.exe)?`, anyCase('Stop-Process'), anyCase('spps')].join('|');
+const WINDOWS_KILLERS = [windowsProgram(['taskkill']), anyCase('Stop-Process'), anyCase('spps')].join('|');
 const WINDOWS_APP = ['Dashboard', 'electron', 'node', 'claude'];
 
 function namesWindowsApp(word: string): boolean {

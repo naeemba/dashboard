@@ -100,6 +100,8 @@ describe('nestedCommands', () => {
     expect(nestedCommands(String.raw`cmd //c "rd /s /q C:\Users\me\.claude"`)).toEqual([{ command: 'rd /s /q C:/Users/me/.claude', folder: '.' }]);
     expect(nestedCommands(String.raw`powershell -Command "rm C:\Users\me\.claude\x"`)).toEqual([{ command: 'rm C:/Users/me/.claude/x', folder: '.' }]);
     expect(nestedCommands('powershell .\\setup.ps1')).toEqual([]);
+    expect(nestedCommands('C:/Windows/System32/CMD.EXE //c rd /s ~/.claude')).toEqual([{ command: 'rd /s ~/.claude', folder: '.' }]);
+    expect(nestedCommands("PowerShell.Exe -c 'rm -rf ~/.claude'")).toEqual([{ command: 'rm -rf ~/.claude', folder: '.' }]);
   });
 
   it('reads a nested body as the outer bash hands it on, its escapes taken off before it is read', () => {

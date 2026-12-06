@@ -179,3 +179,6 @@ One line per merged change: date and why.
 - 2026-12-06 — the shell guards read `-Destination: X` (a colon, then a space) as the copy's
   destination, and a `New-Item`'s `-Name` joined to its `-Path`, so
   `New-Item -Path $env:USERPROFILE -Name .claude\rules\evil.md` is refused
+- 2026-12-06 — the shell guards read a Windows program's `.exe` in any case, so
+  `C:/Windows/System32/CMD.EXE //c rd /s ~/.claude` is read as the `rd` it runs and
+  `TASKKILL.EXE /IM Dashboard.exe` is refused as a kill of the running app
