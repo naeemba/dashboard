@@ -203,3 +203,15 @@ new one. A ref stays `e3`, numbered across the page, and carries the frame's ses
 sits under `in frame f1:`. `eval --frame` runs in a frame by that name, in the frame's own world,
 found by turning Runtime on for a moment, since on for good it would send every console call to
 main. (2026-12-06)
+
+## browser-decision-14: A ref is one numbering per tab, and an act's changes are told against the last look
+
+A node keeps its ref across every snapshot, whole or of a region, and every change summary; a node
+seen first takes the next number, so refs from a summary and a region snapshot mix with a whole
+snapshot's. A node is known by its frame's id and its node id, not by its protocol session: each
+look attaches frames from another site afresh (browser-decision-13), and a ref into one still there
+is pointed at the new session rather than gone stale after every click. What click, type and press
+answer is the difference from the page as the last snapshot or summary saw it, not from a read
+taken just before the act: it costs one read of the page, not two, and a change the page made on
+its own since is one the agent has not seen either. The page is given a fixed 300 ms, then any load
+the act began, before it is read. (2026-12-06)

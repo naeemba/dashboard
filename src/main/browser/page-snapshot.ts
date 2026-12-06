@@ -55,10 +55,10 @@ function cut(name: string): string {
   return name.length <= NAME_LIMIT ? name : `${name.slice(0, NAME_LIMIT - 1).trimEnd()}…`;
 }
 
-type Snapshot = { text: string; refs: Map<string, PageNode> };
 // A section of null is one not known: a file input the page hides is in the DOM but not the tree.
-// A group is the nearest group or radiogroup the node is in, whose name a radio is said by.
-type Placed = { node: AXNode; section: string | null; group?: AXNode; parent?: AXNode };
+// A group is the nearest group or radiogroup the node is in, whose name a radio is said by; a dialog
+// the nearest dialog, which a change summary names when it opens or closes (page-changes.ts).
+type Placed = { node: AXNode; section: string | null; group?: AXNode; parent?: AXNode; dialog?: AXNode; inRegion: boolean };
 type InFrame = Placed & { frame: SnapshotFrame; byId: ReadonlyMap<string, AXNode>; files: ReadonlyMap<number, string> };
 
 // An <input type=file> in the DOM, by its node and the name or id it carries. The tree calls a shown
@@ -72,11 +72,59 @@ export type FileInputNode = { node: number; name: string };
 export type SnapshotFrame = {
   name: string;
   session: string;
+  // What its nodes are known by across snapshots: its session's top frame's id, which outlives the
+  // session (a frame from another site is attached afresh on each look, browser-decision-13). The
+  // session when not given.
+  place?: string;
   url: string;
   nodes: readonly AXNode[];
   fileInputs: readonly FileInputNode[];
   radioGroups: ReadonlyMap<number, string>;
 };
+
+// An element that can be clicked or typed in, said without its ref: a ref is the tab's one number
+// for the node (Refs), whichever snapshot or change summary hands it out first.
+export type Listed = {
+  key: string;
+  node: PageNode;
+  frame: string;
+  section: string | null;
+  // Its role, name, value and states, as its line says them after the ref.
+  said: string;
+  // How the last line names it when it is a required field still empty, else null.
+  empty: string | null;
+  file: boolean;
+  // The key of the dialog it is in, or null.
+  dialog: string | null;
+  inRegion: boolean;
+};
+
+// The page as a snapshot sees it: its address and title, what it lists in the page's order, and
+// every dialog open in it, by key, to its name.
+export type PageView = { url: string; title: string; listed: Listed[]; dialogs: ReadonlyMap<string, string> };
+
+// One tab's refs: e1, e2 to the node each names, and back. A node keeps its ref across every
+// snapshot, whole or of a region, and every change summary; a node seen first takes the next number.
+export type Refs = { byRef: Map<string, PageNode>; byKey: Map<string, string> };
+export const newRefs = (): Refs => ({ byRef: new Map(), byKey: new Map() });
+
+export function refOf(refs: Refs, listed: Listed): string {
+  const known = refs.byKey.get(listed.key);
+  if (known !== undefined) return known;
+  const ref = `e${refs.byRef.size + 1}`;
+  refs.byRef.set(ref, listed.node);
+  refs.byKey.set(listed.key, ref);
+  return ref;
+}
+
+// Each ref already handed out for a node in the view, pointed at the session it is now reached
+// through, so a ref into a frame from another site lasts past the look that attached it afresh.
+export function repointRefs(refs: Refs, listed: readonly Listed[]): void {
+  for (const each of listed) {
+    const ref = refs.byKey.get(each.key);
+    if (ref !== undefined) refs.byRef.set(ref, each.node);
+  }
+}
 
 // What a radio's answer is shared across: its group in the DOM (its form, or else its document or
 // shadow root, and its name), which a fieldset or a radiogroup need not wrap; a radio the DOM walk
@@ -87,30 +135,40 @@ const radioKeyOf = ({ node, group, parent, frame }: InFrame): unknown =>
 const byIdOf = (nodes: readonly AXNode[]): Map<string, AXNode> =>
   new Map(nodes.flatMap((node) => (node.nodeId === undefined ? [] : [[node.nodeId, node] as const])));
 
+const DIALOGS = new Set(['dialog', 'alertdialog']);
+
 // The nodes in the page's order, each with its section. The protocol lists the tree breadth first,
-// so the order is the tree's, walked from each root; a node it names no parent for is a root.
-function inPageOrder(nodes: readonly AXNode[], byId: ReadonlyMap<string, AXNode>): Placed[] {
+// so the order is the tree's, walked from each root; a node it names no parent for is a root. A
+// region is the DOM node whose subtree alone is asked for.
+function inPageOrder(nodes: readonly AXNode[], byId: ReadonlyMap<string, AXNode>, region: number | undefined): Placed[] {
   const children = new Set(nodes.flatMap((node) => node.childIds ?? []));
   const placed: Placed[] = [];
+  type Around = { group?: AXNode; parent?: AXNode; dialog?: AXNode; inRegion: boolean };
   // Answers the section for what comes after the node: a heading's name past the heading, the one
   // before it past a section's container.
-  const visit = (node: AXNode, section: string, group: AXNode | undefined, parent: AXNode | undefined): string => {
+  const visit = (node: AXNode, section: string, around: Around): string => {
     const role = node.ignored === true ? '' : text(node.role);
     const name = text(node.name);
     const heading = role === 'heading' && name !== '';
     const container = SECTIONS.has(role) && name !== '';
-    placed.push({ node, section, group, parent });
-    const innerGroup = role === 'group' || role === 'radiogroup' ? node : group;
-    let inner = heading || container ? name : section;
+    const inRegion = around.inRegion || (region !== undefined && node.backendDOMNodeId === region);
+    placed.push({ node, section, group: around.group, parent: around.parent, dialog: around.dialog, inRegion });
+    const inner: Around = {
+      group: role === 'group' || role === 'radiogroup' ? node : around.group,
+      parent: node,
+      dialog: DIALOGS.has(role) ? node : around.dialog,
+      inRegion,
+    };
+    let after = heading || container ? name : section;
     for (const child of node.childIds ?? []) {
       const found = byId.get(child);
-      if (found !== undefined) inner = visit(found, inner, innerGroup, node);
+      if (found !== undefined) after = visit(found, after, inner);
     }
     if (heading) return name;
-    return container ? section : inner;
+    return container ? section : after;
   };
   let section = '';
-  for (const root of nodes.filter((node) => node.nodeId === undefined || !children.has(node.nodeId))) section = visit(root, section, undefined, undefined);
+  for (const root of nodes.filter((node) => node.nodeId === undefined || !children.has(node.nodeId))) section = visit(root, section, { inRegion: region === undefined });
   return placed;
 }
 
@@ -144,69 +202,110 @@ function stillEmpty(node: AXNode, role: string, answered: boolean, byId: Readonl
   return role === 'combobox' && (isOn(propertyOf(node, 'invalid')) || value === firstOptionName(node, byId));
 }
 
-// Each frame's nodes in page order, then the file inputs its page hides.
-function placedIn(frame: SnapshotFrame): InFrame[] {
+// Each frame's nodes in page order, then the file inputs its page hides, which are in no region:
+// the tree does not say where they are.
+function placedIn(frame: SnapshotFrame, region: PageNode | undefined): InFrame[] {
   const byId = byIdOf(frame.nodes);
   const shown = new Set(frame.nodes.flatMap((node) => (node.ignored === true ? [] : [node.backendDOMNodeId])));
-  const hidden = frame.fileInputs.filter((input) => !shown.has(input.node)).map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: null }));
+  const hidden = frame.fileInputs.filter((input) => !shown.has(input.node))
+    .map((input): Placed => ({ node: { backendDOMNodeId: input.node }, section: null, inRegion: region === undefined }));
   const files = new Map(frame.fileInputs.map((input) => [input.node, input.name]));
-  return [...inPageOrder(frame.nodes, byId), ...hidden].map((placed) => ({ ...placed, frame, byId, files }));
+  // A frame the region is not in has nothing in it: the subtree of a node in another session is none of its.
+  const inFrame = region === undefined ? undefined : region.session === frame.session ? region.node : -1;
+  return [...inPageOrder(frame.nodes, byId, inFrame), ...hidden].map((placed) => ({ ...placed, frame, byId, files }));
 }
 
-export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): Snapshot {
-  const lines: string[] = [];
-  const refs = new Map<string, PageNode>();
-  const empty: string[] = [];
-  const listed = frames.flatMap(placedIn);
-  const answered = new Set(listed.flatMap((placed) => (text(placed.node.role) === 'radio' && isChecked(placed.node) ? [radioKeyOf(placed)] : [])));
+// Everything in the frames that can be clicked or typed in, in the page's order, and where in the
+// page it is. A region marks what is inside that DOM node.
+export function viewOf(frames: readonly SnapshotFrame[], region?: PageNode): PageView {
+  const placed = frames.flatMap((frame) => placedIn(frame, region));
+  const answered = new Set(placed.flatMap((each) => (text(each.node.role) === 'radio' && isChecked(each.node) ? [radioKeyOf(each)] : [])));
   // A radio group is named once on the last line, by its first radio's ref and the group's name.
   const namedGroups = new Set<unknown>();
-  // Each frame has its own limit: frames are listed last, and a long host page would push an
-  // embedded form's fields out past a shared one.
-  const listedIn = new Map<string, number>();
-  let left = 0;
-  let shownSection: string | null = '';
-  let shownFrame = '';
-  for (const placed of listed) {
-    const { node, section, group, frame, byId, files } = placed;
-    const file = node.backendDOMNodeId === undefined ? undefined : files.get(node.backendDOMNodeId);
+  const listed: Listed[] = [];
+  const dialogs = new Map<string, string>();
+  for (const each of placed) {
+    const { node, section, group, frame, byId, files } = each;
+    if (node.ignored === true || node.backendDOMNodeId === undefined) continue;
+    const pageNode = { session: frame.session, node: node.backendDOMNodeId };
+    const keyOf = (backend: number): string => `${frame.place ?? frame.session} ${backend}`;
+    const file = files.get(node.backendDOMNodeId);
     const role = file === undefined ? text(node.role) : 'file';
-    if (node.ignored === true || node.backendDOMNodeId === undefined || (file === undefined && !listable(node, role))) continue;
-    const radioKey = role === 'radio' ? radioKeyOf(placed) : undefined;
+    if (DIALOGS.has(role)) dialogs.set(keyOf(node.backendDOMNodeId), text(node.name));
+    if (file === undefined && !listable(node, role)) continue;
+    const radioKey = role === 'radio' ? radioKeyOf(each) : undefined;
     const unfilled = stillEmpty(node, role, answered.has(radioKey), byId) && !(role === 'radio' && namedGroups.has(radioKey));
-    // A file input and a required field still empty are let through past the limit: a page has a
-    // handful, `upload` has no other way to name one, and the last line names the other.
-    const count = listedIn.get(frame.name) ?? 0;
-    if (count >= SNAPSHOT_LIMIT && file === undefined && !unfilled) {
-      left++;
-      continue;
-    }
-    listedIn.set(frame.name, count + 1);
-    if (frame.name !== shownFrame) {
-      lines.push(`in frame ${frame.name}:`);
-      shownFrame = frame.name;
-      shownSection = '';
-    }
-    if (section !== shownSection) {
-      lines.push(section === null ? 'file inputs the page hides:' : section === '' ? 'outside any section:' : `in ${JSON.stringify(cut(section))}:`);
-    }
-    shownSection = section;
-    const ref = `e${refs.size + 1}`;
-    refs.set(ref, { session: frame.session, node: node.backendDOMNodeId });
-    const name = JSON.stringify(cut(text(node.name) || (file ?? '')));
     if (unfilled && role === 'radio') namedGroups.add(radioKey);
-    if (unfilled) empty.push(`${ref} ${role === 'radio' ? JSON.stringify(cut(text(group?.name) || text(node.name))) : name}`);
+    const name = JSON.stringify(cut(text(node.name) || (file ?? '')));
     const value = text(node.value);
     const states = (node.properties ?? [])
       .filter((property) => STATES.includes(property.name) && isOn(property.value.value))
       .map((property) => (property.value.value === 'mixed' ? `${property.name}=mixed` : property.name));
-    lines.push([ref, role, name, value === '' ? '' : `= ${JSON.stringify(cut(value))}`, ...states].filter((part) => part !== '').join(' '));
+    const dialog = each.dialog?.backendDOMNodeId;
+    listed.push({
+      key: keyOf(node.backendDOMNodeId),
+      node: pageNode,
+      frame: frame.name,
+      section,
+      said: [role, name, value === '' ? '' : `= ${JSON.stringify(cut(value))}`, ...states].filter((part) => part !== '').join(' '),
+      empty: unfilled ? (role === 'radio' ? JSON.stringify(cut(text(group?.name) || text(node.name))) : name) : null,
+      file: file !== undefined,
+      dialog: dialog === undefined ? null : keyOf(dialog),
+      inRegion: each.inRegion,
+    });
   }
+  const page = frames.find((frame) => frame.name === '');
+  const title = text(page?.nodes.find((node) => text(node.role) === 'RootWebArea')?.name);
+  return { url: page?.url ?? '', title, listed, dialogs };
+}
+
+// The snapshot's text: what is listed, each under its frame and section, with its ref. A region
+// says what it is ("in form#apply", "near e12") and leaves out the line naming every frame.
+export function snapshotText(id: number, listed: readonly Listed[], refs: Refs, frames: readonly SnapshotFrame[], region: string | null): string {
+  const lines: string[] = [];
+  const empty: string[] = [];
+  // Each frame has its own limit: frames are listed last, and a long host page would push an
+  // embedded form's fields out past a shared one.
+  const listedIn = new Map<string, number>();
+  let left = 0;
+  let shown = 0;
+  let shownSection: string | null = '';
+  let shownFrame = '';
+  for (const each of listed) {
+    // A file input and a required field still empty are let through past the limit: a page has a
+    // handful, `upload` has no other way to name one, and the last line names the other.
+    const count = listedIn.get(each.frame) ?? 0;
+    if (count >= SNAPSHOT_LIMIT && !each.file && each.empty === null) {
+      left++;
+      continue;
+    }
+    listedIn.set(each.frame, count + 1);
+    if (each.frame !== shownFrame) {
+      lines.push(`in frame ${each.frame}:`);
+      shownFrame = each.frame;
+      shownSection = '';
+    }
+    if (each.section !== shownSection) {
+      lines.push(each.section === null ? 'file inputs the page hides:' : each.section === '' ? 'outside any section:' : `in ${JSON.stringify(cut(each.section))}:`);
+    }
+    shownSection = each.section;
+    const ref = refOf(refs, each);
+    shown++;
+    if (each.empty !== null) empty.push(`${ref} ${each.empty}`);
+    lines.push(`${ref} ${each.said}`);
+  }
+  const where = region === null ? '' : ` ${region}`;
   // Every frame, listed or not, for `eval --frame`: a frame of text alone has nothing to list.
-  const inner = frames.filter((frame) => frame.name !== '');
+  const inner = region === null ? frames.filter((frame) => frame.name !== '') : [];
   const framesLine = inner.length === 0 ? [] : [`frames: ${inner.map((frame) => `${frame.name} ${JSON.stringify(cut(frame.url))}`).join(', ')}`];
-  if (lines.length === 0) return { text: [`tab ${id} has nothing to click or type in`, ...framesLine].join('\n'), refs };
+  if (lines.length === 0) return [`tab ${id} has nothing to click or type in${where}`, ...framesLine].join('\n');
   const more = left === 0 ? [] : [`… ${left} more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`];
   const emptyLine = empty.length === 0 ? [] : [`required fields still empty: ${empty.join(', ')}`];
-  return { text: [`tab ${id}: ${refs.size} elements`, ...framesLine, ...lines, ...more, ...emptyLine].join('\n'), refs };
+  return [`tab ${id}: ${shown} elements${where}`, ...framesLine, ...lines, ...more, ...emptyLine].join('\n');
+}
+
+// A whole snapshot with refs of its own, numbered from e1.
+export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): { text: string; refs: Map<string, PageNode> } {
+  const refs = newRefs();
+  return { text: snapshotText(id, viewOf(frames).listed, refs, frames, null), refs: refs.byRef };
 }

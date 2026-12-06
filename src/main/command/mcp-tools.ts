@@ -130,8 +130,9 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('scroll', 'scroll down first, so sections a page loads on scrolling (a LinkedIn profile\'s) are read', 'boolean')]),
   tool('browser screenshot', 'A picture of the page', [
     TAB, flag('full', 'the whole page, not only the view', 'boolean'), flag('element', 'only this CSS selector')], true, true),
-  tool('browser snapshot', 'What can be clicked or typed in, every frame\'s included, each with a ref, under its section, with required fields still empty named last', [TAB]),
-  tool('browser click', 'Click a ref', [TAB, REF]),
+  tool('browser snapshot', 'What can be clicked or typed in, every frame\'s included, each with a ref, under its section, with required fields still empty named last; selector or near for one region, at its own size', [
+    TAB, flag('selector', 'only what is inside the element this CSS selector matches'), flag('near', 'only the section this ref is in, such as e12')]),
+  tool('browser click', 'Click a ref; answers what changed on the page, with refs', [TAB, REF]),
   tool('browser type', 'Type at the end of what a field holds', [TAB, REF, word('text', 'what to type')]),
   tool('browser press', 'Press Enter, Tab, Escape, an arrow or one character, in a ref or the page', [
     TAB, word('key', 'the key'), optionalWord('ref', 'the ref to press it in')]),

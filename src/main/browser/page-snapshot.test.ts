@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SNAPSHOT_LIMIT, snapshotOf, type AXNode, type FileInputNode, type SnapshotFrame } from './page-snapshot';
+import { newRefs, refOf, repointRefs, SNAPSHOT_LIMIT, snapshotOf, viewOf, type AXNode, type FileInputNode, type SnapshotFrame } from './page-snapshot';
 
 const node = (role: string, name: string, backendDOMNodeId: number, more: Partial<AXNode> = {}): AXNode => ({
   role: { value: role }, name: { value: name }, backendDOMNodeId, ...more,
@@ -204,5 +204,17 @@ describe('snapshotOf', () => {
       `e${SNAPSHOT_LIMIT + 1} textbox "Website"`,
       `… 1 more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`,
     ]);
+  });
+
+  it('keeps a frame\'s ref when the frame is reached through a new session, and marks what is in a region', () => {
+    const form = (session: string): SnapshotFrame => ({ ...onePage([
+      node('form', 'Apply', 2, { nodeId: '1', childIds: ['2'] }), node('textbox', 'Name', 3, { nodeId: '2' }), node('button', 'Help', 4, { nodeId: '3' }),
+    ]), name: 'f1', session, place: 'FRAME' });
+    const refs = newRefs();
+    const first = viewOf([form('S1')], { session: 'S1', node: 2 });
+    expect(first.listed.map((each) => each.inRegion)).toEqual([true, false]);
+    first.listed.forEach((each) => refOf(refs, each));
+    repointRefs(refs, viewOf([form('S2')]).listed);
+    expect([...refs.byRef]).toEqual([['e1', { session: 'S2', node: 3 }], ['e2', { session: 'S2', node: 4 }]]);
   });
 });

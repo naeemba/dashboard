@@ -496,3 +496,50 @@ describe('browserFileReadRule', () => {
     expect(browserFileReadRule('C:\\Users\\me\\AppData\\Roaming\\Dashboard')).toBe('Read(//c/Users/me/AppData/Roaming/Dashboard/browser-files/**)');
   });
 });
+
+describe('a region snapshot and what an act changed', () => {
+  // A page whose tree is the one `tree` holds when asked: a form (node 20) with a heading and two
+  // fields, then a button outside it.
+  const box = (id: string, role: string, name: string, node: number, more: Record<string, unknown> = {}) =>
+    ({ nodeId: id, role: { value: role }, name: { value: name }, backendDOMNodeId: node, ...more });
+  const page = (value: string, extra: Record<string, unknown>[] = []) => [
+    box('1', 'RootWebArea', 'Apply', 1, { childIds: ['2', '6', ...extra.map((node) => String(node.nodeId))] }),
+    box('2', 'form', 'Application', 20, { childIds: ['3', '4', '5'] }),
+    box('3', 'heading', 'You', 21),
+    box('4', 'textbox', 'Name', 22, { value: { value } }),
+    box('5', 'textbox', 'Email', 23),
+    box('6', 'button', 'Help', 24),
+    ...extra,
+  ];
+  const region = () => {
+    let tree = page('');
+    const made = fakePage({
+      'Accessibility.getFullAXTree': () => ({ nodes: tree }),
+      'DOM.getDocument': { root: { nodeName: '#document' } },
+      'Runtime.evaluate': (parameters: Record<string, unknown>) =>
+        (String(parameters.expression).includes('#nothing') ? { result: { subtype: 'null', value: null } } : { result: { objectId: 'form-object' } }),
+      'DOM.describeNode': { node: { backendNodeId: 20 } },
+    });
+    return { ...made, set: (next: Record<string, unknown>[]) => { tree = next; } };
+  };
+
+  it('snapshots only inside a selector or the section near a ref, keeping each node\'s ref', async () => {
+    const { page: tab } = region();
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: 'e3' })).resolves.toEqual({ refused: 'e3 is not on tab 4\'s page now; take a whole snapshot' });
+    await expect(tab.reads.snapshot('3:1', 4, { selector: 'form', near: null }))
+      .resolves.toBe('tab 4: 2 elements in form\nin "You":\ne1 textbox "Name"\ne2 textbox "Email"');
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: null }))
+      .resolves.toBe('tab 4: 3 elements\nin "You":\ne1 textbox "Name"\ne2 textbox "Email"\noutside any section:\ne3 button "Help"');
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: 'e3' })).resolves.toBe('tab 4: 1 elements near e3\ne3 button "Help"');
+    await expect(tab.reads.snapshot('3:1', 4, { selector: '#nothing', near: null })).resolves.toEqual({ refused: 'nothing in tab 4 matches #nothing' });
+  });
+
+  it('answers an act with what changed since the last look, a new element taking the next ref', async () => {
+    const { page: tab, set } = region();
+    await tab.reads.snapshot('3:1', 4, { selector: null, near: null });
+    set(page('Ada', [box('7', 'button', 'Remove', 25)]));
+    await expect(tab.ports.changesAfter(4, inPage(22))).resolves.toBe('changed: e1 textbox "Name" = "Ada"\nnew: e4 button "Remove"');
+    expect(tab.ports.refsOf(4).get('e4')).toEqual(inPage(25));
+    await expect(tab.ports.changesAfter(4, null)).resolves.toBe('nothing on the page changed');
+  });
+});

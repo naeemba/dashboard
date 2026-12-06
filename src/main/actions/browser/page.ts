@@ -11,8 +11,9 @@ import { agentInput, targetTab, type AgentTarget } from './target';
 import { DASHBOARD_FOLDER_NAME } from '../../app/dashboard-folder';
 
 // browser.resize, browser.click, browser.type, browser.press, browser.upload and browser.eval: what an agent does to a page it
-// holds, through the browser command. An element is named by a ref from the tab's last snapshot
-// (browser-page.ts), the accessibility tree trimmed to what can be clicked or typed in.
+// holds, through the browser command. An element is named by a ref from a snapshot or a change
+// summary (browser-page.ts), the accessibility tree trimmed to what can be clicked or typed in.
+// Click, type and press answer what changed on the page under their own line (page-changes.ts).
 
 // Wide and tall enough for a phone held either way and a desktop, and no wider than a screen goes.
 const LARGEST_SIDE = 4000;
@@ -66,7 +67,7 @@ export const browserClick = action<BrowserPorts, AgentTarget & { ref: string }, 
     const node = heldNode(ports, input, input.ref);
     if (isRefused(node)) return node;
     await ports.act(input.tab, { kind: 'click', node });
-    return { output: `clicked ${input.ref} in tab ${input.tab}` };
+    return { output: `clicked ${input.ref} in tab ${input.tab}\n${await ports.changesAfter(input.tab, node)}` };
   },
 });
 
@@ -81,7 +82,7 @@ export const browserType = action<BrowserPorts, AgentTarget & { ref: string; tex
     const node = heldNode(ports, input, input.ref);
     if (isRefused(node)) return node;
     await ports.act(input.tab, { kind: 'type', node, text: input.text });
-    return { output: `typed into ${input.ref} in tab ${input.tab}` };
+    return { output: `typed into ${input.ref} in tab ${input.tab}\n${await ports.changesAfter(input.tab, node)}` };
   },
 });
 
@@ -97,8 +98,9 @@ export const browserPress = action<BrowserPorts, AgentTarget & { key: KeyEvent; 
   async run(ports, input) {
     const held = input.ref === null ? targetTab(ports, input) : heldNode(ports, input, input.ref);
     if (isRefused(held)) return held;
-    await ports.act(input.tab, { kind: 'press', key: input.key, node: 'session' in held ? held : null });
-    return { output: `pressed ${input.key.key === ' ' ? 'Space' : input.key.key} in tab ${input.tab}` };
+    const node = 'session' in held ? held : null;
+    await ports.act(input.tab, { kind: 'press', key: input.key, node });
+    return { output: `pressed ${input.key.key === ' ' ? 'Space' : input.key.key} in tab ${input.tab}\n${await ports.changesAfter(input.tab, node)}` };
   },
 });
 

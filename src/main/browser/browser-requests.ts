@@ -79,7 +79,7 @@ async function act(ports: BrowserRequestPorts, pane: string, command: BrowserReq
     }
     case 'read': return reply(await reads.read(pane, command.tab, command));
     case 'screenshot': return reply(await reads.screenshot(pane, command.tab, command));
-    case 'snapshot': return reply(await reads.snapshot(pane, command.tab, null));
+    case 'snapshot': return reply(await reads.snapshot(pane, command.tab, command));
     case 'console': return reply(await reads.console(pane, command.tab, null));
     case 'network': return reply(await reads.network(pane, command.tab, null));
     // A verb this build does not know, from anything else that writes to the socket.

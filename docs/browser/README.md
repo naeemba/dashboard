@@ -183,8 +183,13 @@ layout or capturing a failure.
   is the `browser.eval`
   action, not a read: a script can change the page (browser-decision-7).
 - `snapshot <tab>` lists what can be clicked or typed in, from the page's
-  accessibility tree, each with a ref (`e3`) good until the next snapshot. A ref
-  whose element the page has since dropped or hidden says to take a new one.
+  accessibility tree, each with a ref (`e3`). A ref is the tab's one name for
+  its element, kept by every later snapshot and change summary, a new element
+  taking the next number (browser-decision-14). A ref whose element the page has
+  since dropped or hidden says to take a new one. `--selector <css>` lists only
+  what is inside the element the selector matches in the page itself, and
+  `--near <ref>` only the section the ref is in, so a form section or a dialog
+  costs its own size.
   The tree holds shadow DOM, open or closed, and, while a modal `<dialog>` is
   open, only what is in it. An iframe's page is not in it, so each frame's tree
   is read on its own and listed after the page's under `in frame f1:`, and a
@@ -192,12 +197,13 @@ layout or capturing a failure.
   from another site (a Greenhouse or Workday form on a company's site) runs in a
   process of its own: the snapshot attaches to it, and to its own frames from
   other sites in turn, and its refs act through that attachment, its file
-  chooser included. Each snapshot attaches afresh, so a frame's refs from an
-  earlier one say to take a new snapshot (browser-decision-13), as does `eval
-  --frame` on a frame that has left. A frame that fails to answer (an ad that
-  navigated away) is listed empty rather than failing the snapshot, and each
-  frame has its own 300, so a long host page leaves an embedded form whole. A
-  date picker's day, a span the page makes focusable and labels, is listed as
+  chooser included. Each snapshot attaches afresh (browser-decision-13); a ref
+  into a frame still there is pointed at the new attachment, and one into a
+  frame that has left says to take a new snapshot, as does `eval --frame`. A
+  frame that fails to answer (an ad that navigated away) is listed empty rather
+  than failing the snapshot, and each frame has its own 300, so a long host page
+  leaves an embedded form whole. A date picker's day, a span the page makes focusable
+  and labels, is listed as
   `generic`. Controls are listed in page order under a line naming their section
   (`in "Experience":`): the nearest heading before them, or the fieldset,
   dialog, region or form they are in, so two "Add" buttons tell apart. A field
@@ -214,7 +220,12 @@ layout or capturing a failure.
   even past the 300. Finding them reads the whole DOM, then turns the
   DOM domain off, so the page's later changes are not sent to the app.
   `click <tab> <ref>`, `type <tab> <ref> "<text>"` (typed at the end of what the
-  field holds) and `press <tab> <key> [<ref>]` act on it.
+  field holds) and `press <tab> <key> [<ref>]` act on it, and answer, once the
+  page has had 300 ms and any load the act began, what changed since the last
+  snapshot or answer: a new address or title, a dialog that opened (with its
+  controls and their refs) or closed, a field whose value or state changed
+  (focus alone is no change), and what was added or taken away, nearest the
+  element acted on first; 12 lines at most.
 - `upload <tab> <ref> <file>...` sets a file input's files, as the file dialog
   would, and the page gets its change event: a form's CV. A path is whole, from
   `~`, or from the folder the command runs in. A ref that is no file input, such
@@ -289,6 +300,7 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
   reads and what the page actions do
 - `page-reader.ts`, `page-snapshot.ts`, `page-log.ts`, `page-keys.ts`: the
   markdown, the snapshot, the console and request log, the keys `press` sends
+- `page-changes.ts`: what click, type and press answer changed on the page
 - `page-frames.ts`: the page's frames, each attached to and named, and where
   `eval --frame` runs
 - `browser-cli.ts`, `browser-program.ts`, `browser-requests.ts`: the command's

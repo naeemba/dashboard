@@ -48,7 +48,12 @@ time:
    read again with \`scroll\`.
 3. \`browser_snapshot\` lists what can be clicked or typed in, each with a ref
    such as \`e3\`; \`browser_click\`, \`browser_type\` and \`browser_press\` act on a
-   ref. Take a new snapshot after the page changes. Controls come under the
+   ref, and each answers what changed on the page: a dialog that opened with its
+   controls and refs, a field's new value or error, what was added or went. Act,
+   read that answer, and act again on its refs; take a snapshot only when lost.
+   \`browser_snapshot\` with \`selector\` (a CSS selector) or \`near\` (a ref)
+   lists only that region, a form section or a dialog. A ref keeps naming its
+   element across snapshots and answers. Controls come under the
    heading, fieldset or dialog they sit in (in "Experience":), so two "Add"
    buttons tell apart; a field is marked required, invalid or disabled. The
    snapshot already holds shadow DOM, an open dialog and every iframe, a form

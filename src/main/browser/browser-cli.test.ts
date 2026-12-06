@@ -15,7 +15,7 @@ describe('parseBrowserCommand', () => {
   });
 
   it('reads the verbs that take only a tab', () => {
-    for (const verb of ['claim', 'release', 'close', 'back', 'forward', 'reload', 'reset', 'snapshot', 'console', 'network']) {
+    for (const verb of ['claim', 'release', 'close', 'back', 'forward', 'reload', 'reset', 'console', 'network']) {
       expect(command(verb, '3')).toEqual({ verb, tab: 3 });
     }
   });
@@ -28,6 +28,9 @@ describe('parseBrowserCommand', () => {
     expect(command('read', '3', '--scroll')).toEqual({ verb: 'read', tab: 3, maxTokens: null, selector: null, scroll: true });
     expect(command('screenshot', '3', '--full')).toEqual({ verb: 'screenshot', tab: 3, full: true, element: null });
     expect(command('screenshot', '3', '--element', '.card')).toEqual({ verb: 'screenshot', tab: 3, full: false, element: '.card' });
+    expect(command('snapshot', '3')).toEqual({ verb: 'snapshot', tab: 3, selector: null, near: null });
+    expect(command('snapshot', '3', '--selector', 'form#apply')).toEqual({ verb: 'snapshot', tab: 3, selector: 'form#apply', near: null });
+    expect(command('snapshot', '3', '--near', 'e12')).toEqual({ verb: 'snapshot', tab: 3, selector: null, near: 'e12' });
     expect(command('click', '3', 'e4')).toEqual({ verb: 'click', tab: 3, ref: 'e4' });
     expect(command('type', '3', 'e4', 'hello there')).toEqual({ verb: 'type', tab: 3, ref: 'e4', text: 'hello there' });
     expect(command('press', '3', 'Enter')).toEqual({ verb: 'press', tab: 3, key: 'Enter', ref: null });
@@ -47,6 +50,7 @@ describe('parseBrowserCommand', () => {
     expect(command('read', '3', '--max-tokens', '0')).toBe('--max-tokens takes a whole number above 0');
     expect(command('read', '3', '--max-tokens')).toBe('--max-tokens needs a value');
     expect(command('screenshot', '3', '--full', '--element', 'a')).toBe('a screenshot is of the full page or of one element, not both');
+    expect(command('snapshot', '3', '--selector', 'form', '--near', 'e2')).toBe('a snapshot is of the page, inside a selector or near a ref, one of them');
     expect(command('click', '3', 'e1', '--full')).toBe('no --full here; this command takes no flags');
     expect(command('read', '3', '--max-tokens=800')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: null, scroll: false });
     expect(command('open')).toBe('browser open takes one address');

@@ -11,7 +11,8 @@ import { PageTimeout, type PagePorts } from './browser-views';
 import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
 import { framesOf, PAGE_ITSELF, scriptPlaceOf, type PageFrame, type ScriptPlace } from './page-frames';
 import { unreadableShotNote } from './shot-size';
-import { snapshotOf, type AXNode, type FileInputNode } from './page-snapshot';
+import { newRefs, repointRefs, snapshotText, viewOf, type AXNode, type FileInputNode, type Listed, type PageView, type Refs, type SnapshotFrame } from './page-snapshot';
+import { changesBetween } from './page-changes';
 
 // The one module that drives a page's content, over the DevTools protocol browser-views.ts attaches
 // to a tab: the reads the browser command answers (read, screenshot, snapshot, console, network,
@@ -100,6 +101,13 @@ const SCROLL_SCRIPT = `async (steps) => {
 
 type ReadOptions = { maxTokens: number | null; selector: string | null; scroll: boolean };
 type ShotOptions = { full: boolean; element: string | null };
+// A snapshot of a region: what is inside the element a CSS selector matches, or under the section a ref is in.
+export type SnapshotOptions = { selector: string | null; near: string | null };
+
+// How long after a click, type or press the page is given to answer it before what changed is read:
+// a page's own script that shows a dialog or a field's error runs after the event, not in it.
+// ponytail: a fixed wait, too short for a slow request's answer; wait for the DOM to go quiet if it shows.
+const SETTLE_MS = 300;
 
 const notASelector = (selector: string, reason: string): string => `${selector} is not a selector the page takes: ${reason}`;
 
@@ -141,10 +149,18 @@ function fileInput(nodeName: unknown, attributes: unknown): { multiple: boolean 
 }
 
 export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<string, BrowserState>, folder: string, now: () => number = Date.now) {
-  // Each tab's refs from its last snapshot, to the DOM node each names, and the frames it named.
-  // ponytail: a closed tab's refs stay, a small map per tab ever snapshotted; drop them on close if it shows.
-  const refs = new Map<number, Map<string, PageNode>>();
+  // Each tab's refs, one numbering for every snapshot and change summary (page-snapshot.ts), the page
+  // as it last answered either, which the next act's summary is told against, and the frames its
+  // last snapshot named.
+  // ponytail: a closed tab's refs stay, and a tab's grow with each node it lists; drop them on close if it shows.
+  const refs = new Map<number, Refs>();
+  const views = new Map<number, PageView>();
   const frames = new Map<number, Map<string, PageFrame>>();
+  const refsOf = (id: number): Refs => {
+    const found = refs.get(id) ?? newRefs();
+    refs.set(id, found);
+    return found;
+  };
 
   async function evaluate(id: number, expression: string, { session, contextId }: ScriptPlace = PAGE_ITSELF): Promise<{ value: unknown } | { thrown: string }> {
     return evaluated(await pages.send(id, 'Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, contextId }, session));
@@ -452,7 +468,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   // is asked for with no id, the page's own as before frames were read. An inner frame that fails to
   // answer (an ad that navigated away, a renderer that hung) is read as empty, so it costs only its
   // own lines; the page's own still throws.
-  async function snapshot(id: number): Promise<string> {
+  async function look(id: number): Promise<{ found: PageFrame[]; frames: SnapshotFrame[] }> {
     const found = await framesOf(pages, id);
     const tops = found.filter((frame) => frame.root);
     const unlessInner = <T>(frame: PageFrame, read: Promise<T>): Promise<T | undefined> => (frame.name === '' ? read : read.catch(() => undefined));
@@ -461,15 +477,76 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       Promise.all(tops.map((top) => unlessInner(top, formInputsOf(id, top.session, top.frameId)))),
     ]);
     const bySession = new Map(tops.map((top, index) => [top.session, inputs[index]]));
-    const made = snapshotOf(id, found.map((frame, index) => {
-      const tree = trees[index];
-      const { files, radioGroups } = bySession.get(frame.session) ?? { files: new Map(), radioGroups: new Map() };
-      const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
-      return { name: frame.name, session: frame.session, url: frame.url, nodes, fileInputs: files.get(frame.frameId) ?? [], radioGroups };
-    }));
-    refs.set(id, made.refs);
+    return {
+      found,
+      frames: found.map((frame, index) => {
+        const tree = trees[index];
+        const { files, radioGroups } = bySession.get(frame.session) ?? { files: new Map(), radioGroups: new Map() };
+        const nodes = isRecord(tree) && Array.isArray(tree.nodes) ? tree.nodes as AXNode[] : [];
+        const top = frame.session === '' ? '' : found.find((each) => each.session === frame.session && each.root)?.frameId ?? frame.session;
+        return { name: frame.name, session: frame.session, place: top, url: frame.url, nodes, fileInputs: files.get(frame.frameId) ?? [], radioGroups };
+      }),
+    };
+  }
+
+  // The element the selector first matches in the page itself, as a node the tree names.
+  async function regionOf(id: number, selector: string): Promise<PageNode | Refused> {
+    const found = await pages.send(id, 'Runtime.evaluate', { expression: `document.querySelector(${JSON.stringify(selector)})` });
+    const answer = evaluated(found);
+    if ('thrown' in answer) return { refused: notASelector(selector, answer.thrown) };
+    const objectId = isRecord(found) && isRecord(found.result) ? found.result.objectId : undefined;
+    if (typeof objectId !== 'string') return { refused: `nothing in tab ${id} matches ${selector}` };
+    try {
+      const described = await pages.send(id, 'DOM.describeNode', { objectId });
+      const node = isRecord(described) && isRecord(described.node) ? described.node.backendNodeId : undefined;
+      return typeof node === 'number' ? { session: '', node } : { refused: `nothing in tab ${id} matches ${selector}` };
+    } finally {
+      void pages.send(id, 'Runtime.releaseObject', { objectId }).catch(() => undefined);
+    }
+  }
+
+  // The whole page, or the region the options name: inside the selector's element, or the elements
+  // under the same section as the ref, in its frame.
+  async function snapshot(id: number, { selector, near }: SnapshotOptions = { selector: null, near: null }): Promise<string | Refused> {
+    const region = selector === null ? undefined : await regionOf(id, selector);
+    if (isRefused(region)) return region;
+    const seen = await look(id);
+    const view = viewOf(seen.frames, region);
+    const tabRefs = refsOf(id);
+    repointRefs(tabRefs, view.listed);
+    let listed: Listed[] = view.listed;
+    let label: string | null = null;
+    if (selector !== null) {
+      listed = listed.filter((each) => each.inRegion);
+      label = `in ${selector}`;
+    } else if (near !== null) {
+      const around = view.listed.find((each) => tabRefs.byKey.get(each.key) === near);
+      if (around === undefined) return { refused: `${near} is not on tab ${id}'s page now; take a whole snapshot` };
+      listed = listed.filter((each) => each.frame === around.frame && each.section === around.section);
+      label = `near ${near}`;
+    }
+    const text = snapshotText(id, listed, tabRefs, seen.frames, label);
+    views.set(id, view);
+    frames.set(id, new Map(seen.found.map((frame) => [frame.name, frame])));
+    return text;
+  }
+
+  // What changed on the page since the agent last saw it (page-changes.ts), once it had a moment to
+  // answer the act and any load the act began is done.
+  async function changesAfter(id: number, target: PageNode | null): Promise<string> {
+    await new Promise((settle) => { setTimeout(settle, SETTLE_MS); });
+    await pages.loaded(id);
+    const { found, frames: seen } = await look(id);
+    const view = viewOf(seen);
+    const tabRefs = refsOf(id);
+    repointRefs(tabRefs, view.listed);
+    const before = views.get(id) ?? null;
+    const acted = target === null ? undefined : before?.listed.find((each) => each.node.session === target.session && each.node.node === target.node);
+    const lines = changesBetween(before, view, tabRefs, acted?.key ?? null);
+    views.set(id, view);
+    // The look attached each frame from another site afresh: `eval --frame` goes through the new session.
     frames.set(id, new Map(found.map((frame) => [frame.name, frame])));
-    return made.text;
+    return lines.join('\n');
   }
 
   // Each read, for the tab the pane names, once it is the pane's.
@@ -484,7 +561,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   return {
     // The ports the page actions are given (browser-ports.ts).
-    ports: { emulate, act, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, PageNode> => refs.get(id) ?? new Map() },
+    ports: { emulate, act, changesAfter, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, PageNode> => refsOf(id).byRef },
     reads: {
       tabs: (pane: string, projectPath: string): string => tabLines(allBrowsers().get(projectPath) ?? NO_TABS, pane),
       read: readingPage(read),

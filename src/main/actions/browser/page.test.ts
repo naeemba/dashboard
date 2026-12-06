@@ -28,7 +28,7 @@ describe('browser.resize', () => {
 describe('browser.click and browser.type', () => {
   it('acts on the node the last snapshot named', async () => {
     const ports = held();
-    await expect(bind(browserClick, ports).call({ pane: '3:1', tab: 4, ref: 'e1' })).resolves.toEqual({ output: 'clicked e1 in tab 4' });
+    await expect(bind(browserClick, ports).call({ pane: '3:1', tab: 4, ref: 'e1' })).resolves.toEqual({ output: 'clicked e1 in tab 4\nnothing on the page changed' });
     await bind(browserType, ports).call({ pane: '3:1', tab: 4, ref: 'e1', text: 'hello' });
     expect(ports.done).toEqual(['click 4 {"node":{"session":"","node":101}}', 'type 4 {"node":{"session":"","node":101},"text":"hello"}']);
   });
@@ -45,7 +45,7 @@ describe('browser.click and browser.type', () => {
 describe('browser.press', () => {
   it('sends a named key to the page, or to an element first', async () => {
     const ports = held();
-    await expect(bind(browserPress, ports).call({ pane: '3:1', tab: 4, key: 'enter' })).resolves.toEqual({ output: 'pressed Enter in tab 4' });
+    await expect(bind(browserPress, ports).call({ pane: '3:1', tab: 4, key: 'enter' })).resolves.toEqual({ output: 'pressed Enter in tab 4\nnothing on the page changed' });
     await bind(browserPress, ports).call({ pane: '3:1', tab: 4, key: 'Tab', ref: 'e1' });
     expect(ports.done).toEqual([
       'press 4 {"key":{"key":"Enter","code":"Enter","keyCode":13,"text":"\\r"},"node":null}',
