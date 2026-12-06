@@ -1,0 +1,11 @@
+{
+  "id": "ba57c614-7ddc-4fc7-b305-19ea1628d651",
+  "title": "Shell guards: readers outside the shared loops still match the raw line",
+  "notes": "Some readers outside the three shared loops still match the raw line, so a quoted spelling that bash reads as the same word gets past them. Each case was checked on this branch:\n\n- `find ~/.claude $'-delete'`: `shellWrites` returns `[]`, and bash deletes `~/.claude`. `foundWrites` tests `/\\s-delete(?=\\s|$)/` and `/\\s-(?:fprint0?|fprintf|fls)\\s+(\\S+)/` on the raw part.\n- `find ~/.claude -exec rm -rf {} $';'`: no nested command comes back, because the end regex in `nestedCommands` knows only `\\;`, `';'`, `\";\"` and `+`. The `';'` spelling of the same line returns `rm -rf ~/.claude`.\n- `open -a $'Dashboard'`: `stopsRunningApp` returns false, while `open -a Dashboard` returns true. `running-app-guard.ts:203` matches `-a\\s+[\"']?Dashboard` on the raw part.\n- `env X='a b' rm -rf ~/.claude/x`: `pastWrappers` cuts at `\\s` and dequotes each `\\S+` piece. This one is already on the board as \"Guards cut a wrapper's quoted value with a space as two words\".\n\nThe fix for each is to read from `invocation(…).words` or `wordsOf` instead of the raw part. This predates the PR, which lists it under \"Not done here\". It is filed so that it outlives this PR's card.\n\nCost: a worker can delete ~/.claude with find ~/.claude $'-delete', or run rm through find -exec … $';', and the guards let it through.\n\nIssue: https://github.com/naeemba/dashboard/issues/560\nReview: https://github.com/naeemba/dashboard/pull/558#discussion_r4816677282",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-06T12:10:36.655Z",
+  "updatedAt": "2026-12-06T12:10:36.655Z",
+  "column": "Backlog",
+  "order": 18
+}
