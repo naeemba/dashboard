@@ -101,9 +101,13 @@ describe('nestedCommands', () => {
   });
 
   it('reads the first operand after a -c anywhere in a flag cluster, past other flags and --', () => {
-    for (const line of [`bash -ce 'rm -rf ~/.claude/x'`, `bash -c -e 'rm -rf ~/.claude/x'`, `bash -c -- 'rm -rf ~/.claude/x'`, `bash -c -o pipefail 'rm -rf ~/.claude/x'`]) {
+    for (const line of [`bash -ce 'rm -rf ~/.claude/x'`, `bash -c -e 'rm -rf ~/.claude/x'`, `bash -c -- 'rm -rf ~/.claude/x'`, `bash -c -o pipefail 'rm -rf ~/.claude/x'`,
+      `bash -co pipefail 'rm -rf ~/.claude/x'`, `bash -oc pipefail 'rm -rf ~/.claude/x'`, `bash -cO extglob 'rm -rf ~/.claude/x'`,
+      `bash -c -eo pipefail 'rm -rf ~/.claude/x'`]) {
       expect(nestedCommands(line)).toEqual([{ command: 'rm -rf ~/.claude/x', folder: '.' }]);
     }
+    expect(nestedCommands('bash -c')).toEqual([]);
+    expect(nestedCommands('bash -c --')).toEqual([]);
   });
 });
 

@@ -203,20 +203,21 @@ function shellBody(part: string): string | null {
   const shell = invocation(part, 'sh|bash|zsh|dash');
   if (shell) {
     const flag = shell.words.findIndex((word) => /^-[^-]*c/.test(word));
-    return flag === -1 ? null : firstOperand(shell.words.slice(flag + 1));
+    return flag === -1 ? null : firstOperand(shell.words.slice(flag));
   }
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
   return body === undefined ? null : unquoted(body).replaceAll('\\', '/');
 }
 
-// The first word of a shell's that is not an option, the string a `-c` (anywhere in its cluster:
-// `-ec`, `-ce`) runs: other flags (`-e`, `+x`) and an `-o`/`-O` setting's name are skipped, up to `--`.
+// The first word of a shell's that is not an option, read from the `-c` cluster on (`-ec`, `-ce`): the
+// string the `-c` runs. Flags (`-e`, `+x`) are skipped, and one setting's name for each `o`/`O` a
+// cluster holds (`-ceo pipefail`, `-oc pipefail`), up to `--`.
 function firstOperand(words: readonly string[]): string | null {
   for (let index = 0; index < words.length; index += 1) {
     const word = words[index];
     if (word === '--') return words[index + 1] ?? null;
-    if (/^[-+][oO]$/.test(word)) index += 1;
+    if (/^[-+][^-]/.test(word)) index += (word.match(/[oO]/g) ?? []).length;
     else if (!/^[-+]/.test(word)) return word;
   }
   return null;
