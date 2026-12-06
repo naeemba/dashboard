@@ -72,6 +72,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       agentWorksIn: () => false,
       pausedOn: () => null,
       agentAtWorkIn: () => undefined,
+      hookState: () => undefined,
       shellLivesIn: async () => false,
       removeWorktree: async (worktreePath) => {
         log.removed.push(worktreePath);

@@ -654,6 +654,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   worktrees: worktrees.entries,
   slotOf: slotOfProject,
   agentAtWorkIn: slotReadings.agentAtWorkIn,
+  hookState: (id) => workerAnswers.hookState(id),
   agentWorksIn,
   pausedOn: slotReadings.pausedOn,
   shellLivesIn,

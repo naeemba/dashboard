@@ -217,3 +217,5 @@ One line per merged change: date and why.
   it pushed, and one started beside others in the project's throwaways, and main's reply, names
   them (a finished one as done): three workers on a project without pull requests pushed to main
   over each other, and a deploy shipped the wrong commit
+- 2026-12-06 — `board ship` and `board review` into a worktree an idle pane holds say it is idle
+  (done) and how to free it, as `pane run` does: they still said the pane had an agent at work

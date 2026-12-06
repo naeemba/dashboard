@@ -3,7 +3,8 @@ import { isCardSetAside } from '../board/board-files';
 import { awaitsReview, followedPullRequest, intoReview, isCancelled, reviewPrompt, reviewRefused, worktreeKept } from './review';
 import { failureText } from '../../shared/errors/failure';
 import { allCards, cardById, type Board } from '../../shared/board/board';
-import type { CardMoveAnswer, Refused, ShipResult, WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
+import type { CardMoveAnswer, Refused, ShipResult, WorkerState, WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
+import { worktreeHeldText } from '../workers/worktree-held';
 import { isRefused, needless } from '../actions/action';
 import type { CardFollowAnswer } from '../actions/card/follow';
 import { entryForCard } from './worktree-store';
@@ -47,6 +48,8 @@ export type ReviewPorts = {
   pausedOn: (slot: number, pane: number | null) => string | null;
   // The worker at work in a worktree other than `except`, if one is (agent-in-worktree.ts).
   agentAtWorkIn(worktree: string, except?: string): string | undefined;
+  // What that pane's hooks last said, for the refusal's words (worktree-held.ts).
+  hookState(pane: string): WorkerState | undefined;
   // Whether any pane still has a shell standing in this folder — opened there, moved there with `cd`,
   // or running a program there that it started from somewhere else.
   // A finished card's worktree waits until this is false: the review pane you are typing a follow-up
@@ -536,7 +539,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // The pane's agent stays present at its prompt until somebody closes the pane, so a start the sweep
     // made, which nobody is waiting on, says on the card what it is waiting for, and the next tick retries.
     if (other !== undefined) {
-      const refused = `${other} has an agent at work in ${entry.worktreePath}`;
+      const refused = worktreeHeldText(other, entry.worktreePath, ports.hookState(other));
       if (bySweep) {
         editProjectBoard(ports, entry.projectPath, (board) => reviewRefused(board, id, refused));
         tellHeld(entry, null, refused);

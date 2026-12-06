@@ -115,7 +115,7 @@ describe('review notices', () => {
     const sweep = sweepWith(made);
     await sweep.run();
     await sweep.run();
-    expect(log.told).toEqual([`The review of "Ship it" is held: 0:7 has an agent at work in ${entry.worktreePath}.`]);
+    expect(log.told).toEqual([`The review of "Ship it" is held: 0:7 already has an agent at work in ${entry.worktreePath}.`]);
   });
 
   it('tells main once of a sweep-started review held by a missing review loop, and nothing of one by hand', async () => {

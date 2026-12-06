@@ -25,7 +25,7 @@ function project(remote = 'origin'): string {
   return projectPath;
 }
 
-function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true, agentAtWorkIn: ShipPorts['agentAtWorkIn'] = () => undefined) {
+function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true, agentAtWorkIn: ShipPorts['agentAtWorkIn'] = () => undefined, hookState: ShipPorts['hookState'] = () => undefined) {
   const asked: string[] = [];
   const prompts: string[] = [];
   const logged: string[] = [];
@@ -35,6 +35,7 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     makeWorktree: () => Promise.resolve({ branch: 'trunk', worktreePath: projectPath }),
     attachPane: (entry, _, prompt): Promise<ShipResult> => { prompts.push(prompt); return Promise.resolve({ ok: true, entry, pane: '0:1' }); },
     agentAtWorkIn,
+    hookState,
     dropDeadWorktrees: () => undefined,
     forgetReview: () => undefined,
     bumpsVersion: (path) => { asked.push(path); return true; },
@@ -95,8 +96,13 @@ describe('the prompt a ship starts its agent on', () => {
     };
     const { shipCard, prompts } = ports(projectPath, [existing], () => true, (worktree) => (worktree === existing.worktreePath ? '0:2' : undefined));
     expect(await shipCard(request(projectPath)))
-      .toEqual({ ok: false, message: '"the card" is already shipped on work, and 0:2 has an agent at work in it' });
+      .toEqual({ ok: false, message: '"the card" is already shipped on work, and 0:2 already has an agent at work in /work/crm.worktrees/work' });
     expect(prompts).toEqual([]);
+    const idle = ports(projectPath, [existing], () => true, () => '0:2', (pane) => (pane === '0:2' ? 'done' : undefined));
+    expect(await idle.shipCard(request(projectPath))).toEqual({
+      ok: false,
+      message: '"the card" is already shipped on work, and 0:2 is idle (done) and holds /work/crm.worktrees/work: pane send 0:2 to continue it, or pane release 0:2',
+    });
   });
 
   // A GitLab project kept on a remote called gitlab, and no origin: once refused as having no base.

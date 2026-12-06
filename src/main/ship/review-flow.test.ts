@@ -575,13 +575,21 @@ describe('reviewSweep', () => {
     const asked: (string | undefined)[] = [];
     const { ports: made, log } = ports(entry, { agentAtWorkIn: (_worktree, except) => { asked.push(except); return '0:2'; } });
     await expect(reviewSweep(made).review(CARD))
-      .resolves.toEqual({ refused: `0:2 has an agent at work in ${entry.worktreePath}` });
+      .resolves.toEqual({ refused: `0:2 already has an agent at work in ${entry.worktreePath}` });
     expect(asked).toEqual(['0:3']);
     expect(log.started).toEqual([]);
     expect(commentsOnCard(projectPath)).toEqual([]);
     // A card with no pane left excepts none: every agent in the worktree counts.
     await reviewSweep(ports({ ...entry, pane: null }, { agentAtWorkIn: (_worktree, except) => { asked.push(except); return '0:2'; } }).ports).review(CARD);
     expect(asked).toEqual(['0:3', undefined]);
+  });
+
+  // `pane list` shows a pane whose hooks last said done as done: the refusal says how to free it.
+  it('refuses a review into a worktree an idle pane holds with what frees it', async () => {
+    const { entry } = flight(12);
+    const { ports: made } = ports(entry, { agentAtWorkIn: () => '0:2', hookState: (pane) => (pane === '0:2' ? 'done' : undefined) });
+    await expect(reviewSweep(made).review(CARD))
+      .resolves.toEqual({ refused: `0:2 is idle (done) and holds ${entry.worktreePath}: pane send 0:2 to continue it, or pane release 0:2` });
   });
 
   // The other pane's agent stays present at its prompt until the pane closes: the sweep says so on the
@@ -594,7 +602,7 @@ describe('reviewSweep', () => {
     await sweep.run();
     await sweep.run();
     expect(log.started).toEqual([]);
-    expect(commentsOnCard(projectPath)).toEqual([`No review worktree: 0:2 has an agent at work in ${entry.worktreePath}`]);
+    expect(commentsOnCard(projectPath)).toEqual([`No review worktree: 0:2 already has an agent at work in ${entry.worktreePath}`]);
     other = undefined;
     await sweep.run();
     expect(log.started).toHaveLength(1);

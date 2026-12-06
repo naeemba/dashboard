@@ -207,6 +207,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
+  // What the pane's hooks last said, or undefined before they said anything: a ship or a review refused
+  // by an agent in the worktree says so as `pane run` does (worktree-held.ts).
+  hookState(id: string): WorkerState | undefined;
   // The pane is gone, closed by hand or with its project rather than released: its throwaway is let
   // go of as release would (throwaway.ts).
   dropped(id: string): Promise<void>;
@@ -779,6 +782,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notify,
     ended,
     turnOver: (id: string) => stalls.over(id),
+    hookState: (id: string) => states.get(id)?.state,
     pausedOn(id: string, now: number) {
       const said = states.get(id);
       return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;
@@ -836,9 +840,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // Only a pane whose notice would go to the main that read it, by the rule `notice` uses: two
     // projects in folders of one name give their workers one name.
     heard(reader: number, sender: string) {
-      const id = openPaneIds()
-        .find((each) => nameOfPane(each) === sender && mainsWorker(each)
-          && mainOf(each) === reader);
+      const id = openPaneIds().find((each) => nameOfPane(each) === sender && mainsWorker(each) && mainOf(each) === reader);
       if (id === undefined) return;
       notices.reported(id);
       reportsRead.add(id);

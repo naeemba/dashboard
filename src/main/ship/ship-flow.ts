@@ -1,4 +1,5 @@
-import type { ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
+import type { ShipRequest, ShipResult, WorkerState, WorktreeEntry } from '../../shared/app/bridge';
+import { worktreeHeldText } from '../workers/worktree-held';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
 import { git } from '../app/git';
@@ -32,6 +33,8 @@ export type ShipPorts = {
   board(projectPath: string): Board;
   // The worker at work in a worktree, if one is (agent-in-worktree.ts).
   agentAtWorkIn(worktree: string, except?: string): string | undefined;
+  // What that pane's hooks last said, for the refusal's words (worktree-held.ts).
+  hookState(pane: string): WorkerState | undefined;
   dropDeadWorktrees(): void;
   forgetReview(cardId: string): void;
   // Ships in one project run one after another, never together; ship.ts says why.
@@ -116,7 +119,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     // agent actually at work in there, in any pane.
     const existing = entryForCard(ports.worktrees(), cardId);
     const working = existing && ports.agentAtWorkIn(existing.worktreePath);
-    if (working) return { ok: false, message: `"${title}" is already shipped on ${existing.branch}, and ${working} has an agent at work in it` };
+    if (working) return { ok: false, message: `"${title}" is already shipped on ${existing.branch}, and ${worktreeHeldText(working, existing.worktreePath, ports.hookState(working))}` };
 
     // Two ships of one card are a mistake and are refused. Two of different cards in one project are
     // both wanted, so the second waits behind the first rather than racing it onto git's index lock.

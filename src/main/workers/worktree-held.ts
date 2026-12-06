@@ -1,6 +1,6 @@
 import type { WorkerState } from '../../shared/app/bridge';
 
-// Why `pane run --card` or `--in` will not start an agent in `worktree`: `holder`'s agent stands there
+// Why `pane run --card` or `--in`, a ship or a review will not start an agent in `worktree`: `holder`'s agent stands there
 // (agentAtWorkIn). One whose hooks last said done sits idle at its prompt, which `pane list` shows as
 // done: "already has an agent at work" read as a contradiction, and main had to guess what to run.
 export function worktreeHeldText(holder: string, worktree: string, state: WorkerState | undefined): string {
