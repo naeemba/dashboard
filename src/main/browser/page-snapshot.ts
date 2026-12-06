@@ -91,6 +91,8 @@ export type Listed = {
   section: string | null;
   // Its role, name, value and states, as its line says them after the ref.
   said: string;
+  // The same without focus, which follows every click and keystroke: what a change is told by.
+  compared: string;
   // How the last line names it when it is a required field still empty, else null.
   empty: string | null;
   file: boolean;
@@ -242,12 +244,15 @@ export function viewOf(frames: readonly SnapshotFrame[], region?: PageNode): Pag
       .filter((property) => STATES.includes(property.name) && isOn(property.value.value))
       .map((property) => (property.value.value === 'mixed' ? `${property.name}=mixed` : property.name));
     const dialog = each.dialog?.backendDOMNodeId;
+    const sayWith = (shown: readonly string[]): string =>
+      [role, name, value === '' ? '' : `= ${JSON.stringify(cut(value))}`, ...shown].filter((part) => part !== '').join(' ');
     listed.push({
       key: keyOf(node.backendDOMNodeId),
       node: pageNode,
       frame: frame.name,
       section,
-      said: [role, name, value === '' ? '' : `= ${JSON.stringify(cut(value))}`, ...states].filter((part) => part !== '').join(' '),
+      said: sayWith(states),
+      compared: sayWith(states.filter((state) => state !== 'focused')),
       empty: unfilled ? (role === 'radio' ? JSON.stringify(cut(text(group?.name) || text(node.name))) : name) : null,
       file: file !== undefined,
       dialog: dialog === undefined ? null : keyOf(dialog),
@@ -295,10 +300,11 @@ export function snapshotText(id: number, listed: readonly Listed[], refs: Refs, 
     lines.push(`${ref} ${each.said}`);
   }
   const where = region === null ? '' : ` ${region}`;
+  const nothingWhere = region === null ? '' : ` (${region})`;
   // Every frame, listed or not, for `eval --frame`: a frame of text alone has nothing to list.
   const inner = region === null ? frames.filter((frame) => frame.name !== '') : [];
   const framesLine = inner.length === 0 ? [] : [`frames: ${inner.map((frame) => `${frame.name} ${JSON.stringify(cut(frame.url))}`).join(', ')}`];
-  if (lines.length === 0) return [`tab ${id} has nothing to click or type in${where}`, ...framesLine].join('\n');
+  if (lines.length === 0) return [`tab ${id} has nothing to click or type in${nothingWhere}`, ...framesLine].join('\n');
   const more = left === 0 ? [] : [`… ${left} more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`];
   const emptyLine = empty.length === 0 ? [] : [`required fields still empty: ${empty.join(', ')}`];
   return [`tab ${id}: ${shown} elements${where}`, ...framesLine, ...lines, ...more, ...emptyLine].join('\n');

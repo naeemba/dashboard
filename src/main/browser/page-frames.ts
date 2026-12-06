@@ -39,7 +39,9 @@ export function framesInTree(tree: unknown, session: string): Omit<PageFrame, 'n
 // Every frame of the page: the page's own session's, then each attached session's, depth first.
 // The page's auto-attach is turned off before on: turned on again alone, it names no frame it
 // attached before, and off drops the sessions an earlier snapshot attached, with their refs.
-export async function framesOf(pages: PagePorts, id: number): Promise<PageFrame[]> {
+// `names` is the tab's, by frame id: a frame keeps the name it was first given across every look,
+// a new one taking the next number, so a name a snapshot printed still means that frame after acts.
+export async function framesOf(pages: PagePorts, id: number, names = new Map<string, string>()): Promise<PageFrame[]> {
   const found: Omit<PageFrame, 'name'>[] = [];
   const visit = async (session: string): Promise<void> => {
     found.push(...framesInTree(await pages.send(id, 'Page.getFrameTree', {}, session), session));
@@ -51,7 +53,13 @@ export async function framesOf(pages: PagePorts, id: number): Promise<PageFrame[
     for (const { sessionId } of attached) if (typeof sessionId === 'string') await visit(sessionId).catch(() => undefined);
   };
   await visit('');
-  return found.map((frame, index) => ({ ...frame, name: index === 0 ? '' : `f${index}` }));
+  return found.map((frame, index) => {
+    if (index === 0) return { ...frame, name: '' };
+    const key = frame.frameId ?? frame.session;
+    const name = names.get(key) ?? `f${names.size + 1}`;
+    names.set(key, name);
+    return { ...frame, name };
+  });
 }
 
 // The frame's own world, for a frame under its session's top one: Runtime.enable names each context

@@ -33,6 +33,12 @@ describe('browser.click and browser.type', () => {
     expect(ports.done).toEqual(['click 4 {"node":{"session":"","node":101}}', 'type 4 {"node":{"session":"","node":101},"text":"hello"}']);
   });
 
+  it('answers the act as done when what it changed cannot be read', async () => {
+    const ports = { ...held(), changesAfter: async () => { throw new Error('tab closed'); } };
+    await expect(bind(browserClick, ports).call({ pane: '3:1', tab: 4, ref: 'e1' }))
+      .resolves.toEqual({ output: 'clicked e1 in tab 4\nwhat changed could not be read (tab closed); `browser snapshot` for the page' });
+  });
+
   it('refuses a ref the snapshot did not hand out, and typing nothing', async () => {
     const ports = held();
     await expect(bind(browserClick, ports).call({ pane: '3:1', tab: 4, ref: 'e9' }))

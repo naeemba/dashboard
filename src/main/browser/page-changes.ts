@@ -9,9 +9,6 @@ import { refOf, type Listed, type PageView, type Refs } from './page-snapshot';
 
 export const CHANGE_LINES = 12;
 
-// Focus follows every click and keystroke: a field that only took it has not changed.
-const unfocused = (said: string): string => said.replace(/ focused$/, '');
-
 // The listed ones `picked` keeps, nearest the target in the page's order first, the earlier where
 // two are as near; the first listed when the target is not there.
 function nearest(listed: readonly Listed[], picked: (each: Listed) => boolean, target: string | null): Listed[] {
@@ -38,7 +35,7 @@ export function changesBetween(before: PageView | null, after: PageView, refs: R
   const now = new Set(after.listed.map((each) => each.key));
   for (const each of after.listed) {
     const old = was.get(each.key);
-    if (old !== undefined && unfocused(old.said) !== unfocused(each.said)) lines.push(() => `changed: ${said(each)}`);
+    if (old !== undefined && old.compared !== each.compared) lines.push(() => `changed: ${said(each)}`);
   }
   // What a dialog that opened or closed holds is said by that dialog's line.
   const added = nearest(after.listed, (each) => !was.has(each.key) && (each.dialog === null || before.dialogs.has(each.dialog)), target);

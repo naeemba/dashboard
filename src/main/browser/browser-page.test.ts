@@ -542,4 +542,12 @@ describe('a region snapshot and what an act changed', () => {
     expect(tab.ports.refsOf(4).get('e4')).toEqual(inPage(25));
     await expect(tab.ports.changesAfter(4, null)).resolves.toBe('nothing on the page changed');
   });
+
+  it('tells an act against the last look answered, not a refused one', async () => {
+    const { page: tab, set } = region();
+    await tab.reads.snapshot('3:1', 4, { selector: null, near: null });
+    set(page('', [box('7', 'button', 'Retry', 25)]));
+    await expect(tab.reads.snapshot('3:1', 4, { selector: null, near: 'e9' })).resolves.toHaveProperty('refused');
+    await expect(tab.ports.changesAfter(4, null)).resolves.toBe('new: e4 button "Retry"');
+  });
 });

@@ -37,6 +37,11 @@ describe('snapshotOf', () => {
     expect([...made.refs]).toEqual([['e1', inPage(3)], ['e2', inPage(4)], ['e3', inPage(5)]]);
   });
 
+  it('leaves focus out of what a change is told by, wherever the tree lists it', () => {
+    const [field] = viewOf([onePage([node('textbox', 'Title', 1, { properties: [{ name: 'focused', value: { value: true } }, { name: 'required', value: { value: true } }] })])]).listed;
+    expect(field).toMatchObject({ said: 'textbox "Title" focused required', compared: 'textbox "Title" required' });
+  });
+
   it('cuts a long name, and says how many it left past the limit', () => {
     const many = Array.from({ length: SNAPSHOT_LIMIT + 2 }, (_, place) => node('link', 'x'.repeat(100), place + 1));
     const lines = snapshotOf(1, [onePage(many)]).text.split('\n');

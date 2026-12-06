@@ -9,6 +9,7 @@ import { wholeNumber } from '../../browser/browser-tabs';
 import type { BrowserPorts, PageAct, PageNode, ScriptOptions } from './browser-ports';
 import { agentInput, targetTab, type AgentTarget } from './target';
 import { DASHBOARD_FOLDER_NAME } from '../../app/dashboard-folder';
+import { failureText } from '../../../shared/errors/failure';
 
 // browser.resize, browser.click, browser.type, browser.press, browser.upload and browser.eval: what an agent does to a page it
 // holds, through the browser command. An element is named by a ref from a snapshot or a change
@@ -60,10 +61,13 @@ function refTarget(raw: Record<string, unknown>): AgentTarget & { ref: string } 
   return ref === '' ? { refused: 'no element was named: a ref from `browser snapshot`, like e3' } : { ...target, ref };
 }
 
-// The act done, said, and what it changed on the page under it.
+// The act done, said, and what it changed on the page under it. A look that fails once the act is
+// done (the click navigated or closed the tab) leaves the act done: an agent told it failed acts again.
 async function actAndSay(ports: BrowserPorts, tab: number, act: Exclude<PageAct, { kind: 'upload' }>, said: string): Promise<string> {
   await ports.act(tab, act);
-  return `${said}\n${await ports.changesAfter(tab, act.node)}`;
+  const changes = await ports.changesAfter(tab, act.node)
+    .catch((error: unknown) => `what changed could not be read (${failureText(error)}); \`browser snapshot\` for the page`);
+  return `${said}\n${changes}`;
 }
 
 export const browserClick = action<BrowserPorts, AgentTarget & { ref: string }, { output: string }>('browser.click', {

@@ -3,7 +3,7 @@ import { CHANGE_LINES, changesBetween } from './page-changes';
 import { newRefs, refOf, type Listed, type PageView } from './page-snapshot';
 
 const listed = (node: number, said: string, dialog: string | null = null): Listed =>
-  ({ key: ` ${node}`, node: { session: '', node }, frame: '', section: '', said, empty: null, file: false, dialog, inRegion: true });
+  ({ key: ` ${node}`, node: { session: '', node }, frame: '', section: '', said, compared: said.replace(/ focused\b/, ''), empty: null, file: false, dialog, inRegion: true });
 const view = (items: Listed[], dialogs: Record<string, string> = {}, url = 'https://acme.example/', title = 'Jobs'): PageView =>
   ({ url, title, listed: items, dialogs: new Map(Object.entries(dialogs)) });
 
@@ -21,6 +21,8 @@ describe('changesBetween', () => {
     expect(changesBetween(before, after, seen(before), ' 1')).toEqual(['changed: e1 textbox "Name" = "Ada" focused', 'changed: e2 textbox "Email" invalid']);
     expect(changesBetween(before, view([listed(1, 'textbox "Name" focused'), listed(2, 'textbox "Email"')]), seen(before), ' 1'))
       .toEqual(['nothing on the page changed']);
+    const required = view([listed(1, 'textbox "Title" required')]);
+    expect(changesBetween(required, view([listed(1, 'textbox "Title" focused required')]), seen(required), ' 1')).toEqual(['nothing on the page changed']);
   });
 
   it('names a dialog that opened with what is in it, and one that closed without its fields', () => {

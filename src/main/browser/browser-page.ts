@@ -154,10 +154,12 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   // Each tab's refs, one numbering for every snapshot and change summary (page-snapshot.ts), the page
   // as it last answered either, which the next act's summary is told against, and the frames its
   // last snapshot named.
-  // ponytail: a closed tab's refs and view stay, and a tab's refs grow with each node it lists; drop them on close if it shows.
+  // ponytail: a closed tab's refs, view and frame names stay, and a tab's refs grow with each node it lists; drop them on close if it shows.
   const refs = new Map<number, Refs>();
   const views = new Map<number, PageView>();
   const frames = new Map<number, Map<string, PageFrame>>();
+  // Each tab's frame names, by frame id, kept across looks as refs are (page-frames.ts).
+  const frameNames = new Map<number, Map<string, string>>();
   const refsOf = (id: number): Refs => {
     const found = refs.get(id) ?? newRefs();
     refs.set(id, found);
@@ -471,7 +473,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   // answer (an ad that navigated away, a renderer that hung) is read as empty, so it costs only its
   // own lines; the page's own still throws.
   async function look(id: number): Promise<{ found: PageFrame[]; frames: SnapshotFrame[] }> {
-    const found = await framesOf(pages, id);
+    const names = frameNames.get(id) ?? new Map<string, string>();
+    frameNames.set(id, names);
+    const found = await framesOf(pages, id, names);
     const tops = found.filter((frame) => frame.root);
     const unlessInner = <T>(frame: PageFrame, read: Promise<T>): Promise<T | undefined> => (frame.name === '' ? read : read.catch(() => undefined));
     const [trees, inputs] = await Promise.all([
@@ -494,13 +498,12 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   // The page as a look found it, kept as the tab's last view: every ref it lists pointed at the
   // session it is now reached through, and its frames the ones `eval --frame` names, each frame from
   // another site having been attached afresh (browser-decision-13).
-  function see(id: number, { found, frames: seen }: Awaited<ReturnType<typeof look>>, region?: PageNode): { view: PageView; tabRefs: Refs } {
-    const view = viewOf(seen, region);
+  function see(id: number, found: readonly PageFrame[], view: PageView): Refs {
     const tabRefs = refsOf(id);
     repointRefs(tabRefs, view.listed);
     views.set(id, view);
     frames.set(id, new Map(found.map((frame) => [frame.name, frame])));
-    return { view, tabRefs };
+    return tabRefs;
   }
 
   // The element the selector first matches in the page itself, as a node the tree names.
@@ -520,23 +523,24 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // The whole page, or the region the options name: inside the selector's element, or the elements
-  // under the same section as the ref, in its frame.
+  // under the same section as the ref, in its frame. A refused one leaves the tab's last view as it
+  // was: the agent never read this look, so the next act's changes are still told against the last.
   async function snapshot(id: number, { selector, near }: SnapshotOptions = { selector: null, near: null }): Promise<string | Refused> {
     const [region, seen] = await Promise.all([selector === null ? undefined : regionOf(id, selector), look(id)]);
     if (isRefused(region)) return region;
-    const { view, tabRefs } = see(id, seen, region);
+    const view = viewOf(seen.frames, region);
     let listed: Listed[] = view.listed;
     let label: string | null = null;
     if (selector !== null) {
       listed = listed.filter((each) => each.inRegion);
       label = `in ${selector}`;
     } else if (near !== null) {
-      const around = view.listed.find((each) => tabRefs.byKey.get(each.key) === near);
+      const around = view.listed.find((each) => refsOf(id).byKey.get(each.key) === near);
       if (around === undefined) return { refused: `${near} is not on tab ${id}'s page now; take a whole snapshot` };
       listed = listed.filter((each) => each.frame === around.frame && each.section === around.section);
       label = `near ${near}`;
     }
-    return snapshotText(id, listed, tabRefs, seen.frames, label);
+    return snapshotText(id, listed, see(id, seen.found, view), seen.frames, label);
   }
 
   // What changed on the page since the agent last saw it (page-changes.ts), once it had a moment to
@@ -545,7 +549,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     await delay(SETTLE_MS);
     await pages.loaded(id);
     const before = views.get(id) ?? null;
-    const { view, tabRefs } = see(id, await look(id));
+    const { found, frames: seen } = await look(id);
+    const view = viewOf(seen);
+    const tabRefs = see(id, found, view);
     const acted = target === null ? undefined : before?.listed.find((each) => each.node.session === target.session && each.node.node === target.node);
     return changesBetween(before, view, tabRefs, acted?.key ?? null).join('\n');
   }
