@@ -3,7 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { BrowserState } from '../../shared/browser/browser';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { browserPage, browserFileReadRule, INLINE_ANSWER_CHARACTERS } from './browser-page';
+import { browserFileReadRule } from './browser-files';
+import { browserPage, INLINE_ANSWER_CHARACTERS } from './browser-page';
 import { PageTimeout, type PagePorts } from './browser-views';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');

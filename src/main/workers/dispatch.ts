@@ -7,7 +7,7 @@ import { defaultPaneKind } from './pane-kind';
 import { BOARD_GUARD_HOOKS, WORKER_GUARD_HOOKS } from '../board/board-guard';
 import { reportAsk } from '../../shared/workers/done-report';
 import { LONGEST_BACKGROUND_RUN } from '../ship/review';
-import { browserFileReadRule } from '../browser/browser-page';
+import { browserFileReadRule } from '../browser/browser-files';
 import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
