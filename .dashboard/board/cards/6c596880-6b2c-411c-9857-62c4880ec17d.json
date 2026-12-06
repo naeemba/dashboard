@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T14:01:06.136Z",
-  "updatedAt": "2026-12-06T12:31:39.568Z",
+  "updatedAt": "2026-12-06T12:50:35.693Z",
   "branch": "shell-guards-read-the-line-with-a-real-shel",
   "pullRequest": 558,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-06T12:31:39.568Z",
       "body": "Review loop converged in 3 rounds, CI green on e345a759: ready to merge. R1 fixed 4 of 5 findings and rejected 1 as out of scope (raw-line readers that predate the PR, now named as not covered in the docs). R2 fixed the sh -c body read: every o/O in a flag cluster takes the next word (-eo pipefail, -co) and a lone - is pinned with a test. R3 found nothing. Still open from comment #1: pastWrappers, the end of find -exec, and the raw-line -delete/-fprint and running-app-guard matches."
+    },
+    {
+      "at": "2026-12-06T12:50:35.657Z",
+      "body": "Pull request #558 merged: Shell guards cut words at bash's blanks and read $'…' as bash does https://github.com/naeemba/dashboard/pull/558"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 474
 }
