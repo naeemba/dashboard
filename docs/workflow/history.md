@@ -158,3 +158,20 @@ One line per merged change: date and why.
   guard's `open -a`, `osascript` and `systemctl` checks, read the words bash hands the verb, and
   not only the line: `find ~/.claude $'-delete'`, `find ~/.claude -exec rm -rf {} $';'` and
   `open -a $'Dashboard'` went through, and so did `rm -rf ~/.local/opt/dash''board`
+- 2026-12-06 — the shell guards read the Windows home folder (`$USERPROFILE`, `$env:USERPROFILE`,
+  `%USERPROFILE%`) as `~`, and PowerShell's and cmd's removals and moves (`Remove-Item`, `ri`, `rd`,
+  `del`, `Move-Item`, `ren`…) as `rm` and `mv` (one list with the running-app guard's), so
+  `pwsh -c 'Remove-Item -Recurse $env:USERPROFILE\.claude\rules'` and
+  `cmd //c "rd /s /q %USERPROFILE%\.claude\rules"` are refused like `rm -rf ~/.claude/rules`
+- 2026-12-06 — the shell guards read PowerShell's braced `${env:USERPROFILE}` as `~`, PowerShell's
+  and cmd's writers (`Set-Content`, `Add-Content`, `Out-File`, `New-Item`, `md`) as `touch`, and
+  the destination of `Copy-Item`, `copy`, `xcopy` and `robocopy` (one copy list with the
+  running-app guard's), so `pwsh -c 'Copy-Item evil.md $env:USERPROFILE\.claude\rules\'` is refused
+  like `cp evil.md ~/.claude/rules/`
+- 2026-12-06 — the shell guards read a PowerShell flag's colon-bound value as a path
+  (`Remove-Item -Path:$env:USERPROFILE\.claude\rules`), and every operand of a Windows copy after
+  the first (all of them when a `-Path` names the source), so a `-Filter *.md` or a `/evil` before
+  the destination no longer hides it
+- 2026-12-06 — the shell guards read `-Destination: X` (a colon, then a space) as the copy's
+  destination, and a `New-Item`'s `-Name` joined to its `-Path`, so
+  `New-Item -Path $env:USERPROFILE -Name .claude\rules\evil.md` is refused
