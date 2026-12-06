@@ -35,7 +35,7 @@ describe('snapshotOf', () => {
     const many = Array.from({ length: SNAPSHOT_LIMIT + 2 }, (_, place) => node('link', 'x'.repeat(100), place + 1));
     const lines = snapshotOf(1, [onePage(many)]).text.split('\n');
     expect(lines[1]).toBe(`e1 link "${'x'.repeat(79)}…"`);
-    expect(lines.at(-1)).toBe(`… 2 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`);
+    expect(lines.at(-1)).toBe(`… 2 more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`);
   });
 
   it('lists each file input as a file, the one the tree shows and the one the page hides', () => {
@@ -57,7 +57,7 @@ describe('snapshotOf', () => {
   it('lists a file input past the limit', () => {
     const many = Array.from({ length: SNAPSHOT_LIMIT + 1 }, (_, place) => node('button', 'b', place + 1));
     const lines = snapshotOf(1, [onePage(many, [{ node: 9999, name: 'resume' }])]).text.split('\n');
-    expect(lines.slice(-2)).toEqual([`e${SNAPSHOT_LIMIT + 1} file "resume"`, `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`]);
+    expect(lines.slice(-2)).toEqual([`e${SNAPSHOT_LIMIT + 1} file "resume"`, `… 1 more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`]);
   });
 
   it('walks the tree in the page\'s order, giving each control the heading before it or the named group it is in', () => {
@@ -165,7 +165,7 @@ describe('snapshotOf', () => {
     const required = node('textbox', 'Name', 9999, { properties: [{ name: 'required', value: { value: true } }] });
     expect(snapshotOf(1, [onePage([...many, node('link', 'l', 9998), required])]).text.split('\n').slice(-3)).toEqual([
       `e${SNAPSHOT_LIMIT + 1} textbox "Name" required`,
-      `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`,
+      `… 1 more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`,
       `required fields still empty: e${SNAPSHOT_LIMIT + 1} "Name"`,
     ]);
   });
@@ -202,7 +202,7 @@ describe('snapshotOf', () => {
     expect(snapshotOf(2, [onePage(links), form]).text.split('\n').slice(-3)).toEqual([
       'in frame f1:',
       `e${SNAPSHOT_LIMIT + 1} textbox "Website"`,
-      `… 1 more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`,
+      `… 1 more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`,
     ]);
   });
 });

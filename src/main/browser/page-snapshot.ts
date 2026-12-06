@@ -206,7 +206,7 @@ export function snapshotOf(id: number, frames: readonly SnapshotFrame[]): Snapsh
   const inner = frames.filter((frame) => frame.name !== '');
   const framesLine = inner.length === 0 ? [] : [`frames: ${inner.map((frame) => `${frame.name} ${JSON.stringify(cut(frame.url))}`).join(', ')}`];
   if (lines.length === 0) return { text: [`tab ${id} has nothing to click or type in`, ...framesLine].join('\n'), refs };
-  const more = left === 0 ? [] : [`… ${left} more past the first ${SNAPSHOT_LIMIT}; \`browser read\` for the text`];
+  const more = left === 0 ? [] : [`… ${left} more past the first ${SNAPSHOT_LIMIT} of the page or a frame; \`browser read\` for the text`];
   const emptyLine = empty.length === 0 ? [] : [`required fields still empty: ${empty.join(', ')}`];
   return { text: [`tab ${id}: ${refs.size} elements`, ...framesLine, ...lines, ...more, ...emptyLine].join('\n'), refs };
 }
