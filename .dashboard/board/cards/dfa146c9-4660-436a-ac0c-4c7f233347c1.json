@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-05T23:28:25.102Z",
-  "updatedAt": "2026-12-05T23:28:25.102Z",
-  "column": "Backlog",
-  "order": 15
+  "updatedAt": "2026-12-06T11:38:44.724Z",
+  "branch": "ship-and-review-into-a-worktree-an-idle-pan",
+  "column": "Doing",
+  "order": 0
 }
