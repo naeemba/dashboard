@@ -176,14 +176,23 @@ export function dequoted(word: string): string {
   return text;
 }
 
+// Each word of `text` as written, and the index it starts at, cut at blanks outside quotes and escapes.
+// A piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`).
+function wordsAt(text: string): { start: number; word: string }[] {
+  const starts = [0];
+  const pieces = cutOutsideQuotes(text, (index) => {
+    if (!BLANK.test(text[index])) return 0;
+    starts.push(index + 1);
+    return 1;
+  });
+  return pieces.map((word, at) => ({ start: starts[at], word })).filter(({ word }) => !/^(?:\\\n)*$/.test(word));
+}
+
 // A command's words as the shell cuts them, at blanks outside quotes and escapes (`~/.claude\ x` and
-// `"a b"` are one word each), without their quotes or the `)` or `}` closing a subshell or group. A
-// piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`). A
-// quoted empty word (`''`) still has its quotes here, so it stays.
+// `"a b"` are one word each, wordsAt), without their quotes or the `)` or `}` closing a subshell or
+// group. A quoted empty word (`''`) still has its quotes here, so it stays.
 export function wordsOf(text: string): string[] {
-  return cutOutsideQuotes(text, (index) => (BLANK.test(text[index]) ? 1 : 0))
-    .filter((word) => !/^(?:\\\n)*$/.test(word))
-    .map((word) => dequoted(word.replace(/[)}]+$/, '')));
+  return wordsAt(text).map(({ word }) => dequoted(word.replace(/[)}]+$/, '')));
 }
 
 // A word matched in any case, for a Windows name: its filesystem and shells ignore case, Linux's do not.
@@ -245,19 +254,23 @@ const WRAPPED = new RegExp(String.raw`^${PREFIX}$`);
 // through this, so a wrapper added to PREFIX reaches them all; heavy-runs.ts keeps the text it hands back.
 // Inside one wrapper at most one start fails (`timeout` before its duration), so two failing in a row
 // end the reading: a long `gh pr create --body "…"` is read a few words in, not word by word to its end.
+// Its words are cut as wordsOf cuts them, so a quoted value with a blank is one word (`env A="x y"`,
+// `sudo -u "a b"`); a verb may also start past the `(` or `{` opening a word (`(sudo`).
 export function pastWrappers(part: string): string[] {
   const readings: string[] = [];
+  let before = '';
   let failed = 0;
-  for (const { index } of part.matchAll(/(?<=^|[\s({])(?=\S)/g)) {
-    if (!WRAPPED.test(part.slice(0, index).replace(/\S+/g, dequoted))) {
-      // A start after a `(` or `{` inside a word (`A=${HOME}`) is no word's start, and counts for nothing.
-      if (index > 0 && /\S/.test(part[index - 1])) continue;
-      failed += 1;
-      if (failed === 2) break;
-      continue;
+  for (const { start, word } of wordsAt(part)) {
+    // The `(` and `{` opening the word, short of its last character.
+    const opens = word.search(/[^({]|.$/);
+    for (let offset = 0; offset <= opens; offset += 1) {
+      if (WRAPPED.test(before + word.slice(0, offset))) {
+        readings.push(part.slice(start + offset));
+        failed = 0;
+      } else if (offset === 0 && ++failed === 2) return readings;
     }
-    readings.push(part.slice(index));
-    failed = 0;
+    // PREFIX reads a blank as the end of a word, so a word's own blanks are `_` to it.
+    before += `${dequoted(word).replace(/\s/g, '_')} `;
   }
   return readings;
 }

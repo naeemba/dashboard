@@ -151,3 +151,6 @@ One line per merged change: date and why.
 - 2026-12-06 — a `powershell -Command`, `pwsh -c` or `cmd /c` body is dequoted as bash hands it
   on before its `\` turn to `/`, so `powershell -Command "rm \"$HOME\.claude\x\""` is refused; the
   `sh -c` cases of the same issue were already read right
+- 2026-12-06 — the words before a verb are cut at blanks outside quotes, as `wordsOf` cuts them,
+  so a wrapper's quoted value with a space (`env A="x y" rm ~/.claude/x`,
+  `sudo -u "a b" rm ~/.claude/x`) no longer hides the verb behind it

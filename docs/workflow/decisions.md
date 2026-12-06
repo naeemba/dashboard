@@ -190,7 +190,8 @@ line an agent had to remember; now a PreToolUse Bash hook refuses the call. It r
 
 Each verb counts only at the start of a simple command (behind a `(` or `{`, `sudo` with its flags,
 `command`, `exec`, `nohup`, `nice` or `timeout <duration>` with their flags, `env` with its
-assignments, or a path), so a commit message, a PR body or a grep that names one goes through.
+assignments, or a path, each read as words cut outside quotes, so `env A="x y"` is one
+assignment), so a commit message, a PR body or a grep that names one goes through.
 Commands split at `;`, `&`, `|` and newlines outside quotes only, so `pkill -f "vite|node"` is
 judged by its whole pattern; a `\` escape and a `#` comment open no quote, so `# it's stuck` on one
 line does not hide the `pkill` on the next; the quoted body of `sh -c` or `bash -c`,
