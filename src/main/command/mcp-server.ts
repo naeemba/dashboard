@@ -23,14 +23,15 @@ const reply = (id: Message['id'], result: object) => ({ jsonrpc: '2.0', id, resu
 const failure = (id: Message['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
 // A call's answer: the command's output as text, a refusal or failure (any exit but 0) as a tool
-// error in the command's own words, and a screenshot's printed path as the picture it names.
+// error in the command's own words, and a screenshot's printed path, its first line, as the picture it
+// names.
 export async function callTool(
   chosen: DashboardTool, commandArguments: string[], run: CommandRun, readPicture: (file: string) => Promise<string>,
 ): Promise<ToolResult> {
   const { code, output } = await run(commandArguments);
   const text = output.trim() === '' ? 'done' : output.trim();
   if (code !== 0 || !chosen.image) return { content: [{ type: 'text', text }], isError: code !== 0 };
-  return { content: [{ type: 'image', data: await readPicture(text), mimeType: 'image/png' }, { type: 'text', text }], isError: false };
+  return { content: [{ type: 'image', data: await readPicture(text.split('\n')[0]), mimeType: 'image/png' }, { type: 'text', text }], isError: false };
 }
 
 export async function answer(

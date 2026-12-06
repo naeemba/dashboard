@@ -73,8 +73,9 @@ time:
    wrap a script in { } to keep its names its own.
 5. \`browser_screenshot\` for a picture (\`full\` for the whole page, \`element\`
    for one part), only to check a layout or to capture a failure: text a read or
-   a snapshot already showed needs no picture. \`browser_resize\` to 390x844
-   first for a phone's layout.
+   a snapshot already showed needs no picture. A \`full\` shot that says the page
+   is too tall to read was shrunk to a blur: take \`element\` instead.
+   \`browser_resize\` to 390x844 first for a phone's layout.
    \`browser_console\` and \`browser_network\` show what the page got wrong.
    A tab you hold runs as a foreground tab though the person never sees it:
    \`document.visibilityState\` reads visible, it paints, and its frames and

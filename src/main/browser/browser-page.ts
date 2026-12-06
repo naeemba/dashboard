@@ -9,6 +9,7 @@ import { isRefused } from '../actions/action';
 import { heldTab, tabLines } from './browser-holds';
 import { PageTimeout, type PagePorts } from './browser-views';
 import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
+import { unreadableShotNote } from './shot-size';
 import { snapshotOf, type AXNode, type FileInputNode } from './page-snapshot';
 
 // The one module that drives a page's content, over the DevTools protocol browser-views.ts attaches
@@ -270,14 +271,16 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return readingText(id, reading, budget, shortForPage(reading.tokens, value.screens, { scroll, selector }));
   }
 
-  // The page's whole length at its own width, drawn past the viewport.
-  async function fullShot(id: number): Promise<Buffer> {
+  // The page's whole length at its own width, drawn past the viewport, and a note when it is too
+  // tall to read once shrunk (shot-size.ts).
+  async function fullShot(id: number): Promise<{ picture: Buffer; note: string | null }> {
     const metrics = await pages.send(id, 'Page.getLayoutMetrics');
     const content = isRecord(metrics) && isRecord(metrics.cssContentSize) ? metrics.cssContentSize : {};
     const width = Math.min(Math.ceil(Number(content.width) || 0), WIDEST_SHOT);
     const height = Math.min(Math.ceil(Number(content.height) || 0), TALLEST_SHOT);
-    if (width === 0 || height === 0) return shot(id);
-    return shot(id, { captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
+    if (width === 0 || height === 0) return { picture: await shot(id), note: null };
+    const picture = await shot(id, { captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
+    return { picture, note: unreadableShotNote(width, height) };
   }
 
   async function elementShot(id: number, selector: string): Promise<Buffer | Refused> {
@@ -292,10 +295,13 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   async function screenshot(id: number, { full, element }: ShotOptions): Promise<string | Refused> {
-    const picture = element !== null ? await elementShot(id, element) : full ? await fullShot(id) : await shot(id);
+    const { picture, note } = element !== null ? { picture: await elementShot(id, element), note: null }
+      : full ? await fullShot(id) : { picture: await shot(id), note: null };
     if (isRefused(picture)) return picture;
     if (picture.length === 0) return { refused: `tab ${id} drew nothing to take a picture of` };
-    return save(id, 'png', picture);
+    // The path stays the first line: the MCP tool answers with the picture it names (mcp-server.ts).
+    const file = await save(id, 'png', picture);
+    return note === null ? file : `${file}\n${note}`;
   }
 
   // Whether `check`, a function's source, came true within the seconds, looked for LOOK_MS at a time.
