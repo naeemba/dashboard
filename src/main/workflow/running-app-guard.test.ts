@@ -105,6 +105,8 @@ describe('stopsRunningApp', () => {
     'taskkill /IM dash*',
     'taskkill /F /FI "IMAGENAME eq claude.exe"',
     'cmd //c "taskkill /IM Dashboard.exe /F"',
+    'TASKKILL.EXE /IM Dashboard.exe /F',
+    String.raw`C:/Windows/System32/CMD.EXE //c "rd /s /q %LOCALAPPDATA%\Dashboard"`,
     'powershell -Command "Stop-Process -Name Dashboard"',
     'powershell -NoProfile -Command "stop-process -name node,vim -Force"',
     "pwsh -c 'Get-Process Dashboard | Stop-Process -Force'",
