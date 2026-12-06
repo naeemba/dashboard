@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T14:56:49.174Z",
-  "updatedAt": "2026-12-06T14:56:49.175Z",
-  "column": "Backlog",
-  "order": 20
+  "updatedAt": "2026-12-06T15:10:42.331Z",
+  "branch": "shell-guards-the-last-three-raw-line-reader",
+  "column": "Doing",
+  "order": 0
 }
