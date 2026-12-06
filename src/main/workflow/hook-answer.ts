@@ -431,16 +431,24 @@ function copiedInto(copied: { verb: string; words: string[] } | null): string[] 
   return verb === 'ln' && operands.length === 1 ? [path.basename(operands[0])] : operands.slice(-1);
 }
 
-// Where a Windows copy writes: Copy-Item's `-Destination` (`-Dest`, `-Destination:X`), else the second
-// operand that is no flag and no cmd switch (`/s`, `/MIR`): Copy-Item's, copy's, xcopy's and robocopy's
-// destination, which robocopy's file filters and xcopy's switches follow.
+// The words of a command that name paths: every word that is no flag, and the value of a PowerShell
+// flag bound with a colon (`-Path:X`). No POSIX verb takes a `-x:` flag, so theirs read the same.
+function pathOperands(words: readonly string[]): string[] {
+  return words.flatMap((word) => /^-[A-Za-z]+:(.+)$/.exec(word)?.[1] ?? (word.startsWith('-') ? [] : [word]));
+}
+
+// Where a Windows copy writes: Copy-Item's `-Destination` (`-Des`, `-Destination:X`), else every
+// operand after the first, since a flag's value (`-Filter *.md`), a cmd switch (`/s`) or robocopy's
+// file filters can come before or after the destination; all of them when the source is named by a
+// flag (`-Path`, `-LiteralPath:X`), which frees the destination to come first. A switch read as a
+// path names nothing under a guarded folder; a one-segment path (`/evil`) is a path to PowerShell.
 function windowsCopiedInto(copied: { verb: string; words: string[] } | null): string[] {
   if (copied === null) return [];
   const { words } = copied;
-  const flag = words.findIndex((word) => /^-dest[a-z]*(?::|$)/i.test(word));
+  const flag = words.findIndex((word) => /^-des[a-z]*(?::|$)/i.test(word));
   if (flag !== -1) return [/:(.*)/.exec(words[flag])?.[1] ?? words[flag + 1] ?? ''];
-  const operands = words.filter((word) => !word.startsWith('-') && !/^\/[A-Za-z]+(?::\S*)?$/.test(word));
-  return operands.slice(1, 2);
+  const operands = pathOperands(words);
+  return words.some((word) => /^-(?:pa|li|lp|ps)[a-z]*(?::|$)/i.test(word)) ? operands : operands.slice(1);
 }
 
 // `text` with everything inside `(( … ))` (`$(( … ))` too) and `[[ … ]]` made `_`, nested brackets
@@ -491,7 +499,7 @@ function writtenWords(part: string): string[] {
   const moved = each?.verb === 'mv' ? targetFolder(each.words) : null;
   const inPlace = invocation(bare, Object.keys(IN_PLACE).join('|'));
   const edited = inPlace?.words.some((word) => IN_PLACE[inPlace.verb].test(word)) ? operands(inPlace.words) : [];
-  return [...redirected, ...operands(each?.words ?? []), ...(moved === null ? [] : [moved]), ...copiedInto(invocation(bare, WRITES_LAST)), ...windowsCopiedInto(invocation(bare, WINDOWS_COPIES)), ...edited, ...timeReport(bare)];
+  return [...redirected, ...pathOperands(each?.words ?? []), ...(moved === null ? [] : [moved]), ...copiedInto(invocation(bare, WRITES_LAST)), ...windowsCopiedInto(invocation(bare, WINDOWS_COPIES)), ...edited, ...timeReport(bare)];
 }
 
 // The paths a `find` starts from, after its -H, -L, -P or -O options and before its expression: `.`

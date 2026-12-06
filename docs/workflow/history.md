@@ -168,3 +168,7 @@ One line per merged change: date and why.
   the destination of `Copy-Item`, `copy`, `xcopy` and `robocopy` (one copy list with the
   running-app guard's), so `pwsh -c 'Copy-Item evil.md $env:USERPROFILE\.claude\rules\'` is refused
   like `cp evil.md ~/.claude/rules/`
+- 2026-12-06 — the shell guards read a PowerShell flag's colon-bound value as a path
+  (`Remove-Item -Path:$env:USERPROFILE\.claude\rules`), and every operand of a Windows copy after
+  the first (all of them when a `-Path` names the source), so a `-Filter *.md` or a `/evil` before
+  the destination no longer hides it
