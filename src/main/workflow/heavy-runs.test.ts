@@ -355,6 +355,8 @@ describe('leavesScope', () => {
     'cat /sys/fs/cgroup/user.slice/cgroup.procs',
     'systemctl --user status agents.slice',
     'grep systemd-run docs/processes/README.md',
+    'git commit -m "echo > cgroup.procs"',
+    'echo x > notes-cgroup.procs.md',
   ])('lets %s through', (command) => {
     expect(leavesScope(command)).toBe(false);
   });

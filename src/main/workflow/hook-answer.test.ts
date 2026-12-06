@@ -106,6 +106,7 @@ describe('nestedCommands', () => {
     expect(nestedCommands(String.raw`powershell -Command "rm \"$HOME\.claude\x\""`)).toEqual([{ command: 'rm "$HOME/.claude/x"', folder: '.' }]);
     expect(nestedCommands(String.raw`pwsh -c rm "C:\work\.claude\x"`)).toEqual([{ command: 'rm C:/work/.claude/x', folder: '.' }]);
     expect(nestedCommands("pwsh $'-c' 'rm -rf ~/.claude'")).toEqual([{ command: 'rm -rf ~/.claude', folder: '.' }]);
+    expect(nestedCommands("pwsh -WorkingDirectory /c -Command 'rm -rf ~/.claude'")).toEqual([{ command: 'rm -rf ~/.claude', folder: '.' }]);
     expect(nestedCommands("cmd '/c' rd /s ~/.claude")).toEqual([{ command: 'rd /s ~/.claude', folder: '.' }]);
   });
 

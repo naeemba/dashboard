@@ -13,7 +13,7 @@
 
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, relative } from 'node:path';
-import { allCommands, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
+import { allCommands, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, textField, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -262,16 +262,15 @@ export const startsHeavyRun = (command: string) => anyReading(command, runsHeavy
 // the file instead.
 const startsRootedRun = (command: string) => anyReading(command, (words) => runsHeavy(words) && rootedAtTop(commandProgram(words)?.script ?? []));
 
-const CGROUP_PROCS = /cgroup\.procs\b/;
-const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*${CGROUP_PROCS.source}`);
+const CGROUP_PROCS = /(?:^|\/)cgroup\.procs$/;
 
 // Whether a command line moves work out of the pane's systemd scope: a `systemd-run` of its own, which
 // reaches the user's manager over D-Bus and starts an uncapped scope anywhere, or a pid written into a
-// cgroup's `cgroup.procs`, read in the line and in the files each command writes (writtenWords), so a
+// cgroup's `cgroup.procs`, read in the files each command writes (writtenWords), so a
 // quoted spelling (`> /sys/fs/cgroup/x/cgroup.pro''cs`) is the same file. The scope is no wall
 // (jobs-decision-1); this is the rail.
 export function leavesScope(command: string): boolean {
-  return CGROUP_WRITE.test(command) || allCommands(command).some((part) => invocation(part, 'systemd-run') !== null
+  return allCommands(command).some((part) => invocation(part, 'systemd-run') !== null
     || writtenWords(part).some((word) => CGROUP_PROCS.test(word)));
 }
 

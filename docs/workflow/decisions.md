@@ -196,7 +196,8 @@ Commands split at `;`, `&`, `|` and newlines outside quotes only, so `pkill -f "
 judged by its whole pattern; a `\` escape and a `#` comment open no quote, so `# it's stuck` on one
 line does not hide the `pkill` on the next; the quoted body of `sh -c` or `bash -c`,
 `powershell -Command`, `pwsh -c` or `cmd /c` (`//c` from Git Bash), its flag read as a word too
-(`pwsh $'-c'`), and the command a `find -exec`
+(`pwsh $'-c'`), each shell by its own flag only (`pwsh -wd /c -c …` runs what follows `-c`), and
+the command a `find -exec`
 runs, up to its `;` in any spelling (`\;`, `';'`, `$';'`), are judged as a command line of their
 own (`nestedCommands` in `hook-answer.ts`, the one reader of nested commands every guard shares).
 A verb's flags and operands are read as the words bash hands it as well as the line as written,

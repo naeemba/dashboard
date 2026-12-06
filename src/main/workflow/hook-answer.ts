@@ -202,7 +202,8 @@ const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase
 
 // The command line a shell is handed to run, as the outer bash hands it on: the operand after `sh -c`
 // (bash, zsh, dash too), its quotes taken off as any word's, or what a `powershell -Command`, `pwsh -c`
-// or `cmd /c` (`//c` from Git Bash) runs: the words after that flag, read as any word's (`pwsh $'-c'` is
+// or `cmd /c` (`//c` from Git Bash) runs, each shell's own flag only, so `pwsh -wd /c -c …` runs what
+// follows the `-c`: the words after that flag, read as any word's (`pwsh $'-c'` is
 // `pwsh -c`) and joined by a blank as PowerShell joins them, so `"rm \"$HOME\.claude\""` reaches
 // PowerShell as `rm "$HOME\.claude"`. cmd and PowerShell escape with `^` and a backtick, never `\`,
 // which is their path's separator: the `\` bash leaves in their body is handed on as `/`, which Windows
@@ -214,9 +215,11 @@ function shellBody(part: string): string | null {
     const flag = shell.words.findIndex((word) => /^-[^-]*c/.test(word));
     return flag === -1 ? null : firstOperand(shell.words.slice(flag));
   }
-  const words = invocation(part, WINDOWS_SHELLS)?.words ?? [];
-  const flag = words.findIndex((word) => /^(?:-c(?:ommand)?|\/\/?[ck])$/i.test(word));
-  return flag === -1 ? null : words.slice(flag + 1).join(' ').replaceAll('\\', '/');
+  const windows = invocation(part, WINDOWS_SHELLS);
+  if (!windows) return null;
+  const runs = /^cmd/i.test(windows.verb) ? /^\/\/?[ck]$/i : /^-c(?:ommand)?$/i;
+  const flag = windows.words.findIndex((word) => runs.test(word));
+  return flag === -1 ? null : windows.words.slice(flag + 1).join(' ').replaceAll('\\', '/');
 }
 
 // The first word of a shell's that is not an option, read from the `-c` cluster on (`-ec`, `-ce`): the
@@ -456,7 +459,8 @@ function timeReport(part: string): string[] {
   return [];
 }
 
-// The words of one simple command that name a file it writes, as written.
+// The words of one simple command that name a file it writes, as bash hands them (dequoted), unresolved
+// against any folder.
 export function writtenWords(part: string): string[] {
   const redirects = [...maskTests(maskQuotes(part)).matchAll(REDIRECT)].map((match) => ({ start: match.index, end: match.index + match[0].length, target: match[1].length }));
   const redirected = redirects.map(({ end, target }) => dequoted(part.slice(end - target, end)));
