@@ -8,7 +8,7 @@ import { NO_HOOKS } from '../app/git';
 import { failureLine } from './failure-line';
 import { readFlagWords } from './flags';
 import { isWriteVerb, onePullRequest, parseWriteCommand, type ParsedWrite, WRITE_HELP, WRITE_LINES } from './pull-request-write-cli';
-import { type GitHubPorts, isNetworkError, type ProgramAnswer, retried, RETRY_MINUTES, RETRY_WAITS_MS } from './gh-answer';
+import { type GitHubPorts, isNetworkError, lines, type ProgramAnswer, retried, RETRY_MINUTES, RETRY_WAITS_MS } from './gh-answer';
 import { checksRunning, onlySkipped } from '../board/pull-request-status';
 import { workflowRuns } from './workflow-triggers';
 import { baseMoved, baseMovedPast, BASE_MOVED_TRIES, BASE_MOVED_WAIT_MS } from './base-moved';
@@ -157,8 +157,6 @@ async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: st
   }
   return { ok: true, output: '' };
 }
-
-const lines = (output: string) => output.split('\n').map((line) => line.trim()).filter((line) => line !== '');
 
 // What the wait found: every check passed on the noted commit, or the answer to print. A failure's
 // detail comes first and its verdict last, so the last line is always the one to read. moved is a line
