@@ -653,7 +653,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   table,
   worktrees: worktrees.entries,
   slotOf: slotOfProject,
-  agentAtWorkIn: slotReadings.agentAtWorkIn,
+  worktreeHeld: (worktree, except) => workerAnswers.worktreeHeld(worktree, except),
   agentWorksIn,
   pausedOn: slotReadings.pausedOn,
   shellLivesIn,

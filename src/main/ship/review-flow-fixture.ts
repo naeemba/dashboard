@@ -4,7 +4,8 @@ import { readBoard, writeBoard } from '../board/board-store';
 import { DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
 import { DEFAULT_PRIORITY, emptyBoard, moveCardById, setPullRequest, type Board } from '../../shared/board/board';
 import { reviewSweep, type ReviewPorts, type ReviewSweep } from './review-flow';
-import type { CardMoveAnswer, Refused, WorktreeEntry } from '../../shared/app/bridge';
+import type { CardMoveAnswer, Refused, WorkerState, WorktreeEntry } from '../../shared/app/bridge';
+import { worktreeHeldText, type WorktreeHeld } from '../workers/worktree-held';
 import { isRefused } from '../actions/action';
 import { temporaryFolder } from '../testing/temporary-folder';
 
@@ -14,6 +15,10 @@ export const CARD = '7bd176c4-65d3-45b6-8237-58625797ea93';
 // card.move's answer for a move into Review that started nothing, and for one whose review answered.
 export const MOVED: CardMoveAnswer = { output: 'moved', ran: 'nothing', started: '' };
 export const reviewRan = (answer: { output: string } | Refused): CardMoveAnswer => (isRefused(answer) ? answer : { output: answer.output, ran: 'review', started: answer.output });
+
+// The worktreeHeld port as session-requests.ts answers it: held by `holder`, whose hooks last said `state`.
+export const heldBy = (holder: string | undefined, state?: WorkerState) => (worktree: string): WorktreeHeld | undefined => (
+  holder === undefined ? undefined : { holder, refused: worktreeHeldText(holder, worktree, state) });
 
 function folder(): string {
   return temporaryFolder('dashboard-review-');
@@ -71,7 +76,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
       slotOf: () => 0,
       agentWorksIn: () => false,
       pausedOn: () => null,
-      agentAtWorkIn: () => undefined,
+      worktreeHeld: () => undefined,
       shellLivesIn: async () => false,
       removeWorktree: async (worktreePath) => {
         log.removed.push(worktreePath);

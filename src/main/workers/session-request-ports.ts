@@ -20,7 +20,8 @@ import type { worktreeKeeper } from '../ship/worktree-keeper';
 import { finishedCardIn } from './auto-release';
 import type { PoolPorts } from './pane-pool-ports';
 import { checkRunFolder, holdsWorktree } from './run-folder';
-import { projectOfFolder, type SessionPorts } from './session-requests';
+import type { SessionPorts } from './session-requests';
+import { projectOfFolder } from './project-of-folder';
 import { paneCardIn } from './status-lines';
 import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
 

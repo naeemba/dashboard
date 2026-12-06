@@ -5,6 +5,7 @@ import { addCard, emptyBoard, setBranch } from '../../shared/board/board';
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { readBoard, writeBoard } from '../board/board-store';
 import { shipFlow, type ShipPorts } from './ship-flow';
+import { worktreeHeldText } from '../workers/worktree-held';
 import { BUMP_VERSION, NO_REVIEW_LOOP, REVIEW_LOOP } from '../skills/work-card-skill';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
@@ -25,7 +26,7 @@ function project(remote = 'origin'): string {
   return projectPath;
 }
 
-function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true, agentAtWorkIn: ShipPorts['agentAtWorkIn'] = () => undefined) {
+function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () => true, worktreeHeld: ShipPorts['worktreeHeld'] = () => undefined) {
   const asked: string[] = [];
   const prompts: string[] = [];
   const logged: string[] = [];
@@ -34,7 +35,7 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     recordWorktree: (recorded) => recorded,
     makeWorktree: () => Promise.resolve({ branch: 'trunk', worktreePath: projectPath }),
     attachPane: (entry, _, prompt): Promise<ShipResult> => { prompts.push(prompt); return Promise.resolve({ ok: true, entry, pane: '0:1' }); },
-    agentAtWorkIn,
+    worktreeHeld,
     dropDeadWorktrees: () => undefined,
     forgetReview: () => undefined,
     bumpsVersion: (path) => { asked.push(path); return true; },
@@ -93,10 +94,16 @@ describe('the prompt a ship starts its agent on', () => {
       cardId: 'card', title: 'the card', projectPath, branch: 'work', worktreePath: '/work/crm.worktrees/work', pane: 3,
       startedAt: new Date().toISOString(), reviewing: false,
     };
-    const { shipCard, prompts } = ports(projectPath, [existing], () => true, (worktree) => (worktree === existing.worktreePath ? '0:2' : undefined));
+    const heldBy = (state?: 'done') => (worktree: string) => (worktree === existing.worktreePath ? { holder: '0:2', refused: worktreeHeldText('0:2', worktree, state) } : undefined);
+    const { shipCard, prompts } = ports(projectPath, [existing], () => true, heldBy());
     expect(await shipCard(request(projectPath)))
-      .toEqual({ ok: false, message: '"the card" is already shipped on work, and 0:2 has an agent at work in it' });
+      .toEqual({ ok: false, message: '"the card" is already shipped on work, and 0:2 already has an agent at work in /work/crm.worktrees/work' });
     expect(prompts).toEqual([]);
+    const idle = ports(projectPath, [existing], () => true, heldBy('done'));
+    expect(await idle.shipCard(request(projectPath))).toEqual({
+      ok: false,
+      message: '"the card" is already shipped on work, and 0:2 is idle (done) and holds /work/crm.worktrees/work: pane send 0:2 to continue it, or pane release 0:2',
+    });
   });
 
   // A GitLab project kept on a remote called gitlab, and no origin: once refused as having no base.

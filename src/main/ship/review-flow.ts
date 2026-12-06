@@ -4,6 +4,7 @@ import { awaitsReview, followedPullRequest, intoReview, isCancelled, reviewPromp
 import { failureText } from '../../shared/errors/failure';
 import { allCards, cardById, type Board } from '../../shared/board/board';
 import type { CardMoveAnswer, Refused, ShipResult, WorktreeRemoval, WorktreeEntry } from '../../shared/app/bridge';
+import type { WorktreeHeld } from '../workers/worktree-held';
 import { isRefused, needless } from '../actions/action';
 import type { CardFollowAnswer } from '../actions/card/follow';
 import { entryForCard } from './worktree-store';
@@ -45,8 +46,9 @@ export type ReviewPorts = {
   // What that pane's agent waits on when it works only because it is paused (worker-roster.ts's
   // waitingText of its last stop), or null when it is at work in a turn or not at work at all.
   pausedOn: (slot: number, pane: number | null) => string | null;
-  // The worker at work in a worktree other than `except`, if one is (agent-in-worktree.ts).
-  agentAtWorkIn(worktree: string, except?: string): string | undefined;
+  // The worker at work in a worktree other than `except`, if one is (agent-in-worktree.ts), and the
+  // refusal saying so (worktree-held.ts).
+  worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined;
   // Whether any pane still has a shell standing in this folder — opened there, moved there with `cd`,
   // or running a program there that it started from somewhere else.
   // A finished card's worktree waits until this is false: the review pane you are typing a follow-up
@@ -331,8 +333,9 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // with the loop on, a start by hand stopped on a dirty worktree is retried either way, and a card
   // already marked is not retried at all.
   const startsBySweep = (cardId: string): boolean => (ports.autoLoop() || byHand.has(cardId)) && !reviewed.has(cardId);
-  function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string): void {
-    if (held.due(entry.cardId, reason)) ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, reason));
+  // `key` is what makes a hold the same one told before, the reason itself unless it names otherwise.
+  function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string, key = reason): void {
+    if (held.due(entry.cardId, key)) ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, reason));
   }
 
   // One card, start to finish. Every guard in it runs before the first await, and so does the mark,
@@ -532,16 +535,17 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     }
     // The card's own pane is asked above; any other agent in the worktree, one `pane run --in` put there,
     // would have the review's agent started beside it.
-    const other = ports.agentAtWorkIn(entry.worktreePath, pane);
+    const holding = ports.worktreeHeld(entry.worktreePath, pane);
     // The pane's agent stays present at its prompt until somebody closes the pane, so a start the sweep
     // made, which nobody is waiting on, says on the card what it is waiting for, and the next tick retries.
-    if (other !== undefined) {
-      const refused = `${other} has an agent at work in ${entry.worktreePath}`;
-      if (bySweep) {
-        editProjectBoard(ports, entry.projectPath, (board) => reviewRefused(board, id, refused));
-        tellHeld(entry, null, refused);
+    // Said once per holder: the words change as its agent goes between at work and done, and each turn
+    // it ran was a card comment and a notice to main.
+    if (holding !== undefined) {
+      if (bySweep && !held.said(id, holding.holder)) {
+        editProjectBoard(ports, entry.projectPath, (board) => reviewRefused(board, id, holding.refused));
+        tellHeld(entry, null, holding.refused, holding.holder);
       }
-      return early(refused);
+      return early(holding.refused);
     }
     const board = projectBoard(entry.projectPath);
     const pullRequest = finishedIn(entry, board);
