@@ -158,6 +158,10 @@ One line per merged change: date and why.
   guard's `open -a`, `osascript` and `systemctl` checks, read the words bash hands the verb, and
   not only the line: `find ~/.claude $'-delete'`, `find ~/.claude -exec rm -rf {} $';'` and
   `open -a $'Dashboard'` went through, and so did `rm -rf ~/.local/opt/dash''board`
+- 2026-12-06 — a `>` or `tee` into the installed app or a `cgroup.procs`, and the `-c` of a
+  `pwsh`, `powershell` or `cmd`, read the words bash hands them, and not only the line: a quoted
+  spelling of the app's folder or the cgroup file went through, and `pwsh $'-c' '…'` hid its body
+  from every guard
 - 2026-12-06 — the shell guards read the Windows home folder (`$USERPROFILE`, `$env:USERPROFILE`,
   `%USERPROFILE%`) as `~`, and PowerShell's and cmd's removals and moves (`Remove-Item`, `ri`, `rd`,
   `del`, `Move-Item`, `ren`…) as `rm` and `mv` (one list with the running-app guard's), so

@@ -76,6 +76,8 @@ describe('stopsRunningApp', () => {
     'unlink ~/.local/opt/dashboard/Dashboard',
     `find ~/.local/opt/dashboard -name '*.log' -delete`,
     'echo x > ~/.local/opt/dashboard/resources/app.asar',
+    "echo x > ~/.local/opt/dash''board/x",
+    "echo x | tee ~/.local/opt/dash''board/x",
     'cat x | tee /Applications/Dashboard.app/Contents/Info.plist',
     'rm -rf /c/Users/me/AppData/Local/Programs/Dashboard',
     'rm -rf "$LOCALAPPDATA/Programs/Dashboard"',
