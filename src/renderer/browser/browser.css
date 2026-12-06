@@ -12,7 +12,9 @@
 }
 
 .browser[hidden],
-.browser-tabs[hidden] {
+.browser-tabs[hidden],
+.browser-bar[hidden],
+.browser-step[hidden] {
   display: none;
 }
 
