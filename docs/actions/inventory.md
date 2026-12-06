@@ -123,8 +123,8 @@ settings, and stays.
 
 | Verb | Where | Doors | Bypass |
 |---|---|---|---|
-| record | `recordFriction`, `friction/friction-log.ts` | the guard hook (`guard-program.ts`); CLI `feedback` (`feedback-program.ts`); main: a memory kill (`main.ts`), the job runner (`job-runner.ts`), the pane pool (`pane-pool-ports.ts`) | one writer, which every door calls, and it changes nothing but the log; no action needed |
-| link, tick | `changeTriage`, `friction/friction-triage-store.ts` | IPC `friction:link`, `friction:tick`; CLI `feedback link`, `feedback handled` | one writer for the app and the command; no action needed |
+| record | `recordFriction`, `friction/friction-log.ts` | the guard hook (`guard-program.ts`); CLI `feedback`, in its own process with no app needed (`feedback-program.ts`); main: a memory kill (`main.ts`), the job runner (`job-runner.ts`), the pane pool (`pane-pool-ports.ts`) | one writer, which every door calls, and it changes nothing but the log; no action needed |
+| link, tick | `changeTriage`, `friction/friction-triage-store.ts` | IPC `friction:link`, `friction:tick`; CLI `feedback link`, `feedback handled`, in its own process with no app needed | one writer for the app and the command; no action needed |
 
 ### update
 
