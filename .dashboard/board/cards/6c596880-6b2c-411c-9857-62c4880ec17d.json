@@ -5,14 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-04T14:01:06.136Z",
-  "updatedAt": "2026-12-06T12:02:01.944Z",
+  "updatedAt": "2026-12-06T12:03:35.459Z",
   "branch": "shell-guards-read-the-line-with-a-real-shel",
+  "pullRequest": 558,
   "comments": [
     {
       "at": "2026-12-06T12:02:01.944Z",
       "body": "Parser evaluation, timed in node: tree-sitter-bash adds about 21 ms per hook call and reads `x<form feed>#rm` as a comment too, the same gap this card names. sh-syntax (mvdan/sh as wasm) adds 55-75 ms, is 4.4 MB and async only. So both gaps are fixed by hand in hook-answer.ts (workflow-decision-19), adding about 8 µs per line. The cleanup review found readers outside the shared loops still reading words their own way. Left for a follow-up: (1) pastWrappers cuts at \\s and dequotes \\S+ pieces, so `env X='a b' rm -rf ~/.claude` is not read (true before this change too); (2) the find -exec end regex knows only \\; ';' \";\", so `-exec rm {} $';'` gives no nested command; (3) `\\s-delete`, `\\s-fprint` (hook-answer.ts) and `-a\\s+[\"']?Dashboard` (running-app-guard.ts) match the raw line, so `$'-delete'` is missed. The fix for each is to read them from the words of invocation/wordsOf."
+    },
+    {
+      "at": "2026-12-06T12:03:35.407Z",
+      "body": "Pull request #558 opened: Shell guards cut words at bash's blanks and read $'…' as bash does https://github.com/naeemba/dashboard/pull/558"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 0
 }
