@@ -249,7 +249,8 @@ export function pastWrappers(part: string): string[] {
   let before = '';
   let failed = 0;
   for (const { start, word } of wordsAt(part)) {
-    const opens = /^[({]*(?!$)/.exec(word)?.[0].length ?? 0;
+    // The `(` and `{` opening the word, short of its last character.
+    const opens = word.search(/[^({]|.$/);
     for (let offset = 0; offset <= opens; offset += 1) {
       if (WRAPPED.test(before + word.slice(0, offset))) {
         readings.push(part.slice(start + offset));
