@@ -1,5 +1,64 @@
 # Changelog
 
+## v2.69.0 (2026-12-06)
+
+### What's new
+
+- pane send answers typed when the pane's session is being replaced, and the text is lost
+- Heavy-run guard: say the edits did not run, tell subagents about the queue, settle per-file loops, agree with job run
+- Work in another project goes through that project's main session, which reports back
+- Browser forms: snapshot shows required, invalid, section and dialogs; upload catches a file input made on click
+- Refusal and output wording: idle pane holding a worktree, budget gate next step, board --help, board show --brief
+- Browser eval: inline code, awaits a Promise, waits on a condition; read loads lazy content; clipboard writes work
+- Parallel worktree workers on a project without pull requests race on main
+- recordFriction has no row in the actions inventory
+- pr land retries a merge refused only because board commits moved the base
+- ship and review into a worktree an idle pane holds say so, not 'has an agent at work'
+- Browser has a back button beside the address bar
+- Shell guards read the line with a real shell parser instead of hand-rolled word splitting
+- Guards read a nested shell body as the outer shell hands it on
+- Heavy-run guard treats a test runner rooted at / or $HOME as a whole suite
+- Guards cut a wrapper's quoted value with a space as two words
+- browser read warns when the page text is suspiciously short, pointing at --scroll
+- browser screenshot --full warns when the page is too tall to read once shrunk
+- Browser snapshot reaches forms in iframes, including frames from another site
+- browser read --find returns only the sections of the page that match
+- browser click and type answer what changed, and snapshot takes a region
+- Shell guards: readers outside the shared loops still match the raw line
+- Guards do not expand the Windows home folder ($USERPROFILE, $env:USERPROFILE, %USERPROFILE%)
+- Shell guards: the last three raw-line readers (redirect into the installed app, cgroup write, pwsh $'-c')
+- Guards: an upper-case .EXE (CMD.EXE, PowerShell.EXE) hides a Windows shell
+
+### What's Changed
+* Refuse pane send while a review is replacing the pane's session by @naeemba in https://github.com/naeemba/dashboard/pull/548
+* Heavy-run guard: say the edits did not run, refuse per-file loops, tell subagents the queue, agree with job run by @naeemba in https://github.com/naeemba/dashboard/pull/549
+* Work in another project goes through that project's main by @naeemba in https://github.com/naeemba/dashboard/pull/550
+* Browser forms: snapshot shows sections, required and invalid; upload answers a button's file chooser by @naeemba in https://github.com/naeemba/dashboard/pull/551
+* Refusal and output wording: idle pane holding a worktree, run's next step, board help and show --brief, feedback over several ids by @naeemba in https://github.com/naeemba/dashboard/pull/552
+* Browser eval: inline code, awaited promises, --until, --timeout, --out; read scrolls lazy content by @naeemba in https://github.com/naeemba/dashboard/pull/553
+* Tell a --worktree worker who else is at work in the project's worktrees by @naeemba in https://github.com/naeemba/dashboard/pull/554
+* docs(actions): inventory row for recordFriction by @naeemba in https://github.com/naeemba/dashboard/pull/555
+* pr land merges again when only board commits moved the base by @naeemba in https://github.com/naeemba/dashboard/pull/556
+* ship and review into a worktree an idle pane holds say so, as pane run does by @naeemba in https://github.com/naeemba/dashboard/pull/557
+* Browser: back, forward and reload buttons beside the address bar by @naeemba in https://github.com/naeemba/dashboard/pull/559
+* Shell guards cut words at bash's blanks and read $'…' as bash does by @naeemba in https://github.com/naeemba/dashboard/pull/558
+* Guards dequote a cmd or PowerShell body as bash hands it on by @naeemba in https://github.com/naeemba/dashboard/pull/562
+* Heavy-run guard treats a test runner rooted at /, home or /tmp as heavy by @naeemba in https://github.com/naeemba/dashboard/pull/561
+* Guards cut a wrapper's quoted value with a space as one word by @naeemba in https://github.com/naeemba/dashboard/pull/564
+* browser read: note a short read of a tall page and point at --scroll by @naeemba in https://github.com/naeemba/dashboard/pull/565
+* browser screenshot --full: say when the page is too tall to read once shrunk by @naeemba in https://github.com/naeemba/dashboard/pull/567
+* Browser snapshot reaches forms in iframes, a frame from another site included by @naeemba in https://github.com/naeemba/dashboard/pull/566
+* browser read --find: print only the blocks of the page that match by @naeemba in https://github.com/naeemba/dashboard/pull/568
+* browser: click, type and press answer what changed; snapshot takes --selector or --near by @naeemba in https://github.com/naeemba/dashboard/pull/569
+* Shell guards: read find's -delete, -fprint, -exec end and open -a from the words bash hands the verb by @naeemba in https://github.com/naeemba/dashboard/pull/570
+* Shell guards: read the Windows home folder and PowerShell/cmd removals and moves by @naeemba in https://github.com/naeemba/dashboard/pull/571
+* Shell guards: read redirects into the app or a cgroup.procs, and a Windows shell's -c, from the words bash hands them by @naeemba in https://github.com/naeemba/dashboard/pull/572
+* Shell guards: read a Windows shell's .exe suffix in any case by @naeemba in https://github.com/naeemba/dashboard/pull/574
+* README: browser buttons and agent verbs, cross-project work via its main, pr land past board commits, board show --brief, job loops by @naeemba in https://github.com/naeemba/dashboard/pull/576
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.68.0...v2.69.0
+
 ## v2.68.0 (2026-12-04)
 
 ### What's new
