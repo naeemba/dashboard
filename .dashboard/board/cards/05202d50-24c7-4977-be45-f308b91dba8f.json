@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-06T13:37:45.468Z",
-  "updatedAt": "2026-12-06T13:52:36.594Z",
+  "updatedAt": "2026-12-06T14:02:31.114Z",
   "branch": "browser-screenshot-full-warns-when-the-page",
   "pullRequest": 567,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-06T13:52:36.522Z",
       "body": "Pull request #567 opened: browser screenshot --full: say when the page is too tall to read once shrunk https://github.com/naeemba/dashboard/pull/567"
+    },
+    {
+      "at": "2026-12-06T14:02:31.114Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. CI green on the head commit. Fix 3a284e7d: the shrink is now computed from the high-res tier's caps (2576 px long edge, 4784 tokens, warn below half scale) instead of the card's example 1.15 MP + 3:1 ratio, which warned on phone pages that aren't shrunk at all. The note now names the page's real height, not the 16000 px cap. Nothing left open."
     }
   ],
   "column": "Review",
