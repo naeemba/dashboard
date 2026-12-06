@@ -200,10 +200,11 @@ layout or capturing a failure.
   chooser included. Each snapshot attaches afresh (browser-decision-13); a ref
   into a frame still there is pointed at the new attachment, and one into a
   frame that has left says to take a new snapshot, as does `eval --frame`. A
-  frame that fails to answer (an ad that navigated away) is listed empty rather
-  than failing the snapshot, and each frame has its own 300, so a long host page
-  leaves an embedded form whole. A date picker's day, a span the page makes focusable
-  and labels, is listed as
+  frame keeps its name (`f2`) for the tab's life, a new frame taking the next
+  number (browser-decision-14). A frame that fails to answer (an ad that
+  navigated away) is listed empty rather than failing the snapshot, and each
+  frame has its own 300, so a long host page leaves an embedded form whole. A
+  date picker's day, a span the page makes focusable and labels, is listed as
   `generic`. Controls are listed in page order under a line naming their section
   (`in "Experience":`): the nearest heading before them, or the fieldset,
   dialog, region or form they are in, so two "Add" buttons tell apart. A field
@@ -225,7 +226,9 @@ layout or capturing a failure.
   snapshot or answer: a new address or title, a dialog that opened (with its
   controls and their refs) or closed, a field whose value or state changed
   (focus alone is no change), and what was added or taken away, nearest the
-  element acted on first; 12 lines at most.
+  element acted on first; 12 lines at most. An act whose look afterwards fails
+  (the click closed the tab) still answers as done, saying what changed could
+  not be read.
 - `upload <tab> <ref> <file>...` sets a file input's files, as the file dialog
   would, and the page gets its change event: a form's CV. A path is whole, from
   `~`, or from the folder the command runs in. A ref that is no file input, such

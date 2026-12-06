@@ -214,4 +214,8 @@ is pointed at the new session rather than gone stale after every click. What cli
 answer is the difference from the page as the last snapshot or summary saw it, not from a read
 taken just before the act: it costs one read of the page, not two, and a change the page made on
 its own since is one the agent has not seen either. The page is given a fixed 300 ms, then any load
-the act began, before it is read. (2026-12-06)
+the act began, before it is read. A frame's name is kept the same way, by its frame id: `f2` names
+the frame it first named for the tab's life, a new frame taking the next number, since a look runs
+after every act and the agent never sees the frames line it would print. Focus is left out of what
+a change is told by as its own field, not cut from the line's text, since the tree lists it before
+`required`. (2026-12-06)
