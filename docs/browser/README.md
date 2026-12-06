@@ -192,16 +192,15 @@ layout or capturing a failure.
   --frame` on a frame that has left. A frame that fails to answer (an ad that
   navigated away) is listed empty rather than failing the snapshot, and each
   frame has its own 300, so a long host page leaves an embedded form whole. A
-  date picker's
-  day, a span the page makes focusable and labels, is listed as `generic`. Controls
-  are listed in page order under a line naming their section (`in
-  "Experience":`): the nearest heading before them, or the fieldset, dialog,
-  region or form they are in, so two "Add" buttons tell apart. A field is marked
-  `required`, `invalid` or `disabled`, and the last line names each required
-  field still empty (`required fields still empty: e3 "Email"`), listed even
-  past the 300 the snapshot otherwise stops at: a box with no text, a box left
-  unticked, a radio group with none picked (named once, by the group), and a
-  dropdown still on its first option or marked invalid. A radio group is the
+  date picker's day, a span the page makes focusable and labels, is listed as
+  `generic`. Controls are listed in page order under a line naming their section
+  (`in "Experience":`): the nearest heading before them, or the fieldset,
+  dialog, region or form they are in, so two "Add" buttons tell apart. A field
+  is marked `required`, `invalid` or `disabled`, and the last line names each
+  required field still empty (`required fields still empty: e3 "Email"`), listed
+  even past the 300 the snapshot otherwise stops at: a box with no text, a box
+  left unticked, a radio group with none picked (named once, by the group), and
+  a dropdown still on its first option or marked invalid. A radio group is the
   browser's own, its form and `name`, read from the DOM, so two Yes/No questions
   in plain `<div>`s stay apart.
   Each `<input type=file>` is listed as role `file`, by its label or its `name`
