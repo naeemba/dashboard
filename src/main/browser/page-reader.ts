@@ -6,7 +6,8 @@
 // A text, or an element: its tag, its children, and a link's address.
 export type ReaderNode = string | [tag: string, children: ReaderNode[], href?: string];
 
-export type ReaderPage = { title: string; url: string; tree: ReaderNode | null };
+// `screens` is how many viewports tall the document scrolls, for the short-read note.
+export type ReaderPage = { title: string; url: string; tree: ReaderNode | null; screens: number };
 
 // Run in the page with the selector, or null for the page's main content: its <main> or <article>,
 // else the body. What no reader wants is left out where the DOM can still tell it: scripts and
@@ -17,7 +18,8 @@ export const READ_SCRIPT = `(selector) => {
     'FORM', 'BUTTON', 'SELECT', 'INPUT', 'TEXTAREA', 'DIALOG', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'IMG', 'PICTURE', 'HEAD']);
   const ROLES = /^(navigation|banner|contentinfo|complementary|search|dialog|menu|menubar)$/;
   const root = selector ? document.querySelector(selector) : (document.querySelector('main, article, [role="main"]') || document.body);
-  if (!root) return { title: document.title, url: location.href, tree: null };
+  const screens = (document.scrollingElement ?? document.documentElement).scrollHeight / innerHeight;
+  if (!root) return { title: document.title, url: location.href, tree: null, screens };
   const walk = (node) => {
     if (node.nodeType === 3) return node.textContent;
     if (node.nodeType !== 1) return null;
@@ -36,7 +38,7 @@ export const READ_SCRIPT = `(selector) => {
     }
     return node.tagName === 'A' && node.href ? [node.tagName.toLowerCase(), children, node.href] : [node.tagName.toLowerCase(), children];
   };
-  return { title: document.title, url: location.href, tree: walk(root) };
+  return { title: document.title, url: location.href, tree: walk(root), screens };
 }`;
 
 // What `browser read` gives when not told: a long article, and a fraction of any context.
@@ -139,10 +141,21 @@ export function readPage(page: ReaderPage, maxTokens: number): Reading {
   return { text: (end > 0 ? room.slice(0, end) : room).trimEnd(), tokens, cut: true };
 }
 
+// A whole-page read this short on a page this tall most likely missed sections the page loads only
+// once scrolled to: a LinkedIn profile read ~299 tokens and had no Projects. Not after --scroll,
+// which already did, nor for a selector, a part read on purpose.
+// ponytail: scroll height alone; a page scrolling an inner panel reads one screen and gets no note.
+const SHORT_READ_TOKENS = 500;
+const TALL_PAGE_SCREENS = 3;
+export function shortForPage(tokens: number, screens: number, { scroll, selector }: { scroll: boolean; selector: string | null }): boolean {
+  return !scroll && selector === null && tokens < SHORT_READ_TOKENS && screens >= TALL_PAGE_SCREENS;
+}
+
 // What `browser read` prints: the estimate first, so the agent knows what it spent and what it left.
-export function readingText(id: number, reading: Reading, maxTokens: number): string {
+export function readingText(id: number, reading: Reading, maxTokens: number, short = false): string {
   const estimate = reading.cut
     ? `tab ${id}: ~${maxTokens} of ~${reading.tokens} tokens; cut, so --max-tokens or --selector for the rest`
     : `tab ${id}: ~${reading.tokens} tokens`;
-  return `${estimate}\n\n${reading.text}`;
+  const note = short ? '\nshort for this page: content may load on scroll, try --scroll' : '';
+  return `${estimate}${note}\n\n${reading.text}`;
 }
