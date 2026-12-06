@@ -155,6 +155,7 @@ One line per merged change: date and why.
   so a wrapper's quoted value with a space (`env A="x y" rm ~/.claude/x`,
   `sudo -u "a b" rm ~/.claude/x`) no longer hides the verb behind it
 - 2026-12-06 — the shell guards read the Windows home folder (`$USERPROFILE`, `$env:USERPROFILE`,
-  `%USERPROFILE%`) as `~`, and PowerShell's and cmd's `Remove-Item`, `rd`, `del` and `erase` as
-  removals, so `pwsh -c 'Remove-Item -Recurse $env:USERPROFILE\.claude\rules'` and
+  `%USERPROFILE%`) as `~`, and PowerShell's and cmd's removals and moves (`Remove-Item`, `ri`, `rd`,
+  `del`, `Move-Item`, `ren`…) as `rm` and `mv` (one list with the running-app guard's), so
+  `pwsh -c 'Remove-Item -Recurse $env:USERPROFILE\.claude\rules'` and
   `cmd //c "rd /s /q %USERPROFILE%\.claude\rules"` are refused like `rm -rf ~/.claude/rules`

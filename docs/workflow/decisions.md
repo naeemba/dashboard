@@ -446,7 +446,8 @@ its own path; the path's links are followed too (`src/main/workflow/shared-tooli
 refusal says to ask main in the report. What the shell guard reads (`shellWrites` in
 `hook-answer.ts`, which the board guard reads too): a redirect outside quotes (`>|` included),
 `tee`, `sed -i`/`perl -i`, the paths of `rm`, `mv`, `touch`, `mkdir` and the like, PowerShell's
-and cmd's `Remove-Item`, `rd`, `del` and `erase` among them (and `mv`'s
+and cmd's removals and moves (`Remove-Item`, `ri`, `rd`, `del`, `Move-Item`, `ren`…) among them
+(and `mv`'s
 `-t`/`--target-directory` folder), and the `-t` folder or last path of `cp`, `install` and `ln`
 (only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
 inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's

@@ -79,6 +79,8 @@ describe('shared-tooling guard', () => {
     expect(runs(String.raw`cmd //c "rd /s /q %USERPROFILE%\.claude\rules"`)).toBe(true);
     expect(runs(String.raw`cmd /c "DEL %userprofile%\.claude\settings.json"`)).toBe(true);
     expect(runs('rm -rf "$USERPROFILE/.claude/rules"')).toBe(true);
+    expect(runs(String.raw`pwsh -c 'ri -r $env:USERPROFILE\.claude\rules'`)).toBe(true);
+    expect(runs(String.raw`cmd //c "move %USERPROFILE%\.claude\rules x"`)).toBe(true);
     expect(runs(String.raw`cmd //c "rd /s /q %USERPROFILE%\work\old"`)).toBe(false);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
