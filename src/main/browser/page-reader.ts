@@ -158,11 +158,14 @@ export function shortForPage(tokens: number, screens: number, { scroll, selector
   return !scroll && selector === null && tokens < SHORT_READ_TOKENS && screens >= TALL_PAGE_SCREENS;
 }
 
+// Under the estimate of a read shortForPage calls short, a whole read or a --find.
+export const SHORT_NOTE = '\nshort for this page: content may load on scroll, try --scroll';
+
 // What `browser read` prints: the estimate first, so the agent knows what it spent and what it left.
 export function readingText(id: number, reading: Reading, maxTokens: number, short = false): string {
   const estimate = reading.cut
     ? `tab ${id}: ~${maxTokens} of ~${reading.tokens} tokens; cut, so --max-tokens or --selector for the rest`
     : `tab ${id}: ~${reading.tokens} tokens`;
-  const note = short ? '\nshort for this page: content may load on scroll, try --scroll' : '';
+  const note = short ? SHORT_NOTE : '';
   return `${estimate}${note}\n\n${reading.text}`;
 }

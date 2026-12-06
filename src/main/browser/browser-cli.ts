@@ -132,7 +132,7 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       if (typed !== undefined && (maxTokens === null || maxTokens < 1)) return refuse('--max-tokens takes a whole number above 0');
       const find = flags.get('find') ?? null;
       const pattern = find === null ? null : findPattern(find);
-      if (pattern !== null && !(pattern instanceof RegExp)) return refuse(pattern.refused);
+      if (pattern !== null && 'refused' in pattern) return refuse(pattern.refused);
       return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null, scroll: flags.has('scroll'), find } };
     }
     case 'screenshot': {

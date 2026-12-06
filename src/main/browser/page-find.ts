@@ -2,12 +2,13 @@
 // a block either side, so an agent after one fact spends its tokens on that fact and not the page.
 // It works on the markdown readPage makes, a block a line: a paragraph, a list item, a table row.
 import vm from 'node:vm';
+import type { Refused } from '../../shared/app/bridge';
 import { failureText } from '../../shared/errors/failure';
-import { cutToTokens, estimateTokens, pageBody, pageHeader, type ReaderPage, type Reading } from './page-reader';
+import { cutToTokens, estimateTokens, pageBody, pageHeader, SHORT_NOTE, type ReaderPage, type Reading } from './page-reader';
 
 // Text is found anywhere in a block, in any case; `/source/flags` is a regular expression, in any
 // case too. g and y are dropped: they make a pattern remember where it last matched.
-export function findPattern(typed: string): RegExp | { refused: string } {
+export function findPattern(typed: string): RegExp | Refused {
   if (typed.trim() === '') return { refused: '--find takes the text or /regex/ to look for' };
   const literal = /^\/(.+)\/([a-z]*)$/s.exec(typed);
   if (literal === null) return new RegExp(typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
@@ -22,7 +23,7 @@ export type Found = Reading & { matches: number; pageTokens: number };
 
 // A pattern that backtracks without end, (a+)+ on a long line, would hold the app's main process and
 // every pane with it, so the lines are tested in a context the time limit stops.
-const FIND_TIMEOUT_MS = 1000;
+const FIND_TIMEOUT_MS = 200;
 export function matchingLines(lines: readonly string[], pattern: RegExp, timeout = FIND_TIMEOUT_MS): boolean[] | null {
   try {
     return vm.runInNewContext('lines.map((line) => pattern.test(line))', { lines, pattern }, { timeout }) as boolean[];
@@ -37,39 +38,38 @@ const HEADING = /^#{1,6} /;
 // heading; '…' where blocks between two shown ones were left out. A fence line is no block: a match
 // inside code shows its line alone.
 // ponytail: a block is a line, so a long paragraph is shown whole; split by sentence if that costs.
-export function findInPage(page: ReaderPage, pattern: RegExp, maxTokens: number): Found | { refused: string } {
+export function findInPage(page: ReaderPage, pattern: RegExp, maxTokens: number): Found | Refused {
   const header = pageHeader(page);
   const body = pageBody(page);
   const pageTokens = estimateTokens(`${header}\n\n${body}`);
   const lines = body.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('```'));
   const hits = matchingLines(lines, pattern);
-  if (hits === null) return { refused: `--find ${pattern.source} took over ${FIND_TIMEOUT_MS / 1000}s on this page; try a simpler pattern` };
+  if (hits === null) return { refused: `--find ${pattern.source} took over ${FIND_TIMEOUT_MS} ms on this page; try a simpler pattern` };
   let heading = -1;
   const sectionOf = lines.map((line, at) => (HEADING.test(line) ? (heading = at) : heading));
   const shown = new Set<number>();
-  let matches = 0;
   hits.forEach((hit, at) => {
     if (!hit) return;
-    matches += 1;
     for (const near of [at - 1, at, at + 1]) if (sectionOf[near] === sectionOf[at]) shown.add(near);
   });
   const out: string[] = [];
-  let last = -2;
+  let last = -2; // no line: its section is undefined, so the first shown line opens one
   for (const at of [...shown].sort((a, b) => a - b)) {
     const section = sectionOf[at];
-    if (last < 0 || sectionOf[last] !== section) {
+    if (sectionOf[last] !== section) {
       out.push('');
       if (section >= 0 && !shown.has(section)) out.push(lines[section]);
     } else if (at !== last + 1) out.push('…');
     out.push(lines[at]);
     last = at;
   }
+  const matches = hits.filter(Boolean).length;
   return { ...cutToTokens(`${header}\n${out.join('\n')}`.trimEnd(), maxTokens), matches, pageTokens };
 }
 
 // What `browser read --find` prints: how many blocks matched and that the rest was left out, first.
 export function foundText(id: number, found: Found, typed: string, maxTokens: number, short = false): string {
-  const note = short ? '\nshort for this page: content may load on scroll, try --scroll' : '';
+  const note = short ? SHORT_NOTE : '';
   if (found.matches === 0) return `tab ${id}: no match for ${typed} in ~${found.pageTokens} tokens${note}\n\n${found.text}`;
   const count = `${found.matches} ${found.matches === 1 ? 'match' : 'matches'} for ${typed}`;
   const spent = found.cut

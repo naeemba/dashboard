@@ -163,7 +163,7 @@ layout or capturing a failure.
   `no match for <text>` with the page's estimate, under the title and address.
   Works with `--selector` and `--scroll`, and is cut at `--max-tokens` like a
   read. A pattern that does not compile is refused before the app is asked,
-  and one still matching after a second is stopped and refused, so a pattern
+  and one still matching after 200 ms is stopped and refused, so a pattern
   that backtracks without end never holds the app.
 - `screenshot <tab> [--full] [--element <css>]` saves a PNG in the app's user
   data folder, under `browser-files/` (only you read it), and prints its

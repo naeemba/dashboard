@@ -263,7 +263,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   async function read(id: number, { maxTokens, selector, scroll, find }: ReadOptions): Promise<string | Refused> {
     const pattern = find === null ? null : findPattern(find);
-    if (pattern !== null && !(pattern instanceof RegExp)) return pattern;
+    if (isRefused(pattern)) return pattern;
     if (scroll) await evaluate(id, `(${SCROLL_SCRIPT})(${LAZY_STEPS})`).catch(() => undefined);
     const page = await evaluate(id, `(${READ_SCRIPT})(${JSON.stringify(selector)})`);
     if ('thrown' in page) return { refused: selector === null ? `tab ${id}'s page could not be read: ${page.thrown}` : notASelector(selector, page.thrown) };
@@ -272,7 +272,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     const budget = maxTokens ?? DEFAULT_READ_TOKENS;
     if (find !== null && pattern !== null) {
       const found = findInPage(value, pattern, budget);
-      if ('refused' in found) return found;
+      if (isRefused(found)) return found;
       return foundText(id, found, find, budget, shortForPage(found.pageTokens, value.screens, { scroll, selector }));
     }
     const reading = readPage(value, budget);
