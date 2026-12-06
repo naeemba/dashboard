@@ -71,6 +71,11 @@ stamp="$(node -p 'require("./package.json").version')+$(git rev-parse --short=12
 grep -a -q -F "$stamp" "$staged/$resources/app.asar" || { rm -rf "$staged"; echo "Stopped: the build does not carry $stamp; $installed is unchanged."; exit 1; }
 # Without app.asar.unpacked the build has no Claude binary, spawn-helper or commands to run.
 [ -d "$staged/$resources/app.asar.unpacked" ] || { rm -rf "$staged"; echo "Stopped: the build has no app.asar.unpacked (asar unpacks nothing when the build path holds a dot folder: $repo); $installed is unchanged."; exit 1; }
+# The command bundles run under plain node, where electron is not there to load: one that requires
+# it fails every `dashboard` and `board` call (2.69.0, through an import of browser-page.ts).
+for entry in "$staged/$resources"/app.asar.unpacked/.vite/build/*-cli-entry.js; do
+  ! grep -q 'require("electron")' "$entry" || { rm -rf "$staged"; echo "Stopped: $(basename "$entry") requires electron, which plain node cannot load; $installed is unchanged."; exit 1; }
+done
 # Windows refuses to rename a folder whose Dashboard.exe is running; stop then, with the installed build in place.
 if [ -d "$installed" ]; then
   mv "$installed" "$previous" || { rm -rf "$staged"; echo "Stopped: could not move $installed aside (on Windows, a Dashboard running from it holds it); it is unchanged. Quit it yourself and run this again."; exit 1; }

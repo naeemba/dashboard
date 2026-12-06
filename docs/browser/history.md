@@ -81,3 +81,7 @@ One line per merged change: date and why.
 - 2026-12-06 — `browser read --find` prints only the blocks that match, under
   their heading with a block either side, because an agent after one fact
   read up to 4000 tokens of the page or guessed a `--selector`
+- 2026-12-06 — the browser file folder and its read rule moved out of
+  `browser-page.ts`, because `dispatch.ts` imported them there and 2.69.0's
+  `dashboard` and `board` commands failed with "Cannot find module 'electron'";
+  `rebuild.sh` now stops on a command bundle that requires electron
