@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-05T23:28:25.102Z",
-  "updatedAt": "2026-12-06T11:38:44.724Z",
+  "updatedAt": "2026-12-06T11:43:35.020Z",
   "branch": "ship-and-review-into-a-worktree-an-idle-pan",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 557,
+  "comments": [
+    {
+      "at": "2026-12-06T11:43:34.992Z",
+      "body": "Pull request #557 opened: ship and review into a worktree an idle pane holds say so, as pane run does https://github.com/naeemba/dashboard/pull/557"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
