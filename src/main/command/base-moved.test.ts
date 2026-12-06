@@ -34,14 +34,19 @@ describe('a land whose merge GitHub refused because the base moved', () => {
     expect(await landPullRequest(rewritten.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('main was rewritten since the checks (diverged of base000)') });
     const unanswered = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [green], 'pr merge': [baseMoved], 'api --hostname': [{ ok: false, output: 'HTTP 404' }] });
     expect(await landPullRequest(unanswered.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('HTTP 404\n\nmain moved since the checks, and gh could not say what it gained') });
-    expect(merges(rewritten) + merges(unanswered)).toBe(2);
+    const blank = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [green], 'pr merge': [baseMoved], 'api --hostname': [{ ok: true, output: '' }] });
+    expect(await landPullRequest(blank.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('main was rewritten since the checks (no answer of base000)') });
+    expect(merges(rewritten) + merges(unanswered) + merges(blank)).toBe(3);
   });
 
-  it('stops without comparing when gh gave no base commit for the head', async () => {
+  it('stops without comparing when gh gave no base commit or url for the head', async () => {
     const noBase = { ok: true, output: 'OPEN abc123 main MERGEABLE https://github.com/acme/api/pull/12 fix-it' };
     const github = fakeGitHub({ 'pr view': [noBase, noBase, noBase], 'pr checks': [green], 'pr merge': [baseMoved] });
     expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('gh gave no repository or base commit for 12 to compare') });
     expect(github.asked).not.toContain(COMPARE);
+    const noUrl = { ok: true, output: 'OPEN abc123 main MERGEABLE' };
+    const urlless = fakeGitHub({ 'pr view': [noUrl, noUrl, noUrl], 'pr checks': [green], 'pr merge': [baseMoved] });
+    expect(await landPullRequest(urlless.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('gh gave no repository or base commit for 12 to compare') });
   });
 
   it('merges again at most BASE_MOVED_TRIES times, then says gh refused', async () => {
