@@ -5,14 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-06T13:37:45.468Z",
-  "updatedAt": "2026-12-06T13:48:25.718Z",
+  "updatedAt": "2026-12-06T13:52:36.594Z",
   "branch": "browser-screenshot-full-warns-when-the-page",
+  "pullRequest": 567,
   "comments": [
     {
       "at": "2026-12-06T13:48:25.718Z",
       "body": "Overlap before starting: PR #566 (card 8f1d259e, iframe snapshot) changes src/main/browser/browser-page.ts, src/main/skills/dashboard-browser-skill.ts and docs/browser/{README,decisions,history}.md. This card needs browser-page.ts (fullShot/screenshot, lines 274-299, which #566 does not touch: it changes evaluate/scriptAnswer/snapshot), plus a new decision module + test, one line in dashboard-browser-skill.ts, and docs/browser. Card 692e893f (click/type answer what changed, snapshot region) has no commits yet but will likely touch browser-page.ts and the skill too. Expected conflicts: textual only (skill line, history.md line, possibly a decision id)."
+    },
+    {
+      "at": "2026-12-06T13:52:36.522Z",
+      "body": "Pull request #567 opened: browser screenshot --full: say when the page is too tall to read once shrunk https://github.com/naeemba/dashboard/pull/567"
     }
   ],
-  "column": "Doing",
-  "order": 1
+  "column": "Review",
+  "order": 2
 }
