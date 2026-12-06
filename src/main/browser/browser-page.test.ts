@@ -44,32 +44,43 @@ describe('read', () => {
     const { page } = fakePage({
       'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'SyntaxError: \'##\' is not valid\n    at <anonymous>' } } },
     });
-    await expect(page.reads.read('3:1', 4, { maxTokens: null, selector: '##', scroll: false }))
+    await expect(page.reads.read('3:1', 4, { maxTokens: null, selector: '##', scroll: false, find: null }))
       .resolves.toEqual({ refused: '## is not a selector the page takes: SyntaxError: \'##\' is not valid' });
   });
 
   it('falls back to the exception\'s text, and refuses a selector that matched nothing', async () => {
     const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught' } } });
-    await expect(thrown.page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false }))
+    await expect(thrown.page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false, find: null }))
       .resolves.toEqual({ refused: 'tab 4\'s page could not be read: Uncaught' });
     const empty = fakePage({ 'Runtime.evaluate': { result: { value: { tree: null } } } });
-    await expect(empty.page.reads.read('3:1', 4, { maxTokens: null, selector: 'main', scroll: false }))
+    await expect(empty.page.reads.read('3:1', 4, { maxTokens: null, selector: 'main', scroll: false, find: null }))
       .resolves.toEqual({ refused: 'nothing in tab 4 matches main' });
   });
 
   it('scrolls the page first only when asked', async () => {
     const scrolls = async (scroll: boolean) => {
       const { page, sent } = fakePage({ 'Runtime.evaluate': { result: { value: { tree: null } } } });
-      await page.reads.read('3:1', 4, { maxTokens: null, selector: 'main', scroll });
+      await page.reads.read('3:1', 4, { maxTokens: null, selector: 'main', scroll, find: null });
       return sent.filter((line) => line.includes('scrollTop')).length;
     };
     expect(await scrolls(false)).toBe(0);
     expect(await scrolls(true)).toBe(1);
   });
 
+  it('prints only the blocks --find matches, and refuses a pattern that is no regular expression', async () => {
+    const tree = ['main', [['h2', ['Pay']], ['p', ['Salary: 90k']], ['h2', ['Team']], ['p', ['Five people']]]];
+    const { page } = fakePage({ 'Runtime.evaluate': { result: { value: { title: 'Job', url: 'https://example.com/job', tree, screens: 1 } } } });
+    const answer = await page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false, find: 'salary' });
+    expect(answer).toMatch(/^tab 4: 1 match for salary, ~\d+ tokens; the rest of the page's ~\d+ left out\n/);
+    expect(answer).toContain('## Pay\nSalary: 90k');
+    expect(answer).not.toContain('Five people');
+    await expect(page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false, find: '/(/' }))
+      .resolves.toMatchObject({ refused: expect.stringMatching(/^--find \/\(\/ is not a regular expression: /) });
+  });
+
   it('reads only a tab the pane holds', async () => {
     const { page, sent } = fakePage({});
-    await expect(page.reads.read('3:2', 4, { maxTokens: null, selector: null, scroll: false })).resolves.toEqual({ refused: 'tab 4 is held by pane 3:1' });
+    await expect(page.reads.read('3:2', 4, { maxTokens: null, selector: null, scroll: false, find: null })).resolves.toEqual({ refused: 'tab 4 is held by pane 3:1' });
     expect(sent).toEqual([]);
   });
 });
@@ -78,7 +89,7 @@ describe('read', () => {
 describe('every read of the page', () => {
   const NOT_THE_PAGE = ['tabs', 'console', 'network'];
   const ask: Record<string, (page: ReturnType<typeof fakePage>['page']) => Promise<unknown>> = {
-    read: (page) => page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false }),
+    read: (page) => page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false, find: null }),
     screenshot: (page) => page.reads.screenshot('3:1', 4, { full: true, element: null }),
     snapshot: (page) => page.reads.snapshot('3:1', 4, undefined),
   };

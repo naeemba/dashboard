@@ -23,9 +23,11 @@ describe('parseBrowserCommand', () => {
   it('reads each verb\'s words and flags', () => {
     expect(command('go', '3', 'example.com')).toEqual({ verb: 'go', tab: 3, url: 'example.com' });
     expect(command('resize', '3', '390x844')).toEqual({ verb: 'resize', tab: 3, width: 390, height: 844 });
-    expect(command('read', '3', '--max-tokens', '800', '--selector', '#main')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: '#main', scroll: false });
-    expect(command('read', '3')).toEqual({ verb: 'read', tab: 3, maxTokens: null, selector: null, scroll: false });
-    expect(command('read', '3', '--scroll')).toEqual({ verb: 'read', tab: 3, maxTokens: null, selector: null, scroll: true });
+    expect(command('read', '3', '--max-tokens', '800', '--selector', '#main')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: '#main', scroll: false, find: null });
+    expect(command('read', '3')).toEqual({ verb: 'read', tab: 3, maxTokens: null, selector: null, scroll: false, find: null });
+    expect(command('read', '3', '--scroll')).toEqual({ verb: 'read', tab: 3, maxTokens: null, selector: null, scroll: true, find: null });
+    expect(command('read', '3', '--find', '/salary|pay/', '--selector', 'main'))
+      .toEqual({ verb: 'read', tab: 3, maxTokens: null, selector: 'main', scroll: false, find: '/salary|pay/' });
     expect(command('screenshot', '3', '--full')).toEqual({ verb: 'screenshot', tab: 3, full: true, element: null });
     expect(command('screenshot', '3', '--element', '.card')).toEqual({ verb: 'screenshot', tab: 3, full: false, element: '.card' });
     expect(command('click', '3', 'e4')).toEqual({ verb: 'click', tab: 3, ref: 'e4' });
@@ -46,9 +48,10 @@ describe('parseBrowserCommand', () => {
     expect(command('resize', '3', 'phone')).toBe('browser resize takes a tab id and a size, like 390x844');
     expect(command('read', '3', '--max-tokens', '0')).toBe('--max-tokens takes a whole number above 0');
     expect(command('read', '3', '--max-tokens')).toBe('--max-tokens needs a value');
+    expect(command('read', '3', '--find', '')).toBe('--find takes the text or /regex/ to look for');
     expect(command('screenshot', '3', '--full', '--element', 'a')).toBe('a screenshot is of the full page or of one element, not both');
     expect(command('click', '3', 'e1', '--full')).toBe('no --full here; this command takes no flags');
-    expect(command('read', '3', '--max-tokens=800')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: null, scroll: false });
+    expect(command('read', '3', '--max-tokens=800')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: null, scroll: false, find: null });
     expect(command('open')).toBe('browser open takes one address');
     expect(command('eval', '3')).toBe('browser eval takes a tab id and a script file, or a tab id and --code');
     expect(command('eval', '3', 'jobs.js', '--code', '1')).toBe('browser eval takes a tab id and a script file, or a tab id and --code');

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { readFlagMap } from '../command/flags';
 import { wholePath } from '../app/whole-path';
 import { wholeNumber } from './browser-tabs';
+import { findPattern } from './page-find';
 import { DEFAULT_READ_TOKENS } from './page-reader';
 import type { ScriptOptions } from '../actions/browser/browser-ports';
 
@@ -22,7 +23,7 @@ export type BrowserCommand =
   | ({ verb: typeof ON_TAB_ONLY[number] } & OnTab)
   | ({ verb: 'go'; url: string } & OnTab)
   | ({ verb: 'resize'; width: number; height: number } & OnTab)
-  | ({ verb: 'read'; maxTokens: number | null; selector: string | null; scroll: boolean } & OnTab)
+  | ({ verb: 'read'; maxTokens: number | null; selector: string | null; scroll: boolean; find: string | null } & OnTab)
   | ({ verb: 'screenshot'; full: boolean; element: string | null } & OnTab)
   | ({ verb: 'click'; ref: string } & OnTab)
   | ({ verb: 'type'; ref: string; text: string } & OnTab)
@@ -60,9 +61,11 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser back|forward|reload <tab>
   browser resize <tab> <width>x<height>       lay the page out at that size, as a phone: 390x844
   browser reset <tab>                         lay it out at the view's own size again
-  browser read <tab> [--max-tokens <n>] [--selector <css>] [--scroll]
+  browser read <tab> [--max-tokens <n>] [--selector <css>] [--scroll] [--find "<text>|/regex/"]
                                               the page's main content as markdown, read here;
-                                              --scroll first loads what appears on scrolling
+                                              --scroll first loads what appears on scrolling;
+                                              --find prints only the blocks that match, each
+                                              under its heading with a block either side
   browser screenshot <tab> [--full] [--element <css>]
                                               a PNG of the page; prints its path
   browser snapshot <tab>                      what can be clicked or typed in, each with a ref (e3)
@@ -98,7 +101,7 @@ const refuse = (message: string): Parsed => ({ ok: false, message });
 const FLAGS: Record<string, [string[], string[]]> = {
   open: [['project'], []],
   tabs: [['project'], []],
-  read: [['max-tokens', 'selector'], ['scroll']],
+  read: [['max-tokens', 'selector', 'find'], ['scroll']],
   screenshot: [['element'], ['full']],
   eval: [['wait-for', 'until', 'timeout', 'code', 'out', 'frame'], []],
 };
@@ -128,7 +131,10 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       const typed = flags.get('max-tokens');
       const maxTokens = typed === undefined ? null : wholeNumber(typed);
       if (typed !== undefined && (maxTokens === null || maxTokens < 1)) return refuse('--max-tokens takes a whole number above 0');
-      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null, scroll: flags.has('scroll') } };
+      const find = flags.get('find') ?? null;
+      const pattern = find === null ? null : findPattern(find);
+      if (pattern !== null && 'refused' in pattern) return refuse(pattern.refused);
+      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null, scroll: flags.has('scroll'), find } };
     }
     case 'screenshot': {
       const element = flags.get('element') ?? null;

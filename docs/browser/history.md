@@ -75,3 +75,6 @@ One line per merged change: date and why.
 - 2026-12-06 — `browser screenshot --full` says when a page is too tall to read
   once shrunk to the model's 2576-pixel long edge and 3.75 megapixels, because
   a 16000-pixel page arrives as an unreadable strip and its tokens buy nothing
+- 2026-12-06 — `browser read --find` prints only the blocks that match, under
+  their heading with a block either side, because an agent after one fact
+  read up to 4000 tokens of the page or guessed a `--selector`

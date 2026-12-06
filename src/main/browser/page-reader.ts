@@ -129,17 +129,24 @@ function tidy(text: string): string {
 
 export type Reading = { text: string; tokens: number; cut: boolean };
 
-// The page as markdown under its title and address, cut at the last line that fits `maxTokens`.
-export function readPage(page: ReaderPage, maxTokens: number): Reading {
-  const base = URL.parse(page.url);
-  const body = page.tree === null ? '' : tidy(markdown(page.tree, base));
-  const whole = [`# ${oneLine(page.title) || page.url}`, page.url, '', body].join('\n').trimEnd();
+// The page's title and address, the first lines of every read.
+export const pageHeader = (page: ReaderPage): string => `# ${oneLine(page.title) || page.url}\n${page.url}`;
+
+// The page's content as markdown, one block a line, blank lines between them.
+export const pageBody = (page: ReaderPage): string => (page.tree === null ? '' : tidy(markdown(page.tree, URL.parse(page.url))));
+
+// The text whole when it fits `maxTokens`, else cut at the last line that does.
+export function cutToTokens(whole: string, maxTokens: number): Reading {
   const tokens = estimateTokens(whole);
   if (tokens <= maxTokens) return { text: whole, tokens, cut: false };
   const room = whole.slice(0, maxTokens * 4);
   const end = room.lastIndexOf('\n');
   return { text: (end > 0 ? room.slice(0, end) : room).trimEnd(), tokens, cut: true };
 }
+
+// The page as markdown under its title and address, cut at the last line that fits `maxTokens`.
+export const readPage = (page: ReaderPage, maxTokens: number): Reading =>
+  cutToTokens([pageHeader(page), '', pageBody(page)].join('\n').trimEnd(), maxTokens);
 
 // A whole-page read this short on a page this tall most likely missed sections the page loads only
 // once scrolled to: a LinkedIn profile read ~299 tokens and had no Projects. Not after --scroll,
@@ -151,11 +158,14 @@ export function shortForPage(tokens: number, screens: number, { scroll, selector
   return !scroll && selector === null && tokens < SHORT_READ_TOKENS && screens >= TALL_PAGE_SCREENS;
 }
 
+// Under the estimate of a read shortForPage calls short, a whole read or a --find.
+export const SHORT_NOTE = '\nshort for this page: content may load on scroll, try --scroll';
+
 // What `browser read` prints: the estimate first, so the agent knows what it spent and what it left.
 export function readingText(id: number, reading: Reading, maxTokens: number, short = false): string {
   const estimate = reading.cut
     ? `tab ${id}: ~${maxTokens} of ~${reading.tokens} tokens; cut, so --max-tokens or --selector for the rest`
     : `tab ${id}: ~${reading.tokens} tokens`;
-  const note = short ? '\nshort for this page: content may load on scroll, try --scroll' : '';
+  const note = short ? SHORT_NOTE : '';
   return `${estimate}${note}\n\n${reading.text}`;
 }

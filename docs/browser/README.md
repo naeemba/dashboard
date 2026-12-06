@@ -153,6 +153,22 @@ layout or capturing a failure.
   long page pays about 4 seconds. A read without `--scroll` or `--selector`
   under 500 tokens of a page 3 or more screens tall says under its estimate
   that the content may load on scroll, and to try `--scroll`.
+- `read <tab> --find "<text>|/regex/"` prints only the blocks of that markdown
+  that match (a paragraph, a list item, a table row; a heading matches too),
+  each under its nearest heading with the block before and after it from the
+  same section, and `…` where blocks between two shown ones, or between the
+  heading and its first shown block, were left out. A `# ` line in code is
+  code, not a heading, and shown code lines are printed inside a fence.
+  Text matches in any case, its regex characters meant literally; `/source/`
+  is a regular expression, also in any case, and so is
+  `/source/flags` when all after the last slash are flags (`/a/is`), so a
+  path such as `/jobs/apply` is text. The first line says how many
+  blocks matched, what it printed and the page's whole estimate, left out; or
+  `no match for <text>` with the page's estimate, under the title and address.
+  Works with `--selector` and `--scroll`, and is cut at `--max-tokens` like a
+  read. A pattern that does not compile is refused before the app is asked,
+  and one still matching after 200 ms is stopped and refused, so a pattern
+  that backtracks without end never holds the app.
 - `screenshot <tab> [--full] [--element <css>]` saves a PNG in the app's user
   data folder, under `browser-files/` (only you read it), and prints its
   path. A full page is cut at 4000 by 16000 pixels. One shrunk below half its
@@ -287,8 +303,9 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
   resize, click, type, press, upload and eval; which tab an action means for each door
 - `browser-page.ts`: the one module driving a page's content, the command's
   reads and what the page actions do
-- `page-reader.ts`, `page-snapshot.ts`, `page-log.ts`, `page-keys.ts`: the
-  markdown, the snapshot, the console and request log, the keys `press` sends
+- `page-reader.ts`, `page-find.ts`, `page-snapshot.ts`, `page-log.ts`,
+  `page-keys.ts`: the markdown, what `read --find` keeps of it, the snapshot,
+  the console and request log, the keys `press` sends
 - `page-frames.ts`: the page's frames, each attached to and named, and where
   `eval --frame` runs
 - `browser-cli.ts`, `browser-program.ts`, `browser-requests.ts`: the command's
@@ -345,6 +362,9 @@ The keys are in `src/shared/keys/browser-actions.ts` and
   `screenshot --full` straight after it draws the whole page, not one screen.
 - Given `browser read 3 --max-tokens 500` on a long article, then the first line
   says ~500 of the whole estimate and that it was cut.
+- Given `browser read 3 --find salary` on a job ad, then it prints the pay
+  section's matching line with its neighbours, and says 1 match and the rest
+  of the page left out.
 
 ## Open questions
 
