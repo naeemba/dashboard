@@ -1,0 +1,11 @@
+{
+  "id": "404a4698-02e7-4a21-8bab-34be92d2d627",
+  "title": "browser read warns when the page text is suspiciously short, pointing at --scroll",
+  "notes": "Follow-up to #553, which made read's scroll opt-in (--scroll) because scrolling every read loaded ~20 screens of endless feeds, marked items seen and added ~4s. The card's other half was not built: when read's text is short for the page (e.g. under a few hundred tokens while the page's scroll height is several screens, or the main landmark is mostly empty), print a one-line note after the token estimate: 'short for this page: content may load on scroll, try --scroll'. Started from a LinkedIn profile read of ~299 tokens that missed the Projects section. Decision module with a test; update the dashboard-browser skill line on read.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-06T11:24:38.284Z",
+  "updatedAt": "2026-12-06T11:24:38.284Z",
+  "column": "Backlog",
+  "order": 16
+}
