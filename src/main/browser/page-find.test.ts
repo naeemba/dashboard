@@ -93,6 +93,9 @@ describe('findInPage', () => {
     const install: ReaderNode = ['main', [['h2', ['Installation']], ['p', ['Run this:']], ['pre', ['# clone it\ngit clone x\ncd x']]]];
     expect(findInPage(page(install), 'git clone', 4000).text.split('\n').slice(3))
       .toEqual(['## Installation', '…', '```', '# clone it', 'git clone x', 'cd x', '```']);
+    const thenProse: ReaderNode = ['main', [['h2', ['Installation']], ['pre', ['# clone it\ngit clone x']], ['p', ['Then open it.']]]];
+    expect(findInPage(page(thenProse), 'git clone', 4000).text.split('\n').slice(3))
+      .toEqual(['## Installation', '```', '# clone it', 'git clone x', '```', 'Then open it.']);
   });
 
   it('refuses a pattern that backtracks past its time, naming it as typed', () => {
