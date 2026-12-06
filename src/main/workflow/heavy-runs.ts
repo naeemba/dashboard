@@ -12,7 +12,7 @@
 // with the rights the agent's own Bash already had, so a way past it is not a bug.
 
 import { homedir, tmpdir } from 'node:os';
-import { basename, relative } from 'node:path';
+import { basename, isAbsolute, relative } from 'node:path';
 import { allCommands, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, SHELL_REDIRECT, textField, WRAPPERS, wordsOf } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
@@ -125,11 +125,13 @@ const wholeRun = (targets: readonly string[]) => targets.length === 0 || several
 // `--rootDir` and `--roots`.
 const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--roots)(?:=(.*))?$/;
 // Whether a folder is the home folder or one above it (`/`, `/home`), or /tmp. It is read as the shell
-// would (`~/`, `$HOME`, `/tmp/..`); a relative one is never one of them.
+// would (`~/`, `$HOME`, `/tmp/..`); a relative one is never one of them, `$PWD` included. On Windows
+// `relative` answers a path on another drive with that path itself, which is no folder above home.
 function topFolder(folder: string): boolean {
-  if (!/^[~/$]/.test(folder)) return false;
+  if (!/^(?:[~/]|\$\{?HOME\b)/.test(folder)) return false;
   const resolved = resolveWord(folder, '/');
-  return resolved === '/tmp' || resolved === tmpdir() || !relative(resolved, homedir()).startsWith('..');
+  const up = relative(resolved, homedir());
+  return resolved === '/tmp' || resolved === tmpdir() || (!up.startsWith('..') && !isAbsolute(up));
 }
 
 // Whether a test runner is rooted at a topFolder, where even one test file has it crawl every
@@ -253,9 +255,11 @@ const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => reading
 // nothing else is read as the whole run it may be (feedsHeavyRun).
 export const startsHeavyRun = (command: string) => anyReading(command, runsHeavy) || feedsHeavyRun(command);
 
-// Whether a command line starts a heavy run rooted at the top (rootedAtTop). The guard never registers
-// one, which would crawl the same folders at the job's cap: its refusal says to move the file instead.
-const startsRootedRun = (command: string) => anyReading(command, (words) => rootedAtTop(words) && runsHeavy(words));
+// Whether a command line starts a heavy run rooted at the top (rootedAtTop), read as runsHeavy reads it:
+// over what the program is given, so a package manager's own `--dir` is no runner's root. The guard
+// never registers one, which would crawl the same folders at the job's cap: its refusal says to move
+// the file instead.
+const startsRootedRun = (command: string) => anyReading(command, (words) => runsHeavy(words) && rootedAtTop(commandProgram(words)?.script ?? []));
 
 const CGROUP_WRITE = new RegExp(String.raw`${SHELL_REDIRECT}\s*["']?\S*cgroup\.procs\b`);
 

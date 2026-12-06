@@ -91,6 +91,7 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root /home probe.test.ts',
     'npx jest --rootDir "$HOME" probe.test.ts',
     'pnpm test -- --root / probe.test.ts',
+    'npm run test -- --root / probe.test.ts',
   ])('is heavy: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(true);
   });
@@ -133,6 +134,7 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root packages/web src/a.test.ts',
     'npx vitest run --root . src/a.test.ts',
     'npx vitest run --root ~/project src/a.test.ts',
+    'npx vitest run --root $PWD src/a.test.ts',
   ])('is light: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(false);
   });
@@ -339,12 +341,11 @@ describe('leavesScope', () => {
 });
 
 describe('heavyRunGuard', () => {
-  it('tells a run rooted at the top to put its file in the worktree', () => {
-    const reason = heavyRunGuard('Bash', { command: 'npx vitest run --root / /tmp/probe.test.ts' })?.hookSpecificOutput.permissionDecisionReason;
-    expect(reason).toContain('put the test file in the worktree');
-  });
-
   const reason = (command: string) => heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason;
+
+  it('tells a run rooted at the top to put its file in the worktree', () => {
+    expect(reason('npx vitest run --root / /tmp/probe.test.ts')).toContain('put the test file in the worktree');
+  });
 
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
