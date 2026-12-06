@@ -202,18 +202,16 @@ export function stopsRunningApp(command: string, listProcesses: ProcessList, app
     // The installed build in the line as written (a Windows `\` path outside quotes, which bash would
     // take off) or in the words the verb is handed (`~/.local/opt/dash''board`).
     const namesInstalled = (run: { words: string[] } | null) => run !== null && (INSTALLED.test(part) || INSTALLED.test(run.words.join(' ')));
-    const removesFound = (found: { words: string[] } | null) => found !== null && namesInstalled(found)
-      && found.words.some((word) => /^-(?:delete|exec(?:dir)?|ok(?:dir)?)$/.test(word));
-    // Whether `part` runs one of `verbs` with words matching every pattern. The words are read as the
-    // verb is handed them, so a quoted spelling bash reads as the same word (`open -a $'Dashboard'`) is too.
+    // Whether `part` runs one of `verbs` and each pattern matches the line as written or the words the
+    // verb is handed, so a quoted spelling bash reads as the same word (`open -a $'Dashboard'`) is too.
     const tells = (verbs: string, ...patterns: RegExp[]) => {
       const said = invocation(part, verbs)?.words.join(' ');
-      return said !== undefined && patterns.every((pattern) => pattern.test(said));
+      return said !== undefined && patterns.every((pattern) => pattern.test(part) || pattern.test(said));
     };
     return tells('osascript', /\bquit\b/, /dashboard/i)
       || tells('open', /(?:^|\s)-a\s+Dashboard\b|Dashboard\.app/i)
       || namesInstalled(invocation(part, FILE_VERBS))
-      || removesFound(invocation(part, 'find'))
+      || (tells('find', /(?:^|\s)-(?:delete|exec(?:dir)?|ok(?:dir)?)(?=\s|$)/) && namesInstalled(invocation(part, 'find')))
       || tells('systemctl', /\b(?:stop|kill|restart)\b/, /\b(?:agents|panes)\.slice\b/)
       || WRITES_INTO.test(part);
   });

@@ -117,13 +117,15 @@ describe('nestedCommands', () => {
     expect(nestedCommands('bash -c --')).toEqual([]);
   });
 
-  it("ends a find -exec at any spelling of ; or of a + after {}, and not at one inside a quoted word", () => {
+  it("ends a find -exec at any spelling of ; or of a + after {}, and not at one inside a quoted word; one with no end runs the rest", () => {
     for (const end of [String.raw`\;`, "';'", '";"', "$';'", String.raw`$'\x3b'`]) {
       expect(nestedCommands(`find ~/.claude -exec rm -rf {} ${end}`)).toEqual([{ command: 'rm -rf ~/.claude', folder: '.' }]);
     }
     expect(nestedCommands("find ~/.claude -exec rm '{}' $'+'")).toEqual([{ command: "rm '~/.claude'", folder: '.' }]);
     expect(nestedCommands(String.raw`(find ~/.claude $'-exec' rm -rf {} \;)`)).toEqual([{ command: 'rm -rf ~/.claude', folder: '.' }]);
-    expect(nestedCommands(String.raw`find /tmp -exec sh -c 'a; b' \; -exec rm x +`)).toEqual([{ command: "sh -c 'a; b'", folder: '.' }]);
+    expect(nestedCommands(String.raw`find /tmp -exec sh -c 'a; b' \; -exec rm x +`).map(({ command }) => command)).toEqual(["sh -c 'a; b'", 'rm x +']);
+    expect(nestedCommands('find /tmp -exec rm -rf ~/.claude $END')).toEqual([{ command: 'rm -rf ~/.claude $END', folder: '.' }]);
+    expect(nestedCommands('find /tmp -exec')).toEqual([]);
   });
 });
 

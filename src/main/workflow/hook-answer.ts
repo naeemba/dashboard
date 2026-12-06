@@ -513,7 +513,8 @@ export function nestedCommands(part: string, folder = '.'): { command: string; f
 // Each command a `find` runs by `-exec`, `-execdir`, `-ok` or `-okdir`, as written, with whether it runs
 // in the found file's folder. Its ends are read from the words find is handed, so any spelling of `;`
 // (`\;`, `';'`, `$';'`) or of a `+` after `{}` ends it, and a `;` or `+` inside a quoted word does not.
-// A `)` closing a subshell is no part of the word.
+// A `)` closing a subshell is no part of the word. One with no end read here (`$END` that expands to
+// `;`) runs the rest of the line, so a guard reads more, never less.
 function execBodies(part: string): { inDir: boolean; body: string }[] {
   const words = wordsAt(part);
   // Not wordsOf, which takes a `}` off too and so hands `{}` on as `{`.
@@ -522,9 +523,9 @@ function execBodies(part: string): { inDir: boolean; body: string }[] {
   for (let at = 0; at < words.length; at += 1) {
     const flag = /^-(exec|execdir|ok|okdir)$/.exec(handed[at]);
     if (!flag) continue;
+    if (at + 1 >= words.length) break;
     let end = at + 2;
     while (end < words.length && handed[end] !== ';' && !(handed[end] === '+' && handed[end - 1] === '{}')) end += 1;
-    if (end >= words.length) break;
     const last = words[end - 1];
     bodies.push({ inDir: flag[1].endsWith('dir'), body: part.slice(words[at + 1].start, last.start + last.word.length) });
     at = end;
