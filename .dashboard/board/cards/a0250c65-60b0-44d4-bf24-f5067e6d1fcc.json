@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T14:56:49.174Z",
-  "updatedAt": "2026-12-06T15:55:31.990Z",
+  "updatedAt": "2026-12-06T15:56:36.182Z",
   "branch": "shell-guards-the-last-three-raw-line-reader",
   "pullRequest": 572,
   "comments": [
@@ -24,8 +24,12 @@
     {
       "at": "2026-12-06T15:55:31.990Z",
       "body": "Merged main into the branch (only import-line conflicts with #571) as d9556b59. CI passed on that commit, and the pull request is ready to merge. The open items in the previous comment still stand."
+    },
+    {
+      "at": "2026-12-06T15:56:36.110Z",
+      "body": "Pull request #572 merged: Shell guards: read redirects into the app or a cgroup.procs, and a Windows shell's -c, from the words bash hands them https://github.com/naeemba/dashboard/pull/572"
     }
   ],
-  "column": "Review",
-  "order": 6
+  "column": "Done",
+  "order": 485
 }
