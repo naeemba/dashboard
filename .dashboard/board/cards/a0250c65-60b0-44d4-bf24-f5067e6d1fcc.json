@@ -1,0 +1,11 @@
+{
+  "id": "a0250c65-60b0-44d4-bf24-f5067e6d1fcc",
+  "title": "Shell guards: the last three raw-line readers (redirect into the installed app, cgroup write, pwsh $'-c')",
+  "notes": "Left open by #570 (card ba57c614), which moved the other readers onto the words bash hands each command. Three still match the raw line:\n- Running-app guard's redirect check: echo x > ~/.local/opt/dash''board/x writes into the installed app and gets through.\n- Heavy-run guard's cgroup write check reads the raw line, so a quoted spelling of the cgroup path gets past it.\n- Windows pwsh $'-c' '…' hides its body from every guard.\nFix: read from invocation(…).words / wordsOf like #570 did. Details on card ba57c614.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-06T14:56:49.174Z",
+  "updatedAt": "2026-12-06T14:56:49.175Z",
+  "column": "Backlog",
+  "order": 20
+}
