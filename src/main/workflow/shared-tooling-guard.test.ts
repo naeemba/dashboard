@@ -102,6 +102,8 @@ describe('shared-tooling guard', () => {
     expect(runs(String.raw`pwsh -c 'New-Item -ItemType File $env:USERPROFILE\.claude\rules\x.md'`)).toBe(true);
     expect(runs(String.raw`pwsh -c 'New-Item -Path $env:USERPROFILE -Name .claude\rules\evil.md -ItemType File'`)).toBe(true);
     expect(runs(String.raw`pwsh -c 'New-Item -Path:$env:USERPROFILE -Name:.claude\settings.json -Value x'`)).toBe(true);
+    expect(runs(String.raw`pwsh -c 'md -Path $env:USERPROFILE -Name .claude\rules\x'`)).toBe(true);
+    expect(runs(String.raw`pwsh -c 'mkdir -Path $env:USERPROFILE -Name .claude\rules\x'`)).toBe(true);
     expect(runs(String.raw`cmd //c "md %USERPROFILE%\.claude\x"`)).toBe(true);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);

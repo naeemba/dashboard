@@ -443,10 +443,10 @@ function flagValue(words: readonly string[], flag: number): string {
   return /:(.+)/.exec(words[flag])?.[1] ?? words[flag + 1] ?? '';
 }
 
-// What a New-Item (ni, md) given a `-Name` makes: the name under each path operand, `-Path` among them.
+// What a New-Item (ni, md, mkdir) given a `-Name` makes: the name under each path operand, `-Path` among them.
 // The name alone is already an operand, read under the current folder that a missing `-Path` means.
 function newItemPaths(made: { verb: string; words: string[] } | null): string[] {
-  if (made === null || !/^(?:new-item|ni|md)$/i.test(made.verb)) return [];
+  if (made === null || !/^(?:new-item|ni|md|mkdir)$/i.test(made.verb)) return [];
   const flag = made.words.findIndex((word) => /^-n[a-z]*(?::|$)/i.test(word));
   if (flag === -1) return [];
   const name = flagValue(made.words, flag);
