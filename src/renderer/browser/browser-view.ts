@@ -1,13 +1,14 @@
 import './browser.css';
 import type { DashboardBridge } from '../../shared/app/bridge';
-import { NO_TABS, type BrowserState, type BrowserTab, type BrowserVerb } from '../../shared/browser/browser';
-import type { BrowserCommand } from '../../shared/keys/browser-actions';
+import { NO_TABS, type BrowserState, type BrowserStep, type BrowserTab, type BrowserVerb } from '../../shared/browser/browser';
+import { BROWSER_ACTIONS, type BrowserCommand } from '../../shared/keys/browser-actions';
 import { failureText } from '../../shared/errors/failure';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
+import { iconOnlyButton, type IconName } from '../app/icons';
 import { browserPlacement, type BrowserSpot } from './browser-placement';
 
-// A project's browser screen: a row of tabs, an address bar under it, and the box the tab's web page
+// A project's browser screen: a row of tabs, back, forward and reload beside an address bar under it, and the box the tab's web page
 // is drawn in. The page itself is main's, a native view laid over that box (browser-views.ts); this
 // draws everything around it and asks a browser action for every change. docs/browser/README.md.
 
@@ -17,6 +18,8 @@ export type BrowserOptions = {
   onError(message: string): void;
   onNotice(message: string): void;
   onChanged(): void;
+  // The key an action is on, for the tooltips of the buttons beside the address bar.
+  binding(actionName: string): string;
 };
 
 export type BrowserView = {
@@ -63,7 +66,24 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
   address.placeholder = 'Type an address, then Enter';
   const page = document.createElement('div');
   page.className = 'browser-page';
-  element.append(row, address, page);
+  // A mouse door to the back, forward and reload keys, each its key's own action. Out of the Tab
+  // order: the keys are the keyboard's way to them. The tooltip reads the key when the mouse arrives,
+  // so a key changed in the settings is the one it names.
+  const stepButton = (step: BrowserStep, glyph: IconName): HTMLButtonElement => {
+    const name = `browser-${step}`;
+    const text = BROWSER_ACTIONS.find((entry) => entry.name === name)?.description ?? step;
+    const button = iconOnlyButton('browser-step', glyph, text, () => run('step', { step }));
+    button.tabIndex = -1;
+    button.addEventListener('mouseenter', () => { button.title = `${text} (${options.binding(name)})`; });
+    return button;
+  };
+  const back = stepButton('back', 'back');
+  const forward = stepButton('forward', 'forward');
+  const reload = stepButton('reload', 'refresh');
+  const bar = document.createElement('div');
+  bar.className = 'browser-bar';
+  bar.append(back, forward, reload, address);
+  element.append(row, bar, page);
 
   // A browser action, its refusal said on the bar and its failure as one.
   async function act(verb: BrowserVerb, request: Record<string, unknown> = {}): Promise<boolean> {
@@ -91,6 +111,10 @@ export function createBrowserView(options: BrowserOptions): BrowserView {
 
   function draw(): void {
     highlighted = clampIndex(highlighted, state.tabs.length);
+    const onScreen = shownTab();
+    back.disabled = onScreen?.canGoBack !== true;
+    forward.disabled = onScreen?.canGoForward !== true;
+    reload.disabled = onScreen === undefined;
     const chips = [...state.tabs.map((tab) => {
       const chip = document.createElement('span');
       chip.className = 'browser-tab';

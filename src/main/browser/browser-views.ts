@@ -174,12 +174,17 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       const title = isMainFrame ? proxyFailureTitle(code, main.proxy()) : null;
       if (title !== null) record(projectPath, id, { title });
     });
+    const history = () => ({ canGoBack: contents.navigationHistory.canGoBack(), canGoForward: contents.navigationHistory.canGoForward() });
     contents.on('did-navigate', (_event, url) => {
-      record(projectPath, id, { url });
+      record(projectPath, id, { url, ...history() });
       // After the focus the commit hands out, which comes before this.
       setImmediate(() => loading.delete(id));
     });
-    contents.on('did-stop-loading', () => loading.delete(id));
+    // A frame's own load ends here too, and adds to the tab's history though the address stays the page's.
+    contents.on('did-stop-loading', () => {
+      loading.delete(id);
+      record(projectPath, id, history());
+    });
     // Chromium's own word that a load no frame started is under way, heard before the focus it hands out.
     contents.on('did-start-navigation', (start) => { if (appLoad(start)) loading.add(id); });
     // Given back on the next turn: Chromium is still moving it when this is heard, and a focus asked
@@ -191,7 +196,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       else if (taken === 'given back') setImmediate(giveKeyboardBack);
       else owed = true;
     });
-    contents.on('did-navigate-in-page', (_event, url, isMainFrame) => { if (isMainFrame) record(projectPath, id, { url }); });
+    contents.on('did-navigate-in-page', (_event, url, isMainFrame) => record(projectPath, id, isMainFrame ? { url, ...history() } : history()));
     contents.on('console-message', ({ level, message, sourceId, lineNumber }) => logs.get(id)?.console(level, message, sourceId, lineNumber));
     // A web page has the keyboard to itself. The keys the window's lookup acts on in browser mode are
     // taken off it and handed to the window, which gets the keyboard back with them.

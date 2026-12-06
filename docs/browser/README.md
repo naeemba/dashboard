@@ -41,6 +41,14 @@ the highlighted tab, Down goes back to the address bar and Escape to the page. A
 click on a tab moves the highlight there, then does what Enter does; a release that
 began elsewhere, a drag from the address bar or another tab, does nothing.
 
+Back, forward and reload sit at the left of the address bar as buttons, a mouse
+door to the same keys: a click does what the key does and gives the page the
+keyboard. Back and forward are greyed while the tab has no page that way, reload
+while no tab is open, and each one's tooltip names its key as the settings have it.
+Main writes each tab's history on every navigation and every load's end, so the
+buttons follow a page's own links and frames too. They are out of the Tab order:
+the keys are the keyboard's way to them.
+
 A page that opens a window (a link with `target=_blank`, a `window.open`) opens
 a tab instead. A `window.open` tab is the window the page made, in the same
 sign-ins, so it keeps its `window.opener` and a sign-in popup ("Sign in with
@@ -241,8 +249,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 
 - `browser.ts` (shared): a project's tabs as main holds them and the screen draws them
 - `browser-views.ts`: the one module holding a WebContentsView, a tab each, and
-  the ports the actions reach them through; a page's title, address and new
-  windows; the keys taken off the page
+  the ports the actions reach them through; a page's title, address, history and
+  new windows; the keys taken off the page
 - `browser-tabs.ts`: the tab list's rules, where each view is drawn, where the
   keyboard goes back to, the partition and the permissions a page gets
 - `address.ts`: what a tab may show, and what typing an address means

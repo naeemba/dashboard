@@ -686,6 +686,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       onError: (message) => options.onError(`browser:${slot}`, message),
       onNotice: (message) => options.onNotice(`browser:${slot}`, message),
       onChanged: options.onChanged,
+      binding: (actionName) => bindingName(options.settings(), actionName),
     });
     views.browser.append(page.browser.element);
     return page;

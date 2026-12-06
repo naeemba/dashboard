@@ -63,3 +63,6 @@ One line per merged change: date and why.
   `browser_` tool, because agents wrote 57 of 106 scripts to files only to run them, polled
   with repeated evals and 48 screenshots, an async script answered `{}`, and a LinkedIn read
   missed sections loaded on scroll
+- 2026-12-06 — Back, forward and reload buttons at the left of the address bar,
+  greyed when the tab has nowhere to go, because back had a key but nothing to
+  click

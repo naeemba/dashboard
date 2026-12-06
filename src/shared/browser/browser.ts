@@ -8,7 +8,12 @@ export type TabHolder = 'user' | string;
 
 // `takenFrom` is every pane you took the tab back from with the revoke key, so each one's next call on
 // it is refused saying so, and its claim of it too, until that pane itself is let go.
-export type BrowserTab = { id: number; url: string; title: string; holder: TabHolder; takenFrom?: readonly string[] };
+// `canGoBack` and `canGoForward` are the tab's history, written on each navigation, for the screen's
+// back and forward buttons; a tab that has not navigated yet has neither.
+export type BrowserTab = {
+  id: number; url: string; title: string; holder: TabHolder; takenFrom?: readonly string[];
+  canGoBack?: boolean; canGoForward?: boolean;
+};
 
 export type BrowserState = { tabs: BrowserTab[]; active: number | null };
 

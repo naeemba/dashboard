@@ -58,8 +58,38 @@
   color: var(--yellow);
 }
 
-.browser-address {
+/* Back, forward and reload at the left of the address bar, a mouse door to their keys. */
+.browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   margin: 0 6px 4px;
+}
+
+.browser-step {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.browser-step:hover:not(:disabled) {
+  color: var(--text-strong);
+  background: var(--hover);
+}
+
+.browser-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.browser-address {
+  flex: 1;
+  min-width: 0;
+  margin-left: 4px;
   padding: 4px 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius);

@@ -182,6 +182,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
     onError: (message) => options.onError(`browser:${MANAGER_SLOT}`, message),
     onNotice: (message) => options.onNotice(`browser:${MANAGER_SLOT}`, message),
     onChanged: options.onChanged,
+    binding: options.binding,
   });
   const browserView = makeView('browser', 'manager');
   browserView.append(browser.element);
