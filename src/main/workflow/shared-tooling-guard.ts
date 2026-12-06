@@ -9,12 +9,13 @@
 // (board-guard.ts), so a main session and a Claude of your own are not refused.
 // ponytail: it reads the command's text. A redirect (`>`, `>>`, `&>`, `>|`) outside quotes, `tee`,
 // `sed -i`/`perl -i`, the paths of rm, rmdir, mv, touch, mkdir, chmod, chown, truncate, unlink,
-// shred and the Windows removals and moves (Remove-Item, rd, del, Move-Item, ren…), and the `-t`
-// folder or last path of cp, install, ln and rsync are read, also behind a `cd`,
+// shred and the Windows removals, moves and writers (Remove-Item, rd, del, Move-Item, ren,
+// Set-Content, Out-File, New-Item, md…), the `-t` folder or last path of cp, install, ln and rsync,
+// and the destination of Copy-Item, copy, xcopy and robocopy are read, also behind a `cd`,
 // `time`, `stdbuf` or `xargs`, in a `find`'s `-exec` or `-delete`, or inside `sh -c '…'` or a heredoc
 // fed to `sh`, `bash`, `zsh` or `dash`, and any other heredoc's
 // body is not; `~`, `$HOME`, the Windows home folder (`$USERPROFILE`, `$env:USERPROFILE`,
-// `%USERPROFILE%`) and `$PWD` are the only expansions read. A script that writes
+// `${env:USERPROFILE}`, `%USERPROFILE%`) and `$PWD` are the only expansions read. A script that writes
 // (`python -c "open(…, 'w')"`, `node -e`), `dd of=`, a write inside a quoted `$( … )`, a `git` run
 // in one of those folders and any other variable are out of reach:
 // matching those means running them, and this is a guard rail.

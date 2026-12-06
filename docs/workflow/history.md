@@ -159,3 +159,8 @@ One line per merged change: date and why.
   `del`, `Move-Item`, `ren`…) as `rm` and `mv` (one list with the running-app guard's), so
   `pwsh -c 'Remove-Item -Recurse $env:USERPROFILE\.claude\rules'` and
   `cmd //c "rd /s /q %USERPROFILE%\.claude\rules"` are refused like `rm -rf ~/.claude/rules`
+- 2026-12-06 — the shell guards read PowerShell's braced `${env:USERPROFILE}` as `~`, PowerShell's
+  and cmd's writers (`Set-Content`, `Add-Content`, `Out-File`, `New-Item`, `md`) as `touch`, and
+  the destination of `Copy-Item`, `copy`, `xcopy` and `robocopy` (one copy list with the
+  running-app guard's), so `pwsh -c 'Copy-Item evil.md $env:USERPROFILE\.claude\rules\'` is refused
+  like `cp evil.md ~/.claude/rules/`

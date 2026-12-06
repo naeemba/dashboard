@@ -22,7 +22,7 @@
 // every command after it; matching those means running the shell, and this is a guard rail.
 
 import path from 'node:path';
-import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, WINDOWS_MOVES, WINDOWS_REMOVALS, wordsOf } from './hook-answer';
+import { allCommands, anyCase, hookRefusal, invocation, nestedCommands, pipelines, SHELL_REDIRECT, simpleCommands, textField, WINDOWS_COPIES, WINDOWS_MOVES, WINDOWS_REMOVALS, wordsOf } from './hook-answer';
 
 // A process as /proc shows it: its names (comm, argv[0] and argv[0]'s basename), its argv and its
 // command line.
@@ -97,7 +97,7 @@ const RUNNING_APP_REASON = 'This would quit, kill, restart or replace the Dashbo
 
 // What moves or deletes files: the POSIX verbs, then PowerShell's (and their aliases) and cmd's, which
 // Windows reads in any case.
-const WINDOWS_FILE_VERBS = `${WINDOWS_REMOVALS}|${WINDOWS_MOVES}|${['Copy-Item', 'cpi', 'copy', 'xcopy', 'robocopy'].map(anyCase).join('|')}`;
+const WINDOWS_FILE_VERBS = `${WINDOWS_REMOVALS}|${WINDOWS_MOVES}|${WINDOWS_COPIES}`;
 const FILE_VERBS = `cp|mv|rm|rsync|ditto|ln|tar|unzip|install|unlink|${WINDOWS_FILE_VERBS}`;
 
 // What kills a Windows process by its image name: taskkill (/IM, /FI "IMAGENAME eq …") and

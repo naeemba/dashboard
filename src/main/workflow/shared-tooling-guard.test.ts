@@ -82,6 +82,16 @@ describe('shared-tooling guard', () => {
     expect(runs(String.raw`pwsh -c 'ri -r $env:USERPROFILE\.claude\rules'`)).toBe(true);
     expect(runs(String.raw`cmd //c "move %USERPROFILE%\.claude\rules x"`)).toBe(true);
     expect(runs(String.raw`cmd //c "rd /s /q %USERPROFILE%\work\old"`)).toBe(false);
+    expect(runs("pwsh -c 'Remove-Item -Recurse ${env:USERPROFILE}\\.claude\\rules'")).toBe(true);
+    expect(runs(String.raw`pwsh -c 'Copy-Item evil.md $env:USERPROFILE\.claude\rules\'`)).toBe(true);
+    expect(runs(String.raw`pwsh -c 'Copy-Item -Destination $env:USERPROFILE\.claude\rules evil.md'`)).toBe(true);
+    expect(runs(String.raw`pwsh -c 'Copy-Item evil.md -Destination:$env:USERPROFILE\.claude\rules'`)).toBe(true);
+    expect(runs(String.raw`cmd //c "copy evil.md %USERPROFILE%\.claude\rules"`)).toBe(true);
+    expect(runs(String.raw`cmd //c "xcopy %USERPROFILE%\.claude\rules backup /s"`)).toBe(false);
+    expect(runs(String.raw`cmd //c "robocopy src %USERPROFILE%\.claude\rules *.md /e"`)).toBe(true);
+    expect(runs(String.raw`pwsh -c 'Set-Content $env:USERPROFILE\.claude\settings.json x'`)).toBe(true);
+    expect(runs(String.raw`pwsh -c 'New-Item -ItemType File $env:USERPROFILE\.claude\rules\x.md'`)).toBe(true);
+    expect(runs(String.raw`cmd //c "md %USERPROFILE%\.claude\x"`)).toBe(true);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
     expect(runs('cp a --target-directory="$HOME/.claude"')).toBe(true);
