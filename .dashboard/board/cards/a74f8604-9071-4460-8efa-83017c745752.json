@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T15:28:58.739Z",
-  "updatedAt": "2026-12-06T16:04:29.808Z",
+  "updatedAt": "2026-12-06T16:12:29.491Z",
   "branch": "guards-an-upper-case-exe-cmd-exe-powershell",
   "pullRequest": 574,
   "comments": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-12-06T16:04:29.808Z",
       "body": "CI passed on the head commit. Converged, ready to merge."
+    },
+    {
+      "at": "2026-12-06T16:12:29.491Z",
+      "body": "Folded the sibling copy into this PR (170d9029). running-app-guard.ts's taskkill now reads .exe in any case through a shared windowsProgram() in hook-answer.ts, which WINDOWS_SHELLS also uses. Added test rows TASKKILL.EXE and CMD.EXE //c; the TASKKILL.EXE row fails on the old pattern. CI passed. Converged, ready to merge."
     }
   ],
   "column": "Review",
