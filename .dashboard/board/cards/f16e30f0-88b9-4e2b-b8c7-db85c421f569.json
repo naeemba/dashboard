@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-06T12:58:17.700Z",
-  "updatedAt": "2026-12-06T12:58:17.700Z",
-  "column": "Backlog",
-  "order": 19
+  "updatedAt": "2026-12-06T14:56:55.946Z",
+  "branch": "guards-do-not-expand-the-windows-home-folde",
+  "column": "Doing",
+  "order": 0
 }
