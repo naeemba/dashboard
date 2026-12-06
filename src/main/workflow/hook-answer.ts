@@ -479,6 +479,8 @@ function findStarts(words: readonly string[]): string[] {
 
 // What a `find` writes itself: the paths it starts from, for a `-delete`, and the file after an
 // `-fprint`, `-fprint0`, `-fprintf` or `-fls`. What its -exec runs is a command of its own (nestedCommands).
+// ponytail: a predicate's operand spelled like an action (`find ~/.claude -name '-delete'`) reads as
+// that action, a wider refusal, never a hole; skip the operands of -name, -path and the like if it bites.
 function foundWrites(part: string, folder: string): string[] {
   const found = invocation(part, 'find');
   if (found === null) return [];
