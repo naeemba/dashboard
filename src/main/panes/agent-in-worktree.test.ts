@@ -10,10 +10,11 @@ describe('the recorded-pane question', () => {
   });
 
   // Each door that starts an agent in a worktree that is already there: a ship, a review's start,
-  // `pane run --card` and `--in`. One that drops its call starts a second agent beside the first.
+  // `pane run --card` and `--in`, through session-requests.ts's worktreeHeld, which asks it and words
+  // the refusal. One that drops its call starts a second agent beside the first.
   it('is answered by the shared question at every door that starts an agent in a worktree', () => {
-    expect(callsOf('ports.agentAtWorkIn(')).toEqual({
-      'src/main/ship/ship-flow.ts': 1, 'src/main/ship/review-flow.ts': 1, 'src/main/workers/session-requests.ts': 2,
-    });
+    expect(callsOf('ports.agentAtWorkIn(')).toEqual({ 'src/main/workers/session-requests.ts': 1 });
+    expect(callsOf('ports.worktreeHeld(')).toEqual({ 'src/main/ship/ship-flow.ts': 1, 'src/main/ship/review-flow.ts': 1 });
+    expect(callsOf(' = worktreeHeld(')).toEqual({ 'src/main/workers/session-requests.ts': 2 });
   });
 });

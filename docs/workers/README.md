@@ -169,9 +169,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   queue, then `actions/pane/queue.ts` records it in the friction log as
   `start-failed` (docs/friction), but a review no longer needed (`needless`),
   a second start while the first swaps the card's worktree included.
-- Given a worker done in a card's worktree, when `pane run --card` or `--in`
-  asks for that worktree, then the refusal says it is idle (done) and names
-  `pane send` to go on with it or `pane release` to free it.
+- Given a worker done in a card's worktree, when `pane run --card` or `--in`,
+  `board ship` or `board review` asks for that worktree, then the refusal says
+  it is idle (done) and names `pane send` to go on with it or `pane release` to
+  free it (`worktree-held.ts`).
 - Given a worker whose background task finishes just as its turn ends, when the
   task's notification starts its next turn a moment later, then its slot was
   never free and nothing queued started in it (workers-decision-11).
