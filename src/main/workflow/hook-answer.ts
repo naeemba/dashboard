@@ -186,18 +186,17 @@ export function wordsOf(text: string): string[] {
     .map((word) => dequoted(word.replace(/[)}]+$/, '')));
 }
 
-// A word without the quotes around it.
-const unquoted = (word: string) => word.replace(/^(["'])(.*)\1$/, '$2');
-
 // A word matched in any case, for a Windows name: its filesystem and shells ignore case, Linux's do not.
 export const anyCase = (word: string) => [...word].map((letter) => `[${letter.toLowerCase()}${letter.toUpperCase()}]`).join('');
 
 const WINDOWS_SHELLS = String.raw`(?:${['powershell', 'pwsh', 'cmd'].map(anyCase).join('|')})(?:\.exe)?`;
 
-// The command line a shell is handed to run, unquoted: the operand after `sh -c` (bash, zsh, dash too),
-// its quotes taken off as any word's, or what a `powershell -Command`, `pwsh -c` or `cmd /c` (`//c`
-// from Git Bash) runs. cmd and PowerShell escape with `^` and a backtick, never `\`, which is their path's separator: their body's `\`
-// is handed on as `/`, which Windows reads the same, so reading it as bash keeps `C:\work\.claude` whole.
+// The command line a shell is handed to run, as the outer bash hands it on: the operand after `sh -c`
+// (bash, zsh, dash too), its quotes taken off as any word's, or what a `powershell -Command`, `pwsh -c`
+// or `cmd /c` (`//c` from Git Bash) runs, dequoted the same way first, so `"rm \"$HOME\.claude\""`
+// reaches PowerShell as `rm "$HOME\.claude"`. cmd and PowerShell escape with `^` and a backtick, never `\`,
+// which is their path's separator: the `\` bash leaves in their body is handed on as `/`, which Windows
+// reads the same, so reading it as bash keeps `C:\work\.claude` whole.
 // ponytail: a PowerShell command given with no -Command is not read.
 function shellBody(part: string): string | null {
   const shell = invocation(part, 'sh|bash|zsh|dash');
@@ -207,7 +206,7 @@ function shellBody(part: string): string | null {
   }
   if (!invocation(part, WINDOWS_SHELLS)) return null;
   const body = /\s(?:-c(?:ommand)?|\/\/?[ck])\s+(.*)$/i.exec(part)?.[1];
-  return body === undefined ? null : unquoted(body).replaceAll('\\', '/');
+  return body === undefined ? null : dequoted(body).replaceAll('\\', '/');
 }
 
 // The first word of a shell's that is not an option, read from the `-c` cluster on (`-ec`, `-ce`): the

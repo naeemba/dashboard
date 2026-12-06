@@ -148,3 +148,6 @@ One line per merged change: date and why.
 - 2026-12-06 — the shell guards cut words at space, tab and newline only and read `$'…'` past
   its `\'`, so `echo hi<form feed>#; rm ~/.claude/x` and `echo $'\'' ; rm ~/.claude/x` are refused;
   a bash parser was timed and left out (workflow-decision-19)
+- 2026-12-06 — a `powershell -Command`, `pwsh -c` or `cmd /c` body is dequoted as bash hands it
+  on before its `\` turn to `/`, so `powershell -Command "rm \"$HOME\.claude\x\""` is refused; the
+  `sh -c` cases of the same issue were already read right

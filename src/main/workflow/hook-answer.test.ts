@@ -100,6 +100,13 @@ describe('nestedCommands', () => {
     expect(nestedCommands('powershell .\\setup.ps1')).toEqual([]);
   });
 
+  it('reads a nested body as the outer bash hands it on, its escapes taken off before it is read', () => {
+    expect(nestedCommands(String.raw`sh -c "rm \"$HOME/.claude/x\""`)).toEqual([{ command: 'rm "$HOME/.claude/x"', folder: '.' }]);
+    expect(nestedCommands(String.raw`bash -c "rm ~/.cl\\aude/x"`)).toEqual([{ command: String.raw`rm ~/.cl\aude/x`, folder: '.' }]);
+    expect(nestedCommands(String.raw`powershell -Command "rm \"$HOME\.claude\x\""`)).toEqual([{ command: 'rm "$HOME/.claude/x"', folder: '.' }]);
+    expect(nestedCommands(String.raw`pwsh -c rm "C:\work\.claude\x"`)).toEqual([{ command: 'rm C:/work/.claude/x', folder: '.' }]);
+  });
+
   it('reads the first operand after a -c anywhere in a flag cluster, past other flags and --', () => {
     for (const line of [`bash -ce 'rm -rf ~/.claude/x'`, `bash -c -e 'rm -rf ~/.claude/x'`, `bash -c -- 'rm -rf ~/.claude/x'`, `bash -c -o pipefail 'rm -rf ~/.claude/x'`,
       `bash -co pipefail 'rm -rf ~/.claude/x'`, `bash -oc pipefail 'rm -rf ~/.claude/x'`, `bash -cO extglob 'rm -rf ~/.claude/x'`,

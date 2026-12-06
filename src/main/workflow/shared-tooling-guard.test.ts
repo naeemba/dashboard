@@ -72,6 +72,9 @@ describe('shared-tooling guard', () => {
     expect(runs(`rm -rf "${path.resolve('/loop/workflows/old.js')}"`)).toBe(true);
     expect(runs("perl -pi -e 's/a/b/' ~/.claude/rules/x.md")).toBe(true);
     expect(runs("bash -c 'touch ~/.claude/a'")).toBe(true);
+    expect(runs(String.raw`sh -c "rm \"$HOME/.claude/x\""`)).toBe(true);
+    expect(runs(String.raw`bash -c "rm ~/.cl\\aude/x"`)).toBe(true);
+    expect(runs(String.raw`powershell -Command "rm \"$HOME\.claude\x\""`)).toBe(true);
     expect(runs('cp -t ~/.claude/workflows a.js b.js')).toBe(true);
     expect(runs('cp --target-directory=$HOME/.claude/rules a.md')).toBe(true);
     expect(runs('cp a --target-directory="$HOME/.claude"')).toBe(true);
