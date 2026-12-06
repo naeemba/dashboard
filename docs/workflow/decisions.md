@@ -449,10 +449,11 @@ refusal says to ask main in the report. What the shell guard reads (`shellWrites
 (only the last of `rsync`, whose `-t` is `--times`), behind a `cd`, `time`, `stdbuf` or `xargs` or
 inside `sh -c`, with a word's quotes taken off wherever they stand (`~/.cl'aude'/x`), the verb's
 too (`"rm"`), a `\` that escapes taken off as bash does (`~/.cl\aude`, while `"C:\work"` keeps its
-`\`, a `\` ending a line is taken out with its newline, and a `cmd /c` or PowerShell body's `\`
-is read as `/`), a `$'…'` read to its closing `'` past any `\'` and its escapes decoded as
-bash decodes them (`$'.cl\x61ude'`, an octal one cut to a byte, the body ended at a NUL; `$$'x'`
-is the pid and a plain quote), words cut at space, tab and newline only, as bash cuts them (a
+`\`, a `\` ending a line is taken out with its newline, and a `cmd /c` or PowerShell body is
+dequoted as bash hands it on, and the `\` left after that is read as `/`), a `$'…'` read to its
+closing `'` past any `\'` and its escapes decoded as bash decodes them (`$'.cl\x61ude'`, an
+octal one cut to a byte, the body ended at a NUL; `$$'x'` is the pid and a plain quote),
+words cut at space, tab and newline only, as bash cuts them (a
 `#` after a form feed starts no comment), `~`, `$HOME` and `$PWD` expanded,
 and the report file of GNU `time -o`/`--output`. A `find` writes its start paths with `-delete`,
 and runs its `-exec` command once per start path standing for `{}`, up to its
