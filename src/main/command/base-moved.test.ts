@@ -20,6 +20,7 @@ describe('a land whose merge GitHub refused because the base moved', () => {
     const github = fakeGitHub({ 'pr view': [open, open, open], 'pr checks': [green], 'pr merge': [baseMoved, green], 'api --hostname': [tip, boardOnly] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at abc123', base: 'main', branch: 'fix-it' });
     expect(github.asked).toEqual(expect.arrayContaining([TIP, COMPARE]));
+    expect(github.asked.indexOf(TIP)).toBeLessThan(github.asked.indexOf(MERGE));
     expect(github.waited).toEqual([BASE_MOVED_WAIT_MS]);
     expect(merges(github)).toBe(2);
   });
