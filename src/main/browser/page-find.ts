@@ -7,13 +7,13 @@ import { failureText } from '../../shared/errors/failure';
 import { cutToTokens, estimateTokens, pageBody, pageHeader, SHORT_NOTE, type ReaderPage, type Reading } from './page-reader';
 
 // Text is found anywhere in a block, in any case; `/source/flags` is a regular expression, in any
-// case too. g and y are dropped: they make a pattern remember where it last matched.
+// case too, only when what follows the last slash is flags, so a path such as /jobs/apply is text. g and y are dropped: they make a pattern remember where it last matched.
 export function findPattern(typed: string): RegExp | Refused {
   if (typed.trim() === '') return { refused: '--find takes the text or /regex/ to look for' };
-  const literal = /^\/(.+)\/([a-z]*)$/s.exec(typed);
-  if (literal === null) return new RegExp(typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const slashed = /^\/(.+)\/([dgimsuvy]*)$/s.exec(typed);
+  if (slashed === null) return new RegExp(typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
   try {
-    return new RegExp(literal[1], [...new Set(`${literal[2].replace(/[gy]/g, '')}i`)].join(''));
+    return new RegExp(slashed[1], [...new Set(`${slashed[2].replace(/[gy]/g, '')}i`)].join(''));
   } catch (error: unknown) {
     return { refused: `--find ${typed} is not a regular expression: ${failureText(error)}` };
   }
@@ -36,17 +36,23 @@ const HEADING = /^#{1,6} /;
 
 // The matching blocks with a neighbour either side from their own section, under the section's
 // heading; '…' where blocks between two shown ones were left out. A fence line is no block: a match
-// inside code shows its line alone.
+// inside code shows its line alone, and a `# ` comment inside code is no heading.
 // ponytail: a block is a line, so a long paragraph is shown whole; split by sentence if that costs.
-export function findInPage(page: ReaderPage, pattern: RegExp, maxTokens: number): Found | Refused {
+export function findInPage(page: ReaderPage, typed: string, pattern: RegExp, maxTokens: number): Found | Refused {
   const header = pageHeader(page);
   const body = pageBody(page);
   const pageTokens = estimateTokens(`${header}\n\n${body}`);
-  const lines = body.split('\n').filter((line) => line.trim() !== '' && !line.startsWith('```'));
+  let fenced = false;
+  const blocks = body.split('\n').flatMap((line) => {
+    if (line.startsWith('```')) fenced = !fenced;
+    else if (line.trim() !== '') return [{ line, heading: !fenced && HEADING.test(line) }];
+    return [];
+  });
+  const lines = blocks.map((block) => block.line);
   const hits = matchingLines(lines, pattern);
-  if (hits === null) return { refused: `--find ${pattern.source} took over ${FIND_TIMEOUT_MS} ms on this page; try a simpler pattern` };
+  if (hits === null) return { refused: `--find ${typed} took over ${FIND_TIMEOUT_MS} ms on this page; try a simpler pattern` };
   let heading = -1;
-  const sectionOf = lines.map((line, at) => (HEADING.test(line) ? (heading = at) : heading));
+  const sectionOf = blocks.map((block, at) => (block.heading ? (heading = at) : heading));
   const shown = new Set<number>();
   hits.forEach((hit, at) => {
     if (!hit) return;
@@ -58,7 +64,7 @@ export function findInPage(page: ReaderPage, pattern: RegExp, maxTokens: number)
     const section = sectionOf[at];
     if (sectionOf[last] !== section) {
       out.push('');
-      if (section >= 0 && !shown.has(section)) out.push(lines[section]);
+      if (section >= 0 && !shown.has(section)) out.push(...(at > section + 1 ? [lines[section], '…'] : [lines[section]]));
     } else if (at !== last + 1) out.push('…');
     out.push(lines[at]);
     last = at;

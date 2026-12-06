@@ -156,9 +156,12 @@ layout or capturing a failure.
 - `read <tab> --find "<text>|/regex/"` prints only the blocks of that markdown
   that match (a paragraph, a list item, a table row; a heading matches too),
   each under its nearest heading with the block before and after it from the
-  same section, and `…` where blocks between two shown ones were left out.
-  Text matches in any case, its regex characters meant literally; `/source/`
-  is a regular expression, also in any case. The first line says how many
+  same section, and `…` where blocks between two shown ones, or between the
+  heading and its first shown block, were left out. A `# ` line in code is
+  code, not a heading. Text matches in any case, its regex characters meant
+  literally; `/source/` is a regular expression, also in any case, and so is
+  `/source/flags` when all after the last slash are flags (`/a/is`), so a
+  path such as `/jobs/apply` is text. The first line says how many
   blocks matched, what it printed and the page's whole estimate, left out; or
   `no match for <text>` with the page's estimate, under the title and address.
   Works with `--selector` and `--scroll`, and is cut at `--max-tokens` like a

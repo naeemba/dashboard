@@ -271,7 +271,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (selector !== null && value.tree === null) return { refused: `nothing in tab ${id} matches ${selector}` };
     const budget = maxTokens ?? DEFAULT_READ_TOKENS;
     if (find !== null && pattern !== null) {
-      const found = findInPage(value, pattern, budget);
+      const found = findInPage(value, find, pattern, budget);
       if (isRefused(found)) return found;
       return foundText(id, found, find, budget, shortForPage(found.pageTokens, value.screens, { scroll, selector }));
     }
