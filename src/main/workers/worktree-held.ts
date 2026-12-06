@@ -7,3 +7,6 @@ export function worktreeHeldText(holder: string, worktree: string, state: Worker
   if (state === 'done') return `${holder} is idle (done) and holds ${worktree}: pane send ${holder} to continue it, or pane release ${holder}`;
   return `${holder} already has an agent at work in ${worktree}`;
 }
+
+// The pane holding a worktree and the refusal above, asked as one question so no door words it alone.
+export type WorktreeHeld = { holder: string; refused: string };

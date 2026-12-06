@@ -4,8 +4,6 @@ import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
 import path from 'node:path';
 import { isInside } from '../panes/shell-directory';
-import { worktreesRoot } from '../ship/ship';
-import { ranInProject } from '../../shared/usage/usage';
 import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
@@ -22,7 +20,7 @@ import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
 import { watchdog, type WorkflowRun } from './watchdog';
-import { worktreeHeldText } from './worktree-held';
+import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
 import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
 import { isTyped, promptSources } from './prompt-source';
 import type { PaneKind } from '../../shared/panes/pane-kind';
@@ -96,7 +94,7 @@ export type SessionPorts = {
   // The worktree a card was shipped into, if it still has one.
   cardWorktree(projectPath: string, cardId: string): string | undefined;
   // The worker at work in a worktree, if one is (agent-in-worktree.ts).
-  agentAtWorkIn(worktree: string): string | undefined;
+  agentAtWorkIn(worktree: string, except?: string): string | undefined;
   // A warning is what the answer says beside the path: a base that could not be fetched.
   makeWorktree(projectPath: string, title: string): Promise<{ worktreePath: string; warning?: string }>;
   // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
@@ -150,20 +148,6 @@ export type SessionPorts = {
   realPath(path: string): string;
 };
 
-// Which open project a folder belongs to: its checkout, or anywhere in the folder its worktrees go,
-// which holds both a card's and a throwaway one — the same test the token figures count a session by.
-// -1 for a folder outside every one of them. Compared in real paths: the command's folder is its
-// process.cwd(), which has symlinks resolved, and a project opened through one keeps the spelling it
-// was opened by.
-export function projectOfFolder(
-  projectPaths: readonly (string | undefined)[], directory: string, realPath: (path: string) => string,
-): number {
-  const real = realPath(directory);
-  return projectPaths.findIndex((projectPath) => (
-    projectPath !== undefined && ranInProject(real, realPath(projectPath), realPath(worktreesRoot(projectPath)))
-  ));
-}
-
 // Who is asking: the open project the command's folder is in, or, from a folder outside every one —
 // a plain terminal — the project of the pane the words name, since the id says which. A command
 // naming no pane stays -1, and is refused unless its words name the target some other way.
@@ -207,9 +191,9 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // What the pane's last stop waits on, as `pane list` says it, while worker-roster.ts's pausedAtWork
   // holds for it, else null: the review sweep counts a pause as working and names what it waits on.
   pausedOn(id: string, now: number): string | null;
-  // What the pane's hooks last said, or undefined before they said anything: a ship or a review refused
-  // by an agent in the worktree says so as `pane run` does (worktree-held.ts).
-  hookState(id: string): WorkerState | undefined;
+  // The pane other than `except` holding a worktree, and the refusal saying so: a ship or a review says
+  // it as `pane run` does (worktree-held.ts).
+  worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined;
   // The pane is gone, closed by hand or with its project rather than released: its throwaway is let
   // go of as release would (throwaway.ts).
   dropped(id: string): Promise<void>;
@@ -242,6 +226,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // because a worker run a second time has not finished the second task, with what a done's Stop hook
   // said the session still waits on.
   const states = new Map<string, { state: WorkerState; waiting?: StopWaiting; since: number }>();
+  function worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined {
+    const holder = ports.agentAtWorkIn(worktree, except);
+    return holder === undefined ? undefined : { holder, refused: worktreeHeldText(holder, worktree, states.get(holder)?.state) };
+  }
   // The throwaway worktree each pane was given, let go of whenever the pane goes (throwaway.ts).
   const throwaways = new Map<string, Throwaway>();
   // The panes a release is closing, whose throwaway the release lets go of, not `dropped`.
@@ -431,8 +419,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       const found = ports.cardWorktree(projectPath, card);
       if (found === undefined) return refused(`card ${card} has no worktree — moving it to Ship makes one`);
       // Two agents in one checkout write over each other's work.
-      const working = ports.agentAtWorkIn(found);
-      if (working !== undefined) return refused(worktreeHeldText(working, found, states.get(working)?.state));
+      const holding = worktreeHeld(found);
+      if (holding !== undefined) return refused(holding.refused);
       directory = found;
     } else if (worktree) {
       const made = await ports.makeWorktree(projectPath, prompt);
@@ -454,8 +442,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (folderWorktree !== undefined) {
         // Two agents in one checkout write over each other's work, as with --card. The project's own
         // checkout is left out: main's agent stands there, and a plain run starts one beside it.
-        const working = ports.agentAtWorkIn(folderWorktree);
-        if (working !== undefined) return refused(worktreeHeldText(working, folderWorktree, states.get(working)?.state));
+        const holding = worktreeHeld(folderWorktree);
+        if (holding !== undefined) return refused(holding.refused);
       }
       directory = folder;
     }
@@ -782,7 +770,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     notify,
     ended,
     turnOver: (id: string) => stalls.over(id),
-    hookState: (id: string) => states.get(id)?.state,
+    worktreeHeld,
     pausedOn(id: string, now: number) {
       const said = states.get(id);
       return said?.waiting !== undefined && stillPausedAtWork(id, now) ? waitingText(said.waiting) : null;
@@ -840,7 +828,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // Only a pane whose notice would go to the main that read it, by the rule `notice` uses: two
     // projects in folders of one name give their workers one name.
     heard(reader: number, sender: string) {
-      const id = openPaneIds().find((each) => nameOfPane(each) === sender && mainsWorker(each) && mainOf(each) === reader);
+      const id = openPaneIds()
+        .find((each) => nameOfPane(each) === sender && mainsWorker(each)
+          && mainOf(each) === reader);
       if (id === undefined) return;
       notices.reported(id);
       reportsRead.add(id);

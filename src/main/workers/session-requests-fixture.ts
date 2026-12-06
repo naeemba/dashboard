@@ -83,7 +83,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     withdraw: (slot, messageId) => { withdrawn.push(`${slot} ${messageId}`); },
     cardWorktree: (_projectPath, cardId) => ({ 'card-1': '/work/api.worktrees/card-one', 'card-3': '/work/api.worktrees/card-three' })[cardId],
     // The app's own answer, over this fake's panes and folders as the test left them.
-    agentAtWorkIn: (worktree) => agentAtWorkIn(worktree, { ...ports, ids: open.map((index) => `2:${index}`) }),
+    agentAtWorkIn: (worktree, except) => agentAtWorkIn(worktree, { ...ports, ids: open.map((index) => `2:${index}`) }, except),
     makeWorktree: async () => ({ worktreePath: '/work/api.worktrees/fix-the-tests' }),
     markThrowaway: async () => undefined,
     // api-mr174 is a sibling worktree, x one nested in the checkout, packages/web a folder of it.

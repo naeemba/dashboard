@@ -5,7 +5,7 @@ import { BOARD_FOLDER_PATH, readBoard, writeBoard } from '../board/board-store';
 import { CANCELLED_COLUMN, REVIEW_COLUMN, columnNamed, emptyBoard, moveCardById, type Board } from '../../shared/board/board';
 import { reviewSweep, type ReviewSweep } from './review-flow';
 import { intoReview } from './review';
-import { CARD, MOVED, boardWithCard, columnOfCard, commentsOnCard, flight, inDone, ports, reviewRan, sweepWith } from './review-flow-fixture';
+import { CARD, MOVED, boardWithCard, heldBy, columnOfCard, commentsOnCard, flight, inDone, ports, reviewRan, sweepWith } from './review-flow-fixture';
 import { DIRTY_WAIT_MS } from './dirty-wait';
 
 describe('reviewSweep', () => {
@@ -573,21 +573,21 @@ describe('reviewSweep', () => {
   it('refuses a review by hand while another pane has an agent at work in the worktree', async () => {
     const { entry, projectPath } = flight(12);
     const asked: (string | undefined)[] = [];
-    const { ports: made, log } = ports(entry, { agentAtWorkIn: (_worktree, except) => { asked.push(except); return '0:2'; } });
+    const { ports: made, log } = ports(entry, { worktreeHeld: (worktree, except) => { asked.push(except); return heldBy('0:2')(worktree); } });
     await expect(reviewSweep(made).review(CARD))
       .resolves.toEqual({ refused: `0:2 already has an agent at work in ${entry.worktreePath}` });
     expect(asked).toEqual(['0:3']);
     expect(log.started).toEqual([]);
     expect(commentsOnCard(projectPath)).toEqual([]);
     // A card with no pane left excepts none: every agent in the worktree counts.
-    await reviewSweep(ports({ ...entry, pane: null }, { agentAtWorkIn: (_worktree, except) => { asked.push(except); return '0:2'; } }).ports).review(CARD);
+    await reviewSweep(ports({ ...entry, pane: null }, { worktreeHeld: (worktree, except) => { asked.push(except); return heldBy('0:2')(worktree); } }).ports).review(CARD);
     expect(asked).toEqual(['0:3', undefined]);
   });
 
   // `pane list` shows a pane whose hooks last said done as done: the refusal says how to free it.
   it('refuses a review into a worktree an idle pane holds with what frees it', async () => {
     const { entry } = flight(12);
-    const { ports: made } = ports(entry, { agentAtWorkIn: () => '0:2', hookState: (pane) => (pane === '0:2' ? 'done' : undefined) });
+    const { ports: made } = ports(entry, { worktreeHeld: heldBy('0:2', 'done') });
     await expect(reviewSweep(made).review(CARD))
       .resolves.toEqual({ refused: `0:2 is idle (done) and holds ${entry.worktreePath}: pane send 0:2 to continue it, or pane release 0:2` });
   });
@@ -597,7 +597,7 @@ describe('reviewSweep', () => {
   it('says on the card which pane a sweep-started review waits on, and starts once it closes', async () => {
     const { entry, projectPath } = flight(12);
     let other: string | undefined = '0:2';
-    const { ports: made, log } = ports(entry, { agentAtWorkIn: () => other });
+    const { ports: made, log } = ports(entry, { worktreeHeld: (worktree) => heldBy(other)(worktree) });
     const sweep = sweepWith(made);
     await sweep.run();
     await sweep.run();
@@ -606,6 +606,21 @@ describe('reviewSweep', () => {
     other = undefined;
     await sweep.run();
     expect(log.started).toHaveLength(1);
+  });
+
+  // The holder's words change with each turn it runs; the hold does not, so it is said once.
+  it('says a sweep-started review\'s hold once while the holding pane goes between at work and done', async () => {
+    const { entry, projectPath } = flight(12);
+    let state: 'running' | 'done' = 'running';
+    const { ports: made, log } = ports(entry, { worktreeHeld: (worktree) => heldBy('0:2', state)(worktree) });
+    const sweep = sweepWith(made);
+    await sweep.run();
+    state = 'done';
+    await sweep.run();
+    state = 'running';
+    await sweep.run();
+    expect(commentsOnCard(projectPath)).toEqual([`No review worktree: 0:2 already has an agent at work in ${entry.worktreePath}`]);
+    expect(log.told).toHaveLength(1);
   });
 
   it('refuses a review by hand while the agent works, before it has a pull request, and twice', async () => {

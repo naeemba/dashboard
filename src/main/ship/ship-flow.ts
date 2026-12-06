@@ -1,5 +1,5 @@
-import type { ShipRequest, ShipResult, WorkerState, WorktreeEntry } from '../../shared/app/bridge';
-import { worktreeHeldText } from '../workers/worktree-held';
+import type { ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
+import type { WorktreeHeld } from '../workers/worktree-held';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
 import { git } from '../app/git';
@@ -31,10 +31,9 @@ export type ShipPorts = {
   autoLoop(): boolean;
   // The project's board, which the card and what else is in flight are read from for the prompt.
   board(projectPath: string): Board;
-  // The worker at work in a worktree, if one is (agent-in-worktree.ts).
-  agentAtWorkIn(worktree: string, except?: string): string | undefined;
-  // What that pane's hooks last said, for the refusal's words (worktree-held.ts).
-  hookState(pane: string): WorkerState | undefined;
+  // The worker at work in a worktree, if one is (agent-in-worktree.ts), and the refusal saying so
+  // (worktree-held.ts).
+  worktreeHeld(worktree: string, except?: string): WorktreeHeld | undefined;
   dropDeadWorktrees(): void;
   forgetReview(cardId: string): void;
   // Ships in one project run one after another, never together; ship.ts says why.
@@ -118,8 +117,8 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     // and a worker `pane run --in` put in the worktree is on no record at all. What refuses the ship is an
     // agent actually at work in there, in any pane.
     const existing = entryForCard(ports.worktrees(), cardId);
-    const working = existing && ports.agentAtWorkIn(existing.worktreePath);
-    if (working) return { ok: false, message: `"${title}" is already shipped on ${existing.branch}, and ${worktreeHeldText(working, existing.worktreePath, ports.hookState(working))}` };
+    const holding = existing && ports.worktreeHeld(existing.worktreePath);
+    if (holding) return { ok: false, message: `"${title}" is already shipped on ${existing.branch}, and ${holding.refused}` };
 
     // Two ships of one card are a mistake and are refused. Two of different cards in one project are
     // both wanted, so the second waits behind the first rather than racing it onto git's index lock.

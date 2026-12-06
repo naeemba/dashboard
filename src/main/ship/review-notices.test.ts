@@ -3,7 +3,7 @@ import { writeBoard } from '../board/board-store';
 import type { Board } from '../../shared/board/board';
 import { reviewSweep } from './review-flow';
 import { intoReview } from './review';
-import { CARD, boardWithCard, flight, ports, sweepWith } from './review-flow-fixture';
+import { CARD, boardWithCard, flight, heldBy, ports, sweepWith } from './review-flow-fixture';
 import { heldNotices, workingRefusal } from './review-notices';
 
 const PAUSE = 'waiting on 1 background task (pnpm dev)';
@@ -111,7 +111,7 @@ describe('review notices', () => {
 
   it('tells main once of a sweep-started review held by another agent in its worktree', async () => {
     const { entry } = flight(12);
-    const { ports: made, log } = ports(entry, { agentAtWorkIn: () => '0:7' });
+    const { ports: made, log } = ports(entry, { worktreeHeld: heldBy('0:7') });
     const sweep = sweepWith(made);
     await sweep.run();
     await sweep.run();
