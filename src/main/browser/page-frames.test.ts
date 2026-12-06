@@ -43,6 +43,22 @@ describe('framesOf', () => {
     ]);
   });
 
+  it('leaves out a frame whose session fails while it is walked, never the page or its other frames', async () => {
+    const { pages } = fakeFrames({
+      '': { frameTree: tree('M', 'https://acme.example/') },
+      S2: { frameTree: tree('Y', 'https://captcha.example/') },
+    }, { 'page Target.attachedToTarget': [attached('S1'), attached('S2')] });
+    const failing = (session: string): PagePorts => ({
+      ...pages,
+      send: (id, method, parameters, on = '') => (on === session ? Promise.reject(new Error('Session with given id not found.')) : pages.send(id, method, parameters, on)),
+    });
+    expect(await framesOf(failing('S1'), 4)).toEqual([
+      { name: '', session: '', frameId: 'M', url: 'https://acme.example/', root: true },
+      { name: 'f1', session: 'S2', frameId: 'Y', url: 'https://captcha.example/', root: true },
+    ]);
+    await expect(framesOf(failing(''), 4)).rejects.toThrow('Session with given id not found.');
+  });
+
   it('reads a page that answers no frame tree as the page alone', async () => {
     const { pages } = fakeFrames({}, {});
     expect(await framesOf(pages, 4)).toEqual([{ name: '', session: '', frameId: null, url: '', root: true }]);
