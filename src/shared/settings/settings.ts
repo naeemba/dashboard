@@ -60,6 +60,9 @@ export type Settings = {
     cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean;
     model: WorkerChoice['model']; effort: WorkerChoice['effort'];
   };
+  // idleCompactionTokens: the context over which a page's main idle 50 minutes, or cold before a
+  // notice, is compacted (chat-decision-18), 0 never, by hand only.
+  main: { idleCompactionTokens: number };
   // The job queue's slots and the machine a further job waits for (job-settings.ts).
   jobs: JobSettings;
   // What one agent's scope may hold on Linux, a project's entry in projects.yaml over it (agent-caps.ts).
@@ -114,6 +117,7 @@ export function isFontSize(value: string): boolean {
 export const DEFAULT_WORKER_CAP = 4;
 export const DEFAULT_TOTAL_WORKER_CAP = 8;
 export const DEFAULT_STALL_MINUTES = 20;
+export const DEFAULT_IDLE_COMPACTION_TOKENS = 150_000;
 
 // A whole number of workers, at least 1, or null for "none": no cap. Null reads as none too, since that
 // is how a save from the screen writes it back. Undefined for anything else, which reads as the default.
@@ -210,6 +214,7 @@ export function defaultSettings(isMac: boolean): Settings {
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
     workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, model: null, effort: null },
+    main: { idleCompactionTokens: DEFAULT_IDLE_COMPACTION_TOKENS },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
   };
@@ -275,6 +280,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const storedTotalCap = workerCap(asRecord(raw.workers).totalCap);
   const stallMinutes = asRecord(raw.workers).stallMinutes;
   const { model: workerModel, effort: workerEffort } = asRecord(raw.workers);
+  const { idleCompactionTokens } = asRecord(raw.main);
   // A number only: the file never holds a percentage as text.
   const percentage = (stored: unknown): number | null => (typeof stored === 'number' ? budgetPercentage(stored) : null);
   // A toggle the file holds as a boolean, or the shipped one.
@@ -334,6 +340,9 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       languageServers: toggle('languageServers'),
       model: modelOf(workerModel),
       effort: isEffort(workerEffort) ? workerEffort : null,
+    },
+    main: {
+      idleCompactionTokens: typeof idleCompactionTokens === 'number' && idleCompactionTokens >= 0 ? idleCompactionTokens : defaults.main.idleCompactionTokens,
     },
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),

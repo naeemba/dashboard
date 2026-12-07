@@ -403,6 +403,13 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   counts down while the screen is on view and stops at the first tick that finds
   it off view, until it is shown again; a worker's row in the workers popup says
   the same of its own session (chat-decision-12).
+- Given a page's main whose last reply's context is over
+  `main.idleCompactionTokens` (150000), when it has sat idle 50 minutes with its
+  hour-long cache still warm, or a notice is about to reach it once the cache
+  is cold, then the app sends it `/compact` with instructions to keep the
+  person's standing instructions, open decisions and the state of every worker
+  and pull request, and a line on the screen says the app compacted it and
+  why (chat-decision-18).
 - Given main has workers open, when the foot is drawn, then between what Claude
   is doing and the meters it counts them, `3 workers: 2 working, 1 done`; a
   click on it or Alt+W opens a list of them just above it (the manager's across

@@ -7,6 +7,7 @@ import type { SessionIndexStore } from '../../workers/session-index-store';
 import { bind, isRefused } from '../action';
 import { sessionBranch, type SessionBranchPorts } from './branch';
 import { sessionConfigure, type SessionConfigurePorts } from './configure';
+import { sessionCompact, type SessionCompactPorts } from './compact';
 import { sessionRename, type SessionRenamePorts } from './rename';
 import { sessionReset } from './reset';
 import { sessionResume, type SessionResumePorts } from './resume';
@@ -23,9 +24,10 @@ export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionR
 type SessionActionsMain = {
   chat: ChatActionPorts;
   sessions: Pick<SessionIndexStore, 'row' | 'rename'>;
+  compact: SessionCompactPorts;
 } & Omit<SessionStartPorts, 'start'>;
 
-export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) {
+export function sessionActions({ chat, sessions, compact, ...main }: SessionActionsMain) {
   const start = bind(sessionStart, { ...main, start: chat.start });
   return {
     start,
@@ -34,6 +36,7 @@ export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) 
     branch: bind(sessionBranch, chat),
     rewind: bind(sessionRewind, chat),
     configure: bind(sessionConfigure, chat),
+    compact: bind(sessionCompact, compact),
     rename: bind(sessionRename, {
       onScreen: chat.onScreen,
       projectPath: chat.projectPath,

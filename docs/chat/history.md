@@ -85,3 +85,6 @@ One line per merged change: date and why.
 - 2026-12-07 — The plan meters open a usage popup listing every window the session reports (each
   model's own weekly one, Fable's included), the plan, the budget and the tokens by project: the
   foot showed two of the figures and the session's answer threw the rest away
+- 2026-12-07 — A main over 150k tokens is compacted by the app after 50 idle minutes while its cache
+  is warm, or ahead of the next notice once it is cold: a main woken after an hour rewrote its whole
+  context, 3.2% of the week's tokens (chat-decision-18)

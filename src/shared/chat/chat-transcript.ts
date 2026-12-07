@@ -37,7 +37,9 @@ export type ChatEvent =
   // A new conversation started from any screen: every screen clears the old one. `sessionGoesOn` marks
   // the session's own /clear, where the process, and the prompts queued in it, carry on.
   | { kind: 'reset'; sessionGoesOn?: true }
-  | { kind: 'ended'; error: string | null };
+  | { kind: 'ended'; error: string | null }
+  // A line the app says on the screen about something it did to the session: an idle compaction.
+  | { kind: 'notice'; text: string };
 
 // The images the API takes, and so the only ones a pasted image is sent as.
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
@@ -502,6 +504,7 @@ export function applyEvent(transcript: Transcript, event: ChatEvent): Transcript
     return { ...transcript, queued: [...transcript.queued, { id: event.id, content: event.content }], suggestion: null };
   }
   if (event.kind === 'prompt') return joinTurn(transcript, event.content);
+  if (event.kind === 'notice') return { ...transcript, entries: [...transcript.entries, { kind: 'notice', text: event.text }] };
   if (event.kind === 'ended') {
     const said = event.error ? `The session ended: ${event.error}` : 'The session ended.';
     // The tasks and the queued prompts went with the process that held them, and the next one never
