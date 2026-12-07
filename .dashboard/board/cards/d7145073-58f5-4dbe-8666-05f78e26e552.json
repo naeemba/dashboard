@@ -5,8 +5,9 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:17:43.869Z",
-  "updatedAt": "2026-12-07T15:00:22.017Z",
+  "updatedAt": "2026-12-07T15:00:40.132Z",
   "branch": "one-setting-runs-every-worker-review-round",
+  "pullRequest": 595,
   "comments": [
     {
       "at": "2026-12-07T14:58:29.804Z",
@@ -15,8 +16,12 @@
     {
       "at": "2026-12-07T15:00:22.017Z",
       "body": "Id clash: #594 (827d2df9) also took workers-decision-22. Whichever lands second renumbers its id (docs_next-id) before merge."
+    },
+    {
+      "at": "2026-12-07T15:00:40.101Z",
+      "body": "Pull request #595 opened: One setting runs every worker, review round and subagent on a chosen model https://github.com/naeemba/dashboard/pull/595"
     }
   ],
-  "column": "Doing",
-  "order": 5
+  "column": "Review",
+  "order": 11
 }
