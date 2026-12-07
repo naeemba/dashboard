@@ -65,7 +65,7 @@ describe('usageSections', () => {
     expect(budget(measureWith({}), { limit: 'none', weeklyCap: null, dailyShare: null })).toMatchObject({ value: 'none', detail: 'no limit set' });
     // Reset on Saturday: Wednesday is day 5 of the pace's 7, at 10% a day.
     expect(budget(measureWith({}), { limit: 'pace', weeklyCap: null, dailyShare: 10 })).toMatchObject({ value: 'under', detail: "40% used, today's cap 50% (pace, day 5 of 7 since the reset)" });
-    expect(budget(measureWith({}, { sevenDay: { percentage: 40, resetsAt: null } }), { limit: 'pace', weeklyCap: null, dailyShare: null })).toMatchObject({ value: 'none' });
+    expect(budget(measureWith({}, { sevenDay: { percentage: 40, resetsAt: null } }), { limit: 'pace', weeklyCap: null, dailyShare: null })).toMatchObject({ value: 'unknown' });
   });
 
   it("lists each project's tokens today and this week, busiest first, and says when nothing was counted", () => {

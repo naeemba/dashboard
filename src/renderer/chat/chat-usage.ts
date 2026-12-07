@@ -87,7 +87,8 @@ function budgetRow(measure: ChatMeasure, budget: Settings['budget'], now: number
   const today = todaysCap(budget, timeOf(sevenDay?.resetsAt ?? undefined), now);
   if ('missing' in today) {
     const why = { limit: 'no limit set', cap: 'no weekly cap set', reset: 'a pace, with no 7-day reset to count its days from' }[today.missing];
-    return read('budget', 'Budget', 'none', why);
+    // Only no limit lets a loop run on; no cap or no reset makes the command exit 2, unable to say.
+    return read('budget', 'Budget', today.missing === 'limit' ? 'none' : 'unknown', why);
   }
   if (sevenDay === null) return read('budget', 'Budget', 'unknown', `${today.named}, and no 7-day figure to hold it to`);
   return read('budget', 'Budget', sevenDay.percentage >= today.cap ? 'over' : 'under', `${sevenDay.percentage}% used, ${today.named}`);
