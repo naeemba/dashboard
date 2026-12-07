@@ -5,8 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:09.708Z",
-  "updatedAt": "2026-12-07T14:59:21.323Z",
+  "updatedAt": "2026-12-07T15:02:13.979Z",
   "branch": "job-run-takes-a-chain-with-one-heavy-part-a",
+  "comments": [
+    {
+      "at": "2026-12-07T15:02:13.979Z",
+      "body": "Overlap: #595 (one setting runs every worker…) also changes src/main/workers/dispatch.ts (mainPrompt's pane start usage lines) and src/main/actions/pane/dispatch.ts (startChoice); this card changes mainPrompt's job-queue line, WORKER_INSTRUCTIONS/workerFlags and the resume call. #593 changes other parts of src/main/chat/chat-sessions.ts than the systemPrompt line this card touches. Different blocks, going on."
+    }
+  ],
   "column": "Doing",
   "order": 6
 }
