@@ -421,6 +421,14 @@ describe('heavyRunGuard', () => {
     // What stood after the run keeps that cd too: the refused call never moved there.
     expect(reason('cd web && pnpm test && sed -i s/a/b/ x.ts')).toContain('Run `cd web && sed -i s/a/b/ x.ts` only once the job has ended, never before it. Register it with');
     expect(reason('cd web && pnpm test && sed -i s/a/b/ x.ts')).not.toContain('first, in a call of its own');
+    // A cd inside a subshell or a sh -c ends with it, so what stands after is not moved there.
+    expect(reason('(cd web && pnpm test) && git add .')).toContain('Run `git add .` only once the job has ended');
+    expect(reason("bash -c 'cd web && pnpm test' && git add .")).toContain('Run `git add .` only once the job has ended');
+    expect(reason('(cd web && sed -i s/a/b/ x.ts) && pnpm test && git add .')).toContain('Run `git add .` only once the job has ended');
+    expect(reason('(cd web && pnpm test && git add .)')).toContain('Run `cd web && git add .` only once the job has ended');
+    expect(reason('(cd web && echo $(date) && pnpm test && git add .)')).toContain('Run `cd web && git add .` only once the job has ended');
+    // The opening quotes the rest once, in the line's order.
+    expect(reason('cd web && sed -i s/a/b/ x.ts && pnpm check && git push')).toContain('Nothing on this line ran, `cd web && sed -i s/a/b/ x.ts && git push` included');
     // A cd alone goes with the run handed back.
     expect(reason('cd web && pnpm test')).toMatch(/^Nothing ran:/);
     expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toMatch(/^Nothing on this line ran, `sed -i 's\/a\/b\/' src\/a\.ts` included: `npx vitest run` is a whole run/);

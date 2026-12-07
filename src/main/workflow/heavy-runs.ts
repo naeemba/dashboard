@@ -549,34 +549,56 @@ const COMPOUND = /^(?:(?:for|while|until|if|case)\s|(?:done|fi|esac)$)/;
 
 // A line's pipelines, one that holds its heavy run inside a `sh -c` or `find -exec` given as that
 // body's own (nestedCommands, as heavyParts and tripped read it): `bash -c 'sed -i … && pnpm test'`
-// is the sed and the run, or the sed would go unnamed. Any other is left as written.
+// is the sed and the run, or the sed would go unnamed. Any other is left as written. A body is handed
+// back in a subshell's brackets, which it is: a `cd` in it ends with it (partsWithHeldCds).
 const aroundRuns = (command: string): string[] => pipelines(command).flatMap((part) => {
   const bodies = simpleCommands(part).flatMap((simple) => nestedCommands(simple)).map((nested) => nested.command);
-  return bodies.some(startsHeavyRun) ? bodies.flatMap(aroundRuns) : [part];
+  return bodies.some(startsHeavyRun) ? bodies.flatMap((body) => aroundRuns(`(${body})`)) : [part];
 });
 
+const occurrences = (text: string, character: string) => text.split(character).length - 1;
+const isCd = (part: string) => invocation(part, 'cd') !== null;
+
+// A line's parts (aroundRuns) with their brackets dropped, each with the `cd`s before it that still
+// hold where it runs: one inside `( … )` ends at the `)`, so `(cd web && pnpm test) && git add .`
+// stages from the folder the line started in. A `)` that closes a `$(` of the part's own closes no
+// subshell.
+function partsWithHeldCds(command: string): { text: string; held: string[] }[] {
+  const frames: string[][] = [[]];
+  return aroundRuns(command).map((part) => {
+    const text = part.replace(BRACKETS, '');
+    for (let opened = occurrences(/^[({\s]*/.exec(part)?.[0] ?? '', '('); opened > 0; opened -= 1) frames.push([]);
+    const held = frames.flat();
+    if (isCd(text)) frames[frames.length - 1].push(text);
+    const closed = occurrences(/[)}\s]*$/.exec(part)?.[0] ?? '', ')') - occurrences(text, '(');
+    for (let left = closed; left > 0 && frames.length > 1; left -= 1) frames.pop();
+    return { text, held };
+  });
+}
+
 // The commands of a line beside its heavy runs, as written, a heredoc's body and a NODE_OPTIONS heap
-// left out, each side cut at LONGEST_SHOWN: what did not run either. `before` stands before the
+// left out, each cut at LONGEST_SHOWN: what did not run either. `rest` is all of them once, in the
+// line's order, for the refusal's opening. `before` stands before the
 // line's first heavy run, with the `cd`s that set its folder, and runs first in a call of its own;
-// `after` stands after it (`pnpm check && git push`), behind the same `cd`s, as the refused call never
+// `after` stands after it (`pnpm check && git push`), behind the `cd`s before the run that still hold
+// there (partsWithHeldCds), as the refused call never
 // moved there, and runs once the job has ended, or the push would go out unchecked. A side is empty when it holds only `cd`s, which the run handed back keeps,
 // only reads the run's output (`pnpm check 2>&1 | tail -20`), which shares its pipeline, or only sets
 // variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as
 // the split cuts there.
-function restOfLine(command: string): { before: string; after: string } {
-  const parts = aroundRuns(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''))
-    .map((part) => part.replace(BRACKETS, ''))
-    .filter((part) => part !== '' && !COMPOUND.test(part) && !wordsOf(part.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word)));
+function restOfLine(command: string): { rest: string; before: string; after: string } {
+  const read = partsWithHeldCds(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''))
+    .filter(({ text }) => text !== '' && !COMPOUND.test(text) && !wordsOf(text.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word)));
+  const parts = read.map(({ text }) => text);
   const first = parts.findIndex(startsHeavyRun);
-  const isCd = (part: string) => invocation(part, 'cd') !== null;
   const shown = (side: readonly string[]) => {
     const kept = side.filter((part) => !startsHeavyRun(part));
     while (kept.length > 0 && isCd(kept[kept.length - 1])) kept.pop();
     return cutShown(kept.join(' && '));
   };
-  if (first === -1) return { before: shown(parts), after: '' };
-  const before = parts.slice(0, first);
-  return { before: shown(before), after: shown([...before.filter(isCd), ...parts.slice(first + 1)]) };
+  const rest = shown(parts);
+  if (first === -1) return { rest, before: rest, after: '' };
+  return { rest, before: shown(parts.slice(0, first)), after: shown([...(read[first + 1]?.held ?? []), ...parts.slice(first + 1)]) };
 }
 
 // What tripped the guard on a line with a heavy run: its first heavy run, read as heavyParts reads it,
@@ -614,8 +636,7 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
       + ` goes to the app's job queue: ${register('<command>')}`;
   }
   if (!startsHeavyRun(command)) return undefined;
-  const { before, after } = restOfLine(command);
-  const rest = cutShown([before, after].filter((side) => side !== '').join(' && '));
+  const { rest, before, after } = restOfLine(command);
   const fed = fedRunOf(command);
   if (fed !== undefined) {
     const run = fed.run.join(' ');
