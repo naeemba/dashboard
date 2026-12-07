@@ -54,12 +54,6 @@ export function withEveryModel(choice: WorkerChoice, everyModel: string | null):
   return everyModel === null ? choice : { ...choice, model: everyModel };
 }
 
-// The same model for each subagent the session starts: without FORCE, Claude Code lets an Agent call's
-// model and an agent's own frontmatter win over CLAUDE_CODE_SUBAGENT_MODEL (docs/workers).
-export function everyModelEnvironment(everyModel: string | null): Record<string, string> | undefined {
-  return everyModel === null ? undefined : { CLAUDE_CODE_SUBAGENT_MODEL: everyModel, CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' };
-}
-
 // Claude Code's flags for a terminal worker, the mode always: a worker left in Claude Code's own
 // default mode would stop to ask. A Claude of yours resumed passes no fallback mode, so it is not
 // switched to auto behind your back.

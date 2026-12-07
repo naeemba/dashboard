@@ -122,8 +122,6 @@ export function writeSettingsSection<Section extends 'budget' | 'workers'>(file:
   if (refusal !== undefined) throw new ExpectedFailure(refusal.refused);
 }
 
-export const writeBudget = (file: string, fields: Partial<Settings['budget']>): void => writeSettingsSection(file, 'budget', fields);
-
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null
 // leaves the app's settings as they are: a file that is gone (the app's own next write brings it back,
 // and the host token with it) or that does not parse, as one half-saved in an editor does, and one

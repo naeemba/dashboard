@@ -28,6 +28,6 @@ export async function runWorkersProgram(commandArguments: readonly string[]): Pr
     process.stderr.write(`${written.refused}\n`);
     return 1;
   }
-  process.stdout.write(`${written.output}, in ${settingsFile}\n`);
+  process.stdout.write(`${written.output} in ${settingsFile}\n`);
   return 0;
 }

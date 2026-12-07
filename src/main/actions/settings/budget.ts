@@ -3,7 +3,7 @@ import { action } from '../action';
 
 // `dashboard budget --cap` and `--pace`: the budget limit set in settings.json, with no app needed. A
 // running app takes the change when the file does (settings.adopt). Only the budget fields named
-// change; the port (writeBudget, settings-store.ts) writes every other line back as it was and throws
+// change; the port (writeSettingsSection, settings-store.ts) writes every other line back as it was and throws
 // for a file that does not read as an object.
 
 export type SettingsBudgetPorts = {

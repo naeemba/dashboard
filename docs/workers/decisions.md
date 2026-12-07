@@ -1054,7 +1054,7 @@ a subagent's from 28,052 to 20,705, and no worker used any of them in the week m
 **`workers.everyModel` replaces the model of every session a main starts (a worker, a ship, a
 review round) and of every resume of one, a typed `pane start --model` included, and holds each
 subagent those sessions start to it** (`withEveryModel` in `src/shared/workers/worker-choice.ts`,
-`everyModelEnvironment` through `workerOff` into the worker's settings). Asked 2026-12-07: the
+its `env` set in `workerOff`, which goes into the worker's settings). Asked 2026-12-07: the
 Fable allowance reset and the person wanted everything on Fable; it took hand edits and a `/model`
 typed into each pane, and subagents with a pinned model stayed where they were.
 
