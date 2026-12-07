@@ -80,6 +80,32 @@
   text-align: right;
 }
 
+/* The plan meters open the usage popup on a click. A row of it: the window, a bar in its colour filled
+   to how much is used (none for a row with no percentage), the figure, then when it resets or what
+   else it says, quieter and wrapping. Wider than the context popup, for the budget's sentence. */
+.chat-foot-usage { cursor: pointer; }
+.chat-foot-usage:hover .chat-meter-label { color: var(--text); }
+.anchored-dialog.chat-usage-dialog { width: min(540px, calc(100vw - 12px)); }
+.chat-usage-dialog .anchored-list li {
+  display: grid;
+  grid-template-columns: 128px 60px 84px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+.chat-usage-name {
+  overflow: hidden;
+  color: var(--text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-usage-dialog .chat-meter-bar {
+  width: auto;
+  height: 3px;
+}
+.chat-usage-dialog .chat-meter-bar.empty { visibility: hidden; }
+.chat-usage-value { font-variant-numeric: tabular-nums; text-align: right; }
+.chat-usage-detail { color: var(--muted); }
+
 /* A meter: its name, a short bar filled to how much is used, the percentage in the same colour, then
    anything else worth saying, quieter. */
 .chat-meter {

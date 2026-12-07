@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '../../shared/settings/settings';
-import { AHEAD_ALLOWED_MS, budgetVerdict, paceDay, parseBudgetCommand, STALE_AFTER_MS } from './budget-cli';
+import { AHEAD_ALLOWED_MS, budgetVerdict, parseBudgetCommand, STALE_AFTER_MS } from './budget-cli';
+import { paceDay } from '../../shared/settings/budget-cap';
 
 const NOW = Date.parse('2026-11-16T12:00:00Z');
 const reading = (usedPercentage: unknown, at: number, resetsAt?: number) => JSON.stringify({

@@ -12,12 +12,14 @@ const window = (utilization: number | null) => ({ utilization, resets_at: '2026-
 
 describe('measureOf', () => {
   it('names the model by the list and keeps only the limits that carry a number', () => {
-    const measure = measureOf(context, models, { rate_limits: { five_hour: window(25), seven_day: window(null) } }, 5);
+    const limits = { five_hour: window(25), seven_day: window(null) };
+    const measure = measureOf(context, models, { subscription_type: 'max', rate_limits: limits }, 5);
     expect(measure).toEqual({
       context: { percentage: 7.4, used: 70_400, size: 1_000_000 },
       model: 'Opus 4.8',
       fiveHour: { percentage: 25, resetsAt: '2026-10-30T03:50:00Z' },
       sevenDay: null,
+      plan: { subscription: 'max', limits },
       breakdown: empty,
       at: 5,
     });
@@ -29,7 +31,7 @@ describe('measureOf', () => {
 
   it('shows a model the list lacks by its id, and no limits when the plan has none', () => {
     const measure = measureOf({ ...context, model: 'claude-x' }, models, null, 0);
-    expect([measure.model, measure.fiveHour, measure.sevenDay]).toEqual(['claude-x', null, null]);
+    expect([measure.model, measure.fiveHour, measure.sevenDay, measure.plan]).toEqual(['claude-x', null, null, null]);
   });
 });
 
@@ -37,7 +39,7 @@ describe('statusMeters', () => {
   const measure: ChatMeasure = {
     context: { percentage: 7.4, used: 70_400, size: 1_000_000 }, model: 'Opus 5.5',
     fiveHour: { percentage: 25.9, resetsAt: new Date(2026, 9, 30, 7, 19).toISOString() }, sevenDay: { percentage: 89, resetsAt: null },
-    breakdown: empty, at: 0,
+    plan: null, breakdown: empty, at: 0,
   };
 
   it('carries the context and both plan limits, each with its colour and what else it says', () => {

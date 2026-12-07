@@ -17,7 +17,8 @@ import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
-import { FOOT_CONTEXT, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
+import { FOOT_CONTEXT, FOOT_USAGE, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
+import { showUsage } from './chat-usage-view';
 import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
 import { createCacheClock } from './chat-cache-clock';
@@ -215,10 +216,16 @@ export function createChatView(options: ChatViewOptions): ChatView {
       .then((landed) => { if (!landed) focus(); });
   };
   const showContext = (): void => void measures.show(() => foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`), () => transcript, select).then(focus);
+  // Over the plan meters; a session with none, on an API key, opens it over the context meter to say so.
+  const openUsage = (): void => {
+    const anchor = foot.querySelector<HTMLElement>(`.${FOOT_USAGE}`) ?? foot.querySelector<HTMLElement>(`.${FOOT_CONTEXT}`);
+    void showUsage(bridge, measures, anchor, options.onNotice).then(focus);
+  };
   foot.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest(`.${FOOT_WORKERS}`)) openWorkers();
     if (target?.closest(`.${FOOT_CONTEXT}`)) showContext();
+    if (target?.closest(`.${FOOT_USAGE}`)) openUsage();
     const setting = target ? footSetting(target.classList) : null;
     if (setting) showFootSetting(setting, commandScreen);
   });
@@ -681,6 +688,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     runCommand(command) {
       if (command === 'workers') openWorkers();
       if (command === 'context') showContext();
+      if (command === 'usage') openUsage();
       if (command === 'refresh-usage') measures.refresh();
       if (command === 'select-up') select(selected === null ? drawn.length - 1 : selected - 1);
       if (command === 'select-down') select(selected === null ? null : selected + 1);

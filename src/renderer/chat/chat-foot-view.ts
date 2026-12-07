@@ -29,6 +29,9 @@ export const FOOT_WORKERS = 'chat-foot-workers';
 // The context meter, which a click opens the context popup from (chat-context-view.ts).
 export const FOOT_CONTEXT = 'chat-foot-context';
 
+// The plan meters, five-hour and seven-day, which a click opens the usage popup from (chat-usage-view.ts).
+export const FOOT_USAGE = 'chat-foot-usage';
+
 export function footSides(model: string, mode: string, effort: string, ultrathink: boolean, state: FootState, measured: ChatMeasure | null, cache: CacheWarmth | null, version: string | null, workers: string, refresh: HTMLElement): HTMLElement[] {
   const chosen = document.createElement('div');
   chosen.className = 'chat-foot-side';
@@ -42,7 +45,7 @@ export function footSides(model: string, mode: string, effort: string, ultrathin
   meters.className = 'chat-foot-side';
   for (const each of measured ? statusMeters(measured) : []) {
     const meter = toned(piece('chat-meter', ''), each.tone);
-    if (each.label === 'context') meter.classList.add(FOOT_CONTEXT);
+    meter.classList.add(each.label === 'context' ? FOOT_CONTEXT : FOOT_USAGE);
     meter.style.setProperty('--used', `${Math.min(100, each.percentage)}%`);
     meter.append(
       piece('chat-meter-label', each.label), piece('chat-meter-bar', ''),
