@@ -5,7 +5,23 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:17:43.869Z",
-  "updatedAt": "2026-12-07T14:17:43.869Z",
-  "column": "Backlog",
-  "order": 24
+  "updatedAt": "2026-12-07T15:00:40.132Z",
+  "branch": "one-setting-runs-every-worker-review-round",
+  "pullRequest": 595,
+  "comments": [
+    {
+      "at": "2026-12-07T14:58:29.804Z",
+      "body": "Overlap checked: #590 changes work-card-skill.ts lines 110-115 (this card only drops the model: opus line at 29); #592 / 0aa01c10 changes session-cli.ts and docs/workers README+decisions (this card edits one usage sentence and appends workers-decision-22); 827d2df9 (pane model) has no commits yet, same area: worker models. 7cee7e59's worker-defaults command had not landed, so the workers noun is added here."
+    },
+    {
+      "at": "2026-12-07T15:00:22.017Z",
+      "body": "Id clash: #594 (827d2df9) also took workers-decision-22. Whichever lands second renumbers its id (docs_next-id) before merge."
+    },
+    {
+      "at": "2026-12-07T15:00:40.101Z",
+      "body": "Pull request #595 opened: One setting runs every worker, review round and subagent on a chosen model https://github.com/naeemba/dashboard/pull/595"
+    }
+  ],
+  "column": "Review",
+  "order": 11
 }

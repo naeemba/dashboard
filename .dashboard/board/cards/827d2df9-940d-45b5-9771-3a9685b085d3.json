@@ -5,7 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:45:26.459Z",
-  "updatedAt": "2026-12-07T14:45:26.459Z",
-  "column": "Backlog",
-  "order": 27
+  "updatedAt": "2026-12-07T14:57:40.599Z",
+  "branch": "main-can-change-a-running-worker-s-model-pa",
+  "pullRequest": 594,
+  "comments": [
+    {
+      "at": "2026-12-07T14:53:20.529Z",
+      "body": "Overlap, other functions only: #592 (0aa01c10) changes session-cli.ts and session-requests.ts (report cutting), this adds the model verb beside send; fa5c76b9 changes session-actions.ts and main.ts (idle compaction), this adds a pane.model wiring line in main.ts. #592 takes workers-decision-21; this takes workers-decision-22."
+    },
+    {
+      "at": "2026-12-07T14:57:40.572Z",
+      "body": "Pull request #594 opened: pane model moves a running worker onto another model; pane send asks no report of /model, /effort, /fast https://github.com/naeemba/dashboard/pull/594"
+    }
+  ],
+  "column": "Review",
+  "order": 10
 }

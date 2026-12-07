@@ -256,6 +256,11 @@ describe('stopInputArguments', () => {
     expect(olderNotifyArguments(sent)).toEqual(['notify', '2:3', 'running']);
   });
 
+  it('sends a long report whole, so `pane report` can answer all of it', () => {
+    const report = `Outcome: opened #12.\n${'x'.repeat(9000)}`;
+    expect(stopInputArguments(JSON.stringify({ last_assistant_message: report }))).toEqual(['--last-message', report]);
+  });
+
   it('sends nothing for input from an older Claude Code, or none that parses', () => {
     expect(stopInputArguments(JSON.stringify({ hook_event_name: 'Stop', background_tasks: [] }))).toEqual([]);
     expect(stopInputArguments('')).toEqual([]);

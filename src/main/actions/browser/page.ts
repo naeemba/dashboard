@@ -146,7 +146,8 @@ export const browserUpload = action<BrowserPorts, AgentTarget & { ref: string; f
 
 // A script the agent wrote, run in the page it holds: anything a page's own code may do, which is
 // why it is an action and not a read.
-// The longest `--timeout` a wait takes: a tool call holds its session for as long.
+// The longest `--timeout`: each wait and the script take at most this, and a tool call holds its
+// session for as long.
 export const LONGEST_WAIT_SECONDS = 120;
 // An app's own state, such as the board's cards, which the app writes past every hook guarding them.
 const isInAppState = (file: string): boolean => file.split(/[\\/]/).includes(DASHBOARD_FOLDER_NAME);

@@ -15,26 +15,30 @@ right](docs/screenshots/terminals.png)
   with the project's own CLAUDE.md, settings, skills, hooks and MCP servers.
   [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
-  each in a pane of its own, and hears back when one is done. A pool holds them to 4 running in a
-  project and 8 in all (`workers.cap`, `workers.totalCap`); a start past either is queued and starts
-  when a slot frees. `--model`, `--effort` and `--mode` on `pane start`, `pane run` and `board ship`
-  choose what the worker runs on (`workers.model` and `workers.effort` are the defaults), and
-  `pane model <id> <name>` moves one already running onto another model. A worker
-  starts without the language servers, claude.ai connectors, synced skills and plugins no worker
-  used, about 15k tokens off each one's prompt (`workers.languageServers`, `workers.extras` give
-  them back). Alt+W on the Claude screen lists main's workers and its queue, Enter goes to one, D
-  withdraws a queued start. Each pane gets a range of ten ports of its own (`PORT`,
-  `DASHBOARD_PORTS`), and on Linux each agent runs in a systemd scope capped at 4G of memory
-  (`agents` in the settings), so one that runs away is killed alone and main is told why. A turn
-  whose model request has had no answer for 15 minutes is interrupted and resumed. Work in another
-  project goes to that project's main: `project open <name>` names it, and main sends it the task.
+  each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
+  its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool
+  holds them to 4 running in a project and 8 in all (`workers.cap`, `workers.totalCap`); a start
+  past either is queued and starts when a slot frees. `--model`, `--effort` and `--mode` on `pane
+  start`, `pane run` and `board ship` choose what the worker runs on (`workers.model` and
+  `workers.effort` are the defaults), and `pane model <id> <name>` moves one already running onto
+  another model. A worker starts without the language servers, claude.ai connectors, synced skills
+  and plugins no worker used, about 15k tokens off each one's prompt (`workers.languageServers`,
+  `workers.extras` give them back). Alt+W on the Claude screen lists
+  main's workers and its queue, Enter goes to one, D withdraws a queued start. Each pane gets a
+  range of ten ports of its own (`PORT`, `DASHBOARD_PORTS`), and on Linux each agent runs in a
+  systemd scope capped at 4G of memory (`agents` in the settings), so one that runs away is killed
+  alone and main is told why. A turn whose model request has had no answer for 15 minutes is
+  interrupted and resumed. Work in another project goes to that project's main: `project open
+  <name>` names it, and main sends it the task.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
   registers it, and the app runs a few at a time and types each result, leading with what failed,
   into the session that asked. `job run --wait` waits in the call instead, for a workflow subagent;
   every subagent is told of the queue. A loop running the suite once per file counts as the whole
-  run. A job shows on the Claude screen as a live card. [Jobs](docs/jobs/README.md)
+  run; test files, a filter or up to three folders (never `.` or `src`) still run in the call. A
+  refusal names what tripped it and prints the line to queue. A job shows on the Claude screen as a
+  live card. [Jobs](docs/jobs/README.md)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
@@ -48,8 +52,10 @@ right](docs/screenshots/terminals.png)
   signed in for that project, with back, forward and reload buttons beside the address bar. Agents
   drive the same tabs with `dashboard browser`: `snapshot` lists a page's controls by section,
   iframe forms included, with the required fields still empty; `click`, `type` and `press` answer
-  what changed; `read --find` prints only the matching blocks; `eval --code` runs inline code and
-  `--until` waits on it; `upload` answers a button's file chooser. `browser.proxy` in the settings
+  what changed; `read --find` prints only the matching blocks; `eval --code` runs inline code,
+  each call in a scope of its own, `--until` waits on it, `--timeout` bounds the waits and the
+  script, up to 120 seconds, and an answer prints inline up to 10,000 characters; `upload` answers
+  a button's file chooser. `browser.proxy` in the settings
   sends the sites it lists through a proxy. [Browser](docs/browser/README.md)
 - **The manager.** What needs you across every project, longest waiting first, a board of every open
   project, a command run across projects, its own board, notes and terminals, the log. Its queues
@@ -192,6 +198,10 @@ readable on every screen.
 
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes
 effect at the next launch, and on Linux it needs a compositor.
+
+`"main": { "idleCompactionTokens": 150000 }` is the context over which a page's main is compacted
+after 50 idle minutes, while its cache is still warm, or before the next notice once it is cold; its
+screen says when and why. `0` turns it off.
 
 ## Second screen
 

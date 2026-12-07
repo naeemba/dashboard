@@ -7,6 +7,7 @@ import type { SessionIndexStore } from '../../workers/session-index-store';
 import { bind, isRefused } from '../action';
 import { sessionBranch, type SessionBranchPorts } from './branch';
 import { sessionConfigure, type SessionConfigurePorts } from './configure';
+import { sessionCompact, type SessionCompactPorts } from './compact';
 import { sessionRename, type SessionRenamePorts } from './rename';
 import { sessionReset } from './reset';
 import { sessionResume, type SessionResumePorts } from './resume';
@@ -19,14 +20,14 @@ import { sessionStart, type SessionStartPorts } from './start';
 
 // The session's models too, which pane.model reads through `models`.
 export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionRewindPorts & Omit<SessionConfigurePorts, 'session'>
-  & Pick<SessionRenamePorts, 'onScreen'> & Pick<SessionStartPorts, 'start'> & {
+  & Pick<SessionRenamePorts, 'onScreen'> & Pick<SessionStartPorts, 'start'> & Omit<SessionCompactPorts, 'threshold' | 'now'> & {
     session(slot: number): Promise<Pick<Query, 'setModel' | 'setPermissionMode' | 'applyFlagSettings' | 'supportedModels'>> | undefined;
   };
 
 type SessionActionsMain = {
   chat: ChatActionPorts;
   sessions: Pick<SessionIndexStore, 'row' | 'rename'>;
-} & Omit<SessionStartPorts, 'start'>;
+} & Omit<SessionStartPorts, 'start'> & Pick<SessionCompactPorts, 'threshold' | 'now'>;
 
 export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) {
   const start = bind(sessionStart, { ...main, start: chat.start });
@@ -37,6 +38,7 @@ export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) 
     branch: bind(sessionBranch, chat),
     rewind: bind(sessionRewind, chat),
     configure: bind(sessionConfigure, chat),
+    compact: bind(sessionCompact, { ...chat, threshold: main.threshold, now: main.now }),
     // The models the session running under the slot or screen key offers, for pane.model; undefined
     // when none runs.
     models: (slot: number) => chat.session(slot)?.then((running) => running.supportedModels()),

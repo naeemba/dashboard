@@ -29,8 +29,8 @@ variant such as `:app:test` or `testDebugUnitTest`, and to Maven at most one
 prefix, never a `group:plugin:goal`; not `deploy` or `publish`), `cargo
 test|build|check` and `go test ./...`. A run naming files, a filter or one
 folder is the rerun that tells a failure from load and stays in the call, as do
-watch mode and `--version`. Two folders or more are most of a suite and heavy:
-`vitest run` given three feature folders got past the guard on 2026-12-01. A
+watch mode and `--version`. Two folders or more were most of a suite and heavy
+from 2026-12-01 to 2026-12-07; jobs-decision-13 lets up to three through. A
 package manager's workspace or folder option and its value (`npm -w
 crm-backend`, `pnpm --filter web`, `--dir`, `--prefix`, `--cwd`, yarn's
 `workspace crm-backend`) name where the script runs, not what it runs, so `npm
@@ -258,3 +258,39 @@ both.
 
 The same day the wrapper reader every guard shares read past a compound command's keyword (`do`,
 `then`, `if`): `for f in a b; do pnpm test; done` had run in the call unread.
+
+## jobs-decision-13: Up to three folders are targeted, a literal variable is read, and the refusal names what tripped it
+
+Decided on 2026-12-07, from the sessions on 2.69.1 and 2.70.0: about 25 of 32 heavy-run refusals
+held no whole suite, only vitest or eslint over two or three folders an edit touched (`npx vitest
+run lib/payees lib/balance`). None of the ten in the ledger project led to `job run`: the agent ran
+the same folders as two or three calls side by side, more load than the one refused. So a run
+naming files, a filter, or up to `MOST_FOLDERS` (3) folders is targeted, whatever the mix; four or
+more is most of a suite. Three, not two, because 3 folders was the next most common shape and a
+folder an edit touches is small. A target that is the project's root or a source root (`.`, `./`,
+`/`, `src/`, `./features`, a bare `src`, `lib`, `app`, `apps`, `packages`, `test`, `tests`) is the
+whole run however few are named; the value of `--root`, `-r`, `--rootDir` or `--rootdir` names
+where the runner starts, not a target, in any spelling (`--root .`, `--root web`). A bare source
+root after a flag that takes a value (`-k`, `-m`, `-t`, `-g`, `--grep`, `--project`,
+`--testNamePattern`, `--selectProjects`) is that value (`pytest -k test tests/test_a.py`), so it
+reads as a filter; after any other flag (`eslint --fix src`, `pytest -x tests`) it is the source
+root. The worktree's root given as an absolute path still reads as one folder.
+
+A plain `NAME=literal` that is a command of its own on the line is substituted into what follows
+it before the line is judged: `T=…/AllReviewsDialog.racecheck.test.tsx && … && vitest run $T` was
+refused as a loop, and the agent rewrote a 60-line heredoc to get past it. One set by `$( )`, one
+before the run's own program (`T=a vitest run $T`, which the shell expands before it assigns), and
+one used before it is set stay variables, read as jobs-decision-12 reads them. So does one past
+the next `NAME=` for the same name, which gets that value instead, and one inside single quotes
+unless the assignment is exported: a child shell (`bash -c 'vitest run $T'`) holds no other.
+
+The refusal opens with what tripped it (`` `<run>` is a whole run, as it names 4 folders ``), read
+from the same predicate (`heavyReason`), and hands back the line to queue with the variables
+substituted. An edit chained before the check is not run with only the check refused: a
+PreToolUse hook answers for the whole call, and a rewrite of the call leaves auto mode with no
+verdict on what runs (jobs-decision-1). So the first sentence names the rest of the line as not
+run (`Nothing on this line ran, \`sed -i …\` included`), since 16 of the 32 lost an edit while the
+refusal said only "the rest of it". The rest is split at the line's first heavy run: what stood
+before it runs first in a call of its own, and what stood after it (`pnpm check && git push`) only
+once the job has ended, or the push would go out unchecked. The rule every session and subagent is
+given (`LIGHT_RUNS`) says the same.

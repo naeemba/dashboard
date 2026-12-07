@@ -22,7 +22,10 @@ function wired(start: (slot: number) => Promise<string> = async () => 'api-1') {
     row: (id: string) => (id === 'abc' ? { directory: '/api.worktrees/card' } : undefined),
     rename: () => null,
   } as unknown as Parameters<typeof sessionActions>[0]['sessions'];
-  const actions = sessionActions({ chat, sessions, projectAt: () => undefined, dispatchers: () => [] });
+  const actions = sessionActions({
+    chat, sessions, projectAt: () => undefined, dispatchers: () => [],
+    threshold: () => 0, now: () => 0,
+  });
   const handlers = new Map<string, ChannelHandler>();
   registerSessionChannels({ handle: (channel, handler) => { handlers.set(channel, handler); } } as Channels, actions);
   const invoke = (channel: string, ...channelArguments: unknown[]) => handlers.get(channel)?.('local', ...channelArguments);

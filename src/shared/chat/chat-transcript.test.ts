@@ -331,6 +331,12 @@ describe('applyMessage', () => {
 });
 
 describe('applyEvent', () => {
+  it('shows a line the app says, without touching the turn', () => {
+    const transcript = applyEvent(prompted('hi'), { kind: 'notice', text: 'The app compacted this conversation.' });
+    expect(transcript.busy).toBe(true);
+    expect(transcript.entries.at(-1)).toEqual({ kind: 'notice', text: 'The app compacted this conversation.' });
+  });
+
   it('stops being busy when the session ends, and says why', () => {
     const transcript = applyEvent(prompted('hi'), { kind: 'ended', error: 'spawn ENOENT' });
     expect(transcript.busy).toBe(false);

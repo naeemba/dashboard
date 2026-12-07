@@ -183,22 +183,29 @@ layout or capturing a failure.
   the command runs, or `--code`, in the page, or with `--frame` in a frame the
   last snapshot named, top-level `await` allowed, once `--wait-for`
   matches and then `--until`, an expression looked at every tenth of a second,
-  is true; each waits 10 seconds, or `--timeout` up to 120, else refused. Its
+  is true; each waits 10 seconds, or `--timeout` up to 120, else refused, and
+  the script itself has 15 seconds, or the `--timeout` named when that is
+  longer: a short one is for the waits and never cuts the script. Its
   last expression's value, a promise or thenable awaited, a string as it is and
-  anything else as JSON, is printed when it is 2000 characters or fewer, and
-  else saved under `browser-files/` and the command prints its length and path;
+  anything else as JSON, is printed when it is 10,000 characters or fewer, and
+  else saved under `browser-files/` and the command prints its length and path
+  with its first 2000 characters;
   `--out` writes it to that file whatever its length, never inside a `.dashboard`
   folder: the app writes it past every hook, for a main as much as a worker,
   and reads it back as the board. The worker-only shared-tooling guard
   (workflow-decision-16) is not asked: it is a hook on a worker's own tool
   calls, which a script in a shell already gets past, and the app has no
   worker's view of `~/.claude` to ask it with. An exception is refused,
-  and so is a script with no answer after 15 seconds: one still running is
-  stopped, one awaiting a timer or promise is not, and `browser reload` ends it.
+  and so is a script with no answer in its time: one still running is
+  stopped, one awaiting a timer or promise is not, and `browser reload` ends it;
+  under 120 seconds, the refusal names `--timeout`.
   A `null` is written as JSON. NaN, Infinity and a BigInt are written as their
-  text. Top-level `let` and `const` stay declared in the tab between calls. It
-  is the `browser.eval`
-  action, not a read: a script can change the page (browser-decision-7).
+  text. Each script runs in a block of its own, so a top-level `let`, `const`
+  or `class` is gone by the next call; a `var` or `function` still lands on
+  `window`. A script that opens with `'use strict'` stays strict, and one
+  that ends unfinished fails on the block's closing `}`, which the refusal
+  says. It is the `browser.eval` action, not a read: a script can change the
+  page (browser-decision-7).
 - `snapshot <tab>` lists what can be clicked or typed in, from the page's
   accessibility tree, each with a ref (`e3`). A ref is the tab's one name for
   its element, kept by every later snapshot and change summary, a new element
@@ -332,6 +339,9 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
   `eval --frame` runs
 - `page-drawing.ts`: whether a tab drew a frame after `eval`, and the note
   under its answer when it did not
+- `script-block.ts`: the block a script runs in for `eval`, the strict
+  directive kept in front of it, and the note when an unfinished script fails
+  on its `}`
 - `browser-cli.ts`, `browser-program.ts`, `browser-requests.ts`: the command's
   words, its process, and its door in the app
 

@@ -5,8 +5,9 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T14:28:44.599Z",
-  "updatedAt": "2026-12-07T14:35:08.120Z",
+  "updatedAt": "2026-12-07T15:11:40.467Z",
   "branch": "a-main-past-150k-tokens-is-compacted-after",
+  "pullRequest": 593,
   "comments": [
     {
       "at": "2026-12-07T14:29:10.294Z",
@@ -15,8 +16,20 @@
     {
       "at": "2026-12-07T14:35:08.120Z",
       "body": "Overlap check: #587 (workers start without extras) changes src/main/chat/chat-sessions.ts (the appSessionSettings call in start), src/main/main.ts (workerOff wiring) and appends workers-decision-20 to docs/workers/decisions.md. This card wires a timer in main and edits the workers-decision-12 idleCompaction line: same files, other functions and lines. Going on."
+    },
+    {
+      "at": "2026-12-07T14:49:40.148Z",
+      "body": "Pull request #593 opened: An idle main over 150k tokens is compacted while its cache is warm, or before the next notice once cold https://github.com/naeemba/dashboard/pull/593"
+    },
+    {
+      "at": "2026-12-07T15:10:25.885Z",
+      "body": "Review loop converged in 2 rounds: 6 findings fixed in 34f2fc53 (busy main left out of the cold rule, a fresh compaction no longer inherits the old cache time, /clear drops the saved context, save/compacting decisions moved into the tested module, a wrong comment, blank lines); main merged in (17a8f005, settings.ts conflict). CI's readme check then failed: the card's README line for the setting was missing, added in 444ce484. CI green on 444ce484. Converged, ready to merge. Still owed by hand: leave a main over 150k idle 50 minutes, see the compaction line, check the next reply writes about 45k."
+    },
+    {
+      "at": "2026-12-07T15:11:40.431Z",
+      "body": "Pull request #593 merged: An idle main over 150k tokens is compacted while its cache is warm, or before the next notice once cold https://github.com/naeemba/dashboard/pull/593"
     }
   ],
-  "column": "Doing",
-  "order": 2
+  "column": "Done",
+  "order": 499
 }

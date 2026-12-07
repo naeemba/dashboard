@@ -118,6 +118,9 @@ Neither door holds any of the logic; each only asks.
   (actions-decision-7).
 - **session.configure** (model, mode, effort, fast): kept for the next start,
   and the running session moved onto it; none is started for it.
+- **session.compact** (main's minute timer, a notice about to be told): a
+  page's main over `main.idleCompactionTokens` sent `/compact`, warm at 50
+  idle minutes or cold ahead of the notice (chat-decision-18).
 
 - **settings.write** (`settings:write`, launch's host token, a remote join
   saving its address): the settings' one writer. Keeps the change as main's

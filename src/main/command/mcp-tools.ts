@@ -147,10 +147,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     TAB, word('key', 'the key'), optionalWord('ref', 'the ref to press it in')]),
   tool('browser upload', 'Set an <input type=file>\'s files, as the file dialog would: a form\'s CV; on a button, answer the file chooser its click opens', [
     TAB, REF, word('files', 'each file\'s path, whole or from the session\'s folder; more than one only when the input takes many', 'strings')]),
-  tool('browser eval', 'Run JavaScript in the page, a file or code; prints its last expression\'s value, a promise awaited, or saves a long one to a file and prints the path', [
+  tool('browser eval', 'Run JavaScript in the page, a file or code, in a block of its own; prints its last expression\'s value, a promise awaited, or saves a long one to a file and prints the path and its head', [
     TAB, optionalWord('file', 'path of a .js file to run, for a long script'), flag('code', 'the JavaScript to run, instead of a file'),
     flag('wait-for', 'run once this CSS selector matches'), flag('until', 'run once this JavaScript expression is true, looked at every tenth of a second'),
-    flag('timeout', 'seconds each wait takes at most, 10 unless set', 'number'), flag('out', 'always write the answer to this file, and print its path'),
+    flag('timeout', 'seconds, up to 120, each wait and then the script take at most: waits 10 unless set, the script 15 or more', 'number'), flag('out', 'always write the answer to this file, and print its path'),
     flag('frame', 'run it in this frame of the page, as the last snapshot names it: f1')]),
   tool('browser console', 'The last errors the page logged', [TAB]),
   tool('browser network', 'The last requests that failed', [TAB]),

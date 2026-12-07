@@ -8,7 +8,7 @@ import { isRecord } from '../../shared/app/is-record';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { EFFORTS, PERMISSION_MODES, typedChoice, type WorkerChoice } from '../../shared/workers/worker-choice';
-import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/workers/done-report';
+import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId } from '../../shared/panes/terminals';
@@ -358,8 +358,7 @@ export function stopInputArguments(input: string): string[] {
     ...option(SHELLS_FLAG, waiting?.shells?.toString()),
     ...option(WORKFLOWS_FLAG, waiting?.workflows?.join('\n')),
     ...option(TRANSCRIPT_FLAG, transcript),
-    // Cut here too, so a long final message is not sent whole only for the app to keep its end.
-    ...option(LAST_MESSAGE_FLAG, lastMessage === undefined ? undefined : tail(lastMessage, LAST_MESSAGE_KEPT)),
+    ...option(LAST_MESSAGE_FLAG, lastMessage),
   ];
 }
 

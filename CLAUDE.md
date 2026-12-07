@@ -35,6 +35,10 @@ declares one. A `*.test.ts` can test a decision module, never a view. DOM
 behaviour (focus, re-attaching an element, `hidden`) is checked by hand in the
 app.
 
+A pull request's screenshots of the app come from
+`node scripts/performance/screenshot.mjs`, never the running app: see
+`docs/workflow/README.md#screenshots`.
+
 ## Hard rules
 
 Rules a test, lint or CI step holds are not repeated here (workflow-decision-8).
