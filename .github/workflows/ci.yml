@@ -36,6 +36,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # The command bundles run under plain node (2.69.0 shipped them requiring electron); only a real
+      # build shows what they require, so the app is packaged here as rebuild.sh does.
+      - run: pnpm run package
+      - run: node scripts/command-bundles-step.mjs .vite/build
 
   # Windows is a target since #191. Lint is left to the Ubuntu job: it reads the same files on any platform.
   windows:
@@ -53,3 +57,4 @@ jobs:
       - run: pnpm test
       # Squirrel only: the other makers are for a mac or Linux. Nothing is published.
       - run: pnpm run make --targets @electron-forge/maker-squirrel
+      - run: node scripts/command-bundles-step.mjs .vite/build
