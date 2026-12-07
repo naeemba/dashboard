@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:02.255Z",
-  "updatedAt": "2026-12-07T13:59:40.131Z",
+  "updatedAt": "2026-12-07T14:57:40.504Z",
   "branch": "heavy-run-guard-a-run-over-a-few-named-path",
   "pullRequest": 583,
   "comments": [
     {
       "at": "2026-12-07T13:59:40.095Z",
       "body": "Pull request #583 opened: Heavy-run guard: a few named paths are targeted, a literal variable is read, the refusal names what tripped it https://github.com/naeemba/dashboard/pull/583"
+    },
+    {
+      "at": "2026-12-07T14:57:40.504Z",
+      "body": "Converged, ready to merge. The review loop ran 5 rounds and addressed 13 findings, rejecting none; all four fix rounds tightened how the refusal splits the line and prints the form that passes. CI first failed only the new README check; README.md now has a line for it (dc61a04c), and every check passes on dc61a04c."
     }
   ],
   "column": "Review",
