@@ -5,7 +5,7 @@ import { PANE_ADDRESS, paneLink } from './pane-link';
 // reporting (stop-notices.ts). The hook knows nothing of what the worker did, so it names the worker
 // and where to look. Main reads it as a prompt; the Claude screen draws it as a status line, since
 // nobody typed it. A worker still paused on its own background work at the ceiling has not stopped,
-// and saying so would invite main to release it and kill the work it waits on. The tail of the last
+// and saying so would invite main to release it and kill the work it waits on. Both ends of the last
 // message the worker ended a turn with says what it got to, so main need not read its session log;
 // `pane report` prints more of it. `row` is the worker's line as `pane status` prints it, without its
 // report (status-lines.ts's paneRow): its state, folder, card, branch and pull request, so main need not
@@ -16,12 +16,13 @@ import { PANE_ADDRESS, paneLink } from './pane-link';
 // that message is its report, so main gets the whole of what was kept of it, lines and all.
 export function doneReport(name: string, id: string, row: string, paused = false, lastMessage?: string, ended?: string): string {
   if (!paused && ended === undefined && lastMessage !== undefined) {
-    const whole = lastMessage.length <= NOTICE_KEPT ? '' : ` ${wholeAt(id)}`;
-    return `${name} in pane ${id} (${paneLink(id)}) ${FINISHED} ${ROW}${row}. ${REPORT}${whole}\n\n${cut(lastMessage, NOTICE_KEPT)}`;
+    const kept = cut(lastMessage, NOTICE_KEPT);
+    const whole = kept === lastMessage ? '' : ` ${wholeAt(id)}`;
+    return `${name} in pane ${id} (${paneLink(id)}) ${FINISHED} ${ROW}${row}. ${REPORT}${whole}\n\n${kept}`;
   }
   const what = paused ? PAUSED : STOPPED;
   const why = ended === undefined ? '' : ` ${ENDED}${oneLineTail(ended, NOTICE_TAIL).replace(/\.$/, '')}.`;
-  const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${cut(oneLine(lastMessage), NOTICE_TAIL, ' ')}`;
+  const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${oneLineCut(lastMessage, NOTICE_TAIL)}`;
   return `${name} in pane ${id} (${paneLink(id)}) ${what} ${ROW}${row}.${why}${said}`;
 }
 
@@ -60,11 +61,13 @@ export function cut(text: string, characters: number, gap = '\n\n'): string {
   return `${text.slice(0, head)}${gap}${mark}${gap}${text.slice(text.length - (characters - head))}`;
 }
 
-// The end of a worker's last message on one line, as `pane list --reports` adds it to the pane's line:
-// short, so a list of ten workers stays a screen, and with no tab or newline to break the columns.
-const LIST_TAIL = 200;
+// Both ends of a worker's last message on one line, as `pane list --reports` adds it to the pane's
+// line: short, so a list of ten workers stays a screen, and with no tab or newline to break the columns.
+const LIST_KEPT = 200;
 export const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
-export const oneLineTail = (text: string, characters = LIST_TAIL) => tail(oneLine(text), characters);
+export const oneLineCut = (text: string, characters = LIST_KEPT) => cut(oneLine(text), characters, ' ');
+// Why a session ended is at the end of what it printed, so that keeps its tail.
+const oneLineTail = (text: string, characters: number) => tail(oneLine(text), characters);
 
 // How long a pause may last before main is told anyway (stop-notices.ts): a worker that left a dev
 // server or a watcher running and forgot to report is never woken, so no later stop would come.

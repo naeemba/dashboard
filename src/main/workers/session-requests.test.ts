@@ -637,14 +637,14 @@ describe('sessionRequests across projects', () => {
   });
 
   // Main read each worker's report one call at a time.
-  it('ends each line with the end of its worker\'s last message on one line with --reports', async () => {
+  it('ends each line with both ends of its worker\'s last message on one line with --reports', async () => {
     const { ports } = project();
     const answer = readyRequests(ports);
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] });
-    answer.notify('2:1', 'done', undefined, { lastMessage: `${'x'.repeat(300)}\n\tOpened #12.` });
+    answer.notify('2:1', 'done', undefined, { lastMessage: `Opened #12.\n\t${'x'.repeat(300)}` });
     const lines = (await answer({ directory: '/work/api', args: ['list', '--reports'] })).output.split('\n');
     expect(lines[0]).toBe('2:0\tmain\tmain\t/work/api\t');
-    expect(lines[1].split('\t')[4]).toBe(`…${'x'.repeat(188)} Opened #12.`);
+    expect(lines[1].split('\t')[4]).toBe(`Opened #12. ${'x'.repeat(88)} … 112 characters cut … ${'x'.repeat(100)}`);
   });
 });

@@ -19,7 +19,7 @@ describe('isDoneReport', () => {
     expect(isDoneReport(notice)).toBe(true);
   });
 
-  it("hands main a finished worker's last message whole, as its report, and a paused one's tail", () => {
+  it("hands main a finished worker's last message whole, as its report, and a paused one's two ends", () => {
     const message = `${'x'.repeat(700)}\n\nOutcome: done.`;
     const finished = doneReport('api-terminal-2', '2:1', 'idle', false, message);
     expect(finished).toMatch(/has finished its turn with nothing left running\./);

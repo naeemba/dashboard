@@ -433,8 +433,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   page's panes are listed, the manager's first, each line led by its project's
   name.
 - Given three workers that ended turns, when `pane list --reports` runs, then
-  each pane's line ends with a fifth column, the last 200 characters of its
-  worker's last message on one line, empty for a pane that has said nothing;
+  each pane's line ends with a fifth column, 200 characters of its worker's
+  last message on one line, its first and last 100 when longer, empty for a
+  pane that has said nothing;
   `pane report <id>` still prints the whole kept message.
 - Given workers on cards and open pull requests, when `pane status` (the
   `pane_status` tool) runs, then each pane's line is `pane list --reports`'s

@@ -1040,5 +1040,8 @@ summary reached the person without the worker's verdict.
 - **The notice stays at 4000.** It is main's prompt, read whole on every report; a longer report is
   rare and `pane report` has all of it.
 - **50,000 is a bound, not a cut anyone meets.** It keeps a runaway message out of the app's
-  memory and the hook's arguments; the hook cuts to it too, so it is not sent whole only to be cut.
-- **A paused or ended notice's 600 on one line is cut the same way**, for the same reason.
+  memory. The hook sends the message whole and the app alone cuts it: cut in both, a runaway one
+  was cut twice, with a second mark inside the first.
+- **Every one-line view is cut the same way**, for the same reason: a paused or stopped notice's
+  600, and the 200 of `pane list --reports` and `pane status` (`oneLineCut`). Why a session ended
+  keeps its tail: the error is at the end.
