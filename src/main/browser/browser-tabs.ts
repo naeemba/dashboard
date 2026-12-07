@@ -72,9 +72,12 @@ export function shownTab(placedProject: string | null, browsers: ReadonlyMap<str
 // Every other tab is hidden.
 export function viewBounds(tab: BrowserTab | undefined, tabs: readonly BrowserTab[], shown: number | null, placed: BrowserBounds | null, size: BrowserBounds): BrowserBounds | null {
   if (tab === undefined) return null;
-  if (tab.id === shown && placed !== null) return placed;
-  if (tab.holder === 'user') return null;
-  const column = tabs.filter((each) => each.id > tab.id && each.holder !== 'user' && (each.id !== shown || placed === null)).length;
+  const onScreen = (each: BrowserTab): boolean => each.id === shown && placed !== null;
+  const offWindow = (each: BrowserTab): boolean => each.holder !== 'user' && !onScreen(each);
+  if (onScreen(tab)) return placed;
+  if (!offWindow(tab)) return null;
+  // A higher id is a later view, stacked over this one: views are added once, in id order (makeView).
+  const column = tabs.filter((each) => each.id > tab.id && offWindow(each)).length;
   return { x: 1 - size.width + column, y: 1 - size.height, width: size.width, height: size.height };
 }
 

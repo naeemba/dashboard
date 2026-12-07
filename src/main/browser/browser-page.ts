@@ -367,8 +367,8 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   async function runScript(id: number, script: string, options: ScriptOptions): Promise<string | Refused> {
     try {
       const answer = await runScriptIn(id, script, options);
-      const drawing = await evaluate(id, DREW_FRAME_SCRIPT).catch(() => ({ value: true }));
-      return withDrawingNote(answer, id, !('value' in drawing) || drawing.value !== false);
+      const stalled = await evaluate(id, DREW_FRAME_SCRIPT).then((drew) => 'value' in drew && drew.value === false, () => false);
+      return withDrawingNote(answer, id, !stalled);
     } catch (error) {
       if (options.frame === null || !STALE_NODE.test(failureText(error))) throw error;
       return frameLeft(id, options.frame);

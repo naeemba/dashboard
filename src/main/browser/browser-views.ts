@@ -270,6 +270,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       watchWindow();
       view.setVisible(false);
       view.setBounds(lastBounds);
+      // Added once and never again: viewBounds reads a later id as a view stacked over an earlier one.
       main.window()?.contentView.addChildView(view);
       views.set(id, view);
       if (popup === null) void ruled.get(partition)?.then(() => ports.load(id, url));
