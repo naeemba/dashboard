@@ -30,18 +30,31 @@ describe('scriptBlock', () => {
   it('keeps a leading use strict a directive, under comments too', async () => {
     expect(await run('\'use strict\'; strictProbe = 1; 2')).toBe('threw ReferenceError: strictProbe is not defined');
     expect(await run('// a header\n/* and another */\n"use strict"\nstrictProbe = 1; 2')).toBe('threw ReferenceError: strictProbe is not defined');
+    expect(await run('"use strict" // be strict\nstrictProbe = 1; 2')).toBe('threw ReferenceError: strictProbe is not defined');
+    expect(await run('/** doc ** */ \'use strict\' /* why */\nstrictProbe = 1; 2')).toBe('threw ReferenceError: strictProbe is not defined');
     expect(await run('\'use strict\'; const strict = await 1; strict')).toBe(1);
     expect(Reflect.has(globalThis, 'strictProbe')).toBe(false);
   });
 
   it('leaves a string that only starts like the directive alone', async () => {
     expect(await run('\'use strict\'.length')).toBe(10);
+    expect(scriptBlock('\'use strict\' / 2')).toBe('{\n\'use strict\' / 2\n}');
+    expect(scriptBlock('/* a */x \'use strict\'')).toBe('{\n/* a */x \'use strict\'\n}');
+  });
+
+  it('reads past hundreds of leading comments without stalling', () => {
+    const started = Date.now();
+    expect(scriptBlock(`${'/* note */\n'.repeat(500)}run()`).startsWith('{')).toBe(true);
+    expect(scriptBlock(`/*${'*//*'.repeat(500)}`).startsWith('{')).toBe(true);
+    expect(scriptBlock(`${'/* note */\n'.repeat(500)}'use strict'`).startsWith('\'use strict\';{')).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 
   it('says the braces are why an unfinished script fails on a }', async () => {
-    const thrown = String(await run('const list = [1, 2'));
-    expect(thrown).toBe('threw SyntaxError: Unexpected token \'}\'');
+    const thrown = String(await run('const list = [1, 2')).replace('threw ', '');
+    expect(thrown).toBe('SyntaxError: Unexpected token \'}\'');
     expect(unfinishedNote(thrown)).toBe('; the script runs inside braces, so one that ends unfinished fails on their closing }');
     expect(unfinishedNote('ReferenceError: jobs is not defined')).toBe('');
+    expect(unfinishedNote(String(await run('JSON.parse(\'{"a":}\')')).replace('threw ', ''))).toBe('');
   });
 });

@@ -339,6 +339,9 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
   `eval --frame` runs
 - `page-drawing.ts`: whether a tab drew a frame after `eval`, and the note
   under its answer when it did not
+- `script-block.ts`: the block a script runs in for `eval`, the strict
+  directive kept in front of it, and the note when an unfinished script fails
+  on its `}`
 - `browser-cli.ts`, `browser-program.ts`, `browser-requests.ts`: the command's
   words, its process, and its door in the app
 
