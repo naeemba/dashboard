@@ -5,8 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:12:03.069Z",
-  "updatedAt": "2026-12-07T14:14:21.149Z",
+  "updatedAt": "2026-12-07T14:15:21.495Z",
   "branch": "workers-start-without-the-plugins-synced-sk",
+  "comments": [
+    {
+      "at": "2026-12-07T14:15:21.495Z",
+      "body": "Overlap: #585 (card 91b3f472) also edits README.md (the board paragraph) and docs/workers/decisions.md (the pane landed entry); this card touches other blocks of both, so going on."
+    }
+  ],
   "column": "Doing",
   "order": 1
 }
