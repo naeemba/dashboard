@@ -1,4 +1,4 @@
-import type { RewindFilesResult } from '@anthropic-ai/claude-agent-sdk';
+import type { Query, RewindFilesResult } from '@anthropic-ai/claude-agent-sdk';
 import type { ChatPreferences, Refused } from '../../../shared/app/bridge';
 import type { RewindChoice, RewindPoint } from '../../../shared/chat/chat-rewind';
 import type { DrawerReply } from '../../../shared/drawer/drawer';
@@ -17,8 +17,11 @@ import { sessionStart, type SessionStartPorts } from './start';
 // its 600-line ceiling. Every decision is in the actions' own files; what each asks of the page's
 // session is chat-sessions.ts's `actionPorts`.
 
-export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionRewindPorts & SessionConfigurePorts
-  & Pick<SessionRenamePorts, 'onScreen'> & Pick<SessionStartPorts, 'start'>;
+// The session's models too, which pane.model reads through `models`.
+export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionRewindPorts & Omit<SessionConfigurePorts, 'session'>
+  & Pick<SessionRenamePorts, 'onScreen'> & Pick<SessionStartPorts, 'start'> & {
+    session(slot: number): Promise<Pick<Query, 'setModel' | 'setPermissionMode' | 'applyFlagSettings' | 'supportedModels'>> | undefined;
+  };
 
 type SessionActionsMain = {
   chat: ChatActionPorts;

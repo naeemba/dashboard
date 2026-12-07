@@ -32,8 +32,8 @@ type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'us
     // read the pane as quiet and take the folder away from the agent.
     agentStarted(id: string): void;
     startScreen: PaneDispatchPorts['screen'];
-    // The session running under a Claude screen's key, and session.configure on it: what the screen's
-    // own /model reads its models from and moves it with.
+    // The session running under a page's slot or a Claude screen's key, and session.configure on it:
+    // what the screen's own /model reads its models from and moves it with.
     modelsUnder(key: number): Promise<ModelInfo[]> | undefined;
     configure(key: number, change: ChatPreferences): Promise<unknown>;
   };
@@ -109,6 +109,7 @@ export function paneActions(main: PaneActionsMain): PaneActions {
     model: bind(paneModel, {
       ...main,
       screenModels: (id) => main.modelsUnder(screenKey(id)),
+      mainModels: (id) => main.modelsUnder(paneFromId(id).slot),
       configureScreen: (id, change) => main.configure(screenKey(id), change),
       runsOn: startedOn,
     }),

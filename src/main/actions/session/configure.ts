@@ -12,8 +12,8 @@ import { isSlot } from '../input';
 export type SessionConfigurePorts = {
   // The choice kept for the page, and every screen showing it told.
   choose(slot: number, change: ChatPreferences): void;
-  // The page's session, if one is running or starting. Its models are pane.model's to read.
-  session(slot: number): Promise<Pick<Query, 'setModel' | 'setPermissionMode' | 'applyFlagSettings' | 'supportedModels'>> | undefined;
+  // The page's session, if one is running or starting.
+  session(slot: number): Promise<Pick<Query, 'setModel' | 'setPermissionMode' | 'applyFlagSettings'>> | undefined;
 };
 
 export const sessionConfigure = action<SessionConfigurePorts, { slot: number; change: ChatPreferences }, { output: string }>('session.configure', {

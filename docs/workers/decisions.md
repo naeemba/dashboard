@@ -1063,7 +1063,11 @@ read only from its box.
   listing the ones it does; a screen with no session running is refused, since its models cannot
   be read.
 - **Claude Code in a terminal** is typed `/model <name>` on its own line and reads it as its
-  command. The app cannot read whether it took it: a name it has not got is its refusal to show.
+  command. The app cannot read whether it took it, so the name is first read against the models
+  the project's main session offers: a name it does not offer is refused as a screen's is, and
+  `pane list` names the model matched. A main in a terminal has no session to read them from; the
+  name is then typed unchecked and `pane list` names no model for the pane, rather than claim one
+  Claude Code may have refused.
 - **`pane list` shows the model switched to** from then on.
 - **`pane send` asks no report of `/model`, `/effort` or `/fast`** and does not count the pane at
   work: they start no turn, so nothing would end one to report. Not of every line starting with a

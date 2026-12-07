@@ -18,6 +18,7 @@ function panes(overrides: Partial<PaneModelPorts> = {}) {
     agentIn: (id) => id !== '2:2',
     prompt: (id, text) => { typed.push(`${id} ${text}`); return null; },
     screenModels: (id) => (id === '2:1' ? Promise.resolve(MODELS) : undefined),
+    mainModels: () => Promise.resolve(MODELS),
     configureScreen: async (_id, change) => { configured.push(change); },
     runsOn: (id, name) => { runsOn.set(id, name); },
     ...overrides,
@@ -49,12 +50,22 @@ describe('pane.model', () => {
     expect(runsOn.size).toBe(0);
   });
 
-  it('types /model on its own line into Claude Code in a terminal, and refuses a shell', async () => {
+  it('types /model on its own line into Claude Code in a terminal, checked against main\'s models, and refuses a shell', async () => {
     const { model, typed, runsOn } = panes();
-    expect(await model.call({ id: '2:3', name: 'opus' })).toEqual({ output: 'typed /model opus into 2:3' });
-    expect(typed).toEqual(['2:3 /model opus']);
+    expect(await model.call({ id: '2:3', name: 'Opus' })).toEqual({ output: 'typed /model opus into 2:3' });
     expect(runsOn.get('2:3')).toBe('opus');
+    expect(await model.call({ id: '2:3', name: 'opsu' })).toEqual({ refused: 'Claude has no model named opsu: default, opus, sonnet' });
+    expect(await model.call({ id: '2:3', name: 'default' })).toEqual({ output: 'typed /model default into 2:3' });
+    expect(runsOn.get('2:3')).toBeNull();
+    expect(typed).toEqual(['2:3 /model opus', '2:3 /model default']);
     expect(await model.call({ id: '2:2', name: 'opus' })).toEqual({ refused: 'no Claude runs in 2:2' });
+  });
+
+  it('types the name unchecked when main has no session to read models from, and names no model for the pane', async () => {
+    const { model, typed, runsOn } = panes({ mainModels: () => undefined });
+    expect(await model.call({ id: '2:3', name: 'opsu' })).toEqual({ output: 'typed /model opsu into 2:3' });
+    expect(typed).toEqual(['2:3 /model opsu']);
+    expect(runsOn.get('2:3')).toBeNull();
   });
 
   it('refuses a terminal whose session is being replaced, and no name or pane', async () => {

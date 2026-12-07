@@ -380,7 +380,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   Claude screen's session switches as its own `/model opus` would and it prints
   `<id> runs on opus now`, a terminal worker is typed `/model opus` on its own
   line, and `pane list` says `running on opus` from then on; a model a screen's
-  session does not offer is refused with the ones it does (workers-decision-22).
+  session, or for a terminal main's session, does not offer is refused with the
+  ones it does (workers-decision-22).
 - Given a worker in a terminal, when main runs `pane send <id> "/model opus"`
   (or `/effort`, `/fast`), then it is typed as it is, with no report asked and
   the worker not counted at work; sent to a screen, it is refused and names

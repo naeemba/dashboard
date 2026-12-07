@@ -34,7 +34,7 @@ export type LinesLedger = {
 
 export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
   // The id, label and state that lead both pane list's line and pane status's, the state followed by
-  // the model its worker was started on when one was chosen.
+  // the model its worker was started on, or switched to since (pane.model), when one was chosen.
   function paneHead(id: string): string {
     const model = ports.modelOf(id);
     return `${id}\t${paneLabel(paneFromId(id).index)}\t${ledger.stateOf(id)}${model === null ? '' : ` on ${model}`}`;
