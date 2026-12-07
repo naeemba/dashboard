@@ -1,0 +1,11 @@
+{
+  "id": "6e8fa295-825e-4ca6-8b5a-cccfab52a607",
+  "title": "The usage cap holding the queue is said once, to main and on the status bar, with how far over it is",
+  "notes": "Five ledger-cli-ui workers finished and main told the person \"Its review starts next\" each time; the weekly cap (42%, usage 45%) held all five reviews for 39 to 53 minutes and nothing said so until the person asked \"what are the panes waiting on?\". The done notice read `#164 running`. In pragma the cap held dispatch twice and took three raises in two hours, because the hold line does not say how far over the usage is. `cd /tmp && … pane queue` in the same call failed with \"/tmp is not in a project open in Dashboard\".\n\nWanted: when the cap starts holding the queue, one line typed into each affected project's main and shown on the status bar: usage, cap, what is held, and `budget --cap <n>`; again when it lets go. A worker's done notice says \"review queued behind the usage cap\" when that is why. The hold line says the gap (\"58% used, cap 57%\"). A dashboard command run from a folder outside any project resolves the project from the session it runs in (its pane or environment).\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-07T13:42:37.488Z",
+  "updatedAt": "2026-12-07T13:42:37.488Z",
+  "column": "Backlog",
+  "order": 6
+}
