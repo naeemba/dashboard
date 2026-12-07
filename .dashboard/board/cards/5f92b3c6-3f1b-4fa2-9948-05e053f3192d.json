@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:12:03.069Z",
-  "updatedAt": "2026-12-07T14:43:47.282Z",
+  "updatedAt": "2026-12-07T14:46:46.700Z",
   "branch": "workers-start-without-the-plugins-synced-sk",
   "pullRequest": 587,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-07T14:43:47.282Z",
       "body": "Review loop on #587: converged, ready to merge. 2 rounds, 4 findings fixed in a7049ee4, none rejected, no thread open, CI green on the head commit. One change from the card: the synced chrome-browser skill stays on, so 14 of the 15 synced skills are turned off, not 15. The fix also stopped telling workers Playwright is allowed now that it is off for them."
+    },
+    {
+      "at": "2026-12-07T14:46:46.669Z",
+      "body": "Pull request #587 merged: Workers start without the claude.ai connectors, synced skills and two unused plugins https://github.com/naeemba/dashboard/pull/587"
     }
   ],
-  "column": "Review",
-  "order": 5
+  "column": "Done",
+  "order": 494
 }
