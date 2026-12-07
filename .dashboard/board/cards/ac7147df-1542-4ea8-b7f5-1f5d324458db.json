@@ -1,0 +1,11 @@
+{
+  "id": "ac7147df-1542-4ea8-b7f5-1f5d324458db",
+  "title": "Command docs: Files list misses pull-request-head.ts, base-moved.ts, workflow-triggers.ts",
+  "notes": "docs/command/README.md, under 'The pr noun' in ## Files, does not name pull-request-head.ts, base-moved.ts or workflow-triggers.ts. Someone looking for where a land decides that a conflict exists, or whether a base move was only board commits, does not find the file from the Files section. Issue: https://github.com/naeemba/dashboard/issues/586 Review: https://github.com/naeemba/dashboard/pull/585#discussion_r4826647246",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-07T14:20:49.063Z",
+  "updatedAt": "2026-12-07T14:20:49.063Z",
+  "column": "Backlog",
+  "order": 25
+}
