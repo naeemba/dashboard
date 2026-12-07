@@ -1,0 +1,11 @@
+{
+  "id": "7cee7e59-b92f-4edb-ac93-2be67a05b1cf",
+  "title": "A running main is told what an update added, the tool descriptions name the new verbs, and worker defaults have a command",
+  "notes": "- pragma: the person said \"use fable as model\"; main answered \"I have no way to set that from here\" for an hour (4 person turns, one /model typed by hand), then found --model by grepping help, hand-edited ~/.config/dashboard/settings.json with jq and said it had not confirmed the app picks it up without a restart.\n- job-search after 2.70.0: loaded 5 of 21 browser tools, never the skill; 24 browser_eval calls all `file` and 0 `code`, 13 browser_read with 0 find/scroll/selector, 0 snapshot/click/type; scripts written by heredoc first. Sending 5 invites took 14 evals.\n\nWanted:\n- When the app a session runs under changes build, its main is typed one short note: the commands and options the new build added (from the release notes), once.\n- The MCP tool descriptions carry the verbs themselves (browser_eval: pass `code` inline, `file` only for a long script; browser_read: `find` for one fact; browser_click and browser_type answer what changed), since a session that skips the skill still reads those.\n- A command for worker defaults (like budget --cap) that sets workers.model and workers.effort and answers whether it applies without a restart; the injected main prompt names --model, --effort and --mode.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:43:19.080Z",
+  "updatedAt": "2026-12-07T13:43:19.080Z",
+  "column": "Backlog",
+  "order": 12
+}
