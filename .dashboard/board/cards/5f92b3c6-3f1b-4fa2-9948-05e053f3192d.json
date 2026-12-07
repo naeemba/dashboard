@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:12:03.069Z",
-  "updatedAt": "2026-12-07T14:12:03.070Z",
-  "column": "Backlog",
-  "order": 24
+  "updatedAt": "2026-12-07T14:14:21.149Z",
+  "branch": "workers-start-without-the-plugins-synced-sk",
+  "column": "Doing",
+  "order": 1
 }
