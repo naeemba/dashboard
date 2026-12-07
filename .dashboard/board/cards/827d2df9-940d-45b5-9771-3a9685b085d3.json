@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:45:26.459Z",
-  "updatedAt": "2026-12-07T14:57:40.599Z",
+  "updatedAt": "2026-12-07T15:18:33.028Z",
   "branch": "main-can-change-a-running-worker-s-model-pa",
   "pullRequest": 594,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-07T14:57:40.572Z",
       "body": "Pull request #594 opened: pane model moves a running worker onto another model; pane send asks no report of /model, /effort, /fast https://github.com/naeemba/dashboard/pull/594"
+    },
+    {
+      "at": "2026-12-07T15:18:33.028Z",
+      "body": "Review loop: converged, ready to merge. 2 rounds, 6 findings all addressed (f14fdfd7, fd22ae7f, 3e1e9eb7), none rejected. Merged main in (conflicts in README, workers decisions, session-actions.ts resolved; main's decision-21 kept beside this one's 22); pnpm check passed, CI green on the head commit. Design note: pane send skips the report ask only for /model, /effort, /fast, not every slash line, since /pr-conflicts and skills are work whose report main waits on (workers-decision-22)."
     }
   ],
   "column": "Review",
