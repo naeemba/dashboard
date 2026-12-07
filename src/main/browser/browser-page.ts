@@ -9,7 +9,7 @@ import type { PageAct, PageNode, ScriptOptions } from '../actions/browser/browse
 import { isRefused } from '../actions/action';
 import { LONGEST_WAIT_SECONDS } from '../actions/browser/page';
 import { heldTab, tabLines } from './browser-holds';
-import { PageTimeout, type PagePorts } from './browser-views';
+import { PageTimeout, PROTOCOL_SECONDS, type PagePorts } from './browser-views';
 import { findInPage, findPattern, foundText } from './page-find';
 import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
 import { framesOf, PAGE_ITSELF, scriptPlaceOf, type PageFrame, type ScriptPlace } from './page-frames';
@@ -58,8 +58,6 @@ const CHOOSER_WAIT_MS = 5000;
 // ANSWER_HEAD_CHARACTERS, so a list's first rows cost no second call.
 export const INLINE_ANSWER_CHARACTERS = 10_000;
 export const ANSWER_HEAD_CHARACTERS = 2000;
-// How long a script has to answer when --timeout names no time: the protocol's own wait.
-const SCRIPT_SECONDS = 15;
 // How long each of `browser eval`'s waits takes when --timeout names none, and the longest one look
 // in the page waits: under the protocol's own 15 seconds, so a longer wait is several looks.
 const WAIT_SECONDS = 10;
@@ -404,7 +402,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     }
     let answer: Awaited<ReturnType<typeof evaluate>>;
     try {
-      answer = await scriptAnswer(id, script, place, timeout ?? SCRIPT_SECONDS);
+      answer = await scriptAnswer(id, script, place, timeout ?? PROTOCOL_SECONDS);
     } catch (error) {
       if (!(error instanceof PageTimeout)) throw error;
       // Handled off the page's thread, so it stops a busy loop. It ends the current or else the next

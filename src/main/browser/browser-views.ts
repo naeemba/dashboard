@@ -69,7 +69,7 @@ type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'tellMai
 // The size a tab is laid out at before it was ever on screen, an agent's tab: a laptop's window.
 const UNPLACED: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 };
 // A page that does not answer the protocol in this long, a hung script, is said to be so.
-const PROTOCOL_TIMEOUT = 15_000;
+export const PROTOCOL_SECONDS = 15;
 // How long a read waits for a page still loading before it reads the page as it is (page-loaded.ts).
 const LOAD_WAIT = 10_000;
 
@@ -319,7 +319,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
 
   // The tab's protocol, attached on its first use and kept for the tab's life.
   const pages: PagePorts = {
-    async send(id, method, parameters, session = '', seconds = PROTOCOL_TIMEOUT / 1000) {
+    async send(id, method, parameters, session = '', seconds = PROTOCOL_SECONDS) {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) throw new Error(`tab ${id} is closed`);
       if (!contents.debugger.isAttached()) contents.debugger.attach('1.3');
