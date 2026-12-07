@@ -578,3 +578,27 @@ and `-fprint`, the `find -exec` end in `nestedCommands` knows only `\;`, `';'`, 
 them. The two fixes add about 8 µs to a line's
 reading (62 to 70 µs for `shellWrites`). Revisit if a parser appears that is synchronous, matches
 bash on these lines, and loads in a few milliseconds.
+
+## workflow-decision-20: The release's stoppers are asked of each pull request in CI
+
+Agreed on 2026-12-07. `scripts/release.sh` stopped twice in a week on the README check
+(workflow-decision-18), each time for merged pull requests that changed what a person sees, and
+each needed a README pull request before the release could go. 2.69.0 shipped command bundles
+requiring electron, so every `dashboard` and `board` call failed; the guard after it ran only in
+`scripts/rebuild.sh`, after the release.
+
+- The README check runs on each pull request, in its own workflow (`readme.yml`), on the files the
+  merge commit changes against its base, with the same idea of user-facing as the release
+  (`pullRequestReadmeRefusal` beside `readmeRefusal`). The `readme-ok` label is `--readme-ok`'s
+  twin and passes it. Its own workflow so adding the label re-runs a check that installs nothing,
+  not the whole CI.
+- It fails rather than warns: a warning shows to nobody, and a worker reads only the verdict. A
+  false stop costs one label.
+- The release keeps its own check: a pull request merged with the label still stops it, and
+  `--readme-ok` is the answer there. Reading labels at release time was left out.
+- The command bundle check is one module, `scripts/command-bundles.mjs`, asked by `rebuild.sh` and
+  by both CI jobs after a real build (`pnpm run package` on Ubuntu, the make on Windows): only
+  Forge's build keeps electron external, so a lighter vite build would not show the require. It
+  reads the bundles for `require("electron")` rather than running them, since each command acts
+  on the board or the running app when run. No bundle at all fails it, so a wrong folder never
+  passes.

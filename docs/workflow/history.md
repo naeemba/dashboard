@@ -182,3 +182,6 @@ One line per merged change: date and why.
 - 2026-12-06 — the shell guards read a Windows program's `.exe` in any case, so
   `C:/Windows/System32/CMD.EXE //c rd /s ~/.claude` is read as the `rd` it runs and
   `TASKKILL.EXE /IM Dashboard.exe` is refused as a kill of the running app
+- 2026-12-07 — CI fails a pull request with a user-facing change and no README edit (the
+  `readme-ok` label skips it) and a command bundle requiring electron, because both stopped a
+  release after the merge (workflow-decision-20)

@@ -1,6 +1,6 @@
-// What scripts/release.sh, the publish job in .github/workflows/release.yml and
-// .github/workflows/release-retry.yml decide, kept apart from the shell so each branch can be tested.
-// release-checks-step.mjs is how all three ask: a change here changes each of them.
+// What scripts/release.sh, the publish job in .github/workflows/release.yml,
+// .github/workflows/release-retry.yml and .github/workflows/readme.yml decide, kept apart from the shell so each branch can be tested.
+// release-checks-step.mjs is how each of them asks: a change here changes each of them.
 
 // Why main cannot be released from, or '' when it can. A bump dispatches from main, so main has to be
 // exactly origin/main. A resume pulls origin/main and builds it, and the run it watches pushed its
@@ -103,6 +103,12 @@ const userFacing = [
   ['install or platform support', /^(forge\.config\.ts|scripts\/rebuild\.sh)$/],
 ];
 
+// What makes these files user-facing, by userFacing's names, in its order; none for a test file.
+function userFacingKinds(files) {
+  const shipped = files.filter((file) => !file.endsWith('.test.ts'));
+  return userFacing.filter(([, pattern]) => shipped.some((file) => pattern.test(file))).map(([kind]) => kind);
+}
+
 // The `git log` arguments, before the range, whose output changesFromLog reads.
 export const logArguments = ['log', '--first-parent', '--format=%x1e%s%x1f%b%x1f', '--name-only'];
 
@@ -127,8 +133,7 @@ export function changesFromLog(log) {
 export function readmeRefusal(changes, tag) {
   if (changes.some((change) => change.files.includes('README.md'))) return '';
   const lines = changes.flatMap(({ title, files }) => {
-    const shipped = files.filter((file) => !file.endsWith('.test.ts'));
-    const kinds = userFacing.filter(([, pattern]) => shipped.some((file) => pattern.test(file))).map(([kind]) => kind);
+    const kinds = userFacingKinds(files);
     return kinds.length === 0 ? [] : [`  ${title} (${kinds.join(', ')})`];
   });
   if (lines.length === 0) return '';
@@ -137,4 +142,20 @@ export function readmeRefusal(changes, tag) {
     ...lines,
     'Update the README in a pull request, or run again with --readme-ok if it needs nothing.',
   ].join('\n');
+}
+
+// The label that tells CI's README check a pull request needs no README change: --readme-ok's twin.
+const readmeOkLabel = 'readme-ok';
+
+// Why a pull request, by the files it changes against its base and the labels it carries, waits on
+// README.md, or '' when it need not: the release's question (readmeRefusal) asked before the merge,
+// where the README is cheapest to write. Asked by .github/workflows/readme.yml.
+export function pullRequestReadmeRefusal(files, labels) {
+  if (labels.includes(readmeOkLabel) || files.includes('README.md')) return '';
+  const kinds = userFacingKinds(files);
+  if (kinds.length === 0) return '';
+  return (
+    `README.md is unchanged, and this pull request changes what a person sees or runs (${kinds.join(', ')}). ` +
+    `Update README.md here, or add the ${readmeOkLabel} label if it needs nothing (the release still asks, and --readme-ok answers it there).`
+  );
 }
