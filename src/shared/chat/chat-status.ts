@@ -35,7 +35,7 @@ export type FootState = 'ready' | 'working' | 'waiting';
 
 type ContextUsage = Pick<SDKControlGetContextUsageResponse, 'totalTokens' | 'percentage' | 'model'> & ContextUsageParts;
 type PlanUsage = Pick<SDKControlGetUsageResponse, 'rate_limits' | 'subscription_type'> | null;
-type PlanWindow = RateLimits['five_hour'];
+export type PlanWindow = RateLimits['five_hour'];
 
 function usageWindow(window: PlanWindow): UsageWindow | null {
   return typeof window?.utilization === 'number' ? { percentage: window.utilization, resetsAt: window.resets_at } : null;

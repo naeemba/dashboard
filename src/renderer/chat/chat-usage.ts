@@ -3,7 +3,7 @@ import { todaysCap } from '../../shared/settings/budget-cap';
 import type { Settings } from '../../shared/settings/settings';
 import { formatTokens, WEEK_DAYS, weekdayIndex, type UsageSnapshot } from '../../shared/usage/usage';
 import { baseName } from '../../shared/app/base-name';
-import { clockTime, toneOf, type ChatMeasure, type RateLimits, type StatusTone } from '../../shared/chat/chat-status';
+import { clockTime, toneOf, type ChatMeasure, type PlanWindow, type RateLimits, type StatusTone } from '../../shared/chat/chat-status';
 
 // The usage popup's rows, opened from the plan meters in a Claude screen's foot: every limit window
 // the session reported, then the plan, the budget and how old the reading is, then the tokens the
@@ -14,8 +14,6 @@ import { clockTime, toneOf, type ChatMeasure, type RateLimits, type StatusTone }
 export type UsageRow = { key: string; name: string; percentage: number | null; tone: StatusTone | null; value: string; detail: string | null };
 
 export type UsageSection = { title: string | null; rows: UsageRow[] };
-
-type Window = { utilization: number | null; resets_at: string | null } | null | undefined;
 
 // The fixed windows, in the order Claude Code's /usage lists them.
 const WINDOWS: [keyof Omit<RateLimits, 'model_scoped' | 'extra_usage'>, string][] = [
@@ -39,7 +37,7 @@ function share(percentage: number | null): Pick<UsageRow, 'percentage' | 'tone' 
   return percentage === null ? { percentage, tone: null, value: '' } : { percentage, tone: toneOf(percentage), value: `${Math.floor(percentage)}%` };
 }
 
-function windowRow(key: string, name: string, window: Window, now: number): UsageRow[] {
+function windowRow(key: string, name: string, window: PlanWindow, now: number): UsageRow[] {
   if (typeof window?.utilization !== 'number') return [];
   return [{ key, name, ...share(window.utilization), detail: resetText(window.resets_at, now) }];
 }
