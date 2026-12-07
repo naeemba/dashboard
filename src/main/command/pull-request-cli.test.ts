@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { fakeGitHub } from '../testing/fake-github';
 import { isNetworkError, RETRY_WAITS_MS } from './gh-answer';
-import { conflictedFiles, conflictLine, HAND_OFFS, landPullRequest, NEW_HEAD_POLL_MS, NEW_HEAD_WAIT_MS, NO_CHECKS_WAIT_MS, parsePullRequestCommand, PULL_REQUEST_USAGE, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
+import { conflictedFiles, conflictLine, HAND_OFFS, landedAroundVerdict, landPullRequest, NEW_HEAD_POLL_MS, NEW_HEAD_WAIT_MS, NO_CHECKS_WAIT_MS, parsePullRequestCommand, PULL_REQUEST_USAGE, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
 
 const open = { ok: true, output: 'OPEN abc123 main MERGEABLE https://github.com/acme/api/pull/12 fix-it' };
 const conflicting = { ok: true, output: 'OPEN abc123 main CONFLICTING https://github.com/acme/api/pull/12' };
 const RECENT_CHECKS = 'pr list --repo github.com/acme/api --state merged --limit 20 --json statusCheckRollup -q [.[].statusCheckRollup[]] | "\\(length) \\(map(select((.workflowName // "") == "")) | length)"';
 const none = { ok: false, output: 'no checks reported on the \'fix\' branch' };
+// The head commit's date, long past the minute a service is given to report.
+const longAgo = { ok: true, output: '2020-01-01T00:00:00Z' };
 const lostAnswer = 'Post https://api.github.com/graphql: unexpected EOF';
 // Every try a patient gh call makes, each answer lost.
 const lostEveryTry = () => Array.from({ length: RETRY_WAITS_MS.length + 1 }, () => ({ ok: false, output: lostAnswer }));
 const MERGE = 'pr merge 12 --merge --match-head-commit abc123';
+// A read that fails is asked for before the minute and again after it: the same answers, both times.
+const bothAsks = <T>(answers: T[]) => [...answers, ...answers];
 const merges = (github: { asked: string[] }) => github.asked.filter((each) => each === MERGE).length;
 const conflicts = { base: 'main', sha: 'abc123', branch: 'fix-it' };
 // Seen: gh pr checks --watch follows the head, so a push during the wait had it print "checks
@@ -61,11 +65,46 @@ describe('landPullRequest', () => {
     expect(github.asked.some((each) => each.startsWith('pr merge'))).toBe(false);
   });
 
-  it('asks again a minute on when no checks are reported, and merges a repository whose pull requests never reported a check', async () => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '0' }], 'pr merge': [{ ok: true, output: '' }] });
+  // Seen: the status table printed about six times, then "a check failed", and no word of which test.
+  it('prints the failing checks in place of gh\'s watch when gh lists them', async () => {
+    const failing = { ok: false, output: 'lint\thttps://ci.example.com/build/3' };
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [{ ok: false, output: 'lint\tfail\nlint\tfail' }, failing] });
+    expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'failed: lint https://ci.example.com/build/3\n\na check failed on abc123; 12 is not merged' });
+  });
+
+  // Seen: tech-news-channel, nine lands waiting a minute each before "a repository with no CI".
+  it('merges at once, with no minute\'s wait, in a repository whose pull requests never reported a check and that has no workflow', async () => {
+    const noWorkflows = { ok: false, output: 'gh: Not Found (HTTP 404)' };
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none], 'pr list': [{ ok: true, output: '0 0' }], 'api --hostname': [{ ok: true, output: 'README.md' }, noWorkflows, noWorkflows, longAgo], 'pr merge': [{ ok: true, output: '' }] });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: true, output: 'merged 12 at abc123, a repository with no CI', base: 'main', branch: 'fix-it' });
+    expect(github.waited).toEqual([]);
+    expect(github.asked.filter((each) => each === RECENT_CHECKS)).toHaveLength(1);
+  });
+
+  // A service installed since the last merged pull request has reported on none of them, and has no
+  // workflow file: right after a push it may not have reported yet, so the minute is waited.
+  it('asks again a minute on, though nothing would start, when the head commit is under a minute old', async () => {
+    const noWorkflows = { ok: false, output: 'gh: Not Found (HTTP 404)' };
+    const justNow = { ok: true, output: new Date().toISOString() };
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, { ok: true, output: 'vercel\tpass' }], 'pr list': [{ ok: true, output: '0 0' }], 'api --hostname': [{ ok: true, output: 'README.md' }, noWorkflows, noWorkflows, justNow], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: true, output: 'merged 12 at abc123' });
     expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
-    expect(github.asked).toContain(RECENT_CHECKS);
+    expect(github.asked).toContain('api --hostname github.com repos/acme/api/commits/abc123 -q .commit.committer.date');
+  });
+
+  // Seen in review: an answer lost before the minute was kept, and printed after it without asking again.
+  it('asks whether the repository has CI again after the minute when the first answer was lost', async () => {
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [...lostEveryTry(), { ok: true, output: '0 0' }], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: true, output: 'merged 12 at abc123, a repository with no CI' });
+    expect(github.waited).toContain(NO_CHECKS_WAIT_MS);
+  });
+
+  // A pull request adding the repository's first workflow has CI coming: it is given the minute.
+  it('asks again a minute on in a repository with no checks yet when a workflow would run on the change', async () => {
+    const ci = { ok: true, output: '.github/workflows/ci.yml' };
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '0 0' }], 'api --hostname': [ci, ci, { ok: false, output: 'gh: Not Found (HTTP 404)' }, { ok: true, output: 'on: [pull_request]\n' }], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await landPullRequest(github.ports, '12')).toMatchObject({ ok: true, output: 'merged 12 at abc123, a repository with no CI' });
+    expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
   });
 
   // Seen: CI that never started on the head commit, and the land merged it unchecked. CI on a push
@@ -88,13 +127,13 @@ describe('landPullRequest', () => {
   });
 
   it('merges nothing when gh cannot say whether the repository\'s pull requests report checks', async () => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: false, output: 'HTTP 403' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': bothAsks([{ ok: false, output: 'HTTP 403' }]) });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: 'HTTP 403\n\nno checks reported on abc123, and gh could not say whether the repository has CI; 12 is not merged' });
     expect(merges(github)).toBe(0);
   });
 
   it('says the answer was lost when asking whether the repository has CI lost it every try', async () => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': lostEveryTry() });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': bothAsks(lostEveryTry()) });
     expect(await landPullRequest(github.ports, '12')).toEqual({ ok: false, output: `${lostAnswer}\n\nlost gh's answer for 4 minutes asking whether 12's repository has CI; nothing is merged, run it again` });
     expect(merges(github)).toBe(0);
   });
@@ -309,9 +348,11 @@ describe.each([
 
   // Seen: new-crm #1351 and #1352, docs only, refused in a repository whose CI ignores docs.
   it('passes it when no workflow\'s filters take its changed files, reading them at the head commit', async () => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': [files, listed, listed, docsIgnored, release, docsIgnored, release], 'pr merge': [{ ok: true, output: '' }] });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': [files, listed, listed, docsIgnored, release, docsIgnored, release, longAgo], 'pr merge': [{ ok: true, output: '' }] });
     expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: passes });
     expect(github.asked).toContain('api --hostname github.com repos/acme/api/pulls/12/files --paginate -q .[].filename');
+    // Nothing is coming, so the minute is not waited, and the workflows are read once.
+    expect(github.waited).toEqual([]);
     expect(github.asked).toContain('api --hostname github.com repos/acme/api/contents/.github/workflows/ci.yml?ref=abc123 -H Accept: application/vnd.github.raw');
     if (door === 'pr land') expect(github.asked.at(-1)).toBe(MERGE);
   });
@@ -328,7 +369,7 @@ describe.each([
     ['the base\'s workflow list', [files, listed, { ok: false, output: 'HTTP 403' }]],
     ['a workflow file', [files, listed, listed, { ok: false, output: 'HTTP 403' }]],
   ])('refuses it when gh cannot read %s', async (_what, answers) => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': answers });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': bothAsks(answers) });
     expect(await run(github.ports, '12')).toEqual({ ok: false, output: 'HTTP 403\n\nno checks reported on abc123, and gh could not read the workflows that would run on it; 12 is not merged' });
   });
 
@@ -342,7 +383,7 @@ describe.each([
   });
 
   it('says the answer was lost when reading the workflows lost it every try', async () => {
-    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': lostEveryTry() });
+    const github = fakeGitHub({ 'pr view': [open, open], 'pr checks': [none, none], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': bothAsks(lostEveryTry()) });
     expect(await run(github.ports, '12')).toMatchObject({ ok: false, output: expect.stringContaining('reading the workflows of 12; nothing is merged') });
   });
 
@@ -662,5 +703,13 @@ describe('releaseLanded', () => {
     expect(await releaseLanded(answering.landed, { ok: false, output: 'a check failed' }, false)).toBe('');
     expect(await releaseLanded(answering.landed, { ...merged, branch: '' }, false)).toBe('');
     expect(answering.asked).toEqual([]);
+  });
+});
+
+// Seen: main called a kept pane empty twice, its `kept` line above the verdict it read.
+describe('landedAroundVerdict', () => {
+  it('says a kept pane in the verdict, with its reason and what finishes it, and leaves a released one above', () => {
+    expect(landedAroundVerdict('released 1:2\nkept 1:1: it has the keyboard', 'merged 12 at abc123')).toBe('released 1:2\nmerged 12 at abc123; kept 1:1 (it has the keyboard); pane finish 1:1 once it is done');
+    expect(landedAroundVerdict('', 'merged 12 at abc123')).toBe('merged 12 at abc123');
   });
 });

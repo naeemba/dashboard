@@ -16,6 +16,10 @@ describe('printableLines', () => {
   it('strips the colours a tool writes round its own words', () => {
     expect(printableLines('\u001B[31mfailed\u001B[0m')).toEqual(['failed']);
   });
+
+  it('stops a terminal title that never ends at the end of its line', () => {
+    expect(printableLines('a\u001B]0;title\nnext\n')).toEqual(['a', 'next', '']);
+  });
 });
 
 describe('lastPrintableLine', () => {
