@@ -1,6 +1,6 @@
 // What scripts/release.sh, the publish job in .github/workflows/release.yml,
 // .github/workflows/release-retry.yml and .github/workflows/readme.yml decide, kept apart from the shell so each branch can be tested.
-// release-checks-step.mjs is how all three ask: a change here changes each of them.
+// release-checks-step.mjs is how each of them asks: a change here changes each of them.
 
 // Why main cannot be released from, or '' when it can. A bump dispatches from main, so main has to be
 // exactly origin/main. A resume pulls origin/main and builds it, and the run it watches pushed its
