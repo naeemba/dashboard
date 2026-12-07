@@ -29,7 +29,7 @@ for (const file of files) {
   // A line rewrap never touches, or one still long after it, only a hand can shorten.
   const remedy = (line) => {
     if (!rewrappable(lines[line - 1])) return 'a line rewrap leaves alone (HTML or a break): shorten it by hand';
-    if (fix) return 'rewrap could not shorten it (a word too wide, or a refill that would render differently)';
+    if (fix) return 'rewrap could not shorten it (a word too wide, a marker that could not start the next line, or a refill that would render differently)';
     return `rewrap: node scripts/markdown-step.mjs --fix ${file}`;
   };
   const found = [

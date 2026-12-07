@@ -89,16 +89,20 @@ function fill(words, first, rest, limit) {
   let line = [];
   for (const word of words) {
     if (line.length > 0 && width(`${prefix}${line.join(' ')} ${word}`) > limit) {
-      const marker = MARKER.test(word);
-      // A marker no word can go down with stays on this line, too wide, so the check names it.
-      if (marker && (line.length === 1 || MARKER.test(line.at(-1)))) {
+      // A marker goes down with the words before it, back to one that is not a marker itself.
+      let split = line.length;
+      if (MARKER.test(word)) {
+        split -= 1;
+        while (split > 0 && MARKER.test(line[split])) split -= 1;
+      }
+      // A marker that could not start the next line stays on this one, too wide, so the check names it.
+      if (split === 0) {
         line.push(word);
         continue;
       }
-      const carried = marker ? [line.pop()] : [];
-      lines.push(prefix + line.join(' '));
+      lines.push(prefix + line.slice(0, split).join(' '));
       prefix = rest;
-      line = carried;
+      line = line.slice(split);
     }
     line.push(word);
   }
@@ -118,7 +122,8 @@ function render(lines) {
 // URL, and each list item's marker and indent stay where they are. A refill that would change how
 // the file renders (a quote, a table or a heading it cannot see as one) is left undone. What longLines
 // would still name after it is a line rewrap leaves alone (not `rewrappable`), a word too wide for
-// any line, or a paragraph whose refill would render differently.
+// any line, a marker that could not start the next line (one ending a line of a single word and
+// markers), or a paragraph whose refill would render differently.
 export function rewrap(text, limit = WIDTH) {
   const newline = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = text.split(/\r?\n/);

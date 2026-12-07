@@ -120,6 +120,10 @@ describe('rewrap', () => {
     expect(rewrap('aaa 1. - ccc', 7)).toBe('aaa 1. -\nccc');
   });
 
+  it('carries a run of markers down with the word before it', () => {
+    expect(rewrap('aaaa bbbb cc 1. - dddd', 15)).toBe('aaaa bbbb\ncc 1. - dddd');
+  });
+
   it('leaves a paragraph as it was when its refill would render differently', () => {
     const cases = [
       `${words(8)}\n> quoted aside\n`,
