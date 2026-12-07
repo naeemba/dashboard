@@ -145,13 +145,13 @@ export function readmeRefusal(changes, tag) {
 }
 
 // The label that tells CI's README check a pull request needs no README change: --readme-ok's twin.
-export const readmeOkLabel = 'readme-ok';
+const readmeOkLabel = 'readme-ok';
 
-// Why a pull request, by the files it changes against its base, waits on README.md, or '' when it
-// need not: the release's question (readmeRefusal) asked before the merge, where the README is
-// cheapest to write. .github/workflows/readme.yml skips it under readmeOkLabel.
-export function pullRequestReadmeRefusal(files) {
-  if (files.includes('README.md')) return '';
+// Why a pull request, by the files it changes against its base and the labels it carries, waits on
+// README.md, or '' when it need not: the release's question (readmeRefusal) asked before the merge,
+// where the README is cheapest to write. Asked by .github/workflows/readme.yml.
+export function pullRequestReadmeRefusal(files, labels) {
+  if (labels.includes(readmeOkLabel) || files.includes('README.md')) return '';
   const kinds = userFacingKinds(files);
   if (kinds.length === 0) return '';
   return (

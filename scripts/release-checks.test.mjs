@@ -237,13 +237,17 @@ describe('readmeRefusal', () => {
 
 describe('pullRequestReadmeRefusal', () => {
   it('flags #530 as a pull request, naming what made it user-facing and the label that lets it through', () => {
-    const refusal = pullRequestReadmeRefusal(friction.files);
+    const refusal = pullRequestReadmeRefusal(friction.files, ['bug']);
     expect(refusal).toContain('(a key or action, a screen or manager tab, a command verb or MCP tool, the help dialog)');
     expect(refusal).toContain('add the readme-ok label');
   });
 
   it('lets it through once it touches README.md, or when nothing in it is user-facing', () => {
-    expect(pullRequestReadmeRefusal([...friction.files, 'README.md'])).toBe('');
-    expect(pullRequestReadmeRefusal(['src/renderer/app/app.css', 'src/main/jobs/job-cli.test.ts'])).toBe('');
+    expect(pullRequestReadmeRefusal([...friction.files, 'README.md'], [])).toBe('');
+    expect(pullRequestReadmeRefusal(['src/renderer/app/app.css', 'src/main/jobs/job-cli.test.ts'], [])).toBe('');
+  });
+
+  it('lets a user-facing pull request through under the readme-ok label', () => {
+    expect(pullRequestReadmeRefusal(friction.files, ['bug', 'readme-ok'])).toBe('');
   });
 });

@@ -165,7 +165,7 @@ started (workflow-decision-5).
   naming the bundle; so does `scripts/rebuild.sh`, before it installs.
 - Given a pull request that changes a key or action, a setting, a screen or manager tab, the help
   dialog, a command verb or MCP tool, or the install, and not `README.md`, when the README workflow
-  runs, then it fails naming what made it user-facing; with the `readme-ok` label it is skipped.
+  runs, then it fails naming what made it user-facing; with the `readme-ok` label it passes.
 - Given `pnpm install` in a checkout, when a commit stages a `.ts` or `.js` file that eslint or tsc
   refuses, then the commit is refused with their errors; a commit staging only `.dashboard/` or docs
   goes through without running either, with or without `node_modules`.

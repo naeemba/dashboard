@@ -590,7 +590,7 @@ requiring electron, so every `dashboard` and `board` call failed; the guard afte
 - The README check runs on each pull request, in its own workflow (`readme.yml`), on the files the
   merge commit changes against its base, with the same idea of user-facing as the release
   (`pullRequestReadmeRefusal` beside `readmeRefusal`). The `readme-ok` label is `--readme-ok`'s
-  twin and skips it. Its own workflow so adding the label re-runs a check that installs nothing,
+  twin and passes it. Its own workflow so adding the label re-runs a check that installs nothing,
   not the whole CI.
 - It fails rather than warns: a warning shows to nobody, and a worker reads only the verdict. A
   false stop costs one label.
