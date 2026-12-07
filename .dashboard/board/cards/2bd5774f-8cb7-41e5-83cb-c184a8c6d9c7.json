@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T09:15:43.961Z",
-  "updatedAt": "2026-12-07T09:15:57.248Z",
+  "updatedAt": "2026-12-07T09:29:09.794Z",
   "branch": "usage-is-clickable-a-popup-with-every-usage",
-  "column": "Doing",
+  "pullRequest": 579,
+  "comments": [
+    {
+      "at": "2026-12-07T09:29:09.731Z",
+      "body": "Pull request #579 opened: Usage popup: every plan window per model, the budget and tokens by project, from the plan meters or Alt+Q https://github.com/naeemba/dashboard/pull/579"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
