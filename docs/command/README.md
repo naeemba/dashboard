@@ -407,7 +407,9 @@ Folders: `src/main/command/`.
 - Given a board comment commits to main between `pr land 12`'s read of main and its merge, when
   GitHub refuses the merge with `Base branch was modified`, then it merges again and prints `merged
   12 at <sha>`; had main gained `src/a.ts` instead, it stops, naming `src/a.ts`, and exits 1.
-- Given a check fails, when `pr land` waits on it, then nothing is merged and the checks print, the
+- Given a check fails, when `pr land` waits on it, then nothing is merged and it prints each failing
+  check's name and link, its job's log lines naming a test or an assertion, and `<file>: in the
+  diff` or `not in the diff` for each test file they name, never gh's repeated status table; the
   verdict last.
 - Given gh answers `error connecting to api.github.com` for a minute, when `pr land` asks, then it
   asks again 5, 10 and 20 seconds on and lands once GitHub answers.
@@ -424,7 +426,8 @@ Folders: `src/main/command/`.
   request on which none started, when `pr land` has asked twice a minute apart,
   then nothing is merged and it exits 1; where none of the last twenty reported
   one (no workflows, or only Dependabot or Pages ones) it merges and says the
-  repository has no CI.
+  repository has no CI. The minute between the two asks is skipped where no workflow would run on
+  the change and no outside service reported on the merged ones: nothing is coming.
 - Given a docs-only pull request in a repository whose CI workflow has `paths-ignore: ['docs/**']`
   and whose merged pull requests' checks all came from Actions, when `pr land` finds no checks,
   then it merges at the head commit and says `no workflow runs on its changed files`; `pr wait`
@@ -442,8 +445,9 @@ Folders: `src/main/command/`.
   with an edited file there it says so and leaves the checkout as it was, and the land still
   exits 0.
 - Given a worker pane whose worktree is on the merged branch, when `pr land 12`
-  merges from a pane, then a line before the verdict says `released 2:3` or
-  `kept 2:3: <why>` (workers-decision-1); `pr land 12 --keep` asks nothing.
+  merges from a pane, then a line before the verdict says `released 2:3`, or the verdict
+  ends `kept 2:3 (<why>); pane finish 2:3 once it is done` (workers-decision-1);
+  `pr land 12 --keep` asks nothing.
 - Given the manager's main in `~/.dashboard`, when it runs
   `pr land 12 --project crm`, then gh runs in crm's folder.
 - Given a cap of 74 and a reading of 64% from three minutes ago, when

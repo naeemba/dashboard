@@ -12,7 +12,9 @@ import { type GitHubPorts, isNetworkError, lines, type ProgramAnswer, retried, R
 import { checksRunning, onlySkipped } from '../board/pull-request-status';
 import { workflowRuns } from './workflow-triggers';
 import { baseMoved, baseMovedPast, BASE_MOVED_TRIES, BASE_MOVED_WAIT_MS } from './base-moved';
-import { conflictAnswer, type ConflictAnswer, conflicting, type Conflicts, readHead, stateAndHead } from './pull-request-head';
+import { changedFilesWords, conflictAnswer, type ConflictAnswer, conflicting, type Conflicts, pullRequestPlace, type PullRequestPlace, readHead, stateAndHead } from './pull-request-head';
+import { failedChecks } from './failed-checks';
+import { readOnce } from '../app/read-once';
 
 // How many times one land hands a conflict to the branch's agent, and how long it waits on pushes in all,
 // across every hand-off: well inside the two-hour background run (LONGEST_BACKGROUND_RUN), so the land
@@ -33,8 +35,9 @@ merging nothing. A head that moved during the watch, which follows the head, is 
 the start, after a line \`the head moved from <old> to <new> during the wait; waiting on <new>\`.
 land waits the same, then merges that commit: gh pr merge --merge --match-head-commit <sha>, so a
 push after the wait is refused rather than merged unchecked. A check still queued once the watch
-ends is watched again a minute on. No checks reported a minute after asking, or only skipped
-ones, which are no run, is refused on a draft, since a repository's CI may skip one. On a ready one
+ends is watched again a minute on. No checks reported a minute after asking (at once where no
+workflow runs on the change and no outside service reported on the merged pull requests), or only
+skipped ones, which are no run, is refused on a draft, since a repository's CI may skip one. On a ready one
 it passes in a repository whose recently merged pull requests reported no check (unless its own
 checks skipped, which is CI), or whose checks all came from
 GitHub Actions when no workflow's pull_request or push filters (branches, paths) match its
@@ -53,14 +56,16 @@ working its branch (pane conflicted), prints \`sent /pr-conflicts <n> to <pane>\
 for a new head commit and starts over, at most ${HAND_OFFS} times and ${NEW_HEAD_WAIT_MS / 60_000}
 minutes of waiting in all; a real conflict on a wait, or a land with no agent on the branch, stops
 at the conflict. A network error on any gh call is tried again for about ${RETRY_MINUTES} minutes,
-waiting longer each time. The last line is the verdict: \`merged <n> at <sha>\`, \`checks passed on
+waiting longer each time. A failed check is printed as each failing check's name and link, its
+job's log lines naming a test or an assertion, and whether each test file they name is in the diff.
+The last line is the verdict: \`merged <n> at <sha>\`, \`checks passed on
 <sha>\`, \`conflicts with <base>: <files>\`, or why not. The wait is as long as CI takes: run it in
 the background with the longest timeout allowed; one stopped at that limit has not failed, run it
 again. Once merged, the checkout on the base branch (the project's own, or the worktree that has it)
 is fast-forwarded when it has nothing uncommitted, so no git pull is needed after, and the worker
 pane on its branch is released, unless it is the pane the land runs in: a line before the verdict
-says \`released <pane>\` or \`kept <pane>: <why>\` (the keyboard, a question, mid-turn, typed into
-by you, or no main handed it work). --keep merges without releasing it. It runs in the project of
+says \`released <pane>\`, and the verdict ends \`kept <pane> (<why>); pane finish <pane> once it is
+done\` for one kept (the keyboard, a question, mid-turn, typed into by you, or no main handed it work). --keep merges without releasing it. It runs in the project of
 the folder you are in, or with --project in that project's folder from ~/.dashboard/projects.yaml.
 
 ${WRITE_HELP}`;
@@ -127,21 +132,13 @@ const headChecksSkipped = (answer: ProgramAnswer) => {
 // or a commit status, whose triggers no workflow file says.
 const recentCheckCount = (repository: string) => ['pr', 'list', '--repo', repository, '--state', 'merged', '--limit', '20', '--json', 'statusCheckRollup', '-q', '[.[].statusCheckRollup[]] | "\\(length) \\(map(select((.workflowName // "") == "")) | length)"'];
 
-type PullRequestPlace = { host: string; name: string; number: string };
-
-// The host, `owner/name` and number of a pull request, from its url.
-function pullRequestPlace(url: string): PullRequestPlace | undefined {
-  const [, host, name, number] = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url) ?? [];
-  return host === undefined ? undefined : { host, name, number };
-}
-
 // The first workflow that would start on the pull request's changes, or none: a failed gh answer is
 // returned as it is. Every workflow is read at the head commit and at the base branch, and any copy
 // running counts: pull_request runs the merge commit's copy and pull_request_target the base's, so
 // one the base gained or changed since the branch was cut counts as well as one the head changes.
 async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: string, base: string, branch: string): Promise<ProgramAnswer & { workflow?: string }> {
   const api = (path: string, ...words: string[]) => patiently(ports, ['api', '--hostname', pull.host, `repos/${pull.name}/${path}`, ...words]);
-  const files = await api(`pulls/${pull.number}/files`, '--paginate', '-q', '.[].filename');
+  const files = await patiently(ports, changedFilesWords(pull));
   if (!files.ok) return files;
   const change = { base, branch, files: lines(files.output) };
   const copies: { workflow: string; ref: string }[] = [];
@@ -159,6 +156,11 @@ async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: st
   }
   return { ok: true, output: '' };
 }
+
+// What is asked of the repository about a head with no checks, each once however many ask: the wait,
+// before its minute, and whyNoneRan after. recentCheckCount's answer, and its two counts.
+type Asked = { recentChecks(): Promise<ProgramAnswer>; toRun(): Promise<ProgramAnswer & { workflow?: string }> };
+const checkCounts = (answer: ProgramAnswer) => answer.output.trim().split(' ');
 
 // What the wait found: every check passed on the noted commit, or the answer to print. A failure's
 // detail comes first and its verdict last, so the last line is always the one to read. moved is a line
@@ -205,10 +207,20 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   // CI does not run on a pull request that conflicts: waiting on it would end in "no checks reported".
   if (conflicting(head)) return conflictAnswer(target, { base, sha, branch });
   const watch = () => patiently(ports, ['pr', 'checks', target, '--watch']);
+  const pull = pullRequestPlace(url);
+  // Asked once, by the first watch reporting none or by whyNoneRan, whichever comes first.
+  const asked = pull === undefined ? undefined : {
+    recentChecks: readOnce(() => patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`))),
+    toRun: readOnce(() => workflowToRun(ports, pull, sha, base, branch)),
+  };
   const checks = await slotGivenBack(ports, async () => {
     const first = await watch();
-    // Right after a push CI may not have started: ask once more a minute on.
     if (!reportsNoChecks(first)) return first;
+    // Where no workflow would run on the change and no outside service reports, nothing is coming to
+    // wait a minute for: seen, nine lands of tech-news-channel waiting a minute each before "a
+    // repository with no CI". A draft is refused whatever its repository, so it is not asked.
+    if (!draft && asked !== undefined && await nothingToStart(asked)) return first;
+    // Right after a push CI may not have started: ask once more a minute on.
     await ports.wait(NO_CHECKS_WAIT_MS);
     return watch();
   });
@@ -233,7 +245,10 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
     await slotGivenBack(ports, () => ports.wait(NO_CHECKS_WAIT_MS));
     return checksPassed(ports, target, after, true);
   }
-  if (!checks.ok && !none) return { ok: false, output: `${checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
+  if (!checks.ok && !none) {
+    const failed = pull === undefined ? undefined : await failedChecks(ports, pull, target);
+    return { ok: false, output: `${failed ?? checks.output}\n\na check failed on ${sha}; ${target} is not merged` };
+  }
   if (!none && !skipped) return { ok: true, sha, base, branch, url };
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, a change no workflow's filters take, or a pull request that came to conflict after the first look.
@@ -242,25 +257,36 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   const nothing = `${skipped ? 'only skipped checks' : NO_CHECKS} on ${sha}`;
   // Some repositories' CI skips a draft and some runs on it, so only a draft with no checks is refused.
   if (draft) return { ok: false, output: `${nothing}, and ${target} is a draft, which CI may skip; mark it ready (pr ready ${target}) and run it again if it should run` };
-  const reason = await whyNoneRan(ports, target, { sha, base, branch, url, skipped }, nothing);
+  const reason = await whyNoneRan(target, asked, skipped, nothing);
   return typeof reason === 'string' ? { ok: true, sha, base, branch, url, noChecks: reason } : reason;
+}
+
+// Whether no CI is coming for the head: every check the repository's merged pull requests reported
+// came from Actions (or none did) and no workflow would run on this change. Then the minute's wait for
+// one to start is skipped, and whyNoneRan says which. A failed read is not that, so the wait goes on
+// as before; a pull request adding the repository's first workflow has one to run, and is given it.
+async function nothingToStart(asked: Asked): Promise<boolean> {
+  const counted = await asked.recentChecks();
+  const [total, outside] = checkCounts(counted);
+  if (!counted.ok || (total !== '0' && outside !== '0')) return false;
+  const toRun = await asked.toRun();
+  return toRun.ok && toRun.workflow === undefined;
 }
 
 // Why no check had to run on the head, or the refusal: a repository whose merged pull requests reported
 // none has no CI; one whose checks all came from Actions needs none when no workflow's filters take the
 // change (command-decision-14). Anything else is CI that did not start. A skipped head proves the
 // repository has CI, so it goes to the workflows whatever its merged pull requests reported.
-async function whyNoneRan(ports: CheckPorts, target: string, { sha, base, branch, url, skipped }: { sha: string; base: string; branch: string; url: string; skipped: boolean }, nothing: string): Promise<string | LandAnswer> {
-  const pull = pullRequestPlace(url);
-  if (pull === undefined) return { ok: false, output: `${nothing}, and gh gave no repository for ${target} to ask whether it has CI; ${target} is not merged` };
-  const checksBefore = await patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`));
+async function whyNoneRan(target: string, asked: Asked | undefined, skipped: boolean, nothing: string): Promise<string | LandAnswer> {
+  if (asked === undefined) return { ok: false, output: `${nothing}, and gh gave no repository for ${target} to ask whether it has CI; ${target} is not merged` };
+  const checksBefore = await asked.recentChecks();
   if (isNetworkError(checksBefore)) return lost(checksBefore, `asking whether ${target}'s repository has CI`);
   if (!checksBefore.ok) return { ok: false, output: `${checksBefore.output}\n\n${nothing}, and gh could not say whether the repository has CI; ${target} is not merged` };
-  const [total, outside] = checksBefore.output.trim().split(' ');
+  const [total, outside] = checkCounts(checksBefore);
   if (total === '0' && !skipped) return 'a repository with no CI';
   // A check from an outside service says nothing of its triggers here.
   if (outside !== '0') return { ok: false, output: `${nothing} a minute on, in a repository whose pull requests run CI; ${target} is not merged` };
-  const toRun = await workflowToRun(ports, pull, sha, base, branch);
+  const toRun = await asked.toRun();
   if (isNetworkError(toRun)) return lost(toRun, `reading the workflows of ${target}`);
   if (!toRun.ok) return { ok: false, output: `${toRun.output}\n\n${nothing}, and gh could not read the workflows that would run on it; ${target} is not merged` };
   if (toRun.workflow !== undefined) return { ok: false, output: `${nothing} a minute on, and ${toRun.workflow} should run on it; ${target} is not merged` };
@@ -361,6 +387,23 @@ async function whyNotMergeAgain(ports: GitHubPorts, target: string, { url, baseS
 // nothing, with --keep, or with no pane on it. Main's own command closes a finished worker, never a timer.
 export async function releaseLanded(landed: (branch: string) => Promise<string>, answer: LandAnswer, keep: boolean): Promise<string> {
   return !answer.ok || keep || answer.branch === undefined || answer.branch === '' ? '' : landed(answer.branch);
+}
+
+const KEPT = /^kept (\S+): (.*)$/;
+
+// releaseLanded's lines and the verdict, as printed: a kept pane is said in the verdict, with its reason
+// and what finishes it, since main reads only the last line. Seen: main called a kept pane empty twice
+// and the person asked why it was open, the `kept` line sitting above the verdict. Released panes and
+// any other line stay above it.
+export function landedAroundVerdict(landed: string, verdict: string): string {
+  const above: string[] = [];
+  const kept: string[] = [];
+  for (const line of lines(landed)) {
+    const [, id, why] = KEPT.exec(line) ?? [];
+    if (id === undefined) above.push(line);
+    else kept.push(`kept ${id} (${why}); pane finish ${id} once it is done`);
+  }
+  return [...above, [verdict, ...kept].join('; ')].join('\n');
 }
 
 // A merge whose answer was lost may have gone through: a failed call is read back from the

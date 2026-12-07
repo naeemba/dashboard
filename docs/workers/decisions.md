@@ -232,8 +232,10 @@ for the pull request's head branch (`--keep` merges without), and a board move i
 Cancelled through the command or its MCP tool, which asks `pane landed --card`. Each matching pane
 of the asking project (the worker whose own worktree is on that branch, or stands in the card's
 worktree) goes through auto-release.ts and, released, through pane.release (actions-rule-1), which
-keeps a worktree with no pull request as before. Each is a line before the verdict, `released 2:3`
-or `kept 2:3: <why>`, logged and shown as `Closed pane 2:3: fix-it merged`. Asked only from a pane,
+keeps a worktree with no pull request as before. The app answers a line each, `released 2:3` or
+`kept 2:3: <why>`: `pr land` prints a released one before its verdict and ends the verdict `kept 2:3
+(<why>); pane finish 2:3 once it is done` for a kept one, since main reads only the last line.
+Logged and shown as `Closed pane 2:3: fix-it merged`. Asked only from a pane,
 and never starting the app: a command outside every pane finished no main's worker.
 
 Kept: a pane no main handed work, the pane a page of any screen puts the keyboard back on (a zoomed

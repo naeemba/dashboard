@@ -17,6 +17,17 @@ export const readHead = (answer: ProgramAnswer) => {
   return { state, sha, base, mergeable, url, branch, draft: draft === 'true', checks: checks.join(' ') };
 };
 
+export type PullRequestPlace = { host: string; name: string; number: string };
+
+// The host, `owner/name` and number of a pull request, from its url.
+export function pullRequestPlace(url: string): PullRequestPlace | undefined {
+  const [, host, name, number] = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/(\d+)/.exec(url) ?? [];
+  return host === undefined ? undefined : { host, name, number };
+}
+
+// The files the pull request changes, a line each.
+export const changedFilesWords = ({ host, name, number }: PullRequestPlace) => ['api', '--hostname', host, `repos/${name}/pulls/${number}/files`, '--paginate', '-q', '.[].filename'];
+
 // GitHub's word on the head as read now. UNKNOWN, while GitHub is still working it out after a push
 // to either side, is not a conflict: pr ready reads it again a few times before marking, and CI and
 // the wait after it read it again.
