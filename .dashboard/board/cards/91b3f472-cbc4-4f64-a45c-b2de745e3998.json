@@ -5,15 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:44:03.006Z",
-  "updatedAt": "2026-12-07T14:14:28.236Z",
+  "updatedAt": "2026-12-07T14:39:43.888Z",
   "branch": "pr-land-and-pr-wait-answers-a-kept-pane-is",
   "pullRequest": 585,
   "comments": [
     {
       "at": "2026-12-07T14:14:28.204Z",
       "body": "Pull request #585 opened: pr land and pr wait: a kept pane in the verdict, no minute's wait where no CI is coming, a failed check as its tests https://github.com/naeemba/dashboard/pull/585"
+    },
+    {
+      "at": "2026-12-07T14:38:46.795Z",
+      "body": "Review loop on #585: floor-addressed after 2 rounds, 9 findings addressed, 0 rejected, commits 81b8daf8 bbd8e5c9 3001a2a2, final check accepted both round 2 commits, no conflict with main, nothing waiting on a person. Marked ready; pr wait exited 0, CI passed on the head commit. Converged, ready to merge. One design change from the card: round 1 narrowed the skipped minute, it is skipped only when the head commit is over a minute old (a fresh push with no checks yet still waits), and a failed read of the checks is asked again rather than kept."
+    },
+    {
+      "at": "2026-12-07T14:39:43.850Z",
+      "body": "Pull request #585 merged: pr land and pr wait: a kept pane in the verdict, no minute's wait where no CI is coming, a failed check as its tests https://github.com/naeemba/dashboard/pull/585"
     }
   ],
-  "column": "Review",
-  "order": 4
+  "column": "Done",
+  "order": 493
 }

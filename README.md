@@ -36,7 +36,8 @@ right](docs/screenshots/terminals.png)
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
   on, `dashboard pr land` merges it once CI is green, and merges again when only board commits moved
-  the base meanwhile. Agents edit the board only through the `board` command.
+  the base meanwhile; a failed check is printed as the failing tests, each said to be in the diff or
+  not. Agents edit the board only through the `board` command.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)

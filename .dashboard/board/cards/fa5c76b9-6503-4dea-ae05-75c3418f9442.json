@@ -5,13 +5,18 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T14:28:44.599Z",
-  "updatedAt": "2026-12-07T14:29:10.294Z",
+  "updatedAt": "2026-12-07T14:35:08.120Z",
+  "branch": "a-main-past-150k-tokens-is-compacted-after",
   "comments": [
     {
       "at": "2026-12-07T14:29:10.294Z",
       "body": "Verifier's verdict: valid with changes. Saving for mains: $104 net a week, 3.4% of the week, with the warm rule at 150k ($86, 2.8%, with only the cold rule before a wake); the research said about $125, 4.1%. Workers: 0%, left out, since workers-decision-12 keeps workers uncompacted."
+    },
+    {
+      "at": "2026-12-07T14:35:08.120Z",
+      "body": "Overlap check: #587 (workers start without extras) changes src/main/chat/chat-sessions.ts (the appSessionSettings call in start), src/main/main.ts (workerOff wiring) and appends workers-decision-20 to docs/workers/decisions.md. This card wires a timer in main and edits the workers-decision-12 idleCompaction line: same files, other functions and lines. Going on."
     }
   ],
-  "column": "Backlog",
-  "order": 27
+  "column": "Doing",
+  "order": 2
 }

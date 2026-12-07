@@ -1,3 +1,5 @@
+import { ESCAPE_SEQUENCE } from '../app/escape-sequence';
+
 // What one command did in one project. The state is the whole of what a row draws from, so a row never
 // has to read "running" out of a missing exit code — a command that really exits with no code and one
 // that has not finished are different things and say so.
@@ -15,11 +17,8 @@ export type TaskResult = {
   tail: string[];
 };
 
-// The sequences a command writes to colour a word or move the cursor: the CSI ones every tool uses,
-// and the OSC ones that set a terminal title. Stripped rather than drawn, because a row is one line of
-// plain text and a raw `\u001B[2K` in the middle of it reads as a bug in this app.
-// eslint-disable-next-line no-control-regex -- matching the escape characters is the whole job here
-const ESCAPE_SEQUENCE = /\u001B\[[0-9;?]*[A-Za-z]|\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)/g;
+// Escape sequences are stripped rather than drawn, because a row is one line of plain text and a raw
+// `\u001B[2K` in the middle of it reads as a bug in this app.
 
 // Raw output as lines a person could read: escape codes gone, and every line resolved to what it
 // finally said. A progress bar redraws one line forever with carriage returns, so what survives is

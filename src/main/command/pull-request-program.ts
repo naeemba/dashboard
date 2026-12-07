@@ -9,7 +9,7 @@ import { readOnce } from '../app/read-once';
 import { fastForwardCheckout } from './fast-forward-checkout';
 import { failureLine } from './failure-line';
 import { answering, gitHubIn } from './gh-answer';
-import { conflictedFiles, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
+import { conflictedFiles, landedAroundVerdict, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
 import { type Conflicts } from './pull-request-head';
 import { gitHubFolder, readCommentBody, writePullRequest } from './pull-request-write-cli';
 import { askCiSlot, askConflicted, askLanded } from '../workers/session-socket';
@@ -68,9 +68,9 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
         (error: unknown) => `${base} is not fast-forwarded: ${failureLine(error)}`,
       )}\n`
       : '';
-    // The worker on the merged branch, released or kept, as the app answers it: never the last line.
-    const landed = await releaseLanded((branch) => askLanded('branch', branch, project.project), answer, parsed.keep);
-    (answer.ok ? process.stdout : process.stderr).write(`${answer.moved ?? ''}${forwarded}${landed === '' ? '' : `${landed}\n`}${verdict}\n`);
+    // The worker on the merged branch, as the app answers it: released above the verdict, kept in it.
+    const landed = landedAroundVerdict(await releaseLanded((branch) => askLanded('branch', branch, project.project), answer, parsed.keep), verdict);
+    (answer.ok ? process.stdout : process.stderr).write(`${answer.moved ?? ''}${forwarded}${landed}\n`);
     return answer.ok ? 0 : 1;
   } catch (error: unknown) {
     process.stderr.write(`${failureLine(error)}\n`);

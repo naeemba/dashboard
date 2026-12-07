@@ -86,3 +86,8 @@ One line per merged change: date and why.
 - 2026-12-07 — `pr create` runs gh in the worktree it was called from, not the checkout projectRoot
   answers for a project with no board of its own, and refuses `--project`: 12 of 12 workers' first
   create was refused there
+- 2026-12-07 — `pr land` says a pane it kept in its verdict with `pane finish <id>`, skips the
+  minute's wait for CI in a repository with none and no workflow to start, and prints a failed
+  check's tests and whether they are in the diff instead of gh's table: main called a kept pane
+  empty twice, nine no-CI lands waited a minute each, and a flaky test outside the diff took seven
+  calls to find
