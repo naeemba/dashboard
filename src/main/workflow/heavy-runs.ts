@@ -13,7 +13,7 @@
 
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, relative } from 'node:path';
-import { allCommands, HOME_WORD, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, pipelines, simpleCommands, textField, withoutHeredocBodies, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
+import { allCommands, HOME_WORD, hookRefusal, resolveWord, invocation, nestedCommands, partsWithFolders, pastWrappers, pipelines, simpleCommands, textField, withoutHeredocBodies, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -78,7 +78,8 @@ function managerWords(name: string, after: readonly string[]) {
 // The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`), a package
 // manager's own options (`own`) and its script with the words past them (`script`, else `after`), and
 // those of them that are no flag and no root a root option is given (`rest`, rootValue), or null when they run
-// none. `runner` is a test runner's name and `manager` a package manager's.
+// none. `runner` is a test runner's name and `manager` a package manager's. `values` are the words of
+// `rest` that may be a flag's value (flagValue).
 export function commandProgram(words: readonly string[]) {
   let index = 0;
   while (index < words.length && (SKIPPED.test(words[index]) || ASSIGNMENT.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
@@ -87,8 +88,9 @@ export function commandProgram(words: readonly string[]) {
   const after = words.slice(index + 1);
   const manager = MANAGER.test(name);
   const { own, script } = manager ? managerWords(name, after) : { own: [], script: after };
-  const rest = script.filter((word, at) => !word.startsWith('-') && !rootValue(script, at));
-  return { name, after, own, script, rest, runner: RUNNER.test(name), manager };
+  const runner = RUNNER.test(name);
+  const rest = script.filter((word, at) => !word.startsWith('-') && !rootValue(script, at, runner || manager));
+  return { name, after, own, script, rest, runner, manager, values: new Set(script.filter((_, at) => flagValue(script, at))) };
 }
 
 // A package manager's script that runs a whole suite, build, typecheck or lint: `pnpm check`, `npm run
@@ -130,26 +132,37 @@ function topTarget(word: string): boolean {
 // Why what a test runner, linter or script is given is a whole run, or undefined when it is the
 // targeted rerun that confirms a failure: files, a filter, or up to MOST_FOLDERS folders, none of them
 // a topTarget (jobs-decision-13). More is most of a suite (`jest src/leads src/deals src/contacts
-// src/users`).
-function wholeRunReason(targets: readonly string[]): string | undefined {
+// src/users`). A word of `values` is a filter, never a topTarget.
+function wholeRunReason(targets: readonly string[], values: ReadonlySet<string> = new Set()): string | undefined {
   if (targets.length === 0) return 'it names no file, filter or folder';
-  const top = targets.find(topTarget);
+  const top = targets.find((word) => topTarget(word) && !values.has(word));
   if (top !== undefined) return `\`${top}\` is the project's root or a source root`;
   const folders = targets.filter((word) => FOLDER.test(word)).length;
   return folders > MOST_FOLDERS ? `it names ${folders} folders, and more than ${MOST_FOLDERS} count as a whole run` : undefined;
 }
 
 // A test runner's option naming the folder it crawls from: vitest's `--root`, `-r` and `--dir`, jest's
-// `--rootDir` and `--roots`.
-const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--roots)(?:=(.*))?$/;
+// `--rootDir` and `--roots`, pytest's `--rootdir`.
+const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--rootdir|--roots)(?:=(.*))?$/;
+// The ones naming where the runner starts, never what it runs, and the ones naming the folder it runs.
+const STARTS_AT = /^(?:--root|--rootDir|--rootdir)$/;
+const CRAWLS = /^(?:--dir|--roots)$/;
 
-// Whether the word at `at` is a topTarget given to a ROOT_FLAG apart (`--root . src/a.test.ts`,
-// `--root ./web a.test.ts`): where the runner starts, not what it runs, so with nothing else named it
-// is the whole run. A deeper folder (`--dir src/features/board`) is the one folder it runs.
-function rootValue(words: readonly string[], at: number): boolean {
-  const flag = ROOT_FLAG.exec(words[at - 1] ?? '');
-  return flag !== null && flag[1] === undefined && topTarget(words[at]);
+// Whether the word at `at` is no target but the folder a ROOT_FLAG given apart starts the runner at:
+// any value of a STARTS_AT one, in any spelling (`--root . src/a.test.ts`, `--root web`), so with
+// nothing else named it is the whole run, or a topTarget given to a CRAWLS one. A deeper folder there
+// (`--dir src/features/board`) is the one folder it runs. `-r` is vitest's `--root` only to a test
+// runner or a package manager's script (`testRunner`): to cargo it is `--release`.
+function rootValue(words: readonly string[], at: number, testRunner: boolean): boolean {
+  const flag = words[at - 1] ?? '';
+  return (flag === '-r' ? testRunner : STARTS_AT.test(flag)) || (CRAWLS.test(flag) && topTarget(words[at]));
 }
+
+// Whether the word at `at` is a bare SOURCE_ROOT after a flag given no `=`, whose value it may be
+// (`pytest -k test tests/test_a.py`, `vitest run --project app src/a.test.ts`): it reads as a filter.
+// ponytail: a source root after a flag that takes no value (`vitest run --coverage src`) is let
+// through as a filter too; a table of each runner's valued flags would tell the two apart.
+const flagValue = (words: readonly string[], at: number) => SOURCE_ROOT.test(words[at]) && /^-(?!-$)[^=]*$/.test(words[at - 1] ?? '');
 // Whether a folder is a drive's or the filesystem's root, the home folder or one above it (`/home`), or
 // /tmp. It is read as the shell would (`~/`, `$HOME` or another HOME_WORD, `/tmp/..`, Git Bash's `/d`); a relative one is
 // never one of them, `$PWD` included. On Windows `relative` answers a path on another drive with that
@@ -184,16 +197,17 @@ export function heavyReason(words: readonly string[]): string | undefined {
   const program = commandProgram(words);
   if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return undefined;
   const { name, rest } = program;
-  const whole = (targets: readonly string[]) => wholeRunReason(targets)
+  const named = (targets: readonly string[]) => wholeRunReason(targets, program.values);
+  const whole = (targets: readonly string[]) => named(targets)
     ?? (rootedAtTop(program.script) ? 'its root option is /, the home folder or /tmp' : undefined);
   if (program.runner) return whole(rest.filter((word) => word !== 'run'));
   if (TYPECHECKER.test(name)) return 'a typecheck reads the whole project';
   if (BUNDLER.test(name)) return rest[0] === 'build' ? WHOLE_PROJECT : undefined;
   if (LINTER.test(name)) {
     if (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1) return 'it names no file or folder';
-    return rest.length === 0 ? undefined : wholeRunReason(rest);
+    return rest.length === 0 ? undefined : named(rest);
   }
-  if (name === 'playwright') return rest[0] === 'test' ? wholeRunReason(rest.slice(1)) : undefined;
+  if (name === 'playwright') return rest[0] === 'test' ? named(rest.slice(1)) : undefined;
   // Compose's build, or its `up --build`: never `run` or `exec`, which run any command in a container,
   // and with no option before it, which can name another Docker host (`--context=prod`, `-H=ssh://…`).
   // Never `--push`, which sends the images to their registry: that ships.
@@ -284,16 +298,17 @@ const fedRun = (words: readonly string[]) => runsHeavy(words) && !runsHeavy([...
 // A word a variable fills that stands where a target does: not a flag's value (`-t "$NAME"` is a filter).
 const variableTarget = (word: string, at: number, words: readonly string[]) => word.includes('$') && !/^-(?!-$)/.test(words[at - 1] ?? '');
 
-// The words of the whole run xargs or a variable feeds (feedsHeavyRun), without what it is fed, or
-// undefined when the line holds none.
-function fedRunOf(command: string): string[] | undefined {
+// The words of the whole run xargs or a variable feeds (feedsHeavyRun), without what it is fed, and the
+// name of the first variable that fed it, or undefined when the line holds none.
+function fedRunOf(command: string): { run: string[]; variable?: string } | undefined {
   for (const part of allCommands(command)) {
     const bare = bareCommand(part);
     const xargs = invocation(bare, 'xargs') !== null;
     for (const { words } of readings(bare)) {
-      if (xargs && fedRun(words)) return words;
+      if (xargs && fedRun(words)) return { run: words };
       const named = words.filter((word, at) => !variableTarget(word, at, words));
-      if (!xargs && named.length < words.length && !runsHeavy(words) && fedRun(named)) return named;
+      if (xargs || named.length === words.length || runsHeavy(words) || !fedRun(named)) continue;
+      return { run: named, variable: /\$\{?(\w+)/.exec(words.find((word, at) => variableTarget(word, at, words)) ?? '')?.[1] };
     }
   }
   return undefined;
@@ -307,9 +322,14 @@ const LITERAL_ASSIGNMENT = /(?<=(?:^|[;&|(\n])\s*(?:export\s+)?)(\w+)=('[^']*'|"
 
 // The line with each `$NAME` or `${NAME}` after a literal `NAME=value` read as that value, as the
 // shell will: `T=src/a.test.tsx && vitest run $T` is a run of one file, not one fed by a variable
-// (2026-12-07, an agent rewrote a 60-line heredoc to get past the guard). Not one before it.
+// (2026-12-07, an agent rewrote a 60-line heredoc to get past the guard). Not one before it, and none
+// past the next `NAME=`, which sets it again (`T=a.test.ts && T=src && vitest run $T` runs src). One
+// inside single quotes is read only when the assignment is exported: the shell leaves it as written,
+// and the child shell that reads it (`bash -c 'vitest run $T'`) holds no variable that is not.
 // Only an assignment that is a simple command of the line as the shared reader splits it: one in a
 // heredoc's body or inside quotes (`echo 'a; T=x ;b'`) sets nothing.
+// ponytail: a `'` inside double quotes (`"it's"`) opens a single-quoted span here, so a `$NAME` after
+// it stays a variable and the line is refused as one fed by it; a quote-aware walk would read it.
 export function withLiterals(command: string): string {
   const own = new Set(simpleCommands(withoutHeredocBodies(command)).map((part) => part.replace(/^export\s+/, '')));
   const assignment = new RegExp(LITERAL_ASSIGNMENT, 'g');
@@ -318,17 +338,24 @@ export function withLiterals(command: string): string {
     const [whole, name, value] = match;
     if (!own.has(whole)) continue;
     const literal = value.replace(/^(['"])([\s\S]*)\1$/, '$2');
-    const end = assignment.lastIndex;
-    text = text.slice(0, end) + text.slice(end).replace(new RegExp(String.raw`\$(?:${name}\b|\{${name}\})`, 'g'), () => literal);
+    const exported = /\bexport\s+$/.test(text.slice(0, match.index));
+    const from = assignment.lastIndex;
+    const again = text.slice(from).search(new RegExp(String.raw`(?<![\w$])${name}=`));
+    const to = again === -1 ? text.length : from + again;
+    const use = String.raw`\$(?:${name}\b|\{${name}\})`;
+    const read = (span: string) => span.replace(new RegExp(use, 'g'), () => literal);
+    const between = text.slice(from, to).replace(new RegExp(`'[^']*'|${use}`, 'g'), (found) => (found.startsWith("'") && !exported ? found : read(found)));
+    text = text.slice(0, from) + between + text.slice(to);
   }
   return text;
 }
 
 // The one run a loop over literal words would be, its variable given all of them
 // (`for f in a.test.ts b.test.ts; do npx vitest run $f; done` is `npx vitest run a.test.ts
-// b.test.ts`), or undefined for a glob, a variable, or no `for` loop.
-function loopAsOneRun(command: string, run: readonly string[]): string | undefined {
-  const loop = /\bfor\s+\w+\s+in\s+([^;\n]*?)\s*(?:;|\n)\s*do\b/.exec(command);
+// b.test.ts`), or undefined for a glob, a variable, or no `for` loop over the variable that fed the
+// run: another loop on the line holds none of its files.
+function loopAsOneRun(command: string, run: readonly string[], variable = ''): string | undefined {
+  const loop = variable === '' ? null : new RegExp(String.raw`\bfor\s+${variable}\s+in\s+([^;\n]*?)\s*(?:;|\n)\s*do\b`).exec(command);
   if (loop === null || /[*?[$`]/.test(loop[1])) return undefined;
   const words = [...run, ...wordsOf(loop[1])];
   return runsHeavy(words) ? undefined : words.join(' ');
@@ -516,17 +543,33 @@ const cutShown = (text: string) => (text.length > LONGEST_SHOWN ? `${text.slice(
 // A part of a line that is only a compound command's keyword and its words (`for f in a b`, `done`).
 const COMPOUND = /^(?:(?:for|while|until|if|case)\s|(?:done|fi|esac)$)/;
 
-// The commands of a line beside its heavy runs and the `cd`s before them, as written, a heredoc's body
-// and a NODE_OPTIONS heap left out, cut at LONGEST_SHOWN: what did not run either, and runs first in a
-// call of its own. Empty when the rest only reads the run's output (`pnpm check 2>&1 | tail -20`),
-// which shares its pipeline, or only sets variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there.
-function restOfLine(command: string): string {
-  const rest = pipelines(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''))
+// A line's pipelines, one that holds its heavy run inside a `sh -c` or `find -exec` given as that
+// body's own (nestedCommands, as heavyParts and tripped read it): `bash -c 'sed -i … && pnpm test'`
+// is the sed and the run, or the sed would go unnamed. Any other is left as written.
+const aroundRuns = (command: string): string[] => pipelines(command).flatMap((part) => {
+  const bodies = simpleCommands(part).flatMap((simple) => nestedCommands(simple)).map((nested) => nested.command);
+  return bodies.some(startsHeavyRun) ? bodies.flatMap(aroundRuns) : [part];
+});
+
+// The commands of a line beside its heavy runs, as written, a heredoc's body and a NODE_OPTIONS heap
+// left out, each side cut at LONGEST_SHOWN: what did not run either. `before` stands before the
+// line's first heavy run, with the `cd`s that set its folder, and runs first in a call of its own;
+// `after` stands after it (`pnpm check && git push`) and runs once the job has ended, or the push
+// would go out unchecked. A side is empty when it holds only `cd`s, which the run handed back keeps,
+// only reads the run's output (`pnpm check 2>&1 | tail -20`), which shares its pipeline, or only sets
+// variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as
+// the split cuts there.
+function restOfLine(command: string): { before: string; after: string } {
+  const parts = aroundRuns(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''))
     .map((part) => part.replace(BRACKETS, ''))
-    .filter((part) => part !== '' && !COMPOUND.test(part) && !startsHeavyRun(part) && invocation(part, 'cd') === null
-      && !wordsOf(part.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word)))
-    .join(' && ');
-  return cutShown(rest);
+    .filter((part) => part !== '' && !COMPOUND.test(part) && !wordsOf(part.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word)));
+  const first = parts.findIndex(startsHeavyRun);
+  const shown = (side: readonly string[]) => {
+    const kept = side.filter((part) => !startsHeavyRun(part));
+    while (kept.length > 0 && invocation(kept[kept.length - 1], 'cd') !== null) kept.pop();
+    return cutShown(kept.join(' && '));
+  };
+  return first === -1 ? { before: shown(parts), after: '' } : { before: shown(parts.slice(0, first)), after: shown(parts.slice(first + 1)) };
 }
 
 // What tripped the guard on a line with a heavy run: its first heavy run, read as heavyParts reads it,
@@ -546,7 +589,9 @@ function tripped(command: string): string {
 // call, so the edit cannot run with only the check refused (jobs-decision-13).
 const opening = (rest: string, why: string) => (rest === '' ? `Nothing ran: ${why}.` : `Nothing on this line ran, \`${rest}\` included: ${why}.`);
 
-const RUN_REST_FIRST = 'Run the rest of the line first, in a call of its own, as you wrote it. ';
+// What to do with each side of the rest (restOfLine), said before the registration.
+const runBefore = (before: string) => (before === '' ? '' : `Run \`${before}\` first, in a call of its own, as you wrote it. `);
+const runAfter = (after: string) => (after === '' ? '' : `Run \`${after}\` only once the job has ended, never before it. `);
 
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
 // guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
@@ -562,13 +607,14 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
       + ` goes to the app's job queue: ${register('<command>')}`;
   }
   if (!startsHeavyRun(command)) return undefined;
-  const rest = restOfLine(command);
+  const { before, after } = restOfLine(command);
+  const rest = cutShown([before, after].filter((side) => side !== '').join(' && '));
   const fed = fedRunOf(command);
   if (fed !== undefined) {
-    const run = fed.join(' ');
+    const run = fed.run.join(' ');
     const why = `xargs or a loop's variable hands \`${run}\` files no line names, and without them it is the whole run,`
       + ' started once per file in a loop';
-    const oneRun = loopAsOneRun(command, fed) ?? `${run} a.test.ts b.test.ts`;
+    const oneRun = loopAsOneRun(command, fed.run, fed.variable) ?? `${run} a.test.ts b.test.ts`;
     return `${opening(rest, why)} Name the files on the line, one run for all of them, and they run here (\`${oneRun}\`), as`
       + ` do a filter and up to ${MOST_FOLDERS} folders; a whole run goes to the app's job queue: ${register(run)}`;
   }
@@ -584,7 +630,7 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
       + ' test file, past the memory a pane has: put the test file in the worktree and run it there with no root option.';
   }
   return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a`
-    + ` time on the machine, never in your own call. ${rest === '' ? '' : RUN_REST_FIRST}Register it with ${register(heavy)}`
+    + ` time on the machine, never in your own call. ${runBefore(before)}${runAfter(after)}Register it with ${register(heavy)}`
     + ` Files, a filter or up to ${MOST_FOLDERS} folders run here as before.`;
 }
 

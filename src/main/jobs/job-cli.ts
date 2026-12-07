@@ -48,7 +48,7 @@ export const HEAVY_RUN_KINDS = 'A whole test suite, build, typecheck or lint (`p
 // each a rerun of the folders an edit touched (2026-12-07).
 export const MOST_FOLDERS = 3;
 export const LIGHT_RUNS = `Test files, a filter or up to ${MOST_FOLDERS} folders (never \`.\` or \`src\`) still run in your own call:`
-  + ' that is how to tell a failure from load. A `NAME=value` set earlier on the line is read as its value. An edit on'
+  + ' that is how to tell a failure from load. A `NAME=literal` set as a command of its own earlier on the line is read as its value; one set by `$( )` is not. An edit on'
   + ' the line of a refused run does not run either: run it in a call of its own first.';
 
 export const HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with`

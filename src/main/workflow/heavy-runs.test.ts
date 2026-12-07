@@ -62,6 +62,9 @@ describe('startsHeavyRun', () => {
     'npx eslint src/',
     'npx eslint lib/payees /',
     'npx vitest run --root .',
+    // A root option's value is where the runner starts in any spelling, never a target.
+    'npx vitest run --root web',
+    'npx vitest run -r web',
     'npx vitest run --dir src',
     'nice -n 10 pnpm test',
     'env CI=1 time pnpm test',
@@ -164,6 +167,12 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root ~/project src/a.test.ts',
     'npx vitest run --root $PWD src/a.test.ts',
     'npx vitest run --root ./web src/a.test.ts',
+    // A bare source root after a flag may be that flag's value: a filter, not the source root.
+    'pytest -k test tests/test_a.py',
+    'npx vitest run --project app src/a.test.ts',
+    'pytest --rootdir . tests/test_a.py',
+    // To cargo `-r` is --release, and the word after it the test's name.
+    'cargo test -r moves_a_card',
     // Up to three folders with any files is the rerun of what an edit touched: 25 of 32 refusals on
     // 2026-12-06 and -07 were these, from the friction log.
     'npx vitest run lib/payees lib/balance 2>&1 | tail -4',
@@ -397,11 +406,18 @@ describe('heavyRunGuard', () => {
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
-    expect(reason('pnpm check && git push --force origin main')).toMatch(/^Nothing on this line ran, `git push --force origin main` included: `pnpm check` is a whole run, as it names no file, filter or folder\. .* Run the rest of the line first, in a call of its own, as you wrote it\. Register it with /);
+    // A push after the check waits for the job: run first, it would go out unchecked.
+    expect(reason('pnpm check && git push --force origin main')).toMatch(/^Nothing on this line ran, `git push --force origin main` included: `pnpm check` is a whole run, as it names no file, filter or folder\. .* Run `git push --force origin main` only once the job has ended, never before it\. Register it with /);
+    expect(reason('pnpm check && git push --force origin main')).not.toContain('first, in a call of its own');
+    // An edit before the check runs first, with the cd that sets its folder.
+    expect(reason('cd web && sed -i s/a/b/ x.ts && pnpm test')).toContain('Run `cd web && sed -i s/a/b/ x.ts` first, in a call of its own, as you wrote it. Register it with');
+    expect(reason('sed -i s/a/b/ x.ts && pnpm check && git push')).toContain('Run `sed -i s/a/b/ x.ts` first, in a call of its own, as you wrote it. Run `git push` only once the job has ended, never before it. Register it with');
+    // A cd alone goes with the run handed back.
+    expect(reason('cd web && pnpm test')).toMatch(/^Nothing ran:/);
     expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toMatch(/^Nothing on this line ran, `sed -i 's\/a\/b\/' src\/a\.ts` included: `npx vitest run` is a whole run/);
     // The tail reads the run's output, in its pipeline: nothing else is left to run first.
     expect(reason('pnpm check 2>&1 | tail -20')).toMatch(/^Nothing ran: `pnpm check` is a whole run/);
-    expect(reason('pnpm check 2>&1 | tail -20')).not.toContain('Run the rest of the line');
+    expect(reason('pnpm check 2>&1 | tail -20')).not.toContain('in a call of its own, as you wrote it');
     expect(reason('pnpm check')).toMatch(/^Nothing ran:/);
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
@@ -476,6 +492,13 @@ describe('heavyRunGuard', () => {
     expect(refused).not.toContain("write('x')");
   });
 
+  it('names an edit inside sh -c as not run, as it names one in a subshell', () => {
+    expect(reason("bash -c 'sed -i s/a/b/ x.ts && pnpm test'")).toMatch(/^Nothing on this line ran, `sed -i s\/a\/b\/ x\.ts` included: `pnpm test` is a whole run/);
+    expect(reason('(sed -i s/a/b/ x.ts && pnpm test)')).toMatch(/^Nothing on this line ran, `sed -i s\/a\/b\/ x\.ts` included: `pnpm test` is a whole run/);
+    // A sh -c that holds no run is named as written.
+    expect(reason("bash -c 'echo a; echo b' && pnpm test")).toMatch(/^Nothing on this line ran, `bash -c 'echo a; echo b'` included/);
+  });
+
   it('cuts a long rest of the line, and names no loop keyword as the rest', () => {
     const edit = `echo ${'x'.repeat(200)}`;
     expect(reason(`${edit} && pnpm check`)).toContain(`\`${edit.slice(0, 160)}…\` included`);
@@ -493,6 +516,19 @@ describe('heavyRunGuard', () => {
     // The assignment is not named as work that did not run: a call of its own would lose it.
     expect(reason('T=src && npx vitest run $T')).toMatch(/^Nothing ran: `npx vitest run src` is a whole run, as `src` is/);
     expect(reason("D='lib/a' && npx vitest run $D lib/b lib/c lib/d")).toContain(`Register it with ${jobRunLine('npx vitest run lib/a lib/b lib/c lib/d')},`);
+  });
+
+  it('reads a variable as far as the shell does: up to where it is set again, and in a child shell only when exported', () => {
+    expect(reason('T=a.test.ts && T=src && npx vitest run $T')).toMatch(/^Nothing ran: `npx vitest run src` is a whole run/);
+    expect(reason('T=src && T=a.test.ts && npx vitest run $T')).toBeUndefined();
+    expect(reason("T=a.test.ts && bash -c 'npx vitest run $T'")).toContain('Name the files on the line');
+    expect(reason("export T=a.test.ts && bash -c 'npx vitest run $T'")).toBeUndefined();
+    expect(reason('T=a.test.ts && bash -c "npx vitest run $T"')).toBeUndefined();
+  });
+
+  it('hands back the loop that feeds the run, not the first loop on the line', () => {
+    expect(reason('for x in one two; do echo $x; done; for f in c.test.ts; do npx vitest run $f; done')).toContain('they run here (`npx vitest run c.test.ts`)');
+    expect(reason('for x in one two; do echo $x; done; npx vitest run $OTHER')).toContain('(`npx vitest run a.test.ts b.test.ts`)');
   });
 
   it.each(['T=$(git diff --name-only) && npx vitest run $T', 'npx vitest run $T; T=a.test.ts', 'T=a.test.ts npx vitest run $T',

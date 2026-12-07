@@ -36,22 +36,25 @@ Now:
   on one line (a loop over literal files is handed back as that one run), or
   register the whole run, handed back without its variable
   (jobs-decision-12). A plain `NAME=literal` set earlier on the line is read as
-  its value first (`T=a.test.ts && npx vitest run $T` runs); one set by `$( )`
-  is not (jobs-decision-13). A typechecker
+  its value first (`T=a.test.ts && npx vitest run $T` runs), up to where the
+  name is set again, and inside single quotes only when exported; one set by
+  `$( )` is not (jobs-decision-13). A typechecker
   behind xargs is heavy whatever it is fed, so its line comes back without
   xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
 - **A test runner rooted at a drive's root, the home folder, one above it
   (`/`, `/home`) or `/tmp`** (`--root`, `-r`, `--dir`, `--rootDir`,
-  `--roots`) is heavy whatever it is given, as it crawls every file under
+  `--rootdir`, `--roots`) is heavy whatever it is given, as it crawls every file under
   that folder even for one test file. The guard never registers it and says
   to put the test file in the worktree instead.
 - **A refusal leads with what tripped it**: ``Nothing ran: `npx vitest run a b
   c d` is a whole run, as it names 4 folders``. A refused line that held more
   than the run (an edit, a push) names the rest in that first sentence,
   ``Nothing on this line ran, `sed -i …` included``, a heredoc by its first line,
-  and asks for it in a call of its own before the run it hands back. A pipe to
-  `tail` reads the run's output and is not named. The edit never runs with
+  an edit inside a `sh -c` as one in a subshell. What stood before the run,
+  with the `cd` that set its folder, is asked for in a call of its own first;
+  what stood after it (`pnpm check && git push`) only once the job has ended.
+  A pipe to `tail` reads the run's output and is not named. The edit never runs with
   only the check refused: the hook answers for the whole call
   (jobs-decision-13).
 - **`job run` refuses in the guard's words** (`jobRunRefusal`): a line it does
