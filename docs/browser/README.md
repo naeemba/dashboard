@@ -203,9 +203,8 @@ layout or capturing a failure.
   or `class` is gone by the next call; a `var` or `function` still lands on
   `window`. A script that opens with `'use strict'` stays strict, and one
   that ends unfinished fails on the block's closing `}`, which the refusal
-  says. It
-  is the `browser.eval`
-  action, not a read: a script can change the page (browser-decision-7).
+  says. It is the `browser.eval` action, not a read: a script can change the
+  page (browser-decision-7).
 - `snapshot <tab>` lists what can be clicked or typed in, from the page's
   accessibility tree, each with a ref (`e3`). A ref is the tab's one name for
   its element, kept by every later snapshot and change summary, a new element
