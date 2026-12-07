@@ -1,0 +1,11 @@
+{
+  "id": "98617c32-fe64-4278-bb98-62727f324f31",
+  "title": "The markdown width check can rewrap: a --fix the failure line names",
+  "notes": "The pre-commit markdown check failed four commits in a row as a worker hand-wrapped one line and pushed the overflow to the next (\"docs/board/README.md:60 101 columns, over 100\", then :61 117, :62 120, :63 124), then wrote its own textwrap snippet. scripts/markdown-width.mjs already says \"rewrapping by hand is a round a machine could have saved\".\n\nWanted: a rewrap (`pnpm lint:markdown --fix <file>` or the script's own flag) that reflows the paragraph to 100 columns, keeps inline code spans whole, leaves tables, code blocks and lists' structure alone, and is named in the failure line. Tests on the reflow.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-07T13:44:23.907Z",
+  "updatedAt": "2026-12-07T13:44:23.907Z",
+  "column": "Backlog",
+  "order": 21
+}
