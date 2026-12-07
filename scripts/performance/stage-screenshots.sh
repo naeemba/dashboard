@@ -95,5 +95,8 @@ for project in $projects; do
   pages="$pages${pages:+,}{\"path\":\"$home/projects/$project\",\"mode\":\"terminals\",\"focused\":0,\"names\":[],\"claude\":[]}"
 done
 echo "{\"pages\":[$pages],\"activeIndex\":0}" > "$demo/userdata/session.json"
+# What's new read as already shown up to a far-off date, so it opens over no picture: a saved session
+# with no record would show the build's whole list (entriesToShow in src/shared/app/whats-new.ts).
+echo '{"newest":{"commit":"staged","time":"9999-01-01T00:00:00Z"}}' > "$demo/userdata/whats-new.json"
 echo "staged $demo; running the demo, which this folder goes with when it quits"
 "$repo/scripts/performance/launch-demo.sh" "$demo"
