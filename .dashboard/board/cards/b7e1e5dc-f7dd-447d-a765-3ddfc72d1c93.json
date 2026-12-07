@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:41:55.231Z",
-  "updatedAt": "2026-12-07T13:45:20.990Z",
+  "updatedAt": "2026-12-07T13:50:42.212Z",
   "branch": "pr-create-runs-gh-in-the-worktree-it-was-ca",
-  "column": "Doing",
-  "order": 2
+  "pullRequest": 581,
+  "comments": [
+    {
+      "at": "2026-12-07T13:50:42.175Z",
+      "body": "Pull request #581 opened: pr create runs gh in the worktree it was called from, not the main checkout https://github.com/naeemba/dashboard/pull/581"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
