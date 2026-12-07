@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:43:26.524Z",
-  "updatedAt": "2026-12-07T13:43:26.524Z",
-  "column": "Backlog",
-  "order": 13
+  "updatedAt": "2026-12-07T13:45:16.140Z",
+  "branch": "browser-a-tab-an-agent-holds-scrolls-loads",
+  "column": "Doing",
+  "order": 1
 }
