@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:17:43.869Z",
-  "updatedAt": "2026-12-07T14:17:43.869Z",
-  "column": "Backlog",
-  "order": 24
+  "updatedAt": "2026-12-07T14:47:01.871Z",
+  "branch": "one-setting-runs-every-worker-review-round",
+  "column": "Doing",
+  "order": 5
 }

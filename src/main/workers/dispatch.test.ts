@@ -136,8 +136,8 @@ const USER_DATA = '/tmp/dash-copy';
 describe('appSessionSettings', () => {
   // A worker screen is denied the prompt as a terminal worker is; main, where you are, still asks.
   it('denies prompts to a worker only', () => {
-    expect(appSessionSettings(USER_DATA, 'worker', []).permissions.denyInsteadOfPrompting).toBe(true);
-    expect(appSessionSettings(USER_DATA, 'main', []).permissions).not.toHaveProperty('denyInsteadOfPrompting');
+    expect(appSessionSettings(USER_DATA, 'worker', {}).permissions.denyInsteadOfPrompting).toBe(true);
+    expect(appSessionSettings(USER_DATA, 'main', {}).permissions).not.toHaveProperty('denyInsteadOfPrompting');
   });
 
   // Every session the app starts refuses a heavy run in its own call and sends it to the job queue
@@ -145,34 +145,33 @@ describe('appSessionSettings', () => {
   // new way to start a session that skipped them would run its checks in its own call again.
   it('carries the job guard for main and every worker, and says so in their prompts', () => {
     for (const kind of ['main', 'worker'] as const) {
-      expect(JSON.stringify(appSessionSettings(USER_DATA, kind, []).hooks.PreToolUse)).toContain('guard --jobs');
+      expect(JSON.stringify(appSessionSettings(USER_DATA, kind, {}).hooks.PreToolUse)).toContain('guard --jobs');
     }
-    expect(workerSettings('2:3', USER_DATA, [])).toContain('guard --jobs');
+    expect(workerSettings('2:3', USER_DATA, {})).toContain('guard --jobs');
     expect(WORKER_INSTRUCTIONS).toContain(HEAVY_RUNS);
     expect(mainPrompt('/work/api')).toContain(HEAVY_RUNS);
-    expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', []).permissions.allow)).toContain('job *');
+    expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', {}).permissions.allow)).toContain('job *');
   });
 
   // The shared-tooling guard is a worker's only (shared-tooling-guard.ts): main changes ~/.claude itself.
   it("refuses a worker, terminal or screen, the tooling every session shares, and leaves main's alone", () => {
-    expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', []).hooks.PreToolUse)).toContain('guard --jobs --worker');
-    expect(workerSettings('2:3', USER_DATA, [])).toContain('guard --jobs --worker');
-    expect(JSON.stringify(appSessionSettings(USER_DATA, 'main', []).hooks)).not.toContain('--worker');
+    expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', {}).hooks.PreToolUse)).toContain('guard --jobs --worker');
+    expect(workerSettings('2:3', USER_DATA, {})).toContain('guard --jobs --worker');
+    expect(JSON.stringify(appSessionSettings(USER_DATA, 'main', {}).hooks)).not.toContain('--worker');
   });
 
   // A worker paused on CI must not come back compacted; main keeps Claude Code's default.
   it('turns idle compaction off for a worker only', () => {
-    expect(appSessionSettings(USER_DATA, 'worker', [])).toHaveProperty('idleCompaction', false);
-    expect(appSessionSettings(USER_DATA, 'main', [])).not.toHaveProperty('idleCompaction');
+    expect(appSessionSettings(USER_DATA, 'worker', {})).toHaveProperty('idleCompaction', false);
+    expect(appSessionSettings(USER_DATA, 'main', {})).not.toHaveProperty('idleCompaction');
   });
 
-  // Every worker start, terminal or screen, builds its settings here, so none can skip the plugins.
-  it('turns a worker\'s language-server plugins off, and leaves main\'s and an empty list alone', () => {
-    const plugins = ['typescript-lsp@claude-plugins-official'];
-    expect(appSessionSettings(USER_DATA, 'worker', plugins).enabledPlugins).toEqual({ 'typescript-lsp@claude-plugins-official': false });
-    expect(appSessionSettings(USER_DATA, 'main', plugins)).not.toHaveProperty('enabledPlugins');
-    expect(appSessionSettings(USER_DATA, 'worker', [])).not.toHaveProperty('enabledPlugins');
-    expect(JSON.parse(workerSettings('2:3', USER_DATA, plugins)).enabledPlugins).toEqual({ 'typescript-lsp@claude-plugins-official': false });
+  // Every worker start, terminal or screen, builds its settings here, so none can skip what is off.
+  it('turns off what a worker starts without, and leaves main\'s alone', () => {
+    const off = { enabledPlugins: { 'typescript-lsp@claude-plugins-official': false }, skillOverrides: { 'anthropic-skills:pdf': 'off' }, disableClaudeAiConnectors: true } as const;
+    expect(appSessionSettings(USER_DATA, 'worker', off)).toMatchObject(off);
+    for (const key of Object.keys(off)) expect(appSessionSettings(USER_DATA, 'main', off)).not.toHaveProperty(key);
+    expect(JSON.parse(workerSettings('2:3', USER_DATA, off))).toMatchObject(off);
   });
 });
 
@@ -180,19 +179,19 @@ describe('workerSettings', () => {
   // A hook that calls the session command under a verb HOOK_VERBS lacks would start a quit app, or be
   // refused as another build into a log nobody reads.
   it('calls the session command only with a hook verb', () => {
-    const groups: { hooks: { command: string }[] }[] = Object.values(JSON.parse(workerSettings('2:3', USER_DATA, [])).hooks).flat() as never;
+    const groups: { hooks: { command: string }[] }[] = Object.values(JSON.parse(workerSettings('2:3', USER_DATA, {})).hooks).flat() as never;
     const verbs = groups.flatMap((group) => group.hooks).map((hook) => /"\$DASHBOARD_SESSION" (\w+)/.exec(hook.command)?.[1]);
     expect(new Set(verbs.filter((verb) => verb !== undefined))).toEqual(new Set(HOOK_VERBS));
   });
   // Without one of them the watchdog cannot tell a hang from a long call (stall.ts).
   it('runs every hook the session\'s clock is kept by', () => {
-    const { hooks } = JSON.parse(workerSettings('2:3', USER_DATA, []));
+    const { hooks } = JSON.parse(workerSettings('2:3', USER_DATA, {}));
     const commands = (event: string): string[] => hooks[event].flatMap((group: { hooks: { command: string }[] }) => group.hooks.map((hook) => hook.command));
     for (const event of CLOCK_HOOKS) expect(commands(event).some((command) => command.includes('"$DASHBOARD_SESSION" notify 2:3'))).toBe(true);
   });
   // Stop reports done whatever the worker remembered to say; the permission prompt reports blocked.
   it('hooks the end of the turn and the permission prompt to the session command', () => {
-    const settings = JSON.parse(workerSettings('2:3', USER_DATA, []));
+    const settings = JSON.parse(workerSettings('2:3', USER_DATA, {}));
     expect(settings.hooks.Stop[0].hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 done --stop-input');
     expect(settings.hooks.Notification[0].matcher).toBe('permission_prompt');
     expect(settings.hooks.Notification[0].hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 blocked');
@@ -200,7 +199,7 @@ describe('workerSettings', () => {
 
   // A follow-up typed into a finished worker, or a permission answered, puts it back to work.
   it('reports running when a prompt is submitted or a tool has run', () => {
-    const settings = JSON.parse(workerSettings('2:3', USER_DATA, []));
+    const settings = JSON.parse(workerSettings('2:3', USER_DATA, {}));
     expect(settings.hooks.UserPromptSubmit[0].hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --prompt-input');
     expect(settings.hooks.PostToolUse[0].hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --tool-input');
   });
@@ -209,14 +208,14 @@ describe('workerSettings', () => {
   // starts, a terminal worker's too, or the agent reads a bare "Killed" and runs it into the cap again.
   it("hears a failed Bash call for main and every worker, to name a kill at the pane's cap", () => {
     for (const kind of ['main', 'worker'] as const) {
-      expect(appSessionSettings(USER_DATA, kind, []).hooks.PostToolUseFailure).toEqual([{ matcher: 'Bash', hooks: [expect.objectContaining({ command: expect.stringContaining('guard --jobs') })] }]);
+      expect(appSessionSettings(USER_DATA, kind, {}).hooks.PostToolUseFailure).toEqual([{ matcher: 'Bash', hooks: [expect.objectContaining({ command: expect.stringContaining('guard --jobs') })] }]);
     }
-    expect(JSON.stringify(JSON.parse(workerSettings('2:3', USER_DATA, [])).hooks.PostToolUseFailure)).toContain('guard --jobs');
+    expect(JSON.stringify(JSON.parse(workerSettings('2:3', USER_DATA, {})).hooks.PostToolUseFailure)).toContain('guard --jobs');
   });
 
   // Which call the worker is in, for its stall (stall.ts), beside the board guard.
   it('reports each tool call starting and ending, failed or not', () => {
-    const settings = JSON.parse(workerSettings('2:3', USER_DATA, []));
+    const settings = JSON.parse(workerSettings('2:3', USER_DATA, {}));
     expect(settings.hooks.PostToolUseFailure.at(-1).hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --tool-input');
     expect(settings.hooks.PreToolUse.at(-1).hooks[0].command).toBe('node "$DASHBOARD_SESSION" notify 2:3 running --tool-input');
     expect(settings.hooks.PreToolUse.at(-1).matcher).toContain('Bash');
@@ -225,7 +224,7 @@ describe('workerSettings', () => {
 
   // A fresh machine has no rule for them in ~/.claude/settings.json.
   it('allows the pane, session, board and feedback commands, and reading the budget and the version', () => {
-    expect(JSON.parse(workerSettings('2:3', USER_DATA, [])).permissions.allow).toEqual(expect.arrayContaining([
+    expect(JSON.parse(workerSettings('2:3', USER_DATA, {})).permissions.allow).toEqual(expect.arrayContaining([
       'Bash(node "$DASHBOARD_COMMAND" pane *)', 'Bash(node "$DASHBOARD_COMMAND" session *)', 'Bash(node "$DASHBOARD_BOARD" *)',
       'Bash(node "$DASHBOARD_COMMAND" budget)', 'Bash(node "$DASHBOARD_COMMAND" --version)', 'Bash(node "$DASHBOARD_COMMAND" feedback *)',
     ]));
@@ -233,29 +232,29 @@ describe('workerSettings', () => {
 
   // A copy started with --user-data-dir saves its screenshots under its own folder, so that is the one read.
   it('allows reading the screenshots and script answers in the folder the app saves into', () => {
-    expect(JSON.parse(workerSettings('2:3', USER_DATA, [])).permissions.allow).toContain('Read(//tmp/dash-copy/browser-files/**)');
+    expect(JSON.parse(workerSettings('2:3', USER_DATA, {})).permissions.allow).toContain('Read(//tmp/dash-copy/browser-files/**)');
   });
 
   // A terminal worker carries everything a screen does, so a key added to the shared settings reaches both:
   // its PreToolUse and PostToolUseFailure hooks are the shared ones and then its own.
   it('carries every app session setting', () => {
-    const settings = JSON.parse(workerSettings('2:3', USER_DATA, []));
+    const settings = JSON.parse(workerSettings('2:3', USER_DATA, {}));
     const shared = { ...settings, hooks: { ...settings.hooks, PreToolUse: settings.hooks.PreToolUse.slice(0, -1), PostToolUseFailure: settings.hooks.PostToolUseFailure.slice(0, -1) } };
-    expect(shared).toMatchObject(appSessionSettings(USER_DATA, 'worker', []));
+    expect(shared).toMatchObject(appSessionSettings(USER_DATA, 'worker', {}));
   });
 
   // Every other space in it is inside a string, and Windows PowerShell wraps a word for claude only when
   // it finds one outside: without this one the JSON reached claude cut at each space, claude took the
   // first piece for a settings file that was not there, and the worker's pane never started.
   it('has a space outside its strings, so Windows PowerShell hands it over whole', () => {
-    expect(workerSettings('2:3', USER_DATA, []).startsWith('{ "hooks":')).toBe(true);
-    expect(windowsPowerShellWraps(workerSettings('2:3', USER_DATA, []))).toBe(true);
+    expect(workerSettings('2:3', USER_DATA, {}).startsWith('{ "hooks":')).toBe(true);
+    expect(windowsPowerShellWraps(workerSettings('2:3', USER_DATA, {}))).toBe(true);
   });
 });
 
 describe('workerArguments', () => {
   it('hands the prompt over as the argument, ending with the message to main', () => {
-    const agentArguments = workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix the tests', '/work/api', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, [], NO_CHOICE);
+    const agentArguments = workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix the tests', '/work/api', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, {}, NO_CHOICE);
     expect(agentArguments[1]).toContain('--session-id ccaaf965-c864-48db-8044-30bf27d93087 --name api-terminal-4 --permission-mode auto --settings ');
     expect(agentArguments[1]).toMatch(/'fix the tests\n\nWhen done, end your turn with your report to main-api, saying what you did: the app hands it your last message\.'$/);
   });
@@ -267,16 +266,16 @@ describe('WORKER_INSTRUCTIONS', () => {
   it('is appended to a terminal worker started or resumed, and holds the browser rule', () => {
     const appended = quoteForShell(WORKER_INSTRUCTIONS, '/bin/zsh');
     expect(WORKER_INSTRUCTIONS).toContain(WORKER_BROWSER_RULE);
-    expect(workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA, [], NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
-    expect(workerResumeArguments('/bin/zsh', '2:5', 'session', USER_DATA, [], NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
+    expect(workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
+    expect(workerResumeArguments('/bin/zsh', '2:5', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
   });
 });
 
 describe('workerResumeArguments', () => {
   // Resumed into another pane after a restart, its hooks must report to that pane.
   it('resumes with the flags a worker starts with, reporting to the pane it is in now', () => {
-    const agentResumeArguments = workerResumeArguments('/bin/zsh', '2:5', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, [], NO_CHOICE);
+    const agentResumeArguments = workerResumeArguments('/bin/zsh', '2:5', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, {}, NO_CHOICE);
     expect(agentResumeArguments[1]).toContain('--resume ccaaf965-c864-48db-8044-30bf27d93087 --permission-mode auto --settings ');
-    expect(agentResumeArguments[1]).toContain(quoteForShell(workerSettings('2:5', USER_DATA, []), '/bin/zsh'));
+    expect(agentResumeArguments[1]).toContain(quoteForShell(workerSettings('2:5', USER_DATA, {}), '/bin/zsh'));
   });
 });

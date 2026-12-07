@@ -22,7 +22,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
   const stops = vi.fn(stopScope);
   const logged: LogDraft[] = [];
   const { dispatch, send, modelOf, restore, forget } = paneActions({
-    platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', languageServersOff: () => [], newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => NO_CHOICE,
+    platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', workerOff: () => ({}), newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => NO_CHOICE,
     forgetAnswers: () => undefined, mainsWorkers,
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
     shells: new Map([['2:3', { kill: () => undefined }]]), spawn: (id) => { const unit = spawned.shift(); if (unit === undefined) units.delete(id); else units.set(id, unit); }, agentStarted: () => undefined,
