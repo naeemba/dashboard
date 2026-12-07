@@ -1,0 +1,11 @@
+{
+  "id": "89786bec-e93b-4840-8779-5ce939a51e44",
+  "title": "job run takes a chain with one heavy part, and says \"run it yourself\" for a check it does not know",
+  "notes": "The heavy-run refusal says \"Register it with job run\"; the agent registers its chain and job run refuses it because part of it is targeted. `npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx` was refused four times in 71 s (heavy-run, then job-refused three times, one an identical retry). 7 job-refused in 4 sequences in ledger-cli-ui. `vitest related --run <60 files>` was refused as \"not a whole run\" and then ran 90 s in the agent's own call, twice.\n\nIn tech-news-channel (Python, its only check is `python3 tech_news.py --check`, 0.5 s) 14 separate review subagents sent that check to job run because the SubagentStart text told them a whole check never runs in their own call; each got \"job run takes only whole test suites, builds, typechecks and lints… files, a filter or one folder are a targeted run (`npx eslint a.ts b.ts`…)\", wording about something else. In 2 agents the parallel calls in the same response were dropped too.\n\nWanted:\n- job run accepts a chain as long as one part is a recognised heavy run, and accepts many-file runs such as `vitest related` the agent chose to queue.\n- A command it does not recognise at all gets its own answer: \"not a suite the queue knows; run it in your own call\".\n- The injected rule (board guard --jobs, main and worker prompts) is given only where the project has a recognised heavy command, or names the project's own; a project with none is told its check runs in the agent's call.\nFix where the guard and job run share the decision (errors-rule-1), with tests from the friction log's lines.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-07T13:42:09.708Z",
+  "updatedAt": "2026-12-07T13:42:09.708Z",
+  "column": "Backlog",
+  "order": 2
+}
