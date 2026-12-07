@@ -16,8 +16,8 @@ const RUN: PaneDispatchInput = {
 const replacing = () => new Map([['2:3', 'pane-api-3-old.scope']]);
 
 // `units` is each pane's scope as main holds it; a spawn hands the pane the next one in `spawned`.
-function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined, screensBack = [] }: {
-  screensBack?: ScreenBack[];
+function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined, screensBack = [], screen = true }: {
+  screensBack?: ScreenBack[]; screen?: boolean;
   startScreen?: () => void; units?: Map<string, string>; spawned?: string[]; stopScope?: (unit: string) => Promise<void>;
 } = {}) {
   const mainsWorkers = new Map<string, string>();
@@ -31,11 +31,15 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     shells: new Map([['2:3', { kill: () => undefined }]]), spawn: (id) => { const unit = spawned.shift(); if (unit === undefined) units.delete(id); else units.set(id, unit); }, agentStarted: () => undefined,
     startScreen, log: (draft) => logged.push(draft),
     project: () => undefined, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), stopScope: stops,
-    endClaim: () => undefined, changed: () => undefined, agentIn: () => true, programRunsIn: () => false, screenIn: () => true, prompt: () => null,
+    endClaim: () => undefined, changed: () => undefined, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
     kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
     screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
     givePane: () => undefined,
-    modelsUnder: (key) => (key === screenKey('2:3') ? Promise.resolve([{ value: 'opus', displayName: 'Opus', description: '' }]) : undefined),
+    // A screen's models under its own key, a terminal worker's under its page's main's slot.
+    modelsUnder(key) {
+      if (key === screenKey('2:3')) return Promise.resolve([{ value: 'opus', displayName: 'Opus', description: '' }]);
+      return key === 2 ? Promise.resolve([{ value: 'sonnet', displayName: 'Sonnet', description: '' }]) : undefined;
+    },
     configure: async (key, change) => { configured.push([key, change]); },
   });
   return { dispatch, send, model, modelOf, restore, forget, mainsWorkers, stops, logged, configured };
@@ -67,6 +71,11 @@ describe('paneActions', () => {
     expect(await model.call({ id: '2:3', name: 'opus' })).toEqual({ output: '2:3 runs on opus now' });
     expect(configured).toEqual([[screenKey('2:3'), { model: 'opus' }]]);
     expect(modelOf('2:3')).toBe('opus');
+  });
+
+  it('reads a terminal worker\'s model against the models of the main on its page', async () => {
+    const { model } = wired({ screen: false });
+    expect(await model.call({ id: '2:3', name: 'opsu' })).toEqual({ refused: 'Claude has no model named opsu: sonnet' });
   });
 
   it('forgets a dropped pane\'s model, so a plain shell later opened at its id names none', async () => {
