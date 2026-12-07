@@ -335,7 +335,7 @@ function feedsShell(line: string): boolean {
 // after it.
 // ponytail: a `<<WORD` inside quotes is read as one too when a line closes it, and a quoted word with
 // a space in it is cut there.
-function withoutHeredocBodies(command: string): string {
+export function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
   let closing: string | null = null;
   let script = false;

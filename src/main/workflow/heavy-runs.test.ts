@@ -52,9 +52,16 @@ describe('startsHeavyRun', () => {
     'npm exec -w crm-backend -- jest',
     'yarn workspace crm-backend type-check',
     'yarn workspace crm-backend run test',
-    'npx playwright test e2e/a e2e/b',
-    'pnpm test src/features/a src/features/b',
-    'npm run lint src/features/a src/features/b',
+    'npx playwright test e2e/a e2e/b e2e/c e2e/d',
+    'pnpm test src/features/a src/features/b src/features/c src/features/d',
+    'npm run lint src/features/a src/features/b src/features/c src/features/d',
+    // The project's root or a source root is the whole run, however it is written (jobs-decision-13).
+    'npx vitest run .',
+    'npx vitest run src',
+    'npx vitest run ./features lib/payees',
+    'npx eslint src/',
+    'npx eslint lib/payees /',
+    'npx vitest run --root .',
     'nice -n 10 pnpm test',
     'env CI=1 time pnpm test',
     'pnpm run --filter web test',
@@ -155,6 +162,16 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root . src/a.test.ts',
     'npx vitest run --root ~/project src/a.test.ts',
     'npx vitest run --root $PWD src/a.test.ts',
+    // Up to three folders with any files is the rerun of what an edit touched: 25 of 32 refusals on
+    // 2026-12-06 and -07 were these, from the friction log.
+    'npx vitest run lib/payees lib/balance 2>&1 | tail -4',
+    'npx vitest run features/dashboard features/notebook',
+    'npx vitest run lib/monthly lib/balance utils/date.test.ts',
+    'pnpm eslint lib/netWorth app/api/net-worth features/netWorth features/dashboard/Dashboard.utils.ts',
+    'npx vitest run features/notebook features/dashboard && npx eslint features/notebook features/dashboard utils/totalLines.ts',
+    './node_modules/.bin/vitest run src/features/experience/actions.test.ts src/lib/server/experiences src/lib/hono/routes/attraction src/lib/hono/routes/experiences',
+    './node_modules/.bin/vitest run src/lib/hono/routes/hotel "src/app/[locale]/(app)/hotel/prebook"',
+    'npx vitest run board',
   ])('is light: %s', (command) => {
     expect(startsHeavyRun(command)).toBe(false);
   });
@@ -175,14 +192,14 @@ describe('startsHeavyRun', () => {
   // in real use getting past one is refused by the guard, taken by the door and counted by the gate.
   it.each([
     ['npm run type-check -w crm-backend', ['node', '/usr/lib/node_modules/npm/bin/npm-cli.js', 'run', 'type-check', '-w', 'crm-backend']],
-    ['npx jest --maxWorkers=2 src/leads src/deals src/contacts', ['node', '/app/node_modules/.bin/jest', '--maxWorkers=2', 'src/leads', 'src/deals', 'src/contacts']],
-    ['timeout 900 npx vitest run src/features/board src/features/jobs src/features/panes',
-      ['node', '/app/node_modules/vitest/vitest.mjs', 'run', 'src/features/board', 'src/features/jobs', 'src/features/panes']],
-    // Refused by job run three times in a row while the guard let it run in the call (2026-12-04).
-    ['./node_modules/.bin/eslint src/lib/utils/hotels src/db/dao/__tests__ src/lib/hono/routes/hotel',
-      ['node', '/app/node_modules/.bin/eslint', 'src/lib/utils/hotels', 'src/db/dao/__tests__', 'src/lib/hono/routes/hotel']],
-    ['./node_modules/.bin/vitest run src/lib/hono/routes/hotel "src/app/[locale]/(app)/hotel/prebook"',
-      ['node', '/app/node_modules/.bin/vitest', 'run', 'src/lib/hono/routes/hotel', 'src/app/[locale]/(app)/hotel/prebook']],
+    ['npx jest --maxWorkers=2 src/leads src/deals src/contacts src/users', ['node', '/app/node_modules/.bin/jest', '--maxWorkers=2', 'src/leads', 'src/deals', 'src/contacts', 'src/users']],
+    // Refused on 2026-12-07: four folders, more than a targeted run names.
+    ['npx vitest run lib/transactions features/budgets features/recurring features/transactions/entry',
+      ['node', '/app/node_modules/vitest/vitest.mjs', 'run', 'lib/transactions', 'features/budgets', 'features/recurring', 'features/transactions/entry']],
+    ['./node_modules/.bin/eslint src/lib/utils/hotels src/db/dao/__tests__ src/lib/hono/routes/hotel src/lib/hono/routes/booking',
+      ['node', '/app/node_modules/.bin/eslint', 'src/lib/utils/hotels', 'src/db/dao/__tests__', 'src/lib/hono/routes/hotel', 'src/lib/hono/routes/booking']],
+    ['./node_modules/.bin/eslint src',
+      ['node', '/app/node_modules/.bin/eslint', 'src']],
     // The build docs/performance has a worker make for its demo instance.
     ['pnpm run package', ['node', '/usr/lib/node_modules/pnpm/bin/pnpm.cjs', 'run', 'package']],
     ['pnpm package', ['node', '/usr/lib/node_modules/pnpm/bin/pnpm.cjs', 'package']],
@@ -378,20 +395,22 @@ describe('heavyRunGuard', () => {
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
-    expect(reason('pnpm check && git push --force origin main')).toMatch(/^Nothing on this line ran, the rest of it included: run anything but the check, other than reading its output, in a call of its own first\./);
-    expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toContain('the rest of it included');
-    expect(reason('pnpm check 2>&1 | tail -20')).toMatch(/^Nothing on this line ran, the rest of it included: .*other than reading its output/);
+    expect(reason('pnpm check && git push --force origin main')).toMatch(/^Nothing on this line ran, `git push --force origin main` included: `pnpm check` is a whole run, as it names no file, filter or folder\. .* Run the rest of the line first, in a call of its own, as you wrote it\. Register it with /);
+    expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toMatch(/^Nothing on this line ran, `sed -i 's\/a\/b\/' src\/a\.ts` included: `npx vitest run` is a whole run/);
+    // The tail reads the run's output, in its pipeline: nothing else is left to run first.
+    expect(reason('pnpm check 2>&1 | tail -20')).toMatch(/^Nothing ran: `pnpm check` is a whole run/);
+    expect(reason('pnpm check 2>&1 | tail -20')).not.toContain('Run the rest of the line');
     expect(reason('pnpm check')).toMatch(/^Nothing ran:/);
     expect(jobRunLine("echo 'a' && pnpm check")).toBe(`node "$DASHBOARD_COMMAND" job run -- 'echo '\\''a'\\'' && pnpm check'`);
     expect(reason('pnpm check')).toContain('end your turn');
     expect(reason('stdbuf -o L pnpm test')).toContain(`Register it with ${jobRunLine('pnpm test')},`);
-    expect(reason('timeout -s KILL 60 pnpm test')).not.toContain('the rest of it included');
+    expect(reason('timeout -s KILL 60 pnpm test')).not.toContain('included');
   });
 
   it('hands back a run without a NODE_OPTIONS heap, and names the heap each job already has when it refuses another', () => {
     expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toContain(`Register it with ${jobRunLine('npx tsc --noEmit')},`);
-    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).not.toContain('the rest of it included');
-    expect(reason('export NODE_OPTIONS=--max-old-space-size=8192 && pnpm check')).not.toContain('the rest of it included');
+    expect(reason('NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit')).toMatch(/^Nothing ran: `npx tsc --noEmit` is a whole run, as a typecheck/);
+    expect(reason('export NODE_OPTIONS=--max-old-space-size=8192 && pnpm check')).toMatch(/^Nothing ran:/);
     expect(reason('NODE_OPTIONS=--require=./x.js npx tsc --noEmit')).toContain(JOB_HEAP_FLAG);
   });
 
@@ -430,6 +449,51 @@ describe('heavyRunGuard', () => {
     expect(reason('pnpm test --reporter=$R')).toContain(`Register it with ${jobRunLine('pnpm test --reporter=$R')}`);
   });
 
+  // From the friction log of 2026-12-07: the refusal leads with what tripped it.
+  it.each([
+    ['npx vitest run lib/transactions features/budgets features/recurring features/transactions/entry',
+      'it names 4 folders, and more than 3 count as a whole run'],
+    ['npx eslint src', '`src` is the project\'s root or a source root'],
+    ['npx vitest run . lib/payees', '`.` is the project\'s root or a source root'],
+    ['timeout 300 npx tsc --noEmit -p .', 'a typecheck reads the whole project'],
+  ])('says why %s is a whole run', (command, why) => {
+    expect(reason(command)).toContain(`is a whole run, as ${why}.`);
+  });
+
+  it('names the edit before the check in its first sentence, and hands back the check to queue', () => {
+    const edit = "sed -i 's/old/new/' lib/payees/index.ts";
+    const check = 'npx vitest run lib/payees lib/balance lib/monthly lib/periodic';
+    const refused = reason(`${edit} && ${check} 2>&1 | tail -4`);
+    expect(refused?.split('. ')[0]).toBe(`Nothing on this line ran, \`${edit}\` included: \`${check}\` is a whole run, as it names 4 folders, and more than 3 count as a whole run`);
+    expect(refused).toContain(`Register it with ${jobRunLine(check)},`);
+  });
+
+  it('names a heredoc edit by its first line, never its body', () => {
+    const refused = reason("python3 - <<'EOF'\nopen('a.ts', 'w').write('x')\nEOF\nnpx vitest run");
+    expect(refused).toMatch(/^Nothing on this line ran, `python3 - <<'EOF'` included: `npx vitest run` is a whole run/);
+    expect(refused).not.toContain("write('x')");
+  });
+
+  it('reads a literal variable set on the line as its value', () => {
+    // Refused as a loop on 2026-12-07; the agent rewrote a 60-line heredoc to get past it.
+    expect(reason('T=src/features/reviews/AllReviewsDialog.racecheck.test.tsx && python3 scripts/race.py && npx vitest run $T')).toBeUndefined();
+    expect(reason('export T="src/a.test.ts" ; npx vitest run "${T}"')).toBeUndefined();
+    expect(reason("D='lib/a' && npx vitest run $D lib/b lib/c lib/d")).toContain(`Register it with ${jobRunLine('npx vitest run lib/a lib/b lib/c lib/d')},`);
+  });
+
+  it.each(['T=$(git diff --name-only) && npx vitest run $T', 'npx vitest run $T; T=a.test.ts', 'T=a.test.ts npx vitest run $T'])(
+    'still refuses a variable it cannot read as a literal: %s', (command) => {
+      expect(reason(command)).toContain('Name the files on the line');
+    });
+
+  it('hands back a loop over literal files as one run, and its whole run to queue', () => {
+    const refused = reason('for f in a.test.ts b.test.ts; do npx vitest run $f; done');
+    expect(refused).toMatch(/^Nothing ran: xargs or a loop's variable hands `npx vitest run` files/);
+    expect(refused).toContain('they run here (`npx vitest run a.test.ts b.test.ts`)');
+    expect(refused).toContain(jobRunLine('npx vitest run'));
+    expect(reason('for f in src/*.test.ts; do npx vitest run $f; done')).toContain('(`npx vitest run a.test.ts b.test.ts`)');
+  });
+
   it('refuses leaving the scope, naming the queue', () => {
     expect(reason('systemd-run --user --scope pnpm test')).toContain('leaves this pane\'s scope');
   });
@@ -449,14 +513,16 @@ describe('heavyRunGuard', () => {
 describe('jobRunRefusal', () => {
   it.each([
     'pnpm check && git push --force origin main',
-    'pnpm install --frozen-lockfile && vitest run src/a src/b',
+    'pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d',
+    'T=$(git diff --name-only) && npx vitest run $T',
     'for f in a.test.ts b.test.ts; do npx vitest run $f; done',
     'sudo pnpm check',
   ])('is the guard\'s refusal of %s, word for word', (command) => {
     expect(jobRunRefusal(command, false)).toBe(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason);
   });
 
-  it.each(['npx eslint src/a.ts src/b.ts src/c.ts', 'pnpm lint src && cd ../backend && npx eslint src/a.ts src/b.ts'])(
+  it.each(['npx eslint src/a.ts src/b.ts src/c.ts', 'pnpm lint src/main && cd ../backend && npx eslint src/a.ts src/b.ts',
+    'npx vitest run lib/payees lib/balance', 'T=lib/payees && npx vitest run $T lib/balance'])(
     'sends %s, which the guard lets through, back to the agent\'s own call', (command) => {
       expect(heavyRunGuard('Bash', { command })).toBeUndefined();
       expect(jobRunRefusal(command, false)).toContain('runs in your own call');

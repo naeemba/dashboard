@@ -13,11 +13,11 @@
 
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, relative } from 'node:path';
-import { allCommands, HOME_WORD, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, simpleCommands, textField, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
+import { allCommands, HOME_WORD, hookRefusal, resolveWord, invocation, partsWithFolders, pastWrappers, pipelines, simpleCommands, textField, withoutHeredocBodies, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
-import { HEAVY_RUN_KINDS, LIGHT_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
+import { HEAVY_RUN_KINDS, LIGHT_RUNS, LONGEST_BASH_MS, MOST_FOLDERS } from '../jobs/job-cli';
 
 // What may stand before the program a process's argv or a command line runs, with its flags,
 // assignments and timeout's duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096
@@ -77,8 +77,8 @@ function managerWords(name: string, after: readonly string[]) {
 
 // The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`), a package
 // manager's own options (`own`) and its script with the words past them (`script`, else `after`), and
-// those of them that are no flag (`rest`), or null when they run none. `runner` is a test runner's
-// name and `manager` a package manager's.
+// those of them that are no flag and no `.` a root option is given (`rest`), or null when they run
+// none. `runner` is a test runner's name and `manager` a package manager's.
 export function commandProgram(words: readonly string[]) {
   let index = 0;
   while (index < words.length && (SKIPPED.test(words[index]) || ASSIGNMENT.test(words[index]) || LAUNCHER.test(basename(words[index])))) index += 1;
@@ -87,7 +87,7 @@ export function commandProgram(words: readonly string[]) {
   const after = words.slice(index + 1);
   const manager = MANAGER.test(name);
   const { own, script } = manager ? managerWords(name, after) : { own: [], script: after };
-  const rest = script.filter((word) => !word.startsWith('-'));
+  const rest = script.filter((word, at) => !word.startsWith('-') && !dotRoot(script, at));
   return { name, after, own, script, rest, runner: RUNNER.test(name), manager };
 }
 
@@ -115,15 +115,40 @@ const ASKS = /^(?:--version|-v|-V|--help|-h)$/;
 // `src/a.test.ts` or `tests/a.py::test_move`. A word with no `/` is a filter.
 const FOLDER = /\/[^/.:]*\/?$/;
 
-// Whether what a test runner or a script is given is a whole run: nothing, or two folders or more,
-// most of a suite (`vitest run src/features/a src/features/b src/features/c`, which got past the guard
-// on its first day). Files, a filter or one folder are the targeted rerun that confirms a failure.
-const severalFolders = (targets: readonly string[]) => targets.filter((word) => FOLDER.test(word)).length >= 2;
-const wholeRun = (targets: readonly string[]) => targets.length === 0 || severalFolders(targets);
+// A source root named bare, which a runner reads as a filter matching every file under it.
+const SOURCE_ROOT = /^(?:src|lib|app|apps|packages|tests?)$/;
+
+// Whether a target is the project's root (`.`, `./`, `/`) or a source root: a folder one level down
+// written as a path (`src/`, `./features`), or a SOURCE_ROOT bare. Any other bare word is a filter.
+// ponytail: the worktree's root as an absolute path reads as a folder; the cwd would tell it.
+function topTarget(word: string): boolean {
+  const path = word.replace(/^\.\//, '').replace(/\/+$/, '');
+  if (path === '' || path === '.') return true;
+  return !/[/.:]/.test(path) && (path !== word || SOURCE_ROOT.test(path));
+}
+
+// Why what a test runner, linter or script is given is a whole run, or undefined when it is the
+// targeted rerun that confirms a failure: files, a filter, or up to MOST_FOLDERS folders, none of them
+// a topTarget (jobs-decision-13). More is most of a suite (`jest src/leads src/deals src/contacts
+// src/users`).
+function wholeRunReason(targets: readonly string[]): string | undefined {
+  if (targets.length === 0) return 'it names no file, filter or folder';
+  const top = targets.find(topTarget);
+  if (top !== undefined) return `\`${top}\` is the project's root or a source root`;
+  const folders = targets.filter((word) => FOLDER.test(word)).length;
+  return folders > MOST_FOLDERS ? `it names ${folders} folders, and more than ${MOST_FOLDERS} count as a whole run` : undefined;
+}
 
 // A test runner's option naming the folder it crawls from: vitest's `--root`, `-r` and `--dir`, jest's
 // `--rootDir` and `--roots`.
 const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--roots)(?:=(.*))?$/;
+
+// Whether the word at `at` is `.` given to a ROOT_FLAG apart (`--root . src/a.test.ts`): where the
+// runner starts, the default, not what it runs.
+function dotRoot(words: readonly string[], at: number): boolean {
+  const flag = ROOT_FLAG.exec(words[at - 1] ?? '');
+  return words[at] === '.' && flag !== null && flag[1] === undefined;
+}
 // Whether a folder is a drive's or the filesystem's root, the home folder or one above it (`/home`), or
 // /tmp. It is read as the shell would (`~/`, `$HOME` or another HOME_WORD, `/tmp/..`, Git Bash's `/d`); a relative one is
 // never one of them, `$PWD` included. On Windows `relative` answers a path on another drive with that
@@ -143,43 +168,53 @@ const rootedAtTop = (words: readonly string[]) => words.some((word, at) => {
   return match !== null && topFolder(match[1] ?? words[at + 1] ?? '');
 });
 
-// Whether these words, a command typed or a process's argv, run a whole suite, build, typecheck or
-// lint. A run naming what to run, a file, filter or one folder (`vitest run src/a.test.ts`, `pnpm
-// test -- board`, `cargo test name`), is the targeted rerun that confirms a failure, and is light
-// (wholeRun); `go test ./...` is the whole module, and `eslint .` the whole repository. A linter given
-// two folders or more is heavy as a runner is: light to the guard and refused by job run, `eslint
-// src/a src/b` was refused there three times in a row (2026-12-04).
+const WHOLE_PROJECT = 'it builds or checks the whole project';
+
+// Why these words, a command typed or a process's argv, run a whole suite, build, typecheck or lint,
+// worded to finish "`<run>` is a whole run: …", or undefined when they run none. A run naming what to
+// run (`vitest run src/a.test.ts lib/payees`, `pnpm test -- board`, `cargo test name`) is the targeted
+// rerun that confirms a failure, and is light (wholeRunReason); `go test ./...` is the whole module,
+// and `eslint .` the whole repository. A linter is read as a runner is: light to the guard and refused
+// by job run, `eslint src/a src/b` was refused there three times in a row (2026-12-04).
 // ponytail: a flag's value given apart from it (`--reporter dot`) reads as a target.
 // What never ends is no heavy run either (runsForever): one rule, so the guard never sends the queue a
 // run the queue refuses.
-export function runsHeavy(words: readonly string[]): boolean {
+export function heavyReason(words: readonly string[]): string | undefined {
   const program = commandProgram(words);
-  if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return false;
+  if (program === null || runsForever(words) || words.some((word) => ASKS.test(word))) return undefined;
   const { name, rest } = program;
-  if (program.runner) return wholeRun(rest.filter((word) => word !== 'run')) || rootedAtTop(program.script);
-  if (TYPECHECKER.test(name)) return true;
-  if (BUNDLER.test(name)) return rest[0] === 'build';
-  if (LINTER.test(name)) return rest.some((word) => word === '.' || word === './') || severalFolders(rest) || (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1);
-  if (name === 'playwright') return rest[0] === 'test' && wholeRun(rest.slice(1));
+  const whole = (targets: readonly string[]) => wholeRunReason(targets)
+    ?? (rootedAtTop(program.script) ? 'its root option is /, the home folder or /tmp' : undefined);
+  if (program.runner) return whole(rest.filter((word) => word !== 'run'));
+  if (TYPECHECKER.test(name)) return 'a typecheck reads the whole project';
+  if (BUNDLER.test(name)) return rest[0] === 'build' ? WHOLE_PROJECT : undefined;
+  if (LINTER.test(name)) {
+    if (name === 'biome' && /^(?:check|lint|ci)$/.test(rest[0] ?? '') && rest.length === 1) return 'it names no file or folder';
+    return rest.length === 0 ? undefined : wholeRunReason(rest);
+  }
+  if (name === 'playwright') return rest[0] === 'test' ? wholeRunReason(rest.slice(1)) : undefined;
   // Compose's build, or its `up --build`: never `run` or `exec`, which run any command in a container,
   // and with no option before it, which can name another Docker host (`--context=prod`, `-H=ssh://…`).
   // Never `--push`, which sends the images to their registry: that ships.
   if (name === 'docker' || name === 'docker-compose') {
     const { after } = program;
     const compose = name === 'docker' ? (after[0] === 'compose' ? after.slice(1) : []) : after;
-    if (words.some((word) => /^--push(?:=|$)/.test(word))) return false;
-    return compose[0] === 'build' || (compose[0] === 'up' && words.includes('--build'));
+    if (words.some((word) => /^--push(?:=|$)/.test(word))) return undefined;
+    return compose[0] === 'build' || (compose[0] === 'up' && words.includes('--build')) ? 'it builds the images' : undefined;
   }
   if (BUILD_TOOL.test(name)) {
     const goal = (word: string) => BUILD_GOAL.test(word) && (!name.startsWith('mvn') || MAVEN_GOAL.test(word));
-    return rest.some((word) => word !== 'clean') && rest.every(goal);
+    return rest.some((word) => word !== 'clean') && rest.every(goal) ? WHOLE_PROJECT : undefined;
   }
-  if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1;
-  if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...');
-  if (!program.manager || rest.length === 0) return false;
-  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') && (wholeRun(rest.slice(2)) || rootedAtTop(program.script));
-  return HEAVY_SCRIPT.test(rest[0]) ? wholeRun(rest.slice(1)) || rootedAtTop(program.script) : runsHeavy(program.script);
+  if (name === 'cargo') return /^(?:test|build|check)$/.test(rest[0] ?? '') && rest.length === 1 ? WHOLE_PROJECT : undefined;
+  if (name === 'go') return /^(?:test|build|vet)$/.test(rest[0] ?? '') && rest.slice(1).every((word) => word === './...') ? WHOLE_PROJECT : undefined;
+  if (!program.manager || rest.length === 0) return undefined;
+  if (rest[0] === 'run' || rest[0] === 'run-script') return HEAVY_SCRIPT.test(rest[1] ?? '') ? whole(rest.slice(2)) : undefined;
+  return HEAVY_SCRIPT.test(rest[0]) ? whole(rest.slice(1)) : heavyReason(program.script);
 }
+
+// Whether these words run a whole suite, build, typecheck or lint (heavyReason).
+export const runsHeavy = (words: readonly string[]) => heavyReason(words) !== undefined;
 
 // A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,
 // `pnpm test:watch`.
@@ -247,9 +282,50 @@ const fedRun = (words: readonly string[]) => runsHeavy(words) && !runsHeavy([...
 // (`npx vitest run "$TEST_FILE"`) is refused as a loop; reading the loop's own `for NAME in` fixes both.
 // A word a variable fills that stands where a target does: not a flag's value (`-t "$NAME"` is a filter).
 const variableTarget = (word: string, at: number, words: readonly string[]) => word.includes('$') && !/^-(?!-$)/.test(words[at - 1] ?? '');
-const feedsHeavyRun = (command: string) => anyCommand(command, (bare) => readings(bare).some(({ words }) => (invocation(bare, 'xargs') !== null
-  ? fedRun(words)
-  : words.some(variableTarget) && !runsHeavy(words) && fedRun(words.filter((word, at) => !variableTarget(word, at, words))))));
+
+// The words of the whole run xargs or a variable feeds (feedsHeavyRun), without what it is fed, or
+// undefined when the line holds none.
+function fedRunOf(command: string): string[] | undefined {
+  for (const part of allCommands(command)) {
+    const bare = bareCommand(part);
+    const xargs = invocation(bare, 'xargs') !== null;
+    for (const { words } of readings(bare)) {
+      if (xargs && fedRun(words)) return words;
+      const named = words.filter((word, at) => !variableTarget(word, at, words));
+      if (!xargs && named.length < words.length && !runsHeavy(words) && fedRun(named)) return named;
+    }
+  }
+  return undefined;
+}
+const feedsHeavyRun = (command: string) => fedRunOf(command) !== undefined;
+
+// A `NAME=value` that is a command of its own (or exported), its value a literal: bare with no `$`,
+// quote, backtick or operator, single-quoted, or double-quoted with no `$` or backtick. One set by `$(
+// )` is no literal, and stays a variable the guard cannot read.
+const LITERAL_ASSIGNMENT = /(?<=(?:^|[;&|(\n])\s*(?:export\s+)?)(\w+)=('[^']*'|"[^"$`\\]*"|[^\s;&|<>()$`'"\\]*)(?=\s*(?:[;&|)\n]|$))/;
+
+// The line with each `$NAME` or `${NAME}` after a literal `NAME=value` read as that value, as the
+// shell will: `T=src/a.test.tsx && vitest run $T` is a run of one file, not one fed by a variable
+// (2026-12-07, an agent rewrote a 60-line heredoc to get past the guard). Not one before it.
+export function withLiterals(command: string): string {
+  const match = LITERAL_ASSIGNMENT.exec(command);
+  if (match === null) return command;
+  const end = match.index + match[0].length;
+  const [, name, value] = match;
+  const literal = value.replace(/^(['"])([\s\S]*)\1$/, '$2');
+  const after = command.slice(end).replace(new RegExp(String.raw`\$(?:${name}\b|\{${name}\})`, 'g'), () => literal);
+  return command.slice(0, end) + withLiterals(after);
+}
+
+// The one run a loop over literal words would be, its variable given all of them
+// (`for f in a.test.ts b.test.ts; do npx vitest run $f; done` is `npx vitest run a.test.ts
+// b.test.ts`), or undefined for a glob, a variable, or no `for` loop.
+function loopAsOneRun(command: string, run: readonly string[]): string | undefined {
+  const loop = /\bfor\s+\w+\s+in\s+([^;\n]*?)\s*(?:;|\n)\s*do\b/.exec(command);
+  if (loop === null || /[*?[$`]/.test(loop[1])) return undefined;
+  const words = [...run, ...wordsOf(loop[1])];
+  return runsHeavy(words) ? undefined : words.join(' ');
+}
 
 // Whether a command line starts a heavy run, behind wrappers, a loop's `do` and xargs too (`timeout -s
 // KILL 60 pnpm test`): what xargs or a variable will feed it is not on the line, so a runner given
@@ -426,44 +502,77 @@ export const unregisteredRefusal = (command: string, why: string) => hookRefusal
   + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why.replace(/\.?$/, '.')}`
   + ` Once that is fixed, register it with ${registerLine(command, false)}`);
 
-// Whether the line is its heavy runs and nothing else, wrappers read past (`stdbuf -o L`) included.
-const onlyTheRun = (command: string) => heavyPart(command, true) === withoutHeap(command);
+// A part of a line that is only a compound command's keyword and its words (`for f in a b`, `done`).
+const COMPOUND = /^(?:(?:for|while|until|if|case)\s|(?:done|fi|esac)$)/;
 
-// How a refusal opens: a line that held more than the run says the rest of it did not run either. 11
-// of 26 refusals in a day chained an edit with a check (`sed -i … && npx vitest run`), and the edit was
-// lost, sent again in full, or checked for by hand (2026-12-06). The rest may be only a read of the
-// output (`pnpm check 2>&1 | tail -20`), so it is not called an edit.
-const opening = (command: string) => (onlyTheRun(command) ? 'Nothing ran:'
-  : 'Nothing on this line ran, the rest of it included: run anything but the check, other than reading its output, in a call of its own first.');
+// The commands of a line beside its heavy runs and the `cd`s before them, as written, a heredoc's body
+// and a NODE_OPTIONS heap left out, cut at LONGEST_SHOWN: what did not run either, and runs first in a
+// call of its own. Empty when the rest only reads the run's output (`pnpm check 2>&1 | tail -20`),
+// which shares its pipeline. A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there.
+function restOfLine(command: string): string {
+  const rest = pipelines(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''))
+    .map((part) => part.replace(BRACKETS, ''))
+    .filter((part) => part !== '' && !COMPOUND.test(part) && !startsHeavyRun(part) && invocation(part, 'cd') === null)
+    .join(' && ');
+  return rest.length > LONGEST_SHOWN ? `${rest.slice(0, LONGEST_SHOWN)}…` : rest;
+}
+
+// What tripped the guard on a line with a heavy run: its first heavy run, read as heavyParts reads it,
+// and why it is one (heavyReason).
+function tripped(command: string): string {
+  for (const part of allCommands(command)) {
+    for (const { rest, words } of readings(withoutHeap(bareCommand(part)))) {
+      const why = SKIPPED.test(words[0]) ? undefined : heavyReason(words);
+      if (why !== undefined) return `\`${rest.trim()}\` is a whole run, as ${why}`;
+    }
+  }
+  return 'the line holds a whole run';
+}
+
+// How a refusal opens: what tripped it, and on a line that held more than the run, the rest of it
+// named as not run either, in the first sentence. 11 of 26 refusals in a day chained an edit with a
+// check (`sed -i … && npx vitest run`), and the edit was lost, sent again in full, or checked for by
+// hand (2026-12-06); 16 of 32 the next day, read as "the rest of it". The hook answers for the whole
+// call, so the edit cannot run with only the check refused (jobs-decision-13).
+const opening = (rest: string, why: string) => (rest === '' ? `Nothing ran: ${why}.` : `Nothing on this line ran, \`${rest}\` included: ${why}.`);
+
+const RUN_REST_FIRST = 'Run the rest of the line first, in a call of its own, as you wrote it. ';
 
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
 // guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
-// this, so the two never answer one command apart. `subagent` names registerLine's wait.
-function heavyRunAdvice(command: string, subagent: boolean): string | undefined {
+// this, so the two never answer one command apart. The line is read with its literal variables
+// substituted (withLiterals), and the lines it hands back are too. `subagent` names registerLine's wait.
+function heavyRunAdvice(written: string, subagent: boolean): string | undefined {
+  const command = withLiterals(written);
   const register = (line: string) => registerLine(line, subagent);
   if (leavesScope(command)) {
     return `Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`
       + ` goes to the app's job queue: ${register('<command>')}`;
   }
   if (!startsHeavyRun(command)) return undefined;
-  if (feedsHeavyRun(command)) {
-    return `${opening(command)} xargs or a loop's variable hands a test runner or script files no line names, and without them`
-      + ' it is the whole run, started once per file in a loop. Name the files on the line, one run for all of them, and'
-      + ` they run here (\`npx vitest run a.test.ts b.test.ts\`), as do a filter and one folder; a whole run goes to the app's job queue: ${register('<command>')}`;
+  const rest = restOfLine(command);
+  const fed = fedRunOf(command);
+  if (fed !== undefined) {
+    const run = fed.join(' ');
+    const why = `xargs or a loop's variable hands \`${run}\` files no line names, and without them it is the whole run,`
+      + ' started once per file in a loop';
+    const oneRun = loopAsOneRun(command, fed) ?? `${run} a.test.ts b.test.ts`;
+    return `${opening(rest, why)} Name the files on the line, one run for all of them, and they run here (\`${oneRun}\`), as`
+      + ` do a filter and up to ${MOST_FOLDERS} folders; a whole run goes to the app's job queue: ${register(run)}`;
   }
   const heavy = heavyPart(command);
   if (!onlyHeavyRuns(heavy)) {
-    return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
+    return `${opening(rest, tripped(command))} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
   }
   if (startsRootedRun(command)) {
-    return `${opening(command)} A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one`
+    return `${opening(rest, tripped(command))} A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one`
       + ' test file, past the memory a pane has: put the test file in the worktree and run it there with no root option.';
   }
-  return `${opening(command)} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a time on`
-    + ` the machine, never in your own call. Register it with ${register(heavy)} One test file, a filter or one folder`
-    + ' runs here as before.';
+  return `${opening(rest, tripped(command))} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a`
+    + ` time on the machine, never in your own call. ${rest === '' ? '' : RUN_REST_FIRST}Register it with ${register(heavy)}`
+    + ` Files, a filter or up to ${MOST_FOLDERS} folders run here as before.`;
 }
 
 // The hook's answer, as `board guard --jobs` prints it; undefined lets the call through.
@@ -479,14 +588,14 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
 // refused by job run with only what a job may hold, after the guard had let it through (2026-12-06).
 export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdvice(command, subagent)
   ?? 'job run takes only whole test suites, builds, typechecks and lints, and nothing on this line is one: files, a filter'
-    + ' or one folder are a targeted run (`npx eslint a.ts b.ts`, `npx vitest run src/a.test.ts`), which runs in your own call.';
+    + ` or up to ${MOST_FOLDERS} folders are a targeted run (\`npx eslint a.ts b.ts\`, \`npx vitest run src/a.test.ts lib/payees\`),`
+    + ' which runs in your own call.';
 
 // What a subagent is told as it starts (the SubagentStart hook, guard-program.ts): the worker's line
 // on heavy runs (HEAVY_RUNS) never reaches a subagent's prompt, and 15 of 26 refusals in a day were
 // review and fix subagents running a suite in their own call (2026-12-06). It waits on its job, as its
 // refusal says (registerLine).
-const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine('<command>', true)} ${LIGHT_RUNS}`
-  + ' Run an edit in a call of its own before the check.';
+const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine('<command>', true)} ${LIGHT_RUNS}`;
 
 // The SubagentStart hook's answer, which Claude Code adds to the subagent's context.
 export const SUBAGENT_START_ANSWER = JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_HEAVY_RUNS } });
