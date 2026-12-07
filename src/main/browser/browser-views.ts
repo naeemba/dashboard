@@ -122,10 +122,11 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
   function apply(): void {
     const onScreen = shown();
     if (placed !== null) lastBounds = placed.bounds;
-    for (const tab of [...browsers.values()].flatMap((state) => state.tabs)) {
+    const tabs = [...browsers.values()].flatMap((state) => state.tabs);
+    for (const tab of tabs) {
       const view = views.get(tab.id);
       if (view === undefined) continue;
-      const bounds = viewBounds(tab, onScreen, placed?.bounds ?? null, view.getBounds());
+      const bounds = viewBounds(tab, tabs, onScreen, placed?.bounds ?? null, view.getBounds());
       const place = JSON.stringify(bounds);
       if (drawn.get(tab.id) === place) continue;
       drawn.set(tab.id, place);

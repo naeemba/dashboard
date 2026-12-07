@@ -285,9 +285,11 @@ pane or the page on screen while it opens, loads, clicks, types and reads
 (browser-rule-4). While a pane holds a tab, its page runs as a foreground
 tab at its own size: `document.visibilityState` is `visible`, it paints, and its
 frames and timers run at full rate, so its paint and timing metrics are real.
-All of it is off the window but one pixel in the top-left corner
-(browser-decision-9); a tab of yours that is not on screen is hidden and
-throttled, as a background tab is.
+All of it is off the window but one pixel of the window's top row, each held
+tab its own, the newest in the corner (browser-decision-9); a tab of yours that
+is not on screen is hidden and throttled, as a background tab is. While the
+window itself is not drawn (minimized, or the screen locked or off), no tab
+draws a frame, and `browser eval` says so under its answer.
 
 ## Files
 
@@ -327,6 +329,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `page-changes.ts`: what click, type and press answer changed on the page
 - `page-frames.ts`: the page's frames, each attached to and named, and where
   `eval --frame` runs
+- `page-drawing.ts`: whether a tab drew a frame after `eval`, and the note
+  under its answer when it did not
 - `browser-cli.ts`, `browser-program.ts`, `browser-requests.ts`: the command's
   words, its process, and its door in the app
 

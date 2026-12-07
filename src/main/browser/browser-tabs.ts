@@ -64,13 +64,18 @@ export function shownTab(placedProject: string | null, browsers: ReadonlyMap<str
 
 // Where a tab's view is drawn, null for hidden. The tab on screen fills the box the screen measured.
 // A tab an agent holds is drawn too, at its own size, all of it off the window but its bottom-right
-// pixel in the window's top-left corner: a hidden page is throttled and paints nothing, and one
-// drawn runs as a foreground tab does (browser-decision-9). Every other tab is hidden.
-export function viewBounds(tab: BrowserTab | undefined, shown: number | null, placed: BrowserBounds | null, size: BrowserBounds): BrowserBounds | null {
+// pixel in the window's top row: a hidden page is throttled and paints nothing, and one drawn runs as
+// a foreground tab does (browser-decision-9). Each such tab has a pixel of its own, the newest in the
+// corner and each older one a column right of it: a newer view is stacked over an older one and
+// reaches left to the corner, so an older tab on the same pixel is covered, and a covered view is
+// hidden. `tabs` is every project's, as a view is stacked over every view made before it.
+// Every other tab is hidden.
+export function viewBounds(tab: BrowserTab | undefined, tabs: readonly BrowserTab[], shown: number | null, placed: BrowserBounds | null, size: BrowserBounds): BrowserBounds | null {
   if (tab === undefined) return null;
   if (tab.id === shown && placed !== null) return placed;
   if (tab.holder === 'user') return null;
-  return { x: 1 - size.width, y: 1 - size.height, width: size.width, height: size.height };
+  const column = tabs.filter((each) => each.id > tab.id && each.holder !== 'user' && (each.id !== shown || placed === null)).length;
+  return { x: 1 - size.width + column, y: 1 - size.height, width: size.width, height: size.height };
 }
 
 // What becomes of the keyboard a tab just took (browser-rule-4). The person can only put it in the

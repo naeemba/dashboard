@@ -120,6 +120,23 @@ the corner while an agent holds the tab. Only agent-held tabs pay it, and a page
 that does not change draws no frames, so many tabs cost no more than their pages
 do.
 
+Each held tab has a pixel of its own in the top row, the newest in the corner
+and each older one a column right of it. A view is stacked over every view made
+before it and reaches left to the corner, so on one shared pixel the newest held
+tab covered the rest: with six held tabs, the five older read `hidden`, drew 0
+frames and fired 0 scroll events after `scrollTo`, and `--until` and reads in
+them stalled; one column each, all six read `visible` at full frame rate with
+one scroll event each. Columns oldest first leave the same five covered.
+
+While the window is not drawn no layout helps: minimized, every held tab read
+`hidden` with 0 frames. On a hidden Hyprland workspace frames ran at full rate.
+A tab reading `visible` with no frames and no scroll events, as one worker met,
+fits a window the compositor stops drawing, such as on a locked screen; that
+was not reproduced. So `browser eval` asks the page for one frame after each
+script and, when none comes in 500 ms, says under its answer that the window is
+not being drawn and that `dispatchEvent(new Event('scroll'))` after `scrollTo`
+runs a page's scroll listeners meanwhile (page-drawing.ts).
+
 ## browser-decision-10: A tab is closed by the agent holding it, never for being idle
 
 Eleven open tabs held about 517 MB, but an idle tab may be a form left for you

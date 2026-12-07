@@ -5,6 +5,7 @@ import type { BrowserState } from '../../shared/browser/browser';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { browserFileReadRule } from './browser-files';
 import { browserPage, INLINE_ANSWER_CHARACTERS } from './browser-page';
+import { DREW_FRAME_SCRIPT } from './page-drawing';
 import { PageTimeout, type PagePorts } from './browser-views';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
@@ -25,6 +26,8 @@ function fakePage(
   const waited: number[] = [];
   const pages: PagePorts = {
     async send(_id, method, parameters, session = '') {
+      // Whether the page drew a frame after a script, asked after every one: yes unless `drew` says.
+      if (parameters?.expression === DREW_FRAME_SCRIPT) return { result: { value: answers.drew ?? true } };
       sent.push(`${method} ${JSON.stringify(parameters ?? {})}${session === '' ? '' : ` @${session}`}`);
       const given = { 'Page.captureScreenshot': { data: 'cG5n' }, ...answers }[method];
       const answer = typeof given === 'function' ? (given as Answering)(parameters ?? {}, session) : given;
@@ -502,6 +505,11 @@ describe('runScript', () => {
     await expect(notANumber.page.ports.runScript(4, '0 / 0', NO_WAIT)).resolves.toBe('tab 4\'s script answered:\nNaN');
     const empty = fakePage({ 'Runtime.evaluate': { result: { type: 'object', subtype: 'null', value: null } } });
     await expect(empty.page.ports.runScript(4, 'localStorage.getItem("theme")', NO_WAIT)).resolves.toBe('tab 4\'s script answered:\nnull');
+  });
+
+  it('says under the answer when the tab drew no frame after the script', async () => {
+    const { page } = fakePage({ 'Runtime.evaluate': { result: { value: 1 } }, drew: false });
+    await expect(page.ports.runScript(4, '1', NO_WAIT)).resolves.toMatch(/^tab 4's script answered:\n1\ntab 4 drew no frame in 500 ms/);
   });
 
   it('stops a script still running when the protocol gives up waiting, a throwaway script after it', async () => {

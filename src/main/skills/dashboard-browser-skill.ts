@@ -93,6 +93,11 @@ time:
    A tab you hold runs as a foreground tab though the person never sees it:
    \`document.visibilityState\` reads visible, it paints, and its frames and
    timers run at full rate, so paint and timing metrics measured in it are valid.
+   While the app's window is not drawn (minimized, the screen locked) no tab
+   draws, and \`browser_eval\` says so under its answer: scroll events, animation
+   frames and paint wait for the window. Ask the person to bring it back, or
+   after \`scrollTo\` run \`dispatchEvent(new Event('scroll'))\` and say the check
+   was simulated.
 6. \`browser_close\` closes a tab you are done with; \`browser_release\` hands
    one back to the person, open, when they should see it. Before you finish,
    close or release every tab you opened: one you still hold goes back to the
