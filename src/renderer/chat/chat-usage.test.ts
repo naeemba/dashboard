@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatMeasure, RateLimits } from './chat-status';
+import type { ChatMeasure, RateLimits } from '../../shared/chat/chat-status';
 import { money, resetText, usageSections, type UsageRow } from './chat-usage';
-import { NO_USAGE, type UsageSnapshot } from '../usage/usage';
+import { NO_USAGE, type UsageSnapshot } from '../../shared/usage/usage';
 
 // Wednesday 2 December 2026, 10:00 local time.
 const NOW = new Date(2026, 11, 2, 10, 0).getTime();

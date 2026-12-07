@@ -1,8 +1,8 @@
-import { relativeAge, timeOf } from '../app/age';
-import { todaysCap } from '../settings/budget-cap';
-import type { Settings } from '../settings/settings';
-import { formatTokens, weekdayIndex, type UsageSnapshot } from '../usage/usage';
-import { clockTime, toneOf, type ChatMeasure, type RateLimits, type StatusTone } from './chat-status';
+import { relativeAge, timeOf } from '../../shared/app/age';
+import { todaysCap } from '../../shared/settings/budget-cap';
+import type { Settings } from '../../shared/settings/settings';
+import { formatTokens, weekdayIndex, type UsageSnapshot } from '../../shared/usage/usage';
+import { clockTime, toneOf, type ChatMeasure, type RateLimits, type StatusTone } from '../../shared/chat/chat-status';
 
 // The usage popup's rows, opened from the plan meters in a Claude screen's foot: every limit window
 // the session reported, then the plan, the budget and how old the reading is, then the tokens the

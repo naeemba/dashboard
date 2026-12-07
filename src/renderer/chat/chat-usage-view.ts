@@ -1,6 +1,6 @@
 import type { DashboardBridge, LoadedSettings } from '../../shared/app/bridge';
 import type { UsageSnapshot } from '../../shared/usage/usage';
-import { usageSections, type UsageRow } from '../../shared/chat/chat-usage';
+import { usageSections, type UsageRow } from './chat-usage';
 import { failureText } from '../../shared/errors/failure';
 import { anchoredPopup, type PopupRow } from '../app/anchored-popup';
 import { piece } from './chat-foot-view';
