@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:44:03.006Z",
-  "updatedAt": "2026-12-07T13:44:03.007Z",
-  "column": "Backlog",
-  "order": 18
+  "updatedAt": "2026-12-07T14:03:46.126Z",
+  "branch": "pr-land-and-pr-wait-answers-a-kept-pane-is",
+  "column": "Doing",
+  "order": 0
 }
