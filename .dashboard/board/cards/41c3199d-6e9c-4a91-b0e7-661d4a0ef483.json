@@ -1,0 +1,11 @@
+{
+  "id": "41c3199d-6e9c-4a91-b0e7-661d4a0ef483",
+  "title": "A project's browser can go through a proxy, set from a command",
+  "notes": "pragma: \"you should use the proxy to reach the production, please set it properly in the dashboard app, it is 127.0.0.1:1055\". Main grepped the help and settings for \"proxy\", found nothing, fell back to `curl -x socks5h://…` and filed feedback; production (403 without the proxy) was never opened in a tab. Note src/shared/browser/proxy.ts and proxyConfig already exist: find what they cover first (a global setting with no command, or nothing for a project).\n\nWanted: a per-project browser proxy (SOCKS or HTTP), set and cleared from a dashboard command and the settings file, applied to that project's browser session without a restart, shown by `browser tabs` or the settings; a failed proxy is said as one. Docs and help.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:43:55.879Z",
+  "updatedAt": "2026-12-07T13:43:55.879Z",
+  "column": "Backlog",
+  "order": 17
+}
