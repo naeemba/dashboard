@@ -47,5 +47,6 @@ export const NO_KNOWN_CHECKS = 'This project has no test suite, build, typecheck
   + ' package.json, Cargo.toml, go.mod, Maven, Gradle, pytest or compose file): run its checks in your own Bash call.'
   + ' job run refuses a command it does not know.';
 
-// The job queue's rule as a session of this project is told it: the main's and every worker's prompt.
-export const heavyRunsRule = (folder: string) => (knowsChecks(folder) ? HEAVY_RUNS : NO_KNOWN_CHECKS);
+// The job queue's rule as a session of this project is told it, `known` worded for that session (the
+// main's, a worker's, a subagent's), else NO_KNOWN_CHECKS: the one place the choice is made.
+export const heavyRunsRule = (folder: string, known = HEAVY_RUNS) => (knowsChecks(folder) ? known : NO_KNOWN_CHECKS);

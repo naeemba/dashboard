@@ -18,7 +18,7 @@ import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
 import { HEAVY_RUN_KINDS, LIGHT_RUNS, LONGEST_BASH_MS, MOST_FOLDERS } from '../jobs/job-cli';
-import { knowsChecks, NO_KNOWN_CHECKS } from '../jobs/known-checks';
+import { heavyRunsRule } from '../jobs/known-checks';
 
 // What may stand before the program a process's argv or a command line runs, with its flags,
 // assignments and timeout's duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096
@@ -492,7 +492,7 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 // written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps
 // its timeout, `stdbuf -o L pnpm test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
 // `&&`: the line the guard hands back, which onlyChecks takes. The rest of the line is left out.
-const heavyReading = (bare: string) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
+const heavyReading = (bare: string, test = runsHeavy) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && test(words));
 
 function heavyParts(command: string): string[] {
   return allCommands(command).flatMap((part) => {
@@ -690,8 +690,9 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
   }
   // A line job run takes as it is, a targeted run beside the whole one, is handed back whole.
   const whole = withoutHeap(command);
-  const job = onlyChecks(whole) ? whole : heavy;
-  const sides = job === whole ? '' : `${runBefore(before)}${runAfter(after)}`;
+  const takesWhole = onlyChecks(whole);
+  const job = takesWhole ? whole : heavy;
+  const sides = takesWhole ? '' : `${runBefore(before)}${runAfter(after)}`;
   return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a`
     + ` time on the machine, never in your own call. ${sides}Register it with ${register(job)}`
     + ` Files, a filter or up to ${MOST_FOLDERS} folders run here as before.`;
@@ -706,7 +707,7 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
 }
 
 // Whether any command of a line, read as heavyParts reads it, runs a check the queue knows (runsCheck).
-const holdsKnownCheck = (command: string) => anyCommand(command, (bare) => readings(withoutHeap(bare)).some(({ words }) => !SKIPPED.test(words[0]) && runsCheck(words)));
+const holdsKnownCheck = (command: string) => anyCommand(command, (bare) => heavyReading(withoutHeap(bare), runsCheck) !== undefined);
 
 // Why job run refuses a line onlyChecks does not take: the guard's own refusal of that line, or, for a
 // line the guard lets through, that it runs in the agent's own call, worded for a command the queue
@@ -730,7 +731,7 @@ const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine
 // in a project with a check it knows, else that its checks run in the subagent's own call
 // (knowsChecks, jobs-decision-14).
 export const subagentStartAnswer = (folder: string) => JSON.stringify({ hookSpecificOutput: {
-  hookEventName: 'SubagentStart', additionalContext: knowsChecks(folder) ? SUBAGENT_HEAVY_RUNS : NO_KNOWN_CHECKS,
+  hookEventName: 'SubagentStart', additionalContext: heavyRunsRule(folder, SUBAGENT_HEAVY_RUNS),
 } });
 
 // A process's command line as a message names it, cut at LONGEST_SHOWN.

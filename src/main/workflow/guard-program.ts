@@ -145,7 +145,7 @@ export async function hookAnswer(
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
   // The subagent's folder is its session's: the rule it is told is that project's (knowsChecks).
-  if (input.hook_event_name === 'SubagentStart') return jobs ? subagentStartAnswer(String(input.cwd ?? startFolder ?? '.')) : '';
+  if (input.hook_event_name === 'SubagentStart') return jobs ? subagentStartAnswer(typeof input.cwd === 'string' ? input.cwd : startFolder ?? '.') : '';
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
   // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).

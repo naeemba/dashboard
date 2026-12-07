@@ -11,7 +11,7 @@ import { browserFileReadRule } from '../browser/browser-files';
 import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
-import { heavyRunsRule, knowsChecks, NO_KNOWN_CHECKS } from '../jobs/known-checks';
+import { heavyRunsRule } from '../jobs/known-checks';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import type { WorkerOff } from './worker-off';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
@@ -240,8 +240,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     BOARD_INSTRUCTIONS,
     'So a worker you dispatch on a card is never asked to move it either.',
     '',
-    knowsChecks(projectPath) ? `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you`
-      + ' are not told of its turn ending, and its result wakes it.' : NO_KNOWN_CHECKS,
+    heavyRunsRule(projectPath, `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you`
+      + ' are not told of its turn ending, and its result wakes it.'),
     '',
     FEEDBACK_PROMPT,
   ].join('\n');
