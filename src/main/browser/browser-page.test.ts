@@ -437,6 +437,9 @@ describe('runScript', () => {
     });
     await expect(page.ports.runScript(4, '(async () => "x")()', { ...NO_WAIT, timeout: 90 })).resolves.toBe('tab 4\'s script answered:\nx');
     expect(sent[0]).toMatch(/ in 90s$/);
+    const short = fakePage({ 'Runtime.evaluate': { result: { value: true } } });
+    await short.page.ports.runScript(4, 'scroll()', { ...NO_WAIT, waitFor: '.row', timeout: 5 });
+    expect(short.sent.map((line) => / in (\d+)s$/.exec(line)?.[1])).toEqual([undefined, '15']);
     expect(sent.slice(1)).toEqual([
       'Runtime.callFunctionOn {"objectId":"promise-1","functionDeclaration":"async function () { return await this; }","awaitPromise":true,"returnByValue":true} in 90s',
       'Runtime.releaseObjectGroup {"objectGroup":"browser-eval"}',
@@ -505,6 +508,10 @@ describe('runScript', () => {
     expect(waited.sent).toHaveLength(1);
     const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'ReferenceError: jobs is not defined\n    at <anonymous>' } } } });
     await expect(thrown.page.ports.runScript(4, 'jobs()', NO_WAIT)).resolves.toEqual({ refused: 'tab 4\'s script threw: ReferenceError: jobs is not defined' });
+    const unfinished = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'SyntaxError: Unexpected token \'}\'' } } } });
+    await expect(unfinished.page.ports.runScript(4, 'jobs(', NO_WAIT)).resolves.toEqual({
+      refused: 'tab 4\'s script threw: SyntaxError: Unexpected token \'}\'; the script runs inside braces, so one that ends unfinished fails on their closing }',
+    });
   });
 
   it('prints a value JSON cannot carry as its text, and a null as JSON, not as no answer', async () => {

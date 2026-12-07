@@ -16,6 +16,7 @@ import { framesOf, PAGE_ITSELF, scriptPlaceOf, type PageFrame, type ScriptPlace 
 import { unreadableShotNote } from './shot-size';
 import { newRefs, repointRefs, snapshotText, viewOf, type AXNode, type FileInputNode, type Listed, type PageView, type Refs, type SnapshotFrame } from './page-snapshot';
 import { changesBetween } from './page-changes';
+import { scriptBlock, unfinishedNote } from './script-block';
 import { DREW_FRAME_SCRIPT, drewFrame, withDrawingNote } from './page-drawing';
 
 // The one module that drives a page's content, over the DevTools protocol browser-views.ts attaches
@@ -343,12 +344,10 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // The script's last expression's value, a promise or thenable it answers awaited, each step
-  // given `seconds`. replMode lets it await at its top level, and keeps a top-level let or const
-  // declared for the tab's life, so a second script declaring the same name threw: the script runs
-  // in a block of its own, whose last expression is still the answer. The newlines end a comment the
-  // script closes with. A value that is an object is held by reference until read.
+  // given `seconds`. replMode lets it await at its top level; the script runs in a block of its own
+  // (script-block.ts). A value that is an object is held by reference until read.
   async function scriptAnswer(id: number, script: string, { session, contextId }: ScriptPlace, seconds: number): Promise<{ value: unknown } | { thrown: string }> {
-    const ran = await pages.send(id, 'Runtime.evaluate', { expression: `{\n${script}\n}`, awaitPromise: true, replMode: true, objectGroup: SCRIPT_GROUP, contextId }, session, seconds);
+    const ran = await pages.send(id, 'Runtime.evaluate', { expression: scriptBlock(script), awaitPromise: true, replMode: true, objectGroup: SCRIPT_GROUP, contextId }, session, seconds);
     const objectId = isRecord(ran) && !isRecord(ran.exceptionDetails) && isRecord(ran.result) ? ran.result.objectId : undefined;
     if (typeof objectId !== 'string') return evaluated(ran);
     try {
@@ -402,7 +401,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     }
     let answer: Awaited<ReturnType<typeof evaluate>>;
     try {
-      answer = await scriptAnswer(id, script, place, timeout ?? PROTOCOL_SECONDS);
+      // A `--timeout` under the protocol's own wait is for the waits above: it never cuts a script
+      // shorter than one with no `--timeout` gets.
+      answer = await scriptAnswer(id, script, place, Math.max(timeout ?? 0, PROTOCOL_SECONDS));
     } catch (error) {
       if (!(error instanceof PageTimeout)) throw error;
       // Handled off the page's thread, so it stops a busy loop. It ends the current or else the next
@@ -416,7 +417,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       return { refused: `tab ${id}'s script did not answer in ${error.seconds} seconds: one still running was stopped,`
         + ` but one awaiting a timer or promise was not, and \`browser reload\` ends it${longer}` };
     }
-    if ('thrown' in answer) return { refused: `tab ${id}'s script threw: ${answer.thrown}` };
+    if ('thrown' in answer) return { refused: `tab ${id}'s script threw: ${answer.thrown}${unfinishedNote(answer.thrown)}` };
     if (answer.value === undefined) return `tab ${id}'s script answered nothing`;
     const isText = typeof answer.value === 'string';
     const text = isText ? answer.value as string : JSON.stringify(answer.value, null, 2);

@@ -81,7 +81,8 @@ time:
    to a file of yours whatever its length. To wait for the page first, \`wait-for\` names a
    selector that is there once it has rendered, and \`until\` an expression
    looked at every tenth of a second until it is true; each waits 10 seconds,
-   and the script itself gets 15, unless \`timeout\` (up to 120) says otherwise:
+   and the script itself gets 15, unless \`timeout\` (up to 120) says otherwise;
+   one under 15 shortens only the waits:
    a long sweep is one call with a \`timeout\`, not start-then-poll. Never poll
    with repeated evals or screenshots. Each script runs in a block of its own,
    so its let and const are gone by the next call.

@@ -183,7 +183,8 @@ layout or capturing a failure.
   last snapshot named, top-level `await` allowed, once `--wait-for`
   matches and then `--until`, an expression looked at every tenth of a second,
   is true; each waits 10 seconds, or `--timeout` up to 120, else refused, and
-  the script itself has 15 seconds, or the `--timeout` named. Its
+  the script itself has 15 seconds, or the `--timeout` named when that is
+  longer: a short one is for the waits and never cuts the script. Its
   last expression's value, a promise or thenable awaited, a string as it is and
   anything else as JSON, is printed when it is 10,000 characters or fewer, and
   else saved under `browser-files/` and the command prints its length and path
@@ -200,7 +201,9 @@ layout or capturing a failure.
   A `null` is written as JSON. NaN, Infinity and a BigInt are written as their
   text. Each script runs in a block of its own, so a top-level `let`, `const`
   or `class` is gone by the next call; a `var` or `function` still lands on
-  `window`. It
+  `window`. A script that opens with `'use strict'` stays strict, and one
+  that ends unfinished fails on the block's closing `}`, which the refusal
+  says. It
   is the `browser.eval`
   action, not a read: a script can change the page (browser-decision-7).
 - `snapshot <tab>` lists what can be clicked or typed in, from the page's
