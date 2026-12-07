@@ -2,7 +2,7 @@ import { homedir } from 'node:os';
 import { bind, isRefused } from '../actions/action';
 import { settingsCap, settingsPace, type SettingsBudgetPorts } from '../actions/settings/budget';
 import { readText } from '../app/missing-file';
-import { readSettings, settingsFilePath, writeBudget } from '../settings/settings-store';
+import { readSettings, settingsFilePath, writeSettingsSection } from '../settings/settings-store';
 import { budgetVerdict, parseBudgetCommand } from './budget-cli';
 import { failureLine } from './failure-line';
 import { WEEKLY_USAGE_FILE } from '../usage/weekly-usage-file';
@@ -17,7 +17,7 @@ export async function runBudgetProgram(commandArguments: readonly string[]): Pro
     return 2;
   }
   if (command.kind === 'cap' || command.kind === 'pace') {
-    const ports: SettingsBudgetPorts = { writeFile: (fields) => writeBudget(settingsFile, fields) };
+    const ports: SettingsBudgetPorts = { writeFile: (fields) => writeSettingsSection(settingsFile, 'budget', fields) };
     let written;
     try {
       written = command.kind === 'cap'

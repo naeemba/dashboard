@@ -116,8 +116,9 @@ settings, and stays.
 |---|---|---|---|
 | settings.write | settings.write, `actions/settings/write.ts`, bound in `settings-actions.ts`; main's `writeSettings` its `writeFile` port | launch (`keepHostToken`), IPC `settings:write`, IPC `host:connect` (`saveSettings`) | no: the shell is picked again on every write, the join's included |
 | settings.adopt | settings.adopt, `actions/settings/adopt.ts`, bound in `settings-actions.ts` | the watch on the settings folder | no |
-| settings.cap | settings.cap, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeBudget` its `writeFile` port | `dashboard budget --cap` | no |
-| settings.pace | settings.pace, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeBudget` its `writeFile` port | `dashboard budget --pace` | no |
+| settings.cap | settings.cap, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeSettingsSection` its `writeFile` port | `dashboard budget --cap` | no |
+| settings.pace | settings.pace, `actions/settings/budget.ts`, bound in `budget-program.ts`; `writeSettingsSection` its `writeFile` port | `dashboard budget --pace` | no |
+| settings.every-model | settings.every-model, `actions/settings/workers.ts`, bound in `workers-program.ts`; `writeSettingsSection` its `writeFile` port | `dashboard workers --every-model` | no |
 | notes.write | `notes:write`, `project-files-ipc.ts:56`; `ink:write` `:64` | IPC | one writer each; no action needed |
 
 ### friction

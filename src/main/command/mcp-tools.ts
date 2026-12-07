@@ -50,7 +50,8 @@ const TAB = word('tab', 'tab id, as browser_open or browser_tabs prints it', 'nu
 const REF = word('ref', 'a ref from browser_snapshot, such as e3');
 const PRIORITY = flag('priority', 'priority', 'string', PRIORITIES);
 const NOTES = flag('notes', 'replaces the description');
-// What a worker it starts runs on; left out, settings workers.model and workers.effort, and auto mode.
+// What a worker it starts runs on; left out, settings workers.model and workers.effort, and auto mode;
+// settings workers.everyModel replaces the model.
 const CHOICE = [
   flag('model', 'the model the worker runs on, a name or an alias such as opus'),
   flag('effort', 'the worker\'s effort', 'string', EFFORTS),
@@ -115,6 +116,8 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('project focus', 'Bring the app to the front on a project\'s page', [word('name', 'name or aka')], false),
 
   tool('budget', 'The 7-day usage against the weekly cap or today\'s pace; an error at or over it, or when the reading is stale', []),
+  tool('workers', 'What the sessions a main starts run on; every-model puts every worker, review round, resume and subagent on one model from the next start, no restart, none clears it', [
+    flag('every-model', 'a model\'s name or alias, such as fable, or none')], false),
   { name: 'version', words: ['--version'], description: 'The installed Dashboard build, version+commit', parameters: [], allowed: true },
 
   tool('docs next-id', 'The next docs id free for a feature, past every one on the base branch and in the open pull requests; number a new decision or rule with it', [

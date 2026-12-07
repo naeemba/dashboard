@@ -1077,3 +1077,32 @@ summary reached the person without the worker's verdict.
 - **Every one-line view is cut the same way**, for the same reason: a paused or stopped notice's
   600, and the 200 of `pane list --reports` and `pane status` (`oneLineCut`). Why a session ended
   keeps its tail: the error is at the end.
+
+## workers-decision-22: One setting puts every session a main starts, and its subagents, on one model
+
+**`workers.everyModel` replaces the model of every session a main starts (a worker, a ship, a
+review round) and of every resume of one, a typed `pane start --model` included, and holds each
+subagent those sessions start to it** (`withEveryModel` in `src/shared/workers/worker-choice.ts`,
+its `env` set in `workerOff`, which goes into the worker's settings). Asked 2026-12-07: the
+Fable allowance reset and the person wanted everything on Fable; it took hand edits and a `/model`
+typed into each pane, and subagents with a pinned model stayed where they were.
+
+- **It beats a typed `--model`**: it is the switch for running everything on one model at once,
+  and main types `--model` out of habit, so a typed one winning would leave the switch half on.
+  It is the same call Claude Code's own FORCE makes for subagents. To run one worker on another
+  model, clear it, or change the running worker's model.
+- **Subagents through `CLAUDE_CODE_SUBAGENT_MODEL` with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`**, in
+  the worker's settings `env`. Without FORCE an Agent call's `model` and an agent's frontmatter
+  win. Checked on the app's bundled CLI (2.1.332), parent on Haiku, forced to `fable`: Explore,
+  Plan, a general-purpose agent and a project agent pinned `model: sonnet` each logged
+  `claude-fable-5-2` in its transcript under `subagents/`; with it off, Explore logged Haiku and the
+  pinned agent Sonnet. With FORCE on, the CLI offers no `model` on the Agent tool at all.
+- **In the settings, not the pane's environment**: the settings are built at each start, for a
+  terminal worker and a screen alike; a pane's environment is its shell's, set before the change.
+- **Effort and mode stay as chosen.** A Claude opened by hand keeps Claude Code's own model, as
+  with `workers.model`. A worker resumed after the setting is cleared resumes on the model it was
+  started on, which the session index recorded, with its subagents on their own defaults.
+- **Not covered**: a typed skill or command with `model:` in its frontmatter runs that turn on it,
+  so the work-card skill names no model, only its effort.
+- **Left out**: remapping `ANTHROPIC_DEFAULT_*_MODEL`, a list of allowed models, and the per-stage
+  defaults themselves (the review loop's are the pr-loop repository's).

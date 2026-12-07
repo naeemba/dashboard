@@ -9,9 +9,9 @@ const SHIP: PaneDispatchInput = {
 };
 const RUN: PaneDispatchInput = { ...SHIP, directory: '/work/api', prompt: 'research the cache', cardId: null, dispatcherPath: '/work/desk' };
 
-const DEFAULTS = { model: null, effort: null };
+const DEFAULTS = { model: null, effort: null, everyModel: null };
 
-function started(platform = 'linux', shell: PaneShell = { directory: '/work/api', running: true }, defaults: Pick<WorkerChoice, 'model' | 'effort'> = DEFAULTS) {
+function started(platform = 'linux', shell: PaneShell = { directory: '/work/api', running: true }, defaults: ReturnType<PaneDispatchPorts['defaults']> = DEFAULTS) {
   const seen: {
     claimed?: string | null; model?: string | null; recorded?: WorkerChoice; plainShell?: string;
     terminal?: { id: string; directory: string; words: string }; screen?: unknown[]; ranAs?: string; order: string[];
@@ -150,7 +150,7 @@ describe('pane.dispatch', () => {
 
 describe('the choice a worker starts on', () => {
   const CHOSEN: WorkerChoice = { model: 'sonnet', effort: null, mode: 'plan' };
-  const ports = { startedWith: () => ({ model: 'opus', effort: 'max' as const, mode: null }), defaults: () => ({ model: 'haiku', effort: 'low' as const }) };
+  const ports = { startedWith: () => ({ model: 'opus', effort: 'max' as const, mode: null }), defaults: () => ({ model: 'haiku', effort: 'low' as const, everyModel: null }) };
 
   it('fills a main\'s worker\'s from the settings, leaves one of yours on Claude Code\'s own, and resumes what was started', () => {
     expect(startChoice({ ...RUN, choice: CHOSEN }, ports)).toEqual({ model: 'sonnet', effort: 'low', mode: 'plan' });
@@ -158,8 +158,17 @@ describe('the choice a worker starts on', () => {
     expect(startChoice({ ...RUN, resume: 'old', choice: CHOSEN }, ports)).toEqual({ model: 'opus', effort: 'max', mode: null });
   });
 
+  it('puts every start and resume of a main\'s on workers.everyModel, a typed --model too, and leaves yours alone', () => {
+    const every = { ...ports, defaults: () => ({ model: 'haiku', effort: 'low' as const, everyModel: 'fable' }) };
+    expect(startChoice({ ...RUN, choice: CHOSEN }, every)).toEqual({ model: 'fable', effort: 'low', mode: 'plan' });
+    expect(startChoice({ ...RUN, choice: NO_CHOICE }, every)).toEqual({ model: 'fable', effort: 'low', mode: null });
+    expect(startChoice({ ...RUN, resume: 'old', choice: CHOSEN }, every)).toEqual({ model: 'fable', effort: 'max', mode: null });
+    expect(startChoice({ ...RUN, dispatcherPath: null, choice: CHOSEN }, every)).toEqual(CHOSEN);
+    expect(startChoice({ ...RUN, dispatcherPath: null, resume: 'old', choice: CHOSEN }, every)).toEqual({ model: 'opus', effort: 'max', mode: null });
+  });
+
   it('starts a terminal worker with its flags, records them for a resume and names the model for pane list', async () => {
-    const { seen, dispatch } = started('win32', undefined, { model: null, effort: 'high' });
+    const { seen, dispatch } = started('win32', undefined, { model: null, effort: 'high', everyModel: null });
     await dispatch.call({ ...RUN, choice: { model: 'opus', effort: null, mode: 'acceptEdits' } });
     expect(seen.terminal?.words).toMatch(/--permission-mode acceptEdits --model opus --effort high --settings/);
     expect(seen.recorded).toEqual({ model: 'opus', effort: 'high', mode: 'acceptEdits' });

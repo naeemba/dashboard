@@ -5,7 +5,7 @@ import { THEME } from '../app/theme';
 import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
-import { isEffort, modelOf, type WorkerChoice } from '../workers/worker-choice';
+import { everyModelOf, isEffort, modelOf, type WorkerChoice } from '../workers/worker-choice';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -56,10 +56,12 @@ export type Settings = {
   // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts). extras:
   // whether it starts the claude.ai connectors, synced skills and the plugins no worker used, off as
   // shipped (workers/worker-off.ts). model and effort: what a worker main starts runs on when its
-  // start names none, null for Claude Code's own, by hand only (worker-choice.ts).
+  // start names none, null for Claude Code's own, by hand only (worker-choice.ts). everyModel: the
+  // model every session a main starts and each of its subagents runs on, past any it chose, null for
+  // each stage's own (withEveryModel); set by `dashboard workers --every-model` or by hand.
   workers: {
     cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean; extras: boolean;
-    model: WorkerChoice['model']; effort: WorkerChoice['effort'];
+    model: WorkerChoice['model']; effort: WorkerChoice['effort']; everyModel: WorkerChoice['model'];
   };
   // idleCompactionTokens: the context over which a page's main idle 50 minutes, or cold before a
   // notice, is compacted (chat-decision-18), 0 never, by hand only.
@@ -215,7 +217,7 @@ export function defaultSettings(isMac: boolean): Settings {
     errors: { notify: true },
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
-    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null },
+    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null, everyModel: null },
     main: { idleCompactionTokens: DEFAULT_IDLE_COMPACTION_TOKENS },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
@@ -281,7 +283,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const storedCap = workerCap(asRecord(raw.workers).cap);
   const storedTotalCap = workerCap(asRecord(raw.workers).totalCap);
   const stallMinutes = asRecord(raw.workers).stallMinutes;
-  const { model: workerModel, effort: workerEffort } = asRecord(raw.workers);
+  const { model: workerModel, effort: workerEffort, everyModel } = asRecord(raw.workers);
   const { idleCompactionTokens } = asRecord(raw.main);
   // A number only: the file never holds a percentage as text.
   const percentage = (stored: unknown): number | null => (typeof stored === 'number' ? budgetPercentage(stored) : null);
@@ -343,6 +345,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       extras: toggle('extras'),
       model: modelOf(workerModel),
       effort: isEffort(workerEffort) ? workerEffort : null,
+      everyModel: everyModelOf(everyModel),
     },
     main: {
       idleCompactionTokens: typeof idleCompactionTokens === 'number' && idleCompactionTokens >= 0 ? idleCompactionTokens : defaults.main.idleCompactionTokens,

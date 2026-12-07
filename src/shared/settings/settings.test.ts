@@ -411,13 +411,21 @@ describe('resetAll', () => {
   });
 });
 
+describe('workers.everyModel', () => {
+  it('reads a model trimmed, and none in any case as no model', () => {
+    expect(parseSettings({ workers: { everyModel: ' fable ' } }, false).workers.everyModel).toBe('fable');
+    expect(parseSettings({ workers: { everyModel: 'none' } }, false).workers.everyModel).toBeNull();
+    expect(parseSettings({ workers: { everyModel: ' None ' } }, false).workers.everyModel).toBeNull();
+  });
+});
+
 describe('capMoved', () => {
   const settings = defaultSettings(true);
   const moved = (field: string, value: unknown) => capMoved(settings, { ...settings, workers: { ...settings.workers, [field]: value } });
 
   // Every field of workers but these is a cap: a new one this list does not name fails here until
   // capMoved compares it, or it is named as no cap.
-  const NOT_CAPS = ['stallMinutes', 'languageServers', 'extras', 'model', 'effort'];
+  const NOT_CAPS = ['stallMinutes', 'languageServers', 'extras', 'model', 'effort', 'everyModel'];
   it.each(Object.keys(settings.workers).filter((field) => !NOT_CAPS.includes(field)))('says a move of %s, and to no cap', (field) => {
     expect(moved(field, 99)).toBe(true);
     expect(moved(field, null)).toBe(true);

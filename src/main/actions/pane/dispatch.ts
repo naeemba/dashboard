@@ -6,7 +6,8 @@ import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
 import type { WorkerOff } from '../../workers/worker-off';
-import { choiceArguments, withDefaults, workerChoiceOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
+import { choiceArguments, withDefaults, withEveryModel, workerChoiceOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
+import type { Settings } from '../../../shared/settings/settings';
 import { action } from '../action';
 import { isFilledText, isFilledTextOrNull, NO_PANE } from '../input';
 
@@ -43,14 +44,14 @@ export type PaneDispatchPorts = {
   shellCommand(): string;
   // The folder the app saves into, whose screenshots a worker is allowed to read (dispatch.ts).
   userData: string;
-  // What a worker starts with off, asked at each start (worker-off.ts).
+  // What a worker starts with off, and the model its subagents run on, asked at each start (worker-off.ts).
   workerOff(): WorkerOff;
   // A new conversation id, recorded in the session index the drawer lists with what it runs as and on.
   newSession(projectPath: string, directory: string, cardId: string | null, kind: PaneKind, choice: WorkerChoice): string;
   // What a conversation was started on, from the session index: none for one it does not know.
   startedWith(session: string): WorkerChoice;
-  // settings workers.model and workers.effort, read at each start.
-  defaults(): Pick<WorkerChoice, 'model' | 'effort'>;
+  // settings workers.model, workers.effort and workers.everyModel, read at each start.
+  defaults(): Pick<Settings['workers'], 'model' | 'effort' | 'everyModel'>;
   // A conversation carried on as `kind`, recorded for the next resume of it.
   ranAs(session: string, kind: PaneKind): void;
   // Before either half: the pane is the new agent's, main's worker when `dispatcherPath` names a main,
@@ -83,10 +84,13 @@ export function screenNeedsShell(shell: PaneShell, directory: string): boolean {
 
 // What the agent starts on. A conversation carried on keeps what it was started on, a main's new worker
 // takes settings workers.model and workers.effort for what its start left out, and a Claude opened by
-// hand starts on Claude Code's own.
+// hand starts on Claude Code's own. workers.everyModel, when set, is the model of every start and
+// resume a main's (a ship, the review loop, pane start), past a typed --model (withEveryModel).
 export function startChoice(input: Pick<PaneDispatchInput, 'resume' | 'dispatcherPath' | 'choice'>, ports: Pick<PaneDispatchPorts, 'startedWith' | 'defaults'>): WorkerChoice {
-  if (input.resume !== null) return ports.startedWith(input.resume);
-  return input.dispatcherPath === null ? input.choice : withDefaults(input.choice, ports.defaults());
+  const started = input.resume === null ? null : ports.startedWith(input.resume);
+  if (input.dispatcherPath === null) return started ?? input.choice;
+  const defaults = ports.defaults();
+  return withEveryModel(started ?? withDefaults(input.choice, defaults), defaults.everyModel);
 }
 
 // pane.open hands its `as` on to here, so it refuses one with the same words.

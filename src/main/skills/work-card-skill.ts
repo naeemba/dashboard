@@ -26,7 +26,6 @@ export const WORK_CARD_SKILL = `---
 name: work-card
 description: Work the board card with this id, start to finish, in the worktree the app already made for it
 argument-hint: <card id> [${BUMP_VERSION}|${KEEP_VERSION}] <base branch> <remote> [${REVIEW_LOOP}|${NO_REVIEW_LOOP}]
-model: opus
 effort: high
 ---
 

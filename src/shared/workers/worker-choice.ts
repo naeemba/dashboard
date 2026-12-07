@@ -21,6 +21,12 @@ export const WORKER_MODE: PermissionMode = 'auto';
 
 // A model is any name, trimmed: never checked against a list.
 export const modelOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+// workers.everyModel as the file or the command gives it: "none", in any case, is no model, as it is
+// for workers.totalCap, so a hand-written "none" clears it rather than naming a model.
+export const everyModelOf = (value: unknown): string | null => {
+  const model = modelOf(value);
+  return model?.toLowerCase() === 'none' ? null : model;
+};
 export const isEffort = (value: unknown): value is EffortLevel => EFFORTS.some((each) => each === value);
 const isPermissionMode = (value: unknown): value is PermissionMode => PERMISSION_MODES.some((each) => each === value);
 
@@ -45,6 +51,13 @@ export function workerChoiceOf(stored: unknown): WorkerChoice | undefined {
 // What a start left out, filled from settings workers.model and workers.effort.
 export function withDefaults(choice: WorkerChoice, defaults: Pick<WorkerChoice, 'model' | 'effort'>): WorkerChoice {
   return { ...choice, model: choice.model ?? defaults.model, effort: choice.effort ?? defaults.effort };
+}
+
+// settings workers.everyModel, null for none: the model replaces the one a start chose, a typed --model
+// included, since it is the switch for running everything on one model at once and main types --model
+// out of habit. Effort and mode stay as chosen.
+export function withEveryModel(choice: WorkerChoice, everyModel: string | null): WorkerChoice {
+  return everyModel === null ? choice : { ...choice, model: everyModel };
 }
 
 // Claude Code's flags for a terminal worker, the mode always: a worker left in Claude Code's own
