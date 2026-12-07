@@ -22,7 +22,7 @@ export const WORKER_MODE: PermissionMode = 'auto';
 // A model is any name, trimmed: never checked against a list.
 export const modelOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
 export const isEffort = (value: unknown): value is EffortLevel => EFFORTS.some((each) => each === value);
-export const isPermissionMode = (value: unknown): value is PermissionMode => PERMISSION_MODES.some((each) => each === value);
+const isPermissionMode = (value: unknown): value is PermissionMode => PERMISSION_MODES.some((each) => each === value);
 
 // --model, --effort and --mode as typed, null for one left out, as a choice, or why they are none.
 export function typedChoice(model: unknown, effort: unknown, mode: unknown): WorkerChoice | string {
