@@ -49,8 +49,9 @@ export type SavedContext = MainContext & { conversation: string };
 
 export function savedContext(saved: unknown, conversation: string | undefined): MainContext | undefined {
   if (!isRecord(saved) || conversation === undefined || saved.conversation !== conversation || typeof saved.tokens !== 'number') return undefined;
-  const cache = isRecord(saved.cache) ? saved.cache : null;
-  const read = cache && typeof cache.at === 'number' && (cache.tier === '1h' || cache.tier === '5m') ? { at: cache.at, tier: cache.tier } : null;
+  const cache = isRecord(saved.cache) ? saved.cache : {};
+  const { at, tier } = cache;
+  const read = typeof at === 'number' && (tier === '1h' || tier === '5m') ? { at, tier } : null;
   return { tokens: saved.tokens, cache: read };
 }
 

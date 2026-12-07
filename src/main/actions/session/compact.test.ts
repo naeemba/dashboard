@@ -27,4 +27,10 @@ describe('session.compact', () => {
     void bound.call({ slot: 1, when: 'before-delivering' });
     expect(compact).toHaveBeenCalledWith(1, expect.stringContaining('cache has gone cold'));
   });
+
+  it('refuses a slot or moment it cannot read', async () => {
+    const { bound } = compacting(IDLE_MS);
+    await expect(bound.call({ slot: 'x', when: 'now' })).resolves.toHaveProperty('refused');
+    await expect(bound.call({ slot: 1, when: 'later' })).resolves.toHaveProperty('refused');
+  });
 });

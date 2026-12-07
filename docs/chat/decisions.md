@@ -399,9 +399,9 @@ from the warm rule.
   is queued behind the compaction, $1.52 against $2.81 to rewrite a 351k context after 1.8 hours.
   Each main's context is saved at the end of its turn (`main-contexts.json` in the app's folder) and
   read when its project opens, so a cache that went cold while the app was closed counts too. A
-  prompt the person types to a cold main is not held behind a compaction: only the app's notices are.
-  Reading the saved conversation back at open was dropped: it parses the whole file, 124 MB for the
-  largest here, at every launch.
+  prompt the person types to a cold main is not held behind a compaction: only the app's notices
+  are. Reading the saved conversation back at open was dropped: it parses the whole file, 124 MB
+  for the largest here, at every launch.
 - **The instructions** keep verbatim the person's standing instructions, the decisions still open
   with them, and the state of every worker, queue entry and pull request in flight, and tell main to
   call `pane status` before acting on a report. Honoured when sent to a session: a code word asked
