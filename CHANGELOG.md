@@ -1,5 +1,44 @@
 # Changelog
 
+## v2.71.0 (2026-12-07)
+
+### What's new
+
+- pr create runs gh in the worktree it was called from, not the main checkout
+- Catch release stoppers at pull request time: the README check, and a command bundle that cannot load under node
+- Browser: a tab an agent holds scrolls, loads and answers when it is not the visible one
+- Research: where the sessions burn tokens, and what the app or a tool could do in code instead
+- pr land and pr wait answers: a kept pane is said, no fixed minute without CI, and a failed check names what failed
+- Workers start without the plugins, synced skills and claude.ai connectors no worker used: about 10k tokens off every worker's prefix and 7k off each subagent's
+- Heavy-run guard: a run over a few named paths is targeted, a literal variable is read, and the refusal prints the form that passes
+- One script takes the app's pull request screenshots: stage, launch, dismiss What's new, shoot, tear down
+- A worker report keeps its head: the done notice and pane report stop cutting the outcome off
+- browser eval: the time a script gets is said and settable, each eval has its own scope, and a short answer comes inline
+- A main past 150k tokens is compacted after 50 idle minutes, while its cache is still warm, so the next wake rewrites about 45k tokens, not all of it
+- One setting runs every worker, review round and subagent on a chosen model; left unset, each stage keeps its own default
+- job run takes a chain with one heavy part, and says "run it yourself" for a check it does not know
+- The markdown width check can rewrap: a --fix the failure line names
+- Main can change a running worker's model: pane send of a slash command reaches the worker as that command, and pane model <id> <name> switches a screen
+
+### What's Changed
+* pr create runs gh in the worktree it was called from, not the main checkout by @naeemba in https://github.com/naeemba/dashboard/pull/581
+* Catch release stoppers at pull request time: the README check and command bundles requiring electron by @naeemba in https://github.com/naeemba/dashboard/pull/582
+* Browser: each held tab gets a pixel of its own, and eval says when a tab draws no frame by @naeemba in https://github.com/naeemba/dashboard/pull/584
+* pr land and pr wait: a kept pane in the verdict, no minute's wait where no CI is coming, a failed check as its tests by @naeemba in https://github.com/naeemba/dashboard/pull/585
+* Workers start without the claude.ai connectors, synced skills and two unused plugins by @naeemba in https://github.com/naeemba/dashboard/pull/587
+* Heavy-run guard: a few named paths are targeted, a literal variable is read, the refusal names what tripped it by @naeemba in https://github.com/naeemba/dashboard/pull/583
+* One script takes a pull request's screenshots of the app: stage, launch, shoot both themes, push, tear down by @naeemba in https://github.com/naeemba/dashboard/pull/590
+* A worker's report keeps its head: notices and pane views cut in the middle, pane report prints it whole by @naeemba in https://github.com/naeemba/dashboard/pull/592
+* browser eval: --timeout gives the script its time, each script its own scope, a short answer comes inline by @naeemba in https://github.com/naeemba/dashboard/pull/589
+* An idle main over 150k tokens is compacted while its cache is warm, or before the next notice once cold by @naeemba in https://github.com/naeemba/dashboard/pull/593
+* One setting runs every worker, review round and subagent on a chosen model by @naeemba in https://github.com/naeemba/dashboard/pull/595
+* job run takes a targeted check beside a whole one, and a project with no known check is told so by @naeemba in https://github.com/naeemba/dashboard/pull/598
+* The markdown width check rewraps: --fix, named in each long line it prints by @naeemba in https://github.com/naeemba/dashboard/pull/597
+* pane model moves a running worker onto another model; pane send asks no report of /model, /effort, /fast by @naeemba in https://github.com/naeemba/dashboard/pull/594
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.70.0...v2.71.0
+
 ## v2.70.0 (2026-12-07)
 
 ### What's new
