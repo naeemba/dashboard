@@ -222,3 +222,6 @@ One line per merged change: date and why.
 - 2026-12-07 — `pane start`, `pane run` and `board ship` take `--model`, `--effort` and `--mode` for
   the worker they start, with `workers.model` and `workers.effort` settings for when none is named:
   every worker ran on whatever Claude Code defaulted to, and only a screen could change it, by hand
+- 2026-12-07 — A worker's report past 4000 characters keeps its head and tail in main's notice, with
+  `… N characters cut …` between and a pointer to `pane report`, which now prints the whole message:
+  the tail-only cut dropped the outcome and pull request link workers open with, in 7 of 20 reports

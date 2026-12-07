@@ -277,11 +277,14 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a worker whose Stop hook input has `last_assistant_message`, when main
   is told it finished with nothing left running, then the notice is its report:
   it says `has finished its turn with nothing left running.` and ends with the
-  message's last 4000 characters, lines kept; a pause past its ceiling or a
-  session that ended on its own ends `Its last message: ` and the last 600 on
-  one line. `pane report <id>` prints the pane's line from `pane list` and the
-  same 4000, kept while the worker works again and dropped when the pane is run
-  again or released (workers-decision-1, workers-decision-18). Once the pane is
+  message, lines kept; one past 4000 characters keeps its first and last 2000
+  with `… N characters cut …` between, and the notice says `pane report <id>`
+  prints the whole of it. A pause past its ceiling or a session that ended on
+  its own ends `Its last message: ` and 600 on one line, cut the same way.
+  `pane report <id>` prints the pane's line from `pane list` and the whole
+  message (up to 50,000 characters), kept while the worker works again and
+  dropped when the pane is run again or released (workers-decision-1,
+  workers-decision-18, workers-decision-21). Once the pane is
   released and not open again, `pane report <id>`, from any project, answers
   `<id> was released at <time> by <session>; <worker>'s last message:` and
   that message (`released-panes.ts`, workers-decision-19).

@@ -156,7 +156,8 @@ Claude Code's Stop hook input carries `last_assistant_message` (in the 2.1.318 i
 the agent SDK 0.3.316's `StopHookInput`), so the command sends it as `--last-message` beside the
 counts, the app keeps its last 4000 characters per pane, a notice ends with the last 600 on one
 line, and `pane report <id>` prints the pane's `pane list` line and the kept message. The end of a
-message is where a worker says what it did, so it is the tail that is kept.
+message is where a worker says what it did, so it is the tail that is kept. (Since
+workers-decision-21, the head is kept too, and the app keeps the whole message.)
 
 Whose turn it is comes from UserPromptSubmit's `source` (the SDK's `UserPromptSubmitHookInput`):
 `user` from Claude Code's composer, `sdk` from an Agent SDK session, `system` for a task
@@ -964,13 +965,14 @@ and close to half of its 4G box.
 
 ## workers-decision-18: A worker's last message is its report, handed to main by the app
 
-**A worker is no longer told to SendMessage main. The notice of a stop with nothing left running
-is its report: the last message it ended the turn with, the 4000 characters the app keeps of it,
-lines and all** (`done-report.ts`'s `doneReport` and `reportAsk`). The sweep of 51 sessions after
-2.66.0 (card 5ba68c32, 2026-12-02) found 41 `ToolSearch select:SendMessage` and 47 SendMessage
-calls in 41 sessions: every worker loaded the deferred tool to retype the summary it had just
-written. workers-decision-1 kept the SendMessage because "the hook knows nothing of what the worker
-did"; since the Stop hook sends `last_assistant_message`, it does.
+**A worker is no longer told to SendMessage main. The notice of a stop with nothing left running is
+its report: the last message it ended the turn with, the 4000 characters the app kept of it, lines
+and all** (`done-report.ts`'s `doneReport` and `reportAsk`; cut in its middle since
+workers-decision-21). The sweep of 51 sessions after 2.66.0 (card 5ba68c32, 2026-12-02) found 41
+`ToolSearch select:SendMessage` and 47 SendMessage calls in 41 sessions: every worker loaded the
+deferred tool to retype the summary it had just written. workers-decision-1 kept the SendMessage
+because "the hook knows nothing of what the worker did"; since the Stop hook sends
+`last_assistant_message`, it does.
 
 - **The prompt line changed, the old one is still read.** `reportAsk` now ends a worker's prompt
   with `When done, end your turn with your report to main-<project>, saying what you did: the app
@@ -1020,3 +1022,23 @@ lookups, and `pane report 4:1` answered `not a pane of this project` for the rel
   let go of, by whom (the session that ran `pane release` or `finish`, else the app) and its last
   message, until the next worker there is let go of. `pane report` answers with it, from any
   project, while the pane is not open again; an open pane answers as before.
+
+## workers-decision-21: A long report is cut in its middle, and `pane report` keeps all of it
+
+**A finished notice carries at most 4000 characters of the worker's last message: its first and last
+2000 with `… N characters cut …` between, and a line saying `pane report <id>` prints the whole of
+it. The app keeps the whole message, up to 50,000 characters, for `pane report`, which answers it
+after a release too, until another worker takes the pane** (`done-report.ts`'s `cut`). A retro of
+the sessions on 2.69.1 and 2.70.0 (2026-12-06 to 2026-12-07) found 7 of 20 worker reports cut to
+their last 4000 characters, one of 8,813 with more than half gone. Workers open with the outcome and
+the pull request link, which workers-decision-18's prompt asks of them, so the tail-only cut dropped
+exactly that: main's next call each time re-found it (`gh pr list`, `glab api …/notes`), and one
+summary reached the person without the worker's verdict.
+
+- **Both ends, not the head alone.** A report ends with its caveats and the decision it needs, which
+  a head-only cut would drop the same way.
+- **The notice stays at 4000.** It is main's prompt, read whole on every report; a longer report is
+  rare and `pane report` has all of it.
+- **50,000 is a bound, not a cut anyone meets.** It keeps a runaway message out of the app's
+  memory and the hook's arguments; the hook cuts to it too, so it is not sent whole only to be cut.
+- **A paused or ended notice's 600 on one line is cut the same way**, for the same reason.

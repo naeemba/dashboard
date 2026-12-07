@@ -11,7 +11,7 @@ import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
-import { doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice, tail } from '../../shared/workers/done-report';
+import { cut, doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
@@ -274,7 +274,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // notice is held no longer than the turn's ceiling, whenever it came due.
   const busyMains = new Map<number, { overCeiling: boolean; stop: () => void }>();
   const midTurn = (slot: number) => busyMains.get(slot)?.overCeiling === false;
-  // The last message each worker ended a turn with, its tail, for its notice and `pane report`. Kept
+  // The last message each worker ended a turn with, whole, for its notice and `pane report`. Kept
   // while it works again, so a report still says what it got to; gone with the worker.
   const lastMessages = new Map<string, string>();
   // Why each worker's Claude ended on its own (ended), until it works again or is let go of.
@@ -623,7 +623,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
     if (state === 'running') failures.working(id);
     if (onAppTurn(id, state, told)) return answered('');
-    if (told.lastMessage !== undefined) lastMessages.set(id, tail(told.lastMessage, LAST_MESSAGE_KEPT));
+    if (told.lastMessage !== undefined) lastMessages.set(id, cut(told.lastMessage, LAST_MESSAGE_KEPT));
     if (state === 'running') {
       endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);

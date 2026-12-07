@@ -16,11 +16,12 @@ import { PANE_ADDRESS, paneLink } from './pane-link';
 // that message is its report, so main gets the whole of what was kept of it, lines and all.
 export function doneReport(name: string, id: string, row: string, paused = false, lastMessage?: string, ended?: string): string {
   if (!paused && ended === undefined && lastMessage !== undefined) {
-    return `${name} in pane ${id} (${paneLink(id)}) ${FINISHED} ${ROW}${row}. ${REPORT}\n\n${lastMessage}`;
+    const whole = lastMessage.length <= NOTICE_KEPT ? '' : ` ${wholeAt(id)}`;
+    return `${name} in pane ${id} (${paneLink(id)}) ${FINISHED} ${ROW}${row}. ${REPORT}${whole}\n\n${cut(lastMessage, NOTICE_KEPT)}`;
   }
   const what = paused ? PAUSED : STOPPED;
   const why = ended === undefined ? '' : ` ${ENDED}${oneLineTail(ended, NOTICE_TAIL).replace(/\.$/, '')}.`;
-  const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${oneLineTail(lastMessage, NOTICE_TAIL)}`;
+  const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${cut(oneLine(lastMessage), NOTICE_TAIL, ' ')}`;
   return `${name} in pane ${id} (${paneLink(id)}) ${what} ${ROW}${row}.${why}${said}`;
 }
 
@@ -38,13 +39,25 @@ export function stallNotice(name: string, id: string, minutes: number, row: stri
   return `${name} in pane ${id} (${paneLink(id)}) has shown no sign of life for ${minutes} minutes: ${what} ${ROW}${row}.`;
 }
 
-// How much of a worker's last message the app keeps for `pane report`, and how much a notice carries:
-// the end of a message is where a worker says what it did.
-export const LAST_MESSAGE_KEPT = 4000;
+// How much of a worker's last message the app keeps for `pane report`: the whole of any report a worker
+// writes (the longest of 20 read ran 8,813 characters), bounded only so a runaway message cannot sit in
+// the app. A finished notice carries NOTICE_KEPT of it, and a paused or ended one NOTICE_TAIL on one
+// line (workers-decision-21).
+export const LAST_MESSAGE_KEPT = 50_000;
+const NOTICE_KEPT = 4000;
 const NOTICE_TAIL = 600;
 
 export function tail(text: string, characters: number): string {
   return text.length <= characters ? text : `…${text.slice(-characters)}`;
+}
+
+// A text cut to `characters` in its middle, with a mark saying how much went: a worker opens its report
+// with the outcome and the pull request and ends it with its caveats, so both ends stay.
+export function cut(text: string, characters: number, gap = '\n\n'): string {
+  if (text.length <= characters) return text;
+  const head = Math.ceil(characters / 2);
+  const mark = `… ${(text.length - characters).toLocaleString('en-US')} characters cut …`;
+  return `${text.slice(0, head)}${gap}${mark}${gap}${text.slice(text.length - (characters - head))}`;
 }
 
 // The end of a worker's last message on one line, as `pane list --reports` adds it to the pane's line:
@@ -62,6 +75,7 @@ const IF_REPORTED = 'If it sent you a report, that says what it did;';
 const LAST_SAID = 'Its last message: ';
 const FINISHED = 'has finished its turn with nothing left running.';
 const REPORT = 'Its report, the last message it ended the turn with:';
+const wholeAt = (id: string) => `It is cut in its middle here: \`pane report ${id}\` prints the whole of it, after a release too, until another worker takes the pane.`;
 const ENDED = 'Its session ended on its own: ';
 const ROW = 'Its `pane status` line: ';
 const STOPPED = `has stopped ${UNREPORTED}`;

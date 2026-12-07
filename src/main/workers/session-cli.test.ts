@@ -251,6 +251,14 @@ describe('stopInputArguments', () => {
     expect(olderNotifyArguments(sent)).toEqual(['notify', '2:3', 'running']);
   });
 
+  it("sends a long report whole, so `pane report` can answer all of it, and a runaway one's two ends", () => {
+    const report = `Outcome: opened #12.\n${'x'.repeat(9000)}`;
+    expect(stopInputArguments(JSON.stringify({ last_assistant_message: report }))).toEqual(['--last-message', report]);
+    const runaway = stopInputArguments(JSON.stringify({ last_assistant_message: `Outcome: opened #12.${'x'.repeat(60_000)}` }))[1];
+    expect(runaway.startsWith('Outcome: opened #12.')).toBe(true);
+    expect(runaway).toContain('characters cut');
+  });
+
   it('sends nothing for input from an older Claude Code, or none that parses', () => {
     expect(stopInputArguments(JSON.stringify({ hook_event_name: 'Stop', background_tasks: [] }))).toEqual([]);
     expect(stopInputArguments('')).toEqual([]);
