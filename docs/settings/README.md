@@ -116,6 +116,10 @@ worker main starts runs on when its `pane start`, `pane run` or `board ship`
 names no `--model` or `--effort` (docs/workers); a model's name or alias, and
 one of low, medium, high, xhigh or max, written in settings.json by hand. One
 that does not read is none.
+`main.idleCompactionTokens` (default 150000) is the context over which a page's
+main is compacted by the app after 50 idle minutes, or before the next notice
+once its cache is cold (docs/chat, chat-decision-18); 0 never compacts, written
+in settings.json by hand.
 
 `jobs.slots` (default 2) is how many of the job queue's heavy runs run at once
 on the machine, a heavy run outside the queue counted as one; `jobs.loadPerCore`

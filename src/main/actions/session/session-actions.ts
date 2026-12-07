@@ -7,6 +7,7 @@ import type { SessionIndexStore } from '../../workers/session-index-store';
 import { bind, isRefused } from '../action';
 import { sessionBranch, type SessionBranchPorts } from './branch';
 import { sessionConfigure, type SessionConfigurePorts } from './configure';
+import { sessionCompact, type SessionCompactPorts } from './compact';
 import { sessionRename, type SessionRenamePorts } from './rename';
 import { sessionReset } from './reset';
 import { sessionResume, type SessionResumePorts } from './resume';
@@ -18,12 +19,12 @@ import { sessionStart, type SessionStartPorts } from './start';
 // session is chat-sessions.ts's `actionPorts`.
 
 export type ChatActionPorts = SessionResumePorts & SessionBranchPorts & SessionRewindPorts & SessionConfigurePorts
-  & Pick<SessionRenamePorts, 'onScreen'> & Pick<SessionStartPorts, 'start'>;
+  & Pick<SessionRenamePorts, 'onScreen'> & Pick<SessionStartPorts, 'start'> & Omit<SessionCompactPorts, 'threshold' | 'now'>;
 
 type SessionActionsMain = {
   chat: ChatActionPorts;
   sessions: Pick<SessionIndexStore, 'row' | 'rename'>;
-} & Omit<SessionStartPorts, 'start'>;
+} & Omit<SessionStartPorts, 'start'> & Pick<SessionCompactPorts, 'threshold' | 'now'>;
 
 export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) {
   const start = bind(sessionStart, { ...main, start: chat.start });
@@ -34,6 +35,7 @@ export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) 
     branch: bind(sessionBranch, chat),
     rewind: bind(sessionRewind, chat),
     configure: bind(sessionConfigure, chat),
+    compact: bind(sessionCompact, { ...chat, threshold: main.threshold, now: main.now }),
     rename: bind(sessionRename, {
       onScreen: chat.onScreen,
       projectPath: chat.projectPath,

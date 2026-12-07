@@ -198,6 +198,10 @@ readable on every screen.
 `"opacity": 0.7` in the file lets the desktop show through behind the text, from 0.2 up; it takes
 effect at the next launch, and on Linux it needs a compositor.
 
+`"main": { "idleCompactionTokens": 150000 }` is the context over which a page's main is compacted
+after 50 idle minutes, while its cache is still warm, or before the next notice once it is cold; its
+screen says when and why. `0` turns it off.
+
 ## Second screen
 
 One Dashboard can show another's session. On the machine that holds the work, open the settings

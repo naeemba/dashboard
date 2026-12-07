@@ -72,6 +72,12 @@ describe('parseSettings', () => {
     for (const rubbish of [0, -5, '45', null]) expect(parseSettings({ workers: { stallMinutes: rubbish } }, false).workers.stallMinutes).toBe(20);
   });
 
+  it('compacts an idle main over 150k tokens unless the file names another count, 0 for never', () => {
+    expect(parseSettings({}, false).main.idleCompactionTokens).toBe(150_000);
+    expect(parseSettings({ main: { idleCompactionTokens: 0 } }, false).main.idleCompactionTokens).toBe(0);
+    for (const rubbish of [-5, '45', null]) expect(parseSettings({ main: { idleCompactionTokens: rubbish } }, false).main.idleCompactionTokens).toBe(150_000);
+  });
+
   it('starts no language servers in workers unless the file turns them on', () => {
     expect(parseSettings({}, false).workers.languageServers).toBe(false);
     expect(parseSettings({ workers: { languageServers: true } }, false).workers.languageServers).toBe(true);
