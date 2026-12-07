@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:43:26.524Z",
-  "updatedAt": "2026-12-07T13:45:16.140Z",
+  "updatedAt": "2026-12-07T14:00:42.302Z",
   "branch": "browser-a-tab-an-agent-holds-scrolls-loads",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 584,
+  "comments": [
+    {
+      "at": "2026-12-07T14:00:42.263Z",
+      "body": "Pull request #584 opened: Browser: each held tab gets a pixel of its own, and eval says when a tab draws no frame https://github.com/naeemba/dashboard/pull/584"
+    }
+  ],
+  "column": "Review",
+  "order": 3
 }
