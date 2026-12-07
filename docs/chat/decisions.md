@@ -373,7 +373,6 @@ sentence naming the task. Whether to ask again after a read is `followAfter`'s, 
 runs is asked before each read (`readTaskOutput`), so the read after it ends holds what it printed
 as it exited.
 
-
 ## chat-decision-18: A main idle past 150k tokens is compacted by the app, warm at 50 minutes or cold before a notice
 
 **A page's main whose last reply's context is over `main.idleCompactionTokens` (150000) is sent
@@ -399,7 +398,10 @@ from the warm rule.
   is queued behind the compaction, $1.52 against $2.81 to rewrite a 351k context after 1.8 hours.
   Each main's context is saved at the end of its turn (`main-contexts.json` in the app's folder) and
   read when its project opens, so a cache that went cold while the app was closed counts too. A
-  prompt the person types to a cold main is not held behind a compaction: only the app's notices
+  main that is busy is left alone here too: its own turn rewrites the cache before the notice
+  runs. A compaction counts as nothing cached until the next reply, and a `/clear` as no context,
+  so neither is compacted again on the old reply's clock.
+  A prompt the person types to a cold main is not held behind a compaction: only the app's notices
   are. Reading the saved conversation back at open was dropped: it parses the whole file, 124 MB
   for the largest here, at every launch.
 - **The instructions** keep verbatim the person's standing instructions, the decisions still open

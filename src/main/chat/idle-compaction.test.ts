@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contextAfter, idleCompaction, savedContext, IDLE_MS, type MainContext } from './idle-compaction';
+import { contextAfter, contextToSave, contextWhileCompacting, idleCompaction, savedContext, IDLE_MS, type MainContext } from './idle-compaction';
 
 const MINUTE = 60_000;
 const large: MainContext = { tokens: 200_000, cache: { at: 0, tier: '1h' } };
@@ -23,6 +23,10 @@ describe('idleCompaction', () => {
     expect(idleCompaction(large, 60 * MINUTE, false, 150_000)).toBe('before-delivering');
     expect(idleCompaction({ ...large, cache: { at: 0, tier: '5m' } }, 5 * MINUTE, false, 150_000)).toBe('before-delivering');
   });
+
+  it('leaves a busy main once the cache is cold: its own turn rewrites it', () => {
+    expect(idleCompaction(large, 60 * MINUTE, true, 150_000)).toBeNull();
+  });
 });
 
 describe('contextAfter', () => {
@@ -38,10 +42,29 @@ describe('contextAfter', () => {
     expect(contextAfter({ type: 'user', message: {} }, 5, large)).toBe(large);
   });
 
-  it('takes a compaction\'s size after, or none known, and keeps the cache use', () => {
+  it('takes a compaction\'s size after, or none known, with nothing cached until the next reply', () => {
     const boundary = (metadata: Record<string, unknown>) => ({ type: 'system', subtype: 'compact_boundary', compact_metadata: metadata });
-    expect(contextAfter(boundary({ pre_tokens: 200_000, post_tokens: 30_000 }), 5, large)).toEqual({ tokens: 30_000, cache: large.cache });
+    expect(contextAfter(boundary({ pre_tokens: 200_000, post_tokens: 30_000 }), 5, large)).toEqual({ tokens: 30_000, cache: null });
     expect(contextAfter(boundary({ pre_tokens: 200_000 }), 5, undefined)).toEqual({ tokens: 0, cache: null });
+  });
+
+  it('leaves no context after a /clear', () => {
+    expect(contextAfter({ type: 'conversation_reset' }, 5, large)).toBeUndefined();
+  });
+});
+
+describe('contextToSave', () => {
+  it('saves a known context for the remembered conversation only', () => {
+    expect(contextToSave(large, 'abc')).toEqual({ ...large, conversation: 'abc' });
+    expect(contextToSave(large, undefined)).toBeUndefined();
+    expect(contextToSave(undefined, 'abc')).toBeUndefined();
+  });
+});
+
+describe('contextWhileCompacting', () => {
+  it('counts nothing until the compaction or a reply says the size, keeping the cache use', () => {
+    expect(contextWhileCompacting(large)).toEqual({ tokens: 0, cache: large.cache });
+    expect(contextWhileCompacting(undefined)).toBeUndefined();
   });
 });
 

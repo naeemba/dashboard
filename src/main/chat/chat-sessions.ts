@@ -41,7 +41,7 @@ import { resumeIsGone } from './resume-failure';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
 import type { ChatActionPorts } from '../actions/session/session-actions';
-import { COMPACTION_INSTRUCTIONS, contextAfter, savedContext, type MainContext, type SavedContext } from './idle-compaction';
+import { COMPACTION_INSTRUCTIONS, contextAfter, contextToSave, contextWhileCompacting, savedContext, type MainContext } from './idle-compaction';
 
 // The Claude screen's half in main: one Agent SDK session per project page, the project's main
 // session. It is started the first time the page's Claude screen is shown (its measure asks), on the
@@ -307,14 +307,14 @@ export function registerChatSessions(
           if (!worker) {
             const context = contextAfter(record, Date.now(), contexts.get(slot));
             if (context) contexts.set(slot, context);
+            else contexts.delete(slot);
           }
           const midTurn = turnUnderWay(record);
           if (record.type === 'result') {
             turns.resulted(slot);
-            const context = contexts.get(slot);
-            const running = remembered[projectPath];
-            if (!worker && context && running !== undefined) {
-              savedContexts[projectPath] = { ...context, conversation: running } satisfies SavedContext;
+            const saved = worker ? undefined : contextToSave(contexts.get(slot), remembered[projectPath]);
+            if (saved) {
+              savedContexts[projectPath] = saved;
               try {
                 replaceFile(contextFile, JSON.stringify(savedContexts));
               } catch {
@@ -524,9 +524,8 @@ export function registerChatSessions(
       context: (slot) => contexts.get(slot),
       busy: turns.has,
       compact(slot, notice) {
-        const context = contexts.get(slot);
-        // Nothing more is compacted until a reply or the compaction says how large it is now.
-        if (context) contexts.set(slot, { ...context, tokens: 0 });
+        const context = contextWhileCompacting(contexts.get(slot));
+        if (context) contexts.set(slot, context);
         host.send(slot, { kind: 'notice', text: notice });
         send(slot, [{ type: 'text', text: `/compact ${COMPACTION_INSTRUCTIONS}` }]);
       },
@@ -546,7 +545,6 @@ export function registerChatSessions(
       host.delivering(slot);
       return send(slot, [{ type: 'text', text }]);
     },
-
     // One of those taken back while it still waits in the queue: a worker's report read after its notice.
     withdraw,
   };

@@ -22,19 +22,22 @@ export type IdleCompaction = 'now' | 'before-delivering' | null;
 // `busy` is main mid-turn or waiting on a question. `threshold` is the setting, 0 for never.
 export function idleCompaction(context: MainContext | undefined, now: number, busy: boolean, threshold: number): IdleCompaction {
   const cache = context?.cache;
-  if (threshold <= 0 || !cache || context.tokens <= threshold) return null;
+  // A busy main's own turn rewrites the cache before anything queued behind it runs: nothing to save.
+  if (threshold <= 0 || busy || !cache || context.tokens <= threshold) return null;
   if (now >= cacheEnds(cache)) return 'before-delivering';
-  return cache.tier === '1h' && !busy && now - cache.at >= IDLE_MS ? 'now' : null;
+  return cache.tier === '1h' && now - cache.at >= IDLE_MS ? 'now' : null;
 }
 
-// What one of the session's messages, live or read back from its file, makes of main's context. A
-// reply's context is everything it read, cached or not; a subagent's replies are its own. A
-// compaction leaves the size it says, or nothing known, which no rule acts on until the next reply.
+// What one of the session's live messages, arriving at `at`, makes of main's context. A reply's
+// context is everything it read, cached or not; a subagent's replies are its own. A compaction leaves
+// the size it says, or nothing known, and nothing of it cached until the next reply, so no rule acts
+// on it before then. A /clear leaves no context.
 export function contextAfter(message: Record<string, unknown>, at: number, previous: MainContext | undefined): MainContext | undefined {
+  if (message.type === 'conversation_reset') return undefined;
   if (typeof message.parent_tool_use_id === 'string') return previous;
   if (message.type === 'system' && message.subtype === 'compact_boundary') {
     const after = isRecord(message.compact_metadata) ? message.compact_metadata.post_tokens : undefined;
-    return { tokens: typeof after === 'number' ? after : 0, cache: previous?.cache ?? null };
+    return { tokens: typeof after === 'number' ? after : 0, cache: null };
   }
   const usage = message.type === 'assistant' && isRecord(message.message) ? message.message.usage : undefined;
   if (!isRecord(usage) || typeof usage.input_tokens !== 'number') return previous;
@@ -53,6 +56,18 @@ export function savedContext(saved: unknown, conversation: string | undefined): 
   const { at, tier } = cache;
   const read: CacheUse | null = typeof at === 'number' && (tier === '1h' || tier === '5m') ? { at, tier } : null;
   return { tokens: saved.tokens, cache: read };
+}
+
+// What is saved at the end of a turn, for the conversation it ran in: only a known context of a
+// remembered conversation.
+export function contextToSave(context: MainContext | undefined, conversation: string | undefined): SavedContext | undefined {
+  return context && conversation !== undefined ? { ...context, conversation } : undefined;
+}
+
+// Main's context once /compact is sent: nothing more is compacted until a reply or the compaction says
+// how large it is now, so the minute timer does not queue a second one behind it.
+export function contextWhileCompacting(context: MainContext | undefined): MainContext | undefined {
+  return context && { ...context, tokens: 0 };
 }
 
 // What the compaction keeps, sent with /compact. A main acts on its workers' reports with only this
