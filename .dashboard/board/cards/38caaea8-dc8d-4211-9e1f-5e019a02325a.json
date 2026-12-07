@@ -5,7 +5,13 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:44:45.938Z",
-  "updatedAt": "2026-12-07T13:45:54.863Z",
+  "updatedAt": "2026-12-07T13:55:35.120Z",
+  "comments": [
+    {
+      "at": "2026-12-07T13:55:35.120Z",
+      "body": "REPORT 1 of 4: what was measured, and the totals\n\nWindow: 2026-11-30 13:47Z to 2026-12-07 13:47Z, every session log under ~/.claude/projects touched in that week: 2,493 files, 2,301 sessions with a reply, 51,742 replies, 52,478 tool results. Each reply is counted once by its message id, from its own `usage`.\n\nDollars below are notional: the per-token rates are the ones the logs' own `cost-state` lines use, recovered by fitting 1,270 single-model sessions with zero residual. Per million tokens, Opus 5.5: input 4, output 20, cache read 0.2, cache write 5 (5-minute) or 8 (1-hour). Fable 5.2: 8, 40, 0.2, 10, 16. Sonnet 5.5: 2, 10, 0.1, 2.5, 4. Haiku 5.5: 0.1, 0.5, 0.01, 0.125, 0.2. A written token costs 25 to 40 times a read one, so the app's count (`tokensOf` in src/shared/usage/usage.ts adds the four equally) ranks sessions differently from cost.\n\nWeek total: 6,067M tokens, about $3,049.\n\n| part | tokens | notional $ |\n|---|---|---|\n| cache read | 5,843M | 1,166 |\n| cache write | 196M (124M 5-minute, 72M 1-hour) | 1,276 |\n| output | 28M (9M of it thinking) | 606 |\n| uncached input | 0.1M | under 1 |\n\nBy project: new-crm 3,023M / $1,271; dashboard 1,345M / $746; ledger-cli-ui 717M / $432; insta-experiences 481M / $276; tech-news-channel 178M / $161; job-search 190M / $80; accounting 75M / $42; openwrt-config 35M / $21; dotfiles 12M / $13; claude-pr-loop 4M / $7.\n\nBy session kind:\n\n| kind | sessions | replies | tokens | $ | average context per reply |\n|---|---|---|---|---|---|\n| worker (its own turns) | 420 | 19,617 | 2,883M | 1,242 | 146k |\n| review loop agents (192 loops) | 1,069 | 18,982 | 1,437M | 899 | 37k to 93k |\n| main | 13 | 4,490 | 878M | 381 | 195k |\n| simplify finders (167 runs) | 704 | 4,956 | 255M | 286 | 51k |\n| builder subagents a worker spawned | 39 | 2,763 | 548M | 206 | 198k |\n| pr-review finders and verifiers | 47 | 846 | 57M | 33 | 68k |\n\nReview loop by stage: review $290 (184 agents, $1.60 each), fix $313 (349, $0.90), re-review $204 (207, $1.00), final-check $46 (135), conflicts $43 (188). A loop costs $4.70 on average. Last round reached: 60 loops stopped at round 1, 90 at 2, 23 at 3, 18 at 4 to 6.\n\nBy model: Opus 5.5 5,679M / $2,690; Fable 5.2 363M / $346; Sonnet 5.5 23M / $12; Haiku 5.5 2M / under $1. Every top-level session asks for the 1-hour cache; every subagent gets the 5-minute one.\n\nScratch database and scripts are in /tmp/usage-research (nothing in any repository was changed)."
+    }
+  ],
   "column": "Doing",
   "order": 4
 }
