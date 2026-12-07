@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:41:55.231Z",
-  "updatedAt": "2026-12-07T13:50:42.212Z",
+  "updatedAt": "2026-12-07T14:02:23.863Z",
   "branch": "pr-create-runs-gh-in-the-worktree-it-was-ca",
   "pullRequest": 581,
   "comments": [
     {
       "at": "2026-12-07T13:50:42.175Z",
       "body": "Pull request #581 opened: pr create runs gh in the worktree it was called from, not the main checkout https://github.com/naeemba/dashboard/pull/581"
+    },
+    {
+      "at": "2026-12-07T14:02:23.863Z",
+      "body": "Review loop on #581: floor-addressed after 1 round, ready to merge. One low finding, fixed in 1d1eb40f (boardTarget answers named, so pull-request-program.ts no longer works it out again with flagOf; test added in board-target.test.ts); the final check accepted that commit, no re-review round ran behind it. Nothing rejected, nothing waiting on a person, no conflict with main. CI passed on the head commit. The round did not change what the card asked for or its design."
     }
   ],
   "column": "Review",
