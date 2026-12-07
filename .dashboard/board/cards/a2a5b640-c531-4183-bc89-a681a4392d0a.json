@@ -1,0 +1,11 @@
+{
+  "id": "a2a5b640-c531-4183-bc89-a681a4392d0a",
+  "title": "browser type works on the focused element, so text goes into an editor without a ref",
+  "notes": "accounting main: CodeMirror's content had no ref, so after four failed evals the session typed \"Expenses:\" one key a call: 11 browser_press calls and about 20 calls and 2 minutes to change one word.\n\nWanted: browser type without a ref types into the focused element (and press takes a string of text as well as one key, if that is the smaller change); the answer says what changed as type does now. Usage, MCP tool, skill and docs.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:43:48.671Z",
+  "updatedAt": "2026-12-07T13:43:48.671Z",
+  "column": "Backlog",
+  "order": 16
+}
