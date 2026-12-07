@@ -231,4 +231,7 @@ One line per merged change: date and why.
 - 2026-12-07 — `pane model <id> <name>` moves a running worker onto another model, and `pane send`
   asks no report of `/model`, `/effort` or `/fast`: asked for opus everywhere, main sent six
   workers `/model opus` and none switched, a screen taking it as a prompt and a terminal reading
-  the report ask as its argument (workers-decision-22)
+  the report ask as its argument (workers-decision-23)
+- 2026-12-07 — `workers.everyModel` (`dashboard workers --every-model`) puts every worker, review
+  round, resume and subagent on one model at once: running everything on Fable took hand edits and
+  a `/model` in each pane, and pinned subagents stayed where they were (workers-decision-22)

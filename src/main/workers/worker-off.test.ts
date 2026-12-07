@@ -35,7 +35,7 @@ describe('syncedSkills', () => {
 
 describe('workerOff', () => {
   it('turns off the language servers, the unused plugins, the synced skills and the connectors', () => {
-    expect(workerOff({ languageServers: false, extras: false }, claudeHome())).toEqual({
+    expect(workerOff({ languageServers: false, extras: false, everyModel: null }, claudeHome())).toEqual({
       enabledPlugins: { 'lsp@official': false, 'product-tracking-skills@synced': false, 'playwright@claude-plugins-official': false },
       skillOverrides: { 'anthropic-skills:pdf': 'off', 'anthropic-skills:docx': 'off', 'anthropic-skills:xlsx': 'off' },
       disableClaudeAiConnectors: true,
@@ -44,14 +44,19 @@ describe('workerOff', () => {
 
   it('keeps what the settings keep for workers', () => {
     const folder = claudeHome();
-    expect(workerOff({ languageServers: true, extras: true }, folder)).toEqual({});
-    expect(workerOff({ languageServers: true, extras: false }, folder).enabledPlugins)
+    expect(workerOff({ languageServers: true, extras: true, everyModel: null }, folder)).toEqual({});
+    expect(workerOff({ languageServers: true, extras: false, everyModel: null }, folder).enabledPlugins)
       .toEqual({ 'product-tracking-skills@synced': false, 'playwright@claude-plugins-official': false });
-    expect(workerOff({ languageServers: false, extras: true }, folder)).toEqual({ enabledPlugins: { 'lsp@official': false } });
+    expect(workerOff({ languageServers: false, extras: true, everyModel: null }, folder)).toEqual({ enabledPlugins: { 'lsp@official': false } });
+  });
+
+  it('holds every subagent to workers.everyModel, past an Agent call\'s model and an agent\'s own', () => {
+    expect(workerOff({ languageServers: true, extras: true, everyModel: 'fable' }, claudeHome()))
+      .toEqual({ env: { CLAUDE_CODE_SUBAGENT_MODEL: 'fable', CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' } });
   });
 
   it('turns no skill off when none can be read, and the rest still', () => {
-    const off = workerOff({ languageServers: false, extras: false }, temporaryFolder('dashboard-claude-'));
+    const off = workerOff({ languageServers: false, extras: false, everyModel: null }, temporaryFolder('dashboard-claude-'));
     expect(off).not.toHaveProperty('skillOverrides');
     expect(off.disableClaudeAiConnectors).toBe(true);
   });

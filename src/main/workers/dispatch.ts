@@ -100,7 +100,7 @@ const TURN_FAILED_HOOK = { type: 'command' as const, command: 'node "$DASHBOARD_
 // A worker starts with `off` turned off (worker-off.ts): the plugins that only serve a language, whose
 // tsserver is the largest share of its pane while its type errors reach it through the typecheck job,
 // and the connectors, synced skills and plugins no worker used. Main keeps them, as a claude started by
-// hand does.
+// hand does. `off` also carries the env that holds every subagent to workers.everyModel when it is set.
 export const appSessionSettings = (userData: string, kind: 'main' | 'worker', off: WorkerOff) => ({
   hooks: { ...(kind === 'worker' ? WORKER_GUARD_HOOKS : BOARD_GUARD_HOOKS), StopFailure: [{ hooks: [TURN_FAILED_HOOK] }] },
   ...(kind === 'worker' && { idleCompaction: false }),
@@ -159,7 +159,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '                         only that entry.',
     `                         --model, --effort (${EFFORTS.join(', ')}) and --mode choose`,
     '                         what the worker runs on; left out, settings workers.model and',
-    '                         workers.effort, else Claude Code\'s own, and auto mode. With --mode',
+    '                         workers.effort, else Claude Code\'s own, and auto mode;',
+    '                         workers.everyModel (dashboard workers) replaces --model. With --mode',
     '                         default or plan, each call that would ask a person is refused instead,',
     '                         so the worker does only what allow rules let it. board ship takes',
     '                         the same three.',

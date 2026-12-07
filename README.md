@@ -20,15 +20,17 @@ right](docs/screenshots/terminals.png)
   holds them to 4 running in a project and 8 in all (`workers.cap`, `workers.totalCap`); a start
   past either is queued and starts when a slot frees. `--model`, `--effort` and `--mode` on `pane
   start`, `pane run` and `board ship` choose what the worker runs on (`workers.model` and
-  `workers.effort` are the defaults), and `pane model <id> <name>` moves one already running onto
-  another model. A worker starts without the language servers, claude.ai connectors, synced skills
+  `workers.effort` are the defaults); `dashboard workers --every-model fable` puts every worker,
+  review round, resume and subagent on one model from the next start, and `--every-model none`
+  hands each stage its own default back (a worker started under it resumes on it; `pane model`
+  switches one). A worker starts without the language servers, claude.ai connectors, synced skills
   and plugins no worker used, about 15k tokens off each one's prompt (`workers.languageServers`,
-  `workers.extras` give them back). Alt+W on the Claude screen lists
-  main's workers and its queue, Enter goes to one, D withdraws a queued start. Each pane gets a
-  range of ten ports of its own (`PORT`, `DASHBOARD_PORTS`), and on Linux each agent runs in a
-  systemd scope capped at 4G of memory (`agents` in the settings), so one that runs away is killed
-  alone and main is told why. A turn whose model request has had no answer for 15 minutes is
-  interrupted and resumed. Work in another project goes to that project's main: `project open
+  `workers.extras` give them back). Alt+W on the Claude screen lists main's workers and its queue,
+  Enter goes to one, D withdraws a queued start. Each pane gets a range of ten ports of its own
+  (`PORT`, `DASHBOARD_PORTS`), and on Linux each agent runs in a systemd scope capped at 4G of
+  memory (`agents` in the settings), so one that runs away is killed alone and main is told why. A
+  turn whose model request has had no answer for 15 minutes is interrupted and resumed. Work in
+  another project goes to that project's main: `project open
   <name>` names it, and main sends it the task.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one

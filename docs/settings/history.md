@@ -31,5 +31,7 @@ One line per merged change: date and why.
 - 2026-12-03 — Text and surfaces are mixed from the theme's background and foreground, so a theme
   whose black is lighter than its background (Catppuccin Mocha) keeps its bars, dialogs and titles
   readable; a contrast test holds them to WCAG AA under dark, light and low-contrast themes
+- 2026-12-07 — `workers.everyModel`, set by `dashboard workers --every-model`, the one model every
+  session a main starts and its subagents run on (workers-decision-22)
 - 2026-12-07 — `main.idleCompactionTokens`, the context over which an idle main is compacted by the
   app, 150000 by default and 0 for never (chat-decision-18)

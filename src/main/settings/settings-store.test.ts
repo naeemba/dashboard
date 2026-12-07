@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { adoptedSettings, configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeBudget } from './settings-store';
+import { adoptedSettings, configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeSettingsSection } from './settings-store';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
@@ -206,17 +206,24 @@ describe('tidySettingsFile', () => {
   });
 });
 
-describe('writeBudget', () => {
+describe('writeSettingsSection', () => {
   it('sets the cap and leaves every other line as it was', () => {
     const path = file();
     writeFileSync(path, JSON.stringify({ font: { size: 130 }, budget: { other: 1 } }));
-    writeBudget(path, { limit: 'cap', weeklyCap: 74 });
+    writeSettingsSection(path, 'budget', { limit: 'cap', weeklyCap: 74 });
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ font: { size: 130 }, budget: { other: 1, limit: 'cap', weeklyCap: 74 } });
+  });
+
+  it('writes the workers section the same way', () => {
+    const path = file();
+    writeFileSync(path, JSON.stringify({ workers: { cap: 2 } }));
+    writeSettingsSection(path, 'workers', { everyModel: 'fable' });
+    expect(readSettings(path, false).workers).toMatchObject({ cap: 2, everyModel: 'fable' });
   });
 
   it('makes the file when there is none', () => {
     const path = join(temporaryFolder('dashboard-settings-'), 'dashboard', 'settings.json');
-    writeBudget(path, { weeklyCap: 50 });
+    writeSettingsSection(path, 'budget', { weeklyCap: 50 });
     expect(readSettings(path, false).budget).toEqual({ limit: 'cap', weeklyCap: 50, dailyShare: null });
   });
 
@@ -226,7 +233,7 @@ describe('writeBudget', () => {
     const link = file();
     symlinkSync(target, middle);
     symlinkSync(middle, link);
-    writeBudget(link, { weeklyCap: 40 });
+    writeSettingsSection(link, 'budget', { weeklyCap: 40 });
     expect(lstatSync(link).isSymbolicLink()).toBe(true);
     expect(lstatSync(middle).isSymbolicLink()).toBe(true);
     expect(readSettings(target, false).budget).toEqual({ limit: 'cap', weeklyCap: 40, dailyShare: null });
@@ -236,7 +243,7 @@ describe('writeBudget', () => {
     const end = join(temporaryFolder('dashboard-settings-'), 'gone', 'settings.json');
     const link = file();
     symlinkSync(end, link);
-    expect(() => writeBudget(link, { weeklyCap: 40 })).toThrow(`${link} not written: it links to ${end}, whose folder is not there`);
+    expect(() => writeSettingsSection(link, 'budget', { weeklyCap: 40 })).toThrow(`${link} not written: it links to ${end}, whose folder is not there`);
     expect(existsSync(dirname(end))).toBe(false);
   });
 
@@ -244,7 +251,7 @@ describe('writeBudget', () => {
     for (const text of ['{ "font": ', '[1]']) {
       const path = file();
       writeFileSync(path, text);
-      expect(() => writeBudget(path, { weeklyCap: 74 })).toThrow('fix it, then set the budget again');
+      expect(() => writeSettingsSection(path, 'budget', { weeklyCap: 74 })).toThrow('fix it, then set it again');
       expect(readFileSync(path, 'utf8')).toBe(text);
     }
   });
@@ -256,7 +263,7 @@ describe('every settings.json writer', () => {
   const writers: [string, (link: string) => void][] = [
     ['writeSettings', (link) => writeSettings(link, { ...defaultSettings(false), shellCommand: '/bin/fish' }, false)],
     ['tidySettingsFile', (link) => tidySettingsFile(link, false)],
-    ['writeBudget', (link) => writeBudget(link, { weeklyCap: 60 })],
+    ['writeSettingsSection', (link) => writeSettingsSection(link, 'budget', { weeklyCap: 60 })],
   ];
   for (const [name, write] of writers) {
     posixModesOnly(`${name} replaces the link chain's target whole and leaves every link in place`, () => {

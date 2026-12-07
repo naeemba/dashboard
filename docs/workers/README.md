@@ -15,8 +15,9 @@ shipped one (board-decision-8).
 
 Folders: `src/main/workers/`, `src/shared/workers/`.
 
-- Dispatch: `dispatch.ts`, `../../shared/workers/worker-choice.ts` (the model, effort and
-  mode a worker starts on), `../projects/project-named.ts` (the project
+- Dispatch: `dispatch.ts`, `../../shared/workers/worker-choice.ts` (the model, effort
+  and mode a worker starts on, and `workers.everyModel` over them),
+  `../projects/project-named.ts` (the project
   `--project` names), `project-names.ts` (the name each project's sessions go
   by), `worker-channels.ts`, `finished-work.ts` (also whether a worktree's
   branch merged, for `pane finish`, tested in `session-finish.test.ts`, and the
@@ -385,11 +386,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   line, and `pane list` says `running on opus` from then on; a model a screen's
   session does not offer, or for a terminal worker one the project main's session
   does not offer, is refused with the ones it does; under a main in a terminal the
-  name is typed unchecked and `pane list` names no model (workers-decision-22).
+  name is typed unchecked and `pane list` names no model (workers-decision-23).
 - Given a worker in a terminal, when main runs `pane send <id> "/model opus"`
   (or `/effort`, `/fast`), then it is typed as it is, with no report asked and
   the worker not counted at work; sent to a screen, it is refused and names
-  `pane model` (workers-decision-22).
+  `pane model` (workers-decision-23).
 - Given a card is shipped or its review loop starts, when its agent starts, then
   it is told to end its turn with its report to its project's main, and its stop
   is told to that main as a worker's is, carrying that report.
@@ -559,6 +560,18 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   a screen, starts on them again (the session index keeps them by conversation, screen-workers.json
   by screen). A conversation resumed from the drawer does too; one opened by hand keeps its own
   mode. A pane closed for good forgets its model, so a shell later opened there names none.
+- Given `dashboard workers --every-model fable` (settings `workers.everyModel`), when main starts a
+  worker, ships a card, a review round starts or a worker is resumed, then it runs on fable, a
+  typed `--model` too, and `pane list` says `running on fable`; each subagent it starts runs on
+  fable as well, built-in Explore and Plan, an Agent call's `model` and an agent's own `model:`
+  included. The next start takes the change with no restart; one already running keeps its model.
+  `--every-model none` clears it, and each stage starts on its own default again: a review loop's
+  agents on what its workflow pins. A worker started under it resumes on it; `pane model` switches
+  one. A Claude you open by hand keeps Claude Code's own model. A
+  typed skill or command whose frontmatter names a model still runs that turn on it; the work-card
+  skill names none for that reason. The override costs more by design: Fable is about twice Opus
+  on input, output and cache writes, so a week of review-loop agents all on Fable costs about
+  twice as much (workers-decision-22).
 - Given Dashboard on Windows, which has no screen host, when main runs a plain
   `pane run`, then the worker is Claude Code in the terminal, so an app quit
   does not end its turn; `--screen` asks for a screen there, and main's dispatch
