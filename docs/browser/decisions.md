@@ -135,7 +135,10 @@ fits a window the compositor stops drawing, such as on a locked screen; that
 was not reproduced. So `browser eval` asks the page for one frame after each
 script and, when none comes in 500 ms, says under its answer that the window is
 not being drawn and that `dispatchEvent(new Event('scroll'))` after `scrollTo`
-runs a page's scroll listeners meanwhile (page-drawing.ts).
+runs a page's scroll listeners meanwhile (page-drawing.ts). The app waits two
+seconds for that answer and counts a page that has not said as drawing: one
+with an alert open or a fake clock installed never answers, and a minimized
+page's timers fire on the second, so a shorter wait would call it drawing.
 
 ## browser-decision-10: A tab is closed by the agent holding it, never for being idle
 

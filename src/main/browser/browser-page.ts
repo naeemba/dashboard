@@ -15,7 +15,7 @@ import { framesOf, PAGE_ITSELF, scriptPlaceOf, type PageFrame, type ScriptPlace 
 import { unreadableShotNote } from './shot-size';
 import { newRefs, repointRefs, snapshotText, viewOf, type AXNode, type FileInputNode, type Listed, type PageView, type Refs, type SnapshotFrame } from './page-snapshot';
 import { changesBetween } from './page-changes';
-import { DREW_FRAME_SCRIPT, withDrawingNote } from './page-drawing';
+import { DREW_FRAME_SCRIPT, drewFrame, withDrawingNote } from './page-drawing';
 
 // The one module that drives a page's content, over the DevTools protocol browser-views.ts attaches
 // to a tab: the reads the browser command answers (read, screenshot, snapshot, console, network,
@@ -363,12 +363,12 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   // A frame from another site that navigated since the snapshot took its session with it: the
   // protocol's "no session" is said as the frame having left, as a stale ref is. Either answer says
-  // when the tab draws no frames (page-drawing.ts); a page too busy to say counts as drawing.
+  // when the tab draws no frames (page-drawing.ts); a page that does not say in two seconds
+  // counts as drawing.
   async function runScript(id: number, script: string, options: ScriptOptions): Promise<string | Refused> {
     try {
       const answer = await runScriptIn(id, script, options);
-      const stalled = await evaluate(id, DREW_FRAME_SCRIPT).then((drew) => 'value' in drew && drew.value === false, () => false);
-      return withDrawingNote(answer, id, !stalled);
+      return withDrawingNote(answer, id, await drewFrame(evaluate(id, DREW_FRAME_SCRIPT)));
     } catch (error) {
       if (options.frame === null || !STALE_NODE.test(failureText(error))) throw error;
       return frameLeft(id, options.frame);

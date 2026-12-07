@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { withDrawingNote } from './page-drawing';
+import { drewFrame, withDrawingNote } from './page-drawing';
+
+describe('drewFrame', () => {
+  const never = new Promise<never>(() => undefined);
+
+  it('says a tab drew no frame only when the page answered false', async () => {
+    await expect(drewFrame(Promise.resolve({ value: false }), never)).resolves.toBe(false);
+    await expect(drewFrame(Promise.resolve({ value: true }), never)).resolves.toBe(true);
+  });
+
+  it('counts a page that threw, or that the protocol gave up on, as drawing', async () => {
+    await expect(drewFrame(Promise.resolve({ thrown: 'ReferenceError' }), never)).resolves.toBe(true);
+    await expect(drewFrame(Promise.reject(new Error('no answer in 15 seconds')), never)).resolves.toBe(true);
+  });
+
+  it('counts a page that has not said by the deadline as drawing', async () => {
+    await expect(drewFrame(never, Promise.resolve())).resolves.toBe(true);
+  });
+});
 
 describe('withDrawingNote', () => {
   it('leaves the answer of a tab that drew a frame as it is', () => {
