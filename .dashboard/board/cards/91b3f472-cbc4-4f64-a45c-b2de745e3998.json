@@ -1,0 +1,11 @@
+{
+  "id": "91b3f472-cbc4-4f64-a45c-b2de745e3998",
+  "title": "pr land and pr wait answers: a kept pane is said, no fixed minute without CI, and a failed check names what failed",
+  "notes": "- `pr land` merged and kept the pane without a line main looks for; main reported the pane empty twice and the person asked \"what is the open pane?\" (new-crm), and \"why the pane is open?\" (dashboard, \"kept 1:1: it has the keyboard\" above the verdict).\n- tech-news-channel has no CI: each land waited the fixed NO_CHECKS_WAIT_MS minute before \"merged …, a repository with no CI\": 9 lands, about a minute each, in the foreground before an hourly deadline.\n- `pr wait` on a failure printed the status table about six times, then \"a check failed\"; finding the flaky test (not in the diff) took 7 calls and a wrong-folder vitest run.\n- Main greps the land's output file for the verdict after every background land (11 times in ledger).\n\nWanted: when a land keeps the pane, its last line says so with the reason and `pane finish <id>`, in the verdict line itself; the checks count is asked before the wait and the wait skipped when the repository has none (or remembered per repository); a failed wait prints the failing job's test names and assertion lines and whether those files are in the diff, without the repeated table; the verdict is the only thing on the last line so a completion notice carries it.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:44:03.006Z",
+  "updatedAt": "2026-12-07T13:44:03.007Z",
+  "column": "Backlog",
+  "order": 18
+}
