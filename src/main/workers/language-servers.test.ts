@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claudeFolder, languageServerPlugins, languageServersOff, pluginsTurnedOff, servesOnlyLanguages } from './language-servers';
+import { claudeFolder, languageServerPlugins, pluginsTurnedOff, servesOnlyLanguages } from './language-servers';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 const SERVER = { typescript: { command: 'typescript-language-server', args: ['--stdio'], extensionToLanguage: { '.ts': 'typescript' } } };
@@ -72,14 +72,6 @@ describe('languageServerPlugins', () => {
       plugins: { 'own@nowhere': [{ installPath: own }], 'own@broken': [{ installPath: own }], 'gone@nowhere': [], 'odd@nowhere': 'x', 'bare': [{}] },
     });
     expect(languageServerPlugins(folder).sort()).toEqual(['own@broken', 'own@nowhere']);
-  });
-});
-
-describe('languageServersOff', () => {
-  it('turns none off when the settings keep language servers for workers', () => {
-    const folder = claudeHome();
-    expect(languageServersOff(true, folder)).toEqual([]);
-    expect(languageServersOff(false, folder)).toHaveLength(3);
   });
 });
 

@@ -1018,3 +1018,27 @@ lookups, and `pane report 4:1` answered `not a pane of this project` for the rel
   let go of, by whom (the session that ran `pane release` or `finish`, else the app) and its last
   message, until the next worker there is let go of. `pane report` answers with it, from any
   project, while the pane is not open again; an open pane answers as before.
+
+## workers-decision-20: A worker starts without the extras no worker used
+
+**Every worker, terminal or screen, starts with the claude.ai connectors, the skills synced from
+claude.ai, and the `product-tracking-skills@synced` and `playwright@claude-plugins-official` plugins
+off; main and a claude started by hand keep them** (`src/main/workers/worker-off.ts`, through
+`appSessionSettings`). Measured with `claude -p` runs (research card 38caaea8, 2026-12-07): a
+worker's prompt prefix went from 40,109 tokens to 25,189 with these and the language servers off,
+a subagent's from 28,052 to 20,705, and no worker used any of them in the week measured.
+
+- **What each removes**: `disableClaudeAiConnectors: true`, Figma and Claude Docs, 4,440 tokens;
+  `skillOverrides` with `anthropic-skills:<name>` set `off` for each synced skill, 3,218;
+  `enabledPlugins` false for the two plugins, 1,326 and 585.
+- **The synced skills are read at each start** from each account's `skills/synced/*/manifest.json`
+  in Claude Code's folder, as the language servers are from the plugin manifests: a written list
+  misses the next skill synced. An unreadable manifest turns no skill off.
+- **Tried and no switch**: `enabledPlugins` for `anthropic-skills@synced` (synced skills are no
+  plugin); `CLAUDE_CODE_SYNC_SKILLS=0`; `--strict-mcp-config` with an empty config, which also
+  takes codegraph and the dashboard server away.
+- **Left on**: Claude in Chrome, which a screen turns on (chat-chrome.ts) as the browser's named
+  fallback; ponytail and superpowers, which change how a worker writes code and are the person's
+  to turn off.
+- **`workers.extras: true`** in the settings file, or its Workers row, gives workers them back,
+  read at each worker's start.

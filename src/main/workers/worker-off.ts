@@ -1,0 +1,49 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
+import { isRecord } from '../../shared/app/is-record';
+import { readRecord } from '../app/string-record-file';
+import { languageServerPlugins, pluginsTurnedOff } from './language-servers';
+
+// What a worker's settings turn off, merged into them by appSessionSettings; main and a claude started
+// by hand keep all of it. Besides the language servers (language-servers.ts), the extras no worker used
+// in the week measured (2026-12-07): the claude.ai connectors (4.4k tokens of a worker's prefix), the
+// skills synced from claude.ai (3.2k), and two plugins (1.9k). workers.extras in the settings file keeps
+// the extras for workers. Not here: Claude in Chrome, which screens turn on (chat-chrome.ts), and the
+// plugins that change how a worker writes code, which are the person's to turn off (docs/workers).
+export type WorkerOff = {
+  enabledPlugins?: Record<string, false>;
+  skillOverrides?: Record<string, 'off'>;
+  disableClaudeAiConnectors?: true;
+};
+
+export type WorkerKeeps = { languageServers: boolean; extras: boolean };
+
+// Plugins rather than synced skills, so enabledPlugins turns them off by name.
+export const UNUSED_PLUGINS = ['product-tracking-skills@synced', 'playwright@claude-plugins-official'];
+
+// The skills synced from claude.ai, read at each start from each account's manifest under
+// skills/synced (a list written here would miss the next one synced). Anything unreadable is no skill.
+export function syncedSkills(folder: string): string[] {
+  const synced = path.join(folder, 'skills', 'synced');
+  let accounts: string[];
+  try {
+    accounts = readdirSync(synced);
+  } catch {
+    return [];
+  }
+  return accounts.flatMap((account) => {
+    const skills = readRecord(path.join(synced, account, 'manifest.json')).skills;
+    return Array.isArray(skills) ? skills.flatMap((skill) => (isRecord(skill) && typeof skill.name === 'string' ? [skill.name] : [])) : [];
+  });
+}
+
+// `folder` is Claude Code's own (claudeFolder).
+export function workerOff(keeps: WorkerKeeps, folder: string): WorkerOff {
+  const plugins = [...(keeps.languageServers ? [] : languageServerPlugins(folder)), ...(keeps.extras ? [] : UNUSED_PLUGINS)];
+  const skills = keeps.extras ? [] : syncedSkills(folder);
+  return {
+    ...(plugins.length > 0 && { enabledPlugins: pluginsTurnedOff(plugins) }),
+    ...(skills.length > 0 && { skillOverrides: Object.fromEntries(skills.map((name) => [`anthropic-skills:${name}`, 'off' as const])) }),
+    ...(!keeps.extras && { disableClaudeAiConnectors: true as const }),
+  };
+}

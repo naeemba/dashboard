@@ -78,6 +78,11 @@ describe('parseSettings', () => {
     expect(parseSettings({ workers: { languageServers: 'yes' } }, false).workers.languageServers).toBe(false);
   });
 
+  it('starts workers without the extras unless the file turns them on', () => {
+    expect(parseSettings({}, false).workers.extras).toBe(false);
+    expect(parseSettings({ workers: { extras: true } }, false).workers.extras).toBe(true);
+  });
+
   it('checks for updates unless the file turns it off', () => {
     expect(parseSettings({}, false).updates).toEqual({ check: true });
     expect(parseSettings({ updates: { check: false } }, false).updates).toEqual({ check: false });
@@ -406,7 +411,7 @@ describe('capMoved', () => {
 
   // Every field of workers but these is a cap: a new one this list does not name fails here until
   // capMoved compares it, or it is named as no cap.
-  const NOT_CAPS = ['stallMinutes', 'languageServers', 'model', 'effort'];
+  const NOT_CAPS = ['stallMinutes', 'languageServers', 'extras', 'model', 'effort'];
   it.each(Object.keys(settings.workers).filter((field) => !NOT_CAPS.includes(field)))('says a move of %s, and to no cap', (field) => {
     expect(moved(field, 99)).toBe(true);
     expect(moved(field, null)).toBe(true);

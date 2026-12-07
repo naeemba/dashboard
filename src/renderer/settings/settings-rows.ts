@@ -197,6 +197,7 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   rows.push({ kind: 'worker-cap', field: 'cap', label: 'Main\'s workers running at once, in one project', value: String(settings.workers.cap ?? '') });
   rows.push({ kind: 'worker-cap', field: 'totalCap', label: 'Main\'s workers running at once, across the app', value: String(settings.workers.totalCap ?? '') });
   rows.push(toggleRow(settings, 'languageServers', 'Start Claude Code\'s language servers in workers (main always does)'));
+  rows.push(toggleRow(settings, 'extras', 'Start claude.ai connectors, synced skills and Playwright in workers (main always does)'));
   rows.push({ kind: 'heading', label: 'Jobs' });
   rows.push({ kind: 'job-setting', field: 'slots', label: 'Heavy runs at once on the machine', value: String(settings.jobs.slots) });
   rows.push({ kind: 'job-setting', field: 'loadPerCore', label: 'Start another only under this load per core', value: String(settings.jobs.loadPerCore) });

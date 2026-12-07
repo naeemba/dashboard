@@ -53,11 +53,13 @@ export type Settings = {
   // null for no cap ("none" in the file). A start past either waits in the pane pool's queue
   // (docs/workers). stallMinutes: how long one at work goes with no sign of life before it is shown
   // stalled and main is told (stall.ts), by hand only. languageServers: whether a worker starts
-  // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts). model and
+  // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts). extras:
+  // whether it starts the claude.ai connectors, synced skills and the plugins no worker used, off as
+  // shipped (workers/worker-off.ts). model and
   // effort: what a worker main starts runs on when its start names none, null for Claude Code's own,
   // by hand only (worker-choice.ts).
   workers: {
-    cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean;
+    cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean; extras: boolean;
     model: WorkerChoice['model']; effort: WorkerChoice['effort'];
   };
   // The job queue's slots and the machine a further job waits for (job-settings.ts).
@@ -74,6 +76,7 @@ export const TOGGLES = {
   updates: ['updates', 'check'],
   errors: ['errors', 'notify'],
   languageServers: ['workers', 'languageServers'],
+  extras: ['workers', 'extras'],
 } as const;
 export type ToggleName = keyof typeof TOGGLES;
 
@@ -209,7 +212,7 @@ export function defaultSettings(isMac: boolean): Settings {
     errors: { notify: true },
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
-    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, model: null, effort: null },
+    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
   };
@@ -332,6 +335,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       totalCap: storedTotalCap === undefined ? defaults.workers.totalCap : storedTotalCap,
       stallMinutes: typeof stallMinutes === 'number' && stallMinutes > 0 ? stallMinutes : defaults.workers.stallMinutes,
       languageServers: toggle('languageServers'),
+      extras: toggle('extras'),
       model: modelOf(workerModel),
       effort: isEffort(workerEffort) ? workerEffort : null,
     },
