@@ -143,7 +143,8 @@ pane's terminal. On Windows the terminal is the default, since a screen's turn t
 app, and --screen asks for a screen. --model (a name or an alias, passed on as typed), --effort
 (${EFFORTS.join(', ')}) and --mode (${PERMISSION_MODES.join(', ')}) are what the worker
 runs on, on a screen its foot shows them; left out, settings workers.model and workers.effort, else
-Claude Code's own, and auto mode. A worker never waits on a person: with --mode default or plan,
+Claude Code's own, and auto mode. settings workers.everyModel, when set (dashboard workers), replaces
+the model, a typed --model too. A worker never waits on a person: with --mode default or plan,
 each call that would ask one is refused instead, so it does only what allow rules let it, and plan
 ends in a plan, not the work. A queued start keeps them, and a worker resumed after a restart
 starts on them again. send types the text into the pane and presses Enter, or hands it to a

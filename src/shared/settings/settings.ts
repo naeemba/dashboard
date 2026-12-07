@@ -56,10 +56,12 @@ export type Settings = {
   // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts). extras:
   // whether it starts the claude.ai connectors, synced skills and the plugins no worker used, off as
   // shipped (workers/worker-off.ts). model and effort: what a worker main starts runs on when its
-  // start names none, null for Claude Code's own, by hand only (worker-choice.ts).
+  // start names none, null for Claude Code's own, by hand only (worker-choice.ts). everyModel: the
+  // model every session a main starts and each of its subagents runs on, past any it chose, null for
+  // each stage's own (withEveryModel); set by `dashboard workers --every-model` or by hand.
   workers: {
     cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean; extras: boolean;
-    model: WorkerChoice['model']; effort: WorkerChoice['effort'];
+    model: WorkerChoice['model']; effort: WorkerChoice['effort']; everyModel: WorkerChoice['model'];
   };
   // The job queue's slots and the machine a further job waits for (job-settings.ts).
   jobs: JobSettings;
@@ -211,7 +213,7 @@ export function defaultSettings(isMac: boolean): Settings {
     errors: { notify: true },
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
-    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null },
+    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, extras: false, model: null, effort: null, everyModel: null },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
   };
@@ -276,7 +278,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const storedCap = workerCap(asRecord(raw.workers).cap);
   const storedTotalCap = workerCap(asRecord(raw.workers).totalCap);
   const stallMinutes = asRecord(raw.workers).stallMinutes;
-  const { model: workerModel, effort: workerEffort } = asRecord(raw.workers);
+  const { model: workerModel, effort: workerEffort, everyModel } = asRecord(raw.workers);
   // A number only: the file never holds a percentage as text.
   const percentage = (stored: unknown): number | null => (typeof stored === 'number' ? budgetPercentage(stored) : null);
   // A toggle the file holds as a boolean, or the shipped one.
@@ -337,6 +339,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       extras: toggle('extras'),
       model: modelOf(workerModel),
       effort: isEffort(workerEffort) ? workerEffort : null,
+      everyModel: modelOf(everyModel),
     },
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),

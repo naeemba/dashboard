@@ -103,24 +103,26 @@ export function tidySettingsFile(file: string, isMac: boolean): void {
   }
 }
 
-// The port of settings.cap and settings.pace (`budget --cap`, `budget --pace`), the file's second
-// writer beside settings.write: the app need not be running, and a running one adopts the change when
-// the file does (adoptedSettings). Only the given budget fields change; every other line is written
-// back as it was. A file that does not read as an object is refused rather than replaced: the budget
-// is not worth the rest of somebody's settings.
-export function writeBudget(file: string, fields: Partial<Settings['budget']>): void {
+// The port of settings.cap, settings.pace (`budget --cap`, `budget --pace`) and settings.everyModel
+// (`workers --every-model`), the file's second writer beside settings.write: the app need not be
+// running, and a running one adopts the change when the file does (adoptedSettings). Only the given
+// fields of the section change; every other line is written back as it was. A file that does not read
+// as an object is refused rather than replaced: one setting is not worth the rest of somebody's.
+export function writeSettingsSection<Section extends 'budget' | 'workers'>(file: string, section: Section, fields: Partial<Settings[Section]>): void {
   const text = readText(file);
   let stored: unknown;
   try {
     stored = JSON.parse(text ?? '{}');
   } catch {
-    throw new ExpectedFailure(`${file} does not read as JSON; fix it, then set the budget again`);
+    throw new ExpectedFailure(`${file} does not read as JSON; fix it, then set it again`);
   }
-  if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set the budget again`);
-  const budget = isRecord(stored.budget) ? stored.budget : {};
-  const refusal = writePrivately(file, serialize({ ...stored, budget: { ...budget, ...fields } }));
+  if (!isRecord(stored)) throw new ExpectedFailure(`${file} does not hold an object; fix it, then set it again`);
+  const kept = isRecord(stored[section]) ? stored[section] : {};
+  const refusal = writePrivately(file, serialize({ ...stored, [section]: { ...kept, ...fields } }));
   if (refusal !== undefined) throw new ExpectedFailure(refusal.refused);
 }
+
+export const writeBudget = (file: string, fields: Partial<Settings['budget']>): void => writeSettingsSection(file, 'budget', fields);
 
 // What the app takes from the file when it changes on disk: `budget --cap`, or an edit by hand. Null
 // leaves the app's settings as they are: a file that is gone (the app's own next write brings it back,

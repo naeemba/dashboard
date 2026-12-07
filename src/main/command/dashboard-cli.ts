@@ -3,6 +3,7 @@ import { BROWSER_USAGE } from '../browser/browser-cli';
 import { PROJECT_USAGE } from '../projects/project-cli';
 import { SESSION_USAGE } from '../workers/session-cli';
 import { BUDGET_USAGE } from './budget-cli';
+import { WORKERS_USAGE } from './workers-cli';
 import { DOCS_USAGE } from './docs-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
@@ -21,7 +22,7 @@ import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'browser' | 'job' | 'feedback' | 'mcp';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'mcp';
 
 const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -31,6 +32,7 @@ const NOUNS = new Map<string, Noun>([
   ['pr', 'pr'],
   ['docs', 'docs'],
   ['budget', 'budget'],
+  ['workers', 'workers'],
   ['browser', 'browser'],
   ['job', 'job'],
   ['feedback', 'feedback'],
@@ -50,6 +52,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard pr land <n>         wait for a pull request's checks, then merge the commit they passed on
   dashboard docs <command>      the next docs id free for a feature, past the base branch and open pull requests
   dashboard budget [<flags>]    the 7-day usage against the cap or daily pace you set once; exits 1 at it
+  dashboard workers [<flags>]   what the sessions a main starts run on; --every-model puts all of them on one
   dashboard browser <command>   open, read, screenshot and click in the project's browser tabs, from a pane
   dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
   dashboard feedback <text>     tell the app what got in your way; feedback list reads what agents and the app recorded
@@ -59,7 +62,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
 
 pane, board ship and review, a board move into Ship or Review, and project open, close and focus
 need the running app and start it when none answers; every other board verb and move, and project
-list, find, init, add, set and remove, work on files alone; pr needs only gh, docs git and gh or glab, budget nothing. Outside a pane the command does not know which project you
+list, find, init, add, set and remove, work on files alone; pr needs only gh, docs git and gh or glab, budget and workers nothing. Outside a pane the command does not know which project you
 mean: board uses the folder you are in, or --project <name>; pane claim needs --project; browser
 runs only in a pane.`;
 
@@ -92,6 +95,7 @@ Needs no app. The words after \`pr\` are these:
 ${PULL_REQUEST_USAGE}`,
   docs: `dashboard ${DOCS_USAGE}`,
   budget: `dashboard ${BUDGET_USAGE}`,
+  workers: `dashboard ${WORKERS_USAGE}`,
   browser: `dashboard browser — the browser tabs of a project open in the app, driven by the agent in a pane
 
 Only in a pane: a tab is held by the pane that opened or claimed it. The words after \`browser\` are these:
@@ -108,7 +112,7 @@ ${JOB_USAGE}`,
 
 Every Claude screen the app starts has it as the dashboard server. Each tool runs this command with
 its words, so it answers and refuses as the command does; a screenshot answers with the picture.
-Outside the app: claude mcp add dashboard -- dashboard mcp. board, project and budget work there;
+Outside the app: claude mcp add dashboard -- dashboard mcp. board, project, budget and workers work there;
 pane, browser and job need a pane's environment.`,
 };
 

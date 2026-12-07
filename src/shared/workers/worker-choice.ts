@@ -47,6 +47,19 @@ export function withDefaults(choice: WorkerChoice, defaults: Pick<WorkerChoice, 
   return { ...choice, model: choice.model ?? defaults.model, effort: choice.effort ?? defaults.effort };
 }
 
+// settings workers.everyModel, null for none: the model replaces the one a start chose, a typed --model
+// included, since it is the switch for running everything on one model at once and main types --model
+// out of habit. Effort and mode stay as chosen.
+export function withEveryModel(choice: WorkerChoice, everyModel: string | null): WorkerChoice {
+  return everyModel === null ? choice : { ...choice, model: everyModel };
+}
+
+// The same model for each subagent the session starts: without FORCE, Claude Code lets an Agent call's
+// model and an agent's own frontmatter win over CLAUDE_CODE_SUBAGENT_MODEL (docs/workers).
+export function everyModelEnvironment(everyModel: string | null): Record<string, string> | undefined {
+  return everyModel === null ? undefined : { CLAUDE_CODE_SUBAGENT_MODEL: everyModel, CLAUDE_CODE_SUBAGENT_MODEL_FORCE: '1' };
+}
+
 // Claude Code's flags for a terminal worker, the mode always: a worker left in Claude Code's own
 // default mode would stop to ask. A Claude of yours resumed passes no fallback mode, so it is not
 // switched to auto behind your back.

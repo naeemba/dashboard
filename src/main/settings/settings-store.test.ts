@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { adoptedSettings, configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeBudget } from './settings-store';
+import { adoptedSettings, configFolder, readSettings, settingsFilePath, tidySettingsFile, writeSettings, writeBudget, writeSettingsSection } from './settings-store';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesOnly } from '../testing/windows-skips';
@@ -214,6 +214,13 @@ describe('writeBudget', () => {
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ font: { size: 130 }, budget: { other: 1, limit: 'cap', weeklyCap: 74 } });
   });
 
+  it('writes the workers section the same way', () => {
+    const path = file();
+    writeFileSync(path, JSON.stringify({ workers: { cap: 2 } }));
+    writeSettingsSection(path, 'workers', { everyModel: 'fable' });
+    expect(readSettings(path, false).workers).toMatchObject({ cap: 2, everyModel: 'fable' });
+  });
+
   it('makes the file when there is none', () => {
     const path = join(temporaryFolder('dashboard-settings-'), 'dashboard', 'settings.json');
     writeBudget(path, { weeklyCap: 50 });
@@ -244,7 +251,7 @@ describe('writeBudget', () => {
     for (const text of ['{ "font": ', '[1]']) {
       const path = file();
       writeFileSync(path, text);
-      expect(() => writeBudget(path, { weeklyCap: 74 })).toThrow('fix it, then set the budget again');
+      expect(() => writeBudget(path, { weeklyCap: 74 })).toThrow('fix it, then set it again');
       expect(readFileSync(path, 'utf8')).toBe(text);
     }
   });

@@ -4,6 +4,7 @@ import { isRecord } from '../../shared/app/is-record';
 import { readRecord } from '../app/string-record-file';
 import type { Settings } from '../../shared/settings/settings';
 import { languageServerPlugins } from './language-servers';
+import { everyModelEnvironment } from '../../shared/workers/worker-choice';
 
 // What a worker's settings turn off, merged into them by appSessionSettings; main and a claude started
 // by hand keep all of it. Besides the language servers (language-servers.ts), the extras no worker used
@@ -11,13 +12,17 @@ import { languageServerPlugins } from './language-servers';
 // skills synced from claude.ai (3.2k), and two plugins (1.9k). workers.extras in the settings file keeps
 // the extras for workers. Not here: Claude in Chrome, which screens turn on (chat-chrome.ts), and the
 // plugins that change how a worker writes code, which are the person's to turn off (docs/workers).
+// With workers.everyModel set, it also holds every subagent to that model (everyModelEnvironment): read
+// at each start, so the next start takes a change, and in the settings, which a screen and a terminal
+// worker both carry, where the pane's environment is the shell's from before the change.
 export type WorkerOff = {
   enabledPlugins?: Record<string, false>;
   skillOverrides?: Record<string, 'off'>;
   disableClaudeAiConnectors?: true;
+  env?: Record<string, string>;
 };
 
-type WorkerKeeps = Pick<Settings['workers'], 'languageServers' | 'extras'>;
+type WorkerKeeps = Pick<Settings['workers'], 'languageServers' | 'extras' | 'everyModel'>;
 
 // Plugins rather than synced skills, so enabledPlugins turns them off by name.
 const UNUSED_PLUGINS = ['product-tracking-skills@synced', 'playwright@claude-plugins-official'];
@@ -46,7 +51,9 @@ export function syncedSkills(folder: string): string[] {
 export function workerOff(keeps: WorkerKeeps, folder: string): WorkerOff {
   const plugins = [...(keeps.languageServers ? [] : languageServerPlugins(folder)), ...(keeps.extras ? [] : UNUSED_PLUGINS)];
   const skills = keeps.extras ? [] : syncedSkills(folder);
+  const env = everyModelEnvironment(keeps.everyModel);
   return {
+    ...(env !== undefined && { env }),
     ...(plugins.length > 0 && { enabledPlugins: Object.fromEntries(plugins.map((id) => [id, false as const])) }),
     ...(skills.length > 0 && { skillOverrides: Object.fromEntries(skills.map((name) => [`anthropic-skills:${name}`, 'off' as const])) }),
     ...(!keeps.extras && { disableClaudeAiConnectors: true as const }),
