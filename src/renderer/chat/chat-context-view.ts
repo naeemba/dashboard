@@ -6,7 +6,7 @@ import { formatTokens } from '../../shared/usage/usage';
 import { failureText } from '../../shared/errors/failure';
 import { anchoredPopup, type PopupRow, type PopupSection } from '../app/anchored-popup';
 import { docOverlay } from '../drawer/doc-viewer';
-import { piece } from './chat-foot-view';
+import { meterBar, piece } from './chat-foot-view';
 import { firstShow } from './chat-first-show';
 import { createMeasureRefresh } from './chat-measure-refresh';
 import { iconOnlyButton } from '../app/icons';
@@ -45,9 +45,7 @@ type Taken = { picked: Picked; key?: string };
 const BACK: Taken = { picked: { kind: 'back' } };
 
 function row(each: LevelRow): PopupRow<Taken> {
-  const bar = piece('chat-meter-bar', '');
-  bar.style.setProperty('--tone', each.tone ? `var(--${each.tone})` : 'var(--line)');
-  bar.style.setProperty('--used', `${Math.min(100, each.percentage)}%`);
+  const bar = meterBar(each.percentage, each.tone);
   const name = piece('chat-context-name', each.name);
   if (each.detail) name.append(piece('chat-context-detail', ` ${each.detail}`));
   return {

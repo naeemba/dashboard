@@ -102,7 +102,7 @@
   width: auto;
   height: 3px;
 }
-.chat-usage-dialog .chat-meter-bar.empty { visibility: hidden; }
+.anchored-dialog .chat-meter-bar.empty { visibility: hidden; }
 .chat-usage-value { font-variant-numeric: tabular-nums; text-align: right; }
 .chat-usage-detail { color: var(--muted); }
 

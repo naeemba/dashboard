@@ -16,6 +16,16 @@ export function piece(className: string, text: string): HTMLSpanElement {
   return span;
 }
 
+// A popup row's thin bar, filled to `percentage` in a theme colour, the line's with none; hidden for a
+// row with no percentage, so the columns still line up.
+export function meterBar(percentage: number | null, tone: string | null): HTMLSpanElement {
+  const bar = piece('chat-meter-bar', '');
+  bar.style.setProperty('--tone', tone ? `var(--${tone})` : 'var(--line)');
+  bar.style.setProperty('--used', `${Math.min(100, percentage ?? 0)}%`);
+  bar.classList.toggle('empty', percentage === null);
+  return bar;
+}
+
 function toned(element: HTMLElement, tone: StatusTone): HTMLElement {
   // Each tone is a theme colour of the same name; plain is the text's own.
   element.style.setProperty('--tone', `var(--${tone === 'plain' ? 'text' : tone})`);

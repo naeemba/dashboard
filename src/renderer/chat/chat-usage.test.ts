@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMeasure, RateLimits } from '../../shared/chat/chat-status';
 import { money, resetText, usageSections, type UsageRow } from './chat-usage';
+import type { Settings } from '../../shared/settings/settings';
 import { NO_USAGE, type UsageSnapshot } from '../../shared/usage/usage';
 
 // Wednesday 2 December 2026, 10:00 local time.
@@ -16,9 +17,9 @@ function measureWith(limits: RateLimits | null, rest: Partial<ChatMeasure> = {})
     plan: { subscription: 'max', limits }, breakdown: empty, at: NOW - 3 * 60_000, ...rest,
   };
 }
-const capped = { limit: 'cap', weeklyCap: 50, dailyShare: null } as const;
+const capped: Settings['budget'] = { limit: 'cap', weeklyCap: 50, dailyShare: null };
 const names = (rows: UsageRow[]) => rows.map((row) => row.name);
-const rowsOf = (measure: ChatMeasure, usage: UsageSnapshot = NO_USAGE, budget: typeof capped | { limit: 'none' | 'pace'; weeklyCap: null; dailyShare: number | null } = capped) =>
+const rowsOf = (measure: ChatMeasure, usage: UsageSnapshot = NO_USAGE, budget: Settings['budget'] = capped) =>
   usageSections(measure, budget, usage, NOW);
 
 describe('usageSections', () => {

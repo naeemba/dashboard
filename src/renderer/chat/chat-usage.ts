@@ -1,7 +1,8 @@
 import { relativeAge, timeOf } from '../../shared/app/age';
 import { todaysCap } from '../../shared/settings/budget-cap';
 import type { Settings } from '../../shared/settings/settings';
-import { formatTokens, weekdayIndex, type UsageSnapshot } from '../../shared/usage/usage';
+import { formatTokens, WEEK_DAYS, weekdayIndex, type UsageSnapshot } from '../../shared/usage/usage';
+import { baseName } from '../../shared/app/base-name';
 import { clockTime, toneOf, type ChatMeasure, type RateLimits, type StatusTone } from '../../shared/chat/chat-status';
 
 // The usage popup's rows, opened from the plan meters in a Claude screen's foot: every limit window
@@ -27,16 +28,20 @@ const DAY_MS = 24 * 3_600_000;
 // "resets 7:20am" within a day, "resets Fri 3:30pm" further off, as a 7-day window usually is.
 export function resetText(resetsAt: string | null, now: number): string | null {
   const at = timeOf(resetsAt ?? undefined);
-  const clock = at === undefined ? null : clockTime(at);
-  if (at === undefined || clock === null) return null;
-  if (at - now < DAY_MS) return `resets ${clock}`;
-  return `resets ${new Date(at).toLocaleDateString('en', { weekday: 'short' })} ${clock}`;
+  if (at === undefined) return null;
+  const clock = clockTime(at);
+  if (clock === null) return null;
+  return at - now < DAY_MS ? `resets ${clock}` : `resets ${WEEK_DAYS[weekdayIndex(at)]} ${clock}`;
+}
+
+// A share as each row with one reads: its bar's length and tone, and the figure. Nothing for none.
+function share(percentage: number | null): Pick<UsageRow, 'percentage' | 'tone' | 'value'> {
+  return percentage === null ? { percentage, tone: null, value: '' } : { percentage, tone: toneOf(percentage), value: `${Math.floor(percentage)}%` };
 }
 
 function windowRow(key: string, name: string, window: Window, now: number): UsageRow[] {
   if (typeof window?.utilization !== 'number') return [];
-  const percentage = window.utilization;
-  return [{ key, name, percentage, tone: toneOf(percentage), value: `${Math.floor(percentage)}%`, detail: resetText(window.resets_at, now) }];
+  return [{ key, name, ...share(window.utilization), detail: resetText(window.resets_at, now) }];
 }
 
 // An amount in the currency's minor units, cents for USD, as the session reports extra usage.
@@ -55,8 +60,7 @@ function extraRow(extra: RateLimits['extra_usage']): UsageRow[] {
   const { utilization, used_credits: used, monthly_limit: limit, currency } = extra;
   const spend = used === null ? null : limit === null ? `${money(used, currency)} spent, no monthly limit` : `${money(used, currency)} of ${money(limit, currency)}`;
   return [{
-    key: 'extra', name: 'Extra usage', percentage: utilization, tone: utilization === null ? null : toneOf(utilization),
-    value: utilization === null ? '' : `${Math.floor(utilization)}%`,
+    key: 'extra', name: 'Extra usage', ...share(utilization),
     detail: [extra.is_enabled ? 'on' : 'off', spend].filter((part) => part !== null).join(' · '),
   }];
 }
@@ -106,7 +110,7 @@ function tokenRows(usage: UsageSnapshot, now: number): UsageRow[] {
     .filter(([, totals]) => totals.week > 0)
     .sort(([, one], [, other]) => other.week - one.week)
     .map(([path, totals]) => read(
-      `tokens:${path}`, path.split(/[\\/]/).filter(Boolean).at(-1) ?? path,
+      `tokens:${path}`, baseName(path),
       `${formatTokens(usage.days[path]?.[today] ?? 0)} today`, `${formatTokens(totals.week)} this week`,
     ));
   return rows.length > 0 ? rows : [read('tokens', 'Nothing counted', '', 'no open project has spent a token this week')];
