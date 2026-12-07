@@ -8,6 +8,7 @@ import {
   mainRefusal,
   nextAttempt,
   otherRunGoing,
+  pullRequestReadmeRefusal,
   readmeRefusal,
   runOutcome,
   runnerlessLegs,
@@ -231,5 +232,18 @@ describe('readmeRefusal', () => {
     expect(refusal).toContain('  #4 Browser key (a key or action)\n');
     expect(refusal).toContain('  #5 Installer (install or platform support)\n');
     expect(refusal).not.toContain('#6');
+  });
+});
+
+describe('pullRequestReadmeRefusal', () => {
+  it('flags #530 as a pull request, naming what made it user-facing and the label that lets it through', () => {
+    const refusal = pullRequestReadmeRefusal(friction.files);
+    expect(refusal).toContain('(a key or action, a screen or manager tab, a command verb or MCP tool, the help dialog)');
+    expect(refusal).toContain('add the readme-ok label');
+  });
+
+  it('lets it through once it touches README.md, or when nothing in it is user-facing', () => {
+    expect(pullRequestReadmeRefusal([...friction.files, 'README.md'])).toBe('');
+    expect(pullRequestReadmeRefusal(['src/renderer/app/app.css', 'src/main/jobs/job-cli.test.ts'])).toBe('');
   });
 });

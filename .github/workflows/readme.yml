@@ -1,0 +1,26 @@
+name: README
+
+# The release's README stop (workflow-decision-18), asked of each pull request instead: a user-facing
+# change with README.md left alone fails here, unless the pull request carries the readme-ok label.
+# Its own workflow so adding or removing the label re-runs only this check, not the whole CI.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  readme:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'readme-ok') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit and its first parent, the base.
+          fetch-depth: 2
+      # The runner's own node is enough; nothing is installed.
+      - name: Refuse a user-facing change the README did not follow
+        run: |
+          refusal=$(node scripts/release-checks-step.mjs readme-pr)
+          [ -z "$refusal" ] || { echo "::error file=README.md::$refusal"; exit 1; }
