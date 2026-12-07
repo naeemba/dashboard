@@ -222,3 +222,6 @@ One line per merged change: date and why.
 - 2026-12-07 — `pane start`, `pane run` and `board ship` take `--model`, `--effort` and `--mode` for
   the worker they start, with `workers.model` and `workers.effort` settings for when none is named:
   every worker ran on whatever Claude Code defaulted to, and only a screen could change it, by hand
+- 2026-12-07 — Workers start without the claude.ai connectors, synced skills and the Playwright and
+  product-tracking plugins, `workers.extras` turning them back on: no worker used them, and they
+  were about 9k tokens of every worker's prompt and 7k of each subagent's

@@ -9,6 +9,11 @@ function command(args: string[]): SessionCommand {
 }
 
 describe('otherBrowserWarning', () => {
+  it('says a Playwright brief needs workers.extras on, since workers start without the plugin', () => {
+    expect(otherBrowserWarning('check the signup page with Playwright')).toContain('only with workers.extras on');
+    expect(otherBrowserWarning('In Claude in Chrome, use the Linux browser')).not.toContain('workers.extras');
+  });
+
   it('names each other browser a brief names, in any spelling', () => {
     expect(otherBrowserWarning('In Claude in Chrome, use the Linux browser')).toContain('names Claude in Chrome;');
     expect(otherBrowserWarning('call mcp__claude-in-chrome__navigate, then playwright')).toContain('names Claude in Chrome and Playwright;');

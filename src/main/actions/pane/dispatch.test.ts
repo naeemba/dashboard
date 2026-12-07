@@ -20,7 +20,7 @@ function started(platform = 'linux', shell: PaneShell = { directory: '/work/api'
     platform,
     shellCommand: () => '/bin/zsh',
     userData: '/home/me/.config/Dashboard',
-    languageServersOff: () => ['typescript-lsp@claude-plugins-official'],
+    workerOff: () => ({ enabledPlugins: { 'typescript-lsp@claude-plugins-official': false } }),
     newSession: (_projectPath, _directory, _cardId, kind, choice) => { seen.recorded = choice; return `new-${kind}-session`; },
     startedWith: (session) => (session === 'old' ? { model: 'opus', effort: 'max', mode: null } : NO_CHOICE),
     defaults: () => defaults,

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { claudeFolder, languageServerPlugins, languageServersOff, pluginsTurnedOff, servesOnlyLanguages } from './language-servers';
+import { claudeFolder, languageServerPlugins, servesOnlyLanguages } from './language-servers';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 const SERVER = { typescript: { command: 'typescript-language-server', args: ['--stdio'], extensionToLanguage: { '.ts': 'typescript' } } };
@@ -75,24 +75,10 @@ describe('languageServerPlugins', () => {
   });
 });
 
-describe('languageServersOff', () => {
-  it('turns none off when the settings keep language servers for workers', () => {
-    const folder = claudeHome();
-    expect(languageServersOff(true, folder)).toEqual([]);
-    expect(languageServersOff(false, folder)).toHaveLength(3);
-  });
-});
-
 describe('claudeFolder', () => {
   it('is CLAUDE_CONFIG_DIR, or .claude in the home folder when it is unset or empty', () => {
     expect(claudeFolder({ CLAUDE_CONFIG_DIR: '/c' }, '/home/ann')).toBe('/c');
     expect(claudeFolder({ CLAUDE_CONFIG_DIR: '' }, '/home/ann')).toBe(path.join('/home/ann', '.claude'));
     expect(claudeFolder({}, '/home/ann')).toBe(path.join('/home/ann', '.claude'));
-  });
-});
-
-describe('pluginsTurnedOff', () => {
-  it('is each plugin set to false, as enabledPlugins takes it', () => {
-    expect(pluginsTurnedOff(['a@m', 'b@m'])).toEqual({ 'a@m': false, 'b@m': false });
   });
 });

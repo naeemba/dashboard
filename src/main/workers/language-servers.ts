@@ -6,7 +6,7 @@ import { readRecord } from '../app/string-record-file';
 // Claude Code's language servers come from plugins (typescript-lsp and its kind), and each session
 // starts its own over stdio: a new-crm worker's tsserver held 1.4-1.7G, the largest share of a
 // light pane, and nothing lets sessions share one. A worker is started with every plugin that does
-// nothing but serve a language turned off, in the settings it runs under (appSessionSettings); main
+// nothing but serve a language turned off, in the settings it runs under (worker-off.ts); main
 // and a claude started by hand keep them. workers.languageServers in the settings file keeps them for
 // workers too. ENABLE_LSP_TOOL=0 is no switch for this: the servers still start (docs/workers).
 
@@ -60,14 +60,4 @@ export function languageServerPlugins(folder: string): string[] {
     const manifest = { ...entryOf(name, marketplace), ...readRecord(path.join(folderOf, '.claude-plugin', 'plugin.json')) };
     return servesOnlyLanguages(manifest, (part) => existsSync(path.join(folderOf, part)));
   }).map(([id]) => id);
-}
-
-// The plugins a worker starts with off: none when the settings keep language servers for workers.
-export function languageServersOff(keep: boolean, folder: string): string[] {
-  return keep ? [] : languageServerPlugins(folder);
-}
-
-// The enabledPlugins a worker's settings carry: each of `plugins` off.
-export function pluginsTurnedOff(plugins: readonly string[]): Record<string, false> {
-  return Object.fromEntries(plugins.map((id) => [id, false]));
 }
