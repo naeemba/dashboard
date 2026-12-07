@@ -82,3 +82,6 @@ One line per merged change: date and why.
 - 2026-12-01 — A job the conversation registers, and its result, are drawn as a live card rather
   than the call and a wall of text, one card per job that takes the result when it arrives: a job's
   result typed in was hard to read and looked typed by you
+- 2026-12-07 — The plan meters open a usage popup listing every window the session reports (each
+  model's own weekly one, Fable's included), the plan, the budget and the tokens by project: the
+  foot showed two of the figures and the session's answer threw the rest away

@@ -53,9 +53,10 @@
 /* A row of the workers popup keeps the pane's name whole and cuts its detail short. */
 .chat-workers-dialog .search-name { flex-shrink: 0; }
 
-/* The context meter opens the context popup on a click, the same way. */
-.chat-foot-context { cursor: pointer; }
-.chat-foot-context:hover .chat-meter-label { color: var(--text); }
+/* The context meter opens the context popup on a click, the same way, and the plan meters the usage
+   popup. */
+:is(.chat-foot-context, .chat-foot-usage) { cursor: pointer; }
+:is(.chat-foot-context, .chat-foot-usage):hover .chat-meter-label { color: var(--text); }
 
 /* A row of the context popup: what it is, a thin bar in its colour filled to its share of the window,
    its tokens and that share. The columns line up from row to row. */
@@ -63,14 +64,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 60px 52px 48px;
 }
-.chat-context-name {
+:is(.chat-context-name, .chat-usage-name) {
   overflow: hidden;
   color: var(--text-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .chat-context-detail { color: var(--muted); }
-.chat-context-dialog .chat-meter-bar {
+:is(.chat-context-dialog, .chat-usage-dialog) .chat-meter-bar {
   width: auto;
   height: 3px;
 }
@@ -79,6 +80,20 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* A row of the usage popup: the window, a bar in its colour filled to how much is used (none for a
+   row with no percentage), the figure, then when it resets or what else it says, quieter and
+   wrapping. Wider than the context popup, for the budget's sentence. */
+.anchored-dialog.chat-usage-dialog { width: min(540px, calc(100vw - 12px)); }
+.chat-usage-dialog .anchored-list li {
+  display: grid;
+  grid-template-columns: 128px 60px 84px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+.anchored-dialog .chat-meter-bar.empty { visibility: hidden; }
+.chat-usage-value { font-variant-numeric: tabular-nums; text-align: right; }
+.chat-usage-detail { color: var(--muted); }
 
 /* A meter: its name, a short bar filled to how much is used, the percentage in the same colour, then
    anything else worth saying, quieter. */

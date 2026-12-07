@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '../../shared/settings/settings';
-import { AHEAD_ALLOWED_MS, budgetVerdict, paceDay, parseBudgetCommand, STALE_AFTER_MS } from './budget-cli';
+import { AHEAD_ALLOWED_MS, budgetVerdict, parseBudgetCommand, STALE_AFTER_MS } from './budget-cli';
 
 const NOW = Date.parse('2026-11-16T12:00:00Z');
 const reading = (usedPercentage: unknown, at: number, resetsAt?: number) => JSON.stringify({
@@ -41,21 +41,6 @@ describe('budgetVerdict', () => {
     const ahead = budgetVerdict(() => reading(10, NOW + 3_600_000), cap(74), NOW);
     expect(ahead.exitCode).toBe(2);
     expect(ahead.line).toContain('dated in the future');
-  });
-});
-
-describe('paceDay', () => {
-  it('is day 1 from the reset until midnight, then a day for each calendar day begun', () => {
-    const lastReset = RESET - 7 * 24 * 3_600_000;
-    expect(paceDay(RESET, lastReset + 60_000)).toBe(1);
-    expect(paceDay(RESET, new Date(2026, 10, 20, 23, 59).getTime())).toBe(1);
-    expect(paceDay(RESET, new Date(2026, 10, 21, 0, 0).getTime())).toBe(2);
-    expect(paceDay(RESET, TUESDAY)).toBe(5);
-    expect(paceDay(RESET, RESET - 60_000)).toBe(7);
-  });
-
-  it('counts from a reset already past, the window that began then', () => {
-    expect(paceDay(RESET, RESET + 60_000)).toBe(1);
   });
 });
 

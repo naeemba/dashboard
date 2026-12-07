@@ -352,7 +352,8 @@ Folders: `src/main/command/`.
   `mcp-server.test.ts`; stdin, stdout and the child each call runs, `mcp-program.ts`.
   Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `docs` noun: `docs-cli.ts`, `docs-cli.test.ts`, `docs-program.ts`.
-- The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`;
+- The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`,
+  and the cap it holds to today in `src/shared/settings/budget-cap.ts`;
   the limit is written through settings.cap and settings.pace
   (`src/main/actions/settings/budget.ts`), their port `writeBudget` in
   `src/main/settings/settings-store.ts`; the app writes `resetsAt` in

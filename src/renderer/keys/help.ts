@@ -55,7 +55,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
   claude: 'Claude Code as a page: tables, code, diffs, tool calls and live job cards the unfold key '
     + 'opens. A slash lists commands, @ files; the agents and workflow keys open them. The workers key '
     + 'lists workers, then queued starts the withdraw key takes out. The foot shows usage and cache '
-    + 'warmth, the context key lists it.',
+    + 'warmth; the context and usage keys list them.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. The refresh key reads the four '
     + 'cards above the strip now rather than at the next half hour.',

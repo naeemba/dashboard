@@ -245,7 +245,18 @@ lists the conversation's ten largest turns, each weighed by what it added to the
 window as the transcript's usage says, and Enter selects that turn's prompt in
 the conversation. A row with nothing behind it is only read. Escape goes back a
 level, onto the row that opened it, and closes the top one; putting a memory
-file away comes back to its row too. A click beside the popup closes it. The
+file away comes back to its row too. A click beside the popup closes it. A
+click on the five-hour or seven-day meter, or the usage key, opens the usage
+popup over them: every limit window the session reported, each with its share,
+a bar and when it resets (five-hour, seven-day, seven-day Opus and Sonnet, each
+model's own weekly window by its shown name such as Fable, OAuth apps, and extra
+usage with its spend, its monthly limit and whether it is on); a window the
+session did not report is left out, never shown as 0%. Under them the plan, the
+seven-day figure held to the cap or pace `dashboard budget` holds it to, when
+the reading was taken, and the app's own token counts by project for today and
+this week (since Monday, as far back as the app keeps them). It reads the last
+measure rather than asking again; a session on an API key says it has no plan
+limits in one line. The arrows walk its rows and Escape closes it. The
 model key walks the models and the edits key walks asking, accepting, planning
 and auto, both for the next thing Claude does; the foot follows a mode Claude
 moves to by itself, such as accepting edits once a plan is approved. A click on
@@ -300,11 +311,15 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`,
   `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`,
   `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`,
+  `chat-usage.ts` (the usage popup's rows, with `chat-usage.test.ts`),
+  `chat-usage-view.ts`, `src/shared/settings/budget-cap.ts` (the cap the
+  budget command holds to, shared with the popup),
   `chat-measure-refresh.ts` (with `src/renderer/app/single-flight.ts`),
   `chat-first-show.ts`, `chat-cache-clock.ts` (the rule is
   `src/shared/usage/cache-warmth.ts`); the popup it opens is
   `src/renderer/app/anchored-popup.ts` with `popup-placement.ts`
-- Styles: `chat.css`; the foot row and its context popup in `chat-foot.css`
+- Styles: `chat.css`; the foot row and its context and usage popups in
+  `chat-foot.css`
 
 ## Scenarios
 
@@ -408,6 +423,13 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   when the numbers were measured, it follows a new measure while open, the
   arrows walk its rows and Escape puts the keyboard back in the box
   (chat-decision-10). Before any measure it says so instead of opening.
+- Given a turn has been measured, when you click the 5h or 7d meter or press
+  Alt+Q, then a popup opens above them listing each window the session reported
+  (`7-day Fable 91%` with its bar in red and `resets Sat 10:00am`), then the
+  plan, the budget (`under`, `40% used, weekly cap 50%`), when it was measured,
+  and each project's tokens today and this week. A session on an API key lists
+  one row, `Plan limits none`, and opens over the context meter. Escape puts the
+  keyboard back in the box; before any measure it says so instead of opening.
 - Given the context popup is open, when you press Enter on the messages row,
   then it lists the largest turns biggest first, Enter on one closes the popup
   with that turn's prompt selected, and Escape on the list goes back to the top

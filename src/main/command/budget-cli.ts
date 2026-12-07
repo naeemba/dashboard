@@ -2,6 +2,7 @@ import { relativeAge, timeOf } from '../../shared/app/age';
 import { isRecord } from '../../shared/app/is-record';
 import { BUDGET_PERCENTAGE_RANGE, type Settings } from '../../shared/settings/settings';
 import { readFlagList } from './flags';
+import { todaysCap } from '../../shared/settings/budget-cap';
 
 // The `budget` noun: the 7-day usage of the Claude account against the limit set once in settings.json
 // (budget), so a long unattended loop can stop itself without the limit being restated. The limit is
@@ -54,9 +55,6 @@ export function parseBudgetCommand(commandArguments: readonly string[]): BudgetC
 
 export type BudgetVerdict = { exitCode: 0 | 1 | 2; line: string };
 
-const DAY_MS = 24 * 3_600_000;
-const WEEK_MS = 7 * DAY_MS;
-
 function parsedRecord(text: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(text);
@@ -66,39 +64,18 @@ function parsedRecord(text: string): Record<string, unknown> {
   }
 }
 
-// Which day of the 7-day window `now` is in, 1 on the day of the reset that began it. Counted in local
-// calendar days, not 24 hours: with a reset on Friday at 15:30, Saturday is day 2 from midnight, and
-// Tuesday is day 5. `resetsAt` is when the window ends; one already past began the window now running.
-export function paceDay(resetsAt: number, now: number): number {
-  const start = new Date(resetsAt > now ? resetsAt - WEEK_MS : resetsAt);
-  const today = new Date(now);
-  const days = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
-    - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / DAY_MS);
-  return Math.min(7, Math.max(1, days + 1));
-}
-
-// The cap that applies now and the words naming it, or why there is none.
-function todaysCap(budget: Settings['budget'], resetsAt: unknown, now: number): { cap: number; named: string } | { line: string } {
-  if (budget.limit !== 'pace') {
-    return budget.weeklyCap === null
-      ? { line: 'no weekly cap set: set one with `budget --cap <n>` or on the settings screen' }
-      : { cap: budget.weeklyCap, named: `weekly cap ${budget.weeklyCap}%` };
-  }
-  const reset = typeof resetsAt === 'string' ? timeOf(resetsAt) : undefined;
-  if (reset === undefined) {
-    return { line: 'no reset time: the pace counts days since the weekly reset, and ~/.claude/usage-7d.json has no "resetsAt"; a Claude screen in the app writes it, the statusline when it writes rate_limits.seven_day.resets_at' };
-  }
-  const day = paceDay(reset, now);
-  // Rounded before the comparison as well as the line, so the figures printed and the verdict agree.
-  const cap = Number(Math.min(100, day * (budget.dailyShare ?? 100 / 7)).toFixed(1));
-  return { cap, named: `today's cap ${cap}% (pace, day ${day} of 7 since the reset)` };
-}
+// Why no cap applies, in the command's words. No limit at all answers under, before anything is read.
+const MISSING_CAP: Record<'limit' | 'cap' | 'reset', string> = {
+  limit: 'no limit set: budget answers under; set one with `budget --cap <n>`, `budget --pace even` or on the settings screen',
+  cap: 'no weekly cap set: set one with `budget --cap <n>` or on the settings screen',
+  reset: 'no reset time: the pace counts days since the weekly reset, and ~/.claude/usage-7d.json has no "resetsAt"; a Claude screen in the app writes it, the statusline when it writes rate_limits.seven_day.resets_at',
+};
 
 // Under, over, or unknown. `readReading` gives the file's text, null when there is none, and is not
 // called under no limit, so a reading that cannot be read never stops a loop with none set. A reading
 // dated a little ahead is a clock out of step and counts as fresh; one dated further ahead is unknown.
 export function budgetVerdict(readReading: () => string | null, budget: Settings['budget'], now: number): BudgetVerdict {
-  if (budget.limit === 'none') return { exitCode: 0, line: 'no limit set: budget answers under; set one with `budget --cap <n>`, `budget --pace even` or on the settings screen' };
+  if (budget.limit === 'none') return { exitCode: 0, line: MISSING_CAP.limit };
   const reading = readReading();
   if (reading === null) return { exitCode: 2, line: 'no reading: ~/.claude/usage-7d.json is missing; the statusline or a Claude screen in the app writes it' };
   const stored = parsedRecord(reading);
@@ -110,8 +87,8 @@ export function budgetVerdict(readReading: () => string | null, budget: Settings
   if (at - now > AHEAD_ALLOWED_MS) {
     return { exitCode: 2, line: 'no reading: ~/.claude/usage-7d.json is dated in the future; a clock was wrong when it was written' };
   }
-  const today = todaysCap(budget, stored.resetsAt, now);
-  if ('line' in today) return { exitCode: 2, line: today.line };
+  const today = todaysCap(budget, typeof stored.resetsAt === 'string' ? timeOf(stored.resetsAt) : undefined, now);
+  if ('missing' in today) return { exitCode: 2, line: MISSING_CAP[today.missing] };
   const age = Math.max(0, now - at);
   const figures = `${used}% of the 7-day usage used, ${today.named}, read ${relativeAge(now - age, now)}`;
   if (age > STALE_AFTER_MS) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since` };

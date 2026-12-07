@@ -6,7 +6,7 @@ import { formatTokens } from '../../shared/usage/usage';
 import { failureText } from '../../shared/errors/failure';
 import { anchoredPopup, type PopupRow, type PopupSection } from '../app/anchored-popup';
 import { docOverlay } from '../drawer/doc-viewer';
-import { piece } from './chat-foot-view';
+import { meterBar, piece } from './chat-foot-view';
 import { firstShow } from './chat-first-show';
 import { createMeasureRefresh } from './chat-measure-refresh';
 import { iconOnlyButton } from '../app/icons';
@@ -30,6 +30,9 @@ export type Measures = {
   forget(): void;
   // A model was picked, which shows over the measured name until the next measure names it.
   unname(): void;
+  // For a popup reading the measure: `changed` is called as each new one lands, until the answer is
+  // called. One popup is up at a time.
+  watch(changed: () => void): () => void;
   // The popup, over `anchor`, the context meter, read again for each level as the foot is redrawn;
   // `jump` selects a turn's entry. Resolves once it is closed.
   show(anchor: () => HTMLElement | null, conversation: () => Conversation, jump: (index: number) => void): Promise<void>;
@@ -42,9 +45,7 @@ type Taken = { picked: Picked; key?: string };
 const BACK: Taken = { picked: { kind: 'back' } };
 
 function row(each: LevelRow): PopupRow<Taken> {
-  const bar = piece('chat-meter-bar', '');
-  bar.style.setProperty('--tone', each.tone ? `var(--${each.tone})` : 'var(--line)');
-  bar.style.setProperty('--used', `${Math.min(100, each.percentage)}%`);
+  const bar = meterBar(each.percentage, each.tone);
   const name = piece('chat-context-name', each.name);
   if (each.detail) name.append(piece('chat-context-detail', ` ${each.detail}`));
   return {
@@ -73,7 +74,7 @@ export function createMeasures(
   let measured: ChatMeasure | null = null;
   let asked = 0;
   const firstShown = firstShow();
-  // The open popup's way to read the measure again; one popup is up at a time.
+  // The open popup's way to read the measure again (watch).
   let redraw: (() => void) | undefined;
 
   // Shown, a turn ending, a model picked and a refresh each measure, and the answers can come back out
@@ -115,8 +116,14 @@ export function createMeasures(
     await new Promise<void>((resolve) => docOverlay(file, text, images, null, (url) => bridge.openExternal(url), resolve));
   }
 
+  function watch(changed: () => void): () => void {
+    redraw = changed;
+    return () => { redraw = undefined; };
+  }
+
   return {
     latest: () => measured,
+    watch,
     take: () => quietly(),
     refresh: usage.refresh,
     button,
@@ -149,10 +156,7 @@ export function createMeasures(
         const list = trail.at(-1)?.list ?? null;
         const taken = await anchoredPopup<Taken>({
           name: 'chat-context', anchor: open, heading: () => heading(current(), levelTitle(list)), sections: () => sections(level(list)),
-          watch: (changed) => {
-            redraw = changed;
-            return () => { redraw = undefined; };
-          },
+          watch,
           escape: list === null ? undefined : BACK,
           start,
         });

@@ -16,6 +16,16 @@ export function piece(className: string, text: string): HTMLSpanElement {
   return span;
 }
 
+// A popup row's thin bar, filled to `percentage` in a theme colour, the line's with none; hidden for a
+// row with no percentage, so the columns still line up.
+export function meterBar(percentage: number | null, tone: string | null): HTMLSpanElement {
+  const bar = piece('chat-meter-bar', '');
+  bar.style.setProperty('--tone', tone ? `var(--${tone})` : 'var(--line)');
+  bar.style.setProperty('--used', `${Math.min(100, percentage ?? 0)}%`);
+  bar.classList.toggle('empty', percentage === null);
+  return bar;
+}
+
 function toned(element: HTMLElement, tone: StatusTone): HTMLElement {
   // Each tone is a theme colour of the same name; plain is the text's own.
   element.style.setProperty('--tone', `var(--${tone === 'plain' ? 'text' : tone})`);
@@ -28,6 +38,9 @@ export const FOOT_WORKERS = 'chat-foot-workers';
 
 // The context meter, which a click opens the context popup from (chat-context-view.ts).
 export const FOOT_CONTEXT = 'chat-foot-context';
+
+// The plan meters, five-hour and seven-day, which a click opens the usage popup from (chat-usage-view.ts).
+export const FOOT_USAGE = 'chat-foot-usage';
 
 export function footSides(model: string, mode: string, effort: string, ultrathink: boolean, state: FootState, measured: ChatMeasure | null, cache: CacheWarmth | null, version: string | null, workers: string, refresh: HTMLElement): HTMLElement[] {
   const chosen = document.createElement('div');
@@ -42,7 +55,7 @@ export function footSides(model: string, mode: string, effort: string, ultrathin
   meters.className = 'chat-foot-side';
   for (const each of measured ? statusMeters(measured) : []) {
     const meter = toned(piece('chat-meter', ''), each.tone);
-    if (each.label === 'context') meter.classList.add(FOOT_CONTEXT);
+    meter.classList.add(each.label === 'context' ? FOOT_CONTEXT : FOOT_USAGE);
     meter.style.setProperty('--used', `${Math.min(100, each.percentage)}%`);
     meter.append(
       piece('chat-meter-label', each.label), piece('chat-meter-bar', ''),

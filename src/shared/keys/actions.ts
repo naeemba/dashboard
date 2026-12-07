@@ -90,7 +90,7 @@ export type InkCommand = 'pen' | 'eraser' | 'color' | 'width' | 'undo' | 'clear'
 
 // What the Claude screen's own keys ask of it. One action kind for all of them, answered by the chat
 // view, so the renderer passes them on without a case each.
-export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'copy' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'refresh-usage' | 'attachments';
+export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'copy' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
 
 // Which screens hear the key. `global` is heard everywhere, including while a shell has the keyboard.
 // `terminals`, `board`, `manager`, `command`, `log`, `queues` and `feedback` are each heard only on
@@ -770,6 +770,11 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'claude-context', description: 'Show what fills the context window; Enter opens what is behind a row',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'context' }, mac: 'Alt+U', other: 'Alt+U',
+  },
+  // Alt+Q, for quota: Alt+U already lists the context. Every limit window, the budget and the tokens.
+  {
+    name: 'claude-usage', description: 'Show every plan usage window, the budget and the tokens counted by project',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'usage' }, mac: 'Alt+Q', other: 'Alt+Q',
   },
   // Shift on the context key: the meters it opens from, read again now rather than after the next turn.
   {

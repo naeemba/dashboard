@@ -8,6 +8,13 @@ import { contextBreakdown, type ContextBreakdown, type ContextUsageParts } from 
 
 type UsageWindow = { percentage: number; resetsAt: string | null };
 
+// Every limit window the session reported, as it reported them, null on a session with no plan limits
+// (an API key or a third-party provider): the usage popup reads it all (chat-usage.ts).
+export type RateLimits = NonNullable<SDKControlGetUsageResponse['rate_limits']>;
+
+// The plan's answer whole, or null when the session did not give one: the call failed or is gone.
+export type PlanAnswer = { subscription: string | null; limits: RateLimits | null };
+
 export type ChatMeasure = {
   context: { percentage: number; used: number; size: number };
   // The model's shown name, "Opus 5.5", rather than the id the session runs it by. Null once a model
@@ -15,6 +22,7 @@ export type ChatMeasure = {
   model: string | null;
   fiveHour: UsageWindow | null;
   sevenDay: UsageWindow | null;
+  plan: PlanAnswer | null;
   // What fills the context window, for the context popup, and when it was measured, in milliseconds.
   breakdown: ContextBreakdown;
   at: number;
@@ -26,8 +34,8 @@ export type StatusTone = 'green' | 'yellow' | 'red' | 'blue' | 'plain';
 export type FootState = 'ready' | 'working' | 'waiting';
 
 type ContextUsage = Pick<SDKControlGetContextUsageResponse, 'totalTokens' | 'percentage' | 'model'> & ContextUsageParts;
-type PlanUsage = Pick<SDKControlGetUsageResponse, 'rate_limits'> | null;
-type PlanWindow = NonNullable<SDKControlGetUsageResponse['rate_limits']>['five_hour'];
+type PlanUsage = Pick<SDKControlGetUsageResponse, 'rate_limits' | 'subscription_type'> | null;
+export type PlanWindow = RateLimits['five_hour'];
 
 function usageWindow(window: PlanWindow): UsageWindow | null {
   return typeof window?.utilization === 'number' ? { percentage: window.utilization, resetsAt: window.resets_at } : null;
@@ -48,6 +56,7 @@ export function measureOf(context: ContextUsage, models: ModelInfo[], usage: Pla
     model: named?.displayName ?? context.model,
     fiveHour: usageWindow(usage?.rate_limits?.five_hour),
     sevenDay: usageWindow(usage?.rate_limits?.seven_day),
+    plan: usage && { subscription: usage.subscription_type ?? null, limits: usage.rate_limits ?? null },
     breakdown: contextBreakdown(context),
     at,
   };
