@@ -18,9 +18,11 @@ Now:
   starts, main and workers, and hands back the line that registers its heavy
   part (jobs-decision-1). It refuses and never rewrites the call. It also refuses
   `systemd-run` and a write to `cgroup.procs`, the two ways out of a pane's
-  scope. Test files, a filter or one folder, `--watch`, `--version`,
-  `lint-staged` and git's own hooks still run in the call; two folders or more,
-  to a test runner or a linter (`eslint src/a src/b`), a `package` script (the
+  scope. Test files, a filter or up to three folders, none of them the root or
+  a source root (`.`, `src`, `features/`), `--watch`, `--version`,
+  `lint-staged` and git's own hooks still run in the call; four folders or more,
+  or the root or a source root, to a test runner or a linter (`eslint src`), a
+  `package` script (the
   build docs/performance makes), or a script given a workspace
   (`npm run type-check -w api`), are heavy, as is
   one inside a subshell (`(pnpm lint 2>&1 | tail -5)`), a `sh -c` or a
@@ -30,9 +32,12 @@ Now:
   `pnpm test`), read by the wrapper reader every guard shares. A runner behind
   `xargs` (or `time xargs`, `timeout -s KILL 60 xargs`) with no files of its
   own, or given a shell variable in a loop (`for f in …; do npx vitest run
-  $f; done`), is refused with no line handed back, as without them it is the
-  whole run: name the files on one line, or register the whole run
-  (jobs-decision-12). A typechecker
+  $f; done`), is refused, as without them it is the whole run: name the files
+  on one line (a loop over literal files is handed back as that one run), or
+  register the whole run, handed back without its variable
+  (jobs-decision-12). A plain `NAME=literal` set earlier on the line is read as
+  its value first (`T=a.test.ts && npx vitest run $T` runs); one set by `$( )`
+  is not (jobs-decision-13). A typechecker
   behind xargs is heavy whatever it is fed, so its line comes back without
   xargs. The queue's gate does not count an xargs process,
   whose files its argv never shows.
@@ -41,10 +46,14 @@ Now:
   `--roots`) is heavy whatever it is given, as it crawls every file under
   that folder even for one test file. The guard never registers it and says
   to put the test file in the worktree instead.
-- **A refused line that held more than the run** (an edit, a push, a pipe to
-  `tail`) opens `Nothing on this line ran, the rest of it included`, and asks
-  for anything but the check, other than reading its output, in a call of its
-  own first.
+- **A refusal leads with what tripped it**: ``Nothing ran: `npx vitest run a b
+  c d` is a whole run, as it names 4 folders``. A refused line that held more
+  than the run (an edit, a push) names the rest in that first sentence,
+  ``Nothing on this line ran, `sed -i …` included``, a heredoc by its first line,
+  and asks for it in a call of its own before the run it hands back. A pipe to
+  `tail` reads the run's output and is not named. The edit never runs with
+  only the check refused: the hook answers for the whole call
+  (jobs-decision-13).
 - **`job run` refuses in the guard's words** (`jobRunRefusal`): a line it does
   not take gets the guard's own refusal of it, or, when the guard lets it
   through (`npx eslint a.ts b.ts`), that it runs in the agent's own call.

@@ -48,3 +48,6 @@ One line per merged change: date and why.
 - 2026-12-06 — a test runner rooted at `/`, the home folder or `/tmp` is heavy and told to move
   its file into the worktree: `vitest run --root / /tmp/pr558/probe.test.ts` passed the guard as
   one file and was killed at 3.5G in a pane's 4G scope twice in a day
+- 2026-12-07 — up to three folders are a targeted run, a literal `NAME=value` on the line is read
+  as its value, and the refusal leads with what tripped it and names the edit that did not run: 25
+  of 32 refusals in a day held only two or three folders, and 16 lost an edit with the check
