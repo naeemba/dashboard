@@ -170,6 +170,11 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['send', '2:3'])).toEqual({ ok: false, message: 'pane send needs the text to type' });
     expect(parseSessionCommand(['send', 'crm', 'hi']).ok).toBe(false);
   });
+
+  it('reads model as the pane and the name after it, and refuses no name', () => {
+    expect(parseSessionCommand(['model', '2:3', 'opus'])).toEqual({ ok: true, command: { kind: 'model', id: '2:3', name: 'opus' } });
+    expect(parseSessionCommand(['model', '2:3'])).toEqual({ ok: false, message: 'pane model needs the model\'s name or alias, like opus' });
+  });
 });
 
 describe('stopInputArguments', () => {

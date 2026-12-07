@@ -376,6 +376,15 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   from then on (listed in its workers popup, its stop told to it, releasable by
   it), and text sent to a plain shell, or to Claude Code with no worker hooks
   (one resumed from the drawer), is typed as it is (workers-decision-1).
+- Given a worker running on sonnet, when main runs `pane model <id> opus`, then a
+  Claude screen's session switches as its own `/model opus` would and it prints
+  `<id> runs on opus now`, a terminal worker is typed `/model opus` on its own
+  line, and `pane list` says `running on opus` from then on; a model a screen's
+  session does not offer is refused with the ones it does (workers-decision-22).
+- Given a worker in a terminal, when main runs `pane send <id> "/model opus"`
+  (or `/effort`, `/fast`), then it is typed as it is, with no report asked and
+  the worker not counted at work; sent to a screen, it is refused and names
+  `pane model` (workers-decision-22).
 - Given a card is shipped or its review loop starts, when its agent starts, then
   it is told to end its turn with its report to its project's main, and its stop
   is told to that main as a worker's is, carrying that report.

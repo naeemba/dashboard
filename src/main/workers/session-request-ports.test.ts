@@ -42,7 +42,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     },
     mainsWorkers: new Map([[terminalId(0, 2), '/work/crm']]),
     openProject: async () => 0,
-    pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), modelOf: () => null },
+    pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), model: action([]), modelOf: () => null },
     worktrees: { entries: () => [entry], takePane: (...args) => { taken.push(args); return []; } },
     reviews: { forget: (cardId) => { forgotten.push(cardId); } },
     giveCardPane: (...args) => { given.push(args); return args[0]; },

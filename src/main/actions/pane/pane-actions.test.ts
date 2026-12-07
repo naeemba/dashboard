@@ -4,6 +4,8 @@ import { paneActions } from './pane-actions';
 import type { PaneDispatchInput } from './dispatch';
 import type { ScreenBack } from './restore';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
+import { screenKey } from '../../../shared/workers/screen-key';
+import type { ChatPreferences } from '../../../shared/app/bridge';
 
 const RUN: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api', prompt: 'research the cache',
@@ -21,7 +23,8 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
   const mainsWorkers = new Map<string, string>();
   const stops = vi.fn(stopScope);
   const logged: LogDraft[] = [];
-  const { dispatch, send, modelOf, restore, forget } = paneActions({
+  const configured: [number, ChatPreferences][] = [];
+  const { dispatch, send, model, modelOf, restore, forget } = paneActions({
     platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', workerOff: () => ({}), newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => NO_CHOICE,
     forgetAnswers: () => undefined, mainsWorkers,
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
@@ -32,8 +35,10 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
     screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
     givePane: () => undefined,
+    sessionUnder: (key) => (key === screenKey('2:3') ? Promise.resolve({ supportedModels: async () => [{ value: 'opus', displayName: 'Opus', description: '' }] } as never) : undefined),
+    configure: async (key, change) => { configured.push([key, change]); },
   });
-  return { dispatch, send, modelOf, restore, forget, mainsWorkers, stops, logged };
+  return { dispatch, send, model, modelOf, restore, forget, mainsWorkers, stops, logged, configured };
 }
 
 describe('paneActions', () => {
@@ -54,6 +59,14 @@ describe('paneActions', () => {
     const back = wired({ screensBack: [{ index: 4, directory: '/work/api', session: 's', dispatcherPath: '/work/desk', choice: { model: 'sonnet', effort: null, mode: null } }] });
     await back.restore.call({ slot: 2, projectPath: '/work/api' });
     expect(back.modelOf('2:4')).toBe('sonnet');
+  });
+
+  it('moves a screen\'s session under its key onto the model pane.model names, and names it from then on', async () => {
+    const { dispatch, model, modelOf, configured } = wired();
+    await dispatch.call({ ...RUN, choice: { model: 'sonnet', effort: null, mode: null } });
+    expect(await model.call({ id: '2:3', name: 'opus' })).toEqual({ output: '2:3 runs on opus now' });
+    expect(configured).toEqual([[screenKey('2:3'), { model: 'opus' }]]);
+    expect(modelOf('2:3')).toBe('opus');
   });
 
   it('forgets a dropped pane\'s model, so a plain shell later opened at its id names none', async () => {

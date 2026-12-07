@@ -523,7 +523,7 @@ const pane = paneActions({
   log: (draft) => logStore.log(draft),
   project: projectIn, openPanes, drop: dropPane, changed: () => panesChanged(), scopeOf: (id) => panes.scopeUnits.get(id), stopScope,
   endClaim: (projectPath, index) => worktrees.takePane(projectPath, index, ''),
-  agentIn, screenIn: workerScreens.has, prompt: promptPane,
+  agentIn, screenIn: workerScreens.has, prompt: promptPane, sessionUnder: (key) => chats.actionPorts.session(key), configure: (key, change) => session.configure.call({ slot: key, change }),
   programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
   kept: shellHost.adopt, listenTo: panes.listenTo, screensBack: workerScreens.comeBack,
   unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => leases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),

@@ -34,7 +34,7 @@ export type SessionRequestMain = {
   readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
   openProject: SessionPorts['openProject'];
-  pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'modelOf'>;
+  pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane'>;
   reviews: Pick<CardActions['reviews'], 'forget'>;
   giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry;
@@ -94,6 +94,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     modelOf: pane.modelOf,
     prompt: main.prompt,
     send: (id, text, dispatcherPath) => pane.send.call({ id, text, dispatcherPath }),
+    model: (id, name) => pane.model.call({ id, name }),
     mark: (id, state) => main.sendToRenderer('pane:mark', id, state), turnEnded: (id) => main.browser.turnEnded(id),
     tell: main.chats.tell,
     withdraw: (slot, messageId) => { main.chats.withdraw(slot, messageId).catch(() => undefined); },

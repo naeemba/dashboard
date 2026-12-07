@@ -82,6 +82,8 @@ export type SessionPorts = {
   // pane.send: the text as a screen's prompt, or typed into the pane's shell with Enter after it. Sent
   // by the main of `dispatcherPath`; `handed` when the pane's agent became its worker.
   send(id: string, text: string, dispatcherPath: string): Promise<{ output: string; handed: boolean } | Refused>;
+  // pane.model: the worker moved onto the model named, a screen's session or the terminal's Claude Code.
+  model(id: string, name: string): Promise<{ output: string } | Refused>;
   mark(id: string, state: WorkerState): void;
   // The worker ended a turn with nothing left running, its own and not the app's question: the browser
   // asks it about the tabs it still holds (tab-idle.ts).
@@ -718,6 +720,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         }
         case 'list': return lines.list(slot, command.all, command.reports);
         case 'send': return await onWorker(command.id, slot, () => send(command.id, slot, projectPath, command.text));
+        case 'model': return await onWorker(command.id, slot, () => ports.model(command.id, command.name));
         case 'start': return sessionReply(await start(command, projectPath, folder, request));
         case 'queue': return sessionReply(await pool.queue.call({ queueId: command.queueId }));
         case 'unqueue': return sessionReply(await pool.unqueue.call({ queueId: command.queueId, dispatcherPath: projectPath }));

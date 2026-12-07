@@ -56,6 +56,8 @@ Neither door holds any of the logic; each only asks.
   agent a main sends text becomes that main's worker, the text ending with the
   line telling it to report there, when it reports its turn ends (a Claude
   screen, or Claude Code started as a worker).
+- **pane.model** (`pane model`): a running worker moved onto another model, a
+  screen through session.configure, a terminal typed `/model <name>`.
 - **pane.claim** and **pane.release** (`pane claim`, `pane release`): bound by
   the session command, `session-requests.ts`, on its ledger of who claimed and
   ran each pane; the asker's right to the pane is checked there first.

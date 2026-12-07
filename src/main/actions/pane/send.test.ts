@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
 import { NO_PANE } from '../input';
-import { paneSend, startsClaude, STARTS_CLAUDE_REFUSAL, type PaneSendPorts } from './send';
+import { paneSend, screenSettingRefusal, settingCommand, startsClaude, STARTS_CLAUDE_REFUSAL, type PaneSendPorts } from './send';
 
 // Pane 2:1 is a screen, 2:2 a shell, 2:3 Claude Code started as a worker, 2:4 Claude Code with no
 // worker hooks (resumed from the drawer), 2:5 a shell running a program (a Claude opened by hand, nvim).
@@ -45,6 +45,28 @@ describe('pane.send', () => {
     const { send, handed } = panes({ prompt: () => 'nothing typed into 2:1: a review is starting' });
     expect(await send.call({ id: '2:1', text: 'fix it', dispatcherPath: '/work/api' })).toEqual({ refused: 'nothing typed into 2:1: a review is starting' });
     expect(handed).toEqual([]);
+  });
+
+  it('types /model, /effort or /fast into Claude Code as the command it is, asking no report and handing nothing', async () => {
+    const { send, typed, handed } = panes();
+    expect(await send.call({ id: '2:3', text: '/model opus', dispatcherPath: '/work/api' })).toEqual({ output: 'typed into 2:3', handed: false });
+    expect(typed).toEqual(['2:3 /model opus']);
+    expect(handed).toEqual([]);
+  });
+
+  it('refuses a screen\'s own setting command, which its session would take as a prompt', async () => {
+    const { send, prompted } = panes();
+    expect(await send.call({ id: '2:1', text: '/model opus', dispatcherPath: '/work/api' })).toEqual({ refused: screenSettingRefusal('2:1', 'model') });
+    expect(screenSettingRefusal('2:1', 'model')).toContain('pane model 2:1 <name>');
+    expect(prompted).toEqual([]);
+  });
+
+  it('reads only a setting as a command that starts no turn: a skill is work, asked for its report', async () => {
+    expect(['/model opus', ' /effort high', '/fast'].map(settingCommand)).toEqual(['model', 'effort', 'fast']);
+    expect(['/pr-conflicts 12', 'use /model opus', '/models'].map(settingCommand)).toEqual([null, null, null]);
+    const { send, typed } = panes();
+    await send.call({ id: '2:3', text: '/pr-conflicts 12', dispatcherPath: '/work/api' });
+    expect(typed).toEqual([`2:3 /pr-conflicts 12${reportLine}`]);
   });
 
   it('refuses text from no main', async () => {

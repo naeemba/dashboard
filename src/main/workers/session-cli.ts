@@ -29,6 +29,7 @@ export type SessionCommand =
   // `reports` adds the end of each worker's last message to its line, so main reads them all in one call.
   | { kind: 'list'; all: boolean; reports: boolean }
   | { kind: 'send'; id: string; text: string }
+  | { kind: 'model'; id: string; name: string }
   | { kind: 'release'; id: string }
   // release, refused until the worker's card is Done or Cancelled or its branch's pull request merged.
   | { kind: 'finish'; id: string }
@@ -107,6 +108,7 @@ export const SESSION_USAGE = `pane — the Dashboard panes of the project you ar
            [--model <name|alias>] [--effort <level>] [--mode <permission mode>] "<prompt>"
   pane list [--all] [--reports]
   pane send <id> "<text>"
+  pane model <id> <name|alias>
   pane release <id>
   pane finish <id>
   pane report <id>
@@ -147,7 +149,11 @@ Claude Code's own, and auto mode. A worker never waits on a person: with --mode 
 each call that would ask one is refused instead, so it does only what allow rules let it, and plan
 ends in a plan, not the work. A queued start keeps them, and a worker resumed after a restart
 starts on them again. send types the text into the pane and presses Enter, or hands it to a
-Claude screen as its next prompt. finish releases a worker whose work is in: its card is
+Claude screen as its next prompt, asking a worker for its report; /model, /effort or /fast is typed
+as the command it is, asking for none, and refused on a screen, where it is the screen's own. model
+moves a running worker onto another model, keeping its conversation: a screen's session switches
+as its own /model would, refused for a name it does not offer; a terminal's Claude Code is typed
+/model <name>. list shows the model from then on. finish releases a worker whose work is in: its card is
 Done or Cancelled, or the branch of the worktree it is in has a merged pull request; it refuses
 otherwise. report prints the pane's line from list and the last
 message its worker ended a turn with. status prints each pane's line with its card, branch, open
@@ -491,6 +497,12 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
       const text = rest.slice(1).join(' ');
       if (text.trim() === '') return refuse('pane send needs the text to type');
       return { ok: true, command: { kind: 'send', id, text } };
+    }
+    case 'model': {
+      const id = paneId(rest[0], 'model');
+      if (typeof id !== 'string') return id;
+      const name = rest.slice(1).join(' ').trim();
+      return name === '' ? refuse('pane model needs the model\'s name or alias, like opus') : { ok: true, command: { kind: 'model', id, name } };
     }
     case 'release':
     case 'finish':

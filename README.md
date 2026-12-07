@@ -18,7 +18,8 @@ right](docs/screenshots/terminals.png)
   each in a pane of its own, and hears back when one is done. A pool holds them to 4 running in a
   project and 8 in all (`workers.cap`, `workers.totalCap`); a start past either is queued and starts
   when a slot frees. `--model`, `--effort` and `--mode` on `pane start`, `pane run` and `board ship`
-  choose what the worker runs on (`workers.model` and `workers.effort` are the defaults). A worker
+  choose what the worker runs on (`workers.model` and `workers.effort` are the defaults), and
+  `pane model <id> <name>` moves one already running onto another model. A worker
   starts without the language servers, claude.ai connectors, synced skills and plugins no worker
   used, about 15k tokens off each one's prompt (`workers.languageServers`, `workers.extras` give
   them back). Alt+W on the Claude screen lists main's workers and its queue, Enter goes to one, D

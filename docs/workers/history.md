@@ -225,3 +225,7 @@ One line per merged change: date and why.
 - 2026-12-07 — Workers start without the claude.ai connectors, synced skills and the Playwright and
   product-tracking plugins, `workers.extras` turning them back on: no worker used them, and they
   were about 9k tokens of every worker's prompt and 7k of each subagent's
+- 2026-12-07 — `pane model <id> <name>` moves a running worker onto another model, and `pane send`
+  asks no report of `/model`, `/effort` or `/fast`: asked for opus everywhere, main sent six
+  workers `/model opus` and none switched, a screen taking it as a prompt and a terminal reading
+  the report ask as its argument (workers-decision-22)
