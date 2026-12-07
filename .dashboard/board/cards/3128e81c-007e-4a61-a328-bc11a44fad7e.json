@@ -1,0 +1,11 @@
+{
+  "id": "3128e81c-007e-4a61-a328-bc11a44fad7e",
+  "title": "Browser docs: the file list misses page-loaded.ts and shot-size.ts",
+  "notes": "The file list in docs/browser/README.md names each src/main/browser/ module, but page-loaded.ts and shot-size.ts are missing, so someone looking for the tall-screenshot note or the loaded check is not sent to either file. Issue: https://github.com/naeemba/dashboard/issues/591 Review: https://github.com/naeemba/dashboard/pull/589#discussion_r4826995745",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-07T14:46:58.210Z",
+  "updatedAt": "2026-12-07T14:46:58.210Z",
+  "column": "Backlog",
+  "order": 27
+}
