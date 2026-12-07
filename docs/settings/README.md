@@ -115,7 +115,11 @@ The toggle row below it.
 worker main starts runs on when its `pane start`, `pane run` or `board ship`
 names no `--model` or `--effort` (docs/workers); a model's name or alias, and
 one of low, medium, high, xhigh or max, written in settings.json by hand. One
-that does not read is none.
+that does not read is none. `workers.everyModel` (default none) is the model every
+session a main starts, its resumes and each of their subagents run on, past a
+typed `--model` (docs/workers, workers-decision-22); `dashboard workers
+--every-model <name>` sets it and `--every-model none` clears it, and the next
+start takes it with no restart.
 
 `jobs.slots` (default 2) is how many of the job queue's heavy runs run at once
 on the machine, a heavy run outside the queue counted as one; `jobs.loadPerCore`

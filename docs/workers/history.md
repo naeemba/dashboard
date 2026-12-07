@@ -225,3 +225,6 @@ One line per merged change: date and why.
 - 2026-12-07 — Workers start without the claude.ai connectors, synced skills and the Playwright and
   product-tracking plugins, `workers.extras` turning them back on: no worker used them, and they
   were about 9k tokens of every worker's prompt and 7k of each subagent's
+- 2026-12-07 — `workers.everyModel` (`dashboard workers --every-model`) puts every worker, review
+  round, resume and subagent on one model at once: running everything on Fable took hand edits and
+  a `/model` in each pane, and pinned subagents stayed where they were (workers-decision-22)
