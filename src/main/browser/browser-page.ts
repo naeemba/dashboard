@@ -7,6 +7,7 @@ import { failureText } from '../../shared/errors/failure';
 import { NO_TABS, type BrowserState, type ViewportSize } from '../../shared/browser/browser';
 import type { PageAct, PageNode, ScriptOptions } from '../actions/browser/browser-ports';
 import { isRefused } from '../actions/action';
+import { LONGEST_WAIT_SECONDS } from '../actions/browser/page';
 import { heldTab, tabLines } from './browser-holds';
 import { PageTimeout, type PagePorts } from './browser-views';
 import { findInPage, findPattern, foundText } from './page-find';
@@ -52,9 +53,13 @@ const SUBMITS_FORM = `function () {
 }`;
 // How long `browser upload` on a button waits for the file chooser its click opens.
 const CHOOSER_WAIT_MS = 5000;
-// The longest answer `browser eval` prints itself; past it the answer goes to a file, whose path is
-// printed. About a screen of text, so a count or a short list costs no second call.
-export const INLINE_ANSWER_CHARACTERS = 2000;
+// The longest answer `browser eval` prints itself, about 2500 tokens, far under what a tool's answer
+// holds; past it the answer goes to a file, whose path is printed with the answer's first
+// ANSWER_HEAD_CHARACTERS, so a list's first rows cost no second call.
+export const INLINE_ANSWER_CHARACTERS = 10_000;
+export const ANSWER_HEAD_CHARACTERS = 2000;
+// How long a script has to answer when --timeout names no time: the protocol's own wait.
+const SCRIPT_SECONDS = 15;
 // How long each of `browser eval`'s waits takes when --timeout names none, and the longest one look
 // in the page waits: under the protocol's own 15 seconds, so a longer wait is several looks.
 const WAIT_SECONDS = 10;
@@ -339,14 +344,17 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return found;
   }
 
-  // The script's last expression's value, a promise or thenable it answers awaited. replMode lets
-  // it await at its top level. A value that is an object is held by reference until read.
-  async function scriptAnswer(id: number, script: string, { session, contextId }: ScriptPlace): Promise<{ value: unknown } | { thrown: string }> {
-    const ran = await pages.send(id, 'Runtime.evaluate', { expression: script, awaitPromise: true, replMode: true, objectGroup: SCRIPT_GROUP, contextId }, session);
+  // The script's last expression's value, a promise or thenable it answers awaited, each step
+  // given `seconds`. replMode lets it await at its top level, and keeps a top-level let or const
+  // declared for the tab's life, so a second script declaring the same name threw: the script runs
+  // in a block of its own, whose last expression is still the answer. The newlines end a comment the
+  // script closes with. A value that is an object is held by reference until read.
+  async function scriptAnswer(id: number, script: string, { session, contextId }: ScriptPlace, seconds: number): Promise<{ value: unknown } | { thrown: string }> {
+    const ran = await pages.send(id, 'Runtime.evaluate', { expression: `{\n${script}\n}`, awaitPromise: true, replMode: true, objectGroup: SCRIPT_GROUP, contextId }, session, seconds);
     const objectId = isRecord(ran) && !isRecord(ran.exceptionDetails) && isRecord(ran.result) ? ran.result.objectId : undefined;
     if (typeof objectId !== 'string') return evaluated(ran);
     try {
-      return evaluated(await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SETTLED, awaitPromise: true, returnByValue: true }, session));
+      return evaluated(await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: SETTLED, awaitPromise: true, returnByValue: true }, session, seconds));
     } finally {
       void pages.send(id, 'Runtime.releaseObjectGroup', { objectGroup: SCRIPT_GROUP }, session).catch(() => undefined);
     }
@@ -396,7 +404,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     }
     let answer: Awaited<ReturnType<typeof evaluate>>;
     try {
-      answer = await scriptAnswer(id, script, place);
+      answer = await scriptAnswer(id, script, place, timeout ?? SCRIPT_SECONDS);
     } catch (error) {
       if (!(error instanceof PageTimeout)) throw error;
       // Handled off the page's thread, so it stops a busy loop. It ends the current or else the next
@@ -406,8 +414,9 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
         pages.send(id, 'Runtime.terminateExecution', {}, place.session).catch(() => undefined),
         pages.send(id, 'Runtime.evaluate', { expression: '0', contextId: place.contextId }, place.session).catch(() => undefined),
       ]);
+      const longer = error.seconds < LONGEST_WAIT_SECONDS ? `; --timeout gives a script up to ${LONGEST_WAIT_SECONDS}` : '';
       return { refused: `tab ${id}'s script did not answer in ${error.seconds} seconds: one still running was stopped,`
-        + ' but one awaiting a timer or promise was not, and `browser reload` ends it' };
+        + ` but one awaiting a timer or promise was not, and \`browser reload\` ends it${longer}` };
     }
     if ('thrown' in answer) return { refused: `tab ${id}'s script threw: ${answer.thrown}` };
     if (answer.value === undefined) return `tab ${id}'s script answered nothing`;
@@ -419,7 +428,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     }
     if (text.length <= INLINE_ANSWER_CHARACTERS) return `tab ${id}'s script answered:\n${text}`;
     const file = await save(id, isText ? 'txt' : 'json', text);
-    return `tab ${id}'s script answered ${text.length} characters: ${file}`;
+    return `tab ${id}'s script answered ${text.length} characters: ${file}\nits first ${ANSWER_HEAD_CHARACTERS}:\n${text.slice(0, ANSWER_HEAD_CHARACTERS)}`;
   }
 
   async function save(id: number, extension: string, content: string | Buffer): Promise<string> {

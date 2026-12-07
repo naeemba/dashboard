@@ -76,14 +76,15 @@ time:
 4. For anything scripted (every job on a results page, a table's rows),
    \`browser_eval\` with the script as \`code\`, or as a \`file\` when it is long.
    Its last expression is the answer, a promise awaited (an async function
-   called last answers what it returns); printed when short, a long one saved,
-   so read the file whose path it prints, and \`out\` writes it to a file of
-   yours whatever its length. To wait for the page first, \`wait-for\` names a
+   called last answers what it returns); printed when short, a long one saved
+   to a file whose path it prints with the answer's head, and \`out\` writes it
+   to a file of yours whatever its length. To wait for the page first, \`wait-for\` names a
    selector that is there once it has rendered, and \`until\` an expression
-   looked at every tenth of a second until it is true; each waits 10 seconds
-   unless \`timeout\` says otherwise. Never poll with repeated evals or
-   screenshots. Top-level let and const stay declared in the tab between calls:
-   wrap a script in { } to keep its names its own.
+   looked at every tenth of a second until it is true; each waits 10 seconds,
+   and the script itself gets 15, unless \`timeout\` (up to 120) says otherwise:
+   a long sweep is one call with a \`timeout\`, not start-then-poll. Never poll
+   with repeated evals or screenshots. Each script runs in a block of its own,
+   so its let and const are gone by the next call.
 5. \`browser_screenshot\` for a picture (\`full\` for the whole page, \`element\`
    for one part), only to check a layout or to capture a failure: text a read or
    a snapshot already showed needs no picture. A \`full\` shot that says the page

@@ -81,9 +81,10 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
         [--wait-for <css>] [--until "<js>"] [--timeout <seconds>] [--out <file>] [--frame <f1>]
                                               run the file's or --code's JavaScript in the page,
                                               once --wait-for matches and then --until is true (each
-                                              waited on 10 seconds, or --timeout); prints its last
+                                              waited on 10 seconds, the script 15, or each
+                                              --timeout), in a block of its own; prints its last
                                               expression's value, a promise awaited, or saves a long
-                                              one and prints its path; --out always writes it there;
+                                              one and prints its path and head; --out writes it there;
                                               --frame runs it in a frame the last snapshot named
   browser console <tab>                       the last errors the page logged
   browser network <tab>                       the last requests that failed

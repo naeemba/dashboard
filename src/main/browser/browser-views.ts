@@ -28,7 +28,8 @@ export type BrowserViewsMain = {
 // session of '' is the page's own; another is a frame from another site's, which page-frames.ts
 // attaches to and names.
 export type PagePorts = {
-  send(id: number, method: string, parameters?: Record<string, unknown>, session?: string): Promise<unknown>;
+  // Throws PageTimeout past `seconds`, the protocol's own 15 when none are named.
+  send(id: number, method: string, parameters?: Record<string, unknown>, session?: string, seconds?: number): Promise<unknown>;
   // The view's size, hidden as an agent's tab is too: where it was last drawn, else what it was made at.
   size(id: number): ViewportSize;
   logOf(id: number): PageLog | undefined;
@@ -318,13 +319,13 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
 
   // The tab's protocol, attached on its first use and kept for the tab's life.
   const pages: PagePorts = {
-    async send(id, method, parameters, session = '') {
+    async send(id, method, parameters, session = '', seconds = PROTOCOL_TIMEOUT / 1000) {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) throw new Error(`tab ${id} is closed`);
       if (!contents.debugger.isAttached()) contents.debugger.attach('1.3');
       let timer: NodeJS.Timeout | undefined;
       const late = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new PageTimeout(id, method, PROTOCOL_TIMEOUT / 1000)), PROTOCOL_TIMEOUT);
+        timer = setTimeout(() => reject(new PageTimeout(id, method, seconds)), seconds * 1000);
       });
       try {
         return await Promise.race([contents.debugger.sendCommand(method, parameters, session === '' ? undefined : session), late]);

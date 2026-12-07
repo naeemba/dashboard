@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { BrowserState } from '../../shared/browser/browser';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { browserFileReadRule } from './browser-files';
-import { browserPage, INLINE_ANSWER_CHARACTERS } from './browser-page';
+import { ANSWER_HEAD_CHARACTERS, browserPage, INLINE_ANSWER_CHARACTERS } from './browser-page';
 import { DREW_FRAME_SCRIPT } from './page-drawing';
 import { PageTimeout, type PagePorts } from './browser-views';
 
@@ -25,14 +25,14 @@ function fakePage(
   const sent: string[] = [];
   const waited: number[] = [];
   const pages: PagePorts = {
-    async send(_id, method, parameters, session = '') {
+    async send(_id, method, parameters, session = '', seconds) {
       // Whether the page drew a frame after a script, asked after every one: yes unless `drew` says,
       // and thrown when `drew` is an Error.
       if (parameters?.expression === DREW_FRAME_SCRIPT) {
         if (answers.drew instanceof Error) throw answers.drew;
         return { result: { value: answers.drew ?? true } };
       }
-      sent.push(`${method} ${JSON.stringify(parameters ?? {})}${session === '' ? '' : ` @${session}`}`);
+      sent.push(`${method} ${JSON.stringify(parameters ?? {})}${session === '' ? '' : ` @${session}`}${seconds === undefined ? '' : ` in ${seconds}s`}`);
       const given = { 'Page.captureScreenshot': { data: 'cG5n' }, ...answers }[method];
       const answer = typeof given === 'function' ? (given as Answering)(parameters ?? {}, session) : given;
       if (answer instanceof Error) throw answer;
@@ -392,7 +392,7 @@ describe('frames', () => {
     await page.reads.snapshot('3:1', 4, undefined);
     sent.length = 0;
     await page.ports.runScript(4, 'document.title', { ...where, frame: 'f2' });
-    expect(sent[0]).toBe('Runtime.evaluate {"expression":"document.title","awaitPromise":true,"replMode":true,"objectGroup":"browser-eval"} @S1');
+    expect(sent[0]).toBe('Runtime.evaluate {"expression":"{\\ndocument.title\\n}","awaitPromise":true,"replMode":true,"objectGroup":"browser-eval"} @S1 in 15s');
     await expect(page.ports.runScript(4, 'document.title', { ...where, frame: 'f1' })).resolves.toEqual({ refused: 'frame f1 has left tab 4\'s page; take a new snapshot' });
   });
 
@@ -412,7 +412,7 @@ describe('frames', () => {
     expect(page.ports.refsOf(4).get('e3')).toEqual({ session: 'S2', node: 2 });
     sent.length = 0;
     await page.ports.runScript(4, 'document.title', { waitFor: null, until: null, timeout: null, out: null, frame: 'f2' });
-    expect(sent[0]).toMatch(/ @S2$/);
+    expect(sent[0]).toMatch(/ @S2 in 15s$/);
   });
 
   it('snapshots the page when a frame from another site fails to answer, and still fails when the page does', async () => {
@@ -435,9 +435,10 @@ describe('runScript', () => {
       'Runtime.evaluate': { result: { type: 'object', subtype: 'promise', objectId: 'promise-1' } },
       'Runtime.callFunctionOn': { result: { value: 'x' } },
     });
-    await expect(page.ports.runScript(4, '(async () => "x")()', NO_WAIT)).resolves.toBe('tab 4\'s script answered:\nx');
+    await expect(page.ports.runScript(4, '(async () => "x")()', { ...NO_WAIT, timeout: 90 })).resolves.toBe('tab 4\'s script answered:\nx');
+    expect(sent[0]).toMatch(/ in 90s$/);
     expect(sent.slice(1)).toEqual([
-      'Runtime.callFunctionOn {"objectId":"promise-1","functionDeclaration":"async function () { return await this; }","awaitPromise":true,"returnByValue":true}',
+      'Runtime.callFunctionOn {"objectId":"promise-1","functionDeclaration":"async function () { return await this; }","awaitPromise":true,"returnByValue":true} in 90s',
       'Runtime.releaseObjectGroup {"objectGroup":"browser-eval"}',
     ]);
   });
@@ -468,7 +469,7 @@ describe('runScript', () => {
     await expect(page.ports.runScript(4, 'await 1; document.title', { ...NO_WAIT, waitFor: '.job' })).resolves.toBe('tab 4\'s script answered:\ntrue');
     expect(waited).toEqual([0]);
     expect(sent[0]).toMatch(/^Runtime\.evaluate .*document\.querySelector\(\\".job\\"\), 10000\)/);
-    expect(sent[1]).toBe('Runtime.evaluate {"expression":"await 1; document.title","awaitPromise":true,"replMode":true,"objectGroup":"browser-eval"}');
+    expect(sent[1]).toBe('Runtime.evaluate {"expression":"{\\nawait 1; document.title\\n}","awaitPromise":true,"replMode":true,"objectGroup":"browser-eval"} in 15s');
     expect(existsSync(folder) && readdirSync(folder).length > 0).toBe(false);
   });
 
@@ -482,16 +483,18 @@ describe('runScript', () => {
     await expect(quiet.page.ports.runScript(4, 'void 0', NO_WAIT)).resolves.toBe('tab 4\'s script answered nothing');
   });
 
-  it('saves an answer past the inline limit to a file and prints its length and path', async () => {
+  it('saves an answer past the inline limit to a file and prints its length, path and head', async () => {
     const long = 'x'.repeat(INLINE_ANSWER_CHARACTERS + 1);
     const text = fakePage({ 'Runtime.evaluate': { result: { value: long } } });
     const file = path.join(text.folder, 'tab-4-2026-11-20T12-00-00-000Z.txt');
-    await expect(text.page.ports.runScript(4, 'page()', NO_WAIT)).resolves.toBe(`tab 4's script answered ${long.length} characters: ${file}`);
+    await expect(text.page.ports.runScript(4, 'page()', NO_WAIT))
+      .resolves.toBe(`tab 4's script answered ${long.length} characters: ${file}\nits first ${ANSWER_HEAD_CHARACTERS}:\n${long.slice(0, ANSWER_HEAD_CHARACTERS)}`);
     expect(readFileSync(file, 'utf8')).toBe(long);
     const listed = fakePage({ 'Runtime.evaluate': { result: { value: [long] } } });
     const said = await listed.page.ports.runScript(4, 'jobs()', NO_WAIT);
-    expect(JSON.parse(readFileSync(String(said).split(': ')[1], 'utf8'))).toEqual([long]);
-    expect(String(said)).toMatch(/\.json$/);
+    const saved = String(said).split('\n')[0].split(': ')[1];
+    expect(JSON.parse(readFileSync(saved, 'utf8'))).toEqual([long]);
+    expect(saved).toMatch(/\.json$/);
     const atLimit = fakePage({ 'Runtime.evaluate': { result: { value: long.slice(1) } } });
     await expect(atLimit.page.ports.runScript(4, 'page()', NO_WAIT)).resolves.toBe(`tab 4's script answered:\n${long.slice(1)}`);
   });
@@ -525,9 +528,14 @@ describe('runScript', () => {
     const { page, sent } = fakePage({ 'Runtime.evaluate': new PageTimeout(4, 'Runtime.evaluate', 15) });
     await expect(page.ports.runScript(4, 'for (;;) {}', NO_WAIT)).resolves.toEqual({
       refused: 'tab 4\'s script did not answer in 15 seconds: one still running was stopped,'
-        + ' but one awaiting a timer or promise was not, and `browser reload` ends it',
+        + ' but one awaiting a timer or promise was not, and `browser reload` ends it; --timeout gives a script up to 120',
     });
     expect(sent.slice(1)).toEqual(['Runtime.terminateExecution {}', 'Runtime.evaluate {"expression":"0"}']);
+    const longest = fakePage({ 'Runtime.evaluate': new PageTimeout(4, 'Runtime.evaluate', 120) });
+    await expect(longest.page.ports.runScript(4, 'for (;;) {}', { ...NO_WAIT, timeout: 120 })).resolves.toEqual({
+      refused: 'tab 4\'s script did not answer in 120 seconds: one still running was stopped,'
+        + ' but one awaiting a timer or promise was not, and `browser reload` ends it',
+    });
   });
 });
 

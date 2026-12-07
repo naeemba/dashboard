@@ -85,6 +85,13 @@ One line per merged change: date and why.
   `browser-page.ts`, because `dispatch.ts` imported them there and 2.69.0's
   `dashboard` and `board` commands failed with "Cannot find module 'electron'";
   `rebuild.sh` now stops on a command bundle that requires electron
+- 2026-12-07 — `browser eval`'s `--timeout` gives the script itself its time,
+  not only the waits, and the refusal at 15 seconds names it; each script runs
+  in its own block, so a second one declaring the same `const` no longer
+  throws; an answer prints inline up to 10,000 characters, and a longer one
+  prints its first 2000 beside the path: a retro of 2.69.1 and 2.70.0 found six
+  calls refused at 15 seconds, a redeclared `i`, and two short answers sent to
+  a file
 - 2026-12-07 — every held tab gets a pixel of its own in the window's top row,
   because on one shared pixel the newest covered the rest: six tabs opened at
   once left five `hidden`, with no frames, scroll events or `--until` answers;
