@@ -129,6 +129,8 @@ its own side. `eslint.config.test.ts` pins each of those.
 - Whether a path names one place (`~`, `~/…`, absolute on this machine): `whole-path.ts`, asked by a
   pane's printed path, projects.yaml, the picker and a browser upload; its test fails a second `~/`
   reading anywhere else in src/main
+- The escape sequences taken out of a command's output before it is shown as plain text, by a
+  task's row and a failed check's log lines: `src/shared/app/escape-sequence.ts`
 - A read run on the first ask and shared by every caller after, a failure included: `read-once.ts`;
   its test fails a `let x: Promise<…> | undefined` memo anywhere else in src/main
 - The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from, and

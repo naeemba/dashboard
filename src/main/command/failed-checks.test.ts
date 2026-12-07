@@ -73,6 +73,12 @@ describe('failedChecks', () => {
     expect(await failedChecks(unlisted.ports, place, '12')).toContain('src/a/flaky.test.ts: gh could not list the diff');
   });
 
+  // A commit status with no target url is a row ending at its tab.
+  it('names a failing check that has no link beside one that has', async () => {
+    const github = fakeGitHub({ 'pr checks': [{ ok: false, output: 'lint\thttps://ci.example.com/build/3\ndeploy-preview\t\n' }] });
+    expect(await failedChecks(github.ports, place, '12')).toBe('failed: lint https://ci.example.com/build/3\nfailed: deploy-preview');
+  });
+
   it('answers nothing when gh lists no failing check, so gh\'s own output is printed', async () => {
     const github = fakeGitHub({ 'pr checks': [{ ok: false, output: 'HTTP 403' }] });
     expect(await failedChecks(github.ports, place, '12')).toBeUndefined();

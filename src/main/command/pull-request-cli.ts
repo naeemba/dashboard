@@ -14,7 +14,6 @@ import { workflowRuns } from './workflow-triggers';
 import { baseMoved, baseMovedPast, BASE_MOVED_TRIES, BASE_MOVED_WAIT_MS } from './base-moved';
 import { changedFilesWords, conflictAnswer, type ConflictAnswer, conflicting, type Conflicts, pullRequestPlace, type PullRequestPlace, readHead, stateAndHead } from './pull-request-head';
 import { failedChecks } from './failed-checks';
-import { readOnce } from '../app/read-once';
 
 // How many times one land hands a conflict to the branch's agent, and how long it waits on pushes in all,
 // across every hand-off: well inside the two-hour background run (LONGEST_BACKGROUND_RUN), so the land
@@ -35,17 +34,18 @@ merging nothing. A head that moved during the watch, which follows the head, is 
 the start, after a line \`the head moved from <old> to <new> during the wait; waiting on <new>\`.
 land waits the same, then merges that commit: gh pr merge --merge --match-head-commit <sha>, so a
 push after the wait is refused rather than merged unchecked. A check still queued once the watch
-ends is watched again a minute on. No checks reported a minute after asking (at once where no
-workflow runs on the change and no outside service reported on the merged pull requests), or only
-skipped ones, which are no run, is refused on a draft, since a repository's CI may skip one. On a ready one
+ends is watched again a minute on. No checks reported a minute after asking, or only skipped ones,
+which are no run, is refused on a draft, since a repository's CI may skip one. On a ready one
 it passes in a repository whose recently merged pull requests reported no check (unless its own
 checks skipped, which is CI), or whose checks all came from
 GitHub Actions when no workflow's pull_request or push filters (branches, paths) match its
 changed files, each workflow read at the head and at the base; anywhere else it is refused, since
-its CI did not start on that commit (a push, or gh pr merge by hand, if it never will). A pull
-request GitHub says conflicts with its base is refused at once, naming the files, since CI does not
-run on it. A merge call that fails is checked against the pull request: merged at that commit is
-merged. One refused because the base branch moved is merged again ${BASE_MOVED_WAIT_MS / 1000}
+its CI did not start on that commit (a push, or gh pr merge by hand, if it never will). A ready
+one with no checks is not kept the minute where nothing is coming: no workflow runs on the change,
+no outside service reported on the merged pull requests, and its head commit is over a minute old.
+A pull request GitHub says conflicts with its base is refused at once, naming the files, since CI
+does not run on it. A merge call that fails is checked against the pull request: merged at that
+commit is merged. One refused because the base branch moved is merged again ${BASE_MOVED_WAIT_MS / 1000}
 seconds on, at most ${BASE_MOVED_TRIES} times, when every file the base changed since the land read
 it, just before the merge, is under .dashboard/ (board writes); a base that gained anything else
 stops the land, naming the files.
@@ -65,8 +65,9 @@ again. Once merged, the checkout on the base branch (the project's own, or the w
 is fast-forwarded when it has nothing uncommitted, so no git pull is needed after, and the worker
 pane on its branch is released, unless it is the pane the land runs in: a line before the verdict
 says \`released <pane>\`, and the verdict ends \`kept <pane> (<why>); pane finish <pane> once it is
-done\` for one kept (the keyboard, a question, mid-turn, typed into by you, or no main handed it work). --keep merges without releasing it. It runs in the project of
-the folder you are in, or with --project in that project's folder from ~/.dashboard/projects.yaml.
+done\` for one kept (the keyboard, a question, mid-turn, typed into by you, or no main handed it
+work). --keep merges without releasing it. It runs in the project of the folder you are in, or with
+--project in that project's folder from ~/.dashboard/projects.yaml.
 
 ${WRITE_HELP}`;
 
@@ -157,9 +158,21 @@ async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: st
   return { ok: true, output: '' };
 }
 
-// What is asked of the repository about a head with no checks, each once however many ask: the wait,
-// before its minute, and whyNoneRan after. recentCheckCount's answer, and its two counts.
-type Asked = { recentChecks(): Promise<ProgramAnswer>; toRun(): Promise<ProgramAnswer & { workflow?: string }> };
+// What is asked of the repository about a head with no checks, each answered once however many ask:
+// the wait, before its minute, and whyNoneRan after. recentCheckCount's answer, and its two counts.
+// committed is when the head commit was made, as an ISO date.
+type Asked = { recentChecks(): Promise<ProgramAnswer>; toRun(): Promise<ProgramAnswer & { workflow?: string }>; committed(): Promise<ProgramAnswer> };
+// A failed answer is not kept: one lost before the minute is asked for again after it, when GitHub
+// may be back.
+function answeredOnce<T extends ProgramAnswer>(read: () => Promise<T>): () => Promise<T> {
+  let kept: T | undefined;
+  return async () => {
+    if (kept !== undefined) return kept;
+    const answer = await read();
+    if (answer.ok) kept = answer;
+    return answer;
+  };
+}
 const checkCounts = (answer: ProgramAnswer) => answer.output.trim().split(' ');
 
 // What the wait found: every check passed on the noted commit, or the answer to print. A failure's
@@ -208,17 +221,19 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   if (conflicting(head)) return conflictAnswer(target, { base, sha, branch });
   const watch = () => patiently(ports, ['pr', 'checks', target, '--watch']);
   const pull = pullRequestPlace(url);
-  // Asked once, by the first watch reporting none or by whyNoneRan, whichever comes first.
+  // Answered once, to the first watch reporting none or to whyNoneRan, whichever comes first.
   const asked = pull === undefined ? undefined : {
-    recentChecks: readOnce(() => patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`))),
-    toRun: readOnce(() => workflowToRun(ports, pull, sha, base, branch)),
+    recentChecks: answeredOnce(() => patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`))),
+    toRun: answeredOnce(() => workflowToRun(ports, pull, sha, base, branch)),
+    committed: () => patiently(ports, ['api', '--hostname', pull.host, `repos/${pull.name}/commits/${sha}`, '-q', '.commit.committer.date']),
   };
   const checks = await slotGivenBack(ports, async () => {
     const first = await watch();
     if (!reportsNoChecks(first)) return first;
-    // Where no workflow would run on the change and no outside service reports, nothing is coming to
-    // wait a minute for: seen, nine lands of tech-news-channel waiting a minute each before "a
-    // repository with no CI". A draft is refused whatever its repository, so it is not asked.
+    // Where no workflow would run on the change, no outside service reports and the head is over a
+    // minute old, nothing is coming to wait a minute for: seen, nine lands of tech-news-channel waiting
+    // a minute each before "a repository with no CI". A draft is refused whatever its repository, so it
+    // is not asked.
     if (!draft && asked !== undefined && await nothingToStart(asked)) return first;
     // Right after a push CI may not have started: ask once more a minute on.
     await ports.wait(NO_CHECKS_WAIT_MS);
@@ -265,12 +280,20 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
 // came from Actions (or none did) and no workflow would run on this change. Then the minute's wait for
 // one to start is skipped, and whyNoneRan says which. A failed read is not that, so the wait goes on
 // as before; a pull request adding the repository's first workflow has one to run, and is given it.
+// The merged pull requests cannot show a service installed since they merged, which has no file to
+// read either, so a head under a minute old is given the minute too: a service silent that long after
+// the commit is what the second watch would have found.
+// ponytail: the commit's date stands in for the push's, which GitHub does not give; an old commit
+// pushed just now skips the minute. The push's time from the events API if that is ever seen.
 async function nothingToStart(asked: Asked): Promise<boolean> {
   const counted = await asked.recentChecks();
   const [total, outside] = checkCounts(counted);
   if (!counted.ok || (total !== '0' && outside !== '0')) return false;
   const toRun = await asked.toRun();
-  return toRun.ok && toRun.workflow === undefined;
+  if (!toRun.ok || toRun.workflow !== undefined) return false;
+  // A date that does not parse is no age: the minute is waited.
+  const committed = await asked.committed();
+  return committed.ok && Date.now() - Date.parse(committed.output.trim()) >= NO_CHECKS_WAIT_MS;
 }
 
 // Why no check had to run on the head, or the refusal: a repository whose merged pull requests reported

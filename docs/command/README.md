@@ -28,7 +28,11 @@ moved head is waited on from the start, after a line `the head moved from <old> 
 the wait; waiting on <new>`, and the verdict names the commit whose checks it watched. Then it runs
 `gh pr merge --merge --match-head-commit <sha>`. No checks reported, or checks that all skipped
 (`SKIPPED` or `NEUTRAL`, which `gh pr checks` passes), is asked once more a minute later; a check
-still queued or running once the watch ends is watched again a minute on. Still only skipped
+still queued or running once the watch ends is watched again a minute on. The minute after no
+checks reported is skipped on a ready pull request where nothing is coming (`nothingToStart`): no
+workflow would run on the change, no outside service reported on the merged pull requests, and the
+head commit is over a minute old, so a service installed since those merged has had its minute. A
+read that fails before the minute is asked for again after it. Still only skipped
 checks is no run, judged as none is, except that skipped checks prove the repository has CI. Still
 none on a draft is refused, and on a ready one
 is merged only when the last twenty merged pull requests of the pull request's own
@@ -343,7 +347,9 @@ Folders: `src/main/command/`.
   `closed-output.ts`, `closed-output.test.ts`, installed by every
   `*-cli-entry.ts`
 - The `pr` noun: `pull-request-cli.ts`, `pull-request-cli.test.ts`,
-  `pull-request-program.ts`; `create`, `ready` and `comment`: `pull-request-write-cli.ts`,
+  `pull-request-program.ts`; what a failed check prints (its name and link, its job's log lines
+  naming a test, each test file in the diff or not): `failed-checks.ts`, `failed-checks.test.ts`;
+  `create`, `ready` and `comment`: `pull-request-write-cli.ts`,
   `pull-request-write-cli.test.ts`; which gh answers are lost and how long they are tried again:
   `gh-answer.ts`; the fast-forward after a land, which a ship and a board sync share:
   `fast-forward-checkout.ts`, `fast-forward-checkout.test.ts`
@@ -427,7 +433,8 @@ Folders: `src/main/command/`.
   then nothing is merged and it exits 1; where none of the last twenty reported
   one (no workflows, or only Dependabot or Pages ones) it merges and says the
   repository has no CI. The minute between the two asks is skipped where no workflow would run on
-  the change and no outside service reported on the merged ones: nothing is coming.
+  the change, no outside service reported on the merged ones and the head commit is over a minute
+  old: nothing is coming.
 - Given a docs-only pull request in a repository whose CI workflow has `paths-ignore: ['docs/**']`
   and whose merged pull requests' checks all came from Actions, when `pr land` finds no checks,
   then it merges at the head commit and says `no workflow runs on its changed files`; `pr wait`
