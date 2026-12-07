@@ -53,7 +53,8 @@ Now:
   ``Nothing on this line ran, `sed -i …` included``, a heredoc by its first line,
   an edit inside a `sh -c` as one in a subshell. What stood before the run,
   with the `cd` that set its folder, is asked for in a call of its own first;
-  what stood after it (`pnpm check && git push`) only once the job has ended.
+  what stood after it (`pnpm check && git push`) only once the job has ended,
+  behind that same `cd`.
   A pipe to `tail` reads the run's output and is not named. The edit never runs with
   only the check refused: the hook answers for the whole call
   (jobs-decision-13).

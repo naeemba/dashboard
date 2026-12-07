@@ -158,11 +158,15 @@ function rootValue(words: readonly string[], at: number, testRunner: boolean): b
   return (flag === '-r' ? testRunner : STARTS_AT.test(flag)) || (CRAWLS.test(flag) && topTarget(words[at]));
 }
 
-// Whether the word at `at` is a bare SOURCE_ROOT after a flag given no `=`, whose value it may be
+// The flags that take a value given apart from them: a filter or a project's name.
+const VALUED_FLAG = /^(?:-[kmtg]|--(?:grep|project|testNamePattern|selectProjects))$/;
+
+// Whether the word at `at` is a bare SOURCE_ROOT after a VALUED_FLAG, whose value it is
 // (`pytest -k test tests/test_a.py`, `vitest run --project app src/a.test.ts`): it reads as a filter.
-// ponytail: a source root after a flag that takes no value (`vitest run --coverage src`) is let
-// through as a filter too; a table of each runner's valued flags would tell the two apart.
-const flagValue = (words: readonly string[], at: number) => SOURCE_ROOT.test(words[at]) && /^-(?!-$)[^=]*$/.test(words[at - 1] ?? '');
+// After any other flag (`eslint --fix src`, `pytest -x tests`) it is the source root.
+// ponytail: a valued flag VALUED_FLAG does not name (`--shard`) leaves a source root after it the
+// whole run, refused; add the flag there.
+const flagValue = (words: readonly string[], at: number) => SOURCE_ROOT.test(words[at]) && VALUED_FLAG.test(words[at - 1] ?? '');
 // Whether a folder is a drive's or the filesystem's root, the home folder or one above it (`/home`), or
 // /tmp. It is read as the shell would (`~/`, `$HOME` or another HOME_WORD, `/tmp/..`, Git Bash's `/d`); a relative one is
 // never one of them, `$PWD` included. On Windows `relative` answers a path on another drive with that
@@ -554,8 +558,8 @@ const aroundRuns = (command: string): string[] => pipelines(command).flatMap((pa
 // The commands of a line beside its heavy runs, as written, a heredoc's body and a NODE_OPTIONS heap
 // left out, each side cut at LONGEST_SHOWN: what did not run either. `before` stands before the
 // line's first heavy run, with the `cd`s that set its folder, and runs first in a call of its own;
-// `after` stands after it (`pnpm check && git push`) and runs once the job has ended, or the push
-// would go out unchecked. A side is empty when it holds only `cd`s, which the run handed back keeps,
+// `after` stands after it (`pnpm check && git push`), behind the same `cd`s, as the refused call never
+// moved there, and runs once the job has ended, or the push would go out unchecked. A side is empty when it holds only `cd`s, which the run handed back keeps,
 // only reads the run's output (`pnpm check 2>&1 | tail -20`), which shares its pipeline, or only sets
 // variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as
 // the split cuts there.
@@ -564,12 +568,15 @@ function restOfLine(command: string): { before: string; after: string } {
     .map((part) => part.replace(BRACKETS, ''))
     .filter((part) => part !== '' && !COMPOUND.test(part) && !wordsOf(part.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word)));
   const first = parts.findIndex(startsHeavyRun);
+  const isCd = (part: string) => invocation(part, 'cd') !== null;
   const shown = (side: readonly string[]) => {
     const kept = side.filter((part) => !startsHeavyRun(part));
-    while (kept.length > 0 && invocation(kept[kept.length - 1], 'cd') !== null) kept.pop();
+    while (kept.length > 0 && isCd(kept[kept.length - 1])) kept.pop();
     return cutShown(kept.join(' && '));
   };
-  return first === -1 ? { before: shown(parts), after: '' } : { before: shown(parts.slice(0, first)), after: shown(parts.slice(first + 1)) };
+  if (first === -1) return { before: shown(parts), after: '' };
+  const before = parts.slice(0, first);
+  return { before: shown(before), after: shown([...before.filter(isCd), ...parts.slice(first + 1)]) };
 }
 
 // What tripped the guard on a line with a heavy run: its first heavy run, read as heavyParts reads it,

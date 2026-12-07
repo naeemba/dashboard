@@ -271,8 +271,10 @@ folder an edit touches is small. A target that is the project's root or a source
 `/`, `src/`, `./features`, a bare `src`, `lib`, `app`, `apps`, `packages`, `test`, `tests`) is the
 whole run however few are named; the value of `--root`, `-r`, `--rootDir` or `--rootdir` names
 where the runner starts, not a target, in any spelling (`--root .`, `--root web`). A bare source
-root after a flag given no `=` may be that flag's value (`pytest -k test tests/test_a.py`), so it
-reads as a filter. The worktree's root given as an absolute path still reads as one folder.
+root after a flag that takes a value (`-k`, `-m`, `-t`, `-g`, `--grep`, `--project`,
+`--testNamePattern`, `--selectProjects`) is that value (`pytest -k test tests/test_a.py`), so it
+reads as a filter; after any other flag (`eslint --fix src`, `pytest -x tests`) it is the source
+root. The worktree's root given as an absolute path still reads as one folder.
 
 A plain `NAME=literal` that is a command of its own on the line is substituted into what follows
 it before the line is judged: `T=…/AllReviewsDialog.racecheck.test.tsx && … && vitest run $T` was

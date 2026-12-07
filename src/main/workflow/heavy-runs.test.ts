@@ -66,6 +66,12 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root web',
     'npx vitest run -r web',
     'npx vitest run --dir src',
+    // A source root after a flag that takes no value is still the source root.
+    'npx eslint --fix src',
+    'npx eslint --cache src',
+    'npx jest --verbose src',
+    'npx vitest run --coverage src',
+    'pytest -x tests',
     'nice -n 10 pnpm test',
     'env CI=1 time pnpm test',
     'pnpm run --filter web test',
@@ -167,7 +173,7 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root ~/project src/a.test.ts',
     'npx vitest run --root $PWD src/a.test.ts',
     'npx vitest run --root ./web src/a.test.ts',
-    // A bare source root after a flag may be that flag's value: a filter, not the source root.
+    // A bare source root after a flag that takes a value is that value: a filter, not the source root.
     'pytest -k test tests/test_a.py',
     'npx vitest run --project app src/a.test.ts',
     'pytest --rootdir . tests/test_a.py',
@@ -412,6 +418,9 @@ describe('heavyRunGuard', () => {
     // An edit before the check runs first, with the cd that sets its folder.
     expect(reason('cd web && sed -i s/a/b/ x.ts && pnpm test')).toContain('Run `cd web && sed -i s/a/b/ x.ts` first, in a call of its own, as you wrote it. Register it with');
     expect(reason('sed -i s/a/b/ x.ts && pnpm check && git push')).toContain('Run `sed -i s/a/b/ x.ts` first, in a call of its own, as you wrote it. Run `git push` only once the job has ended, never before it. Register it with');
+    // What stood after the run keeps that cd too: the refused call never moved there.
+    expect(reason('cd web && pnpm test && sed -i s/a/b/ x.ts')).toContain('Run `cd web && sed -i s/a/b/ x.ts` only once the job has ended, never before it. Register it with');
+    expect(reason('cd web && pnpm test && sed -i s/a/b/ x.ts')).not.toContain('first, in a call of its own');
     // A cd alone goes with the run handed back.
     expect(reason('cd web && pnpm test')).toMatch(/^Nothing ran:/);
     expect(reason("sed -i 's/a/b/' src/a.ts && npx vitest run")).toMatch(/^Nothing on this line ran, `sed -i 's\/a\/b\/' src\/a\.ts` included: `npx vitest run` is a whole run/);
