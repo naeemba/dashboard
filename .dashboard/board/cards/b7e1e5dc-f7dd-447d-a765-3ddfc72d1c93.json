@@ -1,0 +1,11 @@
+{
+  "id": "b7e1e5dc-f7dd-447d-a765-3ddfc72d1c93",
+  "title": "pr create runs gh in the worktree it was called from, not the main checkout",
+  "notes": "Every ledger-cli-ui worker's first `pr create` right after a successful `git push -u` failed: 12 of 12.\n`git push -u origin HEAD && node \"$DASHBOARD_COMMAND\" pr create --base main --title …` answered `Warning: 3 uncommitted changes / aborted: you must first push the current branch to a remote, or use the --head flag`. Each worker found `--head <branch>` on its own, sending the whole body again (2 calls, ~20 s each).\n\nCause as a reader traced it (verify first): src/main/command/pull-request-program.ts resolves the folder with projectRoot, then gitHubIn(project.project) runs gh there. For a project that does not commit .dashboard/, projectRoot maps a linked worktree to its checkout (board-store.ts ~125). So gh ran in the main checkout, which was on another branch with a gone upstream and three untracked folders. The command's help says \"create runs in the folder you are in\".\n\nCost if left: had the main checkout been on a pushed branch, gh would have opened the pull request for that branch, not the worker's.\n\nWanted: create runs gh in the folder it was called from (or passes --head with that worktree's branch), with a test for a worktree whose checkout holds the board. Check the other pr verbs for the same root.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-07T13:41:55.231Z",
+  "updatedAt": "2026-12-07T13:41:55.232Z",
+  "column": "Backlog",
+  "order": 0
+}
