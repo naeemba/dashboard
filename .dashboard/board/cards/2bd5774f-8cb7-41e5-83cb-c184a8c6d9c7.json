@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T09:15:43.961Z",
-  "updatedAt": "2026-12-07T09:45:33.183Z",
+  "updatedAt": "2026-12-07T09:47:10.125Z",
   "branch": "usage-is-clickable-a-popup-with-every-usage",
   "pullRequest": 579,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-07T09:45:33.183Z",
       "body": "Review loop converged, ready to merge. 1 round: 5 low/nit findings, all fixed in 5 commits (84e8df63 fe0fd9d0 488bfd1d 84b9adfd 3289d0b0): measureOf defaults limits/subscription to null, budget row says unknown vs none by reason, budget-cap.test.ts added, CSS joined with :is, Window type renamed to PlanWindow. CI green on head, no conflicts, nothing open."
+    },
+    {
+      "at": "2026-12-07T09:47:10.045Z",
+      "body": "Pull request #579 merged: Usage popup: every plan window per model, the budget and tokens by project, from the plan meters or Alt+Q https://github.com/naeemba/dashboard/pull/579"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 488
 }
