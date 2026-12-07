@@ -1038,7 +1038,11 @@ a subagent's from 28,052 to 20,705, and no worker used any of them in the week m
   plugin); `CLAUDE_CODE_SYNC_SKILLS=0`; `--strict-mcp-config` with an empty config, which also
   takes codegraph and the dashboard server away.
 - **Left on**: Claude in Chrome, which a screen turns on (chat-chrome.ts) as the browser's named
-  fallback; ponytail and superpowers, which change how a worker writes code and are the person's
-  to turn off.
+  fallback, and with it the synced `chrome-browser` skill, its guidance (`SYNCED_SKILLS_KEPT`);
+  ponytail and superpowers, which change how a worker writes code and are the person's to turn
+  off.
+- **A brief that names Playwright** warns main that a worker has its tools only with
+  `workers.extras` on (`otherBrowserWarning`): the worker's prompt still calls Playwright right
+  when the person asks for it.
 - **`workers.extras: true`** in the settings file, or its Workers row, gives workers them back,
   read at each worker's start.

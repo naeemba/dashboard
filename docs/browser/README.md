@@ -113,7 +113,8 @@ worker's own system prompt send every page read or frontend check here rather
 than to Playwright or Claude in Chrome (browser-decision-7), even when a brief
 or the project's docs name one of those; a `pane run`, `start` or `send` whose
 text names one, or a ship of a card that does, answers main with a warning
-(browser-decision-12). The server's instructions carry a WHEN TO
+(browser-decision-12), which for Playwright adds that a worker has its tools
+only with `workers.extras` on (workers-decision-20). The server's instructions carry a WHEN TO
 USE block naming those tasks, and the app installs a `dashboard-browser` skill
 whose description names them too, with the steps from open to release and
 what to do on a sign-in page:

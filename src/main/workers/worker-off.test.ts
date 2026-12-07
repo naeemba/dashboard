@@ -15,13 +15,13 @@ function claudeHome(): string {
   const plugin = path.join(folder, 'plugins', 'cache', 'lsp');
   write(path.join(plugin, '.lsp.json'), {});
   write(path.join(folder, 'plugins', 'installed_plugins.json'), { plugins: { 'lsp@official': [{ installPath: plugin }] } });
-  write(path.join(folder, 'skills', 'synced', 'org_one', 'manifest.json'), { skills: [{ name: 'pdf' }, { name: 'docx' }] });
+  write(path.join(folder, 'skills', 'synced', 'org_one', 'manifest.json'), { skills: [{ name: 'pdf' }, { name: 'docx' }, { name: 'chrome-browser' }] });
   write(path.join(folder, 'skills', 'synced', 'org_two', 'manifest.json'), { skills: [{ name: 'xlsx' }, { skillId: 'nameless' }, 'odd'] });
   return folder;
 }
 
 describe('syncedSkills', () => {
-  it('names each skill in every account\'s manifest', () => {
+  it('names each skill in every account\'s manifest, but the one for Claude in Chrome, which stays on', () => {
     expect(syncedSkills(claudeHome()).sort()).toEqual(['docx', 'pdf', 'xlsx']);
   });
 

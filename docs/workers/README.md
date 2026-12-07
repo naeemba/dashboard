@@ -592,8 +592,9 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   job; main and a claude you start by hand keep theirs, and
   `workers.languageServers` gives workers theirs back (workers-decision-17).
 - Given main dispatches a worker, when it starts, then it has no claude.ai
-  connector (Figma, Claude Docs), no skill synced from claude.ai, and neither
-  the Playwright nor the product-tracking plugin, while its own skills,
+  connector (Figma, Claude Docs), no skill synced from claude.ai but
+  `chrome-browser`, which goes with Claude in Chrome, and neither the
+  Playwright nor the product-tracking plugin, while its own skills,
   codegraph, the dashboard server and Claude in Chrome on a screen stay; main
   and a claude you start by hand keep them all, and `workers.extras` gives
   workers them back (workers-decision-20).

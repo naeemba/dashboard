@@ -22,8 +22,12 @@ type WorkerKeeps = Pick<Settings['workers'], 'languageServers' | 'extras'>;
 // Plugins rather than synced skills, so enabledPlugins turns them off by name.
 const UNUSED_PLUGINS = ['product-tracking-skills@synced', 'playwright@claude-plugins-official'];
 
-// The skills synced from claude.ai, read at each start from each account's manifest under
-// skills/synced (a list written here would miss the next one synced). Anything unreadable is no skill.
+// Synced skills that go with a tool a worker keeps: Claude in Chrome's guidance stays while Chrome does.
+const SYNCED_SKILLS_KEPT = new Set(['chrome-browser']);
+
+// The skills synced from claude.ai a worker starts without, read at each start from each account's
+// manifest under skills/synced (a list written here would miss the next one synced). Anything
+// unreadable is no skill.
 export function syncedSkills(folder: string): string[] {
   const synced = path.join(folder, 'skills', 'synced');
   let accounts: string[];
@@ -34,7 +38,7 @@ export function syncedSkills(folder: string): string[] {
   }
   return accounts.flatMap((account) => {
     const skills = readRecord(path.join(synced, account, 'manifest.json')).skills;
-    return Array.isArray(skills) ? skills.flatMap((skill) => (isRecord(skill) && typeof skill.name === 'string' ? [skill.name] : [])) : [];
+    return Array.isArray(skills) ? skills.flatMap((skill) => (isRecord(skill) && typeof skill.name === 'string' && !SYNCED_SKILLS_KEPT.has(skill.name) ? [skill.name] : [])) : [];
   });
 }
 

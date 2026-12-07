@@ -20,9 +20,14 @@ const OTHER_BROWSERS: readonly { name: string; pattern: RegExp }[] = [
 export function otherBrowserWarning(brief: string): string {
   const named = OTHER_BROWSERS.filter(({ pattern }) => pattern.test(brief)).map(({ name }) => name);
   if (named.length === 0) return '';
+  // worker-off.ts turns the Playwright plugin off in workers, so a brief for it needs the setting first.
+  const playwright = named.includes('Playwright')
+    ? ' A worker has Playwright\'s tools only with workers.extras on in the settings file; the project\'s own'
+      + ' Playwright tests run without it.'
+    : '';
   return `\nwarning: the brief names ${named.join(' and ')}; the worker is told to use this project's browser`
     + ' (the browser_ tools) except where its system prompt says the other stays right; brief Claude in Chrome'
-    + ' or Playwright only for those cases.';
+    + ` or Playwright only for those cases.${playwright}`;
 }
 
 // A session command's answer, with the warning when it handed a worker a brief: run's and start's
