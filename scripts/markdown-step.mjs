@@ -7,7 +7,7 @@
 /* global process, console */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { WIDTH, checkedFile, longLines, rewrap } from './markdown-width.mjs';
+import { WIDTH, checkedFile, longLines, rewrap, rewrappable } from './markdown-width.mjs';
 import { idProblems } from './docs-ids.mjs';
 import { plural } from './check.mjs';
 
@@ -25,10 +25,15 @@ for (const file of files) {
     writeFileSync(file, text);
     console.error(`${file}  rewrapped to ${WIDTH} columns`);
   }
-  // What is left after a rewrap is a word no line holds, which only a hand can shorten.
-  const remedy = fix ? 'a word too wide to rewrap' : `rewrap: node scripts/markdown-step.mjs --fix ${file}`;
+  const lines = text.split(/\r?\n/);
+  // A line rewrap never touches, or one still long after it, only a hand can shorten.
+  const remedy = (line) => {
+    if (!rewrappable(lines[line - 1])) return 'a line rewrap leaves alone (HTML or a break): shorten it by hand';
+    if (fix) return 'rewrap could not shorten it (a word too wide, or a refill that would render differently)';
+    return `rewrap: node scripts/markdown-step.mjs --fix ${file}`;
+  };
   const found = [
-    ...longLines(text).map(({ line, length }) => ({ line, problem: `${length} columns, over ${WIDTH}; ${remedy}` })),
+    ...longLines(text).map(({ line, length }) => ({ line, problem: `${length} columns, over ${WIDTH}; ${remedy(line)}` })),
     ...idProblems(text),
   ];
   for (const { line, problem } of found.sort((one, other) => one.line - other.line)) {

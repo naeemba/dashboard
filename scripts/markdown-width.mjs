@@ -1,6 +1,8 @@
 // What `pnpm lint` holds a markdown file to: no line wider than WIDTH columns. A review round spent
 // rewrapping by hand is a round a machine could have saved. The entry is scripts/markdown-step.mjs.
 
+import { marked } from 'marked';
+
 export const WIDTH = 100;
 
 // Lines that cannot be rewrapped without changing what they say: a code block (fenced, indented, or a
@@ -62,6 +64,9 @@ export function longLines(text, limit = WIDTH) {
 // A line no rewrap joins or splits, beyond the exempt ones: a thematic break or setext underline,
 // and an HTML block.
 const NOT_PROSE = /^\s*(<|([-*_=])(\s*\2){2,}\s*$)/;
+// Whether rewrap ever touches `line`, a line longLines names: not when it is HTML or a break, which
+// only a hand can shorten.
+export const rewrappable = (line) => !NOT_PROSE.test(line);
 // What heads a line of a paragraph: its indent and blockquote marks, then on its first line a list
 // item's marker.
 const LEAD = /^[ \t]*(>[ \t]?)*/;
@@ -84,7 +89,13 @@ function fill(words, first, rest, limit) {
   let line = [];
   for (const word of words) {
     if (line.length > 0 && width(`${prefix}${line.join(' ')} ${word}`) > limit) {
-      const carried = MARKER.test(word) && line.length > 1 ? [line.pop()] : [];
+      const marker = MARKER.test(word);
+      // A marker no word can go down with stays on this line, too wide, so the check names it.
+      if (marker && (line.length === 1 || MARKER.test(line.at(-1)))) {
+        line.push(word);
+        continue;
+      }
+      const carried = marker ? [line.pop()] : [];
       lines.push(prefix + line.join(' '));
       prefix = rest;
       line = carried;
@@ -95,10 +106,19 @@ function fill(words, first, rest, limit) {
   return lines;
 }
 
+// What `lines` render to, with the whitespace outside a code block run together: a rewrap moves only
+// line breaks, which render as spaces, so a rewrap that changes this changes what the reader sees.
+function render(lines) {
+  return marked.parse(lines.join('\n')).split(/(<pre>[\s\S]*?<\/pre>)/)
+    .map((part, index) => (index % 2 === 1 ? part : part.replace(/\s+/g, ' '))).join('');
+}
+
 // `text` with each paragraph holding a line over `limit` refilled to it from that line on, the rest
 // as it was, so a diff shows only the lines that had to move: code, headings, tables, lines with a
-// URL, and each list item's marker and indent stay where they are. What longLines would still name
-// after it is a single word too wide for any line.
+// URL, and each list item's marker and indent stay where they are. A refill that would change how
+// the file renders (a quote, a table or a heading it cannot see as one) is left undone. What longLines
+// would still name after it is a line rewrap leaves alone (not `rewrappable`), a word too wide for
+// any line, or a paragraph whose refill would render differently.
 export function rewrap(text, limit = WIDTH) {
   const newline = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = text.split(/\r?\n/);
@@ -107,6 +127,7 @@ export function rewrap(text, limit = WIDTH) {
     && checkedLine(lines[index], code[index]) && !NOT_PROSE.test(lines[index]);
   const startsItem = (line) => ITEM.test(line.slice(leadOf(line).length));
   const out = [];
+  const rendered = render(lines);
   let start = 0;
   while (start < lines.length) {
     if (!prose(start)) {
@@ -130,7 +151,9 @@ export function rewrap(text, limit = WIDTH) {
         .join(' ').match(WORD) ?? [];
       const filled = fill(words, first, rest, limit);
       if (paragraph.at(-1).endsWith('  ')) filled[filled.length - 1] += '  ';
-      out.push(...paragraph.slice(0, from), ...filled);
+      const refilledRender = render([...out, ...paragraph.slice(0, from), ...filled, ...lines.slice(end)]);
+      if (refilledRender === rendered) out.push(...paragraph.slice(0, from), ...filled);
+      else out.push(...paragraph);
     }
     start = end;
   }

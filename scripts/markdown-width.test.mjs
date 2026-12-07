@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkedFile, longLines, rewrap } from './markdown-width.mjs';
+import { checkedFile, longLines, rewrap, rewrappable } from './markdown-width.mjs';
 
 const long = 'word '.repeat(30).trim();
 
@@ -58,6 +58,14 @@ describe('checkedFile', () => {
   });
 });
 
+describe('rewrappable', () => {
+  it('names HTML and a break as lines rewrap leaves alone, and prose as one it refills', () => {
+    expect(rewrappable('<img src="a.png" alt="a b c">')).toBe(false);
+    expect(rewrappable('***')).toBe(false);
+    expect(rewrappable('plain words')).toBe(true);
+  });
+});
+
 describe('rewrap', () => {
   const words = (count) => Array.from({ length: count }, (_, index) => `w${index}`).join(' ');
 
@@ -104,6 +112,22 @@ describe('rewrap', () => {
     expect(rewrap('aaa bbb - ccc', 8)).toBe('aaa\nbbb -\nccc');
     expect(rewrap('aaa bbb 2. ccc', 8)).toBe('aaa\nbbb 2.\nccc');
     expect(rewrap('aaa bbb <b> ccc', 8)).toBe('aaa\nbbb <b>\nccc');
+  });
+
+  it('keeps a marker on its line, too wide, when no word can go down with it', () => {
+    expect(rewrap('aaaaaaa - bbb', 8)).toBe('aaaaaaa -\nbbb');
+    expect(rewrap('aaaaaaaaaaaa #', 8)).toBe('aaaaaaaaaaaa #');
+    expect(rewrap('aaa 1. - ccc', 7)).toBe('aaa 1. -\nccc');
+  });
+
+  it('leaves a paragraph as it was when its refill would render differently', () => {
+    const cases = [
+      `${words(8)}\n> quoted aside\n`,
+      `> \`\`\`\n> ${words(8)}\n> \`\`\`\n`,
+      `${words(8)}\n==\n`,
+      `a | ${words(6)}\n--- | ---\nc | d\n`,
+    ];
+    for (const text of cases) expect(rewrap(text, 20)).toBe(text);
   });
 
   it('ends a paragraph at a hard break and keeps it', () => {
