@@ -5,7 +5,7 @@ import { THEME } from '../app/theme';
 import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
-import { isEffort, modelOf, type WorkerChoice } from '../workers/worker-choice';
+import { everyModelOf, isEffort, modelOf, type WorkerChoice } from '../workers/worker-choice';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -339,7 +339,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       extras: toggle('extras'),
       model: modelOf(workerModel),
       effort: isEffort(workerEffort) ? workerEffort : null,
-      everyModel: modelOf(everyModel),
+      everyModel: everyModelOf(everyModel),
     },
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),

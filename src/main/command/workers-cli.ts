@@ -10,7 +10,8 @@ export const WORKERS_USAGE = `workers — what the sessions a main starts run on
   workers --every-model <name>  every worker, review round and resume a main starts runs on this
                                 model, past a typed pane start --model, and so does each subagent
                                 it starts, past an Agent call's model and an agent's own
-  workers --every-model none    clear it: each stage starts on its own default again
+  workers --every-model none    clear it: each stage starts on its own default again; a worker
+                                started under it resumes on it, and pane model switches one
 
 Read at each start, so the next one takes a change with no restart; a session already running keeps
 its model. A Claude you open by hand is left on Claude Code's own. A typed skill or command whose

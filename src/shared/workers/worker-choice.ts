@@ -21,6 +21,12 @@ export const WORKER_MODE: PermissionMode = 'auto';
 
 // A model is any name, trimmed: never checked against a list.
 export const modelOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
+// workers.everyModel as the file or the command gives it: "none", in any case, is no model, as it is
+// for workers.totalCap, so a hand-written "none" clears it rather than naming a model.
+export const everyModelOf = (value: unknown): string | null => {
+  const model = modelOf(value);
+  return model?.toLowerCase() === 'none' ? null : model;
+};
 export const isEffort = (value: unknown): value is EffortLevel => EFFORTS.some((each) => each === value);
 const isPermissionMode = (value: unknown): value is PermissionMode => PERMISSION_MODES.some((each) => each === value);
 

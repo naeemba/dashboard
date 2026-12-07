@@ -1,4 +1,4 @@
-import { modelOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
+import { everyModelOf, modelOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
 import type { Settings } from '../../../shared/settings/settings';
 import { action } from '../action';
 
@@ -15,15 +15,14 @@ type SettingsWorkersPorts = {
 export const settingsEveryModel = action<SettingsWorkersPorts, { model: WorkerChoice['model'] }, { output: string }>('settings.every-model', {
   words: [],
   input: ({ model }) => {
-    if (model === 'none') return { model: null };
-    const named = modelOf(model);
-    return named === null ? { refused: '--every-model needs a model\'s name or alias, such as fable, or none' } : { model: named };
+    if (modelOf(model) === null) return { refused: '--every-model needs a model\'s name or alias, such as fable, or none' };
+    return { model: everyModelOf(model) };
   },
   async run(ports, { model }) {
     ports.writeFile({ everyModel: model });
     return {
       output: model === null
-        ? 'every model cleared: from the next start each worker, review round and subagent runs on its own default'
+        ? 'every model cleared: from the next start each worker, review round and subagent runs on its own default; one started under it resumes on it, and pane model switches one'
         : `every worker, review round and subagent runs on ${model} from the next start, no restart needed; one running keeps its model`,
     };
   },

@@ -405,6 +405,14 @@ describe('resetAll', () => {
   });
 });
 
+describe('workers.everyModel', () => {
+  it('reads a model trimmed, and none in any case as no model', () => {
+    expect(parseSettings({ workers: { everyModel: ' fable ' } }, false).workers.everyModel).toBe('fable');
+    expect(parseSettings({ workers: { everyModel: 'none' } }, false).workers.everyModel).toBeNull();
+    expect(parseSettings({ workers: { everyModel: ' None ' } }, false).workers.everyModel).toBeNull();
+  });
+});
+
 describe('capMoved', () => {
   const settings = defaultSettings(true);
   const moved = (field: string, value: unknown) => capMoved(settings, { ...settings, workers: { ...settings.workers, [field]: value } });

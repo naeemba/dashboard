@@ -44,7 +44,7 @@ export type PaneDispatchPorts = {
   shellCommand(): string;
   // The folder the app saves into, whose screenshots a worker is allowed to read (dispatch.ts).
   userData: string;
-  // What a worker starts with off, asked at each start (worker-off.ts).
+  // What a worker starts with off, and the model its subagents run on, asked at each start (worker-off.ts).
   workerOff(): WorkerOff;
   // A new conversation id, recorded in the session index the drawer lists with what it runs as and on.
   newSession(projectPath: string, directory: string, cardId: string | null, kind: PaneKind, choice: WorkerChoice): string;
