@@ -83,3 +83,6 @@ One line per merged change: date and why.
 - 2026-12-06 — `pr land` merges again when GitHub refused with `Base branch was modified` and the
   base gained only `.dashboard/` files since the checks: board writes landed between a land's check
   and its merge and stopped it twice, though they never change what CI tested
+- 2026-12-07 — `pr create` runs gh in the worktree it was called from, not the checkout projectRoot
+  answers for a project with no board of its own, and refuses `--project`: 12 of 12 workers' first
+  create was refused there

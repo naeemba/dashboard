@@ -100,8 +100,8 @@ and never fails the land, not even when git cannot run. A flag where the pull re
 `-F`, `-` for standard input, as gh reads it) are gh's verbs made safe
 to run again (command-decision-11). `create` passes `gh pr create`'s flags through, and prints the
 branch's open pull request instead when it has one (its `--head` branch, in its `--repo`); it runs
-in the folder it is called in, never with `--project`, whose folder is the main checkout's, and
-refuses `--repo` without `--head`, since `gh pr view --repo` needs a branch to look up. `ready`
+in the folder it is called in and refuses `--project`, whose folder is the main checkout's, and
+`--repo` without `--head`, since `gh pr view --repo` needs a branch to look up. `ready`
 says a pull request is ready already (a draft already, with `--undo`) without asking gh to mark it,
 and refuses to mark ready a draft GitHub says conflicts with its base at that moment, printing
 `conflicts with <base>: <files>` as `pr wait` does: the merge of the base is pushed while it is

@@ -16,7 +16,7 @@ function ports(overrides: Partial<FeedbackTriagePorts> = {}): { ports: FeedbackT
     records: () => records,
     ports: {
       entries: () => [entry, other],
-      target: () => ({ ok: true, project: '/work/app.worktrees/card', commandArguments: [] }),
+      target: () => ({ ok: true, project: '/work/app.worktrees/card', named: false, commandArguments: [] }),
       checkoutOf: (folder) => (folder === '/work/app.worktrees/card' ? '/work/app' : undefined),
       peekBoard: (project) => (project === '/work/app' ? board : null),
       change: (change) => { records = change(records); },

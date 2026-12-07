@@ -10,7 +10,7 @@ const ports: BoardTargetPorts = {
 
 describe('boardTarget', () => {
   it('is the project the folder is in, words untouched', () => {
-    expect(boardTarget(['move', 'abc', 'Done'], '/work/api/src', ports)).toEqual({ ok: true, project: '/work/api', commandArguments: ['move', 'abc', 'Done'] });
+    expect(boardTarget(['move', 'abc', 'Done'], '/work/api/src', ports)).toEqual({ ok: true, project: '/work/api', named: false, commandArguments: ['move', 'abc', 'Done'] });
   });
 
   // Run from a plain terminal in ~/Downloads, a board seeded there is a card nobody sees.
@@ -20,10 +20,10 @@ describe('boardTarget', () => {
   });
 
   it('takes --project anywhere in the words, from any folder, and hands the rest on', () => {
-    expect(boardTarget(['list', '--project', 'crm'], '/home/ann', ports)).toEqual({ ok: true, project: '/work/crm', commandArguments: ['list'] });
+    expect(boardTarget(['list', '--project', 'crm'], '/home/ann', ports)).toEqual({ ok: true, project: '/work/crm', named: true, commandArguments: ['list'] });
     expect(boardTarget(['--project', 'crm', 'set', 'abc', '--priority', 'high'], '/tmp', ports))
-      .toEqual({ ok: true, project: '/work/crm', commandArguments: ['set', 'abc', '--priority', 'high'] });
-    expect(boardTarget(['list', '--project=crm', '--all'], '/tmp', ports)).toEqual({ ok: true, project: '/work/crm', commandArguments: ['list', '--all'] });
+      .toEqual({ ok: true, project: '/work/crm', named: true, commandArguments: ['set', 'abc', '--priority', 'high'] });
+    expect(boardTarget(['list', '--project=crm', '--all'], '/tmp', ports)).toEqual({ ok: true, project: '/work/crm', named: true, commandArguments: ['list', '--all'] });
   });
 
   it('refuses --project with no word, or a word that is not a project', () => {

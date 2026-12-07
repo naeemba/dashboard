@@ -1,6 +1,10 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { projectRoot } from '../board/board-store';
 import { fakeGitHub } from '../testing/fake-github';
-import { MERGEABILITY_WAITS_MS, parseWriteCommand, readCommentBody, writePullRequest } from './pull-request-write-cli';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { gitHubFolder, MERGEABILITY_WAITS_MS, parseWriteCommand, readCommentBody, writePullRequest } from './pull-request-write-cli';
 
 const badGateway = { ok: false, output: 'non-200 OK status code: 502 Bad Gateway body: ""' };
 const lost = { ok: false, output: 'Post "https://api.github.com/graphql": unexpected EOF' };
@@ -33,6 +37,24 @@ describe('parseWriteCommand', () => {
     expect(parseWriteCommand('comment', ['12', '-b', 'hi', '-F', 'x.md'])).toMatchObject({ ok: false });
     expect(parseWriteCommand('create', ['-R', 'acme/api', '--fill'])).toMatchObject({ ok: false });
     expect(parseWriteCommand('create', ['--repo=acme/api', '-H', 'fix-it'])).toMatchObject({ ok: true });
+  });
+});
+
+describe('gitHubFolder', () => {
+  // A project that does not commit .dashboard/ keeps its board in the checkout, so projectRoot answers
+  // a worker's worktree with the checkout, on another branch than the one the worker pushed.
+  it('runs create in the worktree it was called from, and the verbs that name a pull request in the project', () => {
+    const checkout = temporaryFolder('checkout-');
+    mkdirSync(join(checkout, '.git', 'worktrees', 'card'), { recursive: true });
+    const worktree = temporaryFolder('worktree-');
+    writeFileSync(join(worktree, '.git'), `gitdir: ${join(checkout, '.git', 'worktrees', 'card')}\n`);
+    const project = projectRoot(worktree) ?? '';
+    expect(project).toBe(checkout);
+    const folders = { here: worktree, project, named: false };
+    expect(gitHubFolder('create', folders)).toEqual({ ok: true, folder: worktree });
+    for (const verb of ['ready', 'comment', 'wait', 'land']) expect(gitHubFolder(verb, folders)).toEqual({ ok: true, folder: checkout });
+    expect(gitHubFolder('create', { ...folders, named: true })).toMatchObject({ ok: false });
+    expect(gitHubFolder('ready', { ...folders, named: true })).toEqual({ ok: true, folder: checkout });
   });
 });
 
