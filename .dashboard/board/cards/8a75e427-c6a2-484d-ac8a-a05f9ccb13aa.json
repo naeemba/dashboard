@@ -1,0 +1,11 @@
+{
+  "id": "8a75e427-c6a2-484d-ac8a-a05f9ccb13aa",
+  "title": "Heavy-run guard hand-back keeps a cd that sat inside parentheses",
+  "notes": "heavyParts (src/main/workflow/heavy-runs.ts) reads a cd inside a ( ... ) subshell as one that moved the shell. (cd web && sed -i s/a/b/ x.ts) && pnpm test is handed back as job run -- 'cd web && pnpm test': the line ran the root suite, the job runs web's suite instead. Fix: keep only a cd outside any parentheses, read before the brackets are stripped; add the line to heavy-runs.test.ts. Issue: https://github.com/naeemba/dashboard/issues/588 Review: https://github.com/naeemba/dashboard/pull/583#discussion_r4826669374",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T14:22:51.523Z",
+  "updatedAt": "2026-12-07T14:22:51.523Z",
+  "column": "Backlog",
+  "order": 26
+}
