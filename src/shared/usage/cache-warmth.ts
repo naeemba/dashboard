@@ -52,8 +52,11 @@ export type CacheTone = 'green' | 'yellow' | 'plain';
 // minute, or the next second in the last minute. Null once cold, when nothing more will change.
 export type CacheWarmth = { text: string; tone: CacheTone; changesIn: number | null };
 
+// When the cache goes cold, if nothing uses it first.
+export const cacheEnds = (use: CacheUse): number => use.at + TIER_MS[use.tier];
+
 export function cacheWarmth(use: CacheUse, now: number): CacheWarmth {
-  const left = use.at + TIER_MS[use.tier] - now;
+  const left = cacheEnds(use) - now;
   if (left <= 0) return { text: 'cold', tone: 'plain', changesIn: null };
   const tone = left < SOON_MS ? 'yellow' : 'green';
   const [unit, suffix] = left > MINUTE ? [MINUTE, 'm'] : [SECOND, 's'];

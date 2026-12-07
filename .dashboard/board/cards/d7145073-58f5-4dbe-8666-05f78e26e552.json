@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:17:43.869Z",
-  "updatedAt": "2026-12-07T15:00:40.132Z",
+  "updatedAt": "2026-12-07T15:17:25.609Z",
   "branch": "one-setting-runs-every-worker-review-round",
   "pullRequest": 595,
   "comments": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-12-07T15:00:40.101Z",
       "body": "Pull request #595 opened: One setting runs every worker, review round and subagent on a chosen model https://github.com/naeemba/dashboard/pull/595"
+    },
+    {
+      "at": "2026-12-07T15:17:25.609Z",
+      "body": "Review loop converged in 2 rounds. Round 1 fixed 3 findings in f6cd5f6b: 'none' clears everyModel, the clearing message says resumes keep the model, and workerOff covers the subagent model. Round 2 found nothing. Merged origin/main into the branch (8509b555) to clear conflicts in README.md and docs/workers/decisions.md; both sides kept, workers-decision-22 still free on main. CI green on 8509b555. Converged, ready to merge."
     }
   ],
   "column": "Review",

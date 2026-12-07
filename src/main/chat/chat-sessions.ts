@@ -26,7 +26,7 @@ import { slotEndings } from './slot-endings';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { leasedPaneEnvironment, type PaneLeases } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
-import { readStringRecord } from '../app/string-record-file';
+import { readRecord, readStringRecord } from '../app/string-record-file';
 import { claudeExecutable, scopedQuery } from './claude-process';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import { inputQueue, type InputQueue } from './input-queue';
@@ -41,6 +41,7 @@ import { resumeIsGone } from './resume-failure';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
 import type { ChatActionPorts } from '../actions/session/session-actions';
+import { COMPACTION_INSTRUCTIONS, contextAfter, contextToSave, contextWhileCompacting, savedContext, type MainContext } from './idle-compaction';
 
 // The Claude screen's half in main: one Agent SDK session per project page, the project's main
 // session. It is started the first time the page's Claude screen is shown (its measure asks), on the
@@ -111,6 +112,9 @@ export type ChatHost = {
   mainStopped(slot: number, asked: boolean): void;
   // The app's log, for a session's end.
   log(draft: LogDraft): void;
+  // A notice the app writes to the page's main is about to be queued: session.compact's moment to go
+  // ahead of it (actions/session/compact.ts).
+  delivering(slot: number): void;
 };
 
 // `stopped` is a close the app asked for — a project closed, a new conversation — which ends the
@@ -149,6 +153,11 @@ export function registerChatSessions(
   // ponytail: kept in memory, so an app restart before that prompt resumes the whole conversation.
   const rewound = new Map<string, string>();
   const reporters = conversationReporter<Session>();
+  // Each page's main context as its last reply left it, for session.compact, and each project's as
+  // of its main's last turn, kept on disk for the next launch.
+  const contexts = new Map<number, MainContext>();
+  const contextFile = path.join(host.userData, 'main-contexts.json');
+  const savedContexts = readRecord(contextFile);
   for (const [projectPath, id] of Object.entries(remembered)) host.remembered(projectPath, id);
 
   function remember(projectPath: string, id: string | undefined): void {
@@ -295,8 +304,24 @@ export function registerChatSessions(
             preferences.set(slot, after.chosen);
             if (after.reportedFast !== undefined) reportedFast.set(slot, after.reportedFast);
           }
+          if (!worker) {
+            const context = contextAfter(record, Date.now(), contexts.get(slot));
+            if (context) contexts.set(slot, context);
+            else contexts.delete(slot);
+          }
           const midTurn = turnUnderWay(record);
-          if (record.type === 'result') turns.resulted(slot);
+          if (record.type === 'result') {
+            turns.resulted(slot);
+            const saved = worker ? undefined : contextToSave(contexts.get(slot), remembered[projectPath]);
+            if (saved) {
+              savedContexts[projectPath] = saved;
+              try {
+                replaceFile(contextFile, JSON.stringify(savedContexts));
+              } catch {
+                // ponytail: a write that fails costs the compaction before the next launch's first notice.
+              }
+            }
+          }
           if (midTurn !== undefined) {
             turns.stateChanged(slot, midTurn);
             if (!worker) host.mainTurn(slot, midTurn);
@@ -413,6 +438,7 @@ export function registerChatSessions(
     sessions.delete(slot);
     endings.drop(slot);
     turns.stopped(slot);
+    contexts.delete(slot);
     if (host.worker(slot) === undefined) host.mainStopped(slot, true);
     void session?.then((running) => {
       running.stopped = true;
@@ -471,6 +497,9 @@ export function registerChatSessions(
       const opening = mainSessionStart(remembered[projectPath], adopt, preferences.get(slot));
       if (opening.resume !== remembered[projectPath]) remember(projectPath, opening.resume);
       preferences.set(slot, opening.preferences);
+      // What its last turn left, for a notice to one whose cache went cold while the app was closed.
+      const context = savedContext(savedContexts[projectPath], opening.resume);
+      if (context) contexts.set(slot, context);
     },
     // What the session actions ask of the page's session (actions/session/session-actions.ts).
     actionPorts: {
@@ -492,6 +521,14 @@ export function registerChatSessions(
         host.send(slot, { kind: 'configured', change });
       },
       session: query,
+      context: (slot) => contexts.get(slot),
+      busy: turns.has,
+      compact(slot, notice) {
+        const context = contextWhileCompacting(contexts.get(slot));
+        if (context) contexts.set(slot, context);
+        host.send(slot, { kind: 'notice', text: notice });
+        send(slot, [{ type: 'text', text: `/compact ${COMPACTION_INSTRUCTIONS}` }]);
+      },
     },
     // A closed project's choices go with it: a project opened later into the same slot starts on
     // the defaults.
@@ -504,7 +541,10 @@ export function registerChatSessions(
     units: () => runningUnits(sessions),
     interrupt,
     // A message the app writes to the page's main, as a prompt: a worker's report (session-requests.ts).
-    tell: (slot, text) => send(slot, [{ type: 'text', text }]),
+    tell: (slot, text) => {
+      host.delivering(slot);
+      return send(slot, [{ type: 'text', text }]);
+    },
     // One of those taken back while it still waits in the queue: a worker's report read after its notice.
     withdraw,
   };

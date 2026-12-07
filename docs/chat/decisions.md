@@ -373,3 +373,44 @@ sentence naming the task. Whether to ask again after a read is `followAfter`'s, 
 runs is asked before each read (`readTaskOutput`), so the read after it ends holds what it printed
 as it exited.
 
+## chat-decision-18: A main idle past 150k tokens is compacted by the app, warm at 50 minutes or cold before a notice
+
+**A page's main whose last reply's context is over `main.idleCompactionTokens` (150000) is sent
+`/compact` with instructions by the app: at 50 minutes idle while its hour-long cache is still warm,
+or, once the cache has gone cold, ahead of the next notice the app tells it**
+(`src/main/chat/idle-compaction.ts`, the `session.compact` action in
+`src/main/actions/session/compact.ts`, main's minute timer and `delivering` in `main.ts`). A line on
+the screen says the app compacted it and why. Measured over a week (research card 38caaea8, verified
+2026-12-07): cache misses were 5.6% of the week's tokens, 3.2% of it a main woken after more than an
+hour idle and rewriting its whole context; the saving is about $104 a week, 3.4% of it, $86 of that
+from the warm rule.
+
+- **Claude Code's own idle compaction skips mains.** It compacts above max(100k,
+  `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` ?? 200k) at 90% of the cache's hour, but its timer answers
+  unattended unless the session is interactive or its entrypoint a desktop one, and a main logs
+  `sdk-ts`: none of the week's 17 compactions was idle-triggered, though 13 hour-idle wakes were
+  over 200k. Setting `CLAUDE_CODE_ENTRYPOINT` to a desktop value was left out: other code branches
+  on it.
+- **Warm**: the last reply wrote the 1h cache, 50 minutes have passed since it was last used, and
+  main is neither mid-turn nor waiting on a question. A compaction then costs about $0.16 on a 433k
+  context; the next reply writes 36k to 66k in place of the whole context.
+- **Cold**: the app closed or the machine asleep at the 50-minute mark. The notice about to be told
+  is queued behind the compaction, $1.52 against $2.81 to rewrite a 351k context after 1.8 hours.
+  Each main's context is saved at the end of its turn (`main-contexts.json` in the app's folder) and
+  read when its project opens, so a cache that went cold while the app was closed counts too. A
+  main that is busy is left alone here too: its own turn rewrites the cache before the notice
+  runs. A compaction counts as nothing cached until the next reply, and a `/clear` as no context,
+  so neither is compacted again on the old reply's clock.
+  A prompt the person types to a cold main is not held behind a compaction: only the app's notices
+  are. Reading the saved conversation back at open was dropped: it parses the whole file, 124 MB
+  for the largest here, at every launch.
+- **The instructions** keep verbatim the person's standing instructions, the decisions still open
+  with them, and the state of every worker, queue entry and pull request in flight, and tell main to
+  call `pane status` before acting on a report. Honoured when sent to a session: a code word asked
+  to be kept verbatim survived (3,889 tokens to 1,229 in the verifier's run).
+- **What it costs**: the conversation becomes an 18k to 29k summary, and what the person told main
+  mid-conversation survives only if the summary keeps it. A main waiting on workers then acts on
+  their reports with only the summary of why it dispatched them. About 22 more compactions a week;
+  each takes 36 to 94 seconds, and a notice arriving then queues behind it.
+- **Mains only**, and `0` turns it off. Workers keep `idleCompaction: false` (workers-decision-12);
+  no keep-warm pings, and no `/compact` typed into a terminal pane.

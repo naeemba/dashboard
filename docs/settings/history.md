@@ -33,3 +33,5 @@ One line per merged change: date and why.
   readable; a contrast test holds them to WCAG AA under dark, light and low-contrast themes
 - 2026-12-07 — `workers.everyModel`, set by `dashboard workers --every-model`, the one model every
   session a main starts and its subagents run on (workers-decision-22)
+- 2026-12-07 — `main.idleCompactionTokens`, the context over which an idle main is compacted by the
+  app, 150000 by default and 0 for never (chat-decision-18)
