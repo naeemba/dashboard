@@ -427,6 +427,14 @@ describe('heavyRunGuard', () => {
     expect(reason('(cd web && sed -i s/a/b/ x.ts) && pnpm test && git add .')).toContain('Run `git add .` only once the job has ended');
     expect(reason('(cd web && pnpm test && git add .)')).toContain('Run `cd web && git add .` only once the job has ended');
     expect(reason('(cd web && echo $(date) && pnpm test && git add .)')).toContain('Run `cd web && git add .` only once the job has ended');
+    // One that closes after the run, or opens after it, keeps its brackets and moves nothing past them.
+    expect(reason('(cd web && pnpm test && pnpm lint) && git add . && git commit -m x')).toContain('Run `git add . && git commit -m x` only once the job has ended');
+    expect(reason('(cd web && pnpm test && echo done) && git add .')).toContain('Run `(cd web && echo done) && git add .` only once the job has ended');
+    expect(reason("bash -c 'cd web && pnpm test && echo hi' && git add .")).toContain('Run `(cd web && echo hi) && git add .` only once the job has ended');
+    expect(reason('pnpm test && (cd web && sed -i s/a/b/ x.ts) && git add .')).toContain('Run `(cd web && sed -i s/a/b/ x.ts) && git add .` only once the job has ended');
+    // A `$( … )` closed inside a part closes no subshell, and cancels no `)` of one.
+    expect(reason('(cd web && sed -i "s/v/$(date +%F)/" x.ts) && pnpm test && git add .')).toContain('Run `git add .` only once the job has ended');
+    expect(reason('(cd web && echo $(date) x) && pnpm test && git add .')).toContain('Run `git add .` only once the job has ended');
     // The opening quotes the rest once, in the line's order.
     expect(reason('cd web && sed -i s/a/b/ x.ts && pnpm check && git push')).toContain('Nothing on this line ran, `cd web && sed -i s/a/b/ x.ts && git push` included');
     // A cd alone goes with the run handed back.
