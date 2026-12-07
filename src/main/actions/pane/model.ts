@@ -3,7 +3,7 @@ import type { ChatPreferences } from '../../../shared/app/bridge';
 import { namedModel, pickedModel } from '../../../shared/chat/chat-commands';
 import { isPaneId } from '../../../shared/panes/terminals';
 import { action } from '../action';
-import { isFilledText, NO_PANE } from '../input';
+import { NO_PANE, trimmedTextOrNull } from '../input';
 
 // `pane model <id> <name>`: a running worker moved onto another model without losing its conversation.
 // A Claude screen is moved the way its own /model moves it: the name read against the models its session
@@ -28,7 +28,8 @@ export const paneModel = action<PaneModelPorts, { id: string; name: string }, { 
   words: [],
   input({ id, name }) {
     if (!isPaneId(id)) return NO_PANE;
-    return isFilledText(name) && name.trim() !== '' ? { id, name: name.trim() } : { refused: 'pane model needs the model\'s name or alias' };
+    const trimmed = trimmedTextOrNull(name);
+    return trimmed === null ? { refused: 'pane model needs the model\'s name or alias' } : { id, name: trimmed };
   },
   async run(ports, { id, name }) {
     if (ports.screenIn(id)) {
