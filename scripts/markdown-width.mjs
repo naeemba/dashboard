@@ -42,14 +42,97 @@ export function codeLines(lines) {
   return code;
 }
 
-// The lines of `text` wider than `width`, each as its 1-based number and its width in characters.
-export function longLines(text, width = WIDTH) {
+// A line's width in characters, the unit of the limit.
+const width = (text) => [...text].length;
+// Whether a line is held to the width at all: neither code (`isCode`, from codeLines) nor exempt.
+const checkedLine = (line, isCode) => !isCode && !EXEMPT.test(line);
+
+// The lines of `text` wider than `limit`, each as its 1-based number and its width in characters.
+export function longLines(text, limit = WIDTH) {
   const lines = text.split(/\r?\n/);
   const code = codeLines(lines);
   const found = [];
   lines.forEach((line, index) => {
-    const length = [...line].length;
-    if (!code[index] && !EXEMPT.test(line) && length > width) found.push({ line: index + 1, length });
+    const length = width(line);
+    if (checkedLine(line, code[index]) && length > limit) found.push({ line: index + 1, length });
   });
   return found;
+}
+
+// A line no rewrap joins or splits, beyond the exempt ones: a thematic break or setext underline,
+// and an HTML block.
+const NOT_PROSE = /^\s*(<|([-*_=])(\s*\2){2,}\s*$)/;
+// What heads a line of a paragraph: its indent and blockquote marks, then on its first line a list
+// item's marker.
+const LEAD = /^[ \t]*(>[ \t]?)*/;
+const leadOf = (line) => line.match(LEAD)[0];
+const ITEM_MARKER = String.raw`[-*+]|\d{1,9}[.)]`;
+const ITEM = new RegExp(`^(${ITEM_MARKER})[ \\t]+`);
+// A line ending on two spaces or a backslash breaks there, so the paragraph ends with it.
+const HARD_BREAK = /( {2}|\\)$/;
+// A word, where an inline code span counts as one, spaces and all: a rewrap never splits one.
+const WORD = /(?:(`+).*?\1(?!`)|`+|[^\s`])+/g;
+// A word markdown would read as a marker at the head of a line: a list item, a heading, a quote, a
+// table row, an HTML block, a setext underline. A rewrap never starts a line on one.
+const MARKER = new RegExp(`^(${ITEM_MARKER}|#{1,6}|[>|<].*|=+|-+)$`);
+
+// `words` filled greedily into lines of at most `limit` columns, the first headed by `first` and the
+// rest by `rest`. A word wider than the limit gets a line of its own, still too wide.
+function fill(words, first, rest, limit) {
+  const lines = [];
+  let prefix = first;
+  let line = [];
+  for (const word of words) {
+    if (line.length > 0 && width(`${prefix}${line.join(' ')} ${word}`) > limit) {
+      const carried = MARKER.test(word) && line.length > 1 ? [line.pop()] : [];
+      lines.push(prefix + line.join(' '));
+      prefix = rest;
+      line = carried;
+    }
+    line.push(word);
+  }
+  lines.push(prefix + line.join(' '));
+  return lines;
+}
+
+// `text` with each paragraph holding a line over `limit` refilled to it from that line on, the rest
+// as it was, so a diff shows only the lines that had to move: code, headings, tables, lines with a
+// URL, and each list item's marker and indent stay where they are. What longLines would still name
+// after it is a single word too wide for any line.
+export function rewrap(text, limit = WIDTH) {
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  const code = codeLines(lines);
+  const prose = (index) => index < lines.length && lines[index].trim() !== ''
+    && checkedLine(lines[index], code[index]) && !NOT_PROSE.test(lines[index]);
+  const startsItem = (line) => ITEM.test(line.slice(leadOf(line).length));
+  const out = [];
+  let start = 0;
+  while (start < lines.length) {
+    if (!prose(start)) {
+      out.push(lines[start]);
+      start += 1;
+      continue;
+    }
+    let end = start + 1;
+    while (prose(end) && !startsItem(lines[end]) && !HARD_BREAK.test(lines[end - 1])) end += 1;
+    const paragraph = lines.slice(start, end);
+    const from = paragraph.findIndex((line) => width(line) > limit);
+    if (from === -1) {
+      out.push(...paragraph);
+    } else {
+      const refilled = paragraph.slice(from);
+      const lead = leadOf(refilled[0]);
+      const item = from === 0 ? (refilled[0].slice(lead.length).match(ITEM)?.[0] ?? '') : '';
+      const first = lead + item;
+      const rest = (refilled[1] && leadOf(refilled[1])) ?? lead + ' '.repeat(item.length);
+      const words = refilled.map((line, index) => line.slice(index === 0 ? first.length : leadOf(line).length))
+        .join(' ').match(WORD) ?? [];
+      const filled = fill(words, first, rest, limit);
+      if (paragraph.at(-1).endsWith('  ')) filled[filled.length - 1] += '  ';
+      out.push(...paragraph.slice(0, from), ...filled);
+    }
+    start = end;
+  }
+  return out.join(newline);
 }
