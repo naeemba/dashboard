@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.70.0 (2026-12-07)
+
+### What's new
+
+- pane start and board ship take --model, --effort and --mode for the worker they start
+- Usage is clickable: a popup with every usage figure, per model (Fable, Opus, Sonnet) and per window
+
+### What's Changed
+* pane start, pane run and board ship take --model, --effort and --mode by @naeemba in https://github.com/naeemba/dashboard/pull/578
+* Usage popup: every plan window per model, the budget and tokens by project, from the plan meters or Alt+Q by @naeemba in https://github.com/naeemba/dashboard/pull/579
+* README: worker model, effort and mode options; the usage popup by @naeemba in https://github.com/naeemba/dashboard/pull/580
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.69.1...v2.70.0
+
 ## v2.69.1 (2026-12-06)
 
 ### What's Changed
