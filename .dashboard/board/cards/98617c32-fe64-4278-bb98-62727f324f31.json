@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T13:44:23.907Z",
-  "updatedAt": "2026-12-07T13:44:23.907Z",
-  "column": "Backlog",
-  "order": 21
+  "updatedAt": "2026-12-07T15:01:08.432Z",
+  "branch": "the-markdown-width-check-can-rewrap-a-fix-t",
+  "column": "Doing",
+  "order": 7
 }
