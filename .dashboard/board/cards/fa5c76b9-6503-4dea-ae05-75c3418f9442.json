@@ -5,8 +5,9 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T14:28:44.599Z",
-  "updatedAt": "2026-12-07T14:35:08.120Z",
+  "updatedAt": "2026-12-07T14:49:40.177Z",
   "branch": "a-main-past-150k-tokens-is-compacted-after",
+  "pullRequest": 593,
   "comments": [
     {
       "at": "2026-12-07T14:29:10.294Z",
@@ -15,8 +16,12 @@
     {
       "at": "2026-12-07T14:35:08.120Z",
       "body": "Overlap check: #587 (workers start without extras) changes src/main/chat/chat-sessions.ts (the appSessionSettings call in start), src/main/main.ts (workerOff wiring) and appends workers-decision-20 to docs/workers/decisions.md. This card wires a timer in main and edits the workers-decision-12 idleCompaction line: same files, other functions and lines. Going on."
+    },
+    {
+      "at": "2026-12-07T14:49:40.148Z",
+      "body": "Pull request #593 opened: An idle main over 150k tokens is compacted while its cache is warm, or before the next notice once cold https://github.com/naeemba/dashboard/pull/593"
     }
   ],
-  "column": "Doing",
-  "order": 2
+  "column": "Review",
+  "order": 9
 }
