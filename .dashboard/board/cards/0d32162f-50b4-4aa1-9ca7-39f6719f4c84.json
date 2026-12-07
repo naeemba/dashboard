@@ -1,0 +1,11 @@
+{
+  "id": "0d32162f-50b4-4aa1-9ca7-39f6719f4c84",
+  "title": "Catch release stoppers at pull request time: the README check, and a command bundle that cannot load under node",
+  "notes": "- scripts/release.sh stopped twice this week on \"README.md has not changed since the last release\" for merged pull requests that change what a person sees or runs, each time needing a README pull request before the release. The same check can run on a pull request: one that changes a key, a command verb, an MCP tool, a setting or the help dialog without touching README.md gets a failing or warning check, with the --readme-ok equivalent for one that needs nothing.\n- 2.69.0 shipped command bundles that require electron and failed under plain node in every session. The guard added in #577 runs only in scripts/rebuild.sh. Run it in CI: build the four command bundles and run each `--version` (or grep for require(\"electron\")) under plain node, on Linux and Windows.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:44:31.691Z",
+  "updatedAt": "2026-12-07T13:44:31.691Z",
+  "column": "Backlog",
+  "order": 22
+}
