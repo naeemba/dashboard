@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:45:26.459Z",
-  "updatedAt": "2026-12-07T14:45:26.459Z",
-  "column": "Backlog",
-  "order": 27
+  "updatedAt": "2026-12-07T14:46:36.248Z",
+  "branch": "main-can-change-a-running-worker-s-model-pa",
+  "column": "Doing",
+  "order": 4
 }
