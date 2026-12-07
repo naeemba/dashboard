@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkedFile, longLines, rewrap, rewrappable } from './markdown-width.mjs';
+import { checkedFile, longLines, remedy, rewrap, rewrappable } from './markdown-width.mjs';
 
 const long = 'word '.repeat(30).trim();
 
@@ -63,6 +63,21 @@ describe('rewrappable', () => {
     expect(rewrappable('<img src="a.png" alt="a b c">')).toBe(false);
     expect(rewrappable('***')).toBe(false);
     expect(rewrappable('plain words')).toBe(true);
+  });
+});
+
+describe('remedy', () => {
+  it('sends a line rewrap leaves alone to a hand, even after --fix', () => {
+    expect(remedy('<img src="a.png">', false, 'a.md')).toMatch(/shorten it by hand/);
+    expect(remedy('<img src="a.png">', true, 'a.md')).toMatch(/shorten it by hand/);
+  });
+
+  it('says rewrap could not shorten prose still long after --fix', () => {
+    expect(remedy('plain words', true, 'a.md')).toMatch(/^rewrap could not shorten it/);
+  });
+
+  it('names the --fix command for the file otherwise', () => {
+    expect(remedy('plain words', false, 'a.md')).toBe('rewrap: node scripts/markdown-step.mjs --fix a.md');
   });
 });
 

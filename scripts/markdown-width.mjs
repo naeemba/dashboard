@@ -67,6 +67,16 @@ const NOT_PROSE = /^\s*(<|([-*_=])(\s*\2){2,}\s*$)/;
 // Whether rewrap ever touches `line`, a line longLines names: not when it is HTML or a break, which
 // only a hand can shorten.
 export const rewrappable = (line) => !NOT_PROSE.test(line);
+// What shortens `line`, a long line of `file`: rewrap, unless it never touches the line or, when
+// `fixed`, it already ran and left the line long. Either way only a hand can.
+export function remedy(line, fixed, file) {
+  if (!rewrappable(line)) return 'a line rewrap leaves alone (HTML or a break): shorten it by hand';
+  if (fixed) {
+    return 'rewrap could not shorten it (a word too wide, a marker that could not start the next line, '
+      + 'or a refill that would render differently)';
+  }
+  return `rewrap: node scripts/markdown-step.mjs --fix ${file}`;
+}
 // What heads a line of a paragraph: its indent and blockquote marks, then on its first line a list
 // item's marker.
 const LEAD = /^[ \t]*(>[ \t]?)*/;
