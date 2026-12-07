@@ -1,6 +1,6 @@
 import type { ChatPreferences } from '../../../shared/app/bridge';
 import { screenKey } from '../../../shared/workers/screen-key';
-import type { SessionConfigurePorts } from '../session/configure';
+import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
 import { agentStartEntry } from '../../../shared/app/log-entry';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { paneFromId, terminalId } from '../../../shared/panes/terminals';
@@ -34,7 +34,7 @@ type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'us
     startScreen: PaneDispatchPorts['screen'];
     // The session running under a Claude screen's key, and session.configure on it: what the screen's
     // own /model reads its models from and moves it with.
-    sessionUnder(key: number): ReturnType<SessionConfigurePorts['session']>;
+    modelsUnder(key: number): Promise<ModelInfo[]> | undefined;
     configure(key: number, change: ChatPreferences): Promise<unknown>;
   };
 
@@ -108,7 +108,7 @@ export function paneActions(main: PaneActionsMain): PaneActions {
     }),
     model: bind(paneModel, {
       ...main,
-      screenModels: (id) => main.sessionUnder(screenKey(id))?.then((session) => session.supportedModels()),
+      screenModels: (id) => main.modelsUnder(screenKey(id)),
       configureScreen: (id, change) => main.configure(screenKey(id), change),
       runsOn: startedOn,
     }),

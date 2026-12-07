@@ -34,6 +34,9 @@ export function sessionActions({ chat, sessions, ...main }: SessionActionsMain) 
     branch: bind(sessionBranch, chat),
     rewind: bind(sessionRewind, chat),
     configure: bind(sessionConfigure, chat),
+    // The models the session running under the slot or screen key offers, for pane.model; undefined
+    // when none runs.
+    models: (slot: number) => chat.session(slot)?.then((running) => running.supportedModels()),
     rename: bind(sessionRename, {
       onScreen: chat.onScreen,
       projectPath: chat.projectPath,

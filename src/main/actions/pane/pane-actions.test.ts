@@ -35,7 +35,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
     screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
     givePane: () => undefined,
-    sessionUnder: (key) => (key === screenKey('2:3') ? Promise.resolve({ supportedModels: async () => [{ value: 'opus', displayName: 'Opus', description: '' }] } as never) : undefined),
+    modelsUnder: (key) => (key === screenKey('2:3') ? Promise.resolve([{ value: 'opus', displayName: 'Opus', description: '' }]) : undefined),
     configure: async (key, change) => { configured.push([key, change]); },
   });
   return { dispatch, send, model, modelOf, restore, forget, mainsWorkers, stops, logged, configured };
