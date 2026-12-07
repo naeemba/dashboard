@@ -259,9 +259,9 @@ describe('the run-time ceiling', () => {
   // Refused by job run on 2026-12-06 (ab08740d, 1d330cf3, 405c01ec): each answered as the guard answers it.
   it.each([
     ['npx eslint src/a.ts src/b.ts src/c.ts', 'runs in your own call'],
-    ['pnpm lint src && cd ../backend && npx eslint src/a.ts src/b.ts', 'runs in your own call'],
-    ['pnpm install --frozen-lockfile && vitest run src/a src/b', `run anything but the check, other than reading its output, in a call of its own first`],
-    ['pnpm install --frozen-lockfile && vitest run src/a src/b', `Register it with ${jobRunLine('vitest run src/a src/b')}`],
+    ['pnpm lint src/main && cd ../backend && npx eslint src/a.ts src/b.ts', 'runs in your own call'],
+    ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', 'Nothing on this line ran, `pnpm install --frozen-lockfile` included'],
+    ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', `Register it with ${jobRunLine('vitest run src/a src/b src/c src/d')}`],
   ])('refuses %s in the guard\'s words', async (command, words) => {
     const { run } = queueWith();
     expect(await run(command)).toEqual({ refused: expect.stringContaining(words) });

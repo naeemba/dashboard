@@ -33,7 +33,9 @@ right](docs/screenshots/terminals.png)
   registers it, and the app runs a few at a time and types each result, leading with what failed,
   into the session that asked. `job run --wait` waits in the call instead, for a workflow subagent;
   every subagent is told of the queue. A loop running the suite once per file counts as the whole
-  run. A job shows on the Claude screen as a live card. [Jobs](docs/jobs/README.md)
+  run; test files, a filter or up to three folders (never `.` or `src`) still run in the call. A
+  refusal names what tripped it and prints the line to queue. A job shows on the Claude screen as a
+  live card. [Jobs](docs/jobs/README.md)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
