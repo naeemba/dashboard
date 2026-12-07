@@ -543,7 +543,7 @@ const chats = registerChatSessions(table, {
   signed: (slot, told, waiting) => workerAnswers.mainSigned(slot, told, waiting),
   mainStopped: (slot, asked) => workerAnswers.mainStopped(slot, asked), log: (draft) => logStore.log(draft),
   // Called only once a notice is told, by which time the session actions are set up below.
-  delivering: (slot) => { void session.compact.call({ slot, delivering: true }); },
+  delivering: (slot) => { void session.compact.call({ slot, when: 'before-delivering' }); },
 });
 // One jobs:change per burst of saves: a job ending saves two or three times.
 let jobsChangeDue = false;
@@ -573,12 +573,12 @@ table.handle('memory:read', memorySweep({
 // Every change to a session, from every door (session-actions.ts).
 const session = sessionActions({
   chat: chats.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values(),
-  compact: { ...chats.compactPorts, threshold: () => settings.main.idleCompactionTokens, now: Date.now },
+  threshold: () => settings.main.idleCompactionTokens, now: Date.now,
 });
 registerSessionChannels(table, session);
 // Every page's main asked each minute whether it has sat idle long enough to be compacted (chat-decision-18).
 setInterval(() => {
-  for (const slot of [MANAGER_SLOT, ...projects.keys()]) void session.compact.call({ slot });
+  for (const slot of [MANAGER_SLOT, ...projects.keys()]) void session.compact.call({ slot, when: 'now' });
 }, 60_000).unref();
 // The manager's main, opened at launch the way a project's is when it opens, and started the same way:
 // shown, told something, or a worker it dispatched kept through a restart. Its folder is made first, since

@@ -1,5 +1,6 @@
 import { cacheEnds, cacheUseOf, type CacheUse } from '../../shared/usage/cache-warmth';
 import { isRecord } from '../../shared/app/is-record';
+import { formatTokens, tokensOf, type TokenUsage } from '../../shared/usage/usage';
 
 // Whether a page's main is compacted now that it has sat idle with a large context
 // (chat-decision-18). Claude Code compacts an idle conversation itself, but only an interactive or
@@ -36,19 +37,21 @@ export function contextAfter(message: Record<string, unknown>, at: number, previ
     return { tokens: typeof after === 'number' ? after : 0, cache: previous?.cache ?? null };
   }
   const usage = message.type === 'assistant' && isRecord(message.message) ? message.message.usage : undefined;
-  if (!isRecord(usage)) return previous;
-  const count = (key: string): number => (typeof usage[key] === 'number' ? usage[key] : 0);
-  const tokens = count('input_tokens') + count('cache_creation_input_tokens') + count('cache_read_input_tokens');
-  return { tokens, cache: cacheUseOf(usage, at, previous?.cache ?? null) };
+  if (!isRecord(usage) || typeof usage.input_tokens !== 'number') return previous;
+  const counted = usage as TokenUsage;
+  return { tokens: tokensOf(counted) - (counted.output_tokens ?? 0), cache: cacheUseOf(usage, at, previous?.cache ?? null) };
 }
 
-// Main's context as its saved conversation left it, for a main the app opens again: a notice to one
-// left cold while the app was closed is compacted before it too.
-export function contextOf(messages: readonly Record<string, unknown>[]): MainContext | undefined {
-  return messages.reduce<MainContext | undefined>((context, message) => {
-    const at = typeof message.timestamp === 'string' ? Date.parse(message.timestamp) : Number.NaN;
-    return Number.isNaN(at) ? context : contextAfter(message, at, context);
-  }, undefined);
+// Main's context as the app last saved it for `conversation`, for a main the app opens again: a
+// notice to one left cold while the app was closed is compacted before it too. One saved for another
+// conversation, or not what the app wrote, is none.
+export type SavedContext = MainContext & { conversation: string };
+
+export function savedContext(saved: unknown, conversation: string | undefined): MainContext | undefined {
+  if (!isRecord(saved) || conversation === undefined || saved.conversation !== conversation || typeof saved.tokens !== 'number') return undefined;
+  const cache = isRecord(saved.cache) ? saved.cache : null;
+  const read = cache && typeof cache.at === 'number' && (cache.tier === '1h' || cache.tier === '5m') ? { at: cache.at, tier: cache.tier } : null;
+  return { tokens: saved.tokens, cache: read };
 }
 
 // What the compaction keeps, sent with /compact. A main acts on its workers' reports with only this
@@ -58,8 +61,8 @@ export const COMPACTION_INSTRUCTIONS = 'Keep verbatim: the person\'s standing in
 
 // The line the screen shows, saying the app compacted it and why.
 export function compactionNotice(kind: Exclude<IdleCompaction, null>, tokens: number): string {
-  const size = `${Math.round(tokens / 1000)}k tokens`;
+  const size = `${formatTokens(tokens)} tokens`;
   return kind === 'now'
-    ? `The app compacted this conversation: ${size}, idle 50 minutes, while its cache is still warm.`
+    ? `The app compacted this conversation: ${size}, idle ${IDLE_MS / 60_000} minutes, while its cache is still warm.`
     : `The app compacted this conversation before the next notice: ${size}, and its cache has gone cold.`;
 }

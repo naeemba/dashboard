@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contextAfter, contextOf, idleCompaction, IDLE_MS, type MainContext } from './idle-compaction';
+import { contextAfter, idleCompaction, savedContext, IDLE_MS, type MainContext } from './idle-compaction';
 
 const MINUTE = 60_000;
 const large: MainContext = { tokens: 200_000, cache: { at: 0, tier: '1h' } };
@@ -45,13 +45,13 @@ describe('contextAfter', () => {
   });
 });
 
-describe('contextOf', () => {
-  it('folds a saved conversation by its messages\' times, skipping one with none', () => {
-    const saved = [
-      { type: 'assistant', message: { usage: { input_tokens: 10, cache_creation: { ephemeral_1h_input_tokens: 10 } } }, timestamp: '1970-01-01T00:00:00.005Z' },
-      { type: 'assistant', message: { usage: { input_tokens: 99 } } },
-    ];
-    expect(contextOf(saved)).toEqual({ tokens: 10, cache: { at: 5, tier: '1h' } });
-    expect(contextOf([])).toBeUndefined();
+describe('savedContext', () => {
+  it('reads what the app saved for the conversation it resumes, and nothing else', () => {
+    const saved = { conversation: 'abc', tokens: 200_000, cache: { at: 5, tier: '1h' } };
+    expect(savedContext(saved, 'abc')).toEqual({ tokens: 200_000, cache: { at: 5, tier: '1h' } });
+    expect(savedContext(saved, 'other')).toBeUndefined();
+    expect(savedContext(saved, undefined)).toBeUndefined();
+    expect(savedContext({ conversation: 'abc', tokens: '9' }, 'abc')).toBeUndefined();
+    expect(savedContext({ conversation: 'abc', tokens: 9, cache: { at: 5, tier: '2h' } }, 'abc')).toEqual({ tokens: 9, cache: null });
   });
 });

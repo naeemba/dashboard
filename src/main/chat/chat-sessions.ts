@@ -25,7 +25,7 @@ import { slotEndings } from './slot-endings';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { leasedPaneEnvironment, type PaneLeases } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
-import { readStringRecord } from '../app/string-record-file';
+import { readRecord, readStringRecord } from '../app/string-record-file';
 import { claudeExecutable, scopedQuery } from './claude-process';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
 import { inputQueue, type InputQueue } from './input-queue';
@@ -40,8 +40,7 @@ import { resumeIsGone } from './resume-failure';
 import { NO_PROJECT_FOLDER, pageFolder } from '../projects/page-folder';
 import { isRefused } from '../actions/action';
 import type { ChatActionPorts } from '../actions/session/session-actions';
-import type { SessionCompactPorts } from '../actions/session/compact';
-import { COMPACTION_INSTRUCTIONS, contextAfter, contextOf, type MainContext } from './idle-compaction';
+import { COMPACTION_INSTRUCTIONS, contextAfter, savedContext, type MainContext, type SavedContext } from './idle-compaction';
 
 // The Claude screen's half in main: one Agent SDK session per project page, the project's main
 // session. It is started the first time the page's Claude screen is shown (its measure asks), on the
@@ -134,7 +133,7 @@ type Session = {
 export function registerChatSessions(
   table: Channels,
   host: ChatHost,
-): { open(slot: number, adopt?: string): void; actionPorts: ChatActionPorts; compactPorts: Omit<SessionCompactPorts, 'threshold' | 'now'>; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; tell(slot: number, text: string): string; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
+): { open(slot: number, adopt?: string): void; actionPorts: ChatActionPorts; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; tell(slot: number, text: string): string; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
   // Promises, so a second prompt sent while the SDK is still loading joins the session the first one
   // is starting rather than starting a second process.
   const sessions = new Map<number, Promise<Session>>();
@@ -153,8 +152,11 @@ export function registerChatSessions(
   // ponytail: kept in memory, so an app restart before that prompt resumes the whole conversation.
   const rewound = new Map<string, string>();
   const reporters = conversationReporter<Session>();
-  // Each page's main context as its last reply left it, for session.compact.
+  // Each page's main context as its last reply left it, for session.compact, and each project's as
+  // of its main's last turn, kept on disk for the next launch.
   const contexts = new Map<number, MainContext>();
+  const contextFile = path.join(host.userData, 'main-contexts.json');
+  const savedContexts = readRecord(contextFile);
   for (const [projectPath, id] of Object.entries(remembered)) host.remembered(projectPath, id);
 
   function remember(projectPath: string, id: string | undefined): void {
@@ -306,7 +308,19 @@ export function registerChatSessions(
             if (context) contexts.set(slot, context);
           }
           const midTurn = turnUnderWay(record);
-          if (record.type === 'result') turns.resulted(slot);
+          if (record.type === 'result') {
+            turns.resulted(slot);
+            const context = contexts.get(slot);
+            const running = remembered[projectPath];
+            if (!worker && context && running !== undefined) {
+              savedContexts[projectPath] = { ...context, conversation: running } satisfies SavedContext;
+              try {
+                replaceFile(contextFile, JSON.stringify(savedContexts));
+              } catch {
+                // ponytail: a write that fails costs the compaction before the next launch's first notice.
+              }
+            }
+          }
           if (midTurn !== undefined) {
             turns.stateChanged(slot, midTurn);
             if (!worker) host.mainTurn(slot, midTurn);
@@ -482,18 +496,9 @@ export function registerChatSessions(
       const opening = mainSessionStart(remembered[projectPath], adopt, preferences.get(slot));
       if (opening.resume !== remembered[projectPath]) remember(projectPath, opening.resume);
       preferences.set(slot, opening.preferences);
-      // Read back for a notice to one whose cache went cold while the app was closed. A reply heard
-      // meanwhile is newer.
-      const resume = opening.resume;
-      if (resume !== undefined) {
-        void import('@anthropic-ai/claude-agent-sdk')
-          .then(({ getSessionMessages }) => getSessionMessages(resume, { dir: projectPath }))
-          .then((messages) => {
-            const context = contextOf(messages as unknown as Record<string, unknown>[]);
-            const still = remembered[projectPath] === resume && pageFolder(host, slot) === projectPath;
-            if (context && still && !contexts.has(slot)) contexts.set(slot, context);
-          }, () => undefined);
-      }
+      // What its last turn left, for a notice to one whose cache went cold while the app was closed.
+      const context = savedContext(savedContexts[projectPath], opening.resume);
+      if (context) contexts.set(slot, context);
     },
     // What the session actions ask of the page's session (actions/session/session-actions.ts).
     actionPorts: {
@@ -515,6 +520,15 @@ export function registerChatSessions(
         host.send(slot, { kind: 'configured', change });
       },
       session: query,
+      context: (slot) => contexts.get(slot),
+      busy: turns.has,
+      compact(slot, notice) {
+        const context = contexts.get(slot);
+        // Nothing more is compacted until a reply or the compaction says how large it is now.
+        if (context) contexts.set(slot, { ...context, tokens: 0 });
+        host.send(slot, { kind: 'notice', text: notice });
+        send(slot, [{ type: 'text', text: `/compact ${COMPACTION_INSTRUCTIONS}` }]);
+      },
     },
     // A closed project's choices go with it: a project opened later into the same slot starts on
     // the defaults.
@@ -531,17 +545,7 @@ export function registerChatSessions(
       host.delivering(slot);
       return send(slot, [{ type: 'text', text }]);
     },
-    compactPorts: {
-      context: (slot) => contexts.get(slot),
-      busy: turns.has,
-      compact(slot, notice) {
-        const context = contexts.get(slot);
-        // Nothing more is compacted until a reply or the compaction says how large it is now.
-        if (context) contexts.set(slot, { ...context, tokens: 0 });
-        host.send(slot, { kind: 'notice', text: notice });
-        send(slot, [{ type: 'text', text: `/compact ${COMPACTION_INSTRUCTIONS}` }]);
-      },
-    },
+
     // One of those taken back while it still waits in the queue: a worker's report read after its notice.
     withdraw,
   };

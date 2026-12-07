@@ -14,17 +14,17 @@ function compacting(now: number) {
 describe('session.compact', () => {
   it('compacts on the timer while warm, and not before a notice then', async () => {
     const { bound, compact } = compacting(IDLE_MS);
-    await expect(bound.call({ slot: 1, delivering: true })).resolves.toEqual({ output: 'nothing to compact' });
-    await expect(bound.call({ slot: 1 })).resolves.toEqual({ output: 'compacted' });
-    expect(compact).toHaveBeenCalledWith(1, expect.stringContaining('200k tokens, idle 50 minutes'));
+    await expect(bound.call({ slot: 1, when: 'before-delivering' })).resolves.toEqual({ output: 'nothing to compact' });
+    await expect(bound.call({ slot: 1, when: 'now' })).resolves.toEqual({ output: 'compacted' });
+    expect(compact).toHaveBeenCalledWith(1, expect.stringContaining('200K tokens, idle 50 minutes'));
   });
 
   it('compacts a cold one before a notice, before call returns, and never on the timer', () => {
     const { bound, compact } = compacting(2 * IDLE_MS);
-    void bound.call({ slot: 1 });
-    void bound.call({ slot: 2, delivering: true });
+    void bound.call({ slot: 1, when: 'now' });
+    void bound.call({ slot: 2, when: 'before-delivering' });
     expect(compact).not.toHaveBeenCalled();
-    void bound.call({ slot: 1, delivering: true });
+    void bound.call({ slot: 1, when: 'before-delivering' });
     expect(compact).toHaveBeenCalledWith(1, expect.stringContaining('cache has gone cold'));
   });
 });

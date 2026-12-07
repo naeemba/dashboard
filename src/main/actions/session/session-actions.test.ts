@@ -23,7 +23,7 @@ function wired(start: (slot: number) => Promise<string> = async () => 'api-1') {
   } as unknown as Parameters<typeof sessionActions>[0]['sessions'];
   const actions = sessionActions({
     chat, sessions, projectAt: () => undefined, dispatchers: () => [],
-    compact: { context: () => undefined, busy: () => false, threshold: () => 0, now: () => 0, compact: () => undefined },
+    threshold: () => 0, now: () => 0,
   });
   const handlers = new Map<string, ChannelHandler>();
   registerSessionChannels({ handle: (channel, handler) => { handlers.set(channel, handler); } } as Channels, actions);
