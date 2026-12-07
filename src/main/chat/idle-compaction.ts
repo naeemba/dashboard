@@ -51,7 +51,7 @@ export function savedContext(saved: unknown, conversation: string | undefined): 
   if (!isRecord(saved) || conversation === undefined || saved.conversation !== conversation || typeof saved.tokens !== 'number') return undefined;
   const cache = isRecord(saved.cache) ? saved.cache : {};
   const { at, tier } = cache;
-  const read = typeof at === 'number' && (tier === '1h' || tier === '5m') ? { at, tier } : null;
+  const read: CacheUse | null = typeof at === 'number' && (tier === '1h' || tier === '5m') ? { at, tier } : null;
   return { tokens: saved.tokens, cache: read };
 }
 
