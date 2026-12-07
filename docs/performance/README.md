@@ -35,6 +35,9 @@ Folder: `scripts/performance/`.
   second.
 - `stage-screenshots.sh`: stages and runs the demo the top README's
   screenshots are taken from, below.
+- `screenshot.mjs`: a pull request's pictures in one command, below. Its
+  decisions (arguments, file names, the pushed tree, the link) are in
+  `screenshot-plan.mjs`, pinned by `screenshot-plan.test.mjs`.
 
 ## Never the installed app
 
@@ -113,7 +116,26 @@ main and workers answer for real, and deletes the whole folder, login
 included, when it exits, on Ctrl+C or SIGTERM. Give acme-shop's main a short
 read-only task that starts three workers, then take each picture with DevTools
 `Page.captureScreenshot` on port 9433, pressing keys with `keys()` from
-`demo-instance.mjs`. `killDemo` from the same file ends the demo.
+`demo-instance.mjs`. `killDemo` from the same file ends the demo. The staged
+`whats-new.json` reads What's new as already shown, so it never opens over a
+picture.
+
+### A pull request's screenshots
+
+    node scripts/performance/screenshot.mjs shots/board.png Ctrl+B [--theme default|mocha|both] [--settle 10] [--push <name>]
+
+After a `pnpm run package` build, it refuses while anything answers on 9433 or
+9434, starts weston on `wl-perf` unless one already listens there, stages and
+launches the demo above in `/tmp/dashboard-shot-<pid>`, waits `--settle`
+seconds (10), presses the keys as `keys()` does, and shoots the window. Both
+themes (the default) write `shots/default-board.png`, then put Catppuccin Mocha
+in the demo's settings file, which the app watches, and write
+`shots/mocha-board.png` from the same window; one theme writes the file named.
+It then kills the demo, stops only a weston it started, and deletes the demo
+folder, Ctrl+C included. `--push <name>` adds the pictures to the orphan branch
+`screenshots/<name>` on origin through git's plumbing, leaving the worktree and
+its index alone, and prints a markdown image line per picture for the pull
+request's body. A run takes about 30 seconds; a different state is another run.
 
 ## How to read the numbers
 
