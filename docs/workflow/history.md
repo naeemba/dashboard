@@ -188,3 +188,6 @@ One line per merged change: date and why.
 - 2026-12-07 — One command takes a pull request's screenshots: stages and launches the demo apart
   from the running app, never shows What's new, shoots both themes, pushes, tears down only what
   it started
+- 2026-12-07 — The markdown width check rewraps: `node scripts/markdown-step.mjs --fix <file>`,
+  named in each long line it prints, refills the paragraph to 100 columns with code spans whole,
+  after a worker hand-wrapped one line into the next for four commits in a row
