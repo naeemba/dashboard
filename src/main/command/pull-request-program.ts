@@ -8,7 +8,6 @@ import { projectRemote } from '../app/base-branch';
 import { readOnce } from '../app/read-once';
 import { fastForwardCheckout } from './fast-forward-checkout';
 import { failureLine } from './failure-line';
-import { flagOf } from './flags';
 import { answering, gitHubIn } from './gh-answer';
 import { conflictedFiles, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
 import { type Conflicts } from './pull-request-head';
@@ -25,9 +24,7 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
     process.stderr.write(`${parsed.ok ? '' : parsed.message}\n`);
     return 1;
   }
-  // Read as boardTarget reads it, which takes the flag out of the words it hands on.
-  const named = commandArguments.some((word) => flagOf(word)?.name === 'project');
-  const folder = gitHubFolder('write' in parsed ? parsed.write.verb : parsed.verb, { here, project: project.project, named });
+  const folder = gitHubFolder('write' in parsed ? parsed.write.verb : parsed.verb, { here, project: project.project, named: project.named });
   if (!folder.ok) {
     process.stderr.write(`${folder.message}\n`);
     return 1;

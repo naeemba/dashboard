@@ -7,8 +7,9 @@ import { homeDirectoryRefusal } from './board-cli';
 // ~/.dashboard/projects.yaml. Neither is ever guessed: a folder in no project is refused, and so is a
 // name that is not exactly a project's name or aka (projectNamed). --project and its word (or
 // --project=<name>) may stand anywhere in the words; the rest go to the board's own parser untouched.
+// `named` says which of the two it was, for a caller that treats a named project differently.
 
-export type BoardTarget = { ok: true; project: string; commandArguments: string[] } | { ok: false; message: string };
+export type BoardTarget = { ok: true; project: string; named: boolean; commandArguments: string[] } | { ok: false; message: string };
 
 export type BoardTargetPorts = {
   isHome(directory: string): boolean;
@@ -26,12 +27,12 @@ export function boardTarget(commandArguments: readonly string[], directory: stri
     const found = ports.named(word);
     if (!found.ok) return found;
     const skip = joined === undefined ? 2 : 1;
-    return { ok: true, project: found.path, commandArguments: [...commandArguments.slice(0, at), ...commandArguments.slice(at + skip)] };
+    return { ok: true, project: found.path, named: true, commandArguments: [...commandArguments.slice(0, at), ...commandArguments.slice(at + skip)] };
   }
   if (ports.isHome(directory)) return { ok: false, message: homeDirectoryRefusal() };
   const project = ports.projectRoot(directory);
   if (project === null) {
     return { ok: false, message: `${directory} is in no project: no .dashboard or git repository above it — cd into one, or pass --project <name>` };
   }
-  return { ok: true, project, commandArguments: [...commandArguments] };
+  return { ok: true, project, named: false, commandArguments: [...commandArguments] };
 }
