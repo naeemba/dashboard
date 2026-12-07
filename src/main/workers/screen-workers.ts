@@ -5,6 +5,7 @@ import type { ChatEvent } from '../../shared/chat/chat-transcript';
 import { isRecord } from '../../shared/app/is-record';
 import { paneFromId, terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
+import { isPermissionMode, WORKER_MODE } from '../../shared/workers/worker-choice';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { replaceFile } from '../app/replace-file';
 import type { ScreenSession } from '../chat/chat-sessions';
@@ -86,7 +87,7 @@ export function savedScreens(file: string): Saved[] {
       && typeof each.directory === 'string' && typeof each.session === 'string' && typeof each.name === 'string'
       && screenOwner(each.dispatcherPath) !== undefined && (each.cardId === null || typeof each.cardId === 'string')
       && (each.started === undefined || typeof each.started === 'boolean')
-      && (each.preferences === undefined || isRecord(each.preferences))
+      && (each.preferences === undefined || (isRecord(each.preferences) && isPermissionMode(each.preferences.permissionMode ?? WORKER_MODE)))
     )) : [];
   } catch {
     return [];

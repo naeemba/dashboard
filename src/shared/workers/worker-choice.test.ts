@@ -12,6 +12,12 @@ describe('typedChoice', () => {
     expect(typedChoice(null, null, 'yolo')).toMatch(/^yolo is not a permission mode: one of auto, .*plan$/);
     expect(typedChoice('', null, null)).toMatch(/--model needs/);
   });
+
+  // A flag never starts a worker with every permission check off.
+  it('refuses bypassPermissions, typed or read back from a file', () => {
+    expect(typedChoice(null, null, 'bypassPermissions')).toMatch(/^bypassPermissions is not a permission mode/);
+    expect(workerChoiceOf({ mode: 'bypassPermissions' })).toBeUndefined();
+  });
 });
 
 describe('workerChoiceOf', () => {

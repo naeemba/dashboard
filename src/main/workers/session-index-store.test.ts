@@ -27,6 +27,19 @@ describe('sessionIndexStore', () => {
     expect(sessionIndexStore(file).find(project, id)?.kind).toBe('terminal');
   });
 
+  // A resume after a restart starts the worker on the model it was started on.
+  it('keeps what a worker was started on, and answers none for one started on the defaults or unknown', () => {
+    const file = temporaryFile();
+    const store = sessionIndexStore(file);
+    const chosen = store.launched(project, project, null, 'terminal', { model: 'opus', effort: 'high', mode: null });
+    const plain = store.launched(project, project, null, 'terminal');
+    const back = sessionIndexStore(file);
+    expect(back.choiceOf(chosen)).toEqual({ model: 'opus', effort: 'high', mode: null });
+    expect(back.choiceOf(plain)).toEqual({ model: null, effort: null, mode: null });
+    expect(back.find(project, plain)).not.toHaveProperty('choice');
+    expect(back.choiceOf('nobody')).toEqual({ model: null, effort: null, mode: null });
+  });
+
   it('names the pane a session runs in, and forgets it once a sweep no longer finds it', () => {
     const store = sessionIndexStore(temporaryFile());
     const id = store.launched(project, project, null, 'terminal');

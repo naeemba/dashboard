@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { paneActions } from './pane-actions';
 import type { PaneDispatchInput } from './dispatch';
+import type { ScreenBack } from './restore';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 
 const RUN: PaneDispatchInput = {
@@ -13,13 +14,14 @@ const RUN: PaneDispatchInput = {
 const replacing = () => new Map([['2:3', 'pane-api-3-old.scope']]);
 
 // `units` is each pane's scope as main holds it; a spawn hands the pane the next one in `spawned`.
-function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined }: {
+function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined, screensBack = [] }: {
+  screensBack?: ScreenBack[];
   startScreen?: () => void; units?: Map<string, string>; spawned?: string[]; stopScope?: (unit: string) => Promise<void>;
 } = {}) {
   const mainsWorkers = new Map<string, string>();
   const stops = vi.fn(stopScope);
   const logged: LogDraft[] = [];
-  const { dispatch, send } = paneActions({
+  const { dispatch, send, modelOf, restore } = paneActions({
     platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', languageServersOff: () => [], newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => NO_CHOICE,
     forgetAnswers: () => undefined, mainsWorkers,
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
@@ -28,10 +30,10 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     project: () => undefined, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), stopScope: stops,
     endClaim: () => undefined, changed: () => undefined, agentIn: () => true, programRunsIn: () => false, screenIn: () => true, prompt: () => null,
     kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
-    screensBack: () => [], worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
+    screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
     givePane: () => undefined,
   });
-  return { dispatch, send, mainsWorkers, stops, logged };
+  return { dispatch, send, modelOf, restore, mainsWorkers, stops, logged };
 }
 
 describe('paneActions', () => {
@@ -41,6 +43,17 @@ describe('paneActions', () => {
     expect(mainsWorkers.get('2:3')).toBe('/work/desk');
     await dispatch.call({ ...RUN, dispatcherPath: null });
     expect(mainsWorkers.has('2:3')).toBe(false);
+  });
+
+  it('names the model a pane\'s worker started on, until another starts there on none, and a screen\'s after a restart', async () => {
+    const { dispatch, modelOf } = wired();
+    await dispatch.call({ ...RUN, choice: { model: 'opus', effort: null, mode: null } });
+    expect(modelOf('2:3')).toBe('opus');
+    await dispatch.call(RUN);
+    expect(modelOf('2:3')).toBeNull();
+    const back = wired({ screensBack: [{ index: 4, directory: '/work/api', session: 's', dispatcherPath: '/work/desk', preferences: { model: 'sonnet' } }] });
+    await back.restore.call({ slot: 2, projectPath: '/work/api' });
+    expect(back.modelOf('2:4')).toBe('sonnet');
   });
 
   it('claims the pane for the main that sends its agent work', async () => {

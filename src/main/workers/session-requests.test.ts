@@ -71,6 +71,16 @@ describe('sessionRequests', () => {
     expect(marked).toEqual([]);
   });
 
+  it('names the model a worker was started on in pane list, after its state', async () => {
+    const { ports } = project({ modelOf: (id) => (id === '2:1' ? 'opus' : null) });
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', '--model', 'opus', 'research the cache'] });
+    const lines = (await answer({ directory: '/work/api', args: ['list'] })).output.split('\n');
+    expect(lines[1].split('\t')[2]).toMatch(/ on opus$/);
+    expect(lines[0]).not.toContain(' on ');
+  });
+
   it('hears a worker screen\'s hooks through notify', async () => {
     const { ports, marked } = project();
     const answer = readyRequests(ports);

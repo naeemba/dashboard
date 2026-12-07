@@ -11,7 +11,10 @@ export type WorkerChoice = { model: string | null; effort: EffortLevel | null; m
 export const NO_CHOICE: WorkerChoice = { model: null, effort: null, mode: null };
 
 export const EFFORTS: readonly EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
-export const PERMISSION_MODES: readonly PermissionMode[] = ['auto', 'acceptEdits', 'bypassPermissions', 'dontAsk', 'default', 'plan'];
+// The modes a start may choose: none looser than auto, the one main itself runs in. bypassPermissions
+// is left out on purpose: a flag would let a session start a worker with every check off, which no
+// start should hand out. A read of a saved choice holds to the same set.
+export const PERMISSION_MODES: readonly PermissionMode[] = ['auto', 'acceptEdits', 'dontAsk', 'default', 'plan'];
 
 // A worker works unasked unless main chose otherwise.
 export const WORKER_MODE: PermissionMode = 'auto';
@@ -19,7 +22,7 @@ export const WORKER_MODE: PermissionMode = 'auto';
 // A model is any name, trimmed: never checked against a list.
 export const modelOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null);
 export const isEffort = (value: unknown): value is EffortLevel => EFFORTS.some((each) => each === value);
-const isPermissionMode = (value: unknown): value is PermissionMode => PERMISSION_MODES.some((each) => each === value);
+export const isPermissionMode = (value: unknown): value is PermissionMode => PERMISSION_MODES.some((each) => each === value);
 
 // --model, --effort and --mode as typed, null for one left out, as a choice, or why they are none.
 export function typedChoice(model: unknown, effort: unknown, mode: unknown): WorkerChoice | string {

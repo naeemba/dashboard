@@ -196,6 +196,16 @@ describe('screenWorkers', () => {
     expect(after.screens.comeBack(4, '/work/api')).toEqual([]);
   });
 
+  it('brings a worker back on the model it was started on, and drops a saved mode no start may choose', () => {
+    const before = workers();
+    before.screens.start('2:3', '/work/api', '/work/api', { ...START, preferences: { permissionMode: 'auto', model: 'opus' } }, null, '/work/desk');
+    const after = workers(before.file);
+    expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ preferences: { model: 'opus' } }]);
+    expect(after.screens.session(screenKey('4:3'))?.preferences).toEqual({ permissionMode: 'auto', model: 'opus' });
+    before.screens.start('2:3', '/work/api', '/work/api', { ...START, preferences: { permissionMode: 'bypassPermissions' } }, null, '/work/desk');
+    expect(savedScreens(before.file)).toEqual([]);
+  });
+
   // The screen host kept the session through the restart: a turn still under way is counted working,
   // so the review sweep leaves its worktree alone, and the session is taken up at once to hear it.
   it('takes up at once a worker the screen host kept, working while its turn goes on', () => {
