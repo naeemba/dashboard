@@ -18,7 +18,7 @@ while GitHub is still working out whether it conflicts, ready reads it again for
 first. On a network error or a 5xx from GitHub each looks at the pull request before trying again,
 for about ${RETRY_MINUTES} minutes, so a lost answer never opens a second pull request or posts a
 comment twice. comment's --body-file (-F) is read as gh reads it, - for standard input; -b is
---body. create runs in the folder you are in, never with --project, whose folder is the
+--body. create runs in the folder you are in and refuses --project, whose folder is the
 project's main checkout and not the branch's worktree, and takes --repo only with --head, since gh
 cannot look a pull request up in another repository without it.`;
 
@@ -67,6 +67,18 @@ export function parseWriteCommand(verb: WriteVerb, words: readonly string[]): Pa
 }
 
 const GH_SHORT_FLAGS: Record<string, string> = { '-b': '--body', '-F': '--body-file' };
+
+// The folder gh runs in. create's is the one the command ran in, whose branch gh opens the pull
+// request for. The project's folder is projectRoot's answer, which for a worktree with no board of
+// its own is its checkout, on another branch: 12 of 12 workers' first create there was refused `you
+// must first push the current branch`, and a checkout on a pushed branch would have had its own
+// branch's pull request opened. --project names a checkout too, so create refuses it. Every other
+// verb names its pull request, which gh finds from any folder of the repository.
+export function gitHubFolder(verb: string, folders: { here: string; project: string; named: boolean }): { ok: true; folder: string } | { ok: false; message: string } {
+  if (verb !== 'create') return { ok: true, folder: folders.project };
+  if (folders.named) return { ok: false, message: 'pr create runs in the folder you are in, the branch\'s worktree: cd there, without --project' };
+  return { ok: true, folder: folders.here };
+}
 
 // The comment with its body read: a file's text, or standard input's for `-`, as gh reads --body-file.
 export async function readCommentBody(write: ParsedWrite, read: (file: string) => Promise<string>): Promise<WriteCommand> {

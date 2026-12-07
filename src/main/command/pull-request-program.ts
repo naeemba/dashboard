@@ -11,19 +11,23 @@ import { failureLine } from './failure-line';
 import { answering, gitHubIn } from './gh-answer';
 import { conflictedFiles, landPullRequest, parsePullRequestCommand, pushCleanMerge, releaseLanded, waitOnPullRequest } from './pull-request-cli';
 import { type Conflicts } from './pull-request-head';
-import { readCommentBody, writePullRequest } from './pull-request-write-cli';
+import { gitHubFolder, readCommentBody, writePullRequest } from './pull-request-write-cli';
 import { askCiSlot, askConflicted, askLanded } from '../workers/session-socket';
 
 // The whole of `dashboard pr` outside pull-request-cli.ts: the folder, gh, and the answer printed. The
 // project is found as `board` finds it (board-target.ts): --project, else the one the folder is in.
 export async function runPullRequestProgram(commandArguments: readonly string[]): Promise<number> {
-  const project = boardTarget(commandArguments, process.cwd(), { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile });
+  const here = process.cwd();
+  const project = boardTarget(commandArguments, here, { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile });
   const parsed = project.ok ? parsePullRequestCommand(project.commandArguments) : project;
-  if (!project.ok || !parsed.ok) {
-    process.stderr.write(`${parsed.ok ? '' : parsed.message}\n`);
+  // boardTarget takes --project and its word out of the words, so fewer words means it was given.
+  const folder = !project.ok ? project : !parsed.ok ? parsed
+    : gitHubFolder('write' in parsed ? parsed.write.verb : parsed.verb, { here, project: project.project, named: project.commandArguments.length < commandArguments.length });
+  if (!project.ok || !folder.ok || !parsed.ok) {
+    process.stderr.write(`${folder.ok ? '' : folder.message}\n`);
     return 1;
   }
-  const github = gitHubIn(project.project);
+  const github = gitHubIn(folder.folder);
   const git = answering('git');
   // Asked once, and only by a conflict or a merge.
   const remote = readOnce(() => projectRemote(project.project));
