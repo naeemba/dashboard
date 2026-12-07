@@ -10,9 +10,9 @@ let folder: string;
 beforeEach(() => { folder = temporaryFolder('screen-workers-'); });
 
 const SESSION = 'ccaaf965-c864-48db-8044-30bf27d93087';
-const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt: 'fix it\n\nSendMessage to main-api when done' };
+const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt: 'fix it\n\nSendMessage to main-api when done', preferences: {} };
 // New Claude, as pane.dispatch starts it.
-const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null };
+const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, preferences: {} };
 
 function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<string, { busy: boolean }> = {}) {
   const said: string[] = [];

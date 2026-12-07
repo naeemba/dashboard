@@ -5,6 +5,7 @@ import { THEME } from '../app/theme';
 import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
+import { isEffort, modelOf, type WorkerChoice } from '../workers/worker-choice';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -52,8 +53,13 @@ export type Settings = {
   // null for no cap ("none" in the file). A start past either waits in the pane pool's queue
   // (docs/workers). stallMinutes: how long one at work goes with no sign of life before it is shown
   // stalled and main is told (stall.ts), by hand only. languageServers: whether a worker starts
-  // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts).
-  workers: { cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean };
+  // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts). model and
+  // effort: what a worker main starts runs on when its start names none, null for Claude Code's own,
+  // by hand only (worker-choice.ts).
+  workers: {
+    cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean;
+    model: WorkerChoice['model']; effort: WorkerChoice['effort'];
+  };
   // The job queue's slots and the machine a further job waits for (job-settings.ts).
   jobs: JobSettings;
   // What one agent's scope may hold on Linux, a project's entry in projects.yaml over it (agent-caps.ts).
@@ -117,8 +123,8 @@ export function workerCap(stored: unknown): number | null | undefined {
 }
 
 // The worker caps the pane pool holds starts to: workers.cap for each project, workers.totalCap
-// across them, null for none. Every field of `workers` is a cap but stallMinutes; settings.test.ts
-// fails on a new field this skips.
+// across them, null for none. Every field of `workers` is a cap but the ones settings.test.ts
+// names as none; it fails on a new field this skips.
 export type WorkerCaps = { project: number | null; total: number | null };
 export function workerCaps(settings: Settings): WorkerCaps {
   return { project: settings.workers.cap, total: settings.workers.totalCap };
@@ -203,7 +209,7 @@ export function defaultSettings(isMac: boolean): Settings {
     errors: { notify: true },
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
-    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false },
+    workers: { cap: DEFAULT_WORKER_CAP, totalCap: DEFAULT_TOTAL_WORKER_CAP, stallMinutes: DEFAULT_STALL_MINUTES, languageServers: false, model: null, effort: null },
     jobs: { ...DEFAULT_JOB_SETTINGS },
     agents: { ...DEFAULT_AGENT_CAPS },
   };
@@ -268,6 +274,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
   const storedCap = workerCap(asRecord(raw.workers).cap);
   const storedTotalCap = workerCap(asRecord(raw.workers).totalCap);
   const stallMinutes = asRecord(raw.workers).stallMinutes;
+  const { model: workerModel, effort: workerEffort } = asRecord(raw.workers);
   // A number only: the file never holds a percentage as text.
   const percentage = (stored: unknown): number | null => (typeof stored === 'number' ? budgetPercentage(stored) : null);
   // A toggle the file holds as a boolean, or the shipped one.
@@ -325,6 +332,8 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       totalCap: storedTotalCap === undefined ? defaults.workers.totalCap : storedTotalCap,
       stallMinutes: typeof stallMinutes === 'number' && stallMinutes > 0 ? stallMinutes : defaults.workers.stallMinutes,
       languageServers: toggle('languageServers'),
+      model: modelOf(workerModel),
+      effort: isEffort(workerEffort) ? workerEffort : null,
     },
     jobs: parseJobSettings(asRecord(raw.jobs)),
     agents: parseAgentCaps(asRecord(raw.agents)),

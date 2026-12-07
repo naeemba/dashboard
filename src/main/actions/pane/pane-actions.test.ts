@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { paneActions } from './pane-actions';
 import type { PaneDispatchInput } from './dispatch';
+import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 
 const RUN: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api', prompt: 'research the cache',
-  resume: null, cardId: null, dispatcherPath: '/work/desk', as: null,
+  resume: null, cardId: null, dispatcherPath: '/work/desk', as: null, choice: NO_CHOICE,
 };
 
 // The pane's scope before the dispatch.
@@ -19,7 +20,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
   const stops = vi.fn(stopScope);
   const logged: LogDraft[] = [];
   const { dispatch, send } = paneActions({
-    platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', languageServersOff: () => [], newSession: () => 'new-session', ranAs: () => undefined,
+    platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', languageServersOff: () => [], newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => NO_CHOICE,
     forgetAnswers: () => undefined, mainsWorkers,
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
     shells: new Map([['2:3', { kill: () => undefined }]]), spawn: (id) => { const unit = spawned.shift(); if (unit === undefined) units.delete(id); else units.set(id, unit); }, agentStarted: () => undefined,

@@ -53,21 +53,22 @@ the manager's column counts leave both out, the subtask bar counts both as finis
 a cancelled card is not stalled, and the release notes' What's new lists only Done.
 
 There is a Ship column, just right of Todo. Moving a card into it — Shift with either arrow, a drop
-from either side, or `dashboard board move <id> Ship` — hands it to an agent, and
-`dashboard board ship <id>` does the same without the move. The command answers only once the
-project's packages are installed in the card's worktree, minutes for a cold `npm ci`, so main gives
-it the Bash tool's longest timeout (`LONGEST_BASH_MS`) as it does `pane run --worktree`
+from either side, or `dashboard board move <id> Ship` — hands it to an agent, and `dashboard board
+ship <id>` does the same without the move, taking `--model`, `--effort` and `--mode` for the agent
+as `pane start` does ([workers](../workers/README.md)). The command answers only once the project's
+packages are installed in the card's worktree, minutes for a cold `npm ci`, so main gives it the
+Bash tool's longest timeout (`LONGEST_BASH_MS`) as it does `pane run --worktree`
 ([workers](../workers/README.md)). `board review <id>` and a move into Review wait for the same
 install, since a review makes the worktree again, and the board's usage says so. A card in Done
 moves only by dragging it: Shift with an arrow on it is refused with an error naming the card, since
 the highlight may be on the wrong one (board-decision-3). The app refuses, naming the files, if the
 project has a tracked file changed outside .dashboard/ (an untracked one is no matter,
-ship-decision-10), fetches and branches off the project's base branch, makes
-a worktree in a folder beside the project, and starts an agent in a worker that is sitting at a
-prompt with nothing running in it, or in a new worker when none is. The agent is a Claude screen in
-that pane, as a worker main dispatches is, except on Windows, where it is Claude Code in the
-terminal; the review pane below is the same (workers-decision-8). Main is never taken. A pane still
-standing in an earlier card's worktree is taken last, since its transcript is still on screen.
+ship-decision-10), fetches and branches off the project's base branch, makes a worktree in a folder
+beside the project, and starts an agent in a worker that is sitting at a prompt with nothing running
+in it, or in a new worker when none is. The agent is a Claude screen in that pane, as a worker main
+dispatches is, except on Windows, where it is Claude Code in the terminal; the review pane below is
+the same (workers-decision-8). Main is never taken. A pane still standing in an earlier card's
+worktree is taken last, since its transcript is still on screen.
 
 Only what is in the foreground counts as running, and the pane it takes is
 restarted in the worktree: a line you typed but never submitted goes with it,

@@ -1,23 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
-import { paneDispatch, paneKind, screenNeedsShell, type PaneDispatchInput, type PaneDispatchPorts, type PaneShell } from './dispatch';
+import { NO_CHOICE, type WorkerChoice } from '../../../shared/workers/worker-choice';
+import { paneDispatch, paneKind, screenNeedsShell, startChoice, type PaneDispatchInput, type PaneDispatchPorts, type PaneShell } from './dispatch';
 
 const SHIP: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api.worktrees/fix', prompt: '/work-card c1',
-  resume: null, cardId: 'c1', dispatcherPath: null, as: null,
+  resume: null, cardId: 'c1', dispatcherPath: null, as: null, choice: NO_CHOICE,
 };
 const RUN: PaneDispatchInput = { ...SHIP, directory: '/work/api', prompt: 'research the cache', cardId: null, dispatcherPath: '/work/desk' };
 
-function started(platform = 'linux', shell: PaneShell = { directory: '/work/api', running: true }) {
-  const seen: { claimed?: string | null; plainShell?: string; terminal?: { id: string; directory: string; words: string }; screen?: unknown[]; ranAs?: string; order: string[] } = { order: [] };
+const DEFAULTS = { model: null, effort: null };
+
+function started(platform = 'linux', shell: PaneShell = { directory: '/work/api', running: true }, defaults: Pick<WorkerChoice, 'model' | 'effort'> = DEFAULTS) {
+  const seen: {
+    claimed?: string | null; model?: string | null; recorded?: WorkerChoice; plainShell?: string;
+    terminal?: { id: string; directory: string; words: string }; screen?: unknown[]; ranAs?: string; order: string[];
+  } = { order: [] };
   const ports: PaneDispatchPorts = {
     platform,
     shellCommand: () => '/bin/zsh',
     userData: '/home/me/.config/Dashboard',
     languageServersOff: () => ['typescript-lsp@claude-plugins-official'],
-    newSession: (_projectPath, _directory, _cardId, kind) => `new-${kind}-session`,
+    newSession: (_projectPath, _directory, _cardId, kind, choice) => { seen.recorded = choice; return `new-${kind}-session`; },
+    startedWith: (session) => (session === 'old' ? { model: 'opus', effort: 'max', mode: null } : NO_CHOICE),
+    defaults: () => defaults,
     ranAs: (session, kind) => { seen.ranAs = `${session} ${kind}`; },
-    starting: (_id, _projectPath, dispatcherPath) => { seen.claimed = dispatcherPath; },
+    starting: (_id, _projectPath, dispatcherPath, model) => { seen.claimed = dispatcherPath; seen.model = model; },
     shellOf: () => shell,
     terminal: (id, directory, agentArguments) => { seen.terminal = { id, directory, words: agentArguments.join(' ') }; },
     plainShell: (_id, directory) => { seen.plainShell = directory; seen.order.push('plainShell'); },
@@ -54,7 +62,7 @@ describe('pane.dispatch', () => {
   it('starts a card\'s agent on a screen with its prompt as the first message, before the call settles', () => {
     const { seen, dispatch } = started();
     void dispatch.call(SHIP);
-    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/work-card c1' }, 'c1', null]);
+    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/work-card c1', preferences: { permissionMode: 'auto' } }, 'c1', null]);
     expect(seen.terminal).toBeUndefined();
     expect(seen.claimed).toBeNull();
   });
@@ -79,7 +87,7 @@ describe('pane.dispatch', () => {
   it('opens New Claude as a screen of yours that waits for you to type', async () => {
     const { seen, dispatch } = started('win32');
     await dispatch.call({ ...RUN, prompt: null, dispatcherPath: null });
-    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: null }, null, null]);
+    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: null, preferences: { permissionMode: 'auto' } }, null, null]);
     expect(seen.claimed).toBeNull();
     expect(seen.plainShell).toBeUndefined();
   });
@@ -120,7 +128,7 @@ describe('pane.dispatch', () => {
   it('resumes a screen\'s conversation on a screen, on that conversation rather than a new one', async () => {
     const { seen, dispatch } = started();
     expect(await dispatch.call({ ...RUN, prompt: null, resume: 'old', dispatcherPath: null, as: 'screen' })).toEqual({ output: 'started a Claude screen in 2:3' });
-    expect(seen.screen?.[3]).toEqual({ session: 'old', resume: true, name: 'api-terminal-4', prompt: null });
+    expect(seen.screen?.[3]).toEqual({ session: 'old', resume: true, name: 'api-terminal-4', prompt: null, preferences: { permissionMode: 'auto', model: 'opus', effort: 'max' } });
     expect(seen.terminal).toBeUndefined();
     expect(seen.ranAs).toBe('old screen');
   });
@@ -137,6 +145,42 @@ describe('pane.dispatch', () => {
     expect(await dispatch.call({ ...SHIP, as: 'window' })).toEqual({ refused: 'a pane runs a screen or a terminal' });
     expect(await dispatch.call({ ...SHIP, id: '' })).toEqual({ refused: 'no pane was given' });
     expect(seen).toEqual({ order: [] });
+  });
+});
+
+describe('the choice a worker starts on', () => {
+  const CHOSEN: WorkerChoice = { model: 'sonnet', effort: null, mode: 'plan' };
+  const ports = { startedWith: () => ({ model: 'opus', effort: 'max' as const, mode: null }), defaults: () => ({ model: 'haiku', effort: 'low' as const }) };
+
+  it('fills a main\'s worker\'s from the settings, leaves one of yours on Claude Code\'s own, and resumes what was started', () => {
+    expect(startChoice({ ...RUN, choice: CHOSEN }, ports)).toEqual({ model: 'sonnet', effort: 'low', mode: 'plan' });
+    expect(startChoice({ ...RUN, dispatcherPath: null, choice: CHOSEN }, ports)).toEqual(CHOSEN);
+    expect(startChoice({ ...RUN, resume: 'old', choice: CHOSEN }, ports)).toEqual({ model: 'opus', effort: 'max', mode: null });
+  });
+
+  it('starts a terminal worker with its flags, records them for a resume and names the model for pane list', async () => {
+    const { seen, dispatch } = started('win32', undefined, { model: null, effort: 'high' });
+    await dispatch.call({ ...RUN, choice: { model: 'opus', effort: null, mode: 'acceptEdits' } });
+    expect(seen.terminal?.words).toMatch(/--permission-mode acceptEdits --model opus --effort high --settings/);
+    expect(seen.recorded).toEqual({ model: 'opus', effort: 'high', mode: 'acceptEdits' });
+    expect(seen.model).toBe('opus');
+  });
+
+  it('resumes a terminal worker on what it was started on', async () => {
+    const { seen, dispatch } = started();
+    await dispatch.call({ ...RUN, prompt: null, resume: 'old', as: 'terminal' });
+    expect(seen.terminal?.words).toMatch(/--resume old --permission-mode auto --model opus --effort max/);
+  });
+
+  it('starts a screen on them, which its foot shows', async () => {
+    const { seen, dispatch } = started();
+    await dispatch.call({ ...RUN, choice: { model: 'opus', effort: 'low', mode: null } });
+    expect((seen.screen?.[3] as { preferences: unknown }).preferences).toEqual({ permissionMode: 'auto', model: 'opus', effort: 'low' });
+  });
+
+  it('refuses a choice it cannot read', async () => {
+    const { dispatch } = started();
+    expect(await dispatch.call({ ...RUN, choice: { effort: 'huge' } })).toEqual({ refused: 'the worker\'s model, effort or mode was not one the app could read' });
   });
 });
 

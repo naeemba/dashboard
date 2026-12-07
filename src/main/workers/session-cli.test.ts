@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderNotifyArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, retriesInOlderWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
 
 describe('parseSessionCommand', () => {
@@ -22,7 +23,7 @@ describe('parseSessionCommand', () => {
   // The prompt comes in as one quoted word or several; either way it is what the worker is handed.
   it('reads a run, its prompt and where it runs', () => {
     expect(parseSessionCommand(['run', '2:3', 'fix', 'the', 'tests'])).toEqual({
-      ok: true, command: { kind: 'run', id: '2:3', prompt: 'fix the tests', card: null, worktree: false, folder: null, as: null },
+      ok: true, command: { kind: 'run', id: '2:3', prompt: 'fix the tests', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE },
     });
     expect(parseSessionCommand(['run', '2:3', '--card', 'abc', 'work the card'])).toMatchObject({
       ok: true, command: { card: 'abc', worktree: false, prompt: 'work the card' },
@@ -41,7 +42,7 @@ describe('parseSessionCommand', () => {
   // start is run with no pane: the pool claims one when it starts.
   it('reads a start with run\'s words, its project and its place in the queue', () => {
     expect(parseSessionCommand(['start', '--worktree', 'fix', 'it'])).toEqual({
-      ok: true, command: { kind: 'start', prompt: 'fix it', card: null, worktree: true, folder: null, as: null, project: null, first: false, after: null },
+      ok: true, command: { kind: 'start', prompt: 'fix it', card: null, worktree: true, folder: null, as: null, choice: NO_CHOICE, project: null, first: false, after: null },
     });
     expect(parseSessionCommand(['start', '--project', 'crm', '--first', '--after', 'abc', '--card', 'def', 'work it'])).toMatchObject({
       ok: true, command: { kind: 'start', project: 'crm', first: true, after: 'abc', card: 'def', prompt: 'work it' },
@@ -66,6 +67,17 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['claim', '--project=crm'])).toEqual({ ok: true, command: { kind: 'claim', project: 'crm' } });
     expect(parseSessionCommand(['run', '2:3', 'fix', '--crad', 'abc'])).toMatchObject({ ok: false, message: expect.stringContaining('no --crad here') });
     expect(parseSessionCommand(['start', '--screen', '--terminal', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('not both') });
+  });
+
+  it('reads the model, effort and mode a run or start is to run on, refusing an effort or mode not in their set', () => {
+    expect(parseSessionCommand(['start', '--model', 'opus', '--effort=high', '--mode', 'plan', 'go'])).toMatchObject({
+      ok: true, command: { kind: 'start', choice: { model: 'opus', effort: 'high', mode: 'plan' }, prompt: 'go' },
+    });
+    expect(parseSessionCommand(['run', '2:3', '--model', 'claude-sonnet-5-5', 'go'])).toMatchObject({
+      ok: true, command: { choice: { model: 'claude-sonnet-5-5', effort: null, mode: null } },
+    });
+    expect(parseSessionCommand(['start', '--effort', 'huge', 'go'])).toEqual({ ok: false, message: 'huge is not an effort: one of low, medium, high, xhigh, max' });
+    expect(parseSessionCommand(['run', '2:3', '--mode', 'yolo', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('not a permission mode: one of auto') });
   });
 
   it('reads queue and unqueue', () => {

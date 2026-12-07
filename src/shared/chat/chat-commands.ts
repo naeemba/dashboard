@@ -6,6 +6,7 @@ import { tagged, unescaped } from './chat-tags';
 import { isImageType, type ChatEntry } from './chat-transcript';
 import { markedRows, ranked, type SearchRow } from '../app/fuzzy';
 import type { ChatSessions } from '../app/bridge';
+import { EFFORTS } from '../workers/worker-choice';
 
 // Slash commands on the Claude screen. The session runs every command Claude Code has when it is sent
 // as a prompt, skills and the project's own commands included; what the screen adds is the menu that
@@ -64,7 +65,7 @@ export function screenCommand(text: string): ScreenCommand | null {
 
 // What /effort offers, lowest first. Auto is the model's own default, as /effort auto is in Claude
 // Code. A model without max runs it as high; the session decides that, not the screen.
-export const EFFORT_LEVELS: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max'];
+export const EFFORT_LEVELS = EFFORTS;
 
 // The effort the screen has chosen: undefined until anything is picked, when the session runs at the
 // level in the user's settings file, which the screen does not read; null for auto, which overrides

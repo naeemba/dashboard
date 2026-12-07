@@ -34,7 +34,7 @@ export type SessionRequestMain = {
   readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
   openProject: SessionPorts['openProject'];
-  pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send'>;
+  pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'modelOf'>;
   worktrees: Pick<ReturnType<typeof worktreeKeeper>, 'entries' | 'takePane'>;
   reviews: Pick<CardActions['reviews'], 'forget'>;
   giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry;
@@ -79,7 +79,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     // A card's worker is the card's agent from here on, so its record names the pane, the way a ship's does,
     // and the card's last review is over, both halves of it as a ship clears them: left marked, the fix
     // this worker pushes would never be reviewed.
-    startWorker(id, { directory, prompt, as, cardId, dispatcherPath }) {
+    startWorker(id, { directory, prompt, as, choice, cardId, dispatcherPath }) {
       const entry = cardId === null ? undefined : entryForCard(worktrees.entries(), cardId);
       const { slot, index } = paneFromId(id);
       if (entry) {
@@ -88,9 +88,10 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       } else {
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
-      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as });
+      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice });
     },
     close: (id) => pane.close.call({ id }),
+    modelOf: pane.modelOf,
     prompt: main.prompt,
     send: (id, text, dispatcherPath) => pane.send.call({ id, text, dispatcherPath }),
     mark: (id, state) => main.sendToRenderer('pane:mark', id, state), turnEnded: (id) => main.browser.turnEnded(id),

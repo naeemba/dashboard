@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import { addCard, emptyBoard, type Board } from '../../../shared/board/board';
 import { channels } from '../../app/channels';
 import { writeBoard } from '../../board/board-store';
@@ -32,7 +33,15 @@ describe('card.ship', () => {
   it('hands the card to the pane pool with its title and its place in the queue', async () => {
     const { call, asked } = ship();
     await expect(call({ projectPath: '/work/api', id: 'card', first: true, after: 'other', source: 'command' })).resolves.toEqual({ output: 'queued q1, 1st' });
-    expect(asked).toEqual([{ projectPath: '/work/api', id: 'card', first: true, after: 'other', returnTo: null, askedFrom: null, title: 'Fix login' }]);
+    expect(asked).toEqual([{ projectPath: '/work/api', id: 'card', first: true, after: 'other', returnTo: null, askedFrom: null, title: 'Fix login', choice: NO_CHOICE }]);
+  });
+
+  it('hands on the model, effort and mode its agent runs on, refusing an effort not in the set', async () => {
+    const { call, asked } = ship();
+    await call({ projectPath: '/work/api', id: 'card', model: 'opus', effort: 'max', mode: 'plan', source: 'command' });
+    expect(asked[0]).toMatchObject({ choice: { model: 'opus', effort: 'max', mode: 'plan' } });
+    await expect(call({ projectPath: '/work/api', id: 'card', effort: 'huge', source: 'command' }))
+      .resolves.toEqual({ refused: 'huge is not an effort: one of low, medium, high, xhigh, max' });
   });
 
   it('takes a move\'s ship as last in line, holding for nobody', async () => {
@@ -84,7 +93,7 @@ describe('the card actions on the pane pool', () => {
     await verb('card.ship').call({ projectPath, id: 'card', source: 'command', askedFrom: '/home/u/.dashboard' });
     await verb('card.review').call({ projectPath, id: 'card', source: 'command' });
     expect(started).toEqual([
-      { askedFrom: '/home/u/.dashboard', projectPath, cardId: 'card', after: null, first: false, returnTo: null, work: { kind: 'ship', title: 'Fix login' } },
+      { askedFrom: '/home/u/.dashboard', projectPath, cardId: 'card', after: null, first: false, returnTo: null, work: { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } },
       { askedFrom: null, projectPath, cardId: 'card', after: null, first: false, returnTo: null, work: { kind: 'review' } },
     ]);
   });
@@ -97,7 +106,7 @@ describe('the card actions on the pane pool', () => {
   });
 
   it('refuses to begin a ship whose project closed while queued, and a review with no worktree', async () => {
-    const ship = { kind: 'ship', title: 'Fix login' } as const;
+    const ship = { kind: 'ship', title: 'Fix login', choice: NO_CHOICE } as const;
     const entry = { id: 'q1', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 'card', after: null, queuedAt: '', work: ship, returnTo: null };
     const { built } = cards(-1);
     await expect(built.pool.beginCard({ ...entry, cardId: null }, ship)).resolves.toEqual({ refused: 'no card was queued' });

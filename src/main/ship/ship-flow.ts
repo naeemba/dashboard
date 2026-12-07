@@ -1,4 +1,5 @@
 import type { ShipRequest, ShipResult, WorktreeEntry } from '../../shared/app/bridge';
+import type { WorkerChoice } from '../../shared/workers/worker-choice';
 import type { WorktreeHeld } from '../workers/worktree-held';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { failureText } from '../../shared/errors/failure';
@@ -24,7 +25,7 @@ export type ShipPorts = {
   // worktree.make's card kind: a new branch off <remote>/<base>, in the folder every worktree goes in.
   makeWorktree(request: ShipWorktreeRequest): Promise<ShipWorktree>;
   // A free worker for the card's agent, or a new one; slot-panes.ts says how it picks.
-  attachPane(entry: WorktreeEntry, slot: number, prompt: string): Promise<ShipResult>;
+  attachPane(entry: WorktreeEntry, slot: number, prompt: string, choice?: WorkerChoice): Promise<ShipResult>;
   // Whether a card shipped in the project bumps its version: its projects.yaml entry, off by default.
   bumpsVersion(projectPath: string): boolean;
   // settings.review.autoLoop: whether the app starts a review once the card's pull request opens.
@@ -97,7 +98,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
       cardId, title, projectPath, branch, worktreePath, pane: null, startedAt: new Date().toISOString(),
       reviewing: false,
     });
-    return ports.attachPane(entry, slot, await brief);
+    return ports.attachPane(entry, slot, await brief, request.choice);
   }
 
   return async function shipCard(request: ShipRequest): Promise<ShipResult> {
@@ -135,7 +136,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
         // `reviewing: false` is the other half of the forget above. A record that was the review keeps
         // the flag through this spread otherwise, and the sweep skips the card for good: the pull
         // request this ship opens is never reviewed, with nothing on screen saying why.
-        return ports.attachPane({ ...existing, reviewing: false }, slot, await prompt(projectPath, cardId, await baseBranch(projectPath)));
+        return ports.attachPane({ ...existing, reviewing: false }, slot, await prompt(projectPath, cardId, await baseBranch(projectPath)), request.choice);
       });
     } catch (error: unknown) {
       return { ok: false, message: `ship failed: ${failureText(error)}` };

@@ -15,7 +15,8 @@ shipped one (board-decision-8).
 
 Folders: `src/main/workers/`, `src/shared/workers/`.
 
-- Dispatch: `dispatch.ts`, `../projects/project-named.ts` (the project
+- Dispatch: `dispatch.ts`, `../../shared/workers/worker-choice.ts` (the model, effort and
+  mode a worker starts on), `../projects/project-named.ts` (the project
   `--project` names), `project-names.ts` (the name each project's sessions go
   by), `worker-channels.ts`, `finished-work.ts` (also whether a worktree's
   branch merged, for `pane finish`, tested in `session-finish.test.ts`, and the
@@ -529,6 +530,18 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   then it is Claude Code in the pane's terminal, as every worker was before
   screens were the default; `--terminal` with `--screen` is refused
   (workers-decision-5).
+- Given main runs `pane start --model opus --effort high "<prompt>"` (or `pane run`, or
+  `board ship <id>` with the same flags, or the `pane_start`, `pane_run` and `board_ship` tools'
+  parameters), when the worker starts, then a terminal worker's `claude` gets `--model opus
+  --effort high`, a Claude screen starts on them and its foot shows them, and `pane list` and
+  `pane status` say `running on opus`. Left out, they are settings `workers.model` and
+  `workers.effort`, else Claude Code's own; a review's agent is started on those defaults too, and
+  the review loop's own agents keep what their workflow gives them. `--mode` is auto when left out;
+  `default` or `plan` is taken, and each call that would ask a person is refused instead
+  (workers-decision-12). An effort or mode outside Claude Code's set is refused, naming the ones
+  there are; a model's name is passed on as typed. A queued start keeps them until it starts, and a
+  worker resumed after a restart, in a terminal or on a screen, starts on them again (the session
+  index keeps them by conversation, screen-workers.json by screen).
 - Given Dashboard on Windows, which has no screen host, when main runs a plain
   `pane run`, then the worker is Claude Code in the terminal, so an app quit
   does not end its turn; `--screen` asks for a screen there, and main's dispatch

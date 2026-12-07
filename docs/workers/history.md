@@ -219,3 +219,6 @@ One line per merged change: date and why.
   over each other, and a deploy shipped the wrong commit
 - 2026-12-06 — `board ship` and `board review` into a worktree an idle pane holds say it is idle
   (done) and how to free it, as `pane run` does: they still said the pane had an agent at work
+- 2026-12-07 — `pane start`, `pane run` and `board ship` take `--model`, `--effort` and `--mode` for
+  the worker they start, with `workers.model` and `workers.effort` settings for when none is named:
+  every worker ran on whatever Claude Code defaulted to, and only a screen could change it, by hand

@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -10,7 +11,7 @@ import { readQueue } from './pane-queue-store';
 
 const ship: QueueEntry = {
   id: 'q4', dispatcherPath: '/work/api', projectPath: '/work/crm', cardId: 'a', after: null, returnTo: { from: 'Todo', into: 'Ship' },
-  queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'ship', title: 'A' },
+  queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'ship', title: 'A', choice: NO_CHOICE },
 };
 
 describe('poolPorts', () => {

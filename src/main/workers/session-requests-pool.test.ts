@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import { board as boardOf } from '../../shared/board/test-board';
@@ -196,7 +197,7 @@ describe('a ship or a review the board command starts', () => {
   // The manager's `board ship <id> --project crm`: its main is told how the start goes, and may withdraw it.
   it('belongs to the main of the page the command ran in, else to the card\'s project\'s', async () => {
     const { answer, ask } = capped(0);
-    const ship = { projectPath: '/work/crm', cardId: 'c', after: null, first: false, returnTo: null, work: { kind: 'ship', title: 'C' } } as const;
+    const ship = { projectPath: '/work/crm', cardId: 'c', after: null, first: false, returnTo: null, work: { kind: 'ship', title: 'C', choice: NO_CHOICE } } as const;
     expect(await answer.startCard({ ...ship, askedFrom: '/work/api/packages' })).toEqual({ output: `queued q1, 1st: crm is not open\n${QUEUED_NEXT}` });
     expect(await answer.startCard({ ...ship, cardId: 'd', askedFrom: null })).toEqual({ output: `queued q2, 2nd: crm is not open\n${QUEUED_NEXT}` });
     expect(await ask(['unqueue', 'q1'])).toEqual({ ok: true, output: 'withdrew q1' });

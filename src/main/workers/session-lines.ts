@@ -12,7 +12,7 @@ import type { SessionPorts } from './session-requests';
 // report`, and the roster every page's status line and popup reads. The ledger they read stays in
 // session-requests.ts; what is read of it comes in as `ledger`.
 
-export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots'>;
+export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf'>;
 
 export type LinesLedger = {
   // The pane's state column: main, idle, busy, a hook's last word, paused or stalled.
@@ -33,9 +33,11 @@ export type LinesLedger = {
 };
 
 export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
-  // The id, label and state that lead both pane list's line and pane status's.
+  // The id, label and state that lead both pane list's line and pane status's, the state followed by
+  // the model its worker was started on when one was chosen.
   function paneHead(id: string): string {
-    return `${id}\t${paneLabel(paneFromId(id).index)}\t${ledger.stateOf(id)}`;
+    const model = ports.modelOf(id);
+    return `${id}\t${paneLabel(paneFromId(id).index)}\t${ledger.stateOf(id)}${model === null ? '' : ` on ${model}`}`;
   }
 
   function paneLine(id: string, prefix = ''): string {

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { BACKLOG_COLUMN, moveCardById, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import type { Settings } from '../../shared/settings/settings';
-import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
+import { budgetHold, capReached, entryTitle, holdsSlot, STOP_SETTLE_MS, liveWaits, nextResume, withdrawnColumn, nextToStart, NO_WAITS, ordinal, placed, queueRefusal, queueText, queueWaits, queuedWork, readiness, type QueueEntry, type Readiness, type Resumer } from './pane-pool';
 
 const entry = (id: string, over: Partial<QueueEntry> = {}): QueueEntry => ({
   id, dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z',
-  work: { kind: 'run', project: null, prompt: 'fix the tests', card: null, worktree: true, folder: null, as: null }, ...over,
+  work: { kind: 'run', project: null, prompt: 'fix the tests', card: null, worktree: true, folder: null, as: null, choice: NO_CHOICE }, ...over,
 });
 
 // A board with cards a and b in Backlog, each moved to the column given.
@@ -112,20 +113,20 @@ describe('readiness', () => {
   });
 
   it('holds a ship or a review on a board it cannot read, never dropping it', () => {
-    const ship = entry('q1', { cardId: 'a', work: { kind: 'ship', title: 'A' } });
+    const ship = entry('q1', { cardId: 'a', work: { kind: 'ship', title: 'A', choice: NO_CHOICE } });
     expect(readiness(ship, open, () => null)).toEqual({ state: 'wait', why: 'the board of api cannot be read' });
     // No card means no board was read: it goes on to begin, which refuses it.
-    expect(readiness(entry('q1', { work: { kind: 'ship', title: 'A' } }), open, () => null)).toEqual(ready);
+    expect(readiness(entry('q1', { work: { kind: 'ship', title: 'A', choice: NO_CHOICE } }), open, () => null)).toEqual(ready);
   });
 
   it('does not wait on a closed project the start opens itself', () => {
-    const elsewhere = entry('q1', { projectPath: '/work/crm', work: { kind: 'run', project: 'crm', prompt: 'p', card: null, worktree: false, folder: null, as: null } });
+    const elsewhere = entry('q1', { projectPath: '/work/crm', work: { kind: 'run', project: 'crm', prompt: 'p', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE } });
     expect(readiness(elsewhere, (path) => path === '/work/api', () => null)).toEqual(ready);
   });
 
   // Its main is the one told how the start went: started now, nobody would hear it.
   it('waits while the page of the main that queued it is closed', () => {
-    const elsewhere = entry('q1', { projectPath: '/work/crm', work: { kind: 'run', project: 'crm', prompt: 'p', card: null, worktree: false, folder: null, as: null } });
+    const elsewhere = entry('q1', { projectPath: '/work/crm', work: { kind: 'run', project: 'crm', prompt: 'p', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE } });
     expect(readiness(elsewhere, (path) => path === '/work/crm', () => null)).toEqual({ state: 'wait', why: 'api is not open' });
   });
 
@@ -136,7 +137,7 @@ describe('readiness', () => {
 
   // Dragged into Ship, queued, then dragged back out: not shipped from Todo twenty minutes later.
   it('drops an entry whose card left the column its move put it in', () => {
-    const shipped = entry('q1', { cardId: 'a', returnTo: { from: 'Backlog', into: 'Ship' }, work: { kind: 'ship', title: 'a' } });
+    const shipped = entry('q1', { cardId: 'a', returnTo: { from: 'Backlog', into: 'Ship' }, work: { kind: 'ship', title: 'a', choice: NO_CHOICE } });
     expect(readiness(shipped, open, () => board())).toEqual({ state: 'drop', why: 'card a left Ship' });
     expect(readiness(shipped, open, () => board({ a: 2 }))).toEqual(ready);
   });
@@ -196,7 +197,7 @@ describe('queueing', () => {
 
   it('puts a review behind the reviews and ahead of every ship and run, --first or not', () => {
     const review = (id: string) => entry(id, { cardId: id, work: { kind: 'review' } });
-    const queued = [review('q1'), entry('q2', { cardId: 'a', work: { kind: 'ship', title: 'A' } }), entry('q3')];
+    const queued = [review('q1'), entry('q2', { cardId: 'a', work: { kind: 'ship', title: 'A', choice: NO_CHOICE } }), entry('q3')];
     expect(placed(queued, review('q4'), false).map((each) => each.id)).toEqual(['q1', 'q4', 'q2', 'q3']);
     expect(placed(queued, review('q4'), true).map((each) => each.id)).toEqual(['q4', 'q1', 'q2', 'q3']);
     expect(placed(queued, entry('q5'), true).map((each) => each.id)).toEqual(['q1', 'q5', 'q2', 'q3']);
@@ -207,7 +208,7 @@ describe('queueing', () => {
   });
 
   it('lists the queue in order, each entry with its own reason, held only for what holds them all', () => {
-    const ship = entry('q7', { cardId: 'a', after: 'b', work: { kind: 'ship', title: 'Pane pool' } });
+    const ship = entry('q7', { cardId: 'a', after: 'b', work: { kind: 'ship', title: 'Pane pool', choice: NO_CHOICE } });
     const now = Date.parse('2026-11-26T12:04:00.000Z');
     const each = new Map([['q7', 'waits on card b']]);
     expect(queueText([entry('q6'), ship], { all: '4 running, the cap is 4', each }, now).split('\n')).toEqual([
@@ -223,7 +224,7 @@ describe('queueing', () => {
 describe('withdrawnColumn', () => {
   const SHIP = 2;
   const REVIEW = 4;
-  const shipped = entry('q1', { cardId: 'a', returnTo: { from: 'Backlog', into: 'Ship' }, work: { kind: 'ship', title: 'A' } });
+  const shipped = entry('q1', { cardId: 'a', returnTo: { from: 'Backlog', into: 'Ship' }, work: { kind: 'ship', title: 'A', choice: NO_CHOICE } });
 
   it('puts a card the move queued back where it came from', () => {
     expect(withdrawnColumn(shipped, board({ a: SHIP }))).toEqual({ back: 'Backlog' });
@@ -253,8 +254,20 @@ describe('a CI wait lasting only while its process runs', () => {
 
 describe('entryTitle', () => {
   it('names a ship by its card\'s title, a review by its card\'s id, and a run by its prompt', () => {
-    expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'ship', title: 'Bake the bread' } }))).toBe('Bake the bread');
+    expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'ship', title: 'Bake the bread', choice: NO_CHOICE } }))).toBe('Bake the bread');
     expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'review' } }))).toBe('review of card a');
     expect(entryTitle(entry('q1'))).toBe('fix the tests');
+  });
+});
+
+describe('queuedWork', () => {
+  // A queued start keeps what main chose until it starts; a file from before choices reads as none.
+  it('keeps a run\'s and a ship\'s choice, and reads one written before choices as none', () => {
+    const choice = { model: 'opus', effort: 'high', mode: 'plan' };
+    expect(queuedWork({ kind: 'ship', title: 'A', choice })).toEqual({ kind: 'ship', title: 'A', choice });
+    expect(queuedWork({ kind: 'ship', title: 'A' })).toEqual({ kind: 'ship', title: 'A', choice: NO_CHOICE });
+    expect(queuedWork({ kind: 'run', project: null, prompt: 'p', card: null, worktree: false, folder: null, as: null, choice }))
+      .toMatchObject({ choice });
+    expect(queuedWork({ kind: 'ship', title: 'A', choice: { effort: 'huge' } })).toBeUndefined();
   });
 });

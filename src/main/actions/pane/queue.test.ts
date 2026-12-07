@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import type { Refused } from '../../../shared/app/bridge';
 import { addCard, BACKLOG_COLUMN, emptyBoard } from '../../../shared/board/board';
 import { boardWith } from '../../../shared/board/test-board';
@@ -54,7 +55,7 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
   };
   const start = (over: Record<string, unknown> = {}) => actions.start.call({
     dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, first: false,
-    work: { kind: 'run', project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null }, ...over,
+    work: { kind: 'run', project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE }, ...over,
   });
   return { actions, counts, told, begun, saves, finish, start, board, moves, gone, friction };
 }
@@ -148,7 +149,7 @@ describe('pane.start', () => {
 
   // A file written while reviews queued behind ships, as 25 ships did on 2026-11-29.
   it('starts a saved queue\'s reviews ahead of its ships and runs', async () => {
-    const run = { id: 'q1', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'run' as const, project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null } };
+    const run = { id: 'q1', dispatcherPath: '/work/api', projectPath: '/work/api', cardId: null, after: null, returnTo: null, queuedAt: '2026-11-26T12:00:00.000Z', work: { kind: 'run' as const, project: null, prompt: 'fix it', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE } };
     const { actions, begun } = pool({ cap: total(1) }, { next: 3, entries: [run, { ...run, id: 'q2', cardId: 'a', work: { kind: 'review' } }] });
     actions.ready();
     actions.drain();

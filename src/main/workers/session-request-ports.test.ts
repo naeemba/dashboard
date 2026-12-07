@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import type { Project, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { addCard, columnNamed, emptyBoard } from '../../shared/board/board';
@@ -41,7 +42,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     },
     mainsWorkers: new Map([[terminalId(0, 2), '/work/crm']]),
     openProject: async () => 0,
-    pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]) },
+    pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), modelOf: () => null },
     worktrees: { entries: () => [entry], takePane: (...args) => { taken.push(args); return []; } },
     reviews: { forget: (cardId) => { forgotten.push(cardId); } },
     giveCardPane: (...args) => { given.push(args); return args[0]; },
@@ -61,7 +62,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
   return { main, dispatched, taken, given, forgotten, sent, logged };
 }
 
-const start = { directory: '/work/crm', prompt: 'go', as: null, dispatcherPath: '/work/crm' };
+const start = { directory: '/work/crm', prompt: 'go', as: null, choice: NO_CHOICE, dispatcherPath: '/work/crm' };
 
 describe('sessionRequestPorts', () => {
   it("gives a card's worker the card's record, its review over, and dispatches it in the project", async () => {
@@ -70,7 +71,7 @@ describe('sessionRequestPorts', () => {
     expect(forgotten).toEqual(['a']);
     expect(given).toEqual([[{ ...entry, reviewing: false }, 4]]);
     expect(taken).toEqual([]);
-    expect(dispatched).toEqual([{ id: terminalId(0, 4), projectPath: '/work/crm', directory: '/work/crm', prompt: 'go', resume: null, cardId: 'a', dispatcherPath: '/work/crm', as: null }]);
+    expect(dispatched).toEqual([{ id: terminalId(0, 4), projectPath: '/work/crm', directory: '/work/crm', prompt: 'go', resume: null, cardId: 'a', dispatcherPath: '/work/crm', as: null, choice: NO_CHOICE }]);
   });
 
   it('takes the pane off any card for a worker with none, falling back to its folder on a closed page', async () => {

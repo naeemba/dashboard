@@ -33,6 +33,7 @@ import type { HostedParams, HostedSession } from '../workers/screen-host-protoco
 import type { ScreenOwner } from '../workers/screen-owner';
 import { onScreen, slotConversation, type SlotConversation } from './slot-conversation';
 import { midTurns } from './mid-turns';
+import { WORKER_MODE } from '../../shared/workers/worker-choice';
 import { afterReport, conversationReporter, mainSessionStart, nextConversation, relayed, replayedFlagSettings, runningConversation, shownPreferences } from './chat-preferences';
 import { registerChatChannels } from './chat-channels';
 import { resumeIsGone } from './resume-failure';
@@ -63,6 +64,8 @@ import type { ChatActionPorts } from '../actions/session/session-actions';
 export type ScreenSession = {
   id: string; projectPath: string; session: string; resume: boolean; name: string; hooks: Options['hooks'];
   owner: ScreenOwner; carryOnIn(session: string | null): void;
+  // The model, effort and mode main started it on: its choices until one is made on the screen.
+  preferences: ChatPreferences;
 };
 
 export type ChatHost = {
@@ -131,6 +134,8 @@ export function registerChatSessions(
   // is starting rather than starting a second process.
   const sessions = new Map<number, Promise<Session>>();
   const preferences = new Map<number, ChatPreferences>();
+  // The slot's choices: the ones made, else what a worker screen was started on.
+  const chosen = (slot: number): ChatPreferences | undefined => preferences.get(slot) ?? host.worker(slot)?.preferences;
   // Per slot, the fast mode the session last reported, kept apart from the choices so a restart does
   // not replay it. A choice clears it until the next report.
   const reportedFast = new Map<number, boolean>();
@@ -207,14 +212,14 @@ export function registerChatSessions(
         ...opened.opening,
         // What /rewind puts the code back from.
         enableFileCheckpointing: true,
-        model: preferences.get(slot)?.model ?? undefined,
-        effort: preferences.get(slot)?.effort ?? undefined,
+        model: chosen(slot)?.model ?? undefined,
+        effort: chosen(slot)?.effort ?? undefined,
         // The project's main session, as the terminal one was: the mode open() seeded or the screen
         // chose, the dispatch prompt, and the name its workers SendMessage it by. Thinking is asked
         // for as a summary, the text the pane folds into the conversation; left to the default, a
         // newer model's thinking arrives empty. The flag alone leaves whether to think to the settings.
         // A worker screen runs as a terminal worker does: auto mode, its own name, the board instructions.
-        permissionMode: preferences.get(slot)?.permissionMode ?? (worker ? 'auto' : undefined),
+        permissionMode: chosen(slot)?.permissionMode ?? (worker ? WORKER_MODE : undefined),
         // Claude in Chrome when the user's config turns it on, which only the interactive CLI reads (chat-chrome.ts).
         extraArgs: { name, 'thinking-display': 'summarized', ...await chrome },
         // Every settings file loads, on main's screen and a worker's, as in the terminal, so the
@@ -261,7 +266,7 @@ export function registerChatSessions(
       unit: hosted === null ? scope.unit : hosted.unit,
     };
     // Failing, the session stays on the settings file's level and fast mode until the next pick.
-    const replayed = replayedFlagSettings(preferences.get(slot));
+    const replayed = replayedFlagSettings(chosen(slot));
     if (Object.keys(replayed).length > 0) session.query.applyFlagSettings(replayed).catch(() => undefined);
     void (async () => {
       let error: string | null = null;
@@ -285,7 +290,7 @@ export function registerChatSessions(
           // What the session reports it is on, so a screen opened later starts from it.
           const reported = reportedPreferences(record);
           if (reported) {
-            const after = afterReport(preferences.get(slot), reported);
+            const after = afterReport(chosen(slot), reported);
             preferences.set(slot, after.chosen);
             if (after.reportedFast !== undefined) reportedFast.set(slot, after.reportedFast);
           }
@@ -391,7 +396,7 @@ export function registerChatSessions(
         host.send(slot, { kind: 'ask-gone', id });
       }, () => undefined);
     },
-    preferences: (slot) => shownPreferences(preferences.get(slot), reportedFast.get(slot)),
+    preferences: (slot) => shownPreferences(chosen(slot), reportedFast.get(slot)),
   });
 
   // A prompt still waiting in the session's queue, taken back; false once the session has taken it.
@@ -481,7 +486,7 @@ export function registerChatSessions(
       ),
       onScreen: (slot) => onScreen(conversation(slot)),
       choose(slot, change) {
-        preferences.set(slot, { ...preferences.get(slot), ...change });
+        preferences.set(slot, { ...chosen(slot), ...change });
         if (change.fast !== undefined) reportedFast.delete(slot);
         host.send(slot, { kind: 'configured', change });
       },

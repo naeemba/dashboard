@@ -130,7 +130,7 @@ export function cardActions(main: CardActionsMain): CardActions {
   const ship = bind(cardShip, {
     board,
     slotOf: main.slotOf,
-    ship: ({ projectPath, id, title, first, after, returnTo, askedFrom }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo, work: { kind: 'ship', title } }),
+    ship: ({ projectPath, id, title, first, after, returnTo, askedFrom, choice }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo, work: { kind: 'ship', title, choice } }),
   });
   const review = bind(cardReview, {
     board,
@@ -142,7 +142,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     // The page it is on now: a project closed and opened again since it was queued has a new one.
     const slot = main.slotOf(projectPath);
     if (slot === -1) return { refused: notOpenRefusal(work.title) };
-    const request = { projectPath, cardId, title: work.title, slot };
+    const request = { projectPath, cardId, title: work.title, slot, choice: work.choice };
     const result = await shipCard(request);
     // The log's line is the answer, so the two never word a ship differently.
     const logged = shipEntry(request, result);
