@@ -61,8 +61,3 @@ export function languageServerPlugins(folder: string): string[] {
     return servesOnlyLanguages(manifest, (part) => existsSync(path.join(folderOf, part)));
   }).map(([id]) => id);
 }
-
-// The enabledPlugins a worker's settings carry: each of `plugins` off.
-export function pluginsTurnedOff(plugins: readonly string[]): Record<string, false> {
-  return Object.fromEntries(plugins.map((id) => [id, false]));
-}

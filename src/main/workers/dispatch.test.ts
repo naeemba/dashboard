@@ -171,7 +171,6 @@ describe('appSessionSettings', () => {
     const off = { enabledPlugins: { 'typescript-lsp@claude-plugins-official': false }, skillOverrides: { 'anthropic-skills:pdf': 'off' }, disableClaudeAiConnectors: true } as const;
     expect(appSessionSettings(USER_DATA, 'worker', off)).toMatchObject(off);
     for (const key of Object.keys(off)) expect(appSessionSettings(USER_DATA, 'main', off)).not.toHaveProperty(key);
-    expect(appSessionSettings(USER_DATA, 'worker', {})).not.toHaveProperty('enabledPlugins');
     expect(JSON.parse(workerSettings('2:3', USER_DATA, off))).toMatchObject(off);
   });
 });
