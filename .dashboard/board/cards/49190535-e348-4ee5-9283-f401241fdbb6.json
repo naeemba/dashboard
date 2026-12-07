@@ -1,0 +1,11 @@
+{
+  "id": "49190535-e348-4ee5-9283-f401241fdbb6",
+  "title": "The review prompt can say what each round fixed: it reads the commits the loop names",
+  "notes": "The app's review prompt says to judge rounds \"from the result the loop returns alone: do not open its task output files\" and to report \"what each one fixed\" and \"whether any round changed what the card asked for\". The result's history holds only counts. 4 of 12 ledger review reports said so (\"the loop's result gives only counts… I cannot say what each one fixed\"), and main read commits by hand 3 times. On #179 three scope additions surfaced only because main read the commits, 33 minutes in.\n\nWanted: the prompt tells the session to run `git show --stat` (or `git log --format`) on each sha the result names and say what changed, which is not the task output it is told to leave alone. The pr-loop repository has been asked to return one line per finding; when its result carries them, use those. src/main/ship/review-loop-install.ts and the review prompt are the app's side.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:43:12.314Z",
+  "updatedAt": "2026-12-07T13:43:12.314Z",
+  "column": "Backlog",
+  "order": 11
+}
