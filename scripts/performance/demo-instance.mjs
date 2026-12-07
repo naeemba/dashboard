@@ -90,7 +90,9 @@ export async function killDemo(demo, group) {
 
 // The headless compositor launch-demo.sh puts the demo on. One already listening, started by hand as
 // README.md says, is used and left running; otherwise one is started here once per process and stopped
-// when the process exits. Stopping it after each run would let the next run's probe find the old one
+// when the process emits `exit`; it is unref'd so a script that just ends still reaches that event. A
+// signal outside withInstance that Node handles by default emits no `exit` and leaves it running.
+// Stopping it after each run would let the next run's probe find the old one
 // still exiting (weston answers for some milliseconds after SIGTERM), take it for one started by hand,
 // and launch onto a display that is gone.
 const WAYLAND_SOCKET = 'wl-perf';
@@ -103,6 +105,7 @@ async function ensureWeston() {
   });
   if (await listening()) return;
   const weston = spawn('weston', ['--backend=headless', '--renderer=gl', '--width=1920', '--height=1080', `--socket=${WAYLAND_SOCKET}`, '--idle-time=0'], { stdio: 'ignore' });
+  weston.unref();
   process.once('exit', () => weston.kill());
   await retry(async () => { if (!(await listening())) throw new Error('weston did not start'); }, 10000, 100);
 }
