@@ -359,7 +359,7 @@ Folders: `src/main/command/`.
   Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `docs` noun: `docs-cli.ts`, `docs-cli.test.ts`, `docs-program.ts`.
 - The `workers` noun: `workers-cli.ts`, `workers-cli.test.ts`, `workers-program.ts`;
-  `workers.everyModel` is written through settings.everyModel
+  `workers.everyModel` is written through settings.every-model
   (`src/main/actions/settings/workers.ts`), its port `writeSettingsSection` in
   `src/main/settings/settings-store.ts`.
 - The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`,

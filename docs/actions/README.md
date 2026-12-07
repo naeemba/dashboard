@@ -125,7 +125,7 @@ Neither door holds any of the logic; each only asks.
 - **settings.cap** and **settings.pace** (`dashboard budget --cap`, `--pace`):
   the budget limit written into settings.json from outside the app, every other
   line left as it was (`writeBudget`, their port); a running app adopts it.
-- **settings.everyModel** (`dashboard workers --every-model`): `workers.everyModel`
+- **settings.every-model** (`dashboard workers --every-model`): `workers.everyModel`
   written the same way (`writeSettingsSection`, its port); the next start reads it.
 - **settings.adopt** (main's watch on the settings folder): a file that changed
   on disk to something main does not hold becomes main's live copy with its

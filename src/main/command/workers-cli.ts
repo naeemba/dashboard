@@ -22,7 +22,7 @@ export type WorkersCommand =
   | { kind: 'refused'; message: string };
 
 // The words after `workers`, `--help` already answered by the router. The model as typed:
-// settings.everyModel is the one check of it.
+// settings.every-model is the one check of it.
 export function parseWorkersCommand(commandArguments: readonly string[]): WorkersCommand {
   const read = readFlagList(commandArguments, ['every-model']);
   if ('message' in read) return { kind: 'refused', message: `${read.message}\n\n${WORKERS_USAGE}` };

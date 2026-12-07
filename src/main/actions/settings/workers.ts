@@ -7,12 +7,12 @@ import { action } from '../action';
 // next worker, review round or resume starts on it without a restart. Only the field named changes;
 // the port (writeSettingsSection, settings-store.ts) writes every other line back as it was.
 
-export type SettingsWorkersPorts = {
+type SettingsWorkersPorts = {
   writeFile(fields: Partial<Settings['workers']>): void;
 };
 
 // "none" clears it, so each stage starts on its own default again.
-export const settingsEveryModel = action<SettingsWorkersPorts, { model: WorkerChoice['model'] }, { output: string }>('settings.everyModel', {
+export const settingsEveryModel = action<SettingsWorkersPorts, { model: WorkerChoice['model'] }, { output: string }>('settings.every-model', {
   words: [],
   input: ({ model }) => {
     if (model === 'none') return { model: null };

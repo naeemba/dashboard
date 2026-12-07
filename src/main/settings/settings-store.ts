@@ -103,7 +103,7 @@ export function tidySettingsFile(file: string, isMac: boolean): void {
   }
 }
 
-// The port of settings.cap, settings.pace (`budget --cap`, `budget --pace`) and settings.everyModel
+// The port of settings.cap, settings.pace (`budget --cap`, `budget --pace`) and settings.every-model
 // (`workers --every-model`), the file's second writer beside settings.write: the app need not be
 // running, and a running one adopts the change when the file does (adoptedSettings). Only the given
 // fields of the section change; every other line is written back as it was. A file that does not read

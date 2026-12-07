@@ -3,7 +3,7 @@ import type { Settings } from '../../../shared/settings/settings';
 import { bind } from '../action';
 import { settingsEveryModel } from './workers';
 
-describe('settings.everyModel', () => {
+describe('settings.every-model', () => {
   it('writes a model as typed, trimmed, clears it on none, and refuses no name writing nothing', async () => {
     const fields: Partial<Settings['workers']>[] = [];
     const everyModel = bind(settingsEveryModel, { writeFile: (next) => { fields.push(next); } });
