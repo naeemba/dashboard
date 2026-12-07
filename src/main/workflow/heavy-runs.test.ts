@@ -62,6 +62,7 @@ describe('startsHeavyRun', () => {
     'npx eslint src/',
     'npx eslint lib/payees /',
     'npx vitest run --root .',
+    'npx vitest run --dir src',
     'nice -n 10 pnpm test',
     'env CI=1 time pnpm test',
     'pnpm run --filter web test',
@@ -162,6 +163,7 @@ describe('startsHeavyRun', () => {
     'npx vitest run --root . src/a.test.ts',
     'npx vitest run --root ~/project src/a.test.ts',
     'npx vitest run --root $PWD src/a.test.ts',
+    'npx vitest run --root ./web src/a.test.ts',
     // Up to three folders with any files is the rerun of what an edit touched: 25 of 32 refusals on
     // 2026-12-06 and -07 were these, from the friction log.
     'npx vitest run lib/payees lib/balance 2>&1 | tail -4',
@@ -474,14 +476,27 @@ describe('heavyRunGuard', () => {
     expect(refused).not.toContain("write('x')");
   });
 
+  it('cuts a long rest of the line, and names no loop keyword as the rest', () => {
+    const edit = `echo ${'x'.repeat(200)}`;
+    expect(reason(`${edit} && pnpm check`)).toContain(`\`${edit.slice(0, 160)}…\` included`);
+    expect(reason('if true; then pnpm check; fi')).toMatch(/^Nothing ran: `pnpm check` is a whole run/);
+  });
+
+  it('hands back no loop as one run when that run would be a whole one', () => {
+    expect(reason('for f in lib/a lib/b lib/c lib/d; do npx vitest run $f; done')).toContain('(`npx vitest run a.test.ts b.test.ts`)');
+  });
+
   it('reads a literal variable set on the line as its value', () => {
     // Refused as a loop on 2026-12-07; the agent rewrote a 60-line heredoc to get past it.
     expect(reason('T=src/features/reviews/AllReviewsDialog.racecheck.test.tsx && python3 scripts/race.py && npx vitest run $T')).toBeUndefined();
     expect(reason('export T="src/a.test.ts" ; npx vitest run "${T}"')).toBeUndefined();
+    // The assignment is not named as work that did not run: a call of its own would lose it.
+    expect(reason('T=src && npx vitest run $T')).toMatch(/^Nothing ran: `npx vitest run src` is a whole run, as `src` is/);
     expect(reason("D='lib/a' && npx vitest run $D lib/b lib/c lib/d")).toContain(`Register it with ${jobRunLine('npx vitest run lib/a lib/b lib/c lib/d')},`);
   });
 
-  it.each(['T=$(git diff --name-only) && npx vitest run $T', 'npx vitest run $T; T=a.test.ts', 'T=a.test.ts npx vitest run $T'])(
+  it.each(['T=$(git diff --name-only) && npx vitest run $T', 'npx vitest run $T; T=a.test.ts', 'T=a.test.ts npx vitest run $T',
+    "cat > notes.txt <<EOF\nT=src/a.test.ts\nEOF\nnpx vitest run $T", "echo 'a; T=src/a.test.ts ;b' && npx vitest run $T"])(
     'still refuses a variable it cannot read as a literal: %s', (command) => {
       expect(reason(command)).toContain('Name the files on the line');
     });

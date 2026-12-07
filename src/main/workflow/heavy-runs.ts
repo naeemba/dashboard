@@ -77,7 +77,7 @@ function managerWords(name: string, after: readonly string[]) {
 
 // The program the words run, past LAUNCHER and SKIPPED, the words after it (`after`), a package
 // manager's own options (`own`) and its script with the words past them (`script`, else `after`), and
-// those of them that are no flag and no `.` a root option is given (`rest`), or null when they run
+// those of them that are no flag and no root a root option is given (`rest`, rootValue), or null when they run
 // none. `runner` is a test runner's name and `manager` a package manager's.
 export function commandProgram(words: readonly string[]) {
   let index = 0;
@@ -87,7 +87,7 @@ export function commandProgram(words: readonly string[]) {
   const after = words.slice(index + 1);
   const manager = MANAGER.test(name);
   const { own, script } = manager ? managerWords(name, after) : { own: [], script: after };
-  const rest = script.filter((word, at) => !word.startsWith('-') && !dotRoot(script, at));
+  const rest = script.filter((word, at) => !word.startsWith('-') && !rootValue(script, at));
   return { name, after, own, script, rest, runner: RUNNER.test(name), manager };
 }
 
@@ -143,11 +143,12 @@ function wholeRunReason(targets: readonly string[]): string | undefined {
 // `--rootDir` and `--roots`.
 const ROOT_FLAG = /^(?:--root|-r|--dir|--rootDir|--roots)(?:=(.*))?$/;
 
-// Whether the word at `at` is `.` given to a ROOT_FLAG apart (`--root . src/a.test.ts`): where the
-// runner starts, the default, not what it runs.
-function dotRoot(words: readonly string[], at: number): boolean {
+// Whether the word at `at` is a topTarget given to a ROOT_FLAG apart (`--root . src/a.test.ts`,
+// `--root ./web a.test.ts`): where the runner starts, not what it runs, so with nothing else named it
+// is the whole run. A deeper folder (`--dir src/features/board`) is the one folder it runs.
+function rootValue(words: readonly string[], at: number): boolean {
   const flag = ROOT_FLAG.exec(words[at - 1] ?? '');
-  return words[at] === '.' && flag !== null && flag[1] === undefined;
+  return flag !== null && flag[1] === undefined && topTarget(words[at]);
 }
 // Whether a folder is a drive's or the filesystem's root, the home folder or one above it (`/home`), or
 // /tmp. It is read as the shell would (`~/`, `$HOME` or another HOME_WORD, `/tmp/..`, Git Bash's `/d`); a relative one is
@@ -307,14 +308,20 @@ const LITERAL_ASSIGNMENT = /(?<=(?:^|[;&|(\n])\s*(?:export\s+)?)(\w+)=('[^']*'|"
 // The line with each `$NAME` or `${NAME}` after a literal `NAME=value` read as that value, as the
 // shell will: `T=src/a.test.tsx && vitest run $T` is a run of one file, not one fed by a variable
 // (2026-12-07, an agent rewrote a 60-line heredoc to get past the guard). Not one before it.
+// Only an assignment that is a simple command of the line as the shared reader splits it: one in a
+// heredoc's body or inside quotes (`echo 'a; T=x ;b'`) sets nothing.
 export function withLiterals(command: string): string {
-  const match = LITERAL_ASSIGNMENT.exec(command);
-  if (match === null) return command;
-  const end = match.index + match[0].length;
-  const [, name, value] = match;
-  const literal = value.replace(/^(['"])([\s\S]*)\1$/, '$2');
-  const after = command.slice(end).replace(new RegExp(String.raw`\$(?:${name}\b|\{${name}\})`, 'g'), () => literal);
-  return command.slice(0, end) + withLiterals(after);
+  const own = new Set(simpleCommands(withoutHeredocBodies(command)).map((part) => part.replace(/^export\s+/, '')));
+  const assignment = new RegExp(LITERAL_ASSIGNMENT, 'g');
+  let text = command;
+  for (let match = assignment.exec(text); match !== null; match = assignment.exec(text)) {
+    const [whole, name, value] = match;
+    if (!own.has(whole)) continue;
+    const literal = value.replace(/^(['"])([\s\S]*)\1$/, '$2');
+    const end = assignment.lastIndex;
+    text = text.slice(0, end) + text.slice(end).replace(new RegExp(String.raw`\$(?:${name}\b|\{${name}\})`, 'g'), () => literal);
+  }
+  return text;
 }
 
 // The one run a loop over literal words would be, its variable given all of them
@@ -445,18 +452,19 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 // written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps
 // its timeout, `stdbuf -o L pnpm test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
 // `&&`: the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
-// `withWrappers` keeps each heavy part's wrappers, to tell a line holding only them from one with more.
-function heavyParts(command: string, withWrappers: boolean): string[] {
+const heavyReading = (bare: string) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
+
+function heavyParts(command: string): string[] {
   return allCommands(command).flatMap((part) => {
     const bare = withoutHeap(bareCommand(part));
     if (invocation(bare, 'cd') !== null) return [bare];
-    const heavy = readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
-    return heavy === undefined ? [] : [withWrappers ? bare : heavy.rest];
+    const heavy = heavyReading(bare);
+    return heavy === undefined ? [] : [heavy.rest];
   });
 }
 
-export function heavyPart(command: string, withWrappers = false): string {
-  const parts = heavyParts(command, withWrappers);
+export function heavyPart(command: string): string {
+  const parts = heavyParts(command);
   while (parts.length > 0 && invocation(parts[parts.length - 1], 'cd') !== null) parts.pop();
   return parts.join(' && ');
 }
@@ -502,29 +510,31 @@ export const unregisteredRefusal = (command: string, why: string) => hookRefusal
   + ` typecheck or lint runs in the app's job queue, never in your own call, and the guard's registration of \`${command}\` there was refused: ${why.replace(/\.?$/, '.')}`
   + ` Once that is fixed, register it with ${registerLine(command, false)}`);
 
+const LONGEST_SHOWN = 160;
+const cutShown = (text: string) => (text.length > LONGEST_SHOWN ? `${text.slice(0, LONGEST_SHOWN)}…` : text);
+
 // A part of a line that is only a compound command's keyword and its words (`for f in a b`, `done`).
 const COMPOUND = /^(?:(?:for|while|until|if|case)\s|(?:done|fi|esac)$)/;
 
 // The commands of a line beside its heavy runs and the `cd`s before them, as written, a heredoc's body
 // and a NODE_OPTIONS heap left out, cut at LONGEST_SHOWN: what did not run either, and runs first in a
 // call of its own. Empty when the rest only reads the run's output (`pnpm check 2>&1 | tail -20`),
-// which shares its pipeline. A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there.
+// which shares its pipeline, or only sets variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there.
 function restOfLine(command: string): string {
   const rest = pipelines(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''))
     .map((part) => part.replace(BRACKETS, ''))
-    .filter((part) => part !== '' && !COMPOUND.test(part) && !startsHeavyRun(part) && invocation(part, 'cd') === null)
+    .filter((part) => part !== '' && !COMPOUND.test(part) && !startsHeavyRun(part) && invocation(part, 'cd') === null
+      && !wordsOf(part.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word)))
     .join(' && ');
-  return rest.length > LONGEST_SHOWN ? `${rest.slice(0, LONGEST_SHOWN)}…` : rest;
+  return cutShown(rest);
 }
 
 // What tripped the guard on a line with a heavy run: its first heavy run, read as heavyParts reads it,
 // and why it is one (heavyReason).
 function tripped(command: string): string {
   for (const part of allCommands(command)) {
-    for (const { rest, words } of readings(withoutHeap(bareCommand(part)))) {
-      const why = SKIPPED.test(words[0]) ? undefined : heavyReason(words);
-      if (why !== undefined) return `\`${rest.trim()}\` is a whole run, as ${why}`;
-    }
+    const heavy = heavyReading(withoutHeap(bareCommand(part)));
+    if (heavy !== undefined) return `\`${heavy.rest.trim()}\` is a whole run, as ${heavyReason(heavy.words)}`;
   }
   return 'the line holds a whole run';
 }
@@ -541,7 +551,9 @@ const RUN_REST_FIRST = 'Run the rest of the line first, in a call of its own, as
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
 // guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
 // this, so the two never answer one command apart. The line is read with its literal variables
-// substituted (withLiterals), and the lines it hands back are too. `subagent` names registerLine's wait.
+// substituted (withLiterals), and the lines it hands back are too: only here, as a literal assignment
+// is a command of its own, so loneHeavyRun and onlyHeavyRuns never take a line holding one.
+// `subagent` names registerLine's wait.
 function heavyRunAdvice(written: string, subagent: boolean): string | undefined {
   const command = withLiterals(written);
   const register = (line: string) => registerLine(line, subagent);
@@ -561,16 +573,17 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
       + ` do a filter and up to ${MOST_FOLDERS} folders; a whole run goes to the app's job queue: ${register(run)}`;
   }
   const heavy = heavyPart(command);
+  const opens = opening(rest, tripped(command));
   if (!onlyHeavyRuns(heavy)) {
-    return `${opening(rest, tripped(command))} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
+    return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
       + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
   }
   if (startsRootedRun(command)) {
-    return `${opening(rest, tripped(command))} A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one`
+    return `${opens} A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one`
       + ' test file, past the memory a pane has: put the test file in the worktree and run it there with no root option.';
   }
-  return `${opening(rest, tripped(command))} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a`
+  return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a`
     + ` time on the machine, never in your own call. ${rest === '' ? '' : RUN_REST_FIRST}Register it with ${register(heavy)}`
     + ` Files, a filter or up to ${MOST_FOLDERS} folders run here as before.`;
 }
@@ -600,7 +613,5 @@ const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine
 // The SubagentStart hook's answer, which Claude Code adds to the subagent's context.
 export const SUBAGENT_START_ANSWER = JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_HEAVY_RUNS } });
 
-const LONGEST_SHOWN = 160;
-
 // A process's command line as a message names it, cut at LONGEST_SHOWN.
-export const shownCommand = ({ commandLine }: Pick<RunningProcess, 'commandLine'>) => (commandLine.length > LONGEST_SHOWN ? `${commandLine.slice(0, LONGEST_SHOWN)}…` : commandLine);
+export const shownCommand = ({ commandLine }: Pick<RunningProcess, 'commandLine'>) => cutShown(commandLine);
