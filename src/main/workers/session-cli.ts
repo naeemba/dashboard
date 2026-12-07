@@ -7,6 +7,7 @@ import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import type { PaneKind } from '../../shared/panes/pane-kind';
+import { EFFORTS, PERMISSION_MODES, typedChoice, type WorkerChoice } from '../../shared/workers/worker-choice';
 import { asksForReport, LAST_MESSAGE_KEPT, oneLine, tail } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
@@ -61,7 +62,8 @@ export type SessionCommand =
 // it opened would be one nobody asked for. A new hook verb is a row here (dispatch.test.ts holds it).
 export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
 
-export type RunWords = { prompt: string; card: string | null; worktree: boolean; folder: string | null; as: PaneKind | null };
+// `choice` is --model, --effort and --mode (worker-choice.ts).
+export type RunWords = { prompt: string; card: string | null; worktree: boolean; folder: string | null; as: PaneKind | null; choice: WorkerChoice };
 
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the
 // prompt in (UserPromptSubmit's `source`) and whether the prompt is one main handed the worker, ending
@@ -96,11 +98,13 @@ export const refused = (output: string): SessionReply => ({ ok: false, output })
 export const SESSION_USAGE = `pane — the Dashboard panes of the project you are in
 
   pane start [--project <name|aka>] [--card <card id> | --worktree | --in <folder>] [--terminal]
+             [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
              [--first] [--after <card id>] "<prompt>"
   pane queue [<queue id>]
   pane unqueue <queue id>
   pane claim [--project <name|aka>]
-  pane run <id> [--card <card id> | --worktree | --in <folder>] [--terminal] "<prompt>"
+  pane run <id> [--card <card id> | --worktree | --in <folder>] [--terminal]
+           [--model <name|alias>] [--effort <level>] [--mode <permission mode>] "<prompt>"
   pane list [--all] [--reports]
   pane send <id> "<text>"
   pane release <id>
@@ -136,8 +140,14 @@ packages are installed there, which can take minutes: give it the longest Bash t
 a branch you keep yourself), which nothing makes or removes, and none of them in the project itself.
 The worker is a Claude screen; --terminal runs Claude Code in the
 pane's terminal. On Windows the terminal is the default, since a screen's turn there ends with the
-app, and --screen asks for a screen. send types the text into the pane and presses Enter, or hands
-it to a Claude screen as its next prompt. finish releases a worker whose work is in: its card is
+app, and --screen asks for a screen. --model (a name or an alias, passed on as typed), --effort
+(${EFFORTS.join(', ')}) and --mode (${PERMISSION_MODES.join(', ')}) are what the worker
+runs on, on a screen its foot shows them; left out, settings workers.model and workers.effort, else
+Claude Code's own, and auto mode. A worker never waits on a person: with --mode default or plan,
+each call that would ask one is refused instead, so it does only what allow rules let it, and plan
+ends in a plan, not the work. A queued start keeps them, and a worker resumed after a restart
+starts on them again. send types the text into the pane and presses Enter, or hands it to a
+Claude screen as its next prompt. finish releases a worker whose work is in: its card is
 Done or Cancelled, or the branch of the worktree it is in has a merged pull request; it refuses
 otherwise. report prints the pane's line from list and the last
 message its worker ended a turn with. status prints each pane's line with its card, branch, open
@@ -174,7 +184,7 @@ function paneId(word: string | undefined, command: string): string | Parsed {
 }
 
 // run's flags, which start takes too, and start's own.
-const RUN_FLAGS = ['card', 'in'];
+const RUN_FLAGS = ['card', 'in', 'model', 'effort', 'mode'];
 const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
 const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
 const START_SWITCHES = [...RUN_SWITCHES, 'first'];
@@ -193,9 +203,11 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   if ([card !== null, worktree, folder !== null].filter(Boolean).length > 1) {
     return refuse('a task runs in its card\'s worktree, a throwaway one or a folder you name with --in, only one of them');
   }
+  const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
+  if (typeof choice === 'string') return refuse(choice);
   const prompt = read.positional.join(' ');
   if (prompt.trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
-  return { prompt, card, worktree, folder, as };
+  return { prompt, card, worktree, folder, as, choice };
 }
 
 // The words read as flags and prompt, a repeated flag keeping its last value.

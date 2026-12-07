@@ -1,5 +1,6 @@
 import type { OpenProjects } from '../app/bridge';
 import type { PaneKind } from '../panes/pane-kind';
+import type { WorkerChoice } from '../workers/worker-choice';
 
 // What the drawer on a project's page lists, as main sends it: the project's docs and the Claude
 // conversations the app started for it. Both sides name these, so they live here.
@@ -16,6 +17,9 @@ export type SessionRecord = {
   // What it last ran as, which a resume opens it as again. Absent on a row from before it was recorded
   // and on a main's conversation: a resume of one opens as pane run's default.
   kind?: PaneKind;
+  // The model, effort and mode a worker was started with, which a resume starts it on again. Absent
+  // for one started on the defaults.
+  choice?: WorkerChoice;
   startedAt: number;
   lastUsedAt: number;
 };

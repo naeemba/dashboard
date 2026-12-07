@@ -6,6 +6,7 @@ import { adoptedPane } from '../../panes/adopted-pane';
 import { paneOfKey, type Survivor } from '../../panes/pane-host-protocol';
 import type { PaneShell } from '../../panes/pane-shell';
 import { agentToResume, isPaneConversation, workerDispatcher, type PaneConversation } from '../../workers/claude-resume';
+import { NO_CHOICE, type WorkerChoice } from '../../../shared/workers/worker-choice';
 import { action, isRefused } from '../action';
 import type { PaneDispatchInput } from './dispatch';
 import { isFilledText, isSlot } from '../input';
@@ -27,8 +28,8 @@ type PaneRestoreInput = {
   firstPane: PaneConversation | null;
 };
 
-// A worker screen saved for the page (screen-workers.ts's comeBack).
-export type ScreenBack = { index: number; directory: string; session: string; dispatcherPath: string | null };
+// A worker screen saved for the page (screen-workers.ts's comeBack), with what it was started on.
+export type ScreenBack = { index: number; directory: string; session: string; dispatcherPath: string | null; choice?: WorkerChoice };
 
 export type PaneRestorePorts = {
   // The shells the pane host kept for the project (pane-host-client.ts).
@@ -91,7 +92,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       const dispatcherPath = conversation.dispatched === true ? workerDispatcher(conversation, projectPath) : null;
       return ports.dispatch({
         id, projectPath, directory: card?.worktreePath ?? conversation.directory, prompt: null,
-        resume: conversation.session, cardId: null, dispatcherPath, as: 'terminal',
+        resume: conversation.session, cardId: null, dispatcherPath, as: 'terminal', choice: NO_CHOICE,
       });
     };
     const started: Promise<{ output: string } | Refused>[] = [];

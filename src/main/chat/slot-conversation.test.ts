@@ -3,7 +3,7 @@ import type { ScreenSession } from './chat-sessions';
 import { onScreen, slotConversation } from './slot-conversation';
 
 const screen = (owner: 'main' | 'you', resume: boolean): ScreenSession => ({
-  id: '1:2', projectPath: '/work/api', session: 'abc', resume, name: 'api-terminal-2', hooks: {}, owner, carryOnIn: () => undefined,
+  id: '1:2', projectPath: '/work/api', session: 'abc', resume, name: 'api-terminal-2', hooks: {}, owner, carryOnIn: () => undefined, preferences: {},
 });
 
 describe('slotConversation', () => {

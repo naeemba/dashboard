@@ -5,6 +5,7 @@ import type { ChatEvent } from '../../shared/chat/chat-transcript';
 import { isRecord } from '../../shared/app/is-record';
 import { paneFromId, terminalId } from '../../shared/panes/terminals';
 import { screenKey } from '../../shared/workers/screen-key';
+import { choicePreferences, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
 import { replaceFile } from '../app/replace-file';
 import type { ScreenSession } from '../chat/chat-sessions';
@@ -24,14 +25,16 @@ import { screenOwner } from './screen-owner';
 
 // `prompt` is the first message, or null for New Claude, which starts nothing until you type. `resume`
 // is whether `session` is a conversation carried on (the drawer's resume) rather than a new one.
-export type ScreenStart = { session: string; resume: boolean; name: string; prompt: string | null };
+// `choice` is the model, effort and mode it starts on (worker-choice.ts).
+export type ScreenStart = { session: string; resume: boolean; name: string; prompt: string | null; choice: WorkerChoice };
 
 // `started` is whether the session has written its conversation, so a restart resumes it rather than
 // starting it fresh. A file from before it was saved names none, and was resumed then too.
-// `dispatcherPath` is null for a screen opened by hand.
+// `dispatcherPath` is null for a screen opened by hand. `choice` is what it started on, so a restart starts
+// it on the same model; a file from before them names none.
 type Saved = {
   projectPath: string; index: number; directory: string; session: string; name: string;
-  dispatcherPath: string | null; cardId: string | null; started?: boolean;
+  dispatcherPath: string | null; cardId: string | null; started?: boolean; choice?: WorkerChoice;
 };
 
 // What chat-sessions runs it on, beside what is saved of it and whether its last turn has ended.
@@ -84,6 +87,7 @@ export function savedScreens(file: string): Saved[] {
       && typeof each.directory === 'string' && typeof each.session === 'string' && typeof each.name === 'string'
       && screenOwner(each.dispatcherPath) !== undefined && (each.cardId === null || typeof each.cardId === 'string')
       && (each.started === undefined || typeof each.started === 'boolean')
+      && workerChoiceOf(each.choice) !== undefined
     )) : [];
   } catch {
     return [];
@@ -141,6 +145,7 @@ export function screenWorkers(ports: ScreenPorts) {
     const done = back && ports.host.kept(saved.session)?.busy !== true;
     const worker: Worker = {
       session: saved.session, name: saved.name, resume, hooks: hooks(id, saved), id, projectPath: saved.projectPath, saved, done,
+      preferences: saved.choice === undefined ? {} : choicePreferences(saved.choice),
       owner: screenOwner(saved.dispatcherPath) ?? 'main',
       // A screen opened by hand going on in another conversation, or a new one, which a restart resumes.
       carryOnIn(session) {
@@ -176,7 +181,7 @@ export function screenWorkers(ports: ScreenPorts) {
     start(id: string, projectPath: string, directory: string, screen: ScreenStart, cardId: string | null, dispatcherPath: string | null): void {
       const { index } = paneFromId(id);
       forget(id);
-      add(id, { projectPath, index, directory, session: screen.session, name: screen.name, dispatcherPath, cardId, started: screen.resume }, false);
+      add(id, { projectPath, index, directory, session: screen.session, name: screen.name, dispatcherPath, cardId, started: screen.resume, choice: screen.choice }, false);
       save();
       // Drawn first, so the screen is there for the prompt to land on.
       ports.changed();

@@ -105,7 +105,7 @@ describe('conversationReporter', () => {
 });
 
 describe('nextConversation', () => {
-  const screen = { id: '1:2', projectPath: '/work/api', session: 'abc', resume: true, name: 'api-terminal-2', hooks: {}, owner: 'you' as const, carryOnIn: () => undefined };
+  const screen = { id: '1:2', projectPath: '/work/api', session: 'abc', resume: true, name: 'api-terminal-2', hooks: {}, owner: 'you' as const, carryOnIn: () => undefined, preferences: {} };
 
   const onScreen = slotConversation(screen, 'mains', undefined);
   const page = slotConversation(undefined, 'mains', undefined);

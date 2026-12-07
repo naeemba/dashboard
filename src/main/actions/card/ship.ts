@@ -7,8 +7,9 @@ import { isFilledTextOrNull } from '../input';
 import { columnsBack, type ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
 import { otherBrowserWarning } from '../../workers/browser-brief';
+import { typedChoice, type WorkerChoice } from '../../../shared/workers/worker-choice';
 
-type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null };
+type CardShipInput = CardInput & { first: boolean; after: string | null; returnTo: ReturnTo | null; askedFrom: string | null; choice: WorkerChoice };
 
 export type CardShipPorts = {
   // The project's board, which the card is found on and a short id made whole against.
@@ -22,21 +23,24 @@ export type CardShipPorts = {
 
 // A card handed to an agent in a worktree of its own. card.move runs it for a card entering Ship, and
 // `dashboard board ship <id> [--first] [--after <card id>]` runs it directly: --first puts it at the
-// head of the pane pool's queue, --after holds it there until that card is Done or Cancelled.
+// head of the pane pool's queue, --after holds it there until that card is Done or Cancelled, and
+// --model, --effort and --mode are what its agent runs on, as with pane start (worker-choice.ts).
 export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>('card.ship', {
   words: ['id'],
-  flags: { first: 'switch', after: 'value' },
+  flags: { first: 'switch', after: 'value', model: 'value', effort: 'value', mode: 'value' },
   cardIds: ['id', 'after'],
   input(raw) {
     const card = cardInput(raw);
     if (isRefused(card)) return card;
-    const { first = false, after = null } = raw;
+    const { first = false, after = null, model = null, effort = null, mode = null } = raw;
     if (typeof first !== 'boolean' || !isFilledTextOrNull(after)) {
       return { refused: 'ship takes --first, and --after with a card id' };
     }
+    const choice = typedChoice(model, effort, mode);
+    if (typeof choice === 'string') return { refused: choice };
     const returnTo = columnsBack(raw.returnTo ?? null);
     if (returnTo === undefined) return { refused: 'the ship was not one the app could read' };
-    return { ...card, first, after, returnTo, askedFrom: askedFromInput(raw) };
+    return { ...card, first, after, returnTo, askedFrom: askedFromInput(raw), choice };
   },
   async run(ports, input) {
     const board = ports.board(input.projectPath);

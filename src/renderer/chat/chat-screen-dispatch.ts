@@ -1,7 +1,8 @@
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk';
 import type { DashboardBridge, ChatPreferences } from '../../shared/app/bridge';
 import { askAside } from './chat-btw-view';
-import { EFFORT_LEVELS, effortRows, namedEffort, namedFast, pickedModel, planSends, type ChosenEffort, type ScreenCommand } from '../../shared/chat/chat-commands';
+import { EFFORTS } from '../../shared/workers/worker-choice';
+import { effortRows, namedEffort, namedFast, pickedModel, planSends, type ChosenEffort, type ScreenCommand } from '../../shared/chat/chat-commands';
 import { exportConversation } from './chat-export-view';
 import { manageMcp } from './chat-mcp-view';
 import { rewind } from './chat-rewind-view';
@@ -99,7 +100,7 @@ function showModels(screen: CommandScreen, name: string): void {
 function showEfforts(screen: CommandScreen, name: string): void {
   if (name) {
     const named = namedEffort(name);
-    if (named === undefined) screen.options.onNotice(`Claude has no effort ${name}. Try auto, ${EFFORT_LEVELS.join(', ')}.`);
+    if (named === undefined) screen.options.onNotice(`Claude has no effort ${name}. Try auto, ${EFFORTS.join(', ')}.`);
     else screen.configure({ effort: named });
     return;
   }

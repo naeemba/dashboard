@@ -406,7 +406,7 @@ describe('capMoved', () => {
 
   // Every field of workers but these is a cap: a new one this list does not name fails here until
   // capMoved compares it, or it is named as no cap.
-  const NOT_CAPS = ['stallMinutes', 'languageServers'];
+  const NOT_CAPS = ['stallMinutes', 'languageServers', 'model', 'effort'];
   it.each(Object.keys(settings.workers).filter((field) => !NOT_CAPS.includes(field)))('says a move of %s, and to no cap', (field) => {
     expect(moved(field, 99)).toBe(true);
     expect(moved(field, null)).toBe(true);

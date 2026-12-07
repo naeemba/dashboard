@@ -3,6 +3,7 @@ import { isRecord } from '../../shared/app/is-record';
 import type { SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isPaneKind, type PaneKind } from '../../shared/panes/pane-kind';
 import { isFilledText } from '../actions/input';
+import { isNoChoice, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 
 // The app's own record of every Claude conversation it started, by project, which is what the drawer
 // lists and resumes from. Kept in the app's user data, never in .dashboard/: sessions are one person's
@@ -16,11 +17,12 @@ const isNumber = (value: unknown): value is number => typeof value === 'number' 
 // claude-resume.ts holds every resumed id to; anything else in a hand-edited file is dropped.
 function isSessionRecord(value: unknown): value is SessionRecord {
   if (!isRecord(value)) return false;
-  const { id, label, directory, card, kind, startedAt, lastUsedAt } = value;
+  const { id, label, directory, card, kind, choice, startedAt, lastUsedAt } = value;
   return isPaneConversation({ session: id, directory })
     && isFilledText(label)
     && (card === null || typeof card === 'string')
     && (kind === undefined || isPaneKind(kind))
+    && (choice === undefined || workerChoiceOf(choice) !== undefined)
     && isNumber(startedAt) && isNumber(lastUsedAt);
 }
 
@@ -36,13 +38,14 @@ export function parseSessionIndex(value: unknown): SessionIndex {
 // so a label is never handed out twice.
 export function withSession(
   index: SessionIndex, projectPath: string, slug: string,
-  session: { id: string; directory: string; card: string | null; at: number; kind?: PaneKind },
+  session: { id: string; directory: string; card: string | null; at: number; kind?: PaneKind; choice?: WorkerChoice },
 ): SessionIndex {
   const rows = index[projectPath] ?? [];
   if (rows.some((row) => row.id === session.id)) return withUse(index, projectPath, session.id, session.at);
   const row: SessionRecord = {
     id: session.id, label: `${slug}-${rows.length + 1}`, directory: session.directory, card: session.card,
     ...(session.kind === undefined ? {} : { kind: session.kind }),
+    ...(session.choice === undefined || isNoChoice(session.choice) ? {} : { choice: session.choice }),
     startedAt: session.at, lastUsedAt: session.at,
   };
   return { ...index, [projectPath]: [...rows, row] };

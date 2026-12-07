@@ -104,6 +104,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     finishedCard: (id) => finishedCards.get(id) ?? null,
     paneCard: () => undefined,
     openPullRequests: () => Promise.resolve([]),
+    modelOf: () => null,
     released: (id, reason, output) => { released.push(`${id} ${reason}: ${output}`); },
     threwAway: (id, said, projectPath) => { released.push(`${id} dropped: ${said} (${projectPath})`); },
     log: () => undefined,

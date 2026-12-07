@@ -1,6 +1,6 @@
 import { agentStartEntry } from '../../../shared/app/log-entry';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
-import { paneFromId } from '../../../shared/panes/terminals';
+import { paneFromId, terminalId } from '../../../shared/panes/terminals';
 import { bind, type BoundAction } from '../action';
 import { paneClose, type PaneClosePorts } from './close';
 import { paneDispatch, type PaneDispatchPorts } from './dispatch';
@@ -14,7 +14,7 @@ import { paneSend, type PaneSendPorts } from './send';
 // main.ts, which is at its 600-line ceiling. pane.claim and pane.release are bound by the session
 // command (session-requests.ts), whose ledger of who claimed what they need. The claim on main's worker
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
-type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'languageServersOff' | 'newSession' | 'ranAs'>
+type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'languageServersOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>
   & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'>
   & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The session command's answers about the pane, forgotten: it is the new agent's.
@@ -37,10 +37,16 @@ export type PaneActions = {
   send: BoundAction<{ output: string; handed: boolean }>;
   restore: BoundAction;
   restart: BoundAction;
+  // The model the pane's agent was started on, when one was chosen, for pane list and pane status.
+  modelOf(id: string): string | null;
+  // The pane let go of for good (main's dropPane): a later pane at its id starts on no model.
+  forget(id: string): void;
   reap: BoundAction;
 };
 
 export function paneActions(main: PaneActionsMain): PaneActions {
+  const models = new Map<string, string>();
+  const startedOn = (id: string, model: string | null | undefined) => (model ? models.set(id, model) : models.delete(id));
   const restart = bind(paneRestart, { ...main, running: (id) => main.shells.has(id) });
   // The pane's shell started over in the folder, running `args`. The pane keeps its id; the old shell
   // is killed first, since two processes writing to one id is what retargeting a live pane would leave.
@@ -60,8 +66,11 @@ export function paneActions(main: PaneActionsMain): PaneActions {
     languageServersOff: main.languageServersOff,
     newSession: main.newSession,
     ranAs: main.ranAs,
-    starting(id, projectPath, dispatcherPath) {
+    startedWith: main.startedWith,
+    defaults: main.defaults,
+    starting(id, projectPath, dispatcherPath, model) {
       main.forgetAnswers(id);
+      startedOn(id, model);
       // Set to the main it reports to, or cleared for an agent that is not main's worker.
       if (dispatcherPath === null) main.mainsWorkers.delete(id);
       else main.mainsWorkers.set(id, dispatcherPath);
@@ -93,7 +102,15 @@ export function paneActions(main: PaneActionsMain): PaneActions {
       hasCommand: (id) => main.commands.has(id),
       reserve: (id, directory) => main.commands.set(id, { args: [], directory }),
       dispatch: dispatch.call,
+      // A worker screen comes back without a dispatch, so its model is read off what it started on.
+      screensBack(slot, projectPath) {
+        const back = main.screensBack(slot, projectPath);
+        for (const { index, choice } of back) startedOn(terminalId(slot, index), choice?.model);
+        return back;
+      },
     }),
+    modelOf: (id) => models.get(id) ?? null,
+    forget: (id) => { models.delete(id); },
     reap: bind(paneReap, main),
   };
 }

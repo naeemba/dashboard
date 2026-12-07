@@ -2,6 +2,7 @@ import { PRIORITIES } from '../../shared/board/board';
 import { actionByName, defaultBinding } from '../../shared/keys/actions';
 import { FRICTION_KINDS, FRICTION_LEVELS } from '../../shared/friction/friction-entry';
 import { ID_KINDS } from './docs-cli';
+import { EFFORTS, PERMISSION_MODES } from '../../shared/workers/worker-choice';
 
 // The `dashboard` command's verbs as MCP tools, served by `dashboard mcp` (mcp-server.ts). A tool is
 // the command's words and its typed parameters turned back into them: a call runs the same program
@@ -49,6 +50,12 @@ const TAB = word('tab', 'tab id, as browser_open or browser_tabs prints it', 'nu
 const REF = word('ref', 'a ref from browser_snapshot, such as e3');
 const PRIORITY = flag('priority', 'priority', 'string', PRIORITIES);
 const NOTES = flag('notes', 'replaces the description');
+// What a worker it starts runs on; left out, settings workers.model and workers.effort, and auto mode.
+const CHOICE = [
+  flag('model', 'the model the worker runs on, a name or an alias such as opus'),
+  flag('effort', 'the worker\'s effort', 'string', EFFORTS),
+  flag('mode', 'the worker\'s permission mode, auto when left out; with default or plan each call that would ask is refused instead', 'string', PERMISSION_MODES),
+];
 
 const tool = (
   words: string, description: string, parameters: ToolParameter[], allowed = true, image = false,
@@ -64,7 +71,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board move', 'Move a card; into Ship ships it, into Review starts its review, Cancelled for one not to be done', [
     CARD, word('column', 'column name'), PROJECT]),
   tool('board ship', 'Ship a card to an agent in its own worktree, answering its branch and pane, or queue it while the worker cap is full, its main told the pane when it starts; a ship answers once packages are installed, minutes', [
-    CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), PROJECT]),
+    CARD, flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), ...CHOICE, PROJECT]),
   tool('board review', 'Start a card\'s review loop', [CARD, PROJECT]),
   tool('board set', 'Change a card\'s fields; an empty branch or pull-request clears it', [
     CARD, flag('title', 'renames the card'), flag('branch', 'branch'), flag('pull-request', 'pull request number'), PRIORITY, NOTES, PROJECT]),
@@ -75,7 +82,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('worktree', 'run in a throwaway worktree', 'boolean'), flag('in', 'run in this existing folder'),
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
     flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'),
-    flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled')]),
+    flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), ...CHOICE]),
   tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all; with a queue id, where that one went, the pane it started in included', [
     optionalWord('queue-id', 'queue id, as pane_start or board_ship printed it')]),
   tool('pane unqueue', 'Withdraw a queued start', [word('queue-id', 'queue id, as pane_start or pane_queue prints it')]),
@@ -84,7 +91,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     PANE, word('prompt', 'the task'), flag('card', 'run in the worktree this card was shipped into'),
     flag('worktree', 'run in a throwaway worktree', 'boolean'), flag('in', 'run in this existing folder'),
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
-    flag('screen', 'a Claude screen, where the terminal is the default', 'boolean')]),
+    flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), ...CHOICE]),
   tool('pane list', 'Every pane and whether its worker is running, blocked or done', [
     flag('all', 'every open project', 'boolean'), flag('reports', 'with the end of each last message', 'boolean')]),
   tool('pane send', 'Type text into a pane and press Enter, or hand it to a screen as its next prompt', [PANE, word('text', 'the text')]),

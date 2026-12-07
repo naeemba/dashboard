@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import type { WorkerStart } from './session-requests';
 import { readyRequests, project, rowOf } from './session-requests-fixture';
 import { doneReport, PAUSE_CEILING_MS } from '../../shared/workers/done-report';
@@ -59,7 +60,7 @@ describe('sessionRequests', () => {
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', '--terminal', 'research the cache'] }))
       .toEqual({ ok: true, output: 'started api-terminal-2 in 2:1, in /work/api dashboard://pane/2:1' });
-    expect(started[0]).toEqual({ id: '2:1', directory: '/work/api', prompt: 'research the cache', as: 'terminal', cardId: null, dispatcherPath: '/work/api' });
+    expect(started[0]).toEqual({ id: '2:1', directory: '/work/api', prompt: 'research the cache', as: 'terminal', choice: NO_CHOICE, cardId: null, dispatcherPath: '/work/api' });
   });
 
   it('answers a run pane.dispatch refused with the refusal, and records no worker', async () => {
@@ -68,6 +69,16 @@ describe('sessionRequests', () => {
     await answer({ directory: '/work/api', args: ['claim'] });
     expect(await answer({ directory: '/work/api', args: ['run', '2:1', 'go'] })).toEqual({ ok: false, output: '/work/api is not there' });
     expect(marked).toEqual([]);
+  });
+
+  it('names the model a worker was started on in pane list, after its state', async () => {
+    const { ports } = project({ modelOf: (id) => (id === '2:1' ? 'opus' : null) });
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', '--model', 'opus', 'research the cache'] });
+    const lines = (await answer({ directory: '/work/api', args: ['list'] })).output.split('\n');
+    expect(lines[1].split('\t')[2]).toMatch(/ on opus$/);
+    expect(lines[0]).not.toContain(' on ');
   });
 
   it('hears a worker screen\'s hooks through notify', async () => {

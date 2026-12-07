@@ -14,6 +14,7 @@ import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import { pluginsTurnedOff } from './language-servers';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
+import { choiceArguments, EFFORTS, type WorkerChoice } from '../../shared/workers/worker-choice';
 
 // How a project's main session and the workers it dispatches into are started: their names, the
 // prompt main is given about dispatching, and the hooks that make a worker report back whether or not
@@ -115,10 +116,12 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
   // What a plain start runs on this platform, so main is told: pane.dispatch's default.
   const startUsage = defaultPaneKind(platform) === 'screen'
     ? ['  start [--project <name|aka>] [--card <card id> | --worktree | --in <folder>] [--terminal]',
+      '        [--model <name|alias>] [--effort <level>] [--mode <permission mode>]',
       '        [--first] [--after <card id>] "<prompt>"',
       '                         start Claude on the task in a worker pane, as a Claude screen;',
       '                         --terminal runs Claude Code in its terminal instead']
     : ['  start [--project <name|aka>] [--card <card id> | --worktree | --in <folder>] [--screen]',
+      '        [--model <name|alias>] [--effort <level>] [--mode <permission mode>]',
       '        [--first] [--after <card id>] "<prompt>"',
       '                         start Claude Code on the task in a worker pane\'s terminal;',
       '                         --screen runs it as a Claude screen instead'];
@@ -153,6 +156,12 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '                         waiting only on CI in the background gives its slot back. You are',
     '                         told when a queued start starts. A reason on an entry\'s line holds',
     '                         only that entry.',
+    `                         --model, --effort (${EFFORTS.join(', ')}) and --mode choose`,
+    '                         what the worker runs on; left out, settings workers.model and',
+    '                         workers.effort, else Claude Code\'s own, and auto mode. With --mode',
+    '                         default or plan, each call that would ask a person is refused instead,',
+    '                         so the worker does only what allow rules let it. board ship takes',
+    '                         the same three.',
     ...(manager ? [
       '                         --project puts the pane on the page of the project of that name,',
       '                         opening it if it is closed. Work in a repository that is not a',
@@ -276,9 +285,10 @@ export function workerPrompt(prompt: string, dispatcherPath: string): string {
   return `${prompt}\n\n${reportAsk(mainSessionName(dispatcherPath))}`;
 }
 
-// What a worker runs under, started or resumed: auto mode, its hooks and the worker instructions.
-function workerFlags(id: string, userData: string, languageServers: readonly string[]): string[] {
-  return ['--permission-mode', 'auto', '--settings', workerSettings(id, userData, languageServers), '--append-system-prompt', WORKER_INSTRUCTIONS];
+// What a worker runs under, started or resumed: the mode, model and effort main chose (auto mode when
+// it chose none), its hooks and the worker instructions.
+function workerFlags(id: string, userData: string, languageServers: readonly string[], choice: WorkerChoice): string[] {
+  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, languageServers), '--append-system-prompt', WORKER_INSTRUCTIONS];
 }
 
 // The prompt is the argument, never typed into a session already running: what a live prompt box
@@ -287,18 +297,21 @@ function workerFlags(id: string, userData: string, languageServers: readonly str
 // worker is named for the page it is on and reports to the main that asked.
 export function workerArguments(
   shellCommand: string, projectPath: string, id: string, index: number, prompt: string, dispatcherPath: string, session: string, userData: string,
-  languageServers: readonly string[],
+  languageServers: readonly string[], choice: WorkerChoice,
 ): string[] {
   return claudeArguments(shellCommand, [
     '--session-id', session,
     '--name', workerSessionName(projectPath, index),
-    ...workerFlags(id, userData, languageServers),
+    ...workerFlags(id, userData, languageServers, choice),
     workerPrompt(prompt, dispatcherPath),
   ]);
 }
 
-// A worker main dispatched, resumed after a restart in pane `id`: the same flags it was started with, so
-// it still works unasked and its hooks report to the pane it is in now rather than the one it was in.
-export function workerResumeArguments(shellCommand: string, id: string, session: string, userData: string, languageServers: readonly string[]): string[] {
-  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, userData, languageServers)]);
+// A worker main dispatched, resumed after a restart in pane `id`: the same flags it was started with, its
+// choice included, so it still works unasked on the same model and its hooks report to the pane it is in
+// now rather than the one it was in.
+export function workerResumeArguments(
+  shellCommand: string, id: string, session: string, userData: string, languageServers: readonly string[], choice: WorkerChoice,
+): string[] {
+  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, userData, languageServers, choice)]);
 }

@@ -1,6 +1,7 @@
 import type { EffortLevel, ModelInfo, PermissionMode, PermissionResult, RewindFilesResult, SDKSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import type { CommandRow } from '../chat/chat-commands';
 import type { PermissionAsk } from '../chat/chat-elicitation';
+import type { WorkerChoice } from '../workers/worker-choice';
 import type { McpAction, McpServer } from '../chat/chat-mcp';
 import type { PdfRead } from '../chat/chat-pdf';
 import type { TaskOutputRead } from '../chat/chat-agents';
@@ -102,7 +103,8 @@ export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; ma
 
 // What the board hands main when a card is moved into Ship. The slot is the project's page, which is
 // what says whose workers are candidates for the agent.
-export type ShipRequest = { projectPath: string; cardId: string; title: string; slot: number };
+// `choice` is what the card's agent runs on (worker-choice.ts), none when left out.
+export type ShipRequest = { projectPath: string; cardId: string; title: string; slot: number; choice?: WorkerChoice };
 // `pane` is the id of the pane the agent started in, `<slot>:<index>`: every start's answer names it, so
 // main never looks the pane up by guessing at `pane list`.
 export type ShipResult = { ok: true; entry: WorktreeEntry; pane: string } | { ok: false; message: string };

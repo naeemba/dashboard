@@ -9,14 +9,17 @@ import {
 import type { SessionPlacement } from './resume-ledger';
 import type { SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import type { PaneKind } from '../../shared/panes/pane-kind';
+import { NO_CHOICE, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 
 // session-index.json in the app's user data, read once at launch and written by main alone, plus what
 // is running now, which only main can see: the token sweep's latest reading of the panes and each
 // project's main conversation. Every rule about the rows is session-index.ts's.
 
 export type SessionIndexStore = {
-  // A fresh id for a Claude the app is about to start as `kind`, recorded before it starts.
-  launched(projectPath: string, directory: string, card: string | null, kind: PaneKind): string;
+  // A fresh id for a Claude the app is about to start as `kind` on `choice`, recorded before it starts.
+  launched(projectPath: string, directory: string, card: string | null, kind: PaneKind, choice?: WorkerChoice): string;
+  // What the conversation was started on, none for one the index does not know.
+  choiceOf(id: string): WorkerChoice;
   // A conversation carried on as `kind`, which the next resume opens it as.
   ranAs(id: string, kind: PaneKind): void;
   // The main session's conversation, reported when it begins or changes; undefined when it has none.
@@ -72,16 +75,18 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
     return pane === undefined ? null : paneLabel(paneFromId(pane).index);
   }
 
-  const record = (projectPath: string, id: string, directory: string, card: string | null, kind?: PaneKind): void => (
-    save(withSession(index, projectPath, projectName(projectPath), { id, directory, card, at: Date.now(), kind }))
+  const record = (projectPath: string, id: string, directory: string, card: string | null, kind?: PaneKind, choice?: WorkerChoice): void => (
+    save(withSession(index, projectPath, projectName(projectPath), { id, directory, card, at: Date.now(), kind, choice }))
   );
+  const row = (id: string) => Object.values(index).flat().find((each) => each.id === id);
 
   return {
-    launched(projectPath, directory, card, kind) {
+    launched(projectPath, directory, card, kind, choice) {
       const id = randomUUID();
-      record(projectPath, id, directory, card, kind);
+      record(projectPath, id, directory, card, kind, choice);
       return id;
     },
+    choiceOf: (id) => workerChoiceOf(row(id)?.choice) ?? NO_CHOICE,
     ranAs: (id, kind) => save(withKind(index, id, kind)),
     mainIs(projectPath, id) {
       if (id === undefined) return void mains.delete(projectPath);
@@ -99,7 +104,7 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
     },
     page: (projectPath, count) => sessionPage(index, projectPath, count),
     find: (projectPath, id) => index[projectPath]?.find((row) => row.id === id),
-    row: (id) => Object.values(index).flat().find((row) => row.id === id),
+    row,
     rename(id, label) {
       const projectPath = projectOf(index, id);
       if (projectPath === undefined) return NOT_IN_DRAWER;

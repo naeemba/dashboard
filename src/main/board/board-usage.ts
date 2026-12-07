@@ -10,7 +10,7 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board show <id>... [--brief]
   board add "<title>" [--column <name>] [--priority <level>] [--notes "<text>"]
   board move <id> <column>
-  board ship <id> [--first] [--after <card id>]
+  board ship <id> [--first] [--after <card id>] [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
   board review <id>
   board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--priority <level>] [--notes "<text>"]
   board comment <id> "<text>"
@@ -33,8 +33,9 @@ queued instead, answering \`queued <queue id>, <position>: <why it waits>\` at o
 main is told when it starts, and in which pane; \`pane queue <queue id>\` says where it went. A ship
 that starts answers with its branch and pane: \`"<title>" shipped on <branch> in pane <id>\`.
 ship --first puts it at the head of the queue, behind any queued review; --after holds it, letting
-later ones go ahead, until that card is Done or Cancelled. On a worktree's board a move is only a
-move.
+later ones go ahead, until that card is Done or Cancelled. --model, --effort and --mode are what the
+card's agent runs on, as \`pane start\` takes them (\`pane\` prints the values). On a worktree's board
+a move is only a move.
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
 add has answered, with that id, never in the same batch of calls.
 

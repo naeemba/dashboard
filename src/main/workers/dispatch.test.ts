@@ -1,4 +1,5 @@
 import { CLOCK_HOOKS } from './stall';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { describe, expect, it } from 'vitest';
 import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
@@ -254,7 +255,7 @@ describe('workerSettings', () => {
 
 describe('workerArguments', () => {
   it('hands the prompt over as the argument, ending with the message to main', () => {
-    const agentArguments = workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix the tests', '/work/api', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, []);
+    const agentArguments = workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix the tests', '/work/api', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, [], NO_CHOICE);
     expect(agentArguments[1]).toContain('--session-id ccaaf965-c864-48db-8044-30bf27d93087 --name api-terminal-4 --permission-mode auto --settings ');
     expect(agentArguments[1]).toMatch(/'fix the tests\n\nWhen done, end your turn with your report to main-api, saying what you did: the app hands it your last message\.'$/);
   });
@@ -266,15 +267,15 @@ describe('WORKER_INSTRUCTIONS', () => {
   it('is appended to a terminal worker started or resumed, and holds the browser rule', () => {
     const appended = quoteForShell(WORKER_INSTRUCTIONS, '/bin/zsh');
     expect(WORKER_INSTRUCTIONS).toContain(WORKER_BROWSER_RULE);
-    expect(workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA, [])[1]).toContain(`--append-system-prompt ${appended}`);
-    expect(workerResumeArguments('/bin/zsh', '2:5', 'session', USER_DATA, [])[1]).toContain(`--append-system-prompt ${appended}`);
+    expect(workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA, [], NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
+    expect(workerResumeArguments('/bin/zsh', '2:5', 'session', USER_DATA, [], NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
   });
 });
 
 describe('workerResumeArguments', () => {
   // Resumed into another pane after a restart, its hooks must report to that pane.
   it('resumes with the flags a worker starts with, reporting to the pane it is in now', () => {
-    const agentResumeArguments = workerResumeArguments('/bin/zsh', '2:5', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, []);
+    const agentResumeArguments = workerResumeArguments('/bin/zsh', '2:5', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, [], NO_CHOICE);
     expect(agentResumeArguments[1]).toContain('--resume ccaaf965-c864-48db-8044-30bf27d93087 --permission-mode auto --settings ');
     expect(agentResumeArguments[1]).toContain(quoteForShell(workerSettings('2:5', USER_DATA, []), '/bin/zsh'));
   });

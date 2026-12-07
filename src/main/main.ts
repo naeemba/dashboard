@@ -516,7 +516,7 @@ const workerScreens = screenWorkers({
 // a pane opened, closed, typed into, and each one back after a restart.
 const pane = paneActions({
   platform: process.platform, shellCommand: () => shellCommand, userData: app.getPath('userData'), languageServersOff: workerLanguageServersOff, newSession: sessionIndex.launched, ranAs: sessionIndex.ranAs,
-  forgetAnswers: forgetPane, mainsWorkers,
+  startedWith: sessionIndex.choiceOf, defaults: () => settings.workers, forgetAnswers: forgetPane, mainsWorkers,
   commands: terminalCommands, setPaneCommand, shells, spawn: panes.spawn,
   agentStarted: (id) => agentsAtWork.started(id, Date.now()), startScreen: workerScreens.start,
   log: (draft) => logStore.log(draft),
@@ -616,6 +616,7 @@ function dropPane(id: string): void {
   forgetPane(id);
   workerScreens.drop(id);
   mainsWorkers.delete(id);
+  pane.forget(id);
   panes.drop(id);
   terminalCommands.delete(id);
   paneScreens.drop(id);

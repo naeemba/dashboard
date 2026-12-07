@@ -6,6 +6,7 @@ import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, workerAbout, type StopWaiting } from '../../shared/workers/worker-roster';
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
+import { workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 import type { Settings, WorkerCaps } from '../../shared/settings/settings';
 import { isFilledText, isFilledTextOrNull } from '../actions/input';
 import type { BudgetVerdict } from '../command/budget-cli';
@@ -21,7 +22,8 @@ import type { RunWords } from './session-cli';
 export type QueuedWork =
   // `pane start`'s words: --project, then run's. `folder` is --in's, already resolved.
   | { kind: 'run'; project: string | null } & RunWords
-  | { kind: 'ship'; title: string }
+  // `choice` is board ship's --model, --effort and --mode, kept until the agent starts.
+  | { kind: 'ship'; title: string; choice: WorkerChoice }
   | { kind: 'review' };
 
 export type ReturnTo = { from: string; into: string };
@@ -58,10 +60,12 @@ export function columnsBack(stored: unknown): ReturnTo | null | undefined {
 export function queuedWork(stored: unknown): QueuedWork | undefined {
   if (!isRecord(stored)) return undefined;
   if (stored.kind === 'review') return { kind: 'review' };
-  if (stored.kind === 'ship') return isFilledText(stored.title) ? { kind: 'ship', title: stored.title } : undefined;
+  const choice = workerChoiceOf(stored.choice);
+  if (choice === undefined) return undefined;
+  if (stored.kind === 'ship') return isFilledText(stored.title) ? { kind: 'ship', title: stored.title, choice } : undefined;
   const { project, prompt, card, worktree, folder, as } = stored;
   if (stored.kind !== 'run' || !isFilledText(prompt) || !isFilledTextOrNull(project) || !isFilledTextOrNull(card) || typeof worktree !== 'boolean' || !isFilledTextOrNull(folder) || !isPaneKindOrNull(as)) return undefined;
-  return { kind: 'run', project, prompt, card, worktree, folder, as };
+  return { kind: 'run', project, prompt, card, worktree, folder, as, choice };
 }
 
 export type SlotLook = {

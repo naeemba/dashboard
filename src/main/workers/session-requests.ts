@@ -5,7 +5,7 @@ import { failureText } from '../../shared/errors/failure';
 import path from 'node:path';
 import { isInside } from '../panes/shell-directory';
 import type { ProjectNamed } from '../projects/project-named';
-import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
+import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type RunWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
@@ -23,7 +23,6 @@ import { watchdog, type WorkflowRun } from './watchdog';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
 import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
 import { isTyped, promptSources } from './prompt-source';
-import type { PaneKind } from '../../shared/panes/pane-kind';
 import { bind, isRefused, sessionReply, wholeCardId } from '../actions/action';
 import { pageFolder } from '../projects/page-folder';
 import { paneClaim } from '../actions/pane/claim';
@@ -44,7 +43,7 @@ import type { CardStart, PoolPorts } from './pane-pool-ports';
 
 // What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
 // and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
-export type WorkerStart = { directory: string; prompt: string; as: PaneKind | null; cardId: string | null; dispatcherPath: string };
+export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice'> & { directory: string; cardId: string | null; dispatcherPath: string };
 
 export type SessionPorts = {
   // The open project a folder is in — its checkout or one of its worktrees — or -1.
@@ -123,6 +122,8 @@ export type SessionPorts = {
   // project's open pull requests, which throws when the forge cannot answer.
   paneCard(id: string): PaneStatus['card'];
   openPullRequests(projectPath: string): Promise<readonly OpenPullRequest[]>;
+  // The model the pane's worker was started on, when one was chosen (pane-actions.ts).
+  modelOf(id: string): string | null;
   // A worker closed by `pane landed`, why, and what pane.release answered: logged and shown.
   released(id: string, reason: string, output: string): void;
   // What became of the throwaway of a pane that went without a release: logged under its project.
@@ -398,7 +399,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // The session name of the worker in the pane, which its reports to main are signed with.
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
-  async function run(id: string, slot: number, dispatcherPath: string, prompt: string, typedCard: string | null, worktree: boolean, folder: string | null, as: PaneKind | null): Promise<SessionReply> {
+  async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
+    const { prompt, card: typedCard, worktree, folder, as, choice } = words;
     const refusal = worker(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = pageFolder(ports, paneFromId(id).slot);
@@ -450,7 +452,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const { index } = paneFromId(id);
     states.delete(id);
     forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + worktreePrompt(neighbours), as, cardId: card, dispatcherPath });
+    const started = await ports.startWorker(id, { directory, prompt: prompt + worktreePrompt(neighbours), as, choice, cardId: card, dispatcherPath });
     if (isRefused(started)) return refused(started.refused);
     dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     handedWork(id);
@@ -463,10 +465,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asker: Asker): Promise<{ output: string } | Refused> | Refused {
     const asked = projectAsked(asker, command.project, ports.findProject);
     if (isRefused(asked)) return asked;
-    const { project, first, after, prompt, card, worktree, as } = command;
+    const { project, first, after, prompt, card, worktree, as, choice } = command;
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: asked.path ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, folder, as },
+      work: { kind: 'run', project, prompt, card, worktree, folder, as, choice },
     });
   }
 
@@ -478,7 +480,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const claimed = await claim.call({ slot, project: work.project });
     if (isRefused(claimed)) return claimed;
     const id = claimed.output;
-    const ran = await run(id, slot, dispatcherPath, work.prompt, work.card, work.worktree, work.folder, work.as);
+    const ran = await run(id, slot, dispatcherPath, work);
     if (ran.ok) return { output: ran.output };
     await release.call({ id });
     return { refused: ran.output };
@@ -724,7 +726,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
           // already holds as well; pane start queues past them. The pane counts against its page's
           // project, which a claim --project makes another than main's, and holds its slot from here:
           // a --worktree run takes minutes before its agent is in the pane.
-          const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, command.prompt, command.card, command.worktree, folder, command.as));
+          const held = pool.hold(paneProject(command.id) ?? projectPath, () => run(command.id, slot, projectPath, { ...command, folder }));
           return typeof held === 'string' ? refused(held) : await held;
         }
         case 'release': return await releaseAsked(command.id, slot, request, () => release.call({ id: command.id }));

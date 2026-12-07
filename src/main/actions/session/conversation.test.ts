@@ -9,7 +9,7 @@ import { runningElsewhere, sessionResume } from './resume';
 import { sessionRewind, type SessionRewindPorts } from './rewind';
 
 const screen = (owner: 'main' | 'you'): ScreenSession => ({
-  id: '1:2', projectPath: '/work/api', session: 'abc', name: 'api-terminal-2', hooks: {}, resume: true, owner, carryOnIn: () => undefined,
+  id: '1:2', projectPath: '/work/api', session: 'abc', name: 'api-terminal-2', hooks: {}, resume: true, owner, carryOnIn: () => undefined, preferences: {},
 });
 
 // Slot 1 is the page's main, with a cut pending; 2 a screen opened by hand with nothing written yet;

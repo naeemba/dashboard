@@ -4,6 +4,7 @@ import { terminalId } from '../../../shared/panes/terminals';
 import { action, isRefused } from '../action';
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { NOT_A_PANE_KIND, type PaneDispatchInput } from './dispatch';
+import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import { isFilledTextOrNull, isSlot } from '../input';
 import { pageProject } from '../../projects/page-folder';
 
@@ -57,7 +58,7 @@ export const paneOpen = action<PaneOpenPorts, PaneOpenInput, { output: string; i
       return { output: `opened ${id}`, index };
     }
     const started = await ports.dispatch({
-      id, projectPath: project.path, directory: folder, prompt: null, resume, cardId: null, dispatcherPath: null, as,
+      id, projectPath: project.path, directory: folder, prompt: null, resume, cardId: null, dispatcherPath: null, as, choice: NO_CHOICE,
     });
     return isRefused(started) ? started : { output: started.output, index };
   },

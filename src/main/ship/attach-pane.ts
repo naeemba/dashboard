@@ -2,6 +2,7 @@ import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
 import { terminalId } from '../../shared/panes/terminals';
 import { isRefused, type BoundAction } from '../actions/action';
+import { NO_CHOICE, type WorkerChoice } from '../../shared/workers/worker-choice';
 
 // Give a card's worktree a pane: a free worker, or a new one. Out of main.ts so its two refusals have a
 // test; what it needs from there is the open projects and the panes, handed over as ports.
@@ -16,8 +17,9 @@ export type AttachPanePorts = {
   dispatch: Pick<BoundAction, 'call'>;
 };
 
-export function paneAttacher(ports: AttachPanePorts): (entry: WorktreeEntry, slot: number, prompt: string) => Promise<ShipResult> {
-  return async function attachPane(entry, slot, prompt) {
+// `choice` is a ship's --model, --effort and --mode; a review's agent is started on none.
+export function paneAttacher(ports: AttachPanePorts): (entry: WorktreeEntry, slot: number, prompt: string, choice?: WorkerChoice) => Promise<ShipResult> {
+  return async function attachPane(entry, slot, prompt, choice = NO_CHOICE) {
     // The agent reports to the project's main, which then closes its pane once its card is done
     // (workers-decision-1).
     // The project can be closed while the git half of a ship is still running, and its slot is empty
@@ -32,7 +34,7 @@ export function paneAttacher(ports: AttachPanePorts): (entry: WorktreeEntry, slo
     const given = ports.givePane(entry, index);
     const pane = terminalId(slot, index);
     const started = await ports.dispatch.call({
-      id: pane, projectPath: project.path, directory: entry.worktreePath, prompt, resume: null, cardId: entry.cardId, dispatcherPath: project.path, as: null,
+      id: pane, projectPath: project.path, directory: entry.worktreePath, prompt, resume: null, cardId: entry.cardId, dispatcherPath: project.path, as: null, choice,
     });
     if (isRefused(started)) return { ok: false, message: started.refused };
     return { ok: true, entry: given, pane };

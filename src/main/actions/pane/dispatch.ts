@@ -5,6 +5,7 @@ import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
+import { choiceArguments, withDefaults, workerChoiceOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
 import { action } from '../action';
 import { isFilledText, isFilledTextOrNull, NO_PANE } from '../input';
 
@@ -30,6 +31,8 @@ export type PaneDispatchInput = {
   // `pane run --screen` or `--terminal`; for a resume, what the conversation last ran as. Null leaves it
   // to the platform.
   as: PaneKind | null;
+  // The model, effort and mode main chose, none for a door that chooses nothing (startChoice).
+  choice: WorkerChoice;
 };
 
 export type PaneShell = { directory: string | undefined; running: boolean };
@@ -41,12 +44,17 @@ export type PaneDispatchPorts = {
   userData: string;
   // The plugins a worker starts with off, asked at each start (language-servers.ts).
   languageServersOff(): readonly string[];
-  // A new conversation id, recorded in the session index the drawer lists with what it runs as.
-  newSession(projectPath: string, directory: string, cardId: string | null, kind: PaneKind): string;
+  // A new conversation id, recorded in the session index the drawer lists with what it runs as and on.
+  newSession(projectPath: string, directory: string, cardId: string | null, kind: PaneKind, choice: WorkerChoice): string;
+  // What a conversation was started on, from the session index: none for one it does not know.
+  startedWith(session: string): WorkerChoice;
+  // settings workers.model and workers.effort, read at each start.
+  defaults(): Pick<WorkerChoice, 'model' | 'effort'>;
   // A conversation carried on as `kind`, recorded for the next resume of it.
   ranAs(session: string, kind: PaneKind): void;
-  // Before either half: the pane is the new agent's, and main's worker when `dispatcherPath` names a main.
-  starting(id: string, projectPath: string, dispatcherPath: string | null): void;
+  // Before either half: the pane is the new agent's, main's worker when `dispatcherPath` names a main,
+  // running on `model` when one was chosen, for pane list.
+  starting(id: string, projectPath: string, dispatcherPath: string | null, model: string | null): void;
   // The folder the pane's shell stands in, and whether one is running.
   shellOf(id: string): PaneShell;
   // The terminal half: the pane's shell started over in the folder, running these arguments.
@@ -72,18 +80,28 @@ export function screenNeedsShell(shell: PaneShell, directory: string): boolean {
   return !shell.running || shell.directory !== directory;
 }
 
+// What the agent starts on. A conversation carried on keeps what it was started on, a main's new worker
+// takes settings workers.model and workers.effort for what its start left out, and a Claude opened by
+// hand starts on Claude Code's own.
+export function startChoice(input: Pick<PaneDispatchInput, 'resume' | 'dispatcherPath' | 'choice'>, ports: Pick<PaneDispatchPorts, 'startedWith' | 'defaults'>): WorkerChoice {
+  if (input.resume !== null) return ports.startedWith(input.resume);
+  return input.dispatcherPath === null ? input.choice : withDefaults(input.choice, ports.defaults());
+}
+
 // pane.open hands its `as` on to here, so it refuses one with the same words.
 export const NOT_A_PANE_KIND: Refused = { refused: 'a pane runs a screen or a terminal' };
 
 function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Refused {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as } = raw;
+  const choice = workerChoiceOf(raw.choice);
   if (!isPaneId(id)) return NO_PANE;
   if (!isFilledText(projectPath) || !isFilledText(directory)) return { refused: 'no folder was given' };
   if (!isFilledTextOrNull(prompt) || !isFilledTextOrNull(resume) || !isFilledTextOrNull(cardId) || !isFilledTextOrNull(dispatcherPath)) {
     return { refused: 'the pane request was not one the app could read' };
   }
   if (!isPaneKindOrNull(as)) return NOT_A_PANE_KIND;
-  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as };
+  if (choice === undefined) return { refused: 'the worker\'s model, effort or mode was not one the app could read' };
+  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice };
 }
 
 // The action's whole run, synchronous: every pane it touches is set before the first await, so a door
@@ -94,16 +112,17 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath } = input;
   const { index } = paneFromId(id);
   const kind = paneKind(input, ports.platform);
-  ports.starting(id, projectPath, dispatcherPath);
+  const choice = startChoice(input, ports);
+  ports.starting(id, projectPath, dispatcherPath, choice.model);
   if (resume !== null) ports.ranAs(resume, kind);
   if (kind === 'terminal') {
-    ports.terminal(id, directory, terminalArguments(ports, input, index));
+    ports.terminal(id, directory, terminalArguments(ports, input, index, choice));
     return { output: `started Claude Code in ${id}` };
   }
   if (screenNeedsShell(ports.shellOf(id), directory)) ports.plainShell(id, directory);
-  const session = resume ?? ports.newSession(projectPath, directory, cardId, 'screen');
+  const session = resume ?? ports.newSession(projectPath, directory, cardId, 'screen', choice);
   const first = prompt === null || dispatcherPath === null ? prompt : workerPrompt(prompt, dispatcherPath);
-  const start = { session, resume: resume !== null, name: workerSessionName(projectPath, index), prompt: first };
+  const start = { session, resume: resume !== null, name: workerSessionName(projectPath, index), prompt: first, choice };
   ports.screen(id, projectPath, directory, start, cardId, dispatcherPath);
   return { output: `started a Claude screen in ${id}` };
 }
@@ -118,12 +137,12 @@ export const paneDispatch = action<PaneDispatchPorts, PaneDispatchInput, { outpu
 
 // What Claude Code in the terminal is started with: a conversation carried on, or a new one, each as
 // main's worker with its hooks or as a card's agent. Only a prompt reaches here new (paneKind).
-function terminalArguments(ports: PaneDispatchPorts, input: PaneDispatchInput, index: number): string[] {
+function terminalArguments(ports: PaneDispatchPorts, input: PaneDispatchInput, index: number, choice: WorkerChoice): string[] {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath } = input;
   const shell = ports.shellCommand();
-  if (resume !== null) return dispatcherPath === null ? agentResumeArguments(shell, resume) : workerResumeArguments(shell, id, resume, ports.userData, ports.languageServersOff());
+  if (resume !== null) return dispatcherPath === null ? agentResumeArguments(shell, resume, choiceArguments(choice, null)) : workerResumeArguments(shell, id, resume, ports.userData, ports.languageServersOff(), choice);
   if (prompt === null) throw new Error(`${id} was to start Claude Code with no prompt`);
-  const session = ports.newSession(projectPath, directory, cardId, 'terminal');
+  const session = ports.newSession(projectPath, directory, cardId, 'terminal', choice);
   if (dispatcherPath === null) return agentArguments(shell, prompt, session);
-  return workerArguments(shell, projectPath, id, index, prompt, dispatcherPath, session, ports.userData, ports.languageServersOff());
+  return workerArguments(shell, projectPath, id, index, prompt, dispatcherPath, session, ports.userData, ports.languageServersOff(), choice);
 }
