@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:43:26.524Z",
-  "updatedAt": "2026-12-07T14:12:25.225Z",
+  "updatedAt": "2026-12-07T14:14:40.247Z",
   "branch": "browser-a-tab-an-agent-holds-scrolls-loads",
   "pullRequest": 584,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-07T14:12:25.225Z",
       "body": "Review loop on #584: converged, ready to merge. 2 rounds, no conflict with main. Round 1 found one thing: the frame check after browser eval waited the protocol's 15 seconds on a page with an alert open or a fake clock; commit 6447e9a9 races it against two seconds and counts a page that has not said as drawing (tests and browser-decision-9 updated). Round 2 re-review left 0 threads open. CI passed on the head commit. Nothing changed in what the card asked for or its design."
+    },
+    {
+      "at": "2026-12-07T14:14:40.211Z",
+      "body": "Pull request #584 merged: Browser: each held tab gets a pixel of its own, and eval says when a tab draws no frame https://github.com/naeemba/dashboard/pull/584"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 492
 }
