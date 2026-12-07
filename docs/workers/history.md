@@ -225,3 +225,6 @@ One line per merged change: date and why.
 - 2026-12-07 — A worker's report past 4000 characters keeps its head and tail in main's notice, with
   `… N characters cut …` between and a pointer to `pane report`, which now prints the whole message:
   the tail-only cut dropped the outcome and pull request link workers open with, in 7 of 20 reports
+- 2026-12-07 — Workers start without the claude.ai connectors, synced skills and the Playwright and
+  product-tracking plugins, `workers.extras` turning them back on: no worker used them, and they
+  were about 9k tokens of every worker's prompt and 7k of each subagent's

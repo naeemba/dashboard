@@ -1,0 +1,11 @@
+{
+  "id": "827d2df9-940d-45b5-9771-3a9685b085d3",
+  "title": "Main can change a running worker's model: pane send of a slash command reaches the worker as that command, and pane model <id> <name> switches a screen",
+  "notes": "Ask (user, 2026-12-07): 'use opus everywhere… make sure the current working items will switch to opus'. Main typed `pane send <id> \"/model opus\"` into six running workers; none switched. The session log shows why: pane send appends the report ask to the text, so the worker received the command /model with args \"opus\\n\\nWhen done, end your turn with your report to main-dashboard…\". And the workers are Claude screens (entrypoint sdk-ts): /model on a screen is the screen's own command (screenCommand in src/shared/chat/chat-commands.ts, run in src/renderer/chat/chat-screen-dispatch.ts, applied through chatConfigure), handled only when typed in the screen's box; text arriving from pane send goes to the session as a prompt. So main has no way to change a running worker's model, effort or mode; the only route was releasing and restarting the worker, losing its conversation.\n\nWanted:\n- pane send never appends the report ask to a line that starts with a slash (a command); say so in its usage.\n- A verb (pane model <id> <name|alias>, or pane set <id> --model/--effort/--mode, whichever fits the command's shape) that applies ChatPreferences to a running screen through the same path the screen's own /model uses, and for a terminal worker types /model <name> on its own line. It answers what the worker runs on now; pane list then shows the new model (it shows the start model today).\n- The MCP tool beside it, README, help and docs/workers.\n- Tests for the decision (screen or terminal, command line or prompt).\nRelated: card d7145073 (one setting for every stage) covers new starts; this covers workers already running.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-07T14:45:26.459Z",
+  "updatedAt": "2026-12-07T14:45:26.459Z",
+  "column": "Backlog",
+  "order": 27
+}

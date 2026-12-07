@@ -595,6 +595,13 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   runs no tsserver of its own, and finds its type errors through the typecheck
   job; main and a claude you start by hand keep theirs, and
   `workers.languageServers` gives workers theirs back (workers-decision-17).
+- Given main dispatches a worker, when it starts, then it has no claude.ai
+  connector (Figma, Claude Docs), no skill synced from claude.ai but
+  `chrome-browser`, which goes with Claude in Chrome, and neither the
+  Playwright nor the product-tracking plugin, while its own skills,
+  codegraph, the dashboard server and Claude in Chrome on a screen stay; main
+  and a claude you start by hand keep them all, and `workers.extras` gives
+  workers them back (workers-decision-20).
 - Given a machine whose `~/.claude/settings.json` names no rule for the app's
   commands, when main or a worker runs `node "$DASHBOARD_COMMAND" pane …`,
   `session …` or `node "$DASHBOARD_BOARD" …`, then it runs without a question:

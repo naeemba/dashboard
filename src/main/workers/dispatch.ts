@@ -12,7 +12,7 @@ import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
-import { pluginsTurnedOff } from './language-servers';
+import type { WorkerOff } from './worker-off';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import { choiceArguments, EFFORTS, type WorkerChoice } from '../../shared/workers/worker-choice';
 
@@ -97,13 +97,14 @@ const TURN_FAILED_HOOK = { type: 'command' as const, command: 'node "$DASHBOARD_
 // whose error a wait can outlive `continue` again (turn-failures.ts): the pane is the one the session
 // runs in, which a terminal's, a screen's and main's environment each name, with its project, since a
 // shell kept through a restart keeps an id that may name another project's pane by then (livePane).
-// A worker starts with `languageServers` off, the plugins that only serve a language
-// (language-servers.ts): its tsserver is the largest share of its pane, and its type errors reach
-// it through the typecheck job. Main keeps them, as a claude started by hand does.
-export const appSessionSettings = (userData: string, kind: 'main' | 'worker', languageServers: readonly string[]) => ({
+// A worker starts with `off` turned off (worker-off.ts): the plugins that only serve a language, whose
+// tsserver is the largest share of its pane while its type errors reach it through the typecheck job,
+// and the connectors, synced skills and plugins no worker used. Main keeps them, as a claude started by
+// hand does.
+export const appSessionSettings = (userData: string, kind: 'main' | 'worker', off: WorkerOff) => ({
   hooks: { ...(kind === 'worker' ? WORKER_GUARD_HOOKS : BOARD_GUARD_HOOKS), StopFailure: [{ hooks: [TURN_FAILED_HOOK] }] },
   ...(kind === 'worker' && { idleCompaction: false }),
-  ...(kind === 'worker' && languageServers.length > 0 && { enabledPlugins: pluginsTurnedOff(languageServers) }),
+  ...(kind === 'worker' && off),
   permissions: { ...appCommandPermissions(userData), ...(kind === 'worker' && { denyInsteadOfPrompting: true }) },
 });
 
@@ -259,12 +260,12 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
 // Read or a Grep would wait on a node start before every call for nothing. A question to you is one: a
 // worker waiting on its answer is a call running, never a model request unanswered (watchdog.ts).
 const LONG_TOOLS = 'Bash|Task|Agent|TaskOutput|Monitor|WebFetch|AskUserQuestion|ExitPlanMode|mcp__.*';
-export function workerSettings(id: string, userData: string, languageServers: readonly string[]): string {
+export function workerSettings(id: string, userData: string, off: WorkerOff): string {
   const notify = (state: string) => ({ type: 'command', command: `node "$DASHBOARD_SESSION" notify ${id} ${state}` });
   // The space after the brace is outside every string, which is what makes Windows PowerShell wrap the
   // word in quotes on its way to claude; every other space here is inside one, and without it the JSON
   // reached claude cut at each of them (windowsPowerShellWraps). JSON does not mind the space.
-  const shared = appSessionSettings(userData, 'worker', languageServers);
+  const shared = appSessionSettings(userData, 'worker', off);
   const toolHook = { hooks: [notify('running --tool-input')] };
   return '{ ' + JSON.stringify({
     ...shared,
@@ -287,8 +288,8 @@ export function workerPrompt(prompt: string, dispatcherPath: string): string {
 
 // What a worker runs under, started or resumed: the mode, model and effort main chose (auto mode when
 // it chose none), its hooks and the worker instructions.
-function workerFlags(id: string, userData: string, languageServers: readonly string[], choice: WorkerChoice): string[] {
-  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, languageServers), '--append-system-prompt', WORKER_INSTRUCTIONS];
+function workerFlags(id: string, userData: string, off: WorkerOff, choice: WorkerChoice): string[] {
+  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, off), '--append-system-prompt', WORKER_INSTRUCTIONS];
 }
 
 // The prompt is the argument, never typed into a session already running: what a live prompt box
@@ -297,12 +298,12 @@ function workerFlags(id: string, userData: string, languageServers: readonly str
 // worker is named for the page it is on and reports to the main that asked.
 export function workerArguments(
   shellCommand: string, projectPath: string, id: string, index: number, prompt: string, dispatcherPath: string, session: string, userData: string,
-  languageServers: readonly string[], choice: WorkerChoice,
+  off: WorkerOff, choice: WorkerChoice,
 ): string[] {
   return claudeArguments(shellCommand, [
     '--session-id', session,
     '--name', workerSessionName(projectPath, index),
-    ...workerFlags(id, userData, languageServers, choice),
+    ...workerFlags(id, userData, off, choice),
     workerPrompt(prompt, dispatcherPath),
   ]);
 }
@@ -311,7 +312,7 @@ export function workerArguments(
 // choice included, so it still works unasked on the same model and its hooks report to the pane it is in
 // now rather than the one it was in.
 export function workerResumeArguments(
-  shellCommand: string, id: string, session: string, userData: string, languageServers: readonly string[], choice: WorkerChoice,
+  shellCommand: string, id: string, session: string, userData: string, off: WorkerOff, choice: WorkerChoice,
 ): string[] {
-  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, userData, languageServers, choice)]);
+  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, userData, off, choice)]);
 }
