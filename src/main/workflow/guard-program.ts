@@ -3,7 +3,7 @@ import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
-import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, SUBAGENT_START_ANSWER, unregisteredRefusal } from './heavy-runs';
+import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
 import type { FrictionKind } from '../../shared/friction/friction-entry';
 import { paneContext, recordFriction } from '../friction/friction-log';
@@ -23,7 +23,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 // `board guard`, a PreToolUse hook and, as `--jobs`, a PostToolUseFailure one (killed-at-cap.ts) and a
-// SubagentStart one, which tells a subagent the job queue (heavy-runs.ts's SUBAGENT_HEAVY_RUNS), too:
+// SubagentStart one, which tells a subagent the job queue (heavy-runs.ts's subagentStartAnswer), too:
 // the board guard (board-guard.ts), the running-app guard
 // (running-app-guard.ts), the package-manager guard (package-manager-guard.ts), which reads the
 // lockfiles of the session's folder, the hook input's `cwd`, the worktree guard (worktree-guard.ts),
@@ -144,7 +144,9 @@ export async function hookAnswer(
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
   if (input.hook_event_name === 'PostToolUseFailure') return jobs ? killedAnswer(input, machine) : '';
-  if (input.hook_event_name === 'SubagentStart') return jobs ? SUBAGENT_START_ANSWER : '';
+  // The subagent's folder is its session's root, not where the session last cd'd: the rule it is told
+  // is that project's (knowsChecks), and `src/main` holds no package.json.
+  if (input.hook_event_name === 'SubagentStart') return jobs ? subagentStartAnswer(startFolder ?? (typeof input.cwd === 'string' ? input.cwd : '.')) : '';
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
   // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).

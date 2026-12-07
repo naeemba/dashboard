@@ -1,7 +1,7 @@
 import { CHROME_STAYS } from '../command/mcp-tools';
 import { answered, type SessionCommand, type SessionReply } from './session-cli';
 
-// In every worker's own system prompt (WORKER_INSTRUCTIONS in dispatch.ts), not only the MCP server's
+// In every worker's own system prompt (workerInstructions in dispatch.ts), not only the MCP server's
 // blurb: on 2.62 two job-search workers made ~175 Claude in Chrome calls and no browser_ call, sent
 // there by main's old brief files and the project's own docs (browser-decision-12).
 export const WORKER_BROWSER_RULE = 'Any web page, to read, scrape, fill in or check a frontend on, is looked at in'

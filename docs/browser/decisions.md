@@ -198,7 +198,7 @@ the proxy as it was applies nothing, so it fails no load.
 On 2.62 two job-search workers made ~175 Claude in Chrome calls and no `browser_` call: main reused
 old brief files saying to use Claude in Chrome, and the project's own docs named it. The rule
 reached a worker only through the MCP server's instructions, which a brief in its prompt outranks.
-So every worker, on a Claude screen or in a terminal, is started with `WORKER_INSTRUCTIONS`, the
+So every worker, on a Claude screen or in a terminal, is started with `workerInstructions`, the
 board instructions and the browser rule, which says it holds even when a brief or the project's
 docs name Claude in Chrome or Playwright; `BOARD_INSTRUCTIONS` alone is no longer exported, so a
 new way to start a worker cannot append it without the rule. The review prompt's own line went:

@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { heavyPart, heavyRunGuard, jobRunLine, jobRunRefusal, leavesScope, loneHeavyRun, missingFolder, onlyHeavyRuns, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
+import { heavyPart, heavyRunGuard, jobRunLine, jobRunRefusal, leavesScope, loneHeavyRun, missingFolder, onlyChecks, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 
 describe('startsHeavyRun', () => {
@@ -222,7 +222,7 @@ describe('startsHeavyRun', () => {
     ['pnpm package', ['node', '/usr/lib/node_modules/pnpm/bin/pnpm.cjs', 'package']],
   ])('every reader agrees %s is heavy', (command, argv) => {
     expect(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason).toContain(`Register it with ${jobRunLine(command)}`);
-    expect(onlyHeavyRuns(command)).toBe(true);
+    expect(onlyChecks(command)).toBe(true);
     expect(runsHeavy(argv)).toBe(true);
   });
 });
@@ -234,19 +234,29 @@ describe('startsForever', () => {
     expect(startsForever(command)).toBe(true);
   });
 
-  it.each(['pnpm check', 'pnpm verify', 'vite build', 'next lint', 'docker compose up -d --build', 'pnpm -w build', 'pnpm test'])('ends: %s', (command) => {
+  it.each(['pnpm check', 'pnpm verify', 'vite build', 'next lint', 'docker compose up -d --build', 'pnpm -w build', 'pnpm test',
+    'npx vitest related --run src/a.ts'])('ends: %s', (command) => {
     expect(startsForever(command)).toBe(false);
   });
 });
 
-describe('onlyHeavyRuns', () => {
+describe('onlyChecks', () => {
   it.each(['pnpm check', 'cd web && pnpm test', 'timeout 600 pnpm test', 'pnpm exec jest', 'node --max-old-space-size=4096 node_modules/vitest/vitest.mjs run',
     'pnpm lint && pnpm typecheck', 'tsc --noEmit -p tsconfig.app.json', 'npx tsc -p .', 'go test -race ./...',
     'go test -count=1 ./...', 'eslint . --format=json', 'vitest run --reporter=dot', 'vite build --mode=staging',
     'pnpm --filter=web build', 'mvn clean verify', 'mvn checkstyle:check', 'docker compose build',
     'pnpm run -r test', 'pnpm -r test', 'npm run type-check:backend', 'BUILD_PATH=/tmp/x npm run build -w frontend',
     'CI=1 FORCE_COLOR=0 pnpm test'])('takes %s', (command) => {
-    expect(onlyHeavyRuns(command)).toBe(true);
+    expect(onlyChecks(command)).toBe(true);
+  });
+
+  // From the friction log (2026-12-06): a chain with one whole run was refused four times in 71 s, and a
+  // `vitest related` the agent chose to queue ran 90 s in its own call, twice (jobs-decision-14).
+  it.each(['npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx',
+    `npx vitest related --run ${Array.from({ length: 60 }, (_, at) => `src/f${at}.ts`).join(' ')}`,
+    'npx eslint src/a.ts src/b.ts src/c.ts', 'npx vitest run lib/payees lib/balance',
+    'pnpm lint src/main && cd ../backend && npx eslint src/a.ts src/b.ts', 'python3 -m pytest tests/test_a.py'])('takes %s, a targeted run included', (command) => {
+    expect(onlyChecks(command)).toBe(true);
   });
 
   it.each([
@@ -292,8 +302,12 @@ describe('onlyHeavyRuns', () => {
     'pnpm check FOO=bar',
     'pnpm check && CI=1',
     'xargs npx vitest run',
+    'python3 tech_news.py --check',
+    'npx tsc --noEmit && python3 tech_news.py --check',
+    'npx tsc --noEmit && sed -i s/a/b/ x.ts',
+    'npx tsc --version',
   ])('refuses %s', (command) => {
-    expect(onlyHeavyRuns(command)).toBe(false);
+    expect(onlyChecks(command)).toBe(false);
   });
 });
 
@@ -326,7 +340,7 @@ describe('withoutHeap', () => {
     ['export NODE_OPTIONS=--max-old-space-size=6144; cd web; pnpm test', 'cd web; pnpm test'],
   ])('drops the heap from %s', (command, without) => {
     expect(withoutHeap(command)).toBe(without);
-    expect(onlyHeavyRuns(without)).toBe(true);
+    expect(onlyChecks(without)).toBe(true);
   });
 
   it.each(['NODE_OPTIONS=--require=./x.js pnpm check', 'NODE_OPTIONS="--max-old-space-size=8192 --require=./x.js" pnpm check',
@@ -346,6 +360,7 @@ describe('loneHeavyRun', () => {
     ['git diff --name-only | xargs npx vitest run', null],
     ['NODE_OPTIONS=--require=./x.js pnpm test', null],
     ['npx vitest run src/a.test.ts', null],
+    ['npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx', 'npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx'],
     // A job rooted at / would crawl it too, at the job's cap: the agent moves the file instead.
     ['npx vitest run --root / /tmp/probe.test.ts', null],
   ])('%s registers %s', (command, line) => {
@@ -370,7 +385,7 @@ describe('heavyPart', () => {
   ])('of %s is %s, which the job door takes', (command, heavy) => {
     expect(startsHeavyRun(command)).toBe(true);
     expect(heavyPart(command)).toBe(heavy);
-    expect(onlyHeavyRuns(heavy)).toBe(true);
+    expect(onlyChecks(heavy)).toBe(true);
   });
 });
 
@@ -407,6 +422,12 @@ describe('heavyRunGuard', () => {
 
   it('registers a package manager given its own --dir at home, which roots no runner', () => {
     expect(reason('pnpm --dir ~ check')).toContain('Register it with');
+  });
+
+  it('hands back a line job run takes as it is, a targeted run beside the whole one, whole', () => {
+    const chain = 'npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx';
+    expect(reason(chain)).toContain(`Register it with ${jobRunLine(chain)},`);
+    expect(reason(chain)).not.toContain('only once the job has ended');
   });
 
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
@@ -597,10 +618,16 @@ describe('jobRunRefusal', () => {
     expect(jobRunRefusal(command, false)).toBe(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason);
   });
 
-  it.each(['npx eslint src/a.ts src/b.ts src/c.ts', 'pnpm lint src/main && cd ../backend && npx eslint src/a.ts src/b.ts',
-    'npx vitest run lib/payees lib/balance', 'T=lib/payees && npx vitest run $T lib/balance'])(
-    'sends %s, which the guard lets through, back to the agent\'s own call', (command) => {
+  it.each(['T=lib/payees && npx vitest run $T lib/balance', 'sed -i s/a/b/ x.ts && npx vitest run src/a.test.ts'])(
+    'sends %s, which the guard lets through, back to the agent\'s own call as a targeted run', (command) => {
       expect(heavyRunGuard('Bash', { command })).toBeUndefined();
-      expect(jobRunRefusal(command, false)).toContain('runs in your own call');
+      expect(jobRunRefusal(command, false)).toContain('are a targeted run');
     });
+
+  // 14 review subagents of tech-news-channel sent its only check here and were told of targeted runs (2026-12-06).
+  it.each(['python3 tech_news.py --check', 'make test'])('tells %s, a command of no kind it knows, to run in the agent\'s own call', (command) => {
+    expect(heavyRunGuard('Bash', { command })).toBeUndefined();
+    expect(jobRunRefusal(command, false)).toBe(`\`${command}\` is not a whole suite, build, typecheck or lint the job queue knows`
+      + ' (such as `pnpm test`, `tsc`, `eslint .`, `cargo test`, `pytest`): run it in your own call.');
+  });
 });

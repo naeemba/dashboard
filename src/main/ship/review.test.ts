@@ -1,4 +1,9 @@
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { HEAVY_RUNS } from '../jobs/job-cli';
+import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
+import { temporaryFolder } from '../testing/temporary-folder';
 import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import { awaitsReview, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
@@ -126,6 +131,17 @@ const WORKFLOW = '/home/u/.claude/workflows/pr-loop.js';
 
 describe('reviewPrompt', () => {
   const prompt = reviewPrompt(CARD, 12, '/work/api', true, 'github', WORKFLOW, 'was ready');
+
+  // A folder with no check the queue knows: the review is told its checks run in its own call (jobs-decision-14).
+  it('tells the job queue only to a project with a check it knows', () => {
+    expect(prompt).toContain(NO_KNOWN_CHECKS);
+    expect(prompt).not.toContain(HEAVY_RUNS);
+    const node = temporaryFolder('review-');
+    writeFileSync(path.join(node, 'package.json'), '{}');
+    const known = reviewPrompt(CARD, 12, node, true, 'github', WORKFLOW, 'was ready');
+    expect(known).toContain(HEAVY_RUNS);
+    expect(known).not.toContain(NO_KNOWN_CHECKS);
+  });
 
   it('quotes the project path, which is allowed a space in it', () => {
     expect(reviewPrompt(CARD, 12, '/work/my api', true, 'github', WORKFLOW, 'was ready')).toContain("cd '/work/my api' &&");

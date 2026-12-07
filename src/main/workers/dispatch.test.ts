@@ -3,9 +3,13 @@ import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { describe, expect, it } from 'vitest';
 import {
   appSessionSettings, mainPrompt, mainSessionName, workerArguments, workerResumeArguments, workerSessionName, workerSettings,
-  WORKER_INSTRUCTIONS,
+  workerInstructions,
 } from './dispatch';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
+import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
 import { USAGE as BOARD_USAGE } from '../board/board-usage';
@@ -148,9 +152,21 @@ describe('appSessionSettings', () => {
       expect(JSON.stringify(appSessionSettings(USER_DATA, kind, {}).hooks.PreToolUse)).toContain('guard --jobs');
     }
     expect(workerSettings('2:3', USER_DATA, {})).toContain('guard --jobs');
-    expect(WORKER_INSTRUCTIONS).toContain(HEAVY_RUNS);
-    expect(mainPrompt('/work/api')).toContain(HEAVY_RUNS);
+    const node = temporaryFolder('dispatch-');
+    writeFileSync(path.join(node, 'package.json'), '{}');
+    expect(workerInstructions(node)).toContain(HEAVY_RUNS);
+    expect(mainPrompt(node)).toContain(HEAVY_RUNS);
     expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', {}).permissions.allow)).toContain('job *');
+  });
+
+  // tech-news-channel's only check is `python3 tech_news.py --check`, which job run refuses (2026-12-06).
+  it('tells main and a worker of a project with no check the queue knows that its checks run in their own call', () => {
+    const python = temporaryFolder('dispatch-');
+    writeFileSync(path.join(python, 'tech_news.py'), '');
+    for (const prompt of [workerInstructions(python), mainPrompt(python)]) {
+      expect(prompt).toContain(NO_KNOWN_CHECKS);
+      expect(prompt).not.toContain(HEAVY_RUNS);
+    }
   });
 
   // The shared-tooling guard is a worker's only (shared-tooling-guard.ts): main changes ~/.claude itself.
@@ -262,19 +278,19 @@ describe('workerArguments', () => {
 
 // On 2.62 the browser rule reached a worker only through the MCP server's blurb, and a brief naming
 // Claude in Chrome won. Every way a worker starts carries it in its own system prompt.
-describe('WORKER_INSTRUCTIONS', () => {
+describe('workerInstructions', () => {
   it('is appended to a terminal worker started or resumed, and holds the browser rule', () => {
-    const appended = quoteForShell(WORKER_INSTRUCTIONS, '/bin/zsh');
-    expect(WORKER_INSTRUCTIONS).toContain(WORKER_BROWSER_RULE);
+    const appended = quoteForShell(workerInstructions('/work/api'), '/bin/zsh');
+    expect(workerInstructions('/work/api')).toContain(WORKER_BROWSER_RULE);
     expect(workerArguments('/bin/zsh', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
-    expect(workerResumeArguments('/bin/zsh', '2:5', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
+    expect(workerResumeArguments('/bin/zsh', '2:5', '/work/api', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
   });
 });
 
 describe('workerResumeArguments', () => {
   // Resumed into another pane after a restart, its hooks must report to that pane.
   it('resumes with the flags a worker starts with, reporting to the pane it is in now', () => {
-    const agentResumeArguments = workerResumeArguments('/bin/zsh', '2:5', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, {}, NO_CHOICE);
+    const agentResumeArguments = workerResumeArguments('/bin/zsh', '2:5', '/work/api', 'ccaaf965-c864-48db-8044-30bf27d93087', USER_DATA, {}, NO_CHOICE);
     expect(agentResumeArguments[1]).toContain('--resume ccaaf965-c864-48db-8044-30bf27d93087 --permission-mode auto --settings ');
     expect(agentResumeArguments[1]).toContain(quoteForShell(workerSettings('2:5', USER_DATA, {}), '/bin/zsh'));
   });
