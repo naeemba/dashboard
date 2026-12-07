@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T08:34:19.467Z",
-  "updatedAt": "2026-12-07T09:13:07.201Z",
+  "updatedAt": "2026-12-07T09:14:09.809Z",
   "branch": "pane-start-and-board-ship-take-model-effort",
   "pullRequest": 578,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-07T09:13:07.201Z",
       "body": "Review loop converged, ready to merge: 2 rounds. Round 1 fixed 5 findings in c21fbb7b: terminal resumes keep their model/effort, dropPane forgets the model, screen-workers.json saves a validated WorkerChoice, EFFORT_LEVELS alias removed. Round 2 fixed 2 nits in 380cfc65 and 898cbd56. Nothing open. CI passed on the head commit 898cbd56."
+    },
+    {
+      "at": "2026-12-07T09:14:09.774Z",
+      "body": "Pull request #578 merged: pane start, pane run and board ship take --model, --effort and --mode https://github.com/naeemba/dashboard/pull/578"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 487
 }
