@@ -56,7 +56,7 @@ export function measureOf(context: ContextUsage, models: ModelInfo[], usage: Pla
     model: named?.displayName ?? context.model,
     fiveHour: usageWindow(usage?.rate_limits?.five_hour),
     sevenDay: usageWindow(usage?.rate_limits?.seven_day),
-    plan: usage && { subscription: usage.subscription_type, limits: usage.rate_limits },
+    plan: usage && { subscription: usage.subscription_type ?? null, limits: usage.rate_limits ?? null },
     breakdown: contextBreakdown(context),
     at,
   };
