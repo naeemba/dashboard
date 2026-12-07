@@ -266,7 +266,7 @@ describe('the run-time ceiling', () => {
 
   // Refused by job run on 2026-12-06 (ab08740d, 1d330cf3, 405c01ec): each answered as the guard answers it.
   it.each([
-    ['python3 tech_news.py --check', 'is not a suite the job queue knows'],
+    ['python3 tech_news.py --check', 'is not a whole suite, build, typecheck or lint the job queue knows'],
     ['sed -i s/a/b/ x.ts && npx vitest run src/a.test.ts', 'runs in your own call'],
     ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', 'Nothing on this line ran, `pnpm install --frozen-lockfile` included'],
     ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', `Register it with ${jobRunLine('vitest run src/a src/b src/c src/d')}`],

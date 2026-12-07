@@ -718,7 +718,7 @@ export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdv
     ? 'Nothing on this line is a whole test suite, build, typecheck or lint, and job run takes only checks and the cd'
       + ` before them: files, a filter or up to ${MOST_FOLDERS} folders are a targeted run (\`npx vitest run src/a.test.ts\`),`
       + ' which runs in your own call.'
-    : `\`${cutShown(command)}\` is not a suite the job queue knows (a test runner, typecheck, linter or build:`
+    : `\`${cutShown(command)}\` is not a whole suite, build, typecheck or lint the job queue knows (such as`
       + ' `pnpm test`, `tsc`, `eslint .`, `cargo test`, `pytest`): run it in your own call.');
 
 // What a subagent is told as it starts (the SubagentStart hook, guard-program.ts): the worker's line

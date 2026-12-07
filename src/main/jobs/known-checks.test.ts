@@ -17,7 +17,7 @@ function project(files: Record<string, string>): string {
 describe('knowsChecks', () => {
   it.each([
     ['package.json', '{}'], ['Cargo.toml', ''], ['go.mod', ''], ['gradlew', ''], ['conftest.py', ''],
-    ['compose.yaml', ''], ['pyproject.toml', '[tool.pytest.ini_options]'], ['web/package.json', '{}'],
+    ['compose.yaml', ''], ['pyproject.toml', '[tool.pytest.ini_options]'], ['requirements.txt', 'pytest\n'], ['web/package.json', '{}'],
   ])('knows a project with %s', (name, text) => {
     expect(knowsChecks(project({ [name]: text }))).toBe(true);
   });

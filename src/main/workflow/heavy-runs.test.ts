@@ -627,7 +627,7 @@ describe('jobRunRefusal', () => {
   // 14 review subagents of tech-news-channel sent its only check here and were told of targeted runs (2026-12-06).
   it.each(['python3 tech_news.py --check', 'make test'])('tells %s, a command of no kind it knows, to run in the agent\'s own call', (command) => {
     expect(heavyRunGuard('Bash', { command })).toBeUndefined();
-    expect(jobRunRefusal(command, false)).toBe(`\`${command}\` is not a suite the job queue knows (a test runner, typecheck, linter`
-      + ' or build: `pnpm test`, `tsc`, `eslint .`, `cargo test`, `pytest`): run it in your own call.');
+    expect(jobRunRefusal(command, false)).toBe(`\`${command}\` is not a whole suite, build, typecheck or lint the job queue knows`
+      + ' (such as `pnpm test`, `tsc`, `eslint .`, `cargo test`, `pytest`): run it in your own call.');
   });
 });

@@ -15,8 +15,8 @@ const MARKERS = [
   'pytest.ini', 'conftest.py', 'docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml',
 ];
 
-// A Python project's settings that name pytest when it is the project's runner.
-const PYTEST_SETTINGS = ['pyproject.toml', 'setup.cfg', 'tox.ini'];
+// A Python project's settings and requirements that name pytest when it is the project's runner.
+const PYTEST_SETTINGS = ['pyproject.toml', 'setup.cfg', 'tox.ini', 'requirements.txt', 'requirements-dev.txt', 'Pipfile'];
 
 function namesPytest(file: string): boolean {
   try {
@@ -44,7 +44,7 @@ export function knowsChecks(folder: string): boolean {
 
 // What a session of a project with no check the queue knows is told in the queue's rule's place.
 export const NO_KNOWN_CHECKS = 'This project has no test suite, build, typecheck or lint the app\'s job queue knows (no'
-  + ' package.json, Cargo.toml, go.mod, Maven, Gradle, pytest or compose file): run its checks in your own Bash call.'
+  + ' package.json, Cargo.toml, go.mod, Maven, Gradle, pytest setting or requirement, or compose file): run its checks in your own Bash call.'
   + ' job run refuses a command it does not know.';
 
 // The job queue's rule as a session of this project is told it, `known` worded for that session (the

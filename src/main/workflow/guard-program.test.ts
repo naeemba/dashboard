@@ -81,11 +81,12 @@ describe('board guard', () => {
   it('tells a subagent the job queue as it starts, as the jobs entry only', async () => {
     const node = temporaryFolder('subagent-start-');
     writeFileSync(path.join(node, 'package.json'), '{}');
-    const start = (cwd: string) => JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'a21fe819', agent_type: 'general-purpose', cwd });
-    const context = async (cwd: string) => (JSON.parse(await hookAnswer(start(cwd), '/app/board.js', 'board.js', nothing, '/p', true)) as {
+    // The hook's cwd is where the session last cd'd, a folder with no package.json: the root decides.
+    const start = (root: string) => JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'a21fe819', agent_type: 'general-purpose', cwd: path.join(root, 'src') });
+    const context = async (root: string) => (JSON.parse(await hookAnswer(start(root), '/app/board.js', 'board.js', nothing, root, true)) as {
       hookSpecificOutput: { hookEventName: string; additionalContext: string } }).hookSpecificOutput;
     expect(await context(node)).toEqual({ hookEventName: 'SubagentStart', additionalContext: expect.stringContaining('job run --wait') });
-    expect(await hookAnswer(start(node), '/app/board.js', 'board.js', nothing, '/p', false)).toBe('');
+    expect(await hookAnswer(start(node), '/app/board.js', 'board.js', nothing, node, false)).toBe('');
     // tech-news-channel's only check is `python3 tech_news.py --check`: 14 subagents sent it to job run (2026-12-06).
     const python = temporaryFolder('subagent-start-');
     writeFileSync(path.join(python, 'tech_news.py'), '');

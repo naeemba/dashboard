@@ -63,14 +63,15 @@ Now:
   not take gets the guard's own refusal of it, or, when the guard lets it
   through (`sed -i … && npx vitest run a.test.ts`), that it runs in the agent's
   own call. A command of no kind it knows (`python3 tech_news.py --check`) is
-  told it is not a suite the queue knows (jobs-decision-14).
+  told it is not a whole suite, build, typecheck or lint the queue knows
+  (jobs-decision-14).
 - **A subagent is told the queue as it starts**: the `--jobs` entry also hears
   `SubagentStart` and adds the heavy-run line, with `job run --wait`, to the
   subagent's context, as a worker's own prompt never reaches it (review and
   fix agents of a review loop included).
 - **Only a project with a check the queue knows is told the queue**
   (`known-checks.ts`): a `package.json`, `Cargo.toml`, `go.mod`, Maven or
-  Gradle file, pytest setting or compose file at the top or one folder down.
+  Gradle file, pytest setting or requirement or compose file at the top or one folder down.
   Elsewhere main, workers, the review and subagents are told their checks run
   in their own call (jobs-decision-14).
 - **A lone whole run is registered by the guard itself**: when the refused

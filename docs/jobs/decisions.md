@@ -312,12 +312,13 @@ same words naming the project's root as well would make whole. A targeted run th
 queue is taken alone or beside a whole one; anything else beside it is refused as before, as the
 door runs unjudged (jobs-decision-6). The guard hands back such a line whole, and registers it
 itself as it does a lone run (jobs-decision-11), rather than asking for the targeted part after the
-job. A line with no check the queue knows is answered as that, ``\`python3 tech_news.py --check\`
-is not a suite the job queue knows … run it in your own call``, not with the targeted-run wording.
+job. A line with no check the queue knows is answered as that, `` `python3 tech_news.py --check` is
+not a whole suite, build, typecheck or lint the job queue knows … run it in your own call ``, not
+with the targeted-run wording.
 
 The queue's rule (the main's and every worker's prompt, the review's, and the SubagentStart text) is
 given only in a project with a check the queue knows (`jobs/known-checks.ts`): a `package.json`,
-`Cargo.toml`, `go.mod`, Maven or Gradle file, a pytest setting or a compose file in the project's
-folder or one folder down. A project with none is told its checks run in the agent's own call. A
-`cargo test name`, `go test ./pkg` or `gradle test --tests X` reads as no check, as before: it runs
-in the agent's call, which is where a targeted run belongs.
+`Cargo.toml`, `go.mod`, Maven or Gradle file, a pytest setting or requirement or a compose file in
+the project's folder or one folder down. A project with none is told its checks run in the agent's
+own call. A `cargo test name`, `go test ./pkg` or `gradle test --tests X` reads as no check, as
+before: it runs in the agent's call, which is where a targeted run belongs.
