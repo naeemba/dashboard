@@ -38,6 +38,8 @@ describe('usageSections', () => {
     expect(windows.rows).toEqual([{ key: 'extra', name: 'Extra usage', percentage: 24.7, tone: 'green', value: '24%', detail: 'on · $12.34 of $50.00' }]);
     const [off] = rowsOf(measureWith({ extra_usage: { is_enabled: false, monthly_limit: null, used_credits: null, utilization: null } }));
     expect(off.rows[0]).toMatchObject({ percentage: null, value: '', detail: 'off' });
+    const [unlimited] = rowsOf(measureWith({ extra_usage: { is_enabled: true, monthly_limit: null, used_credits: 250, utilization: null } }));
+    expect(unlimited.rows[0]).toMatchObject({ detail: 'on · $2.50 spent, no monthly limit' });
   });
 
   it('says in one line that a session on an API key has no plan limits, and when it gave no answer', () => {
@@ -46,6 +48,7 @@ describe('usageSections', () => {
     const [unanswered, plan] = rowsOf(measureWith(null, { plan: null }));
     expect(unanswered.rows).toEqual([expect.objectContaining({ value: 'unknown' })]);
     expect(names(plan.rows)).toEqual(['Budget', 'Measured']);
+    expect(names(rowsOf(measureWith({}, { plan: { subscription: null, limits: {} } }))[1].rows)).toEqual(['Budget', 'Measured']);
     expect(names(rowsOf(measureWith({}))[0].rows)).toEqual(['Plan limits']);
   });
 
