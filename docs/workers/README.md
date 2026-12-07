@@ -542,7 +542,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   outside the set is refused, naming the ones there are; a model's name is passed on as typed. A
   queued start keeps them until it starts, and a worker resumed after a restart, in a terminal or on
   a screen, starts on them again (the session index keeps them by conversation, screen-workers.json
-  by screen).
+  by screen). A conversation resumed from the drawer does too; one opened by hand keeps its own
+  mode. A pane closed for good forgets its model, so a shell later opened there names none.
 - Given Dashboard on Windows, which has no screen host, when main runs a plain
   `pane run`, then the worker is Claude Code in the terminal, so an app quit
   does not end its turn; `--screen` asks for a screen there, and main's dispatch

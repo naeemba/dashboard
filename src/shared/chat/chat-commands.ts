@@ -63,9 +63,8 @@ export function screenCommand(text: string): ScreenCommand | null {
   return null;
 }
 
-// What /effort offers, lowest first. Auto is the model's own default, as /effort auto is in Claude
+// /effort offers EFFORTS, lowest first. Auto is the model's own default, as /effort auto is in Claude
 // Code. A model without max runs it as high; the session decides that, not the screen.
-export const EFFORT_LEVELS = EFFORTS;
 
 // The effort the screen has chosen: undefined until anything is picked, when the session runs at the
 // level in the user's settings file, which the screen does not read; null for auto, which overrides
@@ -76,7 +75,7 @@ export type ChosenEffort = EffortLevel | null | undefined;
 export function namedEffort(name: string): EffortLevel | null | undefined {
   const wanted = name.toLowerCase();
   if (wanted === 'auto') return null;
-  return EFFORT_LEVELS.find((level) => level === wanted);
+  return EFFORTS.find((level) => level === wanted);
 }
 
 const EFFORT_DETAILS: Record<string, string> = {
@@ -87,7 +86,7 @@ const EFFORT_DETAILS: Record<string, string> = {
 // What /effort lists: auto, then the levels lowest first, or the ones matching what is typed, best
 // first. The one the screen is on is marked; none is until one is picked.
 export function effortRows(current: ChosenEffort, query: string): SearchRow<EffortLevel | null>[] {
-  return markedRows<EffortLevel | null>([null, ...EFFORT_LEVELS], current, (level) => level ?? 'auto', query, (level) => EFFORT_DETAILS[level ?? 'auto'] ?? '');
+  return markedRows<EffortLevel | null>([null, ...EFFORTS], current, (level) => level ?? 'auto', query, (level) => EFFORT_DETAILS[level ?? 'auto'] ?? '');
 }
 
 // What `/fast x` turns fast mode to: the other of what it is on when nothing is named, on or off when

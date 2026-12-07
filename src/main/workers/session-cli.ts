@@ -145,9 +145,9 @@ app, and --screen asks for a screen. --model (a name or an alias, passed on as t
 runs on, on a screen its foot shows them; left out, settings workers.model and workers.effort, else
 Claude Code's own, and auto mode. A worker never waits on a person: with --mode default or plan,
 each call that would ask one is refused instead, so it does only what allow rules let it, and plan
-ends in a plan, not the work. A queued start keeps them, and a worker resumed after a restart starts on them again.
-send types the text into the pane and presses Enter, or hands
-it to a Claude screen as its next prompt. finish releases a worker whose work is in: its card is
+ends in a plan, not the work. A queued start keeps them, and a worker resumed after a restart
+starts on them again. send types the text into the pane and presses Enter, or hands it to a
+Claude screen as its next prompt. finish releases a worker whose work is in: its card is
 Done or Cancelled, or the branch of the worktree it is in has a merged pull request; it refuses
 otherwise. report prints the pane's line from list and the last
 message its worker ended a turn with. status prints each pane's line with its card, branch, open

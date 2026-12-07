@@ -62,7 +62,7 @@ describe('pane.dispatch', () => {
   it('starts a card\'s agent on a screen with its prompt as the first message, before the call settles', () => {
     const { seen, dispatch } = started();
     void dispatch.call(SHIP);
-    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/work-card c1', preferences: { permissionMode: 'auto' } }, 'c1', null]);
+    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/work-card c1', choice: NO_CHOICE }, 'c1', null]);
     expect(seen.terminal).toBeUndefined();
     expect(seen.claimed).toBeNull();
   });
@@ -87,7 +87,7 @@ describe('pane.dispatch', () => {
   it('opens New Claude as a screen of yours that waits for you to type', async () => {
     const { seen, dispatch } = started('win32');
     await dispatch.call({ ...RUN, prompt: null, dispatcherPath: null });
-    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: null, preferences: { permissionMode: 'auto' } }, null, null]);
+    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: null, choice: NO_CHOICE }, null, null]);
     expect(seen.claimed).toBeNull();
     expect(seen.plainShell).toBeUndefined();
   });
@@ -128,7 +128,7 @@ describe('pane.dispatch', () => {
   it('resumes a screen\'s conversation on a screen, on that conversation rather than a new one', async () => {
     const { seen, dispatch } = started();
     expect(await dispatch.call({ ...RUN, prompt: null, resume: 'old', dispatcherPath: null, as: 'screen' })).toEqual({ output: 'started a Claude screen in 2:3' });
-    expect(seen.screen?.[3]).toEqual({ session: 'old', resume: true, name: 'api-terminal-4', prompt: null, preferences: { permissionMode: 'auto', model: 'opus', effort: 'max' } });
+    expect(seen.screen?.[3]).toEqual({ session: 'old', resume: true, name: 'api-terminal-4', prompt: null, choice: { model: 'opus', effort: 'max', mode: null } });
     expect(seen.terminal).toBeUndefined();
     expect(seen.ranAs).toBe('old screen');
   });
@@ -172,10 +172,19 @@ describe('the choice a worker starts on', () => {
     expect(seen.terminal?.words).toMatch(/--resume old --permission-mode auto --model opus --effort max/);
   });
 
+  // A drawer resume as a terminal came back on Claude Code's default model while pane list named the chosen one.
+  it('resumes a Claude of yours in the terminal on the model and effort it started on, in its own mode', async () => {
+    const { seen, dispatch } = started();
+    await dispatch.call({ ...RUN, prompt: null, resume: 'old', dispatcherPath: null, as: 'terminal' });
+    expect(seen.terminal?.words).toContain('claude --resume old --model opus --effort max');
+    expect(seen.terminal?.words).not.toContain('--permission-mode');
+    expect(seen.model).toBe('opus');
+  });
+
   it('starts a screen on them, which its foot shows', async () => {
     const { seen, dispatch } = started();
     await dispatch.call({ ...RUN, choice: { model: 'opus', effort: 'low', mode: null } });
-    expect((seen.screen?.[3] as { preferences: unknown }).preferences).toEqual({ permissionMode: 'auto', model: 'opus', effort: 'low' });
+    expect((seen.screen?.[3] as { choice: unknown }).choice).toEqual({ model: 'opus', effort: 'low', mode: null });
   });
 
   it('refuses a choice it cannot read', async () => {

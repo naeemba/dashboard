@@ -48,10 +48,12 @@ export function withDefaults(choice: WorkerChoice, defaults: Pick<WorkerChoice, 
 }
 
 // Claude Code's flags for a terminal worker, the mode always: a worker left in Claude Code's own
-// default mode would stop to ask.
-export function choiceArguments(choice: WorkerChoice): string[] {
+// default mode would stop to ask. A Claude of yours resumed passes no fallback mode, so it is not
+// switched to auto behind your back.
+export function choiceArguments(choice: WorkerChoice, fallbackMode: PermissionMode | null = WORKER_MODE): string[] {
+  const mode = choice.mode ?? fallbackMode;
   return [
-    '--permission-mode', choice.mode ?? WORKER_MODE,
+    ...(mode === null ? [] : ['--permission-mode', mode]),
     ...(choice.model === null ? [] : ['--model', choice.model]),
     ...(choice.effort === null ? [] : ['--effort', choice.effort]),
   ];

@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screenKey } from '../../shared/workers/screen-key';
+import { NO_CHOICE } from '../../shared/workers/worker-choice';
 import { savedScreens, screenSignal, screenWorkers } from './screen-workers';
 import { CLOCK_HOOKS } from './stall';
 import { temporaryFolder } from '../testing/temporary-folder';
@@ -10,9 +11,9 @@ let folder: string;
 beforeEach(() => { folder = temporaryFolder('screen-workers-'); });
 
 const SESSION = 'ccaaf965-c864-48db-8044-30bf27d93087';
-const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt: 'fix it\n\nSendMessage to main-api when done', preferences: {} };
+const START = { session: SESSION, resume: false, name: 'api-terminal-2', prompt: 'fix it\n\nSendMessage to main-api when done', choice: NO_CHOICE };
 // New Claude, as pane.dispatch starts it.
-const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, preferences: {} };
+const BY_HAND = { session: 'mine', resume: false, name: 'api-terminal-2', prompt: null, choice: NO_CHOICE };
 
 function workers(file = path.join(folder, 'screen-workers.json'), kept: Record<string, { busy: boolean }> = {}) {
   const said: string[] = [];
@@ -198,11 +199,11 @@ describe('screenWorkers', () => {
 
   it('brings a worker back on the model it was started on, and drops a saved mode no start may choose', () => {
     const before = workers();
-    before.screens.start('2:3', '/work/api', '/work/api', { ...START, preferences: { permissionMode: 'auto', model: 'opus' } }, null, '/work/desk');
+    before.screens.start('2:3', '/work/api', '/work/api', { ...START, choice: { model: 'opus', effort: null, mode: null } }, null, '/work/desk');
     const after = workers(before.file);
-    expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ preferences: { model: 'opus' } }]);
+    expect(after.screens.comeBack(4, '/work/api')).toMatchObject([{ choice: { model: 'opus' } }]);
     expect(after.screens.session(screenKey('4:3'))?.preferences).toEqual({ permissionMode: 'auto', model: 'opus' });
-    before.screens.start('2:3', '/work/api', '/work/api', { ...START, preferences: { permissionMode: 'bypassPermissions' } }, null, '/work/desk');
+    before.screens.start('2:3', '/work/api', '/work/api', { ...START, choice: { model: null, effort: null, mode: 'bypassPermissions' } }, null, '/work/desk');
     expect(savedScreens(before.file)).toEqual([]);
   });
 

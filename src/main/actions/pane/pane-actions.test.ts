@@ -21,7 +21,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
   const mainsWorkers = new Map<string, string>();
   const stops = vi.fn(stopScope);
   const logged: LogDraft[] = [];
-  const { dispatch, send, modelOf, restore } = paneActions({
+  const { dispatch, send, modelOf, restore, forget } = paneActions({
     platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', languageServersOff: () => [], newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => NO_CHOICE,
     forgetAnswers: () => undefined, mainsWorkers,
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
@@ -33,7 +33,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
     givePane: () => undefined,
   });
-  return { dispatch, send, modelOf, restore, mainsWorkers, stops, logged };
+  return { dispatch, send, modelOf, restore, forget, mainsWorkers, stops, logged };
 }
 
 describe('paneActions', () => {
@@ -51,9 +51,16 @@ describe('paneActions', () => {
     expect(modelOf('2:3')).toBe('opus');
     await dispatch.call(RUN);
     expect(modelOf('2:3')).toBeNull();
-    const back = wired({ screensBack: [{ index: 4, directory: '/work/api', session: 's', dispatcherPath: '/work/desk', preferences: { model: 'sonnet' } }] });
+    const back = wired({ screensBack: [{ index: 4, directory: '/work/api', session: 's', dispatcherPath: '/work/desk', choice: { model: 'sonnet', effort: null, mode: null } }] });
     await back.restore.call({ slot: 2, projectPath: '/work/api' });
     expect(back.modelOf('2:4')).toBe('sonnet');
+  });
+
+  it('forgets a dropped pane\'s model, so a plain shell later opened at its id names none', async () => {
+    const { dispatch, modelOf, forget } = wired();
+    await dispatch.call({ ...RUN, choice: { model: 'opus', effort: null, mode: null } });
+    forget('2:3');
+    expect(modelOf('2:3')).toBeNull();
   });
 
   it('claims the pane for the main that sends its agent work', async () => {

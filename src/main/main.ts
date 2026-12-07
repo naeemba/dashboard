@@ -616,6 +616,7 @@ function dropPane(id: string): void {
   forgetPane(id);
   workerScreens.drop(id);
   mainsWorkers.delete(id);
+  pane.forget(id);
   panes.drop(id);
   terminalCommands.delete(id);
   paneScreens.drop(id);

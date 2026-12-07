@@ -5,7 +5,7 @@ import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { defaultPaneKind } from '../../workers/pane-kind';
 import type { ScreenStart } from '../../workers/screen-workers';
-import { choicePreferences, withDefaults, workerChoiceOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
+import { choiceArguments, withDefaults, workerChoiceOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
 import { action } from '../action';
 import { isFilledText, isFilledTextOrNull, NO_PANE } from '../input';
 
@@ -122,7 +122,7 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   if (screenNeedsShell(ports.shellOf(id), directory)) ports.plainShell(id, directory);
   const session = resume ?? ports.newSession(projectPath, directory, cardId, 'screen', choice);
   const first = prompt === null || dispatcherPath === null ? prompt : workerPrompt(prompt, dispatcherPath);
-  const start = { session, resume: resume !== null, name: workerSessionName(projectPath, index), prompt: first, preferences: choicePreferences(choice) };
+  const start = { session, resume: resume !== null, name: workerSessionName(projectPath, index), prompt: first, choice };
   ports.screen(id, projectPath, directory, start, cardId, dispatcherPath);
   return { output: `started a Claude screen in ${id}` };
 }
@@ -140,7 +140,7 @@ export const paneDispatch = action<PaneDispatchPorts, PaneDispatchInput, { outpu
 function terminalArguments(ports: PaneDispatchPorts, input: PaneDispatchInput, index: number, choice: WorkerChoice): string[] {
   const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath } = input;
   const shell = ports.shellCommand();
-  if (resume !== null) return dispatcherPath === null ? agentResumeArguments(shell, resume) : workerResumeArguments(shell, id, resume, ports.userData, ports.languageServersOff(), choice);
+  if (resume !== null) return dispatcherPath === null ? agentResumeArguments(shell, resume, choiceArguments(choice, null)) : workerResumeArguments(shell, id, resume, ports.userData, ports.languageServersOff(), choice);
   if (prompt === null) throw new Error(`${id} was to start Claude Code with no prompt`);
   const session = ports.newSession(projectPath, directory, cardId, 'terminal', choice);
   if (dispatcherPath === null) return agentArguments(shell, prompt, session);

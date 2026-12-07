@@ -39,6 +39,8 @@ export type PaneActions = {
   restart: BoundAction;
   // The model the pane's agent was started on, when one was chosen, for pane list and pane status.
   modelOf(id: string): string | null;
+  // The pane let go of for good (main's dropPane): a later pane at its id starts on no model.
+  forget(id: string): void;
   reap: BoundAction;
 };
 
@@ -103,11 +105,12 @@ export function paneActions(main: PaneActionsMain): PaneActions {
       // A worker screen comes back without a dispatch, so its model is read off what it started on.
       screensBack(slot, projectPath) {
         const back = main.screensBack(slot, projectPath);
-        for (const { index, preferences } of back) startedOn(terminalId(slot, index), preferences?.model);
+        for (const { index, choice } of back) startedOn(terminalId(slot, index), choice?.model);
         return back;
       },
     }),
     modelOf: (id) => models.get(id) ?? null,
+    forget: (id) => { models.delete(id); },
     reap: bind(paneReap, main),
   };
 }

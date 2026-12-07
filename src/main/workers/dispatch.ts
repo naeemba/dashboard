@@ -14,7 +14,7 @@ import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import { pluginsTurnedOff } from './language-servers';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
-import { choiceArguments, type WorkerChoice } from '../../shared/workers/worker-choice';
+import { choiceArguments, EFFORTS, type WorkerChoice } from '../../shared/workers/worker-choice';
 
 // How a project's main session and the workers it dispatches into are started: their names, the
 // prompt main is given about dispatching, and the hooks that make a worker report back whether or not
@@ -156,7 +156,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '                         waiting only on CI in the background gives its slot back. You are',
     '                         told when a queued start starts. A reason on an entry\'s line holds',
     '                         only that entry.',
-    '                         --model, --effort (low, medium, high, xhigh, max) and --mode choose',
+    `                         --model, --effort (${EFFORTS.join(', ')}) and --mode choose`,
     '                         what the worker runs on; left out, settings workers.model and',
     '                         workers.effort, else Claude Code\'s own, and auto mode. With --mode',
     '                         default or plan, each call that would ask a person is refused instead,',
