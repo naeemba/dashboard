@@ -5,6 +5,7 @@
 // is the same wait without the merge, so nobody hand-rolls a sleep and gh loop around CI.
 
 import { NO_HOOKS } from '../app/git';
+import { readUntilAnswered } from '../app/read-once';
 import { failureLine } from './failure-line';
 import { readFlagWords } from './flags';
 import { isWriteVerb, onePullRequest, parseWriteCommand, type ParsedWrite, WRITE_HELP, WRITE_LINES } from './pull-request-write-cli';
@@ -162,17 +163,6 @@ async function workflowToRun(ports: GitHubPorts, pull: PullRequestPlace, sha: st
 // the wait, before its minute, and whyNoneRan after. recentCheckCount's answer, and its two counts.
 // committed is when the head commit was made, as an ISO date.
 type Asked = { recentChecks(): Promise<ProgramAnswer>; toRun(): Promise<ProgramAnswer & { workflow?: string }>; committed(): Promise<ProgramAnswer> };
-// A failed answer is not kept: one lost before the minute is asked for again after it, when GitHub
-// may be back.
-function answeredOnce<T extends ProgramAnswer>(read: () => Promise<T>): () => Promise<T> {
-  let kept: T | undefined;
-  return async () => {
-    if (kept !== undefined) return kept;
-    const answer = await read();
-    if (answer.ok) kept = answer;
-    return answer;
-  };
-}
 const checkCounts = (answer: ProgramAnswer) => answer.output.trim().split(' ');
 
 // What the wait found: every check passed on the noted commit, or the answer to print. A failure's
@@ -223,8 +213,8 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   const pull = pullRequestPlace(url);
   // Answered once, to the first watch reporting none or to whyNoneRan, whichever comes first.
   const asked = pull === undefined ? undefined : {
-    recentChecks: answeredOnce(() => patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`))),
-    toRun: answeredOnce(() => workflowToRun(ports, pull, sha, base, branch)),
+    recentChecks: readUntilAnswered(() => patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`))),
+    toRun: readUntilAnswered(() => workflowToRun(ports, pull, sha, base, branch)),
     committed: () => patiently(ports, ['api', '--hostname', pull.host, `repos/${pull.name}/commits/${sha}`, '-q', '.commit.committer.date']),
   };
   const checks = await slotGivenBack(ports, async () => {

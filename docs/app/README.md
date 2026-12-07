@@ -133,6 +133,8 @@ its own side. `eslint.config.test.ts` pins each of those.
   task's row and a failed check's log lines: `src/shared/app/escape-sequence.ts`
 - A read run on the first ask and shared by every caller after, a failure included: `read-once.ts`;
   its test fails a `let x: Promise<…> | undefined` memo anywhere else in src/main
+- A read kept only once its answer is ok, and run again by the next caller after a failed one:
+  `readUntilAnswered` in `read-once.ts`
 - The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from, and
   the cache base (`XDG_CACHE_HOME`, else `~/.cache`) the panes' temporary folders sit under:
   `config-home.ts`; its test fails a second reading of either anywhere else in src/main
