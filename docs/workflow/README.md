@@ -9,7 +9,9 @@ on by the `prepare` script; its decision in `scripts/pre-commit.mjs`, tested bes
 `scripts/pre-commit-step.mjs`; workflow-rule-5), `scripts/version-unchanged.mjs`, CI's refusal of a
 pull request that moves the version (tested beside it; `scripts/version-unchanged-step.mjs` is its
 entry), `scripts/board-unchanged.mjs`, CI's refusal of a pull request that changes the board's files
-(tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7) and the
+(tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7),
+`scripts/command-bundles.mjs`, the refusal of a command bundle that requires electron, asked by CI
+and `scripts/rebuild.sh` (tested beside it; `scripts/command-bundles-step.mjs` is its entry) and the
 `/release` command (`.claude/commands/`, beside `/rebuild`), the pnpm setup and the build hooks, the
 test run's temporary-folder guard and its eslint rule (`vitest.config.mts`,
 `vitest.temporary-folder-guard.ts`, tested beside it, its count in
@@ -111,7 +113,9 @@ too when a pull request merged since the last release tag changed a key or actio
 screen or manager tab, the help dialog, a command verb or MCP tool, or the install, and nothing in
 that range touched `README.md`: it lists those pull requests and what made each one user-facing.
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
-nothing (workflow-decision-18). It waits
+nothing (workflow-decision-18). The README workflow asks the same of each pull request, so the
+README is written before the merge: add the `readme-ok` label to one that needs none
+(workflow-decision-20). It waits
 while CI is still running on that commit, and stops as soon as a run has failed. It dispatches
 Release with the bump, watches the run, and once the release is published stops if an app is running
 out of this checkout (`scripts/no-running-app.mjs`, before anything there is rewritten), then pulls
@@ -156,6 +160,12 @@ started (workflow-decision-5).
 - Given a pull request, when CI runs, then `windows-latest` installs, type-checks, runs the tests
   and makes the Squirrel installer without publishing it, and a test that needs POSIX paths, file
   modes, unix sockets or a half-open socket is skipped there with its reason beside it.
+- Given a pull request whose build has a `*-cli-entry.js` command bundle requiring electron, when
+  CI runs, then the Ubuntu job (after `pnpm run package`) and the Windows job (after the make) fail
+  naming the bundle; so does `scripts/rebuild.sh`, before it installs.
+- Given a pull request that changes a key or action, a setting, a screen or manager tab, the help
+  dialog, a command verb or MCP tool, or the install, and not `README.md`, when the README workflow
+  runs, then it fails naming what made it user-facing; with the `readme-ok` label it is skipped.
 - Given `pnpm install` in a checkout, when a commit stages a `.ts` or `.js` file that eslint or tsc
   refuses, then the commit is refused with their errors; a commit staging only `.dashboard/` or docs
   goes through without running either, with or without `node_modules`.
