@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:23.581Z",
-  "updatedAt": "2026-12-07T14:39:49.211Z",
+  "updatedAt": "2026-12-07T14:47:41.498Z",
   "branch": "a-worker-report-keeps-its-head-the-done-not",
-  "column": "Doing",
-  "order": 3
+  "pullRequest": 592,
+  "comments": [
+    {
+      "at": "2026-12-07T14:47:41.456Z",
+      "body": "Pull request #592 opened: A worker's report keeps its head: notices and pane views cut in the middle, pane report prints it whole https://github.com/naeemba/dashboard/pull/592"
+    }
+  ],
+  "column": "Review",
+  "order": 8
 }
