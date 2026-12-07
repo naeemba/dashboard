@@ -335,7 +335,7 @@ function feedsShell(line: string): boolean {
 // after it.
 // ponytail: a `<<WORD` inside quotes is read as one too when a line closes it, and a quoted word with
 // a space in it is cut there.
-function withoutHeredocBodies(command: string): string {
+export function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
   let closing: string | null = null;
   let script = false;
@@ -363,25 +363,32 @@ function withoutHeredocBodies(command: string): string {
 // the line moved to, and where it moves to itself when it is a `cd` (`target`). A `cd` inside a
 // `( … )` subshell holds until the subshell closes, which puts the folder back where the line's own
 // shell is: `shell`, which only a `cd` outside a subshell moves.
-// ponytail: parentheses are counted without reading quotes; `$( … )` balances itself.
 export function partsWithFolders(command: string, folder: string) {
   const parts: { part: string; folder: string; shell: string; target: string | null }[] = [];
   let base = folder;
   let shell = folder;
   let depth = 0;
-  const count = (text: string, character: string) => text.split(character).length - 1;
   for (const part of simpleCommands(withoutHeredocBodies(command))) {
-    // Everything before a cd's verb, so the `(` in `time ( cd x` counts before the shell moves.
     const target = cdTarget(part, base);
-    const opening = target === null ? '' : part.slice(0, Math.max(0, part.search(/(?<![\w-])cd\b/)));
-    depth += count(opening, '(');
+    const { before, after } = parentheses(part, target !== null);
+    depth += before;
     parts.push({ part, folder: base, shell, target });
     if (target !== null) base = target;
     if (target !== null && depth === 0) shell = base;
-    depth += count(part.slice(opening.length), '(') - count(part, ')');
+    depth += after;
     if (depth <= 0) [depth, base] = [0, shell];
   }
   return parts;
+}
+
+// How deep in `( … )` a part moves the line: `before` its command runs, which is everything before a
+// cd's verb, so the `(` in `time ( cd x` counts before the shell moves, and `after` it, every other
+// `(` less every `)`, below zero when it closes more than it opens.
+// ponytail: parentheses are counted without reading quotes; `$( … )` balances itself.
+export function parentheses(part: string, cd: boolean): { before: number; after: number } {
+  const count = (text: string, character: string) => text.split(character).length - 1;
+  const before = count(part.slice(0, Math.max(0, part.search(cd ? /(?<![\w-])cd\b/ : /[^({\s]/))), '(');
+  return { before, after: count(part, '(') - before - count(part, ')') };
 }
 
 // A redirect's target: `>`, `>>`, `&>`, `2>`, `>|`, never a `>&2` into another descriptor. Matched on

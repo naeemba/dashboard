@@ -78,8 +78,10 @@ per project and takes a script of any length. `eval` takes a file, not text on
 the command line, so a script is not cut or quoted away, and saves the answer to
 a file with a one-line reply, so a long answer does not fill the session. A
 short answer is printed instead: saving every one cost a second call to read a
-count, and piping the reply line into `cat` failed. Past 2000 characters, about
-a screen, it goes to the file.
+count, and piping the reply line into `cat` failed. Past 10,000 characters, far
+under what a tool's answer holds, it goes to the file, its first 2000 printed
+beside the path: a retro on 2026-12-07 found answers of 2204 and 2640
+characters, a cut of 2000, each costing a second call to `cat`.
 A short script goes inline with `--code` since 2026-12-06: agents wrote 57 of
 106 scripts to a file in /tmp only to run them. The file stays for a long one,
 which a command line would cut or quote away.

@@ -17,14 +17,18 @@ Folder: `scripts/performance/`.
 - `launch-demo.sh`: starts this checkout's build against that folder. It sets
   `HOME`, `--user-data-dir` and the Wayland socket `wl-perf`, and drops every
   `CLAUDE_*`, `DASHBOARD_*` and `ANTHROPIC_*` variable. DevTools listen on 9433 (renderer) and
-  9434 (main).
+  9434 (main). It writes a `whats-new.json` that reads What's new as already
+  shown, unless the folder has one, so the popup opens over no picture and
+  takes no measurement's keys.
 - `demo-instance.mjs`: what the measurements are built from. It covers the
   DevTools protocol client, key presses, CPU and private memory per process from
   `/proc` (the pane host's too, found by its socket folder), keystroke-echo
   latency, and input-to-paint from the Event Timing API. `withInstance` refuses
   to start while anything answers on 9433 or 9434, which would be an earlier
   run's instance, or another process's inspector, with every number read off it.
-  Afterwards it kills the whole demo, Ctrl+C included. That covers the process
+  It starts weston on `wl-perf` when none listens there and stops only the one
+  it started. `launcher` names the script that runs the demo, `launch-demo.sh`
+  unless given. Afterwards it kills the whole demo, Ctrl+C included. That covers the process
   group, anything carrying the demo's `--user-data-dir`, and every pane process
   with the demo's HOME, since panes run in sessions of their own.
 - `measure.mjs`: one command per measurement, each printing a JSON line per step.
@@ -35,6 +39,9 @@ Folder: `scripts/performance/`.
   second.
 - `stage-screenshots.sh`: stages and runs the demo the top README's
   screenshots are taken from, below.
+- `screenshot.mjs`: a pull request's pictures in one command, below. Its
+  decisions (arguments, file names, the pushed tree, the link) are in
+  `screenshot-plan.mjs`, pinned by `screenshot-plan.test.mjs`.
 
 ## Never the installed app
 
@@ -60,7 +67,11 @@ session the app started it is a job (by hand, plain `pnpm run package`):
     pnpm install --frozen-lockfile
     node "$DASHBOARD_COMMAND" job run -- 'pnpm run package'
 
-Start a headless compositor of its own. Nothing appears on your screen:
+`withInstance` starts a headless compositor of its own when none is running,
+once per process, and stops it when the process exits. A launcher that exits
+before the window opens fails the run at once, with its exit code and the end
+of its stderr. To keep a compositor across runs, start it by hand; nothing
+appears on your screen:
 
     weston --backend=headless --renderer=gl --width=1920 --height=1080 --socket=wl-perf --idle-time=0 &
 
@@ -114,6 +125,23 @@ included, when it exits, on Ctrl+C or SIGTERM. Give acme-shop's main a short
 read-only task that starts three workers, then take each picture with DevTools
 `Page.captureScreenshot` on port 9433, pressing keys with `keys()` from
 `demo-instance.mjs`. `killDemo` from the same file ends the demo.
+
+### A pull request's screenshots
+
+    node scripts/performance/screenshot.mjs shots/board.png Ctrl+B [--theme default|mocha|both] [--settle 10] [--push <name>]
+
+After a `pnpm run package` build, it runs `stage-screenshots.sh` through
+`withInstance`, in `/tmp/dashboard-shot-<pid>`: it refuses while anything
+answers on 9433 or 9434, and weston needs no starting. It waits `--settle`
+seconds (10), presses the keys as `keys()` does, and shoots the window. Both
+themes (the default) write `shots/default-board.png`, then put Catppuccin Mocha
+in the demo's settings file, which the app watches, wait for the window to
+take it, and write `shots/mocha-board.png` from the same window; one theme
+writes the file named. It then kills the demo, stops only a weston it started,
+and deletes the demo folder, Ctrl+C included. `--push <name>` adds the pictures to the orphan branch
+`screenshots/<name>` on origin through git's plumbing, leaving the worktree and
+its index alone, and prints a markdown image line per picture for the pull
+request's body. A run takes about 20 seconds; a different state is another run.
 
 ## How to read the numbers
 

@@ -1,0 +1,11 @@
+{
+  "id": "1563ea49-11d4-47db-b936-756b97697634",
+  "title": "workers.model: a hand-written \"none\" is read as a model called none",
+  "notes": "parseSettings reads workers.model with modelOf (src/shared/settings/settings.ts:340), which accepts any non-empty string, while the settings file's word for no value is none (workerCap reads workers.totalCap: \"none\" as null). Writing \"model\": \"none\" by hand to fall back to Claude Code's own model makes every worker started without --model run --model none, and its turn fails until the file is fixed. Reuse the shared none-reader PR #595 is asked to add for workers.everyModel. Issue: https://github.com/naeemba/dashboard/issues/596 Review: https://github.com/naeemba/dashboard/pull/595#discussion_r4827236247",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T15:04:51.005Z",
+  "updatedAt": "2026-12-07T15:04:51.005Z",
+  "column": "Backlog",
+  "order": 28
+}

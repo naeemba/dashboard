@@ -2,7 +2,7 @@ import { failureText } from '../../shared/errors/failure';
 import type { WorkerState } from '../../shared/app/bridge';
 import { paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
 import { waitingText, workerStatus, isPaused, type DispatchedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
-import { oneLineTail } from '../../shared/workers/done-report';
+import { oneLineCut } from '../../shared/workers/done-report';
 import { stalledState, type Stall } from './stall';
 import { statusText, type PaneStatus } from './status-lines';
 import { answered, refused, type SessionReply } from './session-cli';
@@ -17,7 +17,7 @@ export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneC
 export type LinesLedger = {
   // The pane's state column: main, idle, busy, a hook's last word, paused or stalled.
   stateOf(id: string): string;
-  // The tail of the last message the worker ended a turn with, if it has.
+  // The last message the worker ended a turn with, if it has.
   lastMessage(id: string): string | undefined;
   // Why the asking slot may not run or release the pane, or null when it may.
   worker(id: string, slot: number): string | null;
@@ -44,11 +44,11 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
     return `${prefix}${paneHead(id)}\t${ports.directoryOf(id) ?? ''}`;
   }
 
-  // With reports, a fifth column: the end of the worker's last message, empty for one that has said none.
+  // With reports, a fifth column: both ends of the worker's last message, empty for one that has said none.
   function paneLines(slot: number, prefix: string, reports: boolean): string[] {
     return ports.openPanes(slot).map((index) => {
       const id = terminalId(slot, index);
-      return reports ? `${paneLine(id, prefix)}\t${oneLineTail(ledger.lastMessage(id) ?? '')}` : paneLine(id, prefix);
+      return reports ? `${paneLine(id, prefix)}\t${oneLineCut(ledger.lastMessage(id) ?? '')}` : paneLine(id, prefix);
     });
   }
 
@@ -73,7 +73,7 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
         head: paneHead(id),
         directory: ports.directoryOf(id) ?? '',
         card: ports.paneCard(id),
-        report: oneLineTail(ledger.lastMessage(id) ?? ''),
+        report: oneLineCut(ledger.lastMessage(id) ?? ''),
       };
     });
     const pulls = await ports.openPullRequests(projectPath).catch((error: unknown) => failureText(error));

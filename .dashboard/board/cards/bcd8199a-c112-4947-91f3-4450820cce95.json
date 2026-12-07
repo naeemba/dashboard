@@ -5,15 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:44:16.944Z",
-  "updatedAt": "2026-12-07T14:44:40.449Z",
+  "updatedAt": "2026-12-07T15:01:04.293Z",
   "branch": "one-script-takes-the-app-s-pull-request-scr",
   "pullRequest": 590,
   "comments": [
     {
       "at": "2026-12-07T14:44:40.387Z",
       "body": "Pull request #590 opened: One script takes a pull request's screenshots of the app: stage, launch, shoot both themes, push, tear down https://github.com/naeemba/dashboard/pull/590"
+    },
+    {
+      "at": "2026-12-07T15:00:15.247Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Fixed: stopWeston raced the next run's weston probe, an early launcher exit waited 60s silently (f6399a75), weston unref'd so a normal exit stops it (908f6000). Nothing open; CI green on the head commit."
+    },
+    {
+      "at": "2026-12-07T15:01:04.256Z",
+      "body": "Pull request #590 merged: One script takes a pull request's screenshots of the app: stage, launch, shoot both themes, push, tear down https://github.com/naeemba/dashboard/pull/590"
     }
   ],
-  "column": "Review",
-  "order": 7
+  "column": "Done",
+  "order": 496
 }

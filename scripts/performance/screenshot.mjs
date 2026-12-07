@@ -1,0 +1,81 @@
+// A pull request's pictures of the app in one command: stages the screenshot demo (stage-screenshots.sh)
+// in a new folder, runs it on a headless weston, presses the keys given, shoots the window under the
+// default theme and Catppuccin Mocha, optionally pushes the pictures to the orphan branch
+// screenshots/<name>, and tears down only what it started. Never the installed app (workflow-rule-1):
+// the demo has its own HOME, user data, compositor and ports, and it refuses to start while anything
+// answers on the demo's ports. docs/performance/README.md has the details.
+// usage: node scripts/performance/screenshot.mjs <out.png> [key ...] [--theme default|mocha|both]
+//          [--settle <seconds>] [--push <name>]
+/* global process, console, setTimeout, Buffer, URL */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { keys, retry, wait, withInstance } from './demo-instance.mjs';
+import { MOCHA, parseArguments, rawUrl, shotFiles, treeLines } from './screenshot-plan.mjs';
+
+const here = path.dirname(new URL(import.meta.url).pathname);
+const repository = path.resolve(here, '../..');
+
+let options;
+try { options = parseArguments(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exit(2); }
+if (!existsSync(path.join(repository, '.vite/build/main.cjs'))) {
+  console.error('No build in .vite/: run `pnpm run package` first (a job in a session the app started).');
+  process.exit(1);
+}
+// /tmp, not TMPDIR: a pane's TMPDIR is long, and the pane host's socket under the demo folder stops
+// listening past about a hundred bytes (docs/performance/README.md). stage-screenshots.sh deletes the
+// folder when it exits; this covers a kill it could not answer, since the folder holds a login.
+const demo = `/tmp/dashboard-shot-${process.pid}`;
+process.once('exit', () => rmSync(demo, { recursive: true, force: true }));
+const shots = shotFiles(options.out, options.themes);
+
+try {
+  await withInstance(demo, { launcher: 'stage-screenshots.sh', session: null, chats: null, settle: options.settle * 1000 }, async ({ page }) => {
+    await keys(page, ...options.chords);
+    await wait(500);
+    const settingsFile = path.join(demo, 'home/.config/dashboard/settings.json');
+    for (const { theme, file } of shots) {
+      if (theme === 'mocha') {
+        // The app watches its settings folder, so the window re-themes in place, keys and all.
+        writeFileSync(settingsFile, JSON.stringify({ ...JSON.parse(readFileSync(settingsFile, 'utf8')), theme: MOCHA }));
+        await retry(async () => {
+          const background = await page.evaluate(`document.documentElement.style.getPropertyValue('--background')`);
+          if (background !== MOCHA.background) throw new Error('the demo did not take the Mocha theme');
+        }, 10000, 100);
+        await wait(300);
+      }
+      const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
+      mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+      writeFileSync(file, Buffer.from(data, 'base64'));
+      console.log(`wrote ${file}`);
+    }
+  });
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+
+if (options.push) push(options.push, shots.map((shot) => shot.file));
+
+// Onto screenshots/<name>, a branch with no history of main's, through git's plumbing so neither the
+// worktree nor its index changes: the branch's files so far, these added or replaced at its top.
+function push(name, files) {
+  const branch = `screenshots/${name}`;
+  const git = (argv, input) => execFileSync('git', argv, { cwd: repository, encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'ignore'] }).trim();
+  // No such branch yet fails the fetch; so does a network that is down, which the push then reports.
+  let parent;
+  try { git(['fetch', '-q', 'origin', `refs/heads/${branch}`]); parent = git(['rev-parse', 'FETCH_HEAD']); } catch { parent = undefined; }
+  const existing = parent ? git(['ls-tree', parent]).split('\n') : [];
+  const added = files.map((file) => ({ name: path.basename(file), blob: git(['hash-object', '-w', path.resolve(file)]) }));
+  const tree = git(['mktree'], treeLines(existing, added).join('\n') + '\n');
+  const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', `Screenshots: ${name}`]);
+  execFileSync('git', ['push', '-q', 'origin', `${commit}:refs/heads/${branch}`], { cwd: repository, stdio: 'inherit' });
+  const remote = git(['remote', 'get-url', 'origin']);
+  for (const { name: file } of added) {
+    const url = rawUrl(remote, branch, file);
+    console.log(url ? `![${file.replace(/\.png$/, '')}](${url})` : `pushed ${file} to ${branch}`);
+  }
+}
+
+// Exits even if a socket the protocol client opened is still closing.
+setTimeout(() => process.exit(0), 100).unref();

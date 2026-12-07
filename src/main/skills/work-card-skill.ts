@@ -109,7 +109,9 @@ conflict after review, and one of them is thrown away.
   it for the pull request, use the project's browser, never Playwright or
   Claude in Chrome: the \`browser_\` tools, whose screenshot answers with the
   picture and whose \`browser_eval\` runs code or a script file in the page, or
-  \`node "$DASHBOARD_COMMAND" browser --help\`.
+  \`node "$DASHBOARD_COMMAND" browser --help\`. Screenshots of the project's
+  own app for a card that changes what it shows come the way its \`CLAUDE.md\`
+  or workflow docs name, when they name one, never from the running app.
 - When the project keeps its docs in \`docs/<feature>/\`:
   - update a feature's docs there by grep: \`grep -n\` its \`README.md\` for
     what you changed, and read a rule or decision only by its id

@@ -185,3 +185,6 @@ One line per merged change: date and why.
 - 2026-12-07 — CI fails a pull request with a user-facing change and no README edit (the
   `readme-ok` label skips it) and a command bundle requiring electron, because both stopped a
   release after the merge (workflow-decision-20)
+- 2026-12-07 — One command takes a pull request's screenshots: stages and launches the demo apart
+  from the running app, never shows What's new, shoots both themes, pushes, tears down only what
+  it started

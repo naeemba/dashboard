@@ -44,7 +44,12 @@ or docker compose up without -d, which never end, and a job still running after 
 // never name heavy runs apart.
 export const HEAVY_RUN_KINDS = 'A whole test suite, build, typecheck or lint (`pnpm check`, `pnpm test`, `tsc`, `eslint .`)'
   + ' never runs in your own Bash call';
-export const LIGHT_RUNS = 'One test file, a filter or one folder still runs in your own call: that is how to tell a failure from load.';
+// The most folders a targeted run names (jobs-decision-13): 2 or 3 were most of 32 refusals in a day,
+// each a rerun of the folders an edit touched (2026-12-07).
+export const MOST_FOLDERS = 3;
+export const LIGHT_RUNS = `Test files, a filter or up to ${MOST_FOLDERS} folders (never \`.\` or \`src\`) still run in your own call:`
+  + ' that is how to tell a failure from load. A `NAME=literal` set as a command of its own earlier on the line is read as its value; one set by `$( )` is not. An edit on'
+  + ' the line of a refused run does not run either: run it in a call of its own first.';
 
 export const HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with`
   + ' `node "$DASHBOARD_COMMAND" job run -- \'<command>\'`'

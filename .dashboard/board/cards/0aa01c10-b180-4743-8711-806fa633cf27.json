@@ -5,15 +5,23 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:23.581Z",
-  "updatedAt": "2026-12-07T14:47:41.498Z",
+  "updatedAt": "2026-12-07T15:04:42.122Z",
   "branch": "a-worker-report-keeps-its-head-the-done-not",
   "pullRequest": 592,
   "comments": [
     {
       "at": "2026-12-07T14:47:41.456Z",
       "body": "Pull request #592 opened: A worker's report keeps its head: notices and pane views cut in the middle, pane report prints it whole https://github.com/naeemba/dashboard/pull/592"
+    },
+    {
+      "at": "2026-12-07T15:03:22.389Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 3 findings in f84ce257: a report over 50,000 characters was cut twice (now once), stale tail/whole wording in comments and docs, and a new test that pane report keeps a long report whole. Round 2 re-review resolved all three. Nothing left open; CI green on the head commit."
+    },
+    {
+      "at": "2026-12-07T15:04:42.041Z",
+      "body": "Pull request #592 merged: A worker's report keeps its head: notices and pane views cut in the middle, pane report prints it whole https://github.com/naeemba/dashboard/pull/592"
     }
   ],
-  "column": "Review",
-  "order": 8
+  "column": "Done",
+  "order": 497
 }

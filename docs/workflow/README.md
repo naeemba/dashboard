@@ -104,6 +104,17 @@ a test that runs real git calls `useGitTestEnvironment()`, which gives it 60 s, 
 Under vitest `electron` is a stub that does nothing, so no test starts the Electron download
 (workflow-decision-15).
 
+## Screenshots
+
+A card that changes what the app shows puts pictures of it in the pull request's body, under the
+default theme and Catppuccin Mocha. One command takes them from a demo instance, never the running
+app (workflow-rule-1), and pushes them to the orphan branch `screenshots/<name>`:
+
+    node scripts/performance/screenshot.mjs shots/<state>.png <key> ... --push <card's branch>
+
+It prints the image lines to paste. Its options and what it starts and stops are in
+[performance](../performance/README.md#a-pull-requests-screenshots).
+
 ## How to release
 
     scripts/release.sh minor        # or major, or patch; /release minor in Claude Code runs the same
