@@ -17,7 +17,9 @@ right](docs/screenshots/terminals.png)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done. A pool holds them to 4 running in a
   project and 8 in all (`workers.cap`, `workers.totalCap`); a start past either is queued and
-  starts when a slot frees. Alt+W on the Claude screen lists main's workers and its queue, Enter
+  starts when a slot frees. `--model`, `--effort` and `--mode` on `pane start`, `pane run` and
+  `board ship` choose what the worker runs on (`workers.model` and `workers.effort` are the
+  defaults). Alt+W on the Claude screen lists main's workers and its queue, Enter
   goes to one, D withdraws a queued start. Each pane gets a range of ten ports of its own (`PORT`,
   `DASHBOARD_PORTS`), and on Linux each agent runs in a systemd scope capped at 4G of memory
   (`agents` in the settings), so one that runs away is killed alone and main is told why. A turn
@@ -52,7 +54,8 @@ right](docs/screenshots/terminals.png)
   agents sent with `dashboard feedback`, each entry linked to a card or ticked handled, the new ones
   first. [Manager](docs/manager/README.md), [Friction](docs/friction/README.md)
 - **Usage.** Tokens per project and per pane, from Claude Code's own logs: this five-hour window,
-  this week and all time. [Usage](docs/usage/README.md)
+  this week and all time. Alt+Q on a Claude screen, or a click on its plan meters, opens every
+  plan window by model with the budget and each project's tokens. [Usage](docs/usage/README.md)
 - **Settings and updates.** Ctrl+, edits every key, the theme, the font and the shell; the window's
   opacity is set in the file. A newer release is named on the status bar and installed with
   Ctrl+Shift+G. [Settings](docs/settings/README.md), [Updates](docs/updates/README.md)
