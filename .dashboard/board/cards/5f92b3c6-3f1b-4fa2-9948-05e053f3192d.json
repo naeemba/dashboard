@@ -5,14 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T14:12:03.069Z",
-  "updatedAt": "2026-12-07T14:15:21.495Z",
+  "updatedAt": "2026-12-07T14:21:40.324Z",
   "branch": "workers-start-without-the-plugins-synced-sk",
+  "pullRequest": 587,
   "comments": [
     {
       "at": "2026-12-07T14:15:21.495Z",
       "body": "Overlap: #585 (card 91b3f472) also edits README.md (the board paragraph) and docs/workers/decisions.md (the pane landed entry); this card touches other blocks of both, so going on."
+    },
+    {
+      "at": "2026-12-07T14:21:40.287Z",
+      "body": "Pull request #587 opened: Workers start without the claude.ai connectors, synced skills and two unused plugins https://github.com/naeemba/dashboard/pull/587"
     }
   ],
-  "column": "Doing",
-  "order": 1
+  "column": "Review",
+  "order": 5
 }
