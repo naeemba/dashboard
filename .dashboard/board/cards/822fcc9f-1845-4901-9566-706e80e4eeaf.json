@@ -1,0 +1,11 @@
+{
+  "id": "822fcc9f-1845-4901-9566-706e80e4eeaf",
+  "title": "No second review of a pull request whose loop finished when only merges from the base came since",
+  "notes": "new-crm #1444: its review loop had finished (2 rounds). Its worker merged main in for a conflict and was waiting on CI when the app restarted; the session was not resumed and the app started a fresh \"Review pull request #1444 … the app found it ready and marked it a draft\". Cost: a 9-minute loop, 6 subagents, 2 more commits, a flaky CI run, about 40 minutes later merge and roughly 3% of weekly usage, after which main reported \"nothing new can start\".\n\nWhy the app decided this is an inference (the head moved past the \"Review loop finished\" record by a merge-from-base commit); find the decision first.\n\nWanted: the review sweep does not start a new loop on a pull request whose card records a finished loop when every commit since is a merge from the base branch; it waits on CI for the new head, or tells main. A restart resumes a worker that was waiting on CI rather than dropping it. Test the decision.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-07T13:42:44.337Z",
+  "updatedAt": "2026-12-07T13:42:44.337Z",
+  "column": "Backlog",
+  "order": 7
+}
