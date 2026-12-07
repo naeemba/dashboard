@@ -11,6 +11,7 @@ import { browserFileReadRule } from '../browser/browser-files';
 import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
+import { heavyRunsRule, knowsChecks, NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
 import type { WorkerOff } from './worker-off';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
@@ -48,9 +49,10 @@ const BOARD_INSTRUCTIONS = [
 
 // What every worker is told, on a Claude screen or in a terminal: the board, which browser to use
 // whatever its brief says, that its heavy runs go to the job queue, as the guard every session the
-// app starts carries holds them (appSessionSettings), and when to send feedback. The one append a worker's session gets, so a new
-// way to start one cannot leave a rule out (dispatch.test.ts).
-export const WORKER_INSTRUCTIONS = `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${HEAVY_RUNS}\n${FEEDBACK_PROMPT}`;
+// app starts carries holds them (appSessionSettings), or in a project with no check the queue knows
+// that its checks run in its own call (heavyRunsRule), and when to send feedback. The one append a
+// worker's session gets, so a new way to start one cannot leave a rule out (dispatch.test.ts).
+export const workerInstructions = (projectPath: string) => `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${heavyRunsRule(projectPath)}\n${FEEDBACK_PROMPT}`;
 
 // The app's own commands, allowed in the settings of every session it starts (main's screen, a worker's
 // screen or terminal), so a fresh machine runs them with no rule copied into ~/.claude/settings.json.
@@ -66,8 +68,8 @@ const appCommandPermissions = (userData: string) => ({
     // Every verb, claim included: a claim of your tab is undone with the revoke key (docs/browser).
     'Bash(node "$DASHBOARD_COMMAND" browser *)',
     // Registering a heavy run is the way the guard sends one: refused in its own call, then asked here,
-    // would leave a worker no way to run its checks. Allowed unjudged, so job run takes nothing but heavy
-    // runs and their cd (onlyHeavyRuns, jobs-decision-6).
+    // would leave a worker no way to run its checks. Allowed unjudged, so job run takes nothing but checks
+    // and their cd (onlyChecks, jobs-decision-6).
     'Bash(node "$DASHBOARD_COMMAND" job *)',
     // The files `browser screenshot` and `browser eval` print the path of, outside every session's folder.
     browserFileReadRule(userData),
@@ -238,8 +240,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     BOARD_INSTRUCTIONS,
     'So a worker you dispatch on a card is never asked to move it either.',
     '',
-    `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you are not told of its`
-      + ' turn ending, and its result wakes it.',
+    knowsChecks(projectPath) ? `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you`
+      + ' are not told of its turn ending, and its result wakes it.' : NO_KNOWN_CHECKS,
     '',
     FEEDBACK_PROMPT,
   ].join('\n');
@@ -287,9 +289,9 @@ export function workerPrompt(prompt: string, dispatcherPath: string): string {
 }
 
 // What a worker runs under, started or resumed: the mode, model and effort main chose (auto mode when
-// it chose none), its hooks and the worker instructions.
-function workerFlags(id: string, userData: string, off: WorkerOff, choice: WorkerChoice): string[] {
-  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, off), '--append-system-prompt', WORKER_INSTRUCTIONS];
+// it chose none), its hooks and the worker instructions for its project.
+function workerFlags(id: string, projectPath: string, userData: string, off: WorkerOff, choice: WorkerChoice): string[] {
+  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, off), '--append-system-prompt', workerInstructions(projectPath)];
 }
 
 // The prompt is the argument, never typed into a session already running: what a live prompt box
@@ -303,7 +305,7 @@ export function workerArguments(
   return claudeArguments(shellCommand, [
     '--session-id', session,
     '--name', workerSessionName(projectPath, index),
-    ...workerFlags(id, userData, off, choice),
+    ...workerFlags(id, projectPath, userData, off, choice),
     workerPrompt(prompt, dispatcherPath),
   ]);
 }
@@ -312,7 +314,7 @@ export function workerArguments(
 // choice included, so it still works unasked on the same model and its hooks report to the pane it is in
 // now rather than the one it was in.
 export function workerResumeArguments(
-  shellCommand: string, id: string, session: string, userData: string, off: WorkerOff, choice: WorkerChoice,
+  shellCommand: string, id: string, projectPath: string, session: string, userData: string, off: WorkerOff, choice: WorkerChoice,
 ): string[] {
-  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, userData, off, choice)]);
+  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, projectPath, userData, off, choice)]);
 }

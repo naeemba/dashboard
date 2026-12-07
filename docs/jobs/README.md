@@ -61,13 +61,21 @@ Now:
   (jobs-decision-13).
 - **`job run` refuses in the guard's words** (`jobRunRefusal`): a line it does
   not take gets the guard's own refusal of it, or, when the guard lets it
-  through (`npx eslint a.ts b.ts`), that it runs in the agent's own call.
+  through (`sed -i … && npx vitest run a.test.ts`), that it runs in the agent's
+  own call. A command of no kind it knows (`python3 tech_news.py --check`) is
+  told it is not a suite the queue knows (jobs-decision-14).
 - **A subagent is told the queue as it starts**: the `--jobs` entry also hears
   `SubagentStart` and adds the heavy-run line, with `job run --wait`, to the
   subagent's context, as a worker's own prompt never reaches it (review and
   fix agents of a review loop included).
+- **Only a project with a check the queue knows is told the queue**
+  (`known-checks.ts`): a `package.json`, `Cargo.toml`, `go.mod`, Maven or
+  Gradle file, pytest setting or compose file at the top or one folder down.
+  Elsewhere main, workers, the review and subagents are told their checks run
+  in their own call (jobs-decision-14).
 - **A lone whole run is registered by the guard itself**: when the refused
-  line is the run and nothing else (`pnpm check`, `cd web && pnpm test`), the
+  line is the run and the checks beside it, and nothing else (`pnpm check`,
+  `cd web && pnpm test`, `npx tsc && npx eslint a.ts`), the
   guard sends it to the queue as `job run` would and refuses with the app's
   `registered jN` answer, so the agent only ends its turn (jobs-decision-11).
   A line with an edit, a pipe or a redirect, a workflow subagent's call, or one
@@ -80,8 +88,10 @@ Now:
   temporary folder of its own, removed when it ends (command-decision-15), and
   answers at once with the job's id and place. The agent ends its turn. The same
   command again in the same folder answers the job already registered
-  (jobs-decision-5). It takes only heavy runs and the `cd` before them
-  (jobs-decision-6), with a `VAR=value` before the program but never
+  (jobs-decision-5). It takes only checks it knows and the `cd` before them
+  (jobs-decision-6): a whole run, or a targeted one of a runner, linter or
+  script, alone or beside a whole one (`vitest related --run` and 60 files)
+  (jobs-decision-14), with a `VAR=value` before the program but never
   `NODE_OPTIONS`, whose refusal names the heap each job has on Linux and how
   to set one (jobs-decision-8); one that sets only a heap is dropped instead.
   A `cd`, before the first run, to a folder that is not there is tried from the

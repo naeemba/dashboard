@@ -122,7 +122,7 @@ a `$( )`, `sudo`, `env` or a `NODE_OPTIONS=` assignment (`NODE_OPTIONS=--import=
 every node the check starts; any other `VAR=` is jobs-decision-8's), a flag before the program that
 runs or fetches code (`--eval`, `npx --package=…`) or gives a value other than a number
 (`--inspect=0.0.0.0:9229`), or a flag anywhere naming a config, a code file or a flag of its own
-(`--config=…`, `--node-options=--require=…`) (`onlyHeavyRuns`). A program's other flags stay (`tsc
+(`--config=…`, `--node-options=--require=…`) (`onlyChecks`). A program's other flags stay (`tsc
 -p tsconfig.app.json`, `go test -race`): refusing them sent a worker to drop the flag that picked
 what to check. pnpm's `-r` is `--recursive` and stays (`pnpm run -r test`); bun's is `--preload`.
 The `job` command is allowed with no auto mode verdict (dispatch.ts) and the guards read only the
@@ -143,7 +143,7 @@ suite measured on 2026-11-30 ran minutes, not tens of them.
 ## jobs-decision-7: The heavy-run check routes work, it is not a security boundary
 
 Decided by the user on 2026-11-30, when #497's review rounds kept finding flags that get past
-`onlyHeavyRuns` and `runsHeavy` (`mvn group:plugin:goal`, `npx` with a package from a URL,
+`onlyChecks` and `runsHeavy` (`mvn group:plugin:goal`, `npx` with a package from a URL,
 `pnpm --registry=…`, a setup file with no `.js` ending). The check exists to send a machine's heavy
 runs to the queue a few at a time. It does not decide what an agent may run: the agent already has
 an unrestricted Bash, so a command that gets past the check runs, as a job, with the same rights it
@@ -166,7 +166,7 @@ off Linux a job runs unscoped) and the way to set a heap by hand, before the pro
 `node --max-old-space-size=N node_modules/typescript/bin/tsc` (a bin name such as `tsc` is read as a
 file in the job's folder, and pnpm's `node_modules/.bin/tsc` is a shell script). Accepting the flag
 and dropping it was turned down (and later taken, in jobs-decision-9): the door would rewrite the
-command, which the guard never does (jobs-decision-1), and a second rule beside `onlyHeavyRuns`
+command, which the guard never does (jobs-decision-1), and a second rule beside `onlyChecks`
 would decide the same words. Any other `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x
 npm run build -w frontend` was refused, and a build that needs one had no way through the queue),
 when its value is no flag and names no code, as a flag's value is read; the check is no security
@@ -192,7 +192,7 @@ refusal (jobs-decision-8) did not stop it: 4 of 8 refusals still carried
 `workflow/heavy-runs.ts`), by the door before it reads the line and by the guard in the line it
 hands back, so the job runs with the scope's own heap, which fits it where a bigger one is killed by
 it. This reverses jobs-decision-8's refusal of the drop: the rewrite shows, as the registered job
-and its result name the command without it, and `onlyHeavyRuns` alone still decides what the line
+and its result name the command without it, and `onlyChecks` alone still decides what the line
 may hold, any other `NODE_OPTIONS` included. Off Linux, where a job runs unscoped, the dropped heap
 is not replaced; `node --max-old-space-size=N <program>.js` still sets one.
 
@@ -294,3 +294,30 @@ refusal said only "the rest of it". The rest is split at the line's first heavy 
 before it runs first in a call of its own, and what stood after it (`pnpm check && git push`) only
 once the job has ended, or the push would go out unchecked. The rule every session and subagent is
 given (`LIGHT_RUNS`) says the same.
+
+## jobs-decision-14: job run takes a targeted run it knows, and a project with no known check is told so
+
+Asked by the retro of 2026-12-06 to 2026-12-07, from the session logs and the friction log. Three
+refusals ran in circles. `npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx`
+was refused four times in 71 s, by the guard and then three times by job run (one an identical
+retry), as part of it was targeted: 7 such refusals came in 4 sequences in one project. `vitest
+related --run` with 60 files was refused by job run as no whole run, then ran 90 s in the agent's
+own call, twice. And in a Python project whose only check is `python3 tech_news.py --check`, half a
+second, 14 review subagents sent it to job run because the SubagentStart text said a whole check
+never runs in their own call; each was told about targeted runs, which it was not.
+
+So a job may hold any check the queue knows (`runsCheck` beside `runsHeavy` in
+`workflow/heavy-runs.ts`): a whole run, or a runner, linter or script given what to run, which the
+same words naming the project's root as well would make whole. A targeted run the agent chose to
+queue is taken alone or beside a whole one; anything else beside it is refused as before, as the
+door runs unjudged (jobs-decision-6). The guard hands back such a line whole, and registers it
+itself as it does a lone run (jobs-decision-11), rather than asking for the targeted part after the
+job. A line with no check the queue knows is answered as that, ``\`python3 tech_news.py --check\`
+is not a suite the job queue knows … run it in your own call``, not with the targeted-run wording.
+
+The queue's rule (the main's and every worker's prompt, the review's, and the SubagentStart text) is
+given only in a project with a check the queue knows (`jobs/known-checks.ts`): a `package.json`,
+`Cargo.toml`, `go.mod`, Maven or Gradle file, a pytest setting or a compose file in the project's
+folder or one folder down. A project with none is told its checks run in the agent's own call. A
+`cargo test name`, `go test ./pkg` or `gradle test --tests X` reads as no check, as before: it runs
+in the agent's call, which is where a targeted run belongs.

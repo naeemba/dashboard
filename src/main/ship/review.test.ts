@@ -1,3 +1,4 @@
+import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { describe, expect, it } from 'vitest';
 import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
@@ -126,6 +127,11 @@ const WORKFLOW = '/home/u/.claude/workflows/pr-loop.js';
 
 describe('reviewPrompt', () => {
   const prompt = reviewPrompt(CARD, 12, '/work/api', true, 'github', WORKFLOW, 'was ready');
+
+  // A folder with no check the queue knows: the review is told its checks run in its own call (jobs-decision-14).
+  it('tells the job queue only to a project with a check it knows', () => {
+    expect(prompt).toContain(NO_KNOWN_CHECKS);
+  });
 
   it('quotes the project path, which is allowed a space in it', () => {
     expect(reviewPrompt(CARD, 12, '/work/my api', true, 'github', WORKFLOW, 'was ready')).toContain("cd '/work/my api' &&");

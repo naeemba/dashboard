@@ -256,10 +256,18 @@ describe('the run-time ceiling', () => {
     expect(saved().jobs).toEqual([]);
   });
 
+  // Refused by job run on 2026-12-06, a chain four times in 71 s and `vitest related` twice: a targeted
+  // run the agent chose to queue is taken, alone or beside a whole one (jobs-decision-14).
+  it.each(['npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx', 'npx eslint src/a.ts src/b.ts src/c.ts',
+    'pnpm lint src/main && cd ../backend && npx eslint src/a.ts src/b.ts', 'npx vitest related --run src/a.ts src/b.ts'])('registers %s', async (command) => {
+    const { run } = queueWith();
+    expect(await run(command)).toEqual({ output: expect.stringMatching(/^registered job j1/) });
+  });
+
   // Refused by job run on 2026-12-06 (ab08740d, 1d330cf3, 405c01ec): each answered as the guard answers it.
   it.each([
-    ['npx eslint src/a.ts src/b.ts src/c.ts', 'runs in your own call'],
-    ['pnpm lint src/main && cd ../backend && npx eslint src/a.ts src/b.ts', 'runs in your own call'],
+    ['python3 tech_news.py --check', 'is not a suite the job queue knows'],
+    ['sed -i s/a/b/ x.ts && npx vitest run src/a.test.ts', 'runs in your own call'],
     ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', 'Nothing on this line ran, `pnpm install --frozen-lockfile` included'],
     ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', `Register it with ${jobRunLine('vitest run src/a src/b src/c src/d')}`],
   ])('refuses %s in the guard\'s words', async (command, words) => {

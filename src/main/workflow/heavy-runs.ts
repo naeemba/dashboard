@@ -18,6 +18,7 @@ import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
 import { HEAVY_RUN_KINDS, LIGHT_RUNS, LONGEST_BASH_MS, MOST_FOLDERS } from '../jobs/job-cli';
+import { knowsChecks, NO_KNOWN_CHECKS } from '../jobs/known-checks';
 
 // What may stand before the program a process's argv or a command line runs, with its flags,
 // assignments and timeout's duration: `timeout 600 pnpm test`, `node --max-old-space-size=4096
@@ -235,6 +236,14 @@ export function heavyReason(words: readonly string[]): string | undefined {
 // Whether these words run a whole suite, build, typecheck or lint (heavyReason).
 export const runsHeavy = (words: readonly string[]) => heavyReason(words) !== undefined;
 
+// Whether these words run a check the queue knows: a whole run, or a runner, linter or script given
+// what to run, which the same words naming the project's root as well would make whole (`npx eslint
+// a.ts`, `vitest related --run` and 60 files). job run takes one beside a whole run, or alone when the
+// agent chose to queue it (jobs-decision-14). `npx tsc --noEmit -p . && npx eslint a.tsx` was refused
+// four times in 71 s, as part of it was targeted (2026-12-06).
+// ponytail: a targeted `cargo test name`, `go test ./pkg` or `gradle test --tests X` reads as no check.
+export const runsCheck = (words: readonly string[]) => runsHeavy(words) || runsHeavy([...words, '.']);
+
 // A package manager's script that serves or watches and never ends: `pnpm dev`, `npm run start:api`,
 // `pnpm test:watch`.
 const SERVING_SCRIPT = /^(?:dev|start|serve|preview)(?::|$)|(?:^|:)watch(?::|$)/;
@@ -388,7 +397,7 @@ export function leavesScope(command: string): boolean {
     || writtenWords(part).some((word) => CGROUP_PROCS.test(word)));
 }
 
-// What a job may hold: heavy runs and the `cd`s that reach their folder, with no redirect, command
+// What a job may hold: checks (runsCheck) and the `cd`s that reach their folder, with no redirect, command
 // substitution, sudo, env or xargs. A `VAR=value` before the program is taken (`BUILD_PATH=/tmp/x npm run
 // build`) when its value is no flag and names no code, as a flag's is read, and its name is not
 // NODE_OPTIONS: that loads code into every node the run starts. One that sets only a heap is dropped
@@ -438,7 +447,7 @@ const plainWord = (word: string) => (word.startsWith('-') ? !LOADS_CODE.test(wor
 
 const plainAssignment = (word: string) => !word.startsWith('NODE_OPTIONS=') && !LOADS_CODE.test(word);
 
-function holdsOnlyHeavyRuns(part: string): boolean {
+function holdsOnlyChecks(part: string): boolean {
   if (SUBSTITUTES.test(part)) return false;
   if (invocation(part, 'cd') !== null) return true;
   const allWords = wordsOf(part);
@@ -448,16 +457,16 @@ function holdsOnlyHeavyRuns(part: string): boolean {
   const { before, own } = launcherWords(words);
   return allWords.slice(0, programStart).every(plainAssignment) && words.every(plainWord)
     && ![...before, ...own].some((word) => EVALUATES.test(word))
-    && before.every((word) => !word.includes('=') || NUMBER_VALUE.test(word)) && runsHeavy(words);
+    && before.every((word) => !word.includes('=') || NUMBER_VALUE.test(word)) && runsCheck(words);
 }
 
-export const onlyHeavyRuns = (command: string) => simpleCommands(command).every(holdsOnlyHeavyRuns);
+export const onlyChecks = (command: string) => simpleCommands(command).every(holdsOnlyChecks);
 
 // A NODE_OPTIONS that sets only a heap, before a program (`NODE_OPTIONS=--max-old-space-size=12288 tsc`)
 // or exported ahead of the line (`export NODE_OPTIONS=--max-old-space-size=6144 && pnpm check`): 4 of 8
 // job run refusals in a sweep of 51 sessions (2026-12-02). It loads no code, and on Linux the job's own
 // heap (JOB_HEAP_FLAG) fits the scope where a bigger one is killed by it, so the line is taken without
-// it. Any other NODE_OPTIONS stays on the line, for onlyHeavyRuns to refuse.
+// it. Any other NODE_OPTIONS stays on the line, for onlyChecks to refuse.
 const HEAP_ONLY = String.raw`NODE_OPTIONS=(["']?)--max-old-space-size=\d+\1`;
 const EXPORTED_HEAP = new RegExp(String.raw`(?<=(?:^|[;&|(\n])\s*)export\s+${HEAP_ONLY}\s*(?:&&|;|\n|$)\s*`, 'g');
 const HEAP_ASSIGNMENT = new RegExp(String.raw`(?<=(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*)${HEAP_ONLY}\s+`, 'g');
@@ -482,7 +491,7 @@ export function missingFolder(command: string, folder: string, exists: (path: st
 // `sh -c` or `find -exec` (allCommands), its subshell, and the wrappers its program is read past (as
 // written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps
 // its timeout, `stdbuf -o L pnpm test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
-// `&&`: the line the guard hands back, which onlyHeavyRuns takes. The rest of the line is left out.
+// `&&`: the line the guard hands back, which onlyChecks takes. The rest of the line is left out.
 const heavyReading = (bare: string) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
 
 function heavyParts(command: string): string[] {
@@ -521,13 +530,14 @@ export const registerLine = (command: string, subagent: boolean) => (subagent
   ? `${jobRunLine(command, true)} ${WAIT_IN_CALL}`
   : `${jobRunLine(command)}, ${END_TURN}`);
 
-// The line a command is when it is a whole run and nothing else, the job the guard registers itself
-// (jobs-decision-11), or null. A line with anything else, a redirect or a pipe to tail too, is
-// refused as before: `sed -i … && pnpm test` registered alone would test the code before the edit.
+// The line a command is when it holds a whole run and nothing a job may not hold (onlyChecks), the
+// job the guard registers itself (jobs-decision-11), or null: `pnpm check`, or `npx tsc && npx eslint
+// a.ts` with its targeted run (jobs-decision-14). A line with anything else, a redirect or a pipe to
+// tail too, is refused as before: `sed -i … && pnpm test` registered alone would test the code before the edit.
 export function loneHeavyRun(command: string): string | null {
   if (leavesScope(command) || !startsHeavyRun(command) || feedsHeavyRun(command) || startsRootedRun(command)) return null;
-  const heavy = heavyPart(command);
-  return onlyHeavyRuns(heavy) && heavy === withoutHeap(command) ? heavy : null;
+  const whole = withoutHeap(command);
+  return onlyChecks(whole) ? whole : null;
 }
 
 // The refusal of a line the guard registered itself: `answer` is the app's, which names the job and
@@ -647,7 +657,7 @@ const runAfter = (after: string) => (after === '' ? '' : `Run \`${after}\` only 
 // guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
 // this, so the two never answer one command apart. The line is read with its literal variables
 // substituted (withLiterals), and the lines it hands back are too: only here, as a literal assignment
-// is a command of its own, so loneHeavyRun and onlyHeavyRuns never take a line holding one.
+// is a command of its own, so loneHeavyRun and onlyChecks never take a line holding one.
 // `subagent` names registerLine's wait.
 function heavyRunAdvice(written: string, subagent: boolean): string | undefined {
   const command = withLiterals(written);
@@ -669,17 +679,21 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
   }
   const heavy = heavyPart(command);
   const opens = opening(rest, tripped(command));
-  if (!onlyHeavyRuns(heavy)) {
+  if (!onlyChecks(heavy)) {
     return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
-      + ` own call, and job run takes only the run and the cd before it: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
+      + ` own call, and job run takes only checks and the cd before them: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
   }
   if (startsRootedRun(command)) {
     return `${opens} A test runner rooted at /, the home folder or /tmp crawls every file under it, even for one`
       + ' test file, past the memory a pane has: put the test file in the worktree and run it there with no root option.';
   }
+  // A line job run takes as it is, a targeted run beside the whole one, is handed back whole.
+  const whole = withoutHeap(command);
+  const job = onlyChecks(whole) ? whole : heavy;
+  const sides = job === whole ? '' : `${runBefore(before)}${runAfter(after)}`;
   return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a`
-    + ` time on the machine, never in your own call. ${runBefore(before)}${runAfter(after)}Register it with ${register(heavy)}`
+    + ` time on the machine, never in your own call. ${sides}Register it with ${register(job)}`
     + ` Files, a filter or up to ${MOST_FOLDERS} folders run here as before.`;
 }
 
@@ -691,13 +705,20 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
   return advice === undefined ? undefined : hookRefusal(advice);
 }
 
-// Why job run refuses a line onlyHeavyRuns does not take: the guard's own refusal of that line, or,
-// for a line the guard lets through, that it runs in the agent's own call. `npx eslint a.ts b.ts` was
-// refused by job run with only what a job may hold, after the guard had let it through (2026-12-06).
+// Whether any command of a line, read as heavyParts reads it, runs a check the queue knows (runsCheck).
+const holdsKnownCheck = (command: string) => anyCommand(command, (bare) => readings(withoutHeap(bare)).some(({ words }) => !SKIPPED.test(words[0]) && runsCheck(words)));
+
+// Why job run refuses a line onlyChecks does not take: the guard's own refusal of that line, or, for a
+// line the guard lets through, that it runs in the agent's own call, worded for a command the queue
+// knows of no kind apart: `python3 tech_news.py --check` was told about targeted runs, 14 times in a
+// day (2026-12-06).
 export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdvice(command, subagent)
-  ?? 'job run takes only whole test suites, builds, typechecks and lints, and nothing on this line is one: files, a filter'
-    + ` or up to ${MOST_FOLDERS} folders are a targeted run (\`npx eslint a.ts b.ts\`, \`npx vitest run src/a.test.ts lib/payees\`),`
-    + ' which runs in your own call.';
+  ?? (holdsKnownCheck(command)
+    ? 'Nothing on this line is a whole test suite, build, typecheck or lint, and job run takes only checks and the cd'
+      + ` before them: files, a filter or up to ${MOST_FOLDERS} folders are a targeted run (\`npx vitest run src/a.test.ts\`),`
+      + ' which runs in your own call.'
+    : `\`${cutShown(command)}\` is not a suite the job queue knows (a test runner, typecheck, linter or build:`
+      + ' `pnpm test`, `tsc`, `eslint .`, `cargo test`, `pytest`): run it in your own call.');
 
 // What a subagent is told as it starts (the SubagentStart hook, guard-program.ts): the worker's line
 // on heavy runs (HEAVY_RUNS) never reaches a subagent's prompt, and 15 of 26 refusals in a day were
@@ -705,8 +726,12 @@ export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdv
 // refusal says (registerLine).
 const SUBAGENT_HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with ${registerLine('<command>', true)} ${LIGHT_RUNS}`;
 
-// The SubagentStart hook's answer, which Claude Code adds to the subagent's context.
-export const SUBAGENT_START_ANSWER = JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: SUBAGENT_HEAVY_RUNS } });
+// The SubagentStart hook's answer, which Claude Code adds to the subagent's context: the queue's line
+// in a project with a check it knows, else that its checks run in the subagent's own call
+// (knowsChecks, jobs-decision-14).
+export const subagentStartAnswer = (folder: string) => JSON.stringify({ hookSpecificOutput: {
+  hookEventName: 'SubagentStart', additionalContext: knowsChecks(folder) ? SUBAGENT_HEAVY_RUNS : NO_KNOWN_CHECKS,
+} });
 
 // A process's command line as a message names it, cut at LONGEST_SHOWN.
 export const shownCommand = ({ commandLine }: Pick<RunningProcess, 'commandLine'>) => cutShown(commandLine);

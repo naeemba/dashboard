@@ -2,7 +2,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { existingRealPath, hookAnswer, linkTargets } from './guard-program';
-import { mkdirSync, realpathSync, symlinkSync } from 'node:fs';
+import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runningProcess } from './running-app-guard';
 
@@ -78,10 +79,17 @@ describe('board guard', () => {
   });
 
   it('tells a subagent the job queue as it starts, as the jobs entry only', async () => {
-    const start = JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'a21fe819', agent_type: 'general-purpose' });
-    const answer = JSON.parse(await hookAnswer(start, '/app/board.js', 'board.js', nothing, '/p', true)) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
-    expect(answer.hookSpecificOutput).toEqual({ hookEventName: 'SubagentStart', additionalContext: expect.stringContaining('job run --wait') });
-    expect(await hookAnswer(start, '/app/board.js', 'board.js', nothing, '/p', false)).toBe('');
+    const node = temporaryFolder('subagent-start-');
+    writeFileSync(path.join(node, 'package.json'), '{}');
+    const start = (cwd: string) => JSON.stringify({ hook_event_name: 'SubagentStart', agent_id: 'a21fe819', agent_type: 'general-purpose', cwd });
+    const context = async (cwd: string) => (JSON.parse(await hookAnswer(start(cwd), '/app/board.js', 'board.js', nothing, '/p', true)) as {
+      hookSpecificOutput: { hookEventName: string; additionalContext: string } }).hookSpecificOutput;
+    expect(await context(node)).toEqual({ hookEventName: 'SubagentStart', additionalContext: expect.stringContaining('job run --wait') });
+    expect(await hookAnswer(start(node), '/app/board.js', 'board.js', nothing, '/p', false)).toBe('');
+    // tech-news-channel's only check is `python3 tech_news.py --check`: 14 subagents sent it to job run (2026-12-06).
+    const python = temporaryFolder('subagent-start-');
+    writeFileSync(path.join(python, 'tech_news.py'), '');
+    expect((await context(python)).additionalContext).toBe(NO_KNOWN_CHECKS);
   });
 
   it('registers a lone whole run itself, and leaves the rest to the plain refusal', async () => {

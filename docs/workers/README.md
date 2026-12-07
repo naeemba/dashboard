@@ -7,7 +7,7 @@ after a restart, by pane.restore (docs/actions).
 
 Main and every worker, in a terminal or on a Claude screen, are told about the
 board in their system prompt (`BOARD_INSTRUCTIONS` in `dispatch.ts`; a worker's,
-`WORKER_INSTRUCTIONS`, adds which browser to use, browser-decision-12) and run the
+`workerInstructions`, adds which browser to use, browser-decision-12) and run the
 board guard hook beside their own, so none of them hand-edits a card or moves a
 shipped one (board-decision-8).
 

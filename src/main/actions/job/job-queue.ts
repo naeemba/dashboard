@@ -2,7 +2,7 @@ import type { Refused } from '../../../shared/app/bridge';
 import { failureText } from '../../../shared/errors/failure';
 import type { JobSettings } from '../../../shared/settings/job-settings';
 import { jobLog } from '../../jobs/job-command';
-import { jobRunRefusal, missingFolder, onlyHeavyRuns, startsForever, withoutHeap } from '../../workflow/heavy-runs';
+import { jobRunRefusal, missingFolder, onlyChecks, startsForever, withoutHeap } from '../../workflow/heavy-runs';
 import { textValues, type SavedJobs } from '../../jobs/job-store';
 import { LONGEST_BASH_MS, NO_COMMAND } from '../../jobs/job-cli';
 import { isRecord } from '../../../shared/app/is-record';
@@ -205,9 +205,9 @@ function runInput(raw: Record<string, unknown>): RunInput | Refused {
   if (!isFilledText(folder) || !isFilledText(pane) || !isFilledText(paneProject)) return { refused: 'job run runs only in a pane the app opened' };
   if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
   if (startsForever(command)) return { refused: NEVER_ENDS };
-  // The door is allowed with no classifier verdict (dispatch.ts), so it runs nothing but heavy runs,
+  // The door is allowed with no classifier verdict (dispatch.ts), so it runs nothing but checks and their cd,
   // and says why in the guard's own words (jobRunRefusal).
-  if (!onlyHeavyRuns(command)) return { refused: jobRunRefusal(command, raw.wait === true) };
+  if (!onlyChecks(command)) return { refused: jobRunRefusal(command, raw.wait === true) };
   return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false, ...(raw.wait === true && { waits: true }) } };
 }
 

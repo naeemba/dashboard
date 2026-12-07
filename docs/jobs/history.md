@@ -51,3 +51,7 @@ One line per merged change: date and why.
 - 2026-12-07 — up to three folders are a targeted run, a literal `NAME=value` on the line is read
   as its value, and the refusal leads with what tripped it and names the edit that did not run: 25
   of 32 refusals in a day held only two or three folders, and 16 lost an edit with the check
+- 2026-12-07 — job run takes a targeted run of a runner or linter, alone or beside a whole one,
+  answers a command it does not know as that, and a project with no check it knows is told its
+  checks run in the agent's own call: a chain was refused four times in 71 s, and 14 subagents sent
+  a Python project's half-second check to the queue (jobs-decision-14)
