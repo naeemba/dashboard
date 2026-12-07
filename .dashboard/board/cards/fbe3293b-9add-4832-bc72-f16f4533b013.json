@@ -1,0 +1,11 @@
+{
+  "id": "fbe3293b-9add-4832-bc72-f16f4533b013",
+  "title": "/adopt-docs adds the union merge for history.md, and pr land merges the base itself when only those files conflict",
+  "notes": "new-crm: `pr land 1437 && pr land 1440` → \"conflicts with main: docs/roadmaps/storefront-fred.md, docs/storefront/history.md\"; three history.md conflicts in a day, each two pull requests appending at the end. One cost main 6 calls and a CI run, one a 3.5-minute subagent run with a full check. The dashboard repo has `docs/**/history.md merge=union` in .gitattributes; src/main/skills/adopt-docs-skill.ts does not write it and new-crm has none.\n\nWanted: /adopt-docs adds that line (skills-decision-2: the docs pattern and the skill change together). Verify whether GitHub's mergeability check honours merge attributes; if it does not, pr land does the merge of the base locally when every conflicted file is a union-merge file, pushes and goes on waiting.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-07T13:44:38.925Z",
+  "updatedAt": "2026-12-07T13:44:38.925Z",
+  "column": "Backlog",
+  "order": 23
+}
