@@ -980,8 +980,8 @@ because "the hook knows nothing of what the worker did"; since the Stop hook sen
   resumed from before this still carries. A SendMessage still sent is heard as before and covers the
   stop, so no notice follows it.
 - **Only a finished stop carries the whole message.** A pause past its ceiling, a session that ended
-  on its own, and a stop whose hook sent no message keep the old wording and the 600-character tail
-  on one line: none of them is the worker saying it is done.
+  on its own, and a stop whose hook sent no message keep the old wording and 600 characters on one
+  line, both ends of it since workers-decision-21: none of them is the worker saying it is done.
 - **A finished stop's notice is told when the worker is let go of, not dropped.** The review sweep
   starts a review in a free pane once the worker's turn ends, which can be the worker's own pane
   inside the 10-second settle; forgetting the worker then would have thrown the report away. Told at
@@ -1055,7 +1055,7 @@ a subagent's from 28,052 to 20,705, and no worker used any of them in the week m
 
 **A finished notice carries at most 4000 characters of the worker's last message: its first and last
 2000 with `… N characters cut …` between, and a line saying `pane report <id>` prints the whole of
-it. The app keeps the whole message, up to 50,000 characters, for `pane report`, which answers it
+it. The app keeps the whole message, uncut, for `pane report`, which answers it
 after a release too, until another worker takes the pane** (`done-report.ts`'s `cut`). A retro of
 the sessions on 2.69.1 and 2.70.0 (2026-12-06 to 2026-12-07) found 7 of 20 worker reports cut to
 their last 4000 characters, one of 8,813 with more than half gone. Workers open with the outcome and
@@ -1067,9 +1067,11 @@ summary reached the person without the worker's verdict.
   a head-only cut would drop the same way.
 - **The notice stays at 4000.** It is main's prompt, read whole on every report; a longer report is
   rare and `pane report` has all of it.
-- **50,000 is a bound, not a cut anyone meets.** It keeps a runaway message out of the app's
-  memory. The hook sends the message whole and the app alone cuts it: cut in both, a runaway one
-  was cut twice, with a second mark inside the first.
+- **The app keeps the message uncut.** A first version bounded it at 50,000 characters, with a
+  mark inside, and every view then cut that stored text again: a 100,000-character message reached
+  main as `… 46,029 characters cut …` when 96,000 were, with a promise that `pane report` printed
+  the whole of it. The hook sends the message whole, so the app is the one place it could be cut,
+  and one turn's text is bounded by the model's output limit already.
 - **Every one-line view is cut the same way**, for the same reason: a paused or stopped notice's
   600, and the 200 of `pane list --reports` and `pane status` (`oneLineCut`). Why a session ended
   keeps its tail: the error is at the end.

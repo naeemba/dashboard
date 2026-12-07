@@ -13,7 +13,7 @@ import { PANE_ADDRESS, paneLink } from './pane-link';
 // `ended` is why its session ended on its own, for a worker whose Claude died rather than stopped
 // (the out-of-memory kill among them, out-of-memory.ts), so main is not left to guess from a bare stop.
 // A worker that finished with a last message is not asked to send a report of its own (reportAsk):
-// that message is its report, so main gets the whole of what was kept of it, lines and all.
+// that message is its report, so main gets it lines and all, cut in its middle past NOTICE_KEPT.
 export function doneReport(name: string, id: string, row: string, paused = false, lastMessage?: string, ended?: string): string {
   if (!paused && ended === undefined && lastMessage !== undefined) {
     const kept = cut(lastMessage, NOTICE_KEPT);
@@ -21,8 +21,8 @@ export function doneReport(name: string, id: string, row: string, paused = false
     return `${name} in pane ${id} (${paneLink(id)}) ${FINISHED} ${ROW}${row}. ${REPORT}${whole}\n\n${kept}`;
   }
   const what = paused ? PAUSED : STOPPED;
-  const why = ended === undefined ? '' : ` ${ENDED}${oneLineTail(ended, NOTICE_TAIL).replace(/\.$/, '')}.`;
-  const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${oneLineCut(lastMessage, NOTICE_TAIL)}`;
+  const why = ended === undefined ? '' : ` ${ENDED}${oneLineTail(ended, NOTICE_ONE_LINE).replace(/\.$/, '')}.`;
+  const said = lastMessage === undefined ? '' : ` ${LAST_SAID}${oneLineCut(lastMessage, NOTICE_ONE_LINE)}`;
   return `${name} in pane ${id} (${paneLink(id)}) ${what} ${ROW}${row}.${why}${said}`;
 }
 
@@ -40,13 +40,11 @@ export function stallNotice(name: string, id: string, minutes: number, row: stri
   return `${name} in pane ${id} (${paneLink(id)}) has shown no sign of life for ${minutes} minutes: ${what} ${ROW}${row}.`;
 }
 
-// How much of a worker's last message the app keeps for `pane report`: the whole of any report a worker
-// writes (the longest of 20 read ran 8,813 characters), bounded only so a runaway message cannot sit in
-// the app. A finished notice carries NOTICE_KEPT of it, and a paused or ended one NOTICE_TAIL on one
-// line (workers-decision-21).
-export const LAST_MESSAGE_KEPT = 50_000;
+// How much of a worker's last message its notice carries: the app keeps all of it for `pane report`
+// (the longest of 20 reports read ran 8,813 characters). A finished notice carries NOTICE_KEPT of it,
+// and a paused or ended one NOTICE_ONE_LINE on one line (workers-decision-21).
 const NOTICE_KEPT = 4000;
-const NOTICE_TAIL = 600;
+const NOTICE_ONE_LINE = 600;
 
 export function tail(text: string, characters: number): string {
   return text.length <= characters ? text : `…${text.slice(-characters)}`;

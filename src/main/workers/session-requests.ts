@@ -11,7 +11,7 @@ import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
-import { cut, doneReport, LAST_MESSAGE_KEPT, PAUSE_CEILING_MS, oneLine, stallNotice } from '../../shared/workers/done-report';
+import { doneReport, PAUSE_CEILING_MS, oneLine, stallNotice } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
@@ -623,7 +623,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
     if (state === 'running') failures.working(id);
     if (onAppTurn(id, state, told)) return answered('');
-    if (told.lastMessage !== undefined) lastMessages.set(id, cut(told.lastMessage, LAST_MESSAGE_KEPT));
+    if (told.lastMessage !== undefined) lastMessages.set(id, told.lastMessage);
     if (state === 'running') {
       endings.delete(id);
       prompts.prompted(id, told.promptSource, told.handed === true);

@@ -282,7 +282,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   prints the whole of it. A pause past its ceiling or a session that ended on
   its own ends `Its last message: ` and 600 on one line, cut the same way.
   `pane report <id>` prints the pane's line from `pane list` and the whole
-  message (up to 50,000 characters), kept while the worker works again and
+  message, uncut, kept while the worker works again and
   dropped when the pane is run again or released (workers-decision-1,
   workers-decision-18, workers-decision-21). Once the pane is
   released and not open again, `pane report <id>`, from any project, answers
