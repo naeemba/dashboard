@@ -1,0 +1,11 @@
+{
+  "id": "a6edead2-6615-462c-9525-f729552e4dd4",
+  "title": "job run answers: the verdict is the last line too, a subagent is told the --wait form, and --wait is not backgrounded",
+  "notes": "- Review subagents piped the answer through tail in 4 of 9 `job run --wait` calls; in 2 the header `job jNNN …: exit 0 after …` was cut and the pipe replaced the exit code with tail's. Both reported lint, typecheck and tests passing from the vitest summary alone. A failing job whose last 25 lines look clean would be reported as passing.\n- A workflow subagent called the job_run MCP tool and got \"End your turn now: its exit code… are typed into this session\"; a subagent cannot end its turn and wait. It re-ran with --wait (tsc ran twice) and the first job's result woke the parent worker for a needless turn. Main then reported a false \"rule slip\" to the person.\n- Two fixers passed run_in_background to `job run --wait` and had to tail the task output file.\n\nWanted: the verdict (`j893: exit 0`) printed as the last line as well as the first; job_run called from a subagent either waits and answers inline or answers \"you are a subagent: use job run --wait in a call of its own\"; the prompts name the --wait form for subagents; --wait says in its usage and its first line not to background or pipe it (or the Bash hook refuses a pipe after it, since the answer is already bounded).\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:42:16.793Z",
+  "updatedAt": "2026-12-07T13:42:16.793Z",
+  "column": "Backlog",
+  "order": 3
+}
