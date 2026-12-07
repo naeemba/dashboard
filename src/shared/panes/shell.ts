@@ -168,7 +168,7 @@ export function claudeArguments(shellCommand: string, words: readonly string[]):
 // A session the app resumes as a card's agent, after a restart, starts the way the ship started it:
 // the pane's only process, so the pane reads as the agent's for as long as Claude Code runs. The id is
 // a UUID by the time it gets here — claude-resume.ts refuses anything else — so it needs no quoting.
-// `flags` are the model and effort it was started on, each quoted.
+// `flags` are the model, effort and mode it was started on (a mode only when one was chosen), each quoted.
 export function agentResumeArguments(shellCommand: string, session: string, flags: readonly string[] = []): string[] {
   return asPaneProcess(shellCommand, ['claude', '--resume', session, ...flags.map((flag) => programWord(flag, shellCommand))].join(' '));
 }
