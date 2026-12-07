@@ -1106,3 +1106,32 @@ typed into each pane, and subagents with a pinned model stayed where they were.
   so the work-card skill names no model, only its effort.
 - **Left out**: remapping `ANTHROPIC_DEFAULT_*_MODEL`, a list of allowed models, and the per-stage
   defaults themselves (the review loop's are the pr-loop repository's).
+
+## workers-decision-23: Main moves a running worker onto another model with `pane model`
+
+**`pane model <id> <name>` (and the `pane_model` tool) moves a running worker onto another model
+without losing its conversation** (`src/main/actions/pane/model.ts`). Asked on 2026-12-07 for
+"opus everywhere": main typed `pane send <id> "/model opus"` into six workers and none switched.
+`pane send` had appended the report ask, so the command's argument was `opus` and the ask, and a
+worker on a Claude screen takes sent text as a prompt, where `/model` is the screen's own command,
+read only from its box.
+
+- **A screen** is moved the way its own `/model` moves it: the name read against the models its
+  session offers (`namedModel`), then session.configure. A name it does not offer is refused,
+  listing the ones it does; a screen with no session running is refused, since its models cannot
+  be read.
+- **Claude Code in a terminal** is typed `/model <name>` on its own line and reads it as its
+  command. The app cannot read whether it took it, so the name is first read against the models
+  the project's main session offers: a name it does not offer is refused as a screen's is, and
+  `pane list` names the model matched. A main in a terminal has no session to read them from; the
+  name is then typed unchecked and `pane list` names no model for the pane, rather than claim one
+  Claude Code may have refused.
+- **`pane list` shows the model switched to** from then on.
+- **`pane send` asks no report of `/model`, `/effort` or `/fast`** and does not count the pane at
+  work: they start no turn, so nothing would end one to report. Not of every line starting with a
+  slash, as the card asked: `pane conflicted` sends `/pr-conflicts <n>` through the same path, and a
+  skill is work whose report main waits on. On a screen these three are refused, naming
+  `pane model` for the model.
+- **Not kept through a restart**: a worker brought back starts on the model it was started on, as
+  the session index and screen-workers.json keep it. A screen the screen host kept stays on the
+  new one.

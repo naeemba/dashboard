@@ -79,6 +79,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       return { output: `typed into ${id}`, handed };
     },
     prompt: (id, text) => { prompted.push(`${id} ${text}`); },
+    model: async (id, name) => ({ output: `${id} runs on ${name} now` }),
     tell: (slot, text) => String(told.push(`${slot} ${text}`) - 1),
     withdraw: (slot, messageId) => { withdrawn.push(`${slot} ${messageId}`); },
     cardWorktree: (_projectPath, cardId) => ({ 'card-1': '/work/api.worktrees/card-one', 'card-3': '/work/api.worktrees/card-three' })[cardId],

@@ -16,6 +16,7 @@ function wired(start: (slot: number) => Promise<string> = async () => 'api-1') {
     stop: () => undefined,
     change: async () => undefined,
     rewindFiles: async () => ({ canRewind: false, error: 'nothing to restore' }),
+    session: (slot: number) => (slot === 1 ? Promise.resolve({ supportedModels: async () => [{ value: 'opus' }] }) : undefined),
   } as unknown as ChatActionPorts;
   const sessions = {
     row: (id: string) => (id === 'abc' ? { directory: '/api.worktrees/card' } : undefined),
@@ -32,6 +33,12 @@ function wired(start: (slot: number) => Promise<string> = async () => 'api-1') {
 }
 
 describe('sessionActions', () => {
+  it('reads the models of the session running under a key, and none where nothing runs', async () => {
+    const { actions } = wired();
+    await expect(actions.models(1)).resolves.toEqual([{ value: 'opus' }]);
+    expect(actions.models(2)).toBeUndefined();
+  });
+
   it('answers project.open the started name, and rejects when the start is refused', async () => {
     const { actions } = wired();
     await expect(actions.startedMain(1)).resolves.toBe('api-1');

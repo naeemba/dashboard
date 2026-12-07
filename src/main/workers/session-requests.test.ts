@@ -32,6 +32,14 @@ describe('sessionRequests', () => {
     expect(typed).toEqual(['2:1 npm test']);
   });
 
+  it('moves a worker of the project onto another model, and never main or a closed pane', async () => {
+    const { ask } = project();
+    await ask(['claim']);
+    expect(await ask(['model', '2:1', 'opus'])).toEqual({ ok: true, output: '2:1 runs on opus now' });
+    expect(await ask(['model', '2:0', 'opus'])).toEqual({ ok: false, output: '2:0 is the main session, which is never a worker' });
+    expect(await ask(['model', '2:5', 'opus'])).toMatchObject({ ok: false });
+  });
+
   // A plain terminal stands in no project: the pane id, or --project, names the target instead.
   it('from outside every project, acts on the project the pane id or --project names', async () => {
     const { ports, started, typed } = project({ findProject: () => ({ ok: true, name: 'api', path: '/work/api' }) });

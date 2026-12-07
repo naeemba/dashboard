@@ -1,3 +1,6 @@
+import type { ChatPreferences } from '../../../shared/app/bridge';
+import { screenKey } from '../../../shared/workers/screen-key';
+import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
 import { agentStartEntry } from '../../../shared/app/log-entry';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { paneFromId, terminalId } from '../../../shared/panes/terminals';
@@ -9,13 +12,14 @@ import { paneOpen, type PaneOpenPorts } from './open';
 import { paneRestart } from './restart';
 import { paneRestore, type PaneRestorePorts } from './restore';
 import { paneSend, type PaneSendPorts } from './send';
+import { paneModel, type PaneModelPorts } from './model';
 
 // Main's wiring for the pane actions: what main hands over, and each action's ports built on it. Out of
 // main.ts, which is at its 600-line ceiling. pane.claim and pane.release are bound by the session
 // command (session-requests.ts), whose ledger of who claimed what they need. The claim on main's worker
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
 type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'workerOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>
-  & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'>
+  & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
   & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The session command's answers about the pane, forgotten: it is the new agent's.
     forgetAnswers(id: string): void;
@@ -28,6 +32,10 @@ type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'us
     // read the pane as quiet and take the folder away from the agent.
     agentStarted(id: string): void;
     startScreen: PaneDispatchPorts['screen'];
+    // The session running under a page's slot or a Claude screen's key, and session.configure on it:
+    // what the screen's own /model reads its models from and moves it with.
+    modelsUnder(key: number): Promise<ModelInfo[]> | undefined;
+    configure(key: number, change: ChatPreferences): Promise<unknown>;
   };
 
 export type PaneActions = {
@@ -35,9 +43,11 @@ export type PaneActions = {
   open: BoundAction<{ output: string; index: number }>;
   close: BoundAction;
   send: BoundAction<{ output: string; handed: boolean }>;
+  model: BoundAction;
   restore: BoundAction;
   restart: BoundAction;
-  // The model the pane's agent was started on, when one was chosen, for pane list and pane status.
+  // The model the pane's agent was started on, or switched to since (pane.model), when one was chosen,
+  // for pane list and pane status.
   modelOf(id: string): string | null;
   // The pane let go of for good (main's dropPane): a later pane at its id starts on no model.
   forget(id: string): void;
@@ -95,6 +105,13 @@ export function paneActions(main: PaneActionsMain): PaneActions {
       ...main,
       mainsWorkerIn: (id) => main.mainsWorkers.has(id),
       handTo: (id, dispatcherPath) => main.mainsWorkers.set(id, dispatcherPath),
+    }),
+    model: bind(paneModel, {
+      ...main,
+      screenModels: (id) => main.modelsUnder(screenKey(id)),
+      mainModels: (id) => main.modelsUnder(paneFromId(id).slot),
+      configureScreen: (id, change) => main.configure(screenKey(id), change),
+      runsOn: startedOn,
     }),
     restart,
     restore: bind(paneRestore, {

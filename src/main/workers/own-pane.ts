@@ -52,6 +52,7 @@ export function liveOwnPane(ports: { slotOfProject(projectPath: string): number 
     case 'unqueue':
     case 'list':
     case 'send':
+    case 'model':
     case 'release':
     case 'finish':
     case 'report':
