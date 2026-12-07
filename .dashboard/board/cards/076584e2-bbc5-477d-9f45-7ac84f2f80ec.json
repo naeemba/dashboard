@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T08:34:19.467Z",
-  "updatedAt": "2026-12-07T08:34:46.919Z",
+  "updatedAt": "2026-12-07T08:53:09.412Z",
   "branch": "pane-start-and-board-ship-take-model-effort",
-  "column": "Doing",
+  "pullRequest": 578,
+  "comments": [
+    {
+      "at": "2026-12-07T08:53:09.376Z",
+      "body": "Pull request #578 opened: pane start, pane run and board ship take --model, --effort and --mode https://github.com/naeemba/dashboard/pull/578"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
