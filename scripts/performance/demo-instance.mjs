@@ -89,21 +89,22 @@ export async function killDemo(demo, group) {
 }
 
 // The headless compositor launch-demo.sh puts the demo on. One already listening, started by hand as
-// README.md says, is used and left running; otherwise one is started here, and the returned function
-// stops that one alone.
+// README.md says, is used and left running; otherwise one is started here once per process and stopped
+// when the process exits. Stopping it after each run would let the next run's probe find the old one
+// still exiting (weston answers for some milliseconds after SIGTERM), take it for one started by hand,
+// and launch onto a display that is gone.
 const WAYLAND_SOCKET = 'wl-perf';
+let westonStarted;
 async function ensureWeston() {
   const socketPath = path.join(process.env.XDG_RUNTIME_DIR ?? '/tmp', WAYLAND_SOCKET);
   const listening = () => new Promise((resolve) => {
     const socket = socketConnect(socketPath, () => { socket.end(); resolve(true); });
     socket.on('error', () => resolve(false));
   });
-  if (await listening()) return () => {};
+  if (await listening()) return;
   const weston = spawn('weston', ['--backend=headless', '--renderer=gl', '--width=1920', '--height=1080', `--socket=${WAYLAND_SOCKET}`, '--idle-time=0'], { stdio: 'ignore' });
-  const stop = () => weston.kill();
-  process.once('exit', stop);
+  process.once('exit', () => weston.kill());
   await retry(async () => { if (!(await listening())) throw new Error('weston did not start'); }, 10000, 100);
-  return stop;
 }
 
 // Starts the demo from the staged folder with the layout and remembered chats given, waits for the
@@ -120,27 +121,33 @@ export async function withInstance(demo, options, measure) {
   }
   if (session) copyFileSync(path.join(demo, session), path.join(demo, 'userdata', 'session.json'));
   if (chats) copyFileSync(path.join(demo, chats), path.join(demo, 'userdata', 'chat-sessions.json'));
-  const stopWeston = await ensureWeston();
+  await (westonStarted ??= ensureWeston());
   let group;
   const interrupted = () => { void killDemo(demo, group).finally(() => process.exit(130)); };
   process.once('SIGINT', interrupted);
   process.once('SIGTERM', interrupted);
   const startedAt = Date.now();
-  const child = spawn(path.join(here, launcher), [demo], { stdio: 'ignore', detached: true });
+  const child = spawn(path.join(here, launcher), [demo], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
   child.unref();
   group = child.pid;
+  // The launcher's last words, for the error when it exits before the window opens.
+  let errors = '';
+  child.stderr.on('data', (chunk) => { errors = (errors + chunk).slice(-2000); });
+  child.stderr.unref?.();
+  const exited = new Promise((resolve, reject) => child.once('exit', (code, signal) => reject(new Error(
+    `${launcher} exited with ${code ?? signal} before the window opened${errors ? `:\n${errors.trim()}` : ''}`))));
+  exited.catch(() => {});
   let page;
   try {
     // Awaited together, so a rejection from onSpawn reaches the finally instead of crashing the run
     // with the demo left up. A minute: stage-screenshots.sh stages before it launches.
     const spawned = onSpawn?.(startedAt);
-    [page] = await Promise.all([retry(connectRenderer, 60000), spawned]);
+    [page] = await Promise.all([Promise.race([retry(connectRenderer, 60000), exited]), spawned]);
     await wait(settle);
     return await measure({ page, startedAt });
   } finally {
     page?.close();
     await killDemo(demo, group);
-    stopWeston();
     process.off('SIGINT', interrupted);
     process.off('SIGTERM', interrupted);
   }
