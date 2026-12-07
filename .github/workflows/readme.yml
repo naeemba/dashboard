@@ -1,6 +1,6 @@
 name: README
 
-# The release's README stop (workflow-decision-18), asked of each pull request instead: a user-facing
+# The release's README stop (workflow-decision-18), asked of each pull request as well: a user-facing
 # change with README.md left alone fails here, unless the pull request carries the label
 # pullRequestReadmeRefusal names.
 # Its own workflow so adding or removing the label re-runs only this check, not the whole CI.

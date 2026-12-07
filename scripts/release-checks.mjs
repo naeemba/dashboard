@@ -156,6 +156,6 @@ export function pullRequestReadmeRefusal(files, labels) {
   if (kinds.length === 0) return '';
   return (
     `README.md is unchanged, and this pull request changes what a person sees or runs (${kinds.join(', ')}). ` +
-    `Update README.md here, or add the ${readmeOkLabel} label if it needs nothing; the release stops on it otherwise.`
+    `Update README.md here, or add the ${readmeOkLabel} label if it needs nothing (the release still asks, and --readme-ok answers it there).`
   );
 }
