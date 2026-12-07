@@ -1,0 +1,11 @@
+{
+  "id": "f7530d5f-1816-43c6-8937-e8149afff211",
+  "title": "A project says how to run its app in a worktree: a preview recipe work-card and the review prompt hand over",
+  "notes": "ledger-cli-ui worktrees have no .env, database or signed-in session. Three sessions built a throwaway stack by hand (docker Postgres, .env, pnpm dev, sign-up by magic link from the server log, journal import): about 200 tool calls and 11 minutes, the review session rebuilding what the worker tore down an hour before. 5 of 12 workers shipped a UI change nobody saw in a browser, and main told the person so on five pull requests.\n\nWanted: a per-project preview recipe in the project's settings (.dashboard/ or projects.yaml): files to copy or link into a new worktree, the start command on the pane's $PORT, how to get a signed-in tab (a seed command or a note). work-card and the review prompt print it; a worker's running preview is kept for the review session of the same card rather than torn down. Start with the recipe and the handing over; say in the card's comments what was left out.\n\nSource: retro of the sessions on 2.69.1 and 2.70.0 (2026-12-06 17:04Z to 2026-12-07), read from the session logs under ~/.claude/projects and the friction log.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-07T13:42:51.335Z",
+  "updatedAt": "2026-12-07T13:42:51.335Z",
+  "column": "Backlog",
+  "order": 8
+}
