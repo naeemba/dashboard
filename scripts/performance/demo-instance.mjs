@@ -4,6 +4,7 @@
 /* global process, fetch, WebSocket, setTimeout, URL */
 import { spawn } from 'node:child_process';
 import { copyFileSync, readFileSync, readdirSync } from 'node:fs';
+import { connect as socketConnect } from 'node:net';
 import path from 'node:path';
 import { isDemoProcess, keyEvent, spread } from './calculations.mjs';
 
@@ -87,38 +88,59 @@ export async function killDemo(demo, group) {
   }
 }
 
+// The headless compositor launch-demo.sh puts the demo on. One already listening, started by hand as
+// README.md says, is used and left running; otherwise one is started here, and the returned function
+// stops that one alone.
+const WAYLAND_SOCKET = 'wl-perf';
+async function ensureWeston() {
+  const socketPath = path.join(process.env.XDG_RUNTIME_DIR ?? '/tmp', WAYLAND_SOCKET);
+  const listening = () => new Promise((resolve) => {
+    const socket = socketConnect(socketPath, () => { socket.end(); resolve(true); });
+    socket.on('error', () => resolve(false));
+  });
+  if (await listening()) return () => {};
+  const weston = spawn('weston', ['--backend=headless', '--renderer=gl', '--width=1920', '--height=1080', `--socket=${WAYLAND_SOCKET}`, '--idle-time=0'], { stdio: 'ignore' });
+  const stop = () => weston.kill();
+  process.once('exit', stop);
+  await retry(async () => { if (!(await listening())) throw new Error('weston did not start'); }, 10000, 100);
+  return stop;
+}
+
 // Starts the demo from the staged folder with the layout and remembered chats given, waits for the
 // window, runs `measure(instance)`, and always tears the whole demo down after, Ctrl+C included. It
 // refuses to start while anything already answers on either of the demo's ports: that would be the
 // instance a run before this one left behind, or another process's inspector on 9434, and every number
-// would be read off it.
+// would be read off it. `launcher` is the script beside this file that runs the demo in the foreground:
+// stage-screenshots.sh stages its own folder first, so it takes no `session` or `chats` (null).
 export async function withInstance(demo, options, measure) {
-  const { session = 'session-5.json', chats = 'chat-sessions-long.json', settle = 15000, onSpawn } = options;
+  const { launcher = 'launch-demo.sh', session = 'session-5.json', chats = 'chat-sessions-long.json', settle = 15000, onSpawn } = options;
   const answers = (connection) => connection().then((target) => (target.close(), true), () => false);
   for (const [port, connection] of [[RENDERER_PORT, connectRenderer], [MAIN_PORT, connectMain]]) {
     if (await answers(connection)) throw new Error(`something already answers on ${port}; stop it first (an earlier demo run?)`);
   }
-  copyFileSync(path.join(demo, session), path.join(demo, 'userdata', 'session.json'));
-  copyFileSync(path.join(demo, chats), path.join(demo, 'userdata', 'chat-sessions.json'));
+  if (session) copyFileSync(path.join(demo, session), path.join(demo, 'userdata', 'session.json'));
+  if (chats) copyFileSync(path.join(demo, chats), path.join(demo, 'userdata', 'chat-sessions.json'));
+  const stopWeston = await ensureWeston();
   let group;
   const interrupted = () => { void killDemo(demo, group).finally(() => process.exit(130)); };
   process.once('SIGINT', interrupted);
   process.once('SIGTERM', interrupted);
   const startedAt = Date.now();
-  const child = spawn(path.join(here, 'launch-demo.sh'), [demo], { stdio: 'ignore', detached: true });
+  const child = spawn(path.join(here, launcher), [demo], { stdio: 'ignore', detached: true });
   child.unref();
   group = child.pid;
   let page;
   try {
     // Awaited together, so a rejection from onSpawn reaches the finally instead of crashing the run
-    // with the demo left up.
+    // with the demo left up. A minute: stage-screenshots.sh stages before it launches.
     const spawned = onSpawn?.(startedAt);
-    [page] = await Promise.all([retry(connectRenderer), spawned]);
+    [page] = await Promise.all([retry(connectRenderer, 60000), spawned]);
     await wait(settle);
     return await measure({ page, startedAt });
   } finally {
     page?.close();
     await killDemo(demo, group);
+    stopWeston();
     process.off('SIGINT', interrupted);
     process.off('SIGTERM', interrupted);
   }

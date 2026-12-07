@@ -40,6 +40,7 @@ describe('rawUrl', () => {
     const url = 'https://raw.githubusercontent.com/owner/app/screenshots/x/a.png';
     expect(rawUrl('git@github.com:owner/app.git', 'screenshots/x', 'a.png')).toBe(url);
     expect(rawUrl('https://github.com/owner/app', 'screenshots/x', 'a.png')).toBe(url);
+    expect(rawUrl('git@github.com-work:owner/app.git', 'screenshots/x', 'a.png')).toBe(url);
     expect(rawUrl('git@gitlab.com:owner/app.git', 'screenshots/x', 'a.png')).toBeNull();
   });
 });

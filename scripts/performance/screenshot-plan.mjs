@@ -50,8 +50,9 @@ export function treeLines(existing, added) {
   return [...kept, ...added.map((entry) => `100644 blob ${entry.blob}\t${entry.name}`)];
 }
 
-// The picture as a pull request body embeds it, or null when the remote is not on GitHub.
+// The picture as a pull request body embeds it, or null when the remote is not on GitHub. The host may
+// be an ssh alias of it, github.com-work.
 export function rawUrl(remoteUrl, branch, name) {
-  const repository = remoteUrl.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/)?.[1];
+  const repository = remoteUrl.match(/github\.com[^:/]*[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/)?.[1];
   return repository ? `https://raw.githubusercontent.com/${repository}/${branch}/${name}` : null;
 }
