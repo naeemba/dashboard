@@ -51,8 +51,10 @@ right](docs/screenshots/terminals.png)
   signed in for that project, with back, forward and reload buttons beside the address bar. Agents
   drive the same tabs with `dashboard browser`: `snapshot` lists a page's controls by section,
   iframe forms included, with the required fields still empty; `click`, `type` and `press` answer
-  what changed; `read --find` prints only the matching blocks; `eval --code` runs inline code and
-  `--until` waits on it; `upload` answers a button's file chooser. `browser.proxy` in the settings
+  what changed; `read --find` prints only the matching blocks; `eval --code` runs inline code,
+  each call in a scope of its own, `--until` waits on it, `--timeout` bounds the waits and the
+  script, up to 120 seconds, and an answer prints inline up to 10,000 characters; `upload` answers
+  a button's file chooser. `browser.proxy` in the settings
   sends the sites it lists through a proxy. [Browser](docs/browser/README.md)
 - **The manager.** What needs you across every project, longest waiting first, a board of every open
   project, a command run across projects, its own board, notes and terminals, the log. Its queues
