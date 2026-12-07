@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:09.708Z",
-  "updatedAt": "2026-12-07T15:27:10.694Z",
+  "updatedAt": "2026-12-07T15:27:43.141Z",
   "branch": "job-run-takes-a-chain-with-one-heavy-part-a",
   "pullRequest": 598,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-07T15:27:10.694Z",
       "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 6 findings in a4014d3a: SubagentStart read startFolder before cwd (medium), pytest in requirements.txt/Pipfile counted as a known check, root README Jobs paragraph, unknown-command refusal wording, both sides of reviewPrompt tested, a docs code span. Round 2 re-review resolved all 6; nothing open. CI passed on the head commit."
+    },
+    {
+      "at": "2026-12-07T15:27:43.105Z",
+      "body": "Pull request #598 merged: job run takes a targeted check beside a whole one, and a project with no known check is told so https://github.com/naeemba/dashboard/pull/598"
     }
   ],
-  "column": "Review",
-  "order": 13
+  "column": "Done",
+  "order": 501
 }
