@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:44:45.938Z",
-  "updatedAt": "2026-12-07T13:55:55.836Z",
+  "updatedAt": "2026-12-07T13:56:13.490Z",
   "comments": [
     {
       "at": "2026-12-07T13:55:35.120Z",
@@ -24,6 +24,6 @@
       "body": "REPORT 4 of 4: measured and not worth a card, and what the numbers cannot say\n\nNot worth acting on:\n- Loops re-run after a restart: 3 in the week, $15.\n- The exact same command repeated in one session: 2,261 calls, 2.2M tokens, mostly browser snapshots of a page that had changed.\n- Polling: `pr land` 184 calls ($13 of turns), `job run` 829 calls ($34). The job queue's notification already replaced the wait loops.\n- Keeping an idle main's cache warm with a ping: an hourly ping at 195k costs 4 cents against $1.56 for a miss, so it pays for gaps under about 40 hours, but compacting first (proposal 4) cuts the later reads as well and the ping does not.\n- Moving review, fix and re-review to Sonnet would halve $807, but 8 first reviews and 45 re-reviews did find medium or worse; I would not trade that without a side-by-side run.\n\nLimits:\n- Dollars are the rates Claude Code itself logs, not a bill; on a subscription the saving shows up as quota, and how quota weighs a read against a write is not in the logs.\n- Savings overlap: a smaller prefix (1, 2) and fewer subagents (3, 9) count some of the same tokens. Summing the table overstates; 1 to 4 together are about $500 to $600 of the $3,049.\n- Severity per round is read from the `[nit]`, `[low]`, `[medium]` tags in each agent's StructuredOutput; 31 rounds had no tag and are left out.\n- \"Re-read\" assumes a tool result stays in context until the session's last reply; the 17 compactions in the week make that slightly high for mains.\n- The 28 misses under five minutes ($18) have a cause I did not find."
     }
   ],
-  "column": "Doing",
-  "order": 4
+  "column": "Done",
+  "order": 489
 }
