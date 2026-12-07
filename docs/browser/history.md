@@ -85,3 +85,7 @@ One line per merged change: date and why.
   `browser-page.ts`, because `dispatch.ts` imported them there and 2.69.0's
   `dashboard` and `board` commands failed with "Cannot find module 'electron'";
   `rebuild.sh` now stops on a command bundle that requires electron
+- 2026-12-07 — every held tab gets a pixel of its own in the window's top row,
+  because on one shared pixel the newest covered the rest: six tabs opened at
+  once left five `hidden`, with no frames, scroll events or `--until` answers;
+  `browser eval` now says when the tab drew no frame, as a minimized window does

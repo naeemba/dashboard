@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_TABS, type BrowserState } from '../../shared/browser/browser';
+import { NO_TABS, type BrowserBounds, type BrowserState } from '../../shared/browser/browser';
 import { activeTab, appLoad, keyboardOwner, keyboardTaken, mayAsk, namedTab, partitionOf, shownTab, steppedTab, viewBounds, wholeNumber, withoutTab, withTab, withTabChange } from './browser-tabs';
 
 const tab = (id: number) => ({ id, url: 'about:blank', title: '', holder: 'user' });
@@ -85,20 +85,28 @@ describe('viewBounds', () => {
   const size = { x: 0, y: 0, width: 1280, height: 800 };
 
   it('draws the tab on screen where the screen put it, whoever holds it', () => {
-    expect(viewBounds(tab(2), 2, placed, size)).toEqual(placed);
-    expect(viewBounds({ ...tab(2), holder: '3:1' }, 2, placed, size)).toEqual(placed);
+    expect(viewBounds(tab(2), [], 2, placed, size)).toEqual(placed);
+    expect(viewBounds({ ...tab(2), holder: '3:1' }, [], 2, placed, size)).toEqual(placed);
   });
 
   it('draws an agent\'s tab at its size with only its last pixel in the window\'s corner', () => {
-    expect(viewBounds({ ...tab(4), holder: '3:1' }, 2, placed, size)).toEqual({ x: -1279, y: -799, width: 1280, height: 800 });
-    expect(viewBounds({ ...tab(4), holder: '3:1' }, null, null, size)).toEqual({ x: -1279, y: -799, width: 1280, height: 800 });
+    expect(viewBounds({ ...tab(4), holder: '3:1' }, [], 2, placed, size)).toEqual({ x: -1279, y: -799, width: 1280, height: 800 });
+    expect(viewBounds({ ...tab(4), holder: '3:1' }, [], null, null, size)).toEqual({ x: -1279, y: -799, width: 1280, height: 800 });
+  });
+
+  it('gives each agent\'s tab a pixel of its own, the newest in the corner, so none covers another', () => {
+    const tabs = [{ ...tab(4), holder: '3:1' }, tab(5), { ...tab(6), holder: '3:1' }, { ...tab(7), holder: '5:1' }, { ...tab(8), holder: '5:1' }];
+    const columns = (shown: number | null, at: BrowserBounds | null) => tabs.map((each) => viewBounds(each, tabs, shown, at, size)?.x);
+    expect(columns(2, placed)).toEqual([-1276, undefined, -1277, -1278, -1279]);
+    expect(columns(8, placed)).toEqual([-1277, undefined, -1278, -1279, 300]);
+    expect(columns(8, null)).toEqual([-1276, undefined, -1277, -1278, -1279]);
   });
 
   it('hides the person\'s tabs off screen, and a view whose tab is not kept yet', () => {
-    expect(viewBounds(tab(1), 2, placed, size)).toBeNull();
-    expect(viewBounds(tab(2), null, null, size)).toBeNull();
-    expect(viewBounds(tab(2), 2, null, size)).toBeNull();
-    expect(viewBounds(undefined, 2, placed, size)).toBeNull();
+    expect(viewBounds(tab(1), [], 2, placed, size)).toBeNull();
+    expect(viewBounds(tab(2), [], null, null, size)).toBeNull();
+    expect(viewBounds(tab(2), [], 2, null, size)).toBeNull();
+    expect(viewBounds(undefined, [], 2, placed, size)).toBeNull();
   });
 });
 
