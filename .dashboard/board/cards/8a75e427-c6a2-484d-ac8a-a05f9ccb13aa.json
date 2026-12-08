@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T14:22:51.523Z",
-  "updatedAt": "2026-12-07T14:22:51.523Z",
-  "column": "Backlog",
-  "order": 26
+  "updatedAt": "2026-12-08T11:08:16.159Z",
+  "branch": "heavy-run-guard-hand-back-keeps-a-cd-that-s",
+  "column": "Doing",
+  "order": 0
 }
