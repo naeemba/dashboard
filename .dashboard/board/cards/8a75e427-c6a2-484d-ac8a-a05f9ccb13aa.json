@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T14:22:51.523Z",
-  "updatedAt": "2026-12-08T11:08:16.159Z",
+  "updatedAt": "2026-12-08T11:15:10.152Z",
   "branch": "heavy-run-guard-hand-back-keeps-a-cd-that-s",
-  "column": "Doing",
+  "pullRequest": 601,
+  "comments": [
+    {
+      "at": "2026-12-08T11:15:10.107Z",
+      "body": "Pull request #601 opened: Heavy-run guard: a cd inside ( … ) or sh -c ends there in the hand-back https://github.com/naeemba/dashboard/pull/601"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
