@@ -109,3 +109,7 @@ One line per merged change: date and why.
   when git places an added block elsewhere: new-crm #1444, merged with main for a conflict after its
   loop finished, had its `}` lines shown at the other end of an added JSON block and got a second
   9-minute loop
+- 2026-12-08 — The review prompt has the session say what each round fixed from the `findings`
+  lines pr-loop now returns per fix round, or `git show --stat` on the shas without them: the
+  result held counts only, 4 of 12 ledger reports said they could not name the fixes, and on #179
+  three scope additions surfaced only when main read the commits by hand
