@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readyRequests, project, rowOf } from './session-requests-fixture';
-import { doneReport } from '../../shared/workers/done-report';
+import { doneReport, PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS } from './stop-notices';
 
 // What main hears of a worker's turns beyond whether it stopped: its last message, and nothing at all
@@ -156,6 +156,16 @@ describe('a worker\'s turns, as main hears them', () => {
       answer.notify('2:1', 'done', NOTHING_WAITING, { lastMessage: 'Review clean.' });
       expect((await answer({ directory: '/work/api', args: ['report', '2:1'] })).output).toMatch(/\n\nReview clean\.$/);
     });
+  });
+
+  // Cleared under a pause, its Claude gone and nothing forgotten yet: what the pause waited on is moot.
+  it('tells main nothing of a pause once the pane no longer holds its worker', async () => {
+    const fake = await running();
+    fake.answer.notify('2:1', 'done', { background: 1, scheduled: 0 });
+    fake.agents.delete('2:1');
+    fake.workers.delete('2:1');
+    vi.advanceTimersByTime(PAUSE_CEILING_MS + REPORT_SETTLE_MS);
+    expect(fake.told).toEqual([]);
   });
 
   it('forgets the last message once the pane is run again', async () => {
