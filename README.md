@@ -38,14 +38,16 @@ right](docs/screenshots/terminals.png)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
   registers it, and the app runs a few at a time and types each result, leading with what failed,
-  into the session that asked. `job run --wait` waits in the call instead, for a workflow subagent;
-  every subagent is told of the queue, in a project with a check the queue knows (a `package.json`,
-  Cargo, Go, Maven, Gradle, pytest or compose file); elsewhere main, workers and subagents are told
-  their checks run in their own call. A loop running the suite once per file counts as the whole
-  run; test files, a filter or up to three folders (never `.` or `src`) still run in the call, and
-  `job run` takes one alone or beside a whole run, but refuses a command of no kind it knows. A
-  refusal names what tripped it and prints the line to queue. A job shows on the Claude screen as a
-  live card. [Jobs](docs/jobs/README.md)
+  into the session that asked, how it ended its first line and its last. `job run --wait` waits in
+  the call instead, never piped or in the background; a workflow subagent uses it in Bash, and is
+  refused the `job_run` tool, whose result would go to its worker. Every subagent is told of the
+  queue, in a project with a check the queue knows (a `package.json`, Cargo, Go, Maven, Gradle,
+  pytest or compose file); elsewhere main, workers and subagents are told their checks run in their
+  own call. A loop running the suite once per file counts as the whole run; test files, a filter or
+  up to three folders (never `.` or `src`) still run in the call, and `job run` takes one alone or
+  beside a whole run, but refuses a command of no kind it knows. A refusal names what tripped it and
+  prints the line to queue. A job shows on the Claude screen as a live card.
+  [Jobs](docs/jobs/README.md)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging

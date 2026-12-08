@@ -10,6 +10,7 @@
 // (board-guard-install.ts).
 
 import { FILE_FIELDS, hookRefusal, shellWrites, textField } from '../workflow/hook-answer';
+import { JOB_RUN_TOOL } from '../workflow/job-wait-guard';
 
 // What a hook's matcher has to let through for this to see every call it refuses.
 const GUARDED_TOOLS = [...Object.keys(FILE_FIELDS), 'Bash'].join('|');
@@ -28,19 +29,21 @@ export const GUARD_ENTRY = { matcher: GUARDED_TOOLS, hooks: [{ type: 'command' a
 // job queue. A command of its own, so it is not merged with the user's entry: a session of your own,
 // outside the app, has no pane to hear a job's result in, and runs its checks itself. The same entry
 // hears a Bash call that failed, to tell an agent a kill at its pane's memory cap for what it was
-// (workflow/killed-at-cap.ts): only the app's sessions run in a capped scope.
+// (workflow/killed-at-cap.ts): only the app's sessions run in a capped scope. Before a call it hears
+// the job_run tool too, which a workflow subagent is refused (workflow/job-wait-guard.ts).
 const JOBS_ENTRY = { matcher: 'Bash', hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs` }] };
+const JOBS_BEFORE_ENTRY = { ...JOBS_ENTRY, matcher: `Bash|${JOB_RUN_TOOL}` };
 
 // The same command tells a subagent the job queue as it starts (heavy-runs.ts's SUBAGENT_HEAVY_RUNS): no
 // matcher, as SubagentStart's matches the agent's type.
 const SUBAGENT_ENTRY = { hooks: JOBS_ENTRY.hooks };
 
-export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_ENTRY], PostToolUseFailure: [JOBS_ENTRY], SubagentStart: [SUBAGENT_ENTRY] };
+export const BOARD_GUARD_HOOKS = { PreToolUse: [GUARD_ENTRY, JOBS_BEFORE_ENTRY], PostToolUseFailure: [JOBS_ENTRY], SubagentStart: [SUBAGENT_ENTRY] };
 
 // A worker's: the same, its PreToolUse entry also refusing a write to the tooling every session shares
 // (workflow/shared-tooling-guard.ts), so it hears the file tools too. Main and a session of your own
 // keep BOARD_GUARD_HOOKS: changing that tooling is theirs.
-const WORKER_ENTRY = { matcher: GUARDED_TOOLS, hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs --worker` }] };
+const WORKER_ENTRY = { matcher: `${GUARDED_TOOLS}|${JOB_RUN_TOOL}`, hooks: [{ type: 'command' as const, command: `${GUARD_COMMAND} --jobs --worker` }] };
 export const WORKER_GUARD_HOOKS = { ...BOARD_GUARD_HOOKS, PreToolUse: [GUARD_ENTRY, WORKER_ENTRY] };
 
 // A card file, the columns file, the board folder itself, or the older board.json, at any depth and

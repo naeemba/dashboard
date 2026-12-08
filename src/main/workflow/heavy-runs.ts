@@ -519,8 +519,9 @@ const END_TURN = 'then end your turn: the app runs it when the machine has room 
 // A workflow subagent's way (the hook input carries `agent_id` in one): its turn's end returns to the
 // session that started it, and a typed-in result reaches that session, never the subagent, so it waits
 // on the job with --wait instead, in a call that holds nothing in the pane's memory.
-const WAIT_IN_CALL = `in a call of its own with the Bash timeout at ${LONGEST_BASH_MS}: it waits until the app has run the job, a few`
-  + ' at a time on the machine, then prints its exit code, last lines and log path. Do not poll or sleep for it.';
+const WAIT_IN_CALL = `in a call of its own with the Bash timeout at ${LONGEST_BASH_MS}, never in the background or piped: it waits`
+  + ' until the app has run the job, a few at a time on the machine, then prints its exit code first and last, the last lines'
+  + ' and log path. Do not poll or sleep for it.';
 
 // Whether a hook's input is a workflow subagent's call: only one carries `agent_id`.
 export const fromSubagent = (input: { agent_id?: unknown }) => typeof input.agent_id === 'string';
@@ -618,9 +619,10 @@ function afterRun(parts: readonly string[], named: (text: string) => boolean): s
 // only reads the run's output (`pnpm check 2>&1 | tail -20`), which shares its pipeline, or only sets
 // variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as
 // the split cuts there.
+export const REDIRECT_AMPERSAND = /\d*>&\d*-?|&(?=>)/g;
 function restOfLine(command: string): { rest: string; before: string; after: string } {
   const named = (text: string) => text !== '' && !COMPOUND.test(text) && !wordsOf(text.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word));
-  const read = aroundRuns(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''));
+  const read = aroundRuns(withoutHeredocBodies(withoutHeap(command)).replace(REDIRECT_AMPERSAND, ''));
   const parts = read.map((part) => part.replace(BRACKETS, '')).filter(named);
   const first = parts.findIndex(startsHeavyRun);
   const shown = (side: readonly string[]) => {
