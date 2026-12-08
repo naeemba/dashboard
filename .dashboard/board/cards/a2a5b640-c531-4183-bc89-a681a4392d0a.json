@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:43:48.671Z",
-  "updatedAt": "2026-12-08T12:00:45.077Z",
+  "updatedAt": "2026-12-08T12:05:10.903Z",
   "branch": "browser-type-works-on-the-focused-element-s",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 606,
+  "comments": [
+    {
+      "at": "2026-12-08T12:05:10.837Z",
+      "body": "Pull request #606 opened: browser type with no ref types into the focused element https://github.com/naeemba/dashboard/pull/606"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
