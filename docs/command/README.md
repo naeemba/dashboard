@@ -150,7 +150,8 @@ limit applies with today's figure, and how old the reading is, and exits 0
 under, 1 at or over, saying how many points over and the limit that lets it go,
 by the flag that sets the limit in force
 (`3 points over the cap: a cap above 45% lets it go`: at 45 it still holds, as
-1 is at or over), and 2 when it cannot say: no cap set, no file, a file that
+1 is at or over; at 100 used it names the weekly reset, as no cap goes above
+100), and 2 when it cannot say: no cap set, no file, a file that
 does not read, a pace with no `resetsAt`, a reading older than 30 minutes, or
 one dated more than 5 minutes ahead (a clock that was wrong when it wrote).
 With none it exits 0 without reading. The file is written only while some

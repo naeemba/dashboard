@@ -20,6 +20,7 @@ describe('budgetVerdict', () => {
     expect(budgetVerdict(() => reading(74, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: at the cap: a cap above 74% lets it go \(`budget --cap <n>`\)$/) });
     expect(budgetVerdict(() => reading(75, NOW), cap(74), NOW).line).toMatch(/: 1 point over the cap: a cap above 75% /);
     expect(budgetVerdict(() => reading(80.5, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: 6.5 points over the cap: a cap above 80.5% /) });
+    expect(budgetVerdict(() => reading(100, NOW), cap(90), NOW).line).toMatch(/: 10 points over the cap: the 7-day usage is spent: it lets go at the weekly reset$/);
   });
 
   it('cannot say with no cap, no file or a broken file', () => {

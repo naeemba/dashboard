@@ -103,6 +103,8 @@ export function budgetVerdict(readReading: () => string | null, budget: Settings
 function overBy(used: number, cap: number, pace: boolean): string {
   const gap = Number((used - cap).toFixed(1));
   const over = gap === 0 ? 'at the cap' : `${gap} ${gap === 1 ? 'point' : 'points'} over the cap`;
+  // A cap is at most 100, so at 100 used no raise is accepted: only the weekly reset lets it go.
+  if (used >= 100) return `${over}: the 7-day usage is spent: it lets go at the weekly reset`;
   const raise = pace ? `a pace putting today's cap above ${used}% lets it go (\`budget --pace <n>\`)` : `a cap above ${used}% lets it go (\`budget --cap <n>\`)`;
   return `${over}: ${raise}`;
 }
