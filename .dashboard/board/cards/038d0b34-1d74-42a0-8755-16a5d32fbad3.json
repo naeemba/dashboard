@@ -1,0 +1,11 @@
+{
+  "id": "038d0b34-1d74-42a0-8755-16a5d32fbad3",
+  "title": "A worker updates README.md before it opens a pull request that changes what a person runs or sees",
+  "notes": "Six PRs in a row failed CI's readme check (#589, #592, #594, #599, #604, #605): each changed a command verb, MCP tool, setting or notice, and the worker opened the PR with README.md unchanged. Each miss costs a CI run and a main round trip.\n\nWanted: the worker learns before it pushes, not from CI.\n- Run the readme-pr decision (scripts/release-checks-step.mjs readme-pr) locally, wired into pnpm check or the pre-push/pre-commit path, so a branch whose diff the CI check would refuse fails locally with the same message.\n- The work-card skill (src/main/skills/work-card-skill.ts) says in one line: a change to what a person runs or sees updates README.md in the same PR.\nReuse the CI check's predicate, never a second copy of it (errors-rule-1).",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-08T11:41:43.072Z",
+  "updatedAt": "2026-12-08T11:41:43.072Z",
+  "column": "Backlog",
+  "order": 31
+}
