@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:42:16.793Z",
-  "updatedAt": "2026-12-08T10:55:11.524Z",
+  "updatedAt": "2026-12-08T11:07:36.128Z",
   "branch": "job-run-answers-the-verdict-is-the-last-lin",
   "pullRequest": 599,
   "comments": [
     {
       "at": "2026-12-08T10:55:11.493Z",
       "body": "Pull request #599 opened: Job results end on their verdict; the guard keeps a wait's answer whole https://github.com/naeemba/dashboard/pull/599"
+    },
+    {
+      "at": "2026-12-08T11:07:36.128Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 3: heredoc bodies stripped before the piped-wait check (b18b1fa8), job-wait refusals get their own friction kind and guard row (b65e245c), hook wiring for job_run tested (c63c37aa). Re-review found nothing new; 0 open. CI green on the head commit."
     }
   ],
   "column": "Review",
