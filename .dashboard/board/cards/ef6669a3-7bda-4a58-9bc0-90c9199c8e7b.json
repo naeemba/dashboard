@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:30.331Z",
-  "updatedAt": "2026-12-08T10:43:46.787Z",
+  "updatedAt": "2026-12-08T10:56:10.208Z",
   "branch": "a-worker-s-build-report-reaches-main-before",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 600,
+  "comments": [
+    {
+      "at": "2026-12-08T10:56:10.170Z",
+      "body": "Pull request #600 opened: A worker's report reaches main when its review starts in the pane seconds after it https://github.com/naeemba/dashboard/pull/600"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
