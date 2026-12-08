@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:42:58.361Z",
-  "updatedAt": "2026-12-08T15:48:50.038Z",
+  "updatedAt": "2026-12-08T16:18:00.591Z",
   "branch": "pane-start-worktree-takes-from-ref-and-a-pr",
   "pullRequest": 612,
   "comments": [
     {
       "at": "2026-12-08T15:48:49.984Z",
       "body": "Pull request #612 opened: pane start --worktree takes --from <ref>; projects.yaml names a worktreeSetup https://github.com/naeemba/dashboard/pull/612"
+    },
+    {
+      "at": "2026-12-08T16:18:00.590Z",
+      "body": "Review loop converged, ready to merge. 2 rounds: r1 fixed a --from local branch not fast-forwarded to its upstream (high) plus 4 nits (shared posixShell, one capped fetchOnce, setup tests, file comment) in aacdb9bc; r2 aligned the throwaway fast-forward's refusal reading with the other callers and docs (low) in 145ba2fa. Nothing rejected or open, no conflicts, CI green on the head commit."
     }
   ],
   "column": "Review",
