@@ -48,6 +48,13 @@ const CARD = word('id', 'card id, or any start of it only one card has');
 const PANE = word('id', 'pane id <page>:<pane>, as pane_claim prints it');
 const TAB = word('tab', 'tab id, as browser_open or browser_tabs prints it', 'number');
 const REF = word('ref', 'a ref from browser_snapshot, such as e3');
+// browser read's flags, which open and go take too.
+const READ_FLAGS = [
+  flag('max-tokens', 'cut at this many', 'number'), flag('selector', 'read only this CSS selector'),
+  flag('scroll', 'scroll down first, so sections a page loads on scrolling (a LinkedIn profile\'s) are read', 'boolean'),
+  flag('find', 'only the blocks that match this text, or /regex/, any case, each under its heading with a block either side'),
+];
+const READ = flag('read', 'once loaded, the page\'s main content as markdown under the answer, as browser_read prints it', 'boolean');
 const PRIORITY = flag('priority', 'priority', 'string', PRIORITIES);
 const NOTES = flag('notes', 'replaces the description');
 // What a worker it starts runs on; left out, settings workers.model and workers.effort, and auto mode;
@@ -125,21 +132,20 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     word('feature', 'the feature folder under docs/, such as board'),
     { ...word('kind', 'which kind of id'), values: ID_KINDS }, PROJECT]),
 
-  tool('browser open', 'Open a tab you hold in the project\'s browser; prints its id', [word('url', 'address'), PROJECT]),
+  tool('browser open', 'Open a tab you hold in the project\'s browser; prints its id once its page loads, or refuses with why it failed to load; read or any read flag prints the page under it', [
+    word('url', 'address'), PROJECT, READ, ...READ_FLAGS]),
   tool('browser tabs', 'Every tab: id, who holds it, address, title', [PROJECT]),
   tool('browser claim', 'Hold a tab the user opened', [TAB]),
   tool('browser release', 'Hand a tab back to the user', [TAB]),
   tool('browser close', 'Close a tab you hold and are done with', [TAB]),
-  tool('browser go', 'Load an address in a tab', [TAB, word('url', 'address')]),
+  tool('browser go', 'Load an address in a tab; answers once it loads, or refuses with why it failed to load; read or any read flag prints the page under it', [
+    TAB, word('url', 'address'), READ, ...READ_FLAGS]),
   tool('browser back', 'Go back in a tab', [TAB]),
   tool('browser forward', 'Go forward in a tab', [TAB]),
   tool('browser reload', 'Reload a tab', [TAB]),
   tool('browser resize', 'Lay the page out at a size', [TAB, word('size', '<width>x<height>, such as 390x844 for a phone')]),
   tool('browser reset', 'Lay the page out at the view\'s own size again', [TAB]),
-  tool('browser read', 'The page\'s main content as markdown, with its token estimate', [
-    TAB, flag('max-tokens', 'cut at this many', 'number'), flag('selector', 'read only this CSS selector'),
-    flag('scroll', 'scroll down first, so sections a page loads on scrolling (a LinkedIn profile\'s) are read', 'boolean'),
-    flag('find', 'only the blocks that match this text, or /regex/, any case, each under its heading with a block either side')]),
+  tool('browser read', 'The page\'s main content as markdown, with its token estimate', [TAB, ...READ_FLAGS]),
   tool('browser screenshot', 'A picture of the page', [
     TAB, flag('full', 'the whole page, not only the view', 'boolean'), flag('element', 'only this CSS selector')], true, true),
   tool('browser snapshot', 'What can be clicked or typed in, every frame\'s included, each with a ref, under its section, with required fields still empty named last; selector or near for one region, at its own size', [

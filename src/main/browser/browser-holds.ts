@@ -42,6 +42,9 @@ function foundIf(browsers: Browsers, pane: string, id: number, rule: (tab: Brows
   return { refused: `there is no tab ${id}; \`browser tabs\` lists them` };
 }
 
+// The tab, whoever holds it.
+export const tabFound = (browsers: Browsers, id: number): FoundTab | Refused => foundIf(browsers, '', id, () => null);
+
 // The tab, when this pane holds it.
 export const heldTab = (browsers: Browsers, pane: string, id: number): FoundTab | Refused => foundIf(browsers, pane, id, notHeldRefusal);
 

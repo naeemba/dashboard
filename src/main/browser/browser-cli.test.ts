@@ -9,9 +9,24 @@ const command = (...words: string[]) => {
 
 describe('parseBrowserCommand', () => {
   it('reads open and tabs, with a project or without', () => {
-    expect(command('open', 'localhost:5173')).toEqual({ verb: 'open', url: 'localhost:5173', project: null });
-    expect(command('open', 'example.com', '--project', 'web')).toEqual({ verb: 'open', url: 'example.com', project: 'web' });
+    expect(command('open', 'localhost:5173')).toEqual({ verb: 'open', url: 'localhost:5173', project: null, read: null });
+    expect(command('open', 'example.com', '--project', 'web')).toEqual({ verb: 'open', url: 'example.com', project: 'web', read: null });
     expect(command('tabs')).toEqual({ verb: 'tabs', project: null });
+  });
+
+  it('reads the page with open and go when --read or any read flag is given', () => {
+    const read = { maxTokens: null, selector: null, scroll: false, find: null };
+    expect(command('open', 'example.com', '--read')).toEqual({ verb: 'open', url: 'example.com', project: null, read });
+    expect(command('open', 'example.com', '--find', 'salary')).toEqual({ verb: 'open', url: 'example.com', project: null, read: { ...read, find: 'salary' } });
+    expect(command('go', '3', 'example.com', '--max-tokens', '500')).toEqual({ verb: 'go', tab: 3, url: 'example.com', read: { ...read, maxTokens: 500 } });
+    expect(command('go', '3', 'example.com', '--max-tokens', '0')).toBe('--max-tokens takes a whole number above 0');
+  });
+
+  it('takes the line open prints where a tab is, and echoes a word that names none', () => {
+    expect(command('close', 'opened tab 8')).toEqual({ verb: 'close', tab: 8 });
+    expect(command('read', 'tab 8')).toEqual({ verb: 'read', tab: 8, maxTokens: null, selector: null, scroll: false, find: null });
+    expect(command('eval', 'tab 8 to example.com', '--code', '1'))
+      .toBe('browser eval needs a tab id, the one `browser open` or `browser tabs` prints; "tab 8 to example.com" is none');
   });
 
   it('reads the verbs that take only a tab', () => {
@@ -21,7 +36,7 @@ describe('parseBrowserCommand', () => {
   });
 
   it('reads each verb\'s words and flags', () => {
-    expect(command('go', '3', 'example.com')).toEqual({ verb: 'go', tab: 3, url: 'example.com' });
+    expect(command('go', '3', 'example.com')).toEqual({ verb: 'go', tab: 3, url: 'example.com', read: null });
     expect(command('resize', '3', '390x844')).toEqual({ verb: 'resize', tab: 3, width: 390, height: 844 });
     expect(command('read', '3', '--max-tokens', '800', '--selector', '#main')).toEqual({ verb: 'read', tab: 3, maxTokens: 800, selector: '#main', scroll: false, find: null });
     expect(command('read', '3')).toEqual({ verb: 'read', tab: 3, maxTokens: null, selector: null, scroll: false, find: null });
@@ -46,7 +61,7 @@ describe('parseBrowserCommand', () => {
   });
 
   it('refuses what it cannot read, before the app is asked', () => {
-    expect(command('claim')).toBe('browser claim needs a tab id, the one `browser tabs` prints');
+    expect(command('claim')).toBe('browser claim needs a tab id, the one `browser open` or `browser tabs` prints; none was given');
     expect(command('claim', '3', 'extra')).toBe('browser claim takes only a tab id');
     expect(command('resize', '3', 'phone')).toBe('browser resize takes a tab id and a size, like 390x844');
     expect(command('read', '3', '--max-tokens', '0')).toBe('--max-tokens takes a whole number above 0');
