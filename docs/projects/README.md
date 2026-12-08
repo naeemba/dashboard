@@ -15,19 +15,22 @@ closes the projects it names; you can also edit it by hand.
           address: https://test.example.com
 
 `name` and `path` are required; `aka`, `site`, `about`, `deploy`,
-`bumpVersion`, `autoMerge` and `agents` are not. A deploy needs all of `name`, `role` and `address`.
-`bumpVersion: true` makes a card shipped in that project bump its version; left
-out, or with no file at all, a shipped card leaves the version alone
-(projects-decision-1, [ship](../ship/README.md)). `autoMerge: true` or `false`
-says whether a review of that project's cards merges its pull request, over
-settings `review.autoMerge`; left out, or with no file at all, the setting
-decides; a file that does not read means nothing merges (ship-decision-1).
-`agents`, either of `memoryMaxGigabytes` and `tasksMax`, caps that project's
-agents over settings.json's `agents` on Linux, field by field; left out, or
-with no file or one that does not read, the settings decide
-(processes-decision-1). A `memoryHighGigabytes` left from before still reads
-and is dropped (processes-decision-11). Both are written by hand; `project set`
-keeps them as they are.
+`bumpVersion`, `autoMerge`, `worktreeSetup` and `agents` are not. A deploy needs all of `name`,
+`role` and `address`. `bumpVersion: true` makes a card shipped in that project bump its version;
+left out, or with no file at all, a shipped card leaves the version alone (projects-decision-1,
+[ship](../ship/README.md)). `autoMerge: true` or `false` says whether a review of that project's
+cards merges its pull request, over settings `review.autoMerge`; left out, or with no file at all,
+the setting decides; a file that does not read means nothing merges (ship-decision-1).
+`worktreeSetup`, one shell line, runs in every worktree the app makes (a ship, a review's,
+`pane run --worktree`) in place of the frozen install its lockfile names, with the project's own
+folder in `DASHBOARD_PROJECT_PATH`: an install the repository's hooks accept, where a `node_modules`
+linked from the checkout trips pnpm's `ERR_PNPM_UNSAFE_MODULES_DIR`. Left out, or with no file or
+one that does not read, the frozen install runs; a failed setup is logged and the worktree kept.
+`agents`, either of `memoryMaxGigabytes` and `tasksMax`, caps that project's agents over
+settings.json's `agents` on Linux, field by field; left out, or with no file or one that does not
+read, the settings decide (processes-decision-1). A `memoryHighGigabytes` left from before still
+reads and is dropped (processes-decision-11). `bumpVersion`, `autoMerge`, `worktreeSetup` and
+`agents` are written by hand; `project set` keeps them as they are.
 
 | Verb | What it prints |
 |---|---|

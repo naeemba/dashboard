@@ -241,3 +241,6 @@ One line per merged change: date and why.
 - 2026-12-08 — the usage cap holding the queue is said once to each main with a start held and on
   the status bar, again when it lets go, and in the done notice of a worker whose review it holds:
   five reviews waited up to 53 minutes behind it with main saying each started next
+- 2026-12-08 — `pane start --worktree --from <ref>` makes the throwaway at a branch or a commit:
+  on pragma main made five worktrees at merge-request branches by hand with `git worktree add` and
+  removed them by hand, since `--worktree` could only cut a new branch off the base

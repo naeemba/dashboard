@@ -79,8 +79,10 @@ Neither door holds any of the logic; each only asks.
   reviewed card's branch checked out again, or a throwaway named after its prompt, each made only
   there. Only the throwaway takes the project's queue and fetches, twice, then from the
   remote-tracking ref with a warning; the ship and the review hold the queue already, and it is
-  not re-entrant. Each then gets the frozen install its lockfile names; a failed one is logged,
-  not undone.
+  not re-entrant. A throwaway with `--from <ref>` is `git worktree add` at that ref after a fetch of
+  the base's remote: on that branch, or detached at a commit, a tag or `origin/x`. Each then gets
+  its project's `worktreeSetup` (projects.yaml), else the frozen install its lockfile names; a
+  failed one is logged, not undone.
 - **worktree.sweep** (launch, after pane.reap): every throwaway worktree on disk, found by its
   marker, given back to a pane standing in it, otherwise removed unless it holds work no remote
   has; one log line says each.
