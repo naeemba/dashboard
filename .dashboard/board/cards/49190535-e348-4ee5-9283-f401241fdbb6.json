@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:43:12.314Z",
-  "updatedAt": "2026-12-08T15:01:43.490Z",
+  "updatedAt": "2026-12-08T15:02:49.276Z",
   "branch": "the-review-prompt-can-say-what-each-round-f",
   "pullRequest": 609,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-08T15:01:43.490Z",
       "body": "Review loop on #609: converged, ready to merge. 1 review round, 0 findings, no fix commits, no conflicts with main; CI passed on the head commit."
+    },
+    {
+      "at": "2026-12-08T15:02:49.240Z",
+      "body": "Pull request #609 merged: Review prompt says where each round's fixes are read https://github.com/naeemba/dashboard/pull/609"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 513
 }
