@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:44.337Z",
-  "updatedAt": "2026-12-07T13:42:44.337Z",
-  "column": "Backlog",
-  "order": 7
+  "updatedAt": "2026-12-08T11:11:16.257Z",
+  "branch": "no-second-review-of-a-pull-request-whose-lo",
+  "column": "Doing",
+  "order": 1
 }
