@@ -1,4 +1,4 @@
-import { EFFORTS, everyModelOf, isEffort, modelOf } from '../../../shared/workers/worker-choice';
+import { EFFORTS, isEffort, modelOf, storedModelOf } from '../../../shared/workers/worker-choice';
 import type { Settings } from '../../../shared/settings/settings';
 import { action } from '../action';
 
@@ -36,7 +36,7 @@ export const settingsWorkers = action<SettingsWorkersPorts, { fields: WorkersFie
     const fields: WorkersFields = {};
     if (model !== undefined) {
       if (modelOf(model) === null) return { refused: needsModel('model') };
-      fields.model = everyModelOf(model);
+      fields.model = storedModelOf(model);
     }
     if (effort !== undefined) {
       const typed = String(effort).trim().toLowerCase();
@@ -46,7 +46,7 @@ export const settingsWorkers = action<SettingsWorkersPorts, { fields: WorkersFie
     }
     if (everyModel !== undefined) {
       if (modelOf(everyModel) === null) return { refused: needsModel('every-model') };
-      fields.everyModel = everyModelOf(everyModel);
+      fields.everyModel = storedModelOf(everyModel);
     }
     return { fields };
   },
