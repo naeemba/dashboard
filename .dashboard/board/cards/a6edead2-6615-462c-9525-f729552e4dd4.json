@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:42:16.793Z",
-  "updatedAt": "2026-12-08T10:43:52.768Z",
+  "updatedAt": "2026-12-08T10:55:11.524Z",
   "branch": "job-run-answers-the-verdict-is-the-last-lin",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 599,
+  "comments": [
+    {
+      "at": "2026-12-08T10:55:11.493Z",
+      "body": "Pull request #599 opened: Job results end on their verdict; the guard keeps a wait's answer whole https://github.com/naeemba/dashboard/pull/599"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
