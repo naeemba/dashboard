@@ -619,9 +619,10 @@ function afterRun(parts: readonly string[], named: (text: string) => boolean): s
 // only reads the run's output (`pnpm check 2>&1 | tail -20`), which shares its pipeline, or only sets
 // variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as
 // the split cuts there.
+export const REDIRECT_AMPERSAND = /\d*>&\d*-?|&(?=>)/g;
 function restOfLine(command: string): { rest: string; before: string; after: string } {
   const named = (text: string) => text !== '' && !COMPOUND.test(text) && !wordsOf(text.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word));
-  const read = aroundRuns(withoutHeredocBodies(withoutHeap(command)).replace(/\d*>&\d*-?|&(?=>)/g, ''));
+  const read = aroundRuns(withoutHeredocBodies(withoutHeap(command)).replace(REDIRECT_AMPERSAND, ''));
   const parts = read.map((part) => part.replace(BRACKETS, '')).filter(named);
   const first = parts.findIndex(startsHeavyRun);
   const shown = (side: readonly string[]) => {

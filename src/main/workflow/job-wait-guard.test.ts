@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { JOB_RUN_TOOL, jobWaitGuard } from './job-wait-guard';
-import { DASHBOARD_TOOLS } from '../command/mcp-tools';
+import { DASHBOARD_TOOLS, MCP_SERVER_NAME } from '../command/mcp-tools';
 
 const reason = (answer: ReturnType<typeof jobWaitGuard>) => answer?.hookSpecificOutput.permissionDecisionReason;
 const bash = (command: string, extra: object = {}) => reason(jobWaitGuard('Bash', { command, ...extra }, true));
@@ -8,7 +8,7 @@ const WAIT = 'node "$DASHBOARD_COMMAND" job run --wait -- \'pnpm check\'';
 
 describe('jobWaitGuard', () => {
   it('names the job_run tool the MCP server serves', () => {
-    expect(DASHBOARD_TOOLS.map((each) => `mcp__dashboard__${each.name}`)).toContain(JOB_RUN_TOOL);
+    expect(DASHBOARD_TOOLS.map((each) => `mcp__${MCP_SERVER_NAME}__${each.name}`)).toContain(JOB_RUN_TOOL);
   });
 
   // A subagent that called the tool was told to end its turn, which it cannot, and ran tsc twice.
@@ -23,6 +23,7 @@ describe('jobWaitGuard', () => {
   it.each([
     `${WAIT} | tail -25`,
     `${WAIT} 2>&1 | tail -40`,
+    `${WAIT} &> /tmp/out | tail -40`,
     `cd web && ${WAIT} | grep -E "passed|failed"`,
     'node "$DASHBOARD_COMMAND" job run --wait \'pnpm check\' | tail -25',
   ])('refuses a pipe after the wait: %s', (command) => {
@@ -39,6 +40,7 @@ describe('jobWaitGuard', () => {
     'node "$DASHBOARD_COMMAND" job run -- \'pnpm check\' | tail -3',
     'node "$DASHBOARD_COMMAND" job run -- \'pnpm test --wait\' | tail -3',
     'node "$DASHBOARD_COMMAND" job run --wait -- \'pnpm lint | cat\'',
+    'node "$DASHBOARD_COMMAND" job run pnpm test --wait | tail -3',
     'pnpm test | tail',
   ])('lets through %s', (command) => {
     expect(bash(command)).toBeUndefined();

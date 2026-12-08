@@ -3,33 +3,26 @@
 // subagent never registers through the job_run tool, whose result goes to the session that started it.
 
 import { hookRefusal, pipelines, simpleCommands, textField, wordsOf } from './hook-answer';
-import { LONGEST_BASH_MS } from '../jobs/job-cli';
-import { MCP_SERVER_NAME } from '../command/mcp-tools';
-import { registerLine } from './heavy-runs';
+import { LONGEST_BASH_MS, parseJobCommand } from '../jobs/job-cli';
+import { REDIRECT_AMPERSAND, registerLine } from './heavy-runs';
 
-export const JOB_RUN_TOOL = `mcp__${MCP_SERVER_NAME}__job_run`;
+// The dashboard MCP server's job_run tool (command/mcp-tools.ts), spelled out so this hook's bundle
+// does not load the server's whole tool table on every call; the test holds the two together.
+export const JOB_RUN_TOOL = 'mcp__dashboard__job_run';
 
-// Whether a simple command is `job run --wait`, the flag among run's own before the command.
+// Whether a simple command is `job run --wait`, read as the job command reads its words.
 function waitsOnJob(part: string): boolean {
   const words = wordsOf(part);
   const at = words.findIndex((word, index) => word === 'job' && words[index + 1] === 'run');
   if (at === -1) return false;
-  const flags = words.slice(at + 2);
-  const end = flags.indexOf('--');
-  return (end === -1 ? flags : flags.slice(0, end)).includes('--wait');
+  const parsed = parseJobCommand(words.slice(at + 1));
+  return parsed.ok && parsed.command.verb === 'run' && parsed.command.wait;
 }
 
-// A `2>&1` cuts nothing a pipe is read by: without it, its `&` would end the pipeline there.
-const MERGED_OUTPUT = /\d*>&\d+/g;
-
-// Whether `job run --wait` on this line feeds a pipe: `| tail -25` cut the verdict off the answer.
-function pipedWait(command: string): boolean {
-  return pipelines(command.replace(MERGED_OUTPUT, '')).some((pipeline) => {
-    const parts = simpleCommands(pipeline);
-    const at = parts.findIndex(waitsOnJob);
-    return at !== -1 && at < parts.length - 1;
-  });
-}
+// Whether `job run --wait` on this line feeds a pipe: `| tail -25` cut the verdict off the answer. A
+// redirect's `&` (`2>&1`) is dropped first, as the split cuts there.
+const pipedWait = (command: string) => pipelines(command.replace(REDIRECT_AMPERSAND, ''))
+  .some((pipeline) => simpleCommands(pipeline).slice(0, -1).some(waitsOnJob));
 
 const FOREGROUND = `in a call of its own, in the foreground with the Bash timeout at ${LONGEST_BASH_MS}`;
 

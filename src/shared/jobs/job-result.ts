@@ -87,11 +87,12 @@ export const ran = (job: EndedJob): boolean => job.startedAt !== undefined && jo
 // and read a pass from the end of a log.
 export function resultText(job: EndedJob, lastLines: readonly string[], forMain: string | null = null, failed: readonly string[] = []): string {
   const about = forMain === null ? '' : ` (registered from pane ${forMain}, which is no longer that agent's)`;
-  const head = `job ${job.id} \`${job.command}\` in ${job.folder}${about}: ${endedText(job)}.`;
+  const ended = endedText(job);
+  const head = `job ${job.id} \`${job.command}\` in ${job.folder}${about}: ${ended}.`;
   if (!ran(job)) return head;
   const lead = failed.length === 0 ? '' : `${FAILED}\n${failed.join('\n')}\n`;
   const tail = lastLines.length === 0 ? EMPTY_LOG : `Last ${lastLines.length} lines:\n${lastLines.join('\n')}`;
-  return `${head} ${lead}${tail}\nFull log: ${job.log}\njob ${job.id}: ${endedText(job)}`;
+  return `${head} ${lead}${tail}\nFull log: ${job.log}\njob ${job.id}: ${ended}`;
 }
 
 // A notice resultText wrote, read back. `lines` and `log` are null for a job that never ran, whose
