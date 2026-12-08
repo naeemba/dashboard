@@ -378,6 +378,7 @@ describe('heavyPart', () => {
     // A cd ends with its subshell or sh -c: the line ran the root suite, not web's.
     ['(cd web && sed -i s/a/b/ x.ts) && pnpm test', 'pnpm test'],
     ["bash -c 'cd web && sed -i s/a/b/ x.ts' && pnpm test", 'pnpm test'],
+    ['(\ncd web\nsed -i s/a/b/ x.ts\n) && pnpm test', 'pnpm test'],
     ['(cd web && pnpm test && cd ..)', 'cd web && pnpm test'],
     ['(cd web && pnpm test) && pnpm lint', '(cd web && pnpm test) && pnpm lint'],
     ['pnpm lint && (cd web && pnpm test)', 'pnpm lint && (cd web && pnpm test)'],
