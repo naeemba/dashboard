@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T15:04:51.005Z",
-  "updatedAt": "2026-12-07T15:04:51.005Z",
-  "column": "Backlog",
-  "order": 28
+  "updatedAt": "2026-12-08T15:28:02.735Z",
+  "branch": "workers-model-a-hand-written-none-is-read-a",
+  "column": "Doing",
+  "order": 0
 }
