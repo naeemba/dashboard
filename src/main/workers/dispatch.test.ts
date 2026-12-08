@@ -8,7 +8,7 @@ import {
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
@@ -286,6 +286,18 @@ describe('workerInstructions', () => {
     expect(workerInstructions('/work/api', '/work/api')).toContain(WORKER_BROWSER_RULE);
     expect(workerArguments('/bin/zsh', '/work/api', '/work/api', '2:3', 3, 'fix', '/work/api', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
     expect(workerResumeArguments('/bin/zsh', '2:5', '/work/api', '/work/api', 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${appended}`);
+  });
+
+  // The brief is read from the project, not the worktree: a swap of the two folders drops it.
+  it('reads the brief from the project when the worker runs in a worktree', () => {
+    const project = temporaryFolder('dispatch-project-');
+    const worktree = temporaryFolder('dispatch-worktree-');
+    mkdirSync(path.join(project, '.dashboard'));
+    writeFileSync(path.join(project, '.dashboard', 'worker-brief.md'), 'Run the checks through the queue.\n');
+    const inWorktree = quoteForShell(workerInstructions(project, worktree), '/bin/zsh');
+    expect(workerArguments('/bin/zsh', project, worktree, '2:3', 3, 'fix', project, 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${inWorktree}`);
+    expect(workerResumeArguments('/bin/zsh', '2:5', project, worktree, 'session', USER_DATA, {}, NO_CHOICE)[1]).toContain(`--append-system-prompt ${inWorktree}`);
+    expect(workerInstructions(worktree, project)).not.toContain('Run the checks through the queue.');
   });
 });
 
