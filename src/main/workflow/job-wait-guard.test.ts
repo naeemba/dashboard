@@ -15,6 +15,8 @@ describe('jobWaitGuard', () => {
   it('refuses the job_run tool to a subagent, naming the wait in Bash, and lets a worker have it', () => {
     expect(reason(jobWaitGuard(JOB_RUN_TOOL, { command: 'pnpm check' }, true))).toContain(`${WAIT} in a call of its own`);
     expect(jobWaitGuard(JOB_RUN_TOOL, { command: 'pnpm check' }, false)).toBeUndefined();
+    expect(reason(jobWaitGuard(JOB_RUN_TOOL, {}, true))).toContain("job run --wait -- '<command>'");
+    expect(jobWaitGuard('Read', { file_path: 'a.ts' }, true)).toBeUndefined();
   });
 
   // Piped through tail, the answer lost the line saying how the job ended.
@@ -22,6 +24,7 @@ describe('jobWaitGuard', () => {
     `${WAIT} | tail -25`,
     `${WAIT} 2>&1 | tail -40`,
     `cd web && ${WAIT} | grep -E "passed|failed"`,
+    'node "$DASHBOARD_COMMAND" job run --wait \'pnpm check\' | tail -25',
   ])('refuses a pipe after the wait: %s', (command) => {
     expect(bash(command)).toContain('a pipe after it');
   });
