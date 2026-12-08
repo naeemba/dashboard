@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { boardGuard, writesBoard } from './board-guard';
+import { BOARD_GUARD_HOOKS, boardGuard, WORKER_GUARD_HOOKS, writesBoard } from './board-guard';
+import { JOB_RUN_TOOL } from '../workflow/job-wait-guard';
 
 const card = '/work/app/.dashboard/board/cards/0f6a2c5e.json';
 
@@ -74,5 +75,16 @@ describe('boardGuard', () => {
     expect(output?.hookSpecificOutput.permissionDecision).toBe('deny');
     expect(output?.hookSpecificOutput.permissionDecisionReason).toContain('node "$DASHBOARD_BOARD"');
     expect(boardGuard('Edit', { file_path: '/work/app/README.md' }, '$DASHBOARD_BOARD', '/work/app')).toBeUndefined();
+  });
+});
+
+// Without the tool in a `--jobs` matcher, a subagent's job_run call never reaches the job-wait guard.
+describe('the guard hooks', () => {
+  it('send the job_run tool to the --jobs entry before a call, never after one', () => {
+    const jobsMatcher = (entries: readonly { matcher: string; hooks: readonly { command: string }[] }[]) =>
+      entries.find((entry) => entry.hooks[0].command.includes('--jobs'))?.matcher.split('|');
+    expect(jobsMatcher(BOARD_GUARD_HOOKS.PreToolUse)).toContain(JOB_RUN_TOOL);
+    expect(jobsMatcher(WORKER_GUARD_HOOKS.PreToolUse)).toContain(JOB_RUN_TOOL);
+    expect(jobsMatcher(BOARD_GUARD_HOOKS.PostToolUseFailure)).not.toContain(JOB_RUN_TOOL);
   });
 });
