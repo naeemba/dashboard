@@ -99,8 +99,10 @@ describe('reviewFinished after a merge of the base', () => {
     expect(await reviewFinished(run(mergeOf('base', '')), '/w', 12, 1000)).toBe(false);
   });
 
-  it('reads a resolution that keeps both sides as new work', async () => {
-    expect(await reviewFinished(run(mergeOf('base', `${branchDiff('9,1')}\n+main`)), '/w', 12, 1000)).toBe(false);
+  // Both sides edited the same line and the worker kept both: the branch's `-old` is gone from the diff.
+  it('reads a resolution that keeps both sides of an edited line as new work', async () => {
+    const keptBoth = 'diff --git a/app.ts b/app.ts\nindex 9,0\n--- a/app.ts\n+++ b/app.ts\n@@ -9,0 +9,1 @@\n+work';
+    expect(await reviewFinished(run(mergeOf('base', keptBoth)), '/w', 12, 1000)).toBe(false);
   });
 
   // Another card's branch merged in cleanly: its code is in the pull request and was never reviewed.

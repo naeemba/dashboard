@@ -18,10 +18,12 @@
 // and the branch's diff against it is the one the loop reviewed, the diff from the two parents' merge
 // base to the first parent, as what each file adds and removes, in no order (changedLines): main's
 // changes move hunks, and git places an added block that begins with the lines just after it (a run
-// of closing braces) by its context, so the same lines read as a new hunk. A conflict resolved by
-// taking one side, a resolution that keeps both, or a merge of a branch that is not the base changes
-// that diff or fails that check, and is reviewed again (`git diff-tree --cc` was empty for a one-sided
-// resolution, so it read as clean).
+// of closing braces) by its context, so the same lines read as a new hunk. A resolution that drops or
+// rewrites a line the branch removed or changed (taking the base's side, or keeping both where both
+// sides edited the same line) changes that diff, and a merge of a branch that is not the base fails
+// that check: both are reviewed again (`git diff-tree --cc` was empty for a one-sided resolution, so
+// it read as clean). Keeping both where both sides only added lines leaves the branch's additions as
+// they were and reads as seen.
 // A commit git cannot read in the project's folder counts as new work.
 
 import { baseBranch } from '../app/base-branch';

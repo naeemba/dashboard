@@ -196,9 +196,10 @@ Whether its loop already finished is read off the merge request's notes through 
   the pull request, when the app restarts, then no second review starts unless the pull request
   carries a commit dated after that comment (its committer date, not when it was pushed). A merge
   of the base that leaves the branch's own diff as it was (line numbers, context lines and where git
-  places an added block aside) is not such a commit; a conflict resolved by taking either side or
-  both, or a merge of a branch that is not the base, is (`review-finished.ts`,
-  `review-finished.test.ts`, `review-flow.test.ts`).
+  places an added block aside) is not such a commit, nor is keeping both sides where both only
+  added lines; a resolution that drops or rewrites a line the branch removed or changed (taking
+  the base's side, or keeping both where both edited the same line), or a merge of a branch that
+  is not the base, is (`review-finished.ts`, `review-finished.test.ts`, `review-flow.test.ts`).
 - Given a review's agent killed for memory after its loop posted threads but no finish comment,
   when it dies, then the review restarts once at re-review on the first start's draft mark and
   main hears `restarted after <ending>`; a second death tells main and starts nothing
