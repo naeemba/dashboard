@@ -94,6 +94,13 @@ describe('reviewFinished after a merge of the base', () => {
     expect(await reviewFinished(run(merge), '/w', 12, 1000)).toBe(true);
   });
 
+  // The resolution swapped the branch's added lines between two files: each line is read under its own file.
+  it('reads added lines moved to another file as new work', async () => {
+    const added = (file: string, line: string) => `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,0 +1,1 @@\n+${line}`;
+    const twoFiles = (a: string, b: string) => `${added('a.ts', a)}\n${added('b.ts', b)}`;
+    expect(await reviewFinished(run({ ...mergeOf('base', twoFiles('y', 'x')), 'git diff -U0 fork merge^1': twoFiles('x', 'y') }), '/w', 12, 1000)).toBe(false);
+  });
+
   // The worker took main's side of a conflict: the merge's combined diff is empty, the branch's change is gone.
   it('reads a conflict resolved by taking the base\'s side as new work', async () => {
     expect(await reviewFinished(run(mergeOf('base', '')), '/w', 12, 1000)).toBe(false);
