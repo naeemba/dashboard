@@ -1,9 +1,9 @@
+import { commandTargetPorts } from '../board/command-target';
 import { filtered, frictionListText, newEntries } from '../../shared/friction/friction-list';
 import { appUserDataFolder } from '../command/app-address';
-import { isManagerHomeDirectory, peekBoard, projectRoot } from '../board/board-store';
+import { peekBoard } from '../board/board-store';
 import { boardTarget } from '../board/board-target';
 import { worktreeCheckoutOf } from '../board/linked-worktree';
-import { projectNamedInFile } from '../projects/project-named';
 import { parseFeedbackCommand } from './feedback-cli';
 import { feedbackTriage } from './feedback-triage';
 import { paneContext, readFriction, recordFriction } from './friction-log';
@@ -27,9 +27,7 @@ export function runFeedbackProgram(words: readonly string[]): number {
   if (command.verb === 'link' || command.verb === 'handled') {
     const result = feedbackTriage(command, {
       entries: () => readFriction(userData),
-      target: (project) => boardTarget(project === null ? [] : ['--project', project], process.cwd(), {
-        isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined,
-      }),
+      target: (project) => boardTarget(project === null ? [] : ['--project', project], process.cwd(), commandTargetPorts()),
       checkoutOf: worktreeCheckoutOf,
       peekBoard,
       change: (change) => changeTriage(userData, change),

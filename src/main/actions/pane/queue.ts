@@ -43,6 +43,8 @@ type PanePool = SavedQueue & {
   // The mains told the usage cap holds the queue (budget-hold.ts), and the budget's last answer in the
   // drain under way, undefined until it asks.
   budgetHeld: BudgetHeld;
+  // The entries it held at that drain, by id: one waiting on a reason of its own is not among them.
+  budgetHolds: ReadonlySet<string>;
   budgetRead: string | null | undefined;
 };
 
@@ -226,6 +228,7 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
 function tellBudget(ports: PaneQueuePorts, waits: QueueWaits): void {
   const said = budgetNotices(ports.pool.budgetHeld, ports.pool.budgetRead, ports.pool.entries, waits);
   ports.pool.budgetHeld = said.held;
+  ports.pool.budgetHolds = new Set(said.held === null ? [] : ports.pool.entries.filter(({ id }) => !waits.each.has(id)).map(({ id }) => id));
   for (const { path, text } of said.tell) ports.tell(path, text);
   if (said.status !== null) ports.status(said.status.text, said.status.stays);
 }
@@ -372,7 +375,7 @@ export type PanePoolActions = {
 // Main's wiring for the pool: the saved queue read once, in the order it starts (a file written
 // before reviews went first starts its reviews first all the same), its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS), settled: new Map(), budgetHeld: null, budgetRead: undefined } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS), settled: new Map(), budgetHeld: null, budgetHolds: new Set(), budgetRead: undefined } };
   const drain = () => { drainQueue(ports); };
   return {
     start: bind(paneStart, ports),
@@ -383,7 +386,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
       return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all };
     },
     drain,
-    reviewHeld: (cardId) => ports.pool.budgetHeld !== null && ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId),
+    reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),
     ciWait: bind(paneCiWait, ports),
     ciResume: bind(paneCiResume, ports),
     ciWaits: (id) => liveWaits(ports.pool.ciWaits.get(id) ?? [], ports.alive).length,

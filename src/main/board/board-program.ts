@@ -1,6 +1,6 @@
-import { isManagerHomeDirectory, openBoard, projectRoot, putBackSeededDocs, readBoard, seededDocsNow, writeBoard } from './board-store';
+import { commandTargetPorts } from './command-target';
+import { openBoard, putBackSeededDocs, readBoard, seededDocsNow, writeBoard } from './board-store';
 import { failureLine } from '../command/failure-line';
-import { projectNamedInFile } from '../projects/project-named';
 import { asksApp, BOARD_REQUEST, commandHelp, brokenFilesRefusal, finishedByMove, readsBoard, runBoardCommand, runBoardCommandOnLatest, withLandedLine, type CommandResult } from './board-cli';
 import { syncBoard, type BoardSync } from './board-sync-git';
 import { notSyncedRefusal, notSyncedWarning } from './board-sync';
@@ -22,7 +22,7 @@ import { runGuardProgram } from '../workflow/guard-program';
 // is board-target.ts's to say. projectRoot is what makes any depth inside the project work, so an
 // agent that has stepped into src/ still edits the project's one board.
 async function run(words: readonly string[]): Promise<number> {
-  const target = boardTarget(words, process.cwd(), { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined });
+  const target = boardTarget(words, process.cwd(), commandTargetPorts());
   if (!target.ok) {
     process.stderr.write(`${target.message}\n`);
     return 1;
