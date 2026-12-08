@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-08T13:11:36.974Z",
-  "updatedAt": "2026-12-08T13:11:46.171Z",
+  "updatedAt": "2026-12-08T13:21:11.883Z",
   "branch": "information-only-notices-don-t-wake-main-th",
-  "column": "Doing",
+  "pullRequest": 608,
+  "comments": [
+    {
+      "at": "2026-12-08T13:21:11.827Z",
+      "body": "Pull request #608 opened: Information-only notices don't wake main: they ride along with its next turn https://github.com/naeemba/dashboard/pull/608"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
