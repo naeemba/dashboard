@@ -2,6 +2,8 @@
 // tests run, so a new branch with no test shows before review does (workflow-rule-2). It rides on the
 // check's own `pnpm test`, which vitest.config.mts turns coverage on for when CHECK_COVERAGE names the
 // files, so it costs no second run. It never fails the check: a view has no test environment.
+// It also holds the list of files the branch changes against main, which `pnpm readme`
+// (scripts/readme-step.mjs) reads too.
 import { label, plural, relativePath } from './check.mjs';
 
 // The code a test could cover: the TypeScript and Node scripts under src/ and scripts/, not a test or
