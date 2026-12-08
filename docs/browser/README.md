@@ -255,8 +255,12 @@ layout or capturing a failure.
   under `file inputs the page hides:`), one in a shadow root or a frame, and
   even past the 300. Finding them reads the whole DOM, then turns the
   DOM domain off, so the page's later changes are not sent to the app.
-  `click <tab> <ref>`, `type <tab> <ref> "<text>"` (typed at the end of what the
-  field holds) and `press <tab> <key> [<ref>]` act on it, and answer, once the
+  `click <tab> <ref>`, `type <tab> [<ref>] "<text>"` (typed at the end of what the
+  field holds, or with no ref at the caret of the element the page has focused,
+  an editor such as CodeMirror whose content has no ref, refused when nothing
+  that takes text has focus; a lone word like `e4` is refused as text left
+  out, and typed with `--text e4`) and
+  `press <tab> <key> [<ref>]` act on it, and answer, once the
   page has had 300 ms and any load the act began, what changed since the last
   snapshot or answer: a new address or title, a dialog that opened (with its
   controls and their refs) or closed, a field whose value or state changed

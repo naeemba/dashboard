@@ -12,10 +12,11 @@ import type { KeyEvent } from '../../browser/page-keys';
 // the page's own and same-process frames, a frame from another site's own session for one of its.
 export type PageNode = { session: string; node: number };
 
-// What an agent does in a page, on an element a snapshot named, or a key to the page.
+// What an agent does in a page, on an element a snapshot named, or text or a key to the page, where
+// its own focus is: an editor such as CodeMirror, whose content no snapshot names.
 export type PageAct =
   | { kind: 'click'; node: PageNode }
-  | { kind: 'type'; node: PageNode; text: string }
+  | { kind: 'type'; node: PageNode | null; text: string }
   | { kind: 'press'; key: KeyEvent; node: PageNode | null }
   | { kind: 'upload'; node: PageNode; files: readonly string[] };
 
@@ -43,6 +44,9 @@ export type BrowserPorts = {
   // The element refs the tab's last snapshot handed out, each to its DOM node.
   refsOf(id: number): ReadonlyMap<string, PageNode>;
   act(id: number, act: PageAct): Promise<void>;
+  // What has focus in the page when it takes text, as its tag and name (`textarea "Query"`); null
+  // when nothing that takes text has: `type` with no ref would put its text nowhere.
+  focusedField(id: number): Promise<string | null>;
   // What changed on the page since the agent last saw it, once it settles after an act on the node
   // (page-changes.ts): the lines click, type and press answer under their own.
   changesAfter(id: number, target: PageNode | null): Promise<string>;

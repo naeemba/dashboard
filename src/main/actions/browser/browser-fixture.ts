@@ -49,6 +49,7 @@ export function fakePorts(
       done.push(`proxy ${next === null ? 'direct' : next.server}`);
     },
     changesAfter: async () => 'nothing on the page changed',
+    focusedField: async () => 'div "Editor"',
     act: async (tab, act) => { done.push(`${act.kind} ${tab} ${JSON.stringify({ ...act, kind: undefined })}`); },
   };
 }

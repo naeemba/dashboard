@@ -50,6 +50,9 @@ describe('parseBrowserCommand', () => {
     expect(command('snapshot', '3', '--near', 'e12')).toEqual({ verb: 'snapshot', tab: 3, selector: null, near: 'e12' });
     expect(command('click', '3', 'e4')).toEqual({ verb: 'click', tab: 3, ref: 'e4' });
     expect(command('type', '3', 'e4', 'hello there')).toEqual({ verb: 'type', tab: 3, ref: 'e4', text: 'hello there' });
+    expect(command('type', '3', 'Expenses:')).toEqual({ verb: 'type', tab: 3, ref: null, text: 'Expenses:' });
+    expect(command('type', '3', '--text', 'e4')).toEqual({ verb: 'type', tab: 3, ref: null, text: 'e4' });
+    expect(command('type', '3', 'e2', '--text', 'e4')).toEqual({ verb: 'type', tab: 3, ref: 'e2', text: 'e4' });
     expect(command('press', '3', 'Enter')).toEqual({ verb: 'press', tab: 3, key: 'Enter', ref: null });
     expect(command('press', '3', 'Enter', 'e4')).toEqual({ verb: 'press', tab: 3, key: 'Enter', ref: 'e4' });
     expect(command('upload', '3', 'e4', 'cv.pdf', '/home/me/letter.pdf'))
@@ -64,6 +67,9 @@ describe('parseBrowserCommand', () => {
     expect(command('claim')).toBe('browser claim needs a tab id, the one `browser open` or `browser tabs` prints; none was given');
     expect(command('claim', '3', 'extra')).toBe('browser claim takes only a tab id');
     expect(command('resize', '3', 'phone')).toBe('browser resize takes a tab id and a size, like 390x844');
+    expect(command('type', '3', 'e4')).toBe('text missing: browser type <tab> <ref> "<text>"; to type e4 itself, --text e4');
+    expect(command('type', '3')).toBe('browser type takes a tab id, maybe a ref, and the text');
+    expect(command('type', '3', 'e4', 'a', 'b')).toBe('browser type takes a tab id, maybe a ref, and the text');
     expect(command('read', '3', '--max-tokens', '0')).toBe('--max-tokens takes a whole number above 0');
     expect(command('read', '3', '--max-tokens')).toBe('--max-tokens needs a value');
     expect(command('read', '3', '--find', '')).toBe('--find takes the text or /regex/ to look for');

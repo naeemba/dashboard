@@ -48,6 +48,22 @@ const CARET_TO_END = `function () {
   if (this.isContentEditable) { const range = document.createRange(); range.selectNodeContents(this); range.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(range); return; }
   try { const end = String(this.value ?? '').length; this.setSelectionRange?.(end, end); } catch {}
 }`;
+// What has focus, through shadow roots and same-origin frames, when it takes text: its tag and name.
+// A frame from another origin is taken on trust, as its own focus cannot be read from here. A
+// read-only field, or an input that holds no text (a checkbox, a submit button), does not take it.
+const FOCUSED_FIELD = `(() => {
+  const NOT_TEXT = ['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'image', 'range', 'color', 'hidden'];
+  let element = document.activeElement;
+  while (element?.shadowRoot?.activeElement || element?.contentDocument?.activeElement) {
+    element = element.shadowRoot?.activeElement ?? element.contentDocument.activeElement;
+  }
+  const tag = element?.localName;
+  const takesText = element?.isContentEditable || ['iframe', 'frame'].includes(tag)
+    || (['input', 'textarea'].includes(tag) && !element.readOnly && !NOT_TEXT.includes(element.type));
+  if (!takesText) return null;
+  const name = element.getAttribute('aria-label') || element.getAttribute('name') || element.getAttribute('placeholder') || element.id;
+  return name ? tag + ' "' + name + '"' : tag;
+})()`;
 // A button's type is submit when it names none, which submits only inside a form; one that says so
 // is refused anywhere, as a page's own script may submit on it.
 const SUBMITS_FORM = `function () {
@@ -222,6 +238,12 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (objectId !== undefined) await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: CARET_TO_END }, node.session);
   }
 
+  async function focusedField(id: number): Promise<string | null> {
+    const found = await evaluate(id, FOCUSED_FIELD);
+    if ('thrown' in found) throw new Error(`what has focus in tab ${id} could not be read: ${found.thrown}`);
+    return typeof found.value === 'string' ? found.value : null;
+  }
+
   async function act(id: number, done: PageAct): Promise<void> {
     if (done.kind === 'click') {
       const { x, y } = await middleOf(id, done.node);
@@ -236,14 +258,15 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       return;
     }
     if (done.node !== null) await sendToNode(id, 'DOM.focus', done.node);
+    const session = done.node?.session ?? '';
+    // Without a node the text goes in at the page's own caret, over what it has selected.
     if (done.kind === 'type') {
-      await caretToEnd(id, done.node);
-      await pages.send(id, 'Input.insertText', { text: done.text }, done.node.session);
+      if (done.node !== null) await caretToEnd(id, done.node);
+      await pages.send(id, 'Input.insertText', { text: done.text }, session);
       return;
     }
     const { key, code, keyCode, text } = done.key;
     const shared = { key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
-    const session = done.node?.session ?? '';
     await pages.send(id, 'Input.dispatchKeyEvent', { type: text === undefined ? 'rawKeyDown' : 'keyDown', ...shared, ...(text === undefined ? {} : { text }) }, session);
     await pages.send(id, 'Input.dispatchKeyEvent', { type: 'keyUp', ...shared }, session);
   }
@@ -599,7 +622,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   return {
     // The ports the page actions are given (browser-ports.ts).
-    ports: { emulate, act, changesAfter, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, PageNode> => refsOf(id).byRef },
+    ports: { emulate, act, focusedField, changesAfter, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, PageNode> => refsOf(id).byRef },
     reads: {
       tabs: (pane: string, projectPath: string): string => tabLines(allBrowsers().get(projectPath) ?? NO_TABS, pane),
       read: readingPage(read),
