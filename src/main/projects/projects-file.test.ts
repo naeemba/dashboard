@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, readProjects, type Project } from './projects-file';
+import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, worktreeSetupFor, readProjects, type Project } from './projects-file';
 
 const FILE = `- name: new-crm
   aka: [crm]
@@ -36,7 +36,7 @@ describe('readProjects', () => {
         { name: 'new-raxel', role: 'test', address: 'https://test.example.com' },
         { name: 'armytech', role: 'production', address: 'https://armytech.example.com' },
       ],
-      bumpVersion: false, autoMerge: null, agents: {},
+      bumpVersion: false, autoMerge: null, worktreeSetup: '', agents: {},
     });
     expect(screensaver).toMatchObject({ site: '', deploy: [] });
   });
@@ -75,7 +75,7 @@ describe('readProjects', () => {
   aka: [A]
 `);
     expect(read).toEqual({ ok: false, problems: [
-      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, agents)',
+      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, agents)',
       'projects.yaml:4: project has no name',
       'projects.yaml:5: aka must be a list of names, like aka: [mandala]',
       'projects.yaml:9: deploy has no role',
@@ -153,6 +153,19 @@ describe('bumpsVersion', () => {
     expect(bumpsVersion(null, '/home/me/a', '/home/me', same)).toBe(false);
     expect(bumpsVersion(`${file}  bumpVersion: maybe\n`, '/home/me/a', '/home/me', same)).toBe(false);
     expect(bumpsVersion(file, '/elsewhere', '/home/me', same)).toBe(false);
+  });
+});
+
+describe('worktreeSetupFor', () => {
+  const same = (folder: string) => folder;
+  const entry = (setup: string) => `- name: a\n  path: /a\n${setup}`;
+
+  it('is the entry\'s line, else nothing: no entry, no file, or a file that does not read', () => {
+    expect(worktreeSetupFor(() => entry('  worktreeSetup: pnpm install --offline\n'), '/a', '/home/me', same)).toBe('pnpm install --offline');
+    expect(worktreeSetupFor(() => entry(''), '/a', '/home/me', same)).toBe('');
+    expect(worktreeSetupFor(() => entry('  worktreeSetup: pnpm i\n'), '/elsewhere', '/home/me', same)).toBe('');
+    expect(worktreeSetupFor(() => null, '/a', '/home/me', same)).toBe('');
+    expect(worktreeSetupFor(() => entry('  worktreeSetup: [a, b]\n'), '/a', '/home/me', same)).toBe('');
   });
 });
 

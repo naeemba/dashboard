@@ -21,12 +21,15 @@ export const exitFile = (log: string) => log.replace(/\.log$/, '.exit');
 // Nothing is read from a terminal: a job that asks a question would wait on one nobody types into.
 const WRAPPER = 'log=$1 status=$2; shift 2; "$@" >"$log" 2>&1 </dev/null; code=$?; printf \'%s\\n\' "$code" >"$status"; exit "$code"';
 
+// The POSIX sh a command is run by: Git's, found on the PATH, on Windows. A job's and a worktreeSetup's.
+export const posixShell = (platform: NodeJS.Platform) => platform === 'win32' ? 'sh' : '/bin/sh';
+
 // What the pane host runs: sh, the wrapper, and the command in the shell the asking call ran it in (its
 // SHELL), so what parsed there parses here. Its folder and environment are the asking call's.
 // ponytail: POSIX sh, so a Windows machine needs Git's sh on its PATH, as Claude Code's own Bash does.
 export function jobArguments(command: string, log: string, environment: Readonly<Record<string, string>>, platform = process.platform): { file: string; args: string[] } {
   const shell = environment.SHELL ?? '/bin/sh';
-  return { file: platform === 'win32' ? 'sh' : '/bin/sh', args: ['-c', WRAPPER, 'dashboard-job', log, exitFile(log), shell, '-c', command] };
+  return { file: posixShell(platform), args: ['-c', WRAPPER, 'dashboard-job', log, exitFile(log), shell, '-c', command] };
 }
 
 // The exit code the wrapper wrote, or null when it wrote none (the job was killed with its shell).

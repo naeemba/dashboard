@@ -19,3 +19,6 @@ One line per merged change: date and why.
   none of the remote's HEAD, main or master
 - 2026-11-30 — An `agents` entry: a project's own caps for its agents' scopes, over the settings
   (processes-decision-1)
+- 2026-12-08 — A `worktreeSetup` entry: a project's own setup run in every worktree the app makes
+  in place of the frozen install. pragma's main linked `node_modules` from the checkout instead,
+  which failed the repository's husky hook, so 13 of 16 briefs said to commit with --no-verify

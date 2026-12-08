@@ -31,15 +31,17 @@ right](docs/screenshots/terminals.png)
   hands each stage its own default back (a worker started under it resumes on it; `pane model`
   switches one). `pane model <id> <name>` (the `pane_model` tool) moves a running worker onto
   another model without losing its conversation; a restart puts it back on the model it started
-  on. A worker starts without the language servers, claude.ai connectors, synced skills
-  and plugins no worker used, about 15k tokens off each one's prompt (`workers.languageServers`,
-  `workers.extras` give them back). Alt+W on the Claude screen lists main's workers and its queue,
-  Enter goes to one, D withdraws a queued start. Each pane gets a range of ten ports of its own
-  (`PORT`, `DASHBOARD_PORTS`), and on Linux each agent runs in a systemd scope capped at 4G of
-  memory (`agents` in the settings), so one that runs away is killed alone and main is told why. A
-  turn whose model request has had no answer for 15 minutes is interrupted and resumed. Work in
-  another project goes to that project's main: `project open <name>` names it, and main sends it
-  the task.
+  on. `pane start --worktree` gives a worker a throwaway worktree, removed with its pane, cut off
+  the base or, with `--from <ref>`, at a branch to work on or a commit; every worktree the app makes
+  runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A worker starts
+  without the language servers, claude.ai connectors, synced skills and plugins no worker used,
+  about 15k tokens off each one's prompt (`workers.languageServers`, `workers.extras` give them
+  back). Alt+W on the Claude screen lists main's workers and its queue, Enter goes to one, D
+  withdraws a queued start. Each pane gets a range of ten ports of its own (`PORT`,
+  `DASHBOARD_PORTS`), and on Linux each agent runs in a systemd scope capped at 4G of memory
+  (`agents` in the settings), so one that runs away is killed alone and main is told why. A turn
+  whose model request has had no answer for 15 minutes is interrupted and resumed. Work in another
+  project goes to that project's main: `project open <name>` names it, and main sends it the task.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`

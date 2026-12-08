@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { homedir } from 'node:os';
 import { existsSync } from 'node:fs';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Refused, WorktreeEntry, WorktreeRemoval } from '../../../shared/app/bridge';
@@ -13,6 +14,8 @@ import { worktreeRemove, type WorktreeRemovePorts } from './remove';
 import { worktreeSweep, type WorktreeSweepPorts } from './sweep';
 import { worktreeChecks } from '../../workers/finished-work';
 import { markThrowaway, throwawaysOf } from '../../workers/throwaway-marker';
+import { readProjectsFile, worktreeSetupFor } from '../../projects/projects-file';
+import { realPath } from '../../app/real-path';
 
 // Main's wiring for the worktree actions, and each door's call into them as its port takes it. Out of
 // main.ts, which is over its 600-line ceiling. Every decision is in make.ts and remove.ts; a refusal here
@@ -30,15 +33,18 @@ async function removed(result: Promise<WorktreeRemoval | Refused>): Promise<Work
 }
 
 // The app's own PATH lacks what the shell's startup files add (pnpm under PNPM_HOME, Homebrew's npm) when
-// it was started from a launcher, so the install runs on the shell's.
-async function install(program: string, programArguments: string[], cwd: string): Promise<string> {
-  const environment = { PATH: await loginShellPathOnce() };
+// it was started from a launcher, so the install runs on the shell's. A worktreeSetup reads the project's
+// own folder as DASHBOARD_PROJECT_PATH, to share what is there.
+async function install(program: string, programArguments: string[], cwd: string, projectPath: string): Promise<string> {
+  const environment = { PATH: await loginShellPathOnce(), DASHBOARD_PROJECT_PATH: projectPath };
   return runProgram(program, programArguments, cwd, { timeout: INSTALL_TIMEOUT_MS, environment });
 }
 
 export function worktreeActions(main: Omit<WorktreeRemovePorts, 'boardNotOnOrigin'>) {
   const make = bind(worktreeMake, {
     git, baseBranch, newId: randomUUID, queue: main.queue, exists: existsSync, log: main.log, install, pause,
+    setup: (projectPath) => worktreeSetupFor(() => readProjectsFile().text, projectPath, homedir(), realPath),
+    platform: process.platform,
   });
   const remove: BoundAction<WorktreeRemoval & { output: string }> = bind(worktreeRemove, {
     ...main, boardNotOnOrigin: (worktreePath) => boardNotOnOrigin(runProgram, worktreePath, undefined, false),
@@ -67,7 +73,7 @@ export function worktreeActions(main: Omit<WorktreeRemovePorts, 'boardNotOnOrigi
     // card.ship's, with the project's queue held and the base fetched.
     makeForShip: (request: ShipWorktreeRequest): Promise<ShipWorktree> => made(make.call({ kind: 'card', ...request })),
     // `pane run --worktree`'s.
-    makeThrowaway: (projectPath: string, title: string) => made(make.call({ kind: 'throwaway', projectPath, title })),
+    makeThrowaway: (projectPath: string, title: string, from?: string) => made(make.call({ kind: 'throwaway', projectPath, title, from })),
     // card.review's, with the queue held: the branch checked out again, and the old folder removed.
     makeAgain: ({ projectPath, worktreePath, branch }: WorktreeEntry) => made(make.call({ kind: 'again', projectPath, worktreePath, branch })),
     removeForReview: (worktreePath: string) => removed(remove.call({ worktreePath, from: 'review' })),

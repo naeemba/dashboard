@@ -193,11 +193,13 @@ thing nobody can act on. A worktree's removal still counts an untracked file as 
 (`workChanges`), since there it is lost. One case is left to git: a commit coming in that adds a
 path the checkout holds untracked, which git refuses to write over; all three fast-forwards then
 name those files (`fastForwardFailure`) instead of passing on git's lines, the ship's in the app log
-as it goes on from the remote. Beside another refusal in the same output, git's own lines are kept,
-so none is dropped. There is one `merge --ff-only` of a checkout in `src/main`, `fastForwardWords`
-in `fast-forward-checkout.ts`, and a test fails on a second: the ship's own copy had dropped git's
-output, so a ship left the checkout behind and nobody learned which file stopped it. A ship and
-`pr land` both call `fastForwardCheckout`, so a ship now fast-forwards whichever checkout is on the
-base branch, as a land does, without a second fetch; the board sync runs the same words through its
-blocking git, since it puts the board's files back around the merge.
-`ship.ts`, `ship-flow.ts`, `board-sync.ts`, `fast-forward-checkout.ts`. (2026-11-28)
+as it goes on from the remote. A fourth, a `--from` throwaway's (`worktree/make.ts`), reads its
+refusal on one line instead: git has just added that worktree, so it holds no untracked file. Beside
+another refusal in the same output, git's own lines are kept, so none is dropped. There is one
+`merge --ff-only` of a checkout in `src/main`, `fastForwardWords` in `fast-forward-checkout.ts`, and
+a test fails on a second: the ship's own copy had dropped git's output, so a ship left the checkout
+behind and nobody learned which file stopped it. A ship and `pr land` both call
+`fastForwardCheckout`, so a ship now fast-forwards whichever checkout is on the base branch, as a
+land does, without a second fetch; the board sync runs the same words through its blocking git,
+since it puts the board's files back around the merge. `ship.ts`, `ship-flow.ts`, `board-sync.ts`,
+`fast-forward-checkout.ts`. (2026-11-28)

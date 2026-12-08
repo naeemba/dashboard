@@ -20,7 +20,8 @@ import type { GitPort } from './pull-request-cli';
 export type FastForwardAnswer = { line: string; behind: boolean };
 
 // The one `merge --ff-only` of a checkout in src/main, for an async git here and the board sync's
-// blocking one alike (a test fails on any other); its refusal reads through fastForwardFailure.
+// blocking one alike (a test fails on any other); its refusal reads through fastForwardFailure, but for
+// a `--from` throwaway's (worktree/make.ts), a checkout git just added, with no untracked file to name.
 export const fastForwardWords = (target: string): string[] => ['merge', '--ff-only', target];
 
 // A git that throws (none installed) is a line too, for the land and the ship alike.

@@ -63,9 +63,10 @@ export function queuedWork(stored: unknown): QueuedWork | undefined {
   const choice = workerChoiceOf(stored.choice);
   if (choice === undefined) return undefined;
   if (stored.kind === 'ship') return isFilledText(stored.title) ? { kind: 'ship', title: stored.title, choice } : undefined;
-  const { project, prompt, card, worktree, folder, as } = stored;
+  const { project, prompt, card, worktree, from, folder, as } = stored;
   if (stored.kind !== 'run' || !isFilledText(prompt) || !isFilledTextOrNull(project) || !isFilledTextOrNull(card) || typeof worktree !== 'boolean' || !isFilledTextOrNull(folder) || !isPaneKindOrNull(as)) return undefined;
-  return { kind: 'run', project, prompt, card, worktree, folder, as, choice };
+  if (from !== undefined && !isFilledText(from)) return undefined;
+  return { kind: 'run', project, prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice };
 }
 
 export type SlotLook = {

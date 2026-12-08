@@ -13,7 +13,7 @@ import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { cardBrief, inFlightBranches } from './card-brief';
 import type { Board } from '../../shared/board/board';
-import { fetchBaseOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
+import { fetchOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
 // A card moved into Ship: the worktree, the branch and the pane. Out of main.ts because
 // main had reached its 600-line ceiling; what it needs from there is the records and the panes, handed
@@ -73,7 +73,7 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     // Capped like the throwaway's, since the queue is held: a stalled connection would otherwise keep
     // every later ship, review and `pane run --worktree` in this project waiting with no answer.
     try {
-      await fetchBaseOnce(git, projectPath, base);
+      await fetchOnce(git, projectPath, [base.remote, base.branch]);
     } catch (error) {
       return { ok: false, message: `fetching ${base.remote} ${base.branch} failed: ${fetchFailure(error)}` };
     }

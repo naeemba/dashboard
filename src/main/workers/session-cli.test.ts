@@ -108,6 +108,12 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['run', '2:3', 'go', '--in'])).toMatchObject({ ok: false });
   });
 
+  it('reads --from only beside --worktree, and only with a ref', () => {
+    expect(parseSessionCommand(['start', '--worktree', '--from', 'gitlab/mr-241', 'review it'])).toMatchObject({ ok: true, command: { worktree: true, from: 'gitlab/mr-241' } });
+    expect(parseSessionCommand(['run', '2:3', '--from', 'fix-login', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('--worktree') });
+    expect(parseSessionCommand(['run', '2:3', '--worktree', '--from= ', 'go'])).toMatchObject({ ok: false, message: '--from needs a branch or a commit' });
+  });
+
   // The editor is numbered below the terminals, and nothing here is for it.
   it('takes only a terminal id', () => {
     expect(parseSessionCommand(['release', '2:3'])).toEqual({ ok: true, command: { kind: 'release', id: '2:3' } });

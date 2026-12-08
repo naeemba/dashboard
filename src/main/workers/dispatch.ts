@@ -118,12 +118,12 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
   const projectFlag = manager ? ' --project <name|aka>' : '';
   // What a plain start runs on this platform, so main is told: pane.dispatch's default.
   const startUsage = defaultPaneKind(platform) === 'screen'
-    ? ['  start [--project <name|aka>] [--card <card id> | --worktree | --in <folder>] [--terminal]',
+    ? ['  start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]',
       '        [--model <name|alias>] [--effort <level>] [--mode <permission mode>]',
       '        [--first] [--after <card id>] "<prompt>"',
       '                         start Claude on the task in a worker pane, as a Claude screen;',
       '                         --terminal runs Claude Code in its terminal instead']
-    : ['  start [--project <name|aka>] [--card <card id> | --worktree | --in <folder>] [--screen]',
+    : ['  start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--screen]',
       '        [--model <name|alias>] [--effort <level>] [--mode <permission mode>]',
       '        [--first] [--after <card id>] "<prompt>"',
       '                         start Claude Code on the task in a worker pane\'s terminal;',
@@ -198,7 +198,9 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ' pane and its agent, queued like start past the cap and taking the same --first and --after.'
       + ' start --card is for a shipped card whose agent has stopped. Any'
       + ' other change takes --worktree: a throwaway worktree, removed when its pane goes unless it holds'
-      + ' uncommitted changes or commits no remote has. start --worktree, like ship (see the'
+      + ' uncommitted changes or commits no remote has; --from <ref> makes it at a branch to work on'
+      + ' (a merge request\'s) or a commit to stand detached at, rather than a new branch off the base.'
+      + ' start --worktree, like ship (see the'
       + ' board\'s usage), answers only once the new worktree\'s packages are installed: give it the same'
       + ` longest Bash timeout (${LONGEST_BASH_MS} ms). A worktree that is already`
       + ' there, one of this repository\'s on a branch you keep, takes --in <folder>: nothing makes or'

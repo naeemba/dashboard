@@ -63,8 +63,9 @@ export type SessionCommand =
 // it opened would be one nobody asked for. A new hook verb is a row here (dispatch.test.ts holds it).
 export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
 
-// `choice` is --model, --effort and --mode (worker-choice.ts).
-export type RunWords = { prompt: string; card: string | null; worktree: boolean; folder: string | null; as: PaneKind | null; choice: WorkerChoice };
+// `choice` is --model, --effort and --mode (worker-choice.ts). `from` is --from, the ref a --worktree
+// one is made at, left out for the base branch.
+export type RunWords = { prompt: string; card: string | null; worktree: boolean; from?: string; folder: string | null; as: PaneKind | null; choice: WorkerChoice };
 
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the
 // prompt in (UserPromptSubmit's `source`) and whether the prompt is one main handed the worker, ending
@@ -98,13 +99,13 @@ export const refused = (output: string): SessionReply => ({ ok: false, output })
 
 export const SESSION_USAGE = `pane — the Dashboard panes of the project you are in
 
-  pane start [--project <name|aka>] [--card <card id> | --worktree | --in <folder>] [--terminal]
+  pane start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]
              [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
              [--first] [--after <card id>] "<prompt>"
   pane queue [<queue id>]
   pane unqueue <queue id>
   pane claim [--project <name|aka>]
-  pane run <id> [--card <card id> | --worktree | --in <folder>] [--terminal]
+  pane run <id> [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]
            [--model <name|alias>] [--effort <level>] [--mode <permission mode>] "<prompt>"
   pane list [--all] [--reports]
   pane send <id> "<text>"
@@ -137,7 +138,11 @@ naming another project, for claim or start, is refused and told to ask that proj
 in it with the prompt as its argument, refused where the queue would wait (a restart, the cap, the
 budget): --card runs it in the worktree the card was shipped into, --worktree in a throwaway one
 removed when its pane goes, unless it holds work not on a remote (run answers once the project's
-packages are installed there, which can take minutes: give it the longest Bash timeout, ${LONGEST_BASH_MS} ms),
+packages are installed there, or its projects.yaml worktreeSetup has run, which can take minutes:
+give it the longest Bash timeout, ${LONGEST_BASH_MS} ms). It is a new branch off the base unless
+--from names a ref, fetched first: a branch name works on that branch, a local one or one only a
+remote has (made a local branch tracking it); anything else (a commit, a tag, origin/x) stands
+detached at it;
 --in in a folder that is already there, inside the project or a worktree of its repository (one on
 a branch you keep yourself), which nothing makes or removes, and none of them in the project itself.
 The worker is a Claude screen; --terminal runs Claude Code in the
@@ -191,7 +196,7 @@ function paneId(word: string | undefined, command: string): string | Parsed {
 }
 
 // run's flags, which start takes too, and start's own.
-const RUN_FLAGS = ['card', 'in', 'model', 'effort', 'mode'];
+const RUN_FLAGS = ['card', 'in', 'from', 'model', 'effort', 'mode'];
 const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
 const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
 const START_SWITCHES = [...RUN_SWITCHES, 'first'];
@@ -203,6 +208,7 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   const card = flags.get('card') ?? null;
   const folder = flags.get('in') ?? null;
   const worktree = flags.has('worktree');
+  const from = flags.get('from')?.trim();
   if (flags.has('screen') && flags.has('terminal')) return refuse('a worker runs as a Claude screen or in the terminal, not both');
   const as: PaneKind | null = flags.has('screen') ? 'screen' : flags.has('terminal') ? 'terminal' : null;
   if (card === '') return refuse('--card needs the card id, the one `board list` prints');
@@ -210,11 +216,13 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   if ([card !== null, worktree, folder !== null].filter(Boolean).length > 1) {
     return refuse('a task runs in its card\'s worktree, a throwaway one or a folder you name with --in, only one of them');
   }
+  if (from !== undefined && !worktree) return refuse('--from names the ref a --worktree one is made at; it goes with --worktree');
+  if (from === '') return refuse('--from needs a branch or a commit');
   const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
   if (typeof choice === 'string') return refuse(choice);
   const prompt = read.positional.join(' ');
   if (prompt.trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
-  return { prompt, card, worktree, folder, as, choice };
+  return { prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice };
 }
 
 // The words read as flags and prompt, a repeated flag keeping its last value.
