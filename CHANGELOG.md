@@ -1,5 +1,33 @@
 # Changelog
 
+## v2.72.0 (2026-12-08)
+
+### What's new
+
+- job run answers: the verdict is the last line too, a subagent is told the --wait form, and --wait is not backgrounded
+- A worker's build report reaches main before its review starts in the pane
+- No second review of a pull request whose loop finished when only merges from the base came since
+- Heavy-run guard hand-back keeps a cd that sat inside parentheses
+- browser open and go say when the page failed to load, can answer with the read, and take the tab as they print it
+- The usage cap holding the queue is said once, to main and on the status bar, with how far over it is
+- A worker updates README.md before it opens a pull request that changes what a person runs or sees
+- browser type works on the focused element, so text goes into an editor without a ref
+- Information-only notices don't wake main: they ride along with its next turn
+
+### What's Changed
+* Job results end on their verdict; the guard keeps a wait's answer whole by @naeemba in https://github.com/naeemba/dashboard/pull/599
+* A worker's report reaches main when its review starts in the pane seconds after it by @naeemba in https://github.com/naeemba/dashboard/pull/600
+* Read a merge of the base as seen when git only places an added block elsewhere by @naeemba in https://github.com/naeemba/dashboard/pull/602
+* Heavy-run guard: a cd inside ( … ) or sh -c ends there in the hand-back by @naeemba in https://github.com/naeemba/dashboard/pull/601
+* browser open and go say a failed load, read the page on asking, and take the tab as they print it by @naeemba in https://github.com/naeemba/dashboard/pull/604
+* Say once when the usage cap holds the queue, with how far over it is by @naeemba in https://github.com/naeemba/dashboard/pull/605
+* pnpm check runs CI's README check, and /work-card says to update README.md by @naeemba in https://github.com/naeemba/dashboard/pull/607
+* browser type with no ref types into the focused element by @naeemba in https://github.com/naeemba/dashboard/pull/606
+* Information-only notices don't wake main: they ride along with its next turn by @naeemba in https://github.com/naeemba/dashboard/pull/608
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.71.0...v2.72.0
+
 ## v2.71.0 (2026-12-07)
 
 ### What's new
