@@ -21,13 +21,13 @@ describe('appFailed', () => {
 describe('resultText', () => {
   it('says how the job ended, its last lines and its log', () => {
     expect(resultText(ended, ['FAIL a.test.ts', '1 failed'])).toBe(
-      'job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Last 2 lines:\nFAIL a.test.ts\n1 failed\nFull log: /data/jobs/j7.log',
+      'job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Last 2 lines:\nFAIL a.test.ts\n1 failed\nFull log: /data/jobs/j7.log\njob j7: exit 1 after 4m12s',
     );
   });
 
   it('leads with what failed, when the log named any', () => {
     expect(resultText(ended, ['1 failed'], null, ['1 FAIL lines:', 'FAIL a.test.ts'])).toBe(
-      'job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\n1 failed\nFull log: /data/jobs/j7.log',
+      'job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\n1 failed\nFull log: /data/jobs/j7.log\njob j7: exit 1 after 4m12s',
     );
   });
 
@@ -48,6 +48,9 @@ describe('jobResult', () => {
     expect(jobResult(resultText(ended, ['1 failed'], null, ['1 FAIL lines:', 'FAIL a.test.ts']))).toMatchObject({ lines: ['1 failed'] });
     const passed = { ...ended, command: 'pnpm test -- `a b`. c', exitCode: 0 };
     expect(jobResult(resultText(passed, [], '1:2'))).toMatchObject({ command: 'pnpm test -- `a b`. c', ended: 'exit 0 after 4m12s', lines: [] });
+    // A session's transcript from before the verdict line ended its notices at the log.
+    expect(jobResult('job j7 `pnpm check` in /work/j7: exit 1 after 4m12s. Last 1 lines:\n1 failed\nFull log: /data/jobs/j7.log'))
+      .toMatchObject({ lines: ['1 failed'], log: '/data/jobs/j7.log' });
   });
 
   it('reads a job that never ran, whatever its ending says, with no lines or log', () => {

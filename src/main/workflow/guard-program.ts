@@ -5,6 +5,7 @@ import { packageManagerGuard } from './package-manager-guard';
 import { worktreeGuard, type WorktreeList } from './worktree-guard';
 import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
+import { jobWaitGuard } from './job-wait-guard';
 import type { FrictionKind } from '../../shared/friction/friction-entry';
 import { paneContext, recordFriction } from '../friction/friction-log';
 import { appUserDataFolder, installedUserDataFolder } from '../command/app-address';
@@ -27,7 +28,7 @@ import path from 'node:path';
 // the board guard (board-guard.ts), the running-app guard
 // (running-app-guard.ts), the package-manager guard (package-manager-guard.ts), which reads the
 // lockfiles of the session's folder, the hook input's `cwd`, the worktree guard (worktree-guard.ts),
-// then, in a session the app started, the heavy-run guard (heavy-runs.ts), and in a worker the
+// then, in a session the app started, the heavy-run guard (heavy-runs.ts) and job-wait-guard.ts, and in a worker the
 // shared-tooling guard (shared-tooling-guard.ts). The hook's input in, the
 // refusal to print or ''. The
 // board's refusal names the command the way the caller can run it, `$DASHBOARD_BOARD` in a pane the
@@ -61,6 +62,7 @@ function guardRefusal(
     ['package-manager', false, () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
     ['worktree', false, () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
     ['heavy-run', true, () => (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
+    ['heavy-run', true, () => (jobs ? jobWaitGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
     ['shared-tooling', true, () => (worker
       ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder))
       : undefined)],

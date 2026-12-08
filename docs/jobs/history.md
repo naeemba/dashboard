@@ -55,3 +55,6 @@ One line per merged change: date and why.
   answers a command it does not know as that, and a project with no check it knows is told its
   checks run in the agent's own call: a chain was refused four times in 71 s, and 14 subagents sent
   a Python project's half-second check to the queue (jobs-decision-14)
+- 2026-12-08 — a job's result ends on how it ended, and the guard refuses `job run --wait` piped or
+  in the background and the `job_run` tool to a subagent: review subagents piped the wait through
+  `tail`, cutting the verdict, and a subagent's `job_run` woke its worker (jobs-decision-15)

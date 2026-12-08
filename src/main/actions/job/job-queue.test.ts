@@ -97,7 +97,7 @@ describe('job.run --wait', () => {
     await settle();
     expect(queue.waitingFor('1:2')).toEqual([]);
     queue.ended('j1', 1);
-    expect(await answer).toEqual({ output: `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}` });
+    expect(await answer).toEqual({ output: `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}\njob j1: exit 1 after 0s` });
     expect(prompts).toEqual([]);
     expect(mains).toEqual([]);
     expect(saved().jobs[0].askers).toEqual([{ pane: '1:2', paneProject: PROJECT, gone: false }]);
@@ -175,7 +175,7 @@ describe('a job ending', () => {
     await settle();
     queue.ended('j1', 1);
     // The log's path as the platform joins it: backslashes on Windows.
-    expect(prompts).toEqual([['1:2', `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}`]]);
+    expect(prompts).toEqual([['1:2', `job j1 \`pnpm check\` in /work/app: exit 1 after 0s. Failed:\n1 FAIL lines:\nFAIL a.test.ts\nLast 1 lines:\ndone in 3s\nFull log: ${jobLog('/data/jobs', 'j1')}\njob j1: exit 1 after 0s`]]);
     expect(mains).toEqual([]);
   });
 

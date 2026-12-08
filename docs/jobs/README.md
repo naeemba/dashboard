@@ -110,7 +110,8 @@ Now:
   `jobs.slice`, so it outlives the agent's turn, its pane and an app restart
   (jobs-decision-3). Its output goes to `<userData>/jobs/<id>.log`.
 - **When it ends**, ``job <id> `<command>` in <folder>: exit N after 4m12s``,
-  its last 30 lines and the log's path are typed into the pane that registered
+  its last 30 lines, the log's path and ``job <id>: exit N after 4m12s`` again
+  as its last line (jobs-decision-15) are typed into the pane that registered
   it, as `pane send` types (jobs-decision-4). A run that did not pass leads with
   a `Failed:` block read from its log (`job-failures.ts`): the test files its
   FAIL lines name, once each, the count and first 8 of tsc's `error TS` lines and of
@@ -123,7 +124,10 @@ Now:
   the result there, never typed into the pane, whose session is the worker's.
   Past 9 minutes it answers that the job is still going; the same line again
   joins and waits on. The guard names it when the hook input carries
-  `agent_id`, a subagent's call.
+  `agent_id`, a subagent's call, and so do the main's and every worker's
+  prompt, for the subagents they start. The guard refuses it piped or in the
+  background, and refuses a subagent the `job_run` tool, naming the wait
+  (`job-wait-guard.ts`, jobs-decision-15).
 - **A job must end.** `job run` refuses a dev server, a watcher or `docker compose up` without `-d`,
   and a job still running after `jobs.ceilingMinutes` (60) is stopped, its scope with it, and told
   as stopped at the ceiling (jobs-decision-6).

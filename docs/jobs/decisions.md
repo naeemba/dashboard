@@ -322,3 +322,20 @@ given only in a project with a check the queue knows (`jobs/known-checks.ts`): a
 the project's folder or one folder down. A project with none is told its checks run in the agent's
 own call. A `cargo test name`, `go test ./pkg` or `gradle test --tests X` reads as no check, as
 before: it runs in the agent's call, which is where a targeted run belongs.
+
+## jobs-decision-15: A wait's answer ends on its verdict, and the guard keeps it whole
+
+Decided on 2026-12-08, from the retro of the sessions on 2.69.1 and 2.70.0. Review subagents piped
+`job run --wait` through `tail` in 4 of 9 calls; in 2 the first line, how the job ended, was cut,
+and both reported the checks passing from the end of the log. A failing job whose last lines look
+clean would read as a pass. So a job's result says how it ended as its last line too,
+`job j893: exit 0 after 4m12s`, and the `--jobs` guard refuses `job run --wait` with a pipe after
+it, or run in the background, where two fixers had to read the task's output file. The answer is
+already bounded to the log's last 30 lines, so a pipe after it buys nothing.
+
+A workflow subagent that called the `job_run` tool was told to end its turn, which returns to the
+worker instead of waiting, and the result woke that worker for a turn it never asked for. The
+`--jobs` entry hears the tool too and refuses it when the hook input carries `agent_id`, naming the
+wait in Bash; a worker or main still has the tool. A wait in the tool was not taken: a tool call has
+its own timeout (jobs-decision-10). The main's and every worker's prompt name the wait for the
+subagents they start.

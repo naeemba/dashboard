@@ -20,7 +20,9 @@ export const JOB_USAGE = `job — the app's queue of heavy runs, one machine-wid
 
   job run -- <command>      register the command, to run in this folder with this call's environment
   job run --wait -- <cmd>   register it and wait for its end, then print its result: for a workflow
-                            subagent, which nothing can wake; run with the Bash timeout at ${LONGEST_BASH_MS}
+                            subagent, which nothing can wake; run with the Bash timeout at ${LONGEST_BASH_MS},
+                            never in the background or piped: the answer is already the log's end,
+                            how the job ended its first and last line
   job list                  every job running, then queued with why it waits, then the latest done
   job cancel <id>           withdraw a queued job, or stop a running one
 
@@ -56,7 +58,9 @@ export const HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with`
   + ' `node "$DASHBOARD_COMMAND" job run -- \'<command>\'`'
   + ' (or the job_run tool), which answers with its job id at once, then end your turn. The app runs it'
   + ' a few at a time on the machine and types its exit code, last lines and log path into this session'
-  + ` when it ends; never wait, poll or sleep for it. ${LIGHT_RUNS} \`job list\` says where each job stands.`;
+  + ` when it ends; never wait, poll or sleep for it. ${LIGHT_RUNS} \`job list\` says where each job stands.`
+  + ' A subagent you start cannot end its turn to wait: tell it to run'
+  + ' `node "$DASHBOARD_COMMAND" job run --wait -- \'<command>\'` in a Bash call of its own, never in the background or piped.';
 
 export const NO_COMMAND = 'job run needs a command: job run -- <command>';
 

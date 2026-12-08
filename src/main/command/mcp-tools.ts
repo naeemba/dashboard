@@ -158,7 +158,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('browser console', 'The last errors the page logged', [TAB]),
   tool('browser network', 'The last requests that failed', [TAB]),
 
-  tool('job run', 'Register a whole test suite, build, typecheck or lint with the app\'s machine-wide queue, to run in this session\'s folder; answers its id at once. End your turn: its result is typed into this session', [
+  tool('job run', 'Register a whole test suite, build, typecheck or lint with the app\'s machine-wide queue, to run in this session\'s folder; answers its id at once. End your turn: its result is typed into this session. A subagent runs `job run --wait` in Bash instead', [
     word('command', 'the command, as you would type it in Bash')]),
   tool('job list', 'The job queue: running, queued with why each waits, the latest done', []),
   tool('job cancel', 'Withdraw a queued job or stop a running one', [word('id', 'job id, as job_run or job_list prints it')]),

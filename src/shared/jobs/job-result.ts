@@ -82,24 +82,27 @@ export const ran = (job: EndedJob): boolean => job.startedAt !== undefined && jo
 // What is typed into the asking session when the job ends: what it was, how it ended, what its log
 // says failed, the end of its log and where the rest is. `lastLines` is the log's end, RESULT_LINES at
 // most; `failed` what failed in it (main/jobs/job-failures.ts), empty for a pass. `forMain` names the
-// pane it was for, when it reaches the project's main because that pane is gone.
+// pane it was for, when it reaches the project's main because that pane is gone. How it ended is the
+// last line too (jobs-decision-15): a subagent that piped `job run --wait` through tail cut the first
+// and read a pass from the end of a log.
 export function resultText(job: EndedJob, lastLines: readonly string[], forMain: string | null = null, failed: readonly string[] = []): string {
   const about = forMain === null ? '' : ` (registered from pane ${forMain}, which is no longer that agent's)`;
   const head = `job ${job.id} \`${job.command}\` in ${job.folder}${about}: ${endedText(job)}.`;
   if (!ran(job)) return head;
   const lead = failed.length === 0 ? '' : `${FAILED}\n${failed.join('\n')}\n`;
   const tail = lastLines.length === 0 ? EMPTY_LOG : `Last ${lastLines.length} lines:\n${lastLines.join('\n')}`;
-  return `${head} ${lead}${tail}\nFull log: ${job.log}`;
+  return `${head} ${lead}${tail}\nFull log: ${job.log}\njob ${job.id}: ${endedText(job)}`;
 }
 
 // A notice resultText wrote, read back. `lines` and `log` are null for a job that never ran, whose
 // notice carries neither. A Failed block is skipped: the card draws the end of the log.
 export type JobResult = { id: string; command: string; folder: string; ended: string; lines: string[] | null; log: string | null };
 
-// The command may span lines; the folder ends at the `: ` an ending opens after, not at its own.
+// The command may span lines; the folder ends at the `: ` an ending opens after, not at its own. A
+// notice from before the verdict line ends at its log.
 const RESULT = new RegExp('^job (\\S+) `([\\s\\S]*?)` in ([^\\n]+?)(?: \\(registered from pane \\S+, which is no longer that agent\'s\\))?: ((?:'
   + ENDING_OPENINGS.join('|') + ')[^\\n]*?)\\.'
-  + `(?: (?:${FAILED}\\n[\\s\\S]*?\\n)?(?:${EMPTY_LOG.replace('.', '\\.')}|Last \\d+ lines:\\n([\\s\\S]*))\\nFull log: (.+))?$`);
+  + `(?: (?:${FAILED}\\n[\\s\\S]*?\\n)?(?:${EMPTY_LOG.replace('.', '\\.')}|Last \\d+ lines:\\n([\\s\\S]*))\\nFull log: (.+)(?:\\njob \\S+: [^\\n]*)?)?$`);
 
 export function jobResult(text: string): JobResult | null {
   const found = RESULT.exec(text);

@@ -519,8 +519,9 @@ const END_TURN = 'then end your turn: the app runs it when the machine has room 
 // A workflow subagent's way (the hook input carries `agent_id` in one): its turn's end returns to the
 // session that started it, and a typed-in result reaches that session, never the subagent, so it waits
 // on the job with --wait instead, in a call that holds nothing in the pane's memory.
-const WAIT_IN_CALL = `in a call of its own with the Bash timeout at ${LONGEST_BASH_MS}: it waits until the app has run the job, a few`
-  + ' at a time on the machine, then prints its exit code, last lines and log path. Do not poll or sleep for it.';
+const WAIT_IN_CALL = `in a call of its own with the Bash timeout at ${LONGEST_BASH_MS}, never in the background or piped: it waits`
+  + ' until the app has run the job, a few at a time on the machine, then prints its exit code first and last, the last lines'
+  + ' and log path. Do not poll or sleep for it.';
 
 // Whether a hook's input is a workflow subagent's call: only one carries `agent_id`.
 export const fromSubagent = (input: { agent_id?: unknown }) => typeof input.agent_id === 'string';
