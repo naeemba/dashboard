@@ -42,6 +42,7 @@ describe('jobWaitGuard', () => {
     'node "$DASHBOARD_COMMAND" job run --wait -- \'pnpm lint | cat\'',
     'node "$DASHBOARD_COMMAND" job run pnpm test --wait | tail -3',
     'pnpm test | tail',
+    `git commit -F - <<'EOF'\nRun ${WAIT} | tail -25 to see\nEOF`,
   ])('lets through %s', (command) => {
     expect(bash(command)).toBeUndefined();
   });

@@ -2,7 +2,7 @@
 // (jobs-decision-15): `job run --wait` is never piped or run in the background, and a workflow
 // subagent never registers through the job_run tool, whose result goes to the session that started it.
 
-import { hookRefusal, pipelines, simpleCommands, textField, wordsOf } from './hook-answer';
+import { hookRefusal, pipelines, simpleCommands, textField, withoutHeredocBodies, wordsOf } from './hook-answer';
 import { LONGEST_BASH_MS, parseJobCommand } from '../jobs/job-cli';
 import { REDIRECT_AMPERSAND, registerLine } from './heavy-runs';
 
@@ -35,7 +35,8 @@ export function jobWaitGuard(toolName: string, toolInput: unknown, subagent: boo
       + ` ${registerLine(textField(toolInput, 'command') || '<command>', true)}`);
   }
   if (toolName !== 'Bash') return undefined;
-  const command = textField(toolInput, 'command');
+  // A heredoc's body is text, never a command: a commit message quoting a piped wait is not one.
+  const command = withoutHeredocBodies(textField(toolInput, 'command'));
   if (!simpleCommands(command).some(waitsOnJob)) return undefined;
   if ((toolInput as { run_in_background?: unknown }).run_in_background === true) {
     return hookRefusal('Nothing ran: job run --wait waits in its call and prints the job\'s result there, which in the'
