@@ -65,6 +65,8 @@ const CHOICE = [
   flag('mode', 'the worker\'s permission mode, auto when left out; with default or plan each call that would ask is refused instead', 'string', PERMISSION_MODES),
 ];
 
+const MODEL_OR_NONE = 'a model\'s name or alias, such as fable, or none';
+
 const tool = (
   words: string, description: string, parameters: ToolParameter[], allowed = true, image = false,
 ): DashboardTool => ({ name: words.replace(' ', '_'), words: words.split(' '), description, parameters, allowed, image });
@@ -125,8 +127,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
 
   tool('budget', 'The 7-day usage against the weekly cap or today\'s pace; an error at or over it, or when the reading is stale', []),
   tool('workers', 'What the sessions a main starts run on, and the defaults: model and effort for a start that names none, every-model for every worker, review round, resume and subagent past a typed model; each from the next start, no restart, none clears it', [
-    flag('model', 'a model\'s name or alias, such as fable, or none'), flag('effort', `one of ${EFFORTS.join(', ')}, or none`),
-    flag('every-model', 'a model\'s name or alias, such as fable, or none')], false),
+    flag('model', MODEL_OR_NONE), flag('effort', `one of ${EFFORTS.join(', ')}, or none`), flag('every-model', MODEL_OR_NONE)], false),
   { name: 'version', words: ['--version'], description: 'The installed Dashboard build, version+commit', parameters: [], allowed: true },
 
   tool('docs next-id', 'The next docs id free for a feature, past every one on the base branch and in the open pull requests; number a new decision or rule with it', [

@@ -1,5 +1,5 @@
 import type { Settings } from '../../shared/settings/settings';
-import { readFlagMap } from './flags';
+import { readFlagList } from './flags';
 
 // The `workers` noun: what the sessions a main starts run on, kept in settings.json (workers). This
 // file holds the decisions; workers-program.ts the file and the terminal.
@@ -29,13 +29,12 @@ export type WorkersCommand =
   | { kind: 'refused'; message: string };
 
 // The words after `workers`, `--help` already answered by the router. Each value as typed:
-// settings.every-model and settings.worker-defaults are the one check of them.
+// settings.workers is the one check of them.
 export function parseWorkersCommand(commandArguments: readonly string[]): WorkersCommand {
-  const read = readFlagMap(commandArguments, ['every-model', 'model', 'effort']);
+  const read = readFlagList(commandArguments, ['every-model', 'model', 'effort']);
   if ('message' in read) return { kind: 'refused', message: `${read.message}\n\n${WORKERS_USAGE}` };
-  if (read.positional.length > 0) return { kind: 'refused', message: `not a flag: ${read.positional[0]}\n\n${WORKERS_USAGE}` };
-  if (read.flags.size === 0) return { kind: 'read' };
-  const { flags } = read;
+  const flags = new Map(read.flags);
+  if (flags.size === 0) return { kind: 'read' };
   return { kind: 'write', write: { everyModel: flags.get('every-model'), model: flags.get('model'), effort: flags.get('effort') } };
 }
 

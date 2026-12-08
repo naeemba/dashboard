@@ -372,9 +372,8 @@ Folders: `src/main/command/`.
   Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `docs` noun: `docs-cli.ts`, `docs-cli.test.ts`, `docs-program.ts`.
 - The `workers` noun: `workers-cli.ts`, `workers-cli.test.ts`, `workers-program.ts`;
-  `workers.everyModel` is written through settings.every-model, `workers.model` and
-  `workers.effort` through settings.worker-defaults
-  (`src/main/actions/settings/workers.ts`), their port `writeSettingsSection` in
+  `workers.model`, `workers.effort` and `workers.everyModel` are written through settings.workers
+  (`src/main/actions/settings/workers.ts`), its port `writeSettingsSection` in
   `src/main/settings/settings-store.ts`.
 - What a main is told when the app comes back on a build whose tools differ: `command-surface.ts`,
   `command-surface.test.ts`, held for each main as its page opens (`src/main/main.ts`).

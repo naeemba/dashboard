@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
-import { replaceFileIfChanged } from '../app/replace-file';
+import { replaceFile } from '../app/replace-file';
 import type { DashboardTool } from './mcp-tools';
 
 // What a running main is told when the app it runs under comes back on another build: the commands and
@@ -20,9 +20,8 @@ export const commandSurface = (tools: readonly DashboardTool[]): CommandSurface 
 
 function readSurface(value: unknown): CommandSurface | null {
   if (!isRecord(value)) return null;
-  const entries = Object.entries(value);
-  const valid = entries.every(([, names]) => Array.isArray(names) && names.every((name) => typeof name === 'string'));
-  return valid ? Object.fromEntries(entries) as CommandSurface : null;
+  const valid = Object.values(value).every((names) => Array.isArray(names) && names.every((name) => typeof name === 'string'));
+  return valid ? value as CommandSurface : null;
 }
 
 // A line for each verb `before` lacked, with what it does, and for each verb it had, the parameters it lacked.
@@ -42,14 +41,17 @@ export function addedLines(tools: readonly DashboardTool[], before: CommandSurfa
 // next launch on it says nothing.
 export function buildChangeNote(userData: string, version: string, tools: readonly DashboardTool[]): string | null {
   const file = join(userData, SURFACE_FILE);
+  let recorded: string | null = null;
   let before: CommandSurface | null = null;
   try {
-    before = readSurface(JSON.parse(readFileSync(file, 'utf8')));
+    recorded = readFileSync(file, 'utf8');
+    before = readSurface(JSON.parse(recorded));
   } catch {
     // No record yet, or one that does not parse: read as none.
   }
+  const surface = JSON.stringify(commandSurface(tools));
   try {
-    replaceFileIfChanged(file, JSON.stringify(commandSurface(tools)));
+    if (surface !== recorded) replaceFile(file, surface);
   } catch {
     // Unwritten, the next launch tells main again, which is all it costs.
   }
