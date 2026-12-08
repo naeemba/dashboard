@@ -7,6 +7,7 @@ import { stalledState, type Stall } from './stall';
 import { statusText, type PaneStatus } from './status-lines';
 import { answered, refused, type SessionReply } from './session-cli';
 import type { SessionPorts } from './session-requests';
+import type { ReleasedPanes } from './released-panes';
 
 // What the session command reads back and changes nothing by: `pane list`, `pane status`, `pane
 // report`, and the roster every page's status line and popup reads. The ledger they read stays in
@@ -21,8 +22,9 @@ export type LinesLedger = {
   lastMessage(id: string): string | undefined;
   // Why the asking slot may not run or release the pane, or null when it may.
   worker(id: string, slot: number): string | null;
-  // What `pane report` says of a pane whose worker was let go of, if one was (released-panes.ts).
-  released(id: string): string | undefined;
+  // What `pane report` says of a pane whose worker was let go of, if one was, and the message of the one
+  // let go of while its pane stayed open, a review started in it among them (released-panes.ts).
+  released: Pick<ReleasedPanes, 'report' | 'previous'>;
   // Each worker a session run started, with the slot whose main ran it and what it was asked.
   dispatched: ReadonlyMap<string, { dispatcher: number; about: string }>;
   mainsWorker(id: string): boolean;
@@ -60,10 +62,12 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
     const refusal = ledger.worker(id, slot);
     if (refusal !== null) {
       const { slot: paneSlot, index } = paneFromId(id);
-      const released = ports.openPanes(paneSlot).includes(index) ? undefined : ledger.released(id);
+      const released = ports.openPanes(paneSlot).includes(index) ? undefined : ledger.released.report(id);
       return released === undefined ? refused(refusal) : answered(released);
     }
-    return answered(`${paneLine(id)}\n\n${ledger.lastMessage(id) ?? 'It has not ended a turn since it was started.'}`);
+    const previous = ledger.released.previous(id);
+    const none = `It has not ended a turn since it was started.${previous === undefined ? '' : ` The worker before it in this pane ended with:\n\n${previous}`}`;
+    return answered(`${paneLine(id)}\n\n${ledger.lastMessage(id) ?? none}`);
   }
 
   async function status(slot: number, projectPath: string): Promise<SessionReply> {

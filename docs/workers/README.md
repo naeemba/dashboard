@@ -283,16 +283,19 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   prints the whole of it. A pause past its ceiling or a session that ended on
   its own ends `Its last message: ` and 600 on one line, cut the same way.
   `pane report <id>` prints the pane's line from `pane list` and the whole
-  message, uncut, kept while the worker works again and
-  dropped when the pane is run again or released (workers-decision-1,
-  workers-decision-18, workers-decision-21). Once the pane is
+  message, uncut, kept while the worker works again. When the pane is run
+  again, a review's start included, it prints the earlier worker's message
+  after `It has not ended a turn since it was started.` until the new one ends
+  a turn; a release drops it (workers-decision-1, workers-decision-18,
+  workers-decision-21). Once the pane is
   released and not open again, `pane report <id>`, from any project, answers
   `<id> was released at <time> by <session>; <worker>'s last message:` and
   that message (`released-panes.ts`, workers-decision-19).
 - Given a worker finished with nothing left running and its notice is still in
   the 10-second settle or held for main's turn, when its pane is released, run
   again or given to a review, then the notice is told at once rather than
-  dropped (workers-decision-18).
+  dropped, even when the review's worktree swap killed the worker and its
+  pane's death let go of it first (workers-decision-18).
 - Given main's worker in a pane, when main is told it stopped, paused or
   stalled, then the notice carries the worker's `pane status` line without its
   report: its id, label, state and folder, and for a card's pane the card,

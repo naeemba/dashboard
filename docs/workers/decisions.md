@@ -993,6 +993,20 @@ because "the hook knows nothing of what the worker did"; since the Stop hook sen
   is still taken back. The notice's words are read when it is due, before the worker's state is
   cleared, and the pane is forgotten before its screen is dropped, while main's worker is still
   in it.
+- **A worktree's removal lets go of its panes first.** The review's worktree swap removes the
+  worker's folder, and `worktree-keeper.ts`'s `remove()` killed the worker and cleared the pane's
+  agent, then its death (`releaseAgentPane`) cleared its main, all before the review started in the
+  pane and forgot the worker. The notice asked whether the pane held main's worker when it came
+  due, found none, and dropped the report: 3 of 5 ledger-cli-ui dispatches on 2026-12-07, where the
+  review started 8 to 14 seconds after the last message, while the settle ran or the notice was
+  held for main's turn. `remove()` now lets go of each pane in the folder before the kill, as
+  `dropPane` does, so the report is told with the worker's own row. A finished stop is also told
+  without asking again, since only main's worker's stop reaches the notice: a worker that exits
+  inside the settle has its pane cleared before anything forgets it. It goes to the main its stop
+  was heard for, not the one asked for when it is told: by then the cleared pane names only the page
+  it sits on, another project's for a card's agent claimed from elsewhere. A pause still asks. `pane
+  report` keeps the earlier worker's message after a new run in the pane until the new one ends a
+  turn, from `released-panes.ts`, until the pane closes.
 
 ## workers-decision-19: Work in another project goes through that project's main
 

@@ -235,3 +235,6 @@ One line per merged change: date and why.
 - 2026-12-07 — `workers.everyModel` (`dashboard workers --every-model`) puts every worker, review
   round, resume and subagent on one model at once: running everything on Fable took hand edits and
   a `/model` in each pane, and pinned subagents stayed where they were (workers-decision-22)
+- 2026-12-08 — a worker's report reaches main when its review starts in the pane seconds after its
+  last message: the swap's kill cleared the pane first and the notice dropped it; `pane report`
+  keeps that message until the review ends a turn (workers-decision-18)

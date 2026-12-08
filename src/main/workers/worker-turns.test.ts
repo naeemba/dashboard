@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readyRequests, project, rowOf } from './session-requests-fixture';
-import { doneReport } from '../../shared/workers/done-report';
+import { doneReport, PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS } from './stop-notices';
 
 // What main hears of a worker's turns beyond whether it stopped: its last message, and nothing at all
@@ -126,12 +126,81 @@ describe('a worker\'s turns, as main hears them', () => {
     expect(fake.told[0]).toMatch(/^2 [^]*ended the turn with:\n\nOutcome: done\.$/);
   });
 
+  // The pane cleared of its agent and its main before anything forgets the worker: a removal that did
+  // not let go of it first, or a worker that exited inside the settle (main.ts's releaseAgentPane). The
+  // finished stop is still the worker's report, whether it was settling or held for main's turn then.
+  describe('when a review starts in the pane after the worker\'s last message', () => {
+    const swapped = async (secondsAfter: number, mainBusy: boolean) => {
+      const fake = await running();
+      if (mainBusy) fake.answer.mainTurn(2, true);
+      fake.answer.notify('2:1', 'done', NOTHING_WAITING, { lastMessage: 'Not clicked through in a browser.' });
+      vi.advanceTimersByTime(secondsAfter * 1000);
+      fake.agents.delete('2:1');
+      fake.workers.delete('2:1');
+      vi.advanceTimersByTime(REPORT_SETTLE_MS);
+      fake.answer.forget('2:1');
+      return fake;
+    };
+
+    it.each([[8, false], [8, true], [11, true], [14, true], [20, false]])('tells main the report %i seconds after it, main busy: %s', async (seconds, busy) => {
+      const { told } = await swapped(seconds, busy);
+      expect(told).toHaveLength(1);
+      expect(told[0]).toMatch(/ended the turn with:\n\nNot clicked through in a browser\.$/);
+    });
+
+    it('keeps the worker\'s last message for pane report until the review ends a turn', async () => {
+      const { answer } = await swapped(8, false);
+      answer.notify('2:1', 'running', undefined, { promptSource: 'user' });
+      expect((await answer({ directory: '/work/api', args: ['report', '2:1'] })).output)
+        .toMatch(/has not ended a turn since it was started\. The worker before it in this pane ended with:\n\nNot clicked through in a browser\.$/);
+      answer.notify('2:1', 'done', NOTHING_WAITING, { lastMessage: 'Review clean.' });
+      expect((await answer({ directory: '/work/api', args: ['report', '2:1'] })).output).toMatch(/\n\nReview clean\.$/);
+    });
+  });
+
+  // Cleared under a pause, its Claude gone and nothing forgotten yet: what the pause waited on is moot.
+  it('tells main nothing of a pause once the pane no longer holds its worker', async () => {
+    const fake = await running();
+    fake.answer.notify('2:1', 'done', { background: 1, scheduled: 0 });
+    fake.agents.delete('2:1');
+    fake.workers.delete('2:1');
+    vi.advanceTimersByTime(PAUSE_CEILING_MS + REPORT_SETTLE_MS);
+    expect(fake.told).toEqual([]);
+  });
+
+  // A card's agent working on another project's page, with no run of main's to name its dispatcher,
+  // that exits while its report is held for that main's turn: the report still goes to that main.
+  it('tells a held report to the main its stop was heard for after the worker exits', async () => {
+    const paths = new Map([[2, '/work/api'], [3, '/work/crm']]);
+    const fake = project({
+      slotOf: (directory) => [...paths].find(([, folder]) => directory.startsWith(folder))?.[0] ?? -1,
+      projectPath: (slot) => paths.get(slot),
+      openSlots: () => [{ slot: 2, name: 'api' }, { slot: 3, name: 'crm' }],
+    });
+    const answer = readyRequests(fake.ports);
+    fake.open.push(1);
+    fake.agents.add('2:1');
+    fake.workers.set('2:1', '/work/crm');
+    answer.mainTurn(3, true);
+    answer.notify('2:1', 'done', NOTHING_WAITING, { lastMessage: 'Outcome: done.' });
+    vi.advanceTimersByTime(REPORT_SETTLE_MS);
+    fake.agents.delete('2:1');
+    fake.workers.delete('2:1');
+    answer.mainTurn(3, false);
+    expect(fake.told).toHaveLength(1);
+    expect(fake.told[0]).toMatch(/^3 [^]*ended the turn with:\n\nOutcome: done\.$/);
+  });
+
   it('forgets the last message once the pane is run again', async () => {
     const { answer } = await running();
     stop(answer, 'Opened #12.');
     await answer({ directory: '/work/api', args: ['release', '2:1'] });
+    // The release's close drops the pane, as main.ts's dropPane does.
+    await answer.dropped('2:1');
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'next task'] });
-    expect((await answer({ directory: '/work/api', args: ['report', '2:1'] })).output).toContain('has not ended a turn');
+    const report = (await answer({ directory: '/work/api', args: ['report', '2:1'] })).output;
+    expect(report).toContain('has not ended a turn');
+    expect(report).not.toContain('Opened #12.');
   });
 });

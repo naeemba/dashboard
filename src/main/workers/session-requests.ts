@@ -291,6 +291,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // When each worker's hooks last spoke, for its stall (stall.ts).
   const stalls = stallWatch(ports.stallMinutes);
   const releasedLedger = releasedPanes();
+  // The main each worker's last stop was heard for, which its notice goes to: by the time it is told
+  // the worker may have exited, its pane cleared, and mainOf would name the page the pane sits on.
+  // Kept past forgetWorker: every stop of main's worker sets it before its notice can be told.
+  const reportsTo = new Map<string, number>();
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
   const forgetWorker = (id: string) => {
     if (dispatched.has(id) || lastMessages.has(id)) releasedLedger.letGo(id, nameOfPane(id), lastMessages.get(id), Date.now());
@@ -308,17 +312,22 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
   const onMainsTurn = (id: string) => mainsWorker(id) && !prompts.fromUser(id);
   const notices = stopNotices({
-    midTurn: (id) => midTurn(mainOf(id)),
+    midTurn: (id) => midTurn(reportsTo.get(id) ?? mainOf(id)),
     // Not for a turn you typed into the worker yourself (prompt-source.ts), nor a pause of one that
     // already reported or whose work is in: what it waits on is moot. Nor a pause waiting only on CI
     // (pausedOnlyOnCi): the ceiling timer has measured the time already, and the end of the CI wait
     // gives the pause a fresh ceiling (the ci-resume below).
+    //
+    // A finished stop was main's worker's when its hook was heard, since only one reaches `state`, and
+    // stays its report when the pane no longer holds main's worker by the time it is told: a worker
+    // that exits inside the settle has its pane cleared by its death before anything forgets it
+    // (workers-decision-18).
     notice(id, paused) {
-      if (!onMainsTurn(id)) return;
-      if (paused && (reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
+      if (prompts.fromUser(id)) return;
+      if (paused && (!mainsWorker(id) || reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
       // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
       const [name, said, ended] = [nameOfPane(id), lastMessages.get(id), endings.get(id)];
-      return tellRow(id, (row) => doneReport(name, id, row, paused, said, ended));
+      return tellRow(id, (row) => doneReport(name, id, row, paused, said, ended), reportsTo.get(id));
     },
   });
   // A turn ended on an API error, sent `continue` again. Main gets it in its own queue. A main's worker
@@ -348,14 +357,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
   });
   // A notice to the worker's main carrying its `pane status` line (row-notice.ts), and how to take it back.
-  const tellRow = (id: string, text: (row: string) => string): (() => void) => {
-    const slot = mainOf(id);
-    return tellWithRow({
-      tell: (said) => ports.tell(slot, said),
-      withdraw: (messageId) => ports.withdraw(slot, messageId),
-      openPullRequests: () => ports.openPullRequests(paneProject(id) ?? ''),
-    }, { head: lines.paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) }, text);
-  };
+  const tellRow = (id: string, text: (row: string) => string, slot = mainOf(id)): (() => void) => tellWithRow({
+    tell: (said) => ports.tell(slot, said),
+    withdraw: (messageId) => ports.withdraw(slot, messageId),
+    openPullRequests: () => ports.openPullRequests(paneProject(id) ?? ''),
+  }, { head: lines.paneHead(id), directory: ports.directoryOf(id) ?? '', card: ports.paneCard(id) }, text);
 
   // A worker the asking project may run or release, open, or why it is not one: one of its own panes,
   // or one it claimed or dispatched elsewhere, the last kept across a restart. Main and the editor are
@@ -542,7 +548,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const lines = sessionLines(ports, {
     stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork,
     lastMessage: (id) => lastMessages.get(id),
-    released: releasedLedger.report,
+    released: releasedLedger,
     dispatched,
     said: (id) => states.get(id),
   });
@@ -633,6 +639,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     } else states.set(id, { state, waiting, since: Date.now() });
     if (state === 'done') pool.settle(id, waiting?.background ?? 0);
     ports.mark(id, state);
+    if (mainsWorker(id)) reportsTo.set(id, mainOf(id));
     if (mainsWorker(id)) notices.state(id, state, waiting);
     if (state === 'done' && !isPaused(waiting)) ports.turnEnded(id);
     pool.drain();
@@ -810,6 +817,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       watch.forget(id);
     },
     async dropped(id: string) {
+      releasedLedger.leftPane(id);
       pool.drain();
       const throwaway = throwaways.get(id);
       if (throwaway === undefined || releasing.has(id)) return;
