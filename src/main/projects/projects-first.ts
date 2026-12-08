@@ -18,6 +18,7 @@ const HEADER = `# Every project the manager can be asked about. Written by \`das
 #       address: https://example.com
 #   bumpVersion: true   # a shipped card bumps the version; off when left out
 #   autoMerge: true     # a review merges its pull request; settings review.autoMerge when left out
+#   worktreeSetup: pnpm install --prefer-offline   # runs in each worktree the app makes, for its install
 #   agents:             # an agent's scope caps on Linux; settings.json's agents for any left out
 #     memoryMaxGigabytes: 6
 #     tasksMax: 2048

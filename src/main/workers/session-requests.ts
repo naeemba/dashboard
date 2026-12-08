@@ -100,7 +100,8 @@ export type SessionPorts = {
   // The worker at work in a worktree, if one is (agent-in-worktree.ts).
   agentAtWorkIn(worktree: string, except?: string): string | undefined;
   // A warning is what the answer says beside the path: a base that could not be fetched.
-  makeWorktree(projectPath: string, title: string): Promise<{ worktreePath: string; warning?: string }>;
+  // At `from` when given (--from), else a new branch off the base.
+  makeWorktree(projectPath: string, title: string, from?: string): Promise<{ worktreePath: string; warning?: string }>;
   // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
   markThrowaway(worktreePath: string): Promise<void>;
   // Why `run --in` may not start a worker in the folder, or the worktree of the repository it is in,
@@ -405,7 +406,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
   async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, card: typedCard, worktree, folder, as, choice } = words;
+    const { prompt, card: typedCard, worktree, from, folder, as, choice } = words;
     const refusal = worker(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = pageFolder(ports, paneFromId(id).slot);
@@ -430,7 +431,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (holding !== undefined) return refused(holding.refused);
       directory = found;
     } else if (worktree) {
-      const made = await ports.makeWorktree(projectPath, prompt);
+      const made = await ports.makeWorktree(projectPath, prompt, from);
       directory = made.worktreePath;
       if (made.warning !== undefined) caveats = ` (${made.warning})`;
       throwaways.set(id, { worktreePath: directory, projectPath });
@@ -470,10 +471,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asker: Asker): Promise<{ output: string } | Refused> | Refused {
     const asked = projectAsked(asker, command.project, ports.findProject);
     if (isRefused(asked)) return asked;
-    const { project, first, after, prompt, card, worktree, as, choice } = command;
+    const { project, first, after, prompt, card, worktree, from, as, choice } = command;
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: asked.path ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, folder, as, choice },
+      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice },
     });
   }
 

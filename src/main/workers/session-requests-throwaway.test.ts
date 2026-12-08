@@ -24,6 +24,18 @@ describe('session throwaways', () => {
     expect(unpushed.removed).toEqual([]);
   });
 
+  // --from is the ref the app makes it at, and its removal is the same as any throwaway's.
+  it('makes a --from throwaway at the ref it names, and removes it on release', async () => {
+    const asked: (string | undefined)[] = [];
+    const { ports, removed } = project({ makeWorktree: async (_projectPath, _title, from) => { asked.push(from); return { worktreePath: '/work/api.worktrees/review-it' }; } });
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', '--worktree', '--from', 'gitlab/mr-241', 'review it'] });
+    await answer({ directory: '/work/api', args: ['release', '2:1'] });
+    expect(asked).toEqual(['gitlab/mr-241']);
+    expect(removed).toEqual(['/work/api.worktrees/review-it from /work/api']);
+  });
+
   // A pane closed by hand or with its project never goes through release, and left its throwaway on disk.
   it('lets go of a throwaway when its pane goes without a release, and only once', async () => {
     const { ports, removed, released } = project();

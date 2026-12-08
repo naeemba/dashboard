@@ -270,4 +270,11 @@ describe('queuedWork', () => {
       .toMatchObject({ choice });
     expect(queuedWork({ kind: 'ship', title: 'A', choice: { effort: 'huge' } })).toBeUndefined();
   });
+
+  it('keeps a run\'s --from, and reads one that is no ref as no entry', () => {
+    const run = { kind: 'run', project: null, prompt: 'p', card: null, worktree: true, folder: null, as: null, choice: NO_CHOICE };
+    expect(queuedWork({ ...run, from: 'fix-login' })).toMatchObject({ from: 'fix-login' });
+    expect(queuedWork(run)).not.toHaveProperty('from');
+    expect(queuedWork({ ...run, from: '' })).toBeUndefined();
+  });
 });

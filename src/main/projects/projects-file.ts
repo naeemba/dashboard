@@ -23,12 +23,15 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 //         address: https://test.example.com
 //     bumpVersion: true
 //     autoMerge: false
+//     worktreeSetup: pnpm install --frozen-lockfile --prefer-offline
 //     agents:
 //       memoryMaxGigabytes: 6
 //
 // name and path are required, the rest optional. bumpVersion, false when left out, says whether a
 // shipped card bumps the project's version (projects-decision-1). autoMerge, null when left out, says
-// whether a review lands its pull request, over settings review.autoMerge (landsPullRequest). agents,
+// whether a review lands its pull request, over settings review.autoMerge (landsPullRequest).
+// worktreeSetup, one shell line, runs in every worktree the app makes in place of its frozen install
+// (worktreeSetupFor). agents,
 // any of settings.json's `agents` fields, caps the project's agents' scopes over those settings
 // (agentCapsFor, processes-decision-1). A key the reader does not know is a problem rather
 // than ignored, so a misspelt `alias:` is said out loud instead of quietly matching nothing.
@@ -45,13 +48,15 @@ export type Project = {
   bumpVersion: boolean;
   // null: the entry says nothing, and settings review.autoMerge decides.
   autoMerge: boolean | null;
+  // '' when left out: the app's frozen install runs instead.
+  worktreeSetup: string;
   // Only the fields the entry gives; settings.json's `agents` gives the rest.
   agents: Partial<AgentCaps>;
 };
 
 export type ProjectsRead = { ok: true; projects: Project[] } | { ok: false; problems: string[] };
 
-const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'agents'];
+const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'agents'];
 const DEPLOY_KEYS = ['name', 'role', 'address'];
 
 type Fields = Map<string, { value: unknown; line: number }>;
@@ -186,7 +191,7 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
 
     projects.push({
       name, aka, path, deploy, site: optional(found, 'site') ?? '', about: optional(found, 'about') ?? '',
-      bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), agents: caps(found),
+      bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), worktreeSetup: optional(found, 'worktreeSetup') ?? '', agents: caps(found),
     });
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, projects };
@@ -233,6 +238,14 @@ function entryOf(read: () => string | null, folder: string, home: string, realPa
   if (text === null) return undefined;
   const listed = projectsListed(text, 'projects.yaml');
   return listed.ok ? listedFolder(listed.projects, folder, home, realPath) : 'unreadable';
+}
+
+// The command a worktree made in the folder's project runs in place of the frozen install: its entry's
+// worktreeSetup, '' for none. No file, a file that does not read, or a folder it does not list is '',
+// so a broken file still installs the way a project with no entry does.
+export function worktreeSetupFor(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string): string {
+  const entry = entryOf(read, folder, home, realPath);
+  return entry === 'unreadable' ? '' : entry?.worktreeSetup ?? '';
 }
 
 // The caps of an agent working in the folder: its entry's `agents` fields over `settings`, settings.json's
