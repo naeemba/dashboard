@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:30.331Z",
-  "updatedAt": "2026-12-08T10:56:10.208Z",
+  "updatedAt": "2026-12-08T11:10:30.510Z",
   "branch": "a-worker-s-build-report-reaches-main-before",
   "pullRequest": 600,
   "comments": [
     {
       "at": "2026-12-08T10:56:10.170Z",
       "body": "Pull request #600 opened: A worker's report reaches main when its review starts in the pane seconds after it https://github.com/naeemba/dashboard/pull/600"
+    },
+    {
+      "at": "2026-12-08T11:10:30.510Z",
+      "body": "Review loop converged in 1 round, ready to merge. Two low findings were fixed: a finished stop's notice now goes to the main captured when the stop is heard, not to the page's main once the dispatcher has been cleared (727b84fe), and a test now covers the pause branch's mainsWorker check (8c0cd055). Nothing is left open. CI passed on the head commit."
     }
   ],
   "column": "Review",
