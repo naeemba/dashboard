@@ -17,8 +17,9 @@ describe('budgetVerdict', () => {
   it('is under below the cap and over at or above it', () => {
     expect(budgetVerdict(() => reading(64, NOW - 3 * 60_000), cap(74), NOW))
       .toMatchObject({ exitCode: 0, line: expect.stringMatching(/^64% of the 7-day usage used, weekly cap 74%, read .+: under the cap$/) });
-    expect(budgetVerdict(() => reading(74, NOW), cap(74), NOW).exitCode).toBe(1);
-    expect(budgetVerdict(() => reading(80.5, NOW), cap(74), NOW).exitCode).toBe(1);
+    expect(budgetVerdict(() => reading(74, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: at the cap$/) });
+    expect(budgetVerdict(() => reading(75, NOW), cap(74), NOW).line).toMatch(/: 1 point over the cap$/);
+    expect(budgetVerdict(() => reading(80.5, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: 6.5 points over the cap$/) });
   });
 
   it('cannot say with no cap, no file or a broken file', () => {

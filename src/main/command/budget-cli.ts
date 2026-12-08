@@ -93,6 +93,13 @@ export function budgetVerdict(readReading: () => string | null, budget: Settings
   const figures = `${used}% of the 7-day usage used, ${today.named}, read ${relativeAge(now - age, now)}`;
   if (age > STALE_AFTER_MS) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since` };
   return used >= today.cap
-    ? { exitCode: 1, line: `${figures}: at or over the cap` }
+    ? { exitCode: 1, line: `${figures}: ${overBy(used, today.cap)}` }
     : { exitCode: 0, line: `${figures}: under the cap` };
+}
+
+// How far over the cap the usage is, so a raise is made past it at once: a hold line saying only "at
+// or over" took three raises in two hours, each one point short.
+function overBy(used: number, cap: number): string {
+  const gap = Number((used - cap).toFixed(1));
+  return gap === 0 ? 'at the cap' : `${gap} ${gap === 1 ? 'point' : 'points'} over the cap`;
 }
