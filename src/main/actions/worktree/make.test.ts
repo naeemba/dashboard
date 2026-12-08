@@ -14,20 +14,23 @@ const PNPM_FAILURE = Object.assign(new Error('Command failed: pnpm install --fro
 // separator and on Windows asks for `\code\api.worktrees\fix\.git`; an install of `failing` throws. Each install is noted with whether
 // the queue was held while it ran. The first `fetchFailures` fetches fail with `fetchError`, a lost SSH
 // key's by default; each fetch's time limit and each pause are noted. `setup` is the project's
-// worktreeSetup, `head` what rev-parse says the new worktree is on, `listed` git's worktree list.
-type MakerWorld = { setup?: string; head?: string; listed?: string };
+// worktreeSetup, `head` what rev-parse says the new worktree is on, `listed` git's worktree list,
+// `mergeError` the stderr a fast-forward fails with. `installedFor` notes each install's project path.
+type MakerWorld = { setup?: string; head?: string; listed?: string; mergeError?: string };
 function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchError = 'Permission denied (publickey).', world: MakerWorld = {}) {
   let fetchesLeftToFail = fetchFailures;
   const ran: string[] = [];
   const queued: string[] = [];
   const installed: string[] = [];
+  const installedFor: string[] = [];
   const logged: LogDraft[] = [];
   const fetchTimeouts: (number | undefined)[] = [];
   const paused: number[] = [];
   let queueHeld = false;
   const make = bind(worktreeMake, {
     exists: (path) => files.includes(path.replaceAll('\\', '/')),
-    async install(program, programArguments, cwd) {
+    async install(program, programArguments, cwd, projectPath) {
+      installedFor.push(projectPath);
       installed.push(`${[program, ...programArguments].join(' ')} in ${cwd}${queueHeld ? ', queue held' : ''}`);
       if (program === failing) throw PNPM_FAILURE;
     },
@@ -36,6 +39,7 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
       ran.push(gitArguments.join(' '));
       if (gitArguments[0] === 'fetch') fetchTimeouts.push(options?.timeout);
       if (gitArguments[0] === 'fetch' && fetchesLeftToFail-- > 0) throw Object.assign(new Error(`Command failed: git ${gitArguments.join(' ')}\n${fetchError}\n`), { stderr: `${fetchError}\n` });
+      if (gitArguments[0] === 'merge' && world.mergeError !== undefined) throw Object.assign(new Error('Command failed: git merge'), { stderr: world.mergeError });
       if (gitArguments[0] === 'rev-parse') return `${world.head ?? 'HEAD'}\n`;
       if (gitArguments[0] === 'worktree' && gitArguments[1] === 'list') return world.listed ?? '';
       return gitArguments[0] === 'for-each-ref' ? 'main\n' : '';
@@ -51,7 +55,7 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
       try { return await run(); } finally { queueHeld = false; }
     },
   });
-  return { make, ran, queued, installed, logged, fetchTimeouts, paused };
+  return { make, ran, queued, installed, installedFor, logged, fetchTimeouts, paused };
 }
 
 describe('worktree.make', () => {
@@ -106,8 +110,21 @@ describe('worktree.make', () => {
     expect(ran).toContain('fetch gitlab');
     // The title's folder is taken by another worktree, so the id tells this one apart.
     const worktreePath = worktreePathFor('/code/api', 'try-a-thing-fres');
-    expect(ran).toContain(`worktree add ${worktreePath} fix-login`);
+    const add = `worktree add ${worktreePath} fix-login`;
+    // A local fix-login an earlier --from left behind is brought up to the remote's.
+    expect(ran.slice(ran.indexOf(add))).toEqual([add, 'rev-parse --abbrev-ref HEAD', 'merge --ff-only @{upstream}']);
     expect(made).toMatchObject({ branch: 'fix-login', worktreePath });
+    expect(made).not.toHaveProperty('warning');
+  });
+
+  it('leaves a --from branch with no upstream as it is, and warns of one that has diverged', async () => {
+    const lone = maker([], undefined, 0, undefined, { head: 'lone', mergeError: "fatal: no upstream configured for branch 'lone'\n" });
+    expect(await lone.make.call({ kind: 'throwaway', projectPath: '/code/api', title: 'try a thing', from: 'lone' })).not.toHaveProperty('warning');
+    expect(lone.logged).toEqual([]);
+    const diverged = maker([], undefined, 0, undefined, { head: 'fix-login', mergeError: 'hint: Diverging branches\nfatal: Not possible to fast-forward, aborting.\n' });
+    const made = await diverged.make.call({ kind: 'throwaway', projectPath: '/code/api', title: 'try a thing', from: 'fix-login' });
+    expect(made).toMatchObject({ branch: 'fix-login', warning: 'fix-login could not be brought up to its remote, so the worktree is at the local branch as it stood: fatal: Not possible to fast-forward, aborting.' });
+    expect(diverged.logged).toEqual([expect.objectContaining({ level: 'warn', message: expect.stringMatching(/^fix-login could not be brought up to its remote/) })]);
   });
 
   it('names a detached throwaway by the ref it stands at, and warns when the remote would not fetch', async () => {
@@ -116,12 +133,21 @@ describe('worktree.make', () => {
     expect(made).toMatchObject({ branch: 'gitlab/mr-241', warning: expect.stringMatching(/^fetching gitlab failed, so the worktree is cut from gitlab\/mr-241 as last fetched/) });
   });
 
-  it('runs the project\'s worktreeSetup by the shell in place of the frozen install', async () => {
+  // No lockfile, so the frozen install would have run nothing: the setup runs anyway.
+  it('runs the project\'s worktreeSetup by the shell in place of the frozen install, told the project', async () => {
     const worktreePath = '/code/api.worktrees/fix';
-    const { make, installed } = maker([`${worktreePath}/pnpm-lock.yaml`], undefined, 0, undefined, { setup: 'pnpm install --offline' });
+    const { make, installed, installedFor } = maker([], undefined, 0, undefined, { setup: 'pnpm install --offline' });
     await make.call({ kind: 'again', projectPath: '/code/api', worktreePath, branch: 'fix' });
     expect(installed).toEqual([`/bin/sh -c pnpm install --offline in ${worktreePath}`]);
+    expect(installedFor).toEqual(['/code/api']);
     expect(setupCommand('npm ci', 'win32')).toEqual(['sh', '-c', 'npm ci']);
+  });
+
+  it('logs a failed worktreeSetup by its own line, and keeps the worktree', async () => {
+    const worktreePath = '/code/api.worktrees/fix';
+    const { make, logged } = maker([], '/bin/sh', 0, undefined, { setup: 'make deps' });
+    expect(await make.call({ kind: 'again', projectPath: '/code/api', worktreePath, branch: 'fix' })).toMatchObject({ worktreePath });
+    expect(logged).toEqual([expect.objectContaining({ level: 'warn', message: expect.stringMatching(/^make deps failed in \S+fix: ERR_PNPM_OUTDATED_LOCKFILE/) })]);
   });
 
   it('reads a failed fetch as one line: the time limit, the fatal line, or the error\'s first line', () => {

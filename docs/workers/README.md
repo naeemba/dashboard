@@ -506,9 +506,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a merge request's branch `fix-login` on the project's remote, when `pane start --worktree
   --from fix-login "review it"` runs, then the app fetches the base's remote, makes a throwaway at
   `git worktree add <folder> fix-login` (a local branch tracking the remote's, or the local one
-  there already), installs or runs the project's `worktreeSetup`, and removes it with its pane as
-  any throwaway. `--from gitlab/fix-login`, a tag or a commit stands detached at it. `--from` with
-  no `--worktree` is refused, and a ref git cannot read fails the run with git's own line.
+  there already, brought up to its remote; one that has diverged is kept, with a warning),
+  installs or runs the project's `worktreeSetup`, and removes it with its pane as any throwaway.
+  `--from gitlab/fix-login`, a tag or a commit stands detached at it. `--from` with no `--worktree`
+  is refused, and a ref git cannot read fails the run with git's own line.
 - Given marking a new throwaway fails (a full disk), when `pane run --worktree`
   runs, then the worker starts anyway and the reply says a restart will not
   sweep that folder.

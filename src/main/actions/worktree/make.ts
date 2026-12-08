@@ -7,6 +7,8 @@ import { action } from '../action';
 import { branchNameFor, worktreePathFor } from '../../ship/ship';
 import { nearestLockfile } from '../../workflow/package-manager-guard';
 import { isFilledText } from '../input';
+import { posixShell } from '../../jobs/job-command';
+import { fastForwardWords } from '../../command/fast-forward-checkout';
 import type { BaseBranch } from '../../app/base-branch';
 import type { GitOptions } from '../../app/git';
 
@@ -105,10 +107,9 @@ export function installFailure(error: unknown): string {
   return stopped === '' ? output : `${stopped}: ${output}`;
 }
 
-// A projects.yaml worktreeSetup as the program that runs it: POSIX sh, Git's on Windows, as a job's is
-// (jobArguments).
+// A projects.yaml worktreeSetup as the program that runs it: the sh a job runs by.
 export function setupCommand(setup: string, platform: NodeJS.Platform): string[] {
-  return [platform === 'win32' ? 'sh' : '/bin/sh', '-c', setup];
+  return [posixShell(platform), '-c', setup];
 }
 
 // The project's worktreeSetup in the worktree, else its frozen install if it has a lockfile; a failure
@@ -148,12 +149,31 @@ async function freeName(ports: WorktreeMakePorts, projectPath: string, title: st
 }
 
 // A throwaway at `from`, in a folder named as a new branch would be. Its branch is the one git checked
-// out, else the `from` it stands at.
+// out, brought up to its remote, else the `from` it stands at.
 async function atRef(ports: WorktreeMakePorts, projectPath: string, title: string, id: string, from: string): Promise<MadeWorktree> {
   const worktreePath = worktreePathFor(projectPath, await freeName(ports, projectPath, title, id));
   await addAt(ports, projectPath, worktreePath, from);
   const branch = (await ports.git(['rev-parse', '--abbrev-ref', 'HEAD'], worktreePath)).trim();
-  return made(ports, projectPath, branch === 'HEAD' ? from : branch, worktreePath);
+  if (branch === 'HEAD') return made(ports, projectPath, from, worktreePath);
+  const warning = await fastForwarded(ports, projectPath, worktreePath, branch);
+  const worktree = await made(ports, projectPath, branch, worktreePath);
+  return warning === undefined ? worktree : { ...worktree, warning };
+}
+
+// git checks out a local branch as it stands, and an earlier `--from` of the same branch left one
+// behind, so a second review would read the first's commits. So it is fast-forwarded to its upstream;
+// one with no upstream is left as it is, and one that has diverged is kept with a warning.
+async function fastForwarded(ports: WorktreeMakePorts, projectPath: string, worktreePath: string, branch: string): Promise<string | undefined> {
+  try {
+    await ports.git(fastForwardWords('@{upstream}'), worktreePath);
+    return undefined;
+  } catch (error) {
+    const reason = fetchFailure(error);
+    if (/no upstream configured/i.test(reason)) return undefined;
+    const warning = `${branch} could not be brought up to its remote, so the worktree is at the local branch as it stood: ${reason}`;
+    ports.log({ level: 'warn', kind: 'worktree', project: projectPath, message: warning });
+    return warning;
+  }
 }
 
 // A new branch off <remote>/<base>.
@@ -185,15 +205,16 @@ export function fetchFailure(error: unknown): string {
   return lines.find((line) => /fatal:|denied/i.test(line)) ?? lines[0] ?? failureText(error).split('\n')[0];
 }
 
-// One try at the base's fetch, capped at FETCH_TIMEOUT_MS as the throwaway's fetchedBase is: the ship's.
-export function fetchBaseOnce(run: WorktreeMakePorts['git'], projectPath: string, base: BaseBranch): Promise<string> {
-  return run(['fetch', base.remote, base.branch], projectPath, { timeout: FETCH_TIMEOUT_MS });
+// One try at a fetch of `fetched`, capped at FETCH_TIMEOUT_MS. The ship and the throwaway both call it,
+// so neither can leave the cap out.
+export function fetchOnce(run: WorktreeMakePorts['git'], projectPath: string, fetched: string[]): Promise<string> {
+  return run(['fetch', ...fetched], projectPath, { timeout: FETCH_TIMEOUT_MS });
 }
 
 // The base fetched, a pause later once more if the first try fails; the warning to give when neither
 // worked. `fetched` is what to fetch, `cutFrom` the ref the worktree is then cut from.
 async function fetchedBase(ports: WorktreeMakePorts, projectPath: string, fetched: string[], cutFrom: string): Promise<string | undefined> {
-  const fetchBase = () => ports.git(['fetch', ...fetched], projectPath, { timeout: FETCH_TIMEOUT_MS });
+  const fetchBase = () => fetchOnce(ports.git, projectPath, fetched);
   try {
     await fetchBase().catch(async (error: unknown) => {
       if (!fetchWorthRetrying(error)) throw error;
@@ -222,11 +243,12 @@ export const worktreeMake = action<WorktreeMakePorts, WorktreeMakeInput, MadeWor
         const { from, title } = input;
         const id = ports.newId();
         // With --from, the base's whole remote, so a branch pushed there since is there to work on.
-        const warning = from === undefined
+        const fetchWarning = from === undefined
           ? await fetchedBase(ports, projectPath, [base.remote, base.branch], `${base.remote}/${base.branch}`)
           : await fetchedBase(ports, projectPath, [base.remote], from);
         const worktree = from === undefined ? await newBranch(ports, projectPath, title, id, base) : await atRef(ports, projectPath, title, id, from);
-        return warning === undefined ? worktree : { ...worktree, warning };
+        const warning = [fetchWarning, worktree.warning].filter((line) => line !== undefined).join('; ');
+        return warning === '' ? worktree : { ...worktree, warning };
       });
     }
     await addAt(ports, projectPath, input.worktreePath, input.branch);
