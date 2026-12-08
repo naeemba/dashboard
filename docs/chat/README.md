@@ -296,6 +296,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `mid-turns.ts` (which slots are mid-turn, the refusal's state),
   `slot-endings.ts` (a prompt held behind the slot's last session's end),
   `resume-failure.ts` (whether a failure before init forgets the conversation),
+  `notice-hold.ts` (which notices wake main, and the information-only ones held
+  for the next that does; `held-notices.ts` in shared builds their block),
   `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
@@ -323,6 +325,10 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 
 ## Scenarios
 
+- Given main is idle, when a review starts or is held on a working agent, or a
+  queued start starts, then main takes no turn; the next notice that wakes it,
+  or the next message you type, carries those lines first in one block, drawn
+  as a notice line, never put back in the box by Up (chat-decision-19).
 - Given a tool needs a yes, when the session asks, then a box over the prompt
   holds the question until you answer it.
 - Given main ran a worker with `pane run` (a Claude screen unless `--terminal`,

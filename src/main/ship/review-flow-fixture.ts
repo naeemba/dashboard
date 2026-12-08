@@ -8,6 +8,7 @@ import type { CardMoveAnswer, Refused, WorkerState, WorktreeEntry } from '../../
 import { worktreeHeldText, type WorktreeHeld } from '../workers/worktree-held';
 import { isRefused } from '../actions/action';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { noticeText } from '../chat/notice-hold';
 
 // What review-flow.test.ts and review-flow-clearing.test.ts both build a sweep from.
 export const CARD = '7bd176c4-65d3-45b6-8237-58625797ea93';
@@ -83,7 +84,7 @@ export function ports(entry: WorktreeEntry, over: Partial<ReviewPorts> = {}): { 
         return { ok: true, message: '', dirty: [] };
       },
       setAsideUntracked: async () => ({ files: [], restore: async () => undefined }),
-      tellMain: (_projectPath, text) => { log.told.push(text); },
+      tellMain: (_projectPath, notice) => { log.told.push(noticeText(notice)); },
       now: () => 0,
       addWorktree: async (added) => { log.added.push(added.branch); },
       startReview: async (started, slot, prompt) => {

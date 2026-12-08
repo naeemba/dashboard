@@ -20,6 +20,7 @@ import {
 } from './review-notices';
 import type { LoopProgress } from './review-finished';
 import { restartChoice } from './review-restart';
+import type { MainNotice } from '../chat/notice-hold';
 
 // The second half of a ship, in the order it happens. An agent that has put a pull request number on
 // its card is finished, so the card lands in Review, the worktree the work was written in is thrown
@@ -60,10 +61,10 @@ export type ReviewPorts = {
   // The worktree's untracked files moved out beside it when they are all that is in the way, and the
   // way to put them back (untracked-carry.ts), so the swap carries them across.
   setAsideUntracked: (worktreePath: string) => Promise<{ files: string[]; restore: () => Promise<void> }>;
-  // A line to the project's main, as a turn of its own: a review started, one held that nobody is
-  // waiting on (review-notices.ts), or one waiting on a dirty worktree that nobody is about to commit
-  // (dirty-wait.ts). Nothing when the project is not open.
-  tellMain: (projectPath: string, text: string) => void;
+  // A line to the project's main, a turn of its own unless it is information only: a review
+  // started, one held that nobody is waiting on (review-notices.ts), or one waiting on a dirty
+  // worktree that nobody is about to commit (dirty-wait.ts). Nothing when the project is not open.
+  tellMain: (projectPath: string, notice: MainNotice) => void;
   now: () => number;
   // Check the branch out again at the same path. No new branch and no base: the branch is already
   // there with the pull request on it, and everything the agent pushed is on it already.
@@ -334,8 +335,9 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
   // already marked is not retried at all.
   const startsBySweep = (cardId: string): boolean => (ports.autoLoop() || byHand.has(cardId)) && !reviewed.has(cardId);
   // `key` is what makes a hold the same one told before, the reason itself unless it names otherwise.
-  function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string, key = reason): void {
-    if (held.due(entry.cardId, key)) ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, reason));
+  // `passes`: whether the hold ends by itself (reviewHeldNotice).
+  function tellHeld(entry: WorktreeEntry, pullRequest: number | null, reason: string, passes: boolean, key = reason): void {
+    if (held.due(entry.cardId, key)) ports.tellMain(entry.projectPath, reviewHeldNotice(entry.title, pullRequest, reason, passes));
   }
 
   // One card, start to finish. Every guard in it runs before the first await, and so does the mark,
@@ -367,7 +369,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       if (held.said(entry.cardId, reason)) return;
       const board = boardOf(entry.projectPath);
       const pullRequest = finishedIn(entry, board);
-      if (pullRequest !== null && board !== null && awaitsReview(board, entry.cardId) === true) tellHeld(entry, pullRequest, reason);
+      if (pullRequest !== null && board !== null && awaitsReview(board, entry.cardId) === true) tellHeld(entry, pullRequest, reason, true);
       return;
     }
     const board = boardOf(entry.projectPath);
@@ -543,7 +545,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     if (holding !== undefined) {
       if (bySweep && !held.said(id, holding.holder)) {
         editProjectBoard(ports, entry.projectPath, (board) => reviewRefused(board, id, holding.refused));
-        tellHeld(entry, null, holding.refused, holding.holder);
+        tellHeld(entry, null, holding.refused, true, holding.holder);
       }
       return early(holding.refused);
     }
@@ -576,7 +578,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     const missing = ports.loopMissing();
     if (missing !== null) {
       editProjectBoard(ports, entry.projectPath, (board) => reviewRefused(board, id, missing));
-      if (bySweep) tellHeld(entry, pullRequest, missing);
+      if (bySweep) tellHeld(entry, pullRequest, missing, false);
       return { refused: missing };
     }
     ports.loopChecked();
@@ -628,7 +630,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
       // On the card as well as in the answer. A review the sweep started has nobody waiting on the
       // answer and no status bar it belongs to, so the card and main are the only places it is said.
       editProjectBoard(ports, entry.projectPath, (board) => reviewRefused(board, id, swap.message));
-      if (bySweep && swap.dirty.length === 0) tellHeld(entry, pullRequest, swap.message);
+      if (bySweep && swap.dirty.length === 0) tellHeld(entry, pullRequest, swap.message, false);
       return { refused: swap.message };
     } finally {
       starting.delete(id);

@@ -3,6 +3,7 @@ import {
   afterReset, applyEvent, applyMessage, conversationChange, EMPTY_TRANSCRIPT, IMAGE_LIMIT_SHOWN, imagesFit, preferencesOf, turnTokens, withEarlier, type Transcript,
 } from './chat-transcript';
 import { doneReport } from '../workers/done-report';
+import { heldNoticesText } from './held-notices';
 import { KEPT_CONVERSATIONS } from './chat-agents';
 
 // A worker's `pane status` line, as a notice carries it.
@@ -238,6 +239,11 @@ describe('applyMessage', () => {
     const ran = fold([said('<local-command-caveat>Run directly in Claude Code.</local-command-caveat>'),
       said('<local-command-stdout>Set model to `opus`</local-command-stdout>')], EMPTY_TRANSCRIPT);
     expect(ran.entries).toEqual([{ kind: 'notice', text: 'Set model to `opus`' }]);
+  });
+
+  it('draws the notices the app held for a message as a status line', () => {
+    const held = heldNoticesText(['The review of "A" started on pull request #12 in pane 0:3.']);
+    expect(prompted(held).entries).toEqual([{ kind: 'notice', text: held }]);
   });
 
   it('draws the app\'s notice that a worker stopped as a status line, as sent and as read back', () => {

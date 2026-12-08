@@ -36,6 +36,7 @@ import type { OpenPullRequest } from '../board/merge-request';
 import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
 import type { CardStart, PoolPorts } from './pane-pool-ports';
+import type { MainNotice } from '../chat/notice-hold';
 
 // What main does with a `session` command: who is asking and what they may touch, against what main.ts
 // hands over. Every change to a pane is a pane action (actions/pane/): claim and release are bound here,
@@ -90,8 +91,9 @@ export type SessionPorts = {
   // asks it about the tabs it still holds (tab-idle.ts).
   turnEnded(id: string): void;
   // A message into that project's main session, queued behind whatever it is doing (chat-decision-7).
-  // Answers with the id `withdraw` takes it back by while it still waits in the queue.
-  tell(slot: number, text: string): string;
+  // Answers with the id `withdraw` takes it back by while it still waits in the queue; an
+  // information-only one is held for the next that wakes main and answers none (notice-hold.ts).
+  tell(slot: number, notice: MainNotice): string;
   withdraw(slot: number, messageId: string): void;
   // The worktree a card was shipped into, if it still has one.
   cardWorktree(projectPath: string, cardId: string): string | undefined;
@@ -583,9 +585,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     holds,
     open: (projectPath) => ports.slotOf(projectPath) !== -1,
     begin: (entry) => (entry.work.kind === 'run' ? startRun(entry.dispatcherPath, { ...entry.work, card: entry.cardId }) : ports.pool.beginCard(entry, entry.work)),
-    tell(dispatcherPath, text) {
+    tell(dispatcherPath, notice) {
       const slot = ports.slotOf(dispatcherPath);
-      if (slot !== -1) ports.tell(slot, text);
+      if (slot !== -1) ports.tell(slot, notice);
     },
   });
 

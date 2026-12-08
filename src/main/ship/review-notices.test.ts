@@ -4,11 +4,19 @@ import type { Board } from '../../shared/board/board';
 import { reviewSweep } from './review-flow';
 import { intoReview } from './review';
 import { CARD, boardWithCard, flight, heldBy, ports, sweepWith } from './review-flow-fixture';
-import { heldNotices, workingRefusal } from './review-notices';
+import { heldNotices, reviewHeldNotice, reviewStartedNotice, workingRefusal } from './review-notices';
+import { wakesMain } from '../chat/notice-hold';
 
 const PAUSE = 'waiting on 1 background task (pnpm dev)';
 
 describe('review notices', () => {
+  // A start and a hold that ends by itself ask main for nothing, so they wait for a notice that wakes it.
+  it('wakes main only for a hold that does not pass by itself', () => {
+    expect(wakesMain(reviewStartedNotice('Ship it', 12, '0:0'))).toBe(false);
+    expect(wakesMain(reviewHeldNotice('Ship it', 12, 'the agent on "Ship it" is still working', true))).toBe(false);
+    expect(wakesMain(reviewHeldNotice('Ship it', 12, '/pr-loop is not installed', false))).toBe(true);
+  });
+
   it('says each hold once, and again only for a new reason or after a start', () => {
     const held = heldNotices();
     expect(held.said(CARD, 'a')).toBe(false);

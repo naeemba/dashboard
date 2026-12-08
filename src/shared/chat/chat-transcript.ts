@@ -12,6 +12,7 @@ import type { PermissionAsk } from './chat-elicitation';
 import { cacheUseOf, type CacheUse } from '../usage/cache-warmth';
 import { tokensOf } from '../usage/usage';
 import { isDoneReport } from '../workers/done-report';
+import { isHeldNotices } from './held-notices';
 import { jobResult, resultTitle, type JobResult } from '../jobs/job-result';
 import { withJobResult } from './chat-job-results';
 
@@ -260,10 +261,10 @@ function user(transcript: Transcript, content: unknown, stamp: Stamp): Transcrip
     if (block.type === 'tool_result') entries = withResult(entries, text(block.tool_use_id), toolResult(block), resultUsage(textOf(block.content)));
     if (block.type === 'text' && INTERRUPTED.test(text(block.text))) entries = [...entries, STOPPED];
     else if (block.type === 'text') {
-      // A slash command's output, or the app telling main a worker stopped, is the notice it is, not
-      // something you said.
+      // A slash command's output, the app telling main a worker stopped, or the notices it held for this
+      // message, is the notice it is, not something you said.
       const body = text(block.text);
-      const printed = localCommandOutput(body) ?? (isDoneReport(body) ? body : null);
+      const printed = localCommandOutput(body) ?? (isDoneReport(body) || isHeldNotices(body) ? body : null);
       if (printed !== null) {
         if (printed) entries = [...entries, { kind: 'notice', text: printed }];
         continue;
