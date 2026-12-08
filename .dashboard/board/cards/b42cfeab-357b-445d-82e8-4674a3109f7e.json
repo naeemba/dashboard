@@ -1,0 +1,11 @@
+{
+  "id": "b42cfeab-357b-445d-82e8-4674a3109f7e",
+  "title": "Heavy-run guard reads a heredoc's body as commands and hands its text back as the job",
+  "notes": "cat > notes.md <<'EOF' whose body holds 'cd web && pnpm test', followed by a targeted 'npx vitest run src/a.test.ts', is refused and answered with job run -- 'cd web && pnpm test', though only a targeted run is on the line. restOfLine strips heredoc bodies (withoutHeredocBodies); heavyParts, tripped and startsHeavyRun (via anyCommand) do not. Predates #601. Fix: read withoutHeredocBodies(command) once in heavyRunAdvice, which still keeps a body fed to bash <<EOF as a subshell; add the line as a let-through heavyRunGuard test. Issue: https://github.com/naeemba/dashboard/issues/603 Review: https://github.com/naeemba/dashboard/pull/601#discussion_r4840024699",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-08T11:26:45.946Z",
+  "updatedAt": "2026-12-08T11:26:45.946Z",
+  "column": "Backlog",
+  "order": 30
+}
