@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T15:04:51.005Z",
-  "updatedAt": "2026-12-08T15:28:02.735Z",
+  "updatedAt": "2026-12-08T15:30:49.734Z",
   "branch": "workers-model-a-hand-written-none-is-read-a",
-  "column": "Doing",
+  "pullRequest": 611,
+  "comments": [
+    {
+      "at": "2026-12-08T15:30:49.664Z",
+      "body": "Pull request #611 opened: A hand-written workers.model of none reads as no model https://github.com/naeemba/dashboard/pull/611"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
