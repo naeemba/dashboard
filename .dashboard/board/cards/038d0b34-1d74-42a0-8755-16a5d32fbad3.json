@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-08T11:41:43.072Z",
-  "updatedAt": "2026-12-08T12:05:36.637Z",
+  "updatedAt": "2026-12-08T12:11:11.072Z",
   "branch": "a-worker-updates-readme-md-before-it-opens",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 607,
+  "comments": [
+    {
+      "at": "2026-12-08T12:11:11.044Z",
+      "body": "Pull request #607 opened: pnpm check runs CI's README check, and /work-card says to update README.md https://github.com/naeemba/dashboard/pull/607"
+    }
+  ],
+  "column": "Review",
+  "order": 3
 }
