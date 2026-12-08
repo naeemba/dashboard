@@ -42,7 +42,7 @@ export type GuardMachine = {
 };
 
 // Which guard refused, by the name the friction log files it under (docs/friction).
-type GuardKind = Extract<FrictionKind, 'board' | 'running-app' | 'package-manager' | 'worktree' | 'heavy-run' | 'shared-tooling'>;
+type GuardKind = Extract<FrictionKind, 'board' | 'running-app' | 'package-manager' | 'worktree' | 'heavy-run' | 'job-wait' | 'shared-tooling'>;
 type Refusal = ReturnType<typeof hookRefusal>;
 
 // The first guard's refusal, in their order, and which guard it was; the heavy-run guard is asked only
@@ -61,9 +61,8 @@ function guardRefusal(
     ['running-app', false, () => runningAppGuard(toolName, input.tool_input, machine.listProcesses, machine.appFolders)],
     ['package-manager', false, () => packageManagerGuard(toolName, input.tool_input, folder, machine.exists)],
     ['worktree', false, () => worktreeGuard(toolName, input.tool_input, folder ?? '', machine.listWorktrees, startFolder)],
-    ['heavy-run', true, () => (jobs
-      ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) ?? jobWaitGuard(toolName, input.tool_input, fromSubagent(input))
-      : undefined)],
+    ['heavy-run', true, () => (jobs ? heavyRunGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
+    ['job-wait', true, () => (jobs ? jobWaitGuard(toolName, input.tool_input, fromSubagent(input)) : undefined)],
     ['shared-tooling', true, () => (worker
       ? sharedToolingGuard(toolName, input.tool_input, folder ?? startFolder ?? '', toolingDisk(machine, startFolder ?? folder))
       : undefined)],

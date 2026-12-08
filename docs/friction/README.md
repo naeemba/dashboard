@@ -12,11 +12,11 @@ cannot.
   `friction.log` in the app's data folder (2 files of 1 MB). Each is written
   where it is decided, through one function, `recordFriction`, and never by the
   agent:
-  - every guard refusal (`heavy-run`, `board`, `shared-tooling`,
+  - every guard refusal (`heavy-run`, `job-wait`, `board`, `shared-tooling`,
     `running-app`, `package-manager`, `worktree`), in the hook's own process,
     worded as the agent read it, with the call it refused, once: the
     `board guard --jobs` entry runs beside the plain one, which refuses the
-    same calls first, so it writes only `heavy-run` and `shared-tooling`,
+    same calls first, so it writes only `heavy-run`, `job-wait` and `shared-tooling`,
     the guards only it runs; but a lone run
     the guard registered and the queue refused, which main records once, as
     `job-refused`, and says so in its reply (`recorded`); an app not reached

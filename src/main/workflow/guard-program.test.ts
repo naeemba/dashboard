@@ -6,6 +6,7 @@ import { mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { runningProcess } from './running-app-guard';
+import { JOB_RUN_TOOL } from './job-wait-guard';
 
 describe('board guard', () => {
   const nothing = {
@@ -129,6 +130,19 @@ describe('board guard', () => {
       [{ kind: 'heavy-run', text: answer.hookSpecificOutput.permissionDecisionReason, command: 'pnpm build' }, '/p.worktrees/card', 's1'],
       [expect.objectContaining({ kind: 'board', command: '/p/.dashboard/board/cards/a.json' }), undefined, undefined],
     ]);
+  });
+
+  it("refuses a subagent the job_run tool and records it as the job-wait guard's, registering nothing", async () => {
+    const recorded: unknown[] = [];
+    const asked: string[] = [];
+    const machine = {
+      ...nothing, record: (entry: unknown) => { recorded.push(entry); },
+      registerJob: async (command: string) => { asked.push(command); return null; },
+    };
+    const call = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: JOB_RUN_TOOL, tool_input: { command: 'pnpm check' }, cwd: '/p', agent_id: 'a1' });
+    expect(await hookAnswer(call, '/app/board.js', 'board.js', machine, undefined, true)).toContain('job run --wait');
+    expect(recorded).toEqual([expect.objectContaining({ kind: 'job-wait', command: 'pnpm check' })]);
+    expect(asked).toEqual([]);
   });
 
   it('records a refusal both entries make once, from the plain entry', async () => {

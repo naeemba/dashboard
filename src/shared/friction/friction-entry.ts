@@ -10,7 +10,7 @@ export type FrictionLevel = typeof FRICTION_LEVELS[number];
 
 // The guards first, by the name each file gives itself, then the app's own, then the agent's.
 export const FRICTION_KINDS = [
-  'heavy-run', 'board', 'shared-tooling', 'running-app', 'package-manager', 'worktree',
+  'heavy-run', 'job-wait', 'board', 'shared-tooling', 'running-app', 'package-manager', 'worktree',
   'job-refused', 'job-failed', 'memory-kill', 'start-failed', 'feedback',
 ] as const;
 export type FrictionKind = typeof FRICTION_KINDS[number];

@@ -61,6 +61,7 @@ export function projectsOf(entries: readonly FrictionEntry[]): string[] {
 
 const KIND_TITLES: Record<FrictionKind, string> = {
   'heavy-run': 'Heavy-run guard refused',
+  'job-wait': 'Job-wait guard refused',
   board: 'Board guard refused',
   'shared-tooling': 'Shared-tooling guard refused',
   'running-app': 'Running-app guard refused',
