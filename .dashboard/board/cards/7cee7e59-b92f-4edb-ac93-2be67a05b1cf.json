@@ -5,13 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:43:19.080Z",
-  "updatedAt": "2026-12-07T14:58:22.961Z",
+  "updatedAt": "2026-12-08T15:03:22.895Z",
+  "branch": "a-running-main-is-told-what-an-update-added",
   "comments": [
     {
       "at": "2026-12-07T14:58:22.961Z",
       "body": "Card d7145073 adds a `dashboard workers` noun (src/main/command/workers-cli.ts, workers-program.ts, action settings.every-model in src/main/actions/settings/workers.ts, writeSettingsSection in settings-store.ts, MCP tool 'workers'): bare prints workers.model/effort/everyModel, --every-model <name|none> sets the override. Add --model and --effort as further flags there rather than a second command."
     }
   ],
-  "column": "Backlog",
-  "order": 12
+  "column": "Doing",
+  "order": 0
 }
