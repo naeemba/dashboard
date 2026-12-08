@@ -48,8 +48,8 @@ const CARET_TO_END = `function () {
   if (this.isContentEditable) { const range = document.createRange(); range.selectNodeContents(this); range.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(range); return; }
   try { const end = String(this.value ?? '').length; this.setSelectionRange?.(end, end); } catch {}
 }`;
-// What has focus, through shadow roots and same-site frames, when it takes text: its tag and name.
-// A frame from another site is taken on trust, as its own focus cannot be read from here.
+// What has focus, through shadow roots and same-origin frames, when it takes text: its tag and name.
+// A frame from another origin is taken on trust, as its own focus cannot be read from here.
 const FOCUSED_FIELD = `(() => {
   let element = document.activeElement;
   while (element?.shadowRoot?.activeElement || element?.contentDocument?.activeElement) {
