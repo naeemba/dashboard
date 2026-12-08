@@ -49,14 +49,18 @@ const CARET_TO_END = `function () {
   try { const end = String(this.value ?? '').length; this.setSelectionRange?.(end, end); } catch {}
 }`;
 // What has focus, through shadow roots and same-origin frames, when it takes text: its tag and name.
-// A frame from another origin is taken on trust, as its own focus cannot be read from here.
+// A frame from another origin is taken on trust, as its own focus cannot be read from here. A
+// read-only field, or an input that holds no text (a checkbox, a submit button), does not take it.
 const FOCUSED_FIELD = `(() => {
+  const NOT_TEXT = ['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'image', 'range', 'color', 'hidden'];
   let element = document.activeElement;
   while (element?.shadowRoot?.activeElement || element?.contentDocument?.activeElement) {
     element = element.shadowRoot?.activeElement ?? element.contentDocument.activeElement;
   }
   const tag = element?.localName;
-  if (!element || !(element.isContentEditable || ['input', 'textarea', 'iframe', 'frame'].includes(tag))) return null;
+  const takesText = element?.isContentEditable || ['iframe', 'frame'].includes(tag)
+    || (['input', 'textarea'].includes(tag) && !element.readOnly && !NOT_TEXT.includes(element.type));
+  if (!takesText) return null;
   const name = element.getAttribute('aria-label') || element.getAttribute('name') || element.getAttribute('placeholder') || element.id;
   return name ? tag + ' "' + name + '"' : tag;
 })()`;
