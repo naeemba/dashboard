@@ -54,7 +54,8 @@ export const wholeFiles = (files: readonly string[], home: string, folder: strin
 
 export const BROWSER_USAGE = `browser — the project's browser tabs, for the agent in this pane
 
-  browser open <url> [--project <name|aka>] [--read] [read's flags]
+  browser open <url> [--project <name|aka>] [--read] [--max-tokens <n>] [--selector <css>] [--scroll]
+        [--find "<text>|/regex/"]
                                               open a tab you hold; prints its id once its page
                                               loads, or that it failed to load and why; --read,
                                               or any of read's flags, prints the page under it
@@ -62,7 +63,7 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
   browser claim <tab>                         hold a tab the user opened
   browser release <tab>                       hand a tab back to the user
   browser close <tab>                         close a tab you are done with
-  browser go <tab> <url> [--read] [read's flags]
+  browser go <tab> <url> [--read] [--max-tokens <n>] [--selector <css>] [--scroll] [--find "<text>|/regex/"]
                                               as open does, in a tab you hold
   browser back|forward|reload <tab>
   browser resize <tab> <width>x<height>       lay the page out at that size, as a phone: 390x844
@@ -141,9 +142,10 @@ function readOptions(flags: Map<string, string>): ReadOptions | { refused: strin
 }
 
 // open's and go's read, asked for with --read or any of read's own flags; null when none is given.
-function readAsked(flags: Map<string, string>): ReadOptions | null | { refused: string } {
-  const asked = flags.has('read') || READ_FLAGS.flat().some((name) => flags.has(name));
-  return asked ? readOptions(flags) : null;
+function readAsked(flags: Map<string, string>): { read: ReadOptions | null } | Parsed {
+  if (!flags.has('read') && !READ_FLAGS.flat().some((name) => flags.has(name))) return { read: null };
+  const read = readOptions(flags);
+  return 'refused' in read ? refuse(read.refused) : { read };
 }
 
 // The tab a word names: its id, or a line naming it as open prints it ("opened tab 8", "tab 8"), so
@@ -164,9 +166,9 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
   if (isOnTabOnly(verb)) return takes(0, 'only a tab id') ?? { ok: true, command: { verb, tab } };
   switch (verb) {
     case 'go': {
-      const read = readAsked(flags);
-      if (read !== null && 'refused' in read) return refuse(read.refused);
-      return takes(1, 'a tab id and an address') ?? { ok: true, command: { verb, tab, url: words[0], read } };
+      const asked = readAsked(flags);
+      if (!('read' in asked)) return asked;
+      return takes(1, 'a tab id and an address') ?? { ok: true, command: { verb, tab, url: words[0], read: asked.read } };
     }
     case 'resize': {
       const size = /^(\d+)x(\d+)$/.exec(words[0] ?? '');
@@ -221,9 +223,9 @@ export function parseBrowserCommand(words: readonly string[]): Parsed {
   const project = flags.get('project') ?? null;
   if (verb === 'open') {
     if (rest.length !== 1) return refuse('browser open takes one address');
-    const read = readAsked(flags);
-    if (read !== null && 'refused' in read) return refuse(read.refused);
-    return { ok: true, command: { verb, url: rest[0], project, read } };
+    const asked = readAsked(flags);
+    if (!('read' in asked)) return asked;
+    return { ok: true, command: { verb, url: rest[0], project, read: asked.read } };
   }
   if (verb === 'tabs') return rest.length === 0 ? { ok: true, command: { verb, project } } : refuse('browser tabs takes no words');
   return parseOnTab(verb, rest, flags);

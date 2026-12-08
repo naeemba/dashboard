@@ -1,5 +1,6 @@
 import { isRecord } from '../../shared/app/is-record';
 import { failureText } from '../../shared/errors/failure';
+import { proxyFailureTitle, type BrowserProxy } from '../../shared/browser/proxy';
 
 // A tab's page once it has stopped loading, for a read that would otherwise read the page before it:
 // a full screenshot measured a loading page at one screen tall and drew it once loaded, one screen of
@@ -34,10 +35,13 @@ export type LoadFailure = { url: string; reason: string };
 
 // What Electron's loadURL rejected with, as a load failure, or null for no failure. Its error's `code` is
 // Chromium's name for it (ERR_CONNECTION_REFUSED), said as words; ERR_ABORTED is a load another
-// replaced, the page sending itself on as a sign-in does, not a failure.
-export function loadFailure(url: string, error: unknown): LoadFailure | null {
+// replaced, the page sending itself on as a sign-in does, not a failure. A proxy that did not answer
+// is said as the tab's title says it.
+export function loadFailure(url: string, error: unknown, proxy: BrowserProxy | null): LoadFailure | null {
   const code = isRecord(error) && typeof error.code === 'string' ? error.code : failureText(error);
   if (code === 'ERR_ABORTED') return null;
+  const proxied = isRecord(error) && typeof error.errno === 'number' ? proxyFailureTitle(error.errno, proxy) : null;
+  if (proxied !== null) return { url, reason: proxied };
   const named = /^ERR_[A-Z0-9_]+$/.test(code);
   return { url, reason: named ? code.slice('ERR_'.length).replaceAll('_', ' ').toLowerCase() : code };
 }

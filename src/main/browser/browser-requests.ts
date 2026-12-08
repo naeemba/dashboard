@@ -9,14 +9,12 @@ import { isRefused, sessionReply, type BoundAction } from '../actions/action';
 import { answered, refused, type SessionReply, type SessionRequest } from '../workers/session-cli';
 import type { BrowserReads, ReadOptions } from './browser-page';
 import { BROWSER_REQUEST, type BrowserRequest } from './browser-cli';
+import type { Opened } from '../actions/browser/tabs';
 
 // The browser command's door: [BROWSER_REQUEST, pane, command as JSON, the pane's project] on the
 // session socket, for the agent in that pane. A change is the browser action's, a read
 // browser-page.ts's; this only says which, and which pane and project it is. Anything else is
 // `otherwise`'s.
-
-// What open and go answer: their line, and the tab whose load they began.
-type Loading = { output: string; tab: number };
 
 export type BrowserRequestPorts = {
   // Whether a terminal pane, a worker or the manager's, runs under the id.
@@ -24,8 +22,8 @@ export type BrowserRequestPorts = {
   projectPath(slot: number): string | undefined;
   // The page a project folder is open on, or -1.
   slotOfProject(projectPath: string): number;
-  actions: Record<'claim' | 'release' | 'close' | 'step' | 'resize' | 'click' | 'type' | 'press' | 'upload' | 'eval', BoundAction>
-    & Record<'open' | 'navigate', BoundAction<Loading>>;
+  actions: Record<'claim' | 'release' | 'close' | 'navigate' | 'step' | 'resize' | 'click' | 'type' | 'press' | 'upload' | 'eval', BoundAction>
+    & { open: BoundAction<Opened> };
   reads: BrowserReads;
   // The pane's browser call named the tab: its idle clock starts over if the pane holds it (tab-idle.ts).
   used(pane: string, tab: number): void;
@@ -57,9 +55,9 @@ async function answer(ports: BrowserRequestPorts, pane: string, command: Browser
 
 // open's and go's answer once the load it began ends: the action's line, and the page under it when
 // asked, or the failed load as the refusal.
-async function arrived(ports: BrowserRequestPorts, pane: string, done: Loading | Refused, read: ReadOptions | null): Promise<SessionReply> {
+async function arrived(ports: BrowserRequestPorts, pane: string, done: { output: string } | Refused, tab: number, read: ReadOptions | null): Promise<SessionReply> {
   if (isRefused(done)) return refused(done.refused);
-  const page = await ports.reads.arrived(pane, done.tab, read);
+  const page = await ports.reads.arrived(pane, tab, read);
   if (isRefused(page)) return refused(page.refused);
   return answered(page === '' ? done.output : `${done.output}\n${page}`);
 }
@@ -71,14 +69,15 @@ async function act(ports: BrowserRequestPorts, pane: string, command: BrowserReq
     const projectPath = browserProject(ports, pane, command.project);
     if (isRefused(projectPath)) return refused(projectPath.refused);
     if (command.verb === 'tabs') return answered(reads.tabs(pane, projectPath));
-    return arrived(ports, pane, await actions.open.call({ projectPath, url: command.url, pane }), command.read);
+    const opened = await actions.open.call({ projectPath, url: command.url, pane });
+    return isRefused(opened) ? refused(opened.refused) : arrived(ports, pane, opened, opened.tab, command.read);
   }
   const onTab = { pane, tab: command.tab };
   switch (command.verb) {
     case 'claim': return sessionReply(await actions.claim.call(onTab));
     case 'release': return sessionReply(await actions.release.call(onTab));
     case 'close': return sessionReply(await actions.close.call(onTab));
-    case 'go': return arrived(ports, pane, await actions.navigate.call({ ...onTab, url: command.url }), command.read);
+    case 'go': return arrived(ports, pane, await actions.navigate.call({ ...onTab, url: command.url }), command.tab, command.read);
     case 'back': case 'forward': case 'reload': return sessionReply(await actions.step.call({ ...onTab, step: command.verb }));
     case 'resize': return sessionReply(await actions.resize.call({ ...onTab, width: command.width, height: command.height }));
     case 'reset': return sessionReply(await actions.resize.call(onTab));

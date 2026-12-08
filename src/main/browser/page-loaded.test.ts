@@ -54,9 +54,11 @@ describe('pageLoaded', () => {
 describe('loadFailure', () => {
   it('says Chromium\'s error as words, and a load another replaced as no failure', () => {
     const refused = Object.assign(new Error('ERR_CONNECTION_REFUSED (-102) loading \'http://localhost:20100/\''), { code: 'ERR_CONNECTION_REFUSED', errno: -102 });
-    expect(loadFailure('http://localhost:20100/', refused)).toEqual({ url: 'http://localhost:20100/', reason: 'connection refused' });
-    expect(loadFailure('https://example.com', Object.assign(new Error('aborted'), { code: 'ERR_ABORTED' }))).toBeNull();
-    expect(loadFailure('https://example.com', new Error('the tab closed'))).toEqual({ url: 'https://example.com', reason: 'the tab closed' });
+    expect(loadFailure('http://localhost:20100/', refused, null)).toEqual({ url: 'http://localhost:20100/', reason: 'connection refused' });
+    expect(loadFailure('https://example.com', Object.assign(new Error('aborted'), { code: 'ERR_ABORTED' }), null)).toBeNull();
+    expect(loadFailure('http://localhost:20100/', Object.assign(new Error('tunnel'), { code: 'ERR_TUNNEL_CONNECTION_FAILED', errno: -111 }), { server: 'proxy.example:8080', hosts: ['localhost'] }))
+      .toEqual({ url: 'http://localhost:20100/', reason: 'Proxy proxy.example:8080 did not answer' });
+    expect(loadFailure('https://example.com', new Error('the tab closed'), null)).toEqual({ url: 'https://example.com', reason: 'the tab closed' });
   });
 });
 

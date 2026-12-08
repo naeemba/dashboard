@@ -11,7 +11,7 @@ import { agentInput, NO_TAB_NAMED, targetTab, type AgentTarget } from './target'
 // browser.open, browser.close and browser.switch: a project's tab list. A tab opens for you, or for
 // the agent in the pane the browser command names, which then holds it (browser-holds.ts).
 
-type Opened = { output: string; tab: number };
+export type Opened = { output: string; tab: number };
 
 // An empty address is a new tab with nothing loaded yet, which the screen then asks an address for.
 // `opener` is the tab whose page opened this one as a window: a popup from an agent's tab is that

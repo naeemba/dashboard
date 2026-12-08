@@ -8,7 +8,7 @@ import { NO_TABS, type BrowserState, type ViewportSize } from '../../shared/brow
 import type { PageAct, PageNode, ScriptOptions } from '../actions/browser/browser-ports';
 import { isRefused } from '../actions/action';
 import { LONGEST_WAIT_SECONDS } from '../actions/browser/page';
-import { heldTab, tabLines } from './browser-holds';
+import { heldTab, tabFound, tabLines } from './browser-holds';
 import { PageTimeout, PROTOCOL_SECONDS, type PagePorts } from './browser-views';
 import { findInPage, findPattern, foundText } from './page-find';
 import { DEFAULT_READ_TOKENS, READ_SCRIPT, readingText, readPage, shortForPage, type ReaderPage } from './page-reader';
@@ -337,8 +337,8 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   // What the tab shows, for a wait that ran out: a failed load is why nothing it waited for came.
   async function showing(id: number): Promise<string> {
-    const tab = [...allBrowsers().values()].flatMap((state) => state.tabs).find((each) => each.id === id);
-    return tab === undefined ? `tab ${id} is closed` : showingText(id, tab, await pages.landed(id));
+    const found = tabFound(allBrowsers(), id);
+    return isRefused(found) ? found.refused : showingText(id, found.tab, await pages.landed(id));
   }
 
   // Where open and go leave the agent, once the load they began ends: a failed one refused with why,

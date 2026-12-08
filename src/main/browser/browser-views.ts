@@ -76,7 +76,12 @@ const UNPLACED: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 };
 export const PROTOCOL_SECONDS = 15;
 // How long a read waits for a page still loading before it reads the page as it is (page-loaded.ts).
 const LOAD_WAIT = 10_000;
-const withinLoadWait = <T>(promise: Promise<T>, otherwise: T): Promise<T> => Promise.race([promise, delay(LOAD_WAIT, otherwise, { ref: false })]);
+// The promise's value, or `otherwise` past LOAD_WAIT; the timer is stopped once either comes.
+function withinLoadWait<T>(promise: Promise<T>, otherwise: T): Promise<T> {
+  const timer = new AbortController();
+  const late = delay(LOAD_WAIT, otherwise, { signal: timer.signal }).catch(() => otherwise);
+  return Promise.race([promise, late]).finally(() => timer.abort());
+}
 
 // What a page does to its tabs, each a browser action: a new window opened, which is a tab
 // (browser.open), with the tab that opened it, and itself closed (browser.close), with the tab that
@@ -111,7 +116,8 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
   // browser command to answer with: null once loaded, else why it failed.
   const landings = new Map<number, Promise<LoadFailure | null>>();
   const begin = (id: number, url: string): Promise<LoadFailure | null> =>
-    views.get(id)?.webContents.loadURL(url).then(() => null, (error: unknown) => loadFailure(url, error)) ?? Promise.resolve(null);
+    views.get(id)?.webContents.loadURL(url).then(() => null, (error: unknown) => loadFailure(url, error, main.proxy())) ?? Promise.resolve(null);
+  const landing = (id: number): Promise<LoadFailure | null> => withinLoadWait(landings.get(id) ?? Promise.resolve(null), null);
   // The tab the person last put the keyboard in, null for the window's own page, and whether a tab
   // took it while the window did not have it, to be given back when the window gets it again.
   let typing: number | null = null;
@@ -350,8 +356,8 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
     },
     logOf: (id) => logs.get(id),
     // A tab just opened waits on its proxy before its load begins, so the load is waited for first.
-    loaded: (id) => withinLoadWait((landings.get(id) ?? Promise.resolve(null)).then(() => pageLoaded(views.get(id)?.webContents, LOAD_WAIT)), undefined),
-    landed: (id) => withinLoadWait(landings.get(id) ?? Promise.resolve(null), null),
+    loaded: (id) => landing(id).then(() => pageLoaded(views.get(id)?.webContents, LOAD_WAIT)),
+    landed: landing,
     next(id, method, ms, session = '') {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return Promise.resolve(null);
