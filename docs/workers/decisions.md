@@ -1149,3 +1149,24 @@ read only from its box.
 - **Not kept through a restart**: a worker brought back starts on the model it was started on, as
   the session index and screen-workers.json keep it. A screen the screen host kept stays on the
   new one.
+
+## workers-decision-24: A project's standing worker brief is a file, appended to every worker's instructions
+
+**`.dashboard/worker-brief.md`, when a project has one, is added to the system prompt of every
+worker started there** (`src/main/workers/project-brief.ts`, through `workerInstructions`). The
+retro of 2.69.1 and 2.70.0 found pragma's main typing the same rules into 16 briefs of 1.8k to
+6.4k characters: zsh's brace before a colon in 16, no `pnpm install` in 16, never rebase in 8,
+the codegraph line in 7. 3 briefs left out the job queue and 9 the codegraph line.
+
+- **In the system prompt, not the task's text**: `workerInstructions` is the one append every
+  start goes through, terminal or screen, pane start, pane run, ship and a resume, so a new door
+  cannot leave it out, and a resumed worker reads the file as it is now.
+- **Read from the project's checkout at each start**, never the worktree's copy: an edit reaches
+  the next worker without a commit, and a card's worktree cut before the edit still gets it.
+- **A file the person edits, with no screen**: main is told it exists and to suggest a line for
+  it, not to write it.
+- **The codegraph line is the app's, not the brief's**: a worker in a folder other than the
+  checkout, with no `.codegraph/` while the checkout has one, is told the checkout's path. The
+  brief cannot say it, since only the app knows which folder the worker is in.
+- **Not in `.dashboard/README.md`**: naming it there means a new seeded docs version, which
+  rewrites that file in every project and pushes it where `.dashboard/` is committed.

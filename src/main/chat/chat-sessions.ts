@@ -257,7 +257,8 @@ export function registerChatSessions(
         // has promptSuggestionEnabled: false.
         promptSuggestions: true,
         pathToClaudeCodeExecutable: executable,
-        systemPrompt: { type: 'preset', preset: 'claude_code', append: worker ? workerInstructions(projectPath) : mainPrompt(projectPath) },
+        // A worker's `projectPath` here is the folder it works in, a worktree for a card; its project is `worker.projectPath`.
+        systemPrompt: { type: 'preset', preset: 'claude_code', append: worker ? workerInstructions(worker.projectPath, projectPath) : mainPrompt(projectPath) },
         canUseTool: (toolName, toolInput, options) => ask(slot, asks, {
           toolName,
           input: toolInput,
