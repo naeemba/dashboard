@@ -162,7 +162,9 @@ async function atRef(ports: WorktreeMakePorts, projectPath: string, title: strin
 
 // git checks out a local branch as it stands, and an earlier `--from` of the same branch left one
 // behind, so a second review would read the first's commits. So it is fast-forwarded to its upstream;
-// one with no upstream is left as it is, and one that has diverged is kept with a warning.
+// one with no upstream is left as it is, and one that has diverged is kept with a warning. Its refusal
+// is read as a fetch's, on one line, not through fastForwardFailure: git has just added the worktree,
+// so there is no untracked file in it for git to refuse over and name.
 async function fastForwarded(ports: WorktreeMakePorts, projectPath: string, worktreePath: string, branch: string): Promise<string | undefined> {
   try {
     await ports.git(fastForwardWords('@{upstream}'), worktreePath);
