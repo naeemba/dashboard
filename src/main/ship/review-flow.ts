@@ -61,9 +61,9 @@ export type ReviewPorts = {
   // The worktree's untracked files moved out beside it when they are all that is in the way, and the
   // way to put them back (untracked-carry.ts), so the swap carries them across.
   setAsideUntracked: (worktreePath: string) => Promise<{ files: string[]; restore: () => Promise<void> }>;
-  // A line to the project's main, a turn of its own unless it is information only: a review started, one held that nobody is
-  // waiting on (review-notices.ts), or one waiting on a dirty worktree that nobody is about to commit
-  // (dirty-wait.ts). Nothing when the project is not open.
+  // A line to the project's main, a turn of its own unless it is information only: a review
+  // started, one held that nobody is waiting on (review-notices.ts), or one waiting on a dirty
+  // worktree that nobody is about to commit (dirty-wait.ts). Nothing when the project is not open.
   tellMain: (projectPath: string, notice: MainNotice) => void;
   now: () => number;
   // Check the branch out again at the same path. No new branch and no base: the branch is already

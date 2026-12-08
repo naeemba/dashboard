@@ -20,9 +20,9 @@ const isSlashCommand = (content: ChatContent) => content[0]?.type === 'text' && 
 
 export function noticeHold() {
   const held = new Map<number, string[]>();
-  // The last message that carried a slot's held notices, so a withdrawal of it (Up, or a worker's report
-  // read before its notice) puts them back rather than losing them.
-  const carriers = new Map<number, { id: string; texts: string[] }>();
+  // Every message that carried a slot's held notices, by id, so a withdrawal of any of them (Up, or a
+  // worker's report read before its notice) puts back what it carried rather than losing it.
+  const carriers = new Map<number, Map<string, string[]>>();
   return {
     hold(slot: number, text: string): void {
       const texts = held.get(slot);
@@ -35,14 +35,15 @@ export function noticeHold() {
       if (texts.length === 0 || isSlashCommand(content)) return send(content);
       held.delete(slot);
       const id = send([{ type: 'text', text: heldNoticesText(texts) }, ...content]);
-      carriers.set(slot, { id, texts });
+      const slotCarriers = carriers.get(slot) ?? new Map<string, string[]>();
+      carriers.set(slot, slotCarriers.set(id, texts));
       return id;
     },
     withdrawn(slot: number, id: string): void {
-      const carrier = carriers.get(slot);
-      if (carrier?.id !== id) return;
-      carriers.delete(slot);
-      held.set(slot, [...carrier.texts, ...(held.get(slot) ?? [])]);
+      const texts = carriers.get(slot)?.get(id);
+      if (!texts) return;
+      carriers.get(slot)?.delete(id);
+      held.set(slot, [...texts, ...(held.get(slot) ?? [])]);
     },
     // The project closed: what was held about it goes with it.
     drop(slot: number): void {

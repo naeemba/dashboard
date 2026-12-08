@@ -434,7 +434,7 @@ turns in 12 seconds on review-started notices.
   that one ends.
 - **Never in front of a slash command**, which must stay the message's first text: they wait for the
   next message.
-- **Put back when withdrawn.** The last message that carried them, withdrawn by Up or by a worker's
+- **Put back when withdrawn.** Any message that carried them, withdrawn by Up or by a worker's
   report read before its notice, holds them again. A closed project drops them.
 - **They can wait indefinitely.** Nothing wakes main for them alone: a start nobody follows up is
   read with whatever comes next.

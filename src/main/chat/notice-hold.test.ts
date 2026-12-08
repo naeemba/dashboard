@@ -53,6 +53,18 @@ describe('noticeHold', () => {
     expect(sent[1]?.[0]).toEqual({ type: 'text', text: heldNoticesText(['first', 'second']) });
   });
 
+  it('puts back what an earlier carrier carried when a later one is in flight', () => {
+    const hold = noticeHold();
+    const { sent, send } = sender();
+    hold.hold(1, 'review started');
+    const first = hold.carry(1, text('worker 1 done'), send);
+    hold.hold(1, 'q4 started');
+    hold.carry(1, text('worker 2 done'), send);
+    hold.withdrawn(1, first);
+    hold.carry(1, text('again'), send);
+    expect(sent[2]?.[0]).toEqual({ type: 'text', text: heldNoticesText(['review started']) });
+  });
+
   it('forgets a closed page\'s held notices', () => {
     const hold = noticeHold();
     const { sent, send } = sender();
