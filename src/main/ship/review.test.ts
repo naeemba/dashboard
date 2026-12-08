@@ -265,6 +265,12 @@ describe('reviewPrompt', () => {
       expect(reporting).not.toContain(`move ${CARD}`);
     });
 
+    // A result of counts alone left 4 of 12 ledger reports unable to say what a round fixed.
+    it('names where each round\'s fixes are read, findings first, then the shas', () => {
+      expect(reporting).toContain('carries `findings`');
+      expect(reporting).toContain('`git show --stat` on each sha in');
+    });
+
     // Main's message is gone once its session closes; the card is what the board shows a day later.
     it('says the ending on the card too', () => {
       expect(reporting).toContain(`cd '/work/api' && node "$DASHBOARD_BOARD" comment ${CARD} "<what happened>"`);

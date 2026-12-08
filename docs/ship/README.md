@@ -217,7 +217,8 @@ Whether its loop already finished is read off the merge request's notes through 
 - Given merging is off (the default), when the review loop and CI finish, then the review merges
   nothing, the card stays in Review with the ending in a comment on it, and the project's main hears
   the rounds, the fixes, what is open, the CI state, and whether a round changed what the card
-  asked for or its design.
+  asked for or its design. The fixes come from each fix round's `findings` lines in the loop's
+  result, or from `git show --stat` on its `commitShas` when a result has none (`review.ts`).
 - Given settings `review.autoMerge` is on but the project's entry says `autoMerge: false`, when its
   card is reviewed, then nothing is merged; the entry wins either way, and a folder the file does
   not list follows the setting.
