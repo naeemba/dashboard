@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-08T11:41:43.072Z",
-  "updatedAt": "2026-12-08T11:41:43.072Z",
-  "column": "Backlog",
-  "order": 31
+  "updatedAt": "2026-12-08T12:05:36.637Z",
+  "branch": "a-worker-updates-readme-md-before-it-opens",
+  "column": "Doing",
+  "order": 0
 }
