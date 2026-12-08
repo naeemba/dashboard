@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T14:22:51.523Z",
-  "updatedAt": "2026-12-08T11:15:10.152Z",
+  "updatedAt": "2026-12-08T11:29:30.118Z",
   "branch": "heavy-run-guard-hand-back-keeps-a-cd-that-s",
   "pullRequest": 601,
   "comments": [
     {
       "at": "2026-12-08T11:15:10.107Z",
       "body": "Pull request #601 opened: Heavy-run guard: a cd inside ( … ) or sh -c ends there in the hand-back https://github.com/naeemba/dashboard/pull/601"
+    },
+    {
+      "at": "2026-12-08T11:29:30.118Z",
+      "body": "Review loop converged in 3 rounds, ready to merge. c2625747 counts brackets on quote-masked text, shares one subshell walk, tidies comments, pins the guard answer in a test. Two out-of-scope threads rejected (wrapper text before a cd's bracket; heredoc bodies), both already behaviour on main. CI green on the head commit."
     }
   ],
   "column": "Review",
