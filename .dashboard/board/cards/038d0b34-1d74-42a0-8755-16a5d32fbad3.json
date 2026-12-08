@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-08T11:41:43.072Z",
-  "updatedAt": "2026-12-08T12:22:17.222Z",
+  "updatedAt": "2026-12-08T12:23:12.313Z",
   "branch": "a-worker-updates-readme-md-before-it-opens",
   "pullRequest": 607,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-08T12:22:17.222Z",
       "body": "Review loop: 1 round, converged, ready to merge. Fixed: the pnpm check README line now says 'README.md unchanged' only when the refusal was actually printed, not when readme-step crashed (13125b7c, with a test); the coverage.mjs header now mentions the shared changed-files helper (4562b4f0). Nothing open, CI green on the head commit."
+    },
+    {
+      "at": "2026-12-08T12:23:12.278Z",
+      "body": "Pull request #607 merged: pnpm check runs CI's README check, and /work-card says to update README.md https://github.com/naeemba/dashboard/pull/607"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 510
 }
