@@ -65,6 +65,8 @@ describe('parseBrowserCommand', () => {
     expect(command('claim')).toBe('browser claim needs a tab id, the one `browser open` or `browser tabs` prints; none was given');
     expect(command('claim', '3', 'extra')).toBe('browser claim takes only a tab id');
     expect(command('resize', '3', 'phone')).toBe('browser resize takes a tab id and a size, like 390x844');
+    expect(command('type', '3')).toBe('browser type takes a tab id, maybe a ref, and the text');
+    expect(command('type', '3', 'e4', 'a', 'b')).toBe('browser type takes a tab id, maybe a ref, and the text');
     expect(command('read', '3', '--max-tokens', '0')).toBe('--max-tokens takes a whole number above 0');
     expect(command('read', '3', '--max-tokens')).toBe('--max-tokens needs a value');
     expect(command('read', '3', '--find', '')).toBe('--find takes the text or /regex/ to look for');
