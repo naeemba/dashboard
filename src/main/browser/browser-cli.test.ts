@@ -50,6 +50,7 @@ describe('parseBrowserCommand', () => {
     expect(command('snapshot', '3', '--near', 'e12')).toEqual({ verb: 'snapshot', tab: 3, selector: null, near: 'e12' });
     expect(command('click', '3', 'e4')).toEqual({ verb: 'click', tab: 3, ref: 'e4' });
     expect(command('type', '3', 'e4', 'hello there')).toEqual({ verb: 'type', tab: 3, ref: 'e4', text: 'hello there' });
+    expect(command('type', '3', 'Expenses:')).toEqual({ verb: 'type', tab: 3, ref: null, text: 'Expenses:' });
     expect(command('press', '3', 'Enter')).toEqual({ verb: 'press', tab: 3, key: 'Enter', ref: null });
     expect(command('press', '3', 'Enter', 'e4')).toEqual({ verb: 'press', tab: 3, key: 'Enter', ref: 'e4' });
     expect(command('upload', '3', 'e4', 'cv.pdf', '/home/me/letter.pdf'))

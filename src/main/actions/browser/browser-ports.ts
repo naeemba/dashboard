@@ -12,10 +12,11 @@ import type { KeyEvent } from '../../browser/page-keys';
 // the page's own and same-process frames, a frame from another site's own session for one of its.
 export type PageNode = { session: string; node: number };
 
-// What an agent does in a page, on an element a snapshot named, or a key to the page.
+// What an agent does in a page, on an element a snapshot named, or text or a key to the page, where
+// its own focus is: an editor such as CodeMirror, whose content no snapshot names.
 export type PageAct =
   | { kind: 'click'; node: PageNode }
-  | { kind: 'type'; node: PageNode; text: string }
+  | { kind: 'type'; node: PageNode | null; text: string }
   | { kind: 'press'; key: KeyEvent; node: PageNode | null }
   | { kind: 'upload'; node: PageNode; files: readonly string[] };
 

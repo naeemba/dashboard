@@ -236,14 +236,15 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
       return;
     }
     if (done.node !== null) await sendToNode(id, 'DOM.focus', done.node);
+    const session = done.node?.session ?? '';
+    // Without a node the text goes in at the page's own caret, over what it has selected.
     if (done.kind === 'type') {
-      await caretToEnd(id, done.node);
-      await pages.send(id, 'Input.insertText', { text: done.text }, done.node.session);
+      if (done.node !== null) await caretToEnd(id, done.node);
+      await pages.send(id, 'Input.insertText', { text: done.text }, session);
       return;
     }
     const { key, code, keyCode, text } = done.key;
     const shared = { key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
-    const session = done.node?.session ?? '';
     await pages.send(id, 'Input.dispatchKeyEvent', { type: text === undefined ? 'rawKeyDown' : 'keyDown', ...shared, ...(text === undefined ? {} : { text }) }, session);
     await pages.send(id, 'Input.dispatchKeyEvent', { type: 'keyUp', ...shared }, session);
   }

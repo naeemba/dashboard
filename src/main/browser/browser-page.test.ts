@@ -176,6 +176,12 @@ describe('type', () => {
     expect(sent.map((line) => line.split(' ')[0])).toEqual(['DOM.focus', 'DOM.resolveNode', 'Runtime.callFunctionOn', 'Input.insertText']);
   });
 
+  it('types at the page\'s own caret when no node is named', async () => {
+    const { page, sent } = fakePage({});
+    await page.ports.act(4, { kind: 'type', node: null, text: 'Expenses:' });
+    expect(sent.map((line) => line.split(' ')[0])).toEqual(['Input.insertText']);
+  });
+
   it('says a node the page hid since the snapshot is stale, not the protocol\'s "not focusable"', async () => {
     const { page, sent } = fakePage({ 'DOM.focus': new Error('Element is not focusable') });
     await expect(page.ports.act(4, { kind: 'type', node: inPage(7), text: 'red' }))

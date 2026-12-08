@@ -61,6 +61,21 @@ function refTarget(raw: Record<string, unknown>): AgentTarget & { ref: string } 
   return ref === '' ? { refused: 'no element was named: a ref from `browser snapshot`, like e3' } : { ...target, ref };
 }
 
+// The pane, the tab and the element ref an act may name, null when it names none and acts where the
+// page's own focus is.
+function maybeRefTarget(raw: Record<string, unknown>): AgentTarget & { ref: string | null } | Refused {
+  if (raw.ref !== undefined && raw.ref !== null) return refTarget(raw);
+  const target = agentInput(raw);
+  return isRefused(target) ? target : { ...target, ref: null };
+}
+
+// The element the ref names, or null for the page when there is none, once the pane holds the tab.
+function heldNodeOrPage(ports: BrowserPorts, input: AgentTarget & { ref: string | null }): PageNode | null | Refused {
+  if (input.ref !== null) return heldNode(ports, input, input.ref);
+  const found = targetTab(ports, input);
+  return isRefused(found) ? found : null;
+}
+
 // The act done, said, and what it changed on the page under it. A look that fails once the act is
 // done (the click navigated or closed the tab) leaves the act done: an agent told it failed acts again.
 async function actAndSay(ports: BrowserPorts, tab: number, act: Exclude<PageAct, { kind: 'upload' }>, said: string): Promise<string> {
@@ -80,17 +95,20 @@ export const browserClick = action<BrowserPorts, AgentTarget & { ref: string }, 
   },
 });
 
-export const browserType = action<BrowserPorts, AgentTarget & { ref: string; text: string }, { output: string }>('browser.type', {
+// Text at the end of what the named field holds, or with no ref at the page's own caret: an editor
+// such as CodeMirror, whose content no snapshot names, once a click has put the caret in it.
+export const browserType = action<BrowserPorts, AgentTarget & { ref: string | null; text: string }, { output: string }>('browser.type', {
   words: ['tab', 'ref', 'text'],
   input(raw) {
-    const target = refTarget(raw);
+    const target = maybeRefTarget(raw);
     if (isRefused(target)) return target;
     return isFilledText(raw.text) ? { ...target, text: raw.text } : { refused: 'no text was given to type' };
   },
   async run(ports, input) {
-    const node = heldNode(ports, input, input.ref);
+    const node = heldNodeOrPage(ports, input);
     if (isRefused(node)) return node;
-    return { output: await actAndSay(ports, input.tab, { kind: 'type', node, text: input.text }, `typed into ${input.ref} in tab ${input.tab}`) };
+    const into = input.ref ?? 'the focused element';
+    return { output: await actAndSay(ports, input.tab, { kind: 'type', node, text: input.text }, `typed into ${into} in tab ${input.tab}`) };
   },
 });
 
@@ -100,13 +118,13 @@ export const browserPress = action<BrowserPorts, AgentTarget & { key: KeyEvent; 
   input(raw) {
     const key = keyEventOf(stringOrEmpty(raw.key));
     if (key === null) return { refused: `a key is one character or one of ${KEY_NAMES}` };
-    const target = raw.ref === undefined || raw.ref === null ? agentInput(raw) : refTarget(raw);
-    return isRefused(target) ? target : { ref: null, ...target, key };
+    const target = maybeRefTarget(raw);
+    return isRefused(target) ? target : { ...target, key };
   },
   async run(ports, input) {
-    const held = input.ref === null ? targetTab(ports, input) : heldNode(ports, input, input.ref);
-    if (isRefused(held)) return held;
-    const act: PageAct = { kind: 'press', key: input.key, node: 'session' in held ? held : null };
+    const node = heldNodeOrPage(ports, input);
+    if (isRefused(node)) return node;
+    const act: PageAct = { kind: 'press', key: input.key, node };
     return { output: await actAndSay(ports, input.tab, act, `pressed ${input.key.key === ' ' ? 'Space' : input.key.key} in tab ${input.tab}`) };
   },
 });

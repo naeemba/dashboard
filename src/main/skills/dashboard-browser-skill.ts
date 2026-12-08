@@ -58,6 +58,9 @@ time:
    ref, and each answers what changed on the page: a dialog that opened with its
    controls and refs, a field's new value or error, what was added or went. Act,
    read that answer, and act again on its refs; take a snapshot only when lost.
+   An editor whose content has no ref (CodeMirror, a rich text box): click into
+   it, select what to replace with \`browser_press\` or \`browser_eval\`, then
+   \`browser_type\` with no ref types the whole text at its caret in one call.
    \`browser_snapshot\` with \`selector\` (a CSS selector) or \`near\` (a ref)
    lists only that region, a form section or a dialog. A ref keeps naming its
    element across snapshots and answers. Controls come under the

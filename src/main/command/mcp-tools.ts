@@ -151,7 +151,8 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('browser snapshot', 'What can be clicked or typed in, every frame\'s included, each with a ref, under its section, with required fields still empty named last; selector or near for one region, at its own size', [
     TAB, flag('selector', 'only what is inside the element this CSS selector matches'), flag('near', 'only the section this ref is in, such as e12')]),
   tool('browser click', 'Click a ref; answers what changed on the page, with refs', [TAB, REF]),
-  tool('browser type', 'Type at the end of what a field holds; answers what changed on the page, with refs', [TAB, REF, word('text', 'what to type')]),
+  tool('browser type', 'Type at the end of what a field holds, or with no ref at the caret of the focused element, such as an editor a click put the caret in; answers what changed on the page, with refs', [
+    TAB, optionalWord('ref', 'the field to type into; left out, the focused element'), word('text', 'what to type')]),
   tool('browser press', 'Press Enter, Tab, Escape, an arrow or one character, in a ref or the page; answers what changed on the page, with refs', [
     TAB, word('key', 'the key'), optionalWord('ref', 'the ref to press it in')]),
   tool('browser upload', 'Set an <input type=file>\'s files, as the file dialog would: a form\'s CV; on a button, answer the file chooser its click opens', [

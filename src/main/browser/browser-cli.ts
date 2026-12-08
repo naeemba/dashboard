@@ -28,7 +28,7 @@ export type BrowserCommand =
   | ({ verb: 'screenshot'; full: boolean; element: string | null } & OnTab)
   | ({ verb: 'snapshot'; selector: string | null; near: string | null } & OnTab)
   | ({ verb: 'click'; ref: string } & OnTab)
-  | ({ verb: 'type'; ref: string; text: string } & OnTab)
+  | ({ verb: 'type'; ref: string | null; text: string } & OnTab)
   | ({ verb: 'press'; key: string; ref: string | null } & OnTab)
   | ({ verb: 'upload'; ref: string; files: string[] } & OnTab)
   | ({ verb: 'eval'; source: { file: string } | { code: string } } & ScriptOptions & OnTab);
@@ -80,7 +80,8 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
                                               --selector only inside that element, --near only the
                                               section the ref is in
   browser click <tab> <ref>                   click, type and press print what changed on the page
-  browser type <tab> <ref> "<text>"           types at the end of what the field holds
+  browser type <tab> [<ref>] "<text>"         types at the end of what the field holds, or with
+                                              no ref at the caret of the focused element (an editor)
   browser press <tab> <key> [<ref>]           Enter, Tab, Escape, an arrow, or one character
   browser upload <tab> <ref> <file>...        set a file input's files, or answer the chooser a button opens
   browser eval <tab> <script file> | --code "<js>"
@@ -191,7 +192,11 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
       return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, selector, near } };
     }
     case 'click': return takes(1, 'a tab id and a ref from `browser snapshot`') ?? { ok: true, command: { verb, tab, ref: words[0] } };
-    case 'type': return takes(2, 'a tab id, a ref and the text') ?? { ok: true, command: { verb, tab, ref: words[0], text: words[1] } };
+    case 'type': {
+      if (words.length !== 1 && words.length !== 2) return refuse('browser type takes a tab id, maybe a ref, and the text');
+      const [ref, text] = words.length === 2 ? words : [null, words[0]];
+      return { ok: true, command: { verb, tab, ref, text } };
+    }
     case 'press': {
       if (words.length !== 1 && words.length !== 2) return refuse('browser press takes a tab id, a key and maybe a ref');
       return { ok: true, command: { verb, tab, key: words[0], ref: words[1] ?? null } };

@@ -101,3 +101,6 @@ One line per merged change: date and why.
   a wait that runs out says what the tab shows, and `"opened tab 8"` is tab 8,
   because agents spent 90 seconds waiting on a dev server that was not up and
   sent a read beside every open
+- 2026-12-08 — `browser type` with no ref types at the caret of the element the
+  page has focused, because CodeMirror's content had no ref and a session typed
+  "Expenses:" one `browser_press` a key: about 20 calls and 2 minutes for a word
