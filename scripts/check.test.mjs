@@ -40,6 +40,8 @@ describe('summaryLine', () => {
   it('says whether the README followed the change', () => {
     expect(summaryLine('readme', '', true)).toBe('readme     pass  README.md follows the change');
     expect(summaryLine('readme', 'README.md is unchanged, and …', false)).toBe('readme     FAIL  README.md unchanged');
+    expect(summaryLine('readme', 'SyntaxError: no export named x', false))
+      .toBe('readme     FAIL  no README refusal printed');
   });
 });
 

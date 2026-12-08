@@ -37,8 +37,12 @@ const COUNTS = {
     }
     return counted(eslint + markdown, 'problem', passed);
   },
-  // scripts/readme-step.mjs prints only a refusal, so there is nothing to count.
-  readme: (output, passed) => (passed ? 'README.md follows the change' : 'README.md unchanged'),
+  // scripts/readme-step.mjs prints only a refusal, so there is nothing to count. A failure without
+  // one died before it asked, so it is not named as an unchanged README.
+  readme: (output, passed) => {
+    if (passed) return 'README.md follows the change';
+    return output.includes(README_UNCHANGED) ? 'README.md unchanged' : 'no README refusal printed';
+  },
 };
 
 export const CHECKS = Object.keys(COUNTS);
