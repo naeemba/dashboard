@@ -59,6 +59,7 @@ Now:
   back too: `(cd web && sed -i … x.ts) && pnpm test` hands back `pnpm test`, and
   `(cd web && pnpm test) && pnpm lint` keeps its brackets, as does the edit asked
   for first (`(cd web && sed -i … x.ts)`), or its call would leave the session in web.
+  A bracket inside quotes (`sed -i "s/a)/b/"`) opens or closes no subshell.
   A pipe to `tail` reads the run's output and is not named. The edit never runs with
   only the check refused: the hook answers for the whole call
   (jobs-decision-13).

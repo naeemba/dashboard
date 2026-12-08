@@ -384,11 +384,12 @@ export function partsWithFolders(command: string, folder: string) {
 // How deep in `( … )` a part moves the line: `before` its command runs, which is everything before a
 // cd's verb, so the `(` in `time ( cd x` counts before the shell moves, and `after` it, every other
 // `(` less every `)`, below zero when it closes more than it opens.
-// ponytail: parentheses are counted without reading quotes; `$( … )` balances itself.
+// A bracket inside quotes (maskQuotes) is none; `$( … )` balances itself.
 export function parentheses(part: string, cd: boolean): { before: number; after: number } {
+  const masked = maskQuotes(part);
   const count = (text: string, character: string) => text.split(character).length - 1;
-  const before = count(part.slice(0, Math.max(0, part.search(cd ? /(?<![\w-])cd\b/ : /[^({\s]/))), '(');
-  return { before, after: count(part, '(') - before - count(part, ')') };
+  const before = count(masked.slice(0, Math.max(0, masked.search(cd ? /(?<![\w-])cd\b/ : /[^({\s]/))), '(');
+  return { before, after: count(masked, '(') - before - count(masked, ')') };
 }
 
 // A redirect's target: `>`, `>>`, `&>`, `2>`, `>|`, never a `>&2` into another descriptor. Matched on
