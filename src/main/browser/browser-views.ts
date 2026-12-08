@@ -9,6 +9,7 @@ import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, v
 import { pageLog, requestFailure, type PageLog } from './page-log';
 import { setTimeout as delay } from 'node:timers/promises';
 import { loadFailure, pageLoaded, type LoadFailure } from './page-loaded';
+import { pageLandings } from './page-landings';
 import { proxyConfig, proxyFailureTitle, type BrowserProxy } from '../../shared/browser/proxy';
 
 // The one module that holds a WebContentsView, a tab each. The browser actions reach the views only
@@ -114,24 +115,12 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
   const loading = new Set<number>();
   // Where each view was last put, so a title ticking every second touches no view.
   const drawn = new Map<number, string>();
-  // What the last load an action began in each tab (an address opened or gone to) came to, for the
-  // browser command to answer with: null once loaded, else why it failed. `failures` holds it once
-  // it has come; back, forward and reload clear both, as they begin a load of their own.
-  const landings = new Map<number, Promise<LoadFailure | null>>();
-  const failures = new Map<number, LoadFailure | null>();
+  // What the last load an action began in each tab came to (page-landings.ts).
+  const { land, forget, landing, failure } = pageLandings();
   // When a new tab's load is begun: once its partition has its proxy.
   const starts = new Map<number, Promise<void>>();
   const begin = (id: number, url: string): Promise<LoadFailure | null> =>
     views.get(id)?.webContents.loadURL(url).then(() => null, (error: unknown) => loadFailure(url, error, main.proxy())) ?? Promise.resolve(null);
-  function land(id: number, load: Promise<LoadFailure | null>): void {
-    failures.delete(id);
-    const landing: Promise<LoadFailure | null> = load.then((failure) => {
-      if (landings.get(id) === landing) failures.set(id, failure);
-      return failure;
-    });
-    landings.set(id, landing);
-  }
-  const forget = (id: number): void => { landings.delete(id); failures.delete(id); };
   // The tab the person last put the keyboard in, null for the window's own page, and whether a tab
   // took it while the window did not have it, to be given back when the window gets it again.
   let typing: number | null = null;
@@ -377,8 +366,8 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
     logOf: (id) => logs.get(id),
     // A tab just opened waits on its proxy before its load begins, so that start is waited for first.
     loaded: (id) => withinLoadWait(starts.get(id) ?? Promise.resolve(), undefined).then(() => pageLoaded(views.get(id)?.webContents, LOAD_WAIT)),
-    landed: (id) => withinLoadWait(landings.get(id) ?? Promise.resolve(null), null),
-    failure: (id) => failures.get(id) ?? null,
+    landed: (id) => withinLoadWait(landing(id), null),
+    failure,
     next(id, method, ms, session = '') {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return Promise.resolve(null);

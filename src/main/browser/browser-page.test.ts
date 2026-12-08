@@ -523,6 +523,10 @@ describe('runScript', () => {
     const waited = fakePage({ 'Runtime.evaluate': { result: { value: false } } });
     await expect(waited.page.ports.runScript(4, '1', { ...NO_WAIT, waitFor: '.job' })).resolves.toEqual({ refused: 'nothing in tab 4 matched .job in 10 seconds; tab 4 shows about:blank' });
     expect(waited.sent).toHaveLength(1);
+    // The tab still on the address that failed to load (about:blank here) says the failure, not the address.
+    const failed = fakePage({ 'Runtime.evaluate': { result: { value: false } }, landed: { url: 'about:blank', reason: 'connection refused' } });
+    await expect(failed.page.ports.runScript(4, '1', { ...NO_WAIT, waitFor: '.ready' }))
+      .resolves.toEqual({ refused: 'nothing in tab 4 matched .ready in 10 seconds; tab 4 failed to load about:blank: connection refused' });
     const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'ReferenceError: jobs is not defined\n    at <anonymous>' } } } });
     await expect(thrown.page.ports.runScript(4, 'jobs()', NO_WAIT)).resolves.toEqual({ refused: 'tab 4\'s script threw: ReferenceError: jobs is not defined' });
     const unfinished = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'SyntaxError: Unexpected token \'}\'' } } } });
