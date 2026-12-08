@@ -322,7 +322,7 @@ const worktrees = worktreeKeeper({
   file: worktreesFile,
   entries: recordAtLaunch,
   commands: terminalCommands,
-  shells, closeScreensIn: (worktreePath) => workerScreens.closeIn(worktreePath),
+  shells, closeScreensIn: (worktreePath) => workerScreens.closeIn(worktreePath), letGo: forgetPane,
   announce: (list) => sendToRenderer('worktree:change', list),
 });
 

@@ -18,11 +18,14 @@ function entry(worktreePath: string, cardId: string): WorktreeEntry {
   };
 }
 
-function keeperWith(entries: WorktreeEntry[], commands: Map<string, PaneCommand>) {
+function keeperWith(entries: WorktreeEntry[], commands: Map<string, PaneCommand>, shells = new Map<string, { kill(): void }>()) {
   const file = join(temporaryFolder('dashboard-keeper-record-'), 'worktrees.json');
   const sent: WorktreeList[] = [];
-  const keeper = worktreeKeeper({ file, entries, commands, shells: new Map(), closeScreensIn: () => undefined, announce: (list) => sent.push(list) });
-  return { keeper, file, sent };
+  // What happened to each pane, in order: let go of with the command it held then, or killed.
+  const events: string[] = [];
+  const letGo = (id: string) => { events.push(`let go of ${id} running ${String(commands.get(id)?.args)}`); };
+  const keeper = worktreeKeeper({ file, entries, commands, shells, closeScreensIn: () => undefined, letGo, announce: (list) => sent.push(list) });
+  return { keeper, file, sent, events };
 }
 
 describe('dropDead', () => {
@@ -90,6 +93,20 @@ describe('remove', () => {
       const reason = 'its board edits of .dashboard/board/cards/a1.json never reached origin/main';
       expect(await keeper.remove(worktreePath, false, project, async () => reason)).toEqual({ ok: false, message: reason, dirty: [] });
       expect(existsSync(worktreePath)).toBe(true);
+    });
+
+    // A review's swap removes the worker's worktree seconds after its last message: its report is told
+    // while the pane still holds it, not after the kill clears the pane (workers-decision-18).
+    it('lets go of the panes in the folder while their agent is still there, before killing them', async () => {
+      const { project, worktreePath } = boardOnlyWorktree();
+      git(worktreePath, 'commit', '--quiet', '-am', 'board: move a1');
+      const commands = new Map<string, PaneCommand>([['0-2', { args: ['claude'], directory: worktreePath }], ['0-3', { args: [], directory: project }]]);
+      const shells = new Map<string, { kill(): void }>();
+      const { keeper, events } = keeperWith([{ ...entry(worktreePath, 'card'), projectPath: project }], commands, shells);
+      shells.set('0-2', { kill: () => { events.push('killed 0-2'); } });
+      expect(await keeper.remove(worktreePath, false)).toMatchObject({ ok: true });
+      expect(events).toEqual(['let go of 0-2 running claude', 'killed 0-2']);
+      expect(commands.get('0-2')).toEqual({ args: [], directory: project });
     });
 
     it('removes it when the check has no reason', async () => {

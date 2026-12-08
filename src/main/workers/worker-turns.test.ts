@@ -126,12 +126,48 @@ describe('a worker\'s turns, as main hears them', () => {
     expect(fake.told[0]).toMatch(/^2 [^]*ended the turn with:\n\nOutcome: done\.$/);
   });
 
+  // The pane cleared of its agent and its main before anything forgets the worker: a removal that did
+  // not let go of it first, or a worker that exited inside the settle (main.ts's releaseAgentPane). The
+  // finished stop is still the worker's report, whether it was settling or held for main's turn then.
+  describe('when a review starts in the pane after the worker\'s last message', () => {
+    const swapped = async (secondsAfter: number, mainBusy: boolean) => {
+      const fake = await running();
+      if (mainBusy) fake.answer.mainTurn(2, true);
+      fake.answer.notify('2:1', 'done', NOTHING_WAITING, { lastMessage: 'Not clicked through in a browser.' });
+      vi.advanceTimersByTime(secondsAfter * 1000);
+      fake.agents.delete('2:1');
+      fake.workers.delete('2:1');
+      vi.advanceTimersByTime(REPORT_SETTLE_MS);
+      fake.answer.forget('2:1');
+      return fake;
+    };
+
+    it.each([[8, false], [8, true], [11, true], [14, true], [20, false]])('tells main the report %i seconds after it, main busy: %s', async (seconds, busy) => {
+      const { told } = await swapped(seconds, busy);
+      expect(told).toHaveLength(1);
+      expect(told[0]).toMatch(/ended the turn with:\n\nNot clicked through in a browser\.$/);
+    });
+
+    it('keeps the worker\'s last message for pane report until the review ends a turn', async () => {
+      const { answer } = await swapped(8, false);
+      answer.notify('2:1', 'running', undefined, { promptSource: 'user' });
+      expect((await answer({ directory: '/work/api', args: ['report', '2:1'] })).output)
+        .toMatch(/has not ended a turn since it was started\. The worker before it in this pane ended with:\n\nNot clicked through in a browser\.$/);
+      answer.notify('2:1', 'done', NOTHING_WAITING, { lastMessage: 'Review clean.' });
+      expect((await answer({ directory: '/work/api', args: ['report', '2:1'] })).output).toMatch(/\n\nReview clean\.$/);
+    });
+  });
+
   it('forgets the last message once the pane is run again', async () => {
     const { answer } = await running();
     stop(answer, 'Opened #12.');
     await answer({ directory: '/work/api', args: ['release', '2:1'] });
+    // The release's close drops the pane, as main.ts's dropPane does.
+    await answer.dropped('2:1');
     await answer({ directory: '/work/api', args: ['claim'] });
     await answer({ directory: '/work/api', args: ['run', '2:1', 'next task'] });
-    expect((await answer({ directory: '/work/api', args: ['report', '2:1'] })).output).toContain('has not ended a turn');
+    const report = (await answer({ directory: '/work/api', args: ['report', '2:1'] })).output;
+    expect(report).toContain('has not ended a turn');
+    expect(report).not.toContain('Opened #12.');
   });
 });

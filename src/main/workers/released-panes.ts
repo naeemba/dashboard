@@ -4,7 +4,11 @@ import { clockTime } from '../../shared/chat/chat-status';
 // message it ended a turn with. Without it, a main asking after a released worker was told only that
 // the pane was not its project's, or not open, and went looking for the report elsewhere.
 
-export type ReleasedPane = { at: number; by: string; name: string; lastMessage: string | undefined };
+// `inPane` until the pane closes: till then a new worker run in it (a review's start) has its report
+// say what this one ended with, until the new one ends a turn of its own.
+export type ReleasedPane = { at: number; by: string; name: string; lastMessage: string | undefined; inPane: boolean };
+
+export type ReleasedPanes = ReturnType<typeof releasedPanes>;
 
 // Kept per pane id until the next worker in that pane is let go of: a pane id names a few dozen places,
 // so this never grows past them.
@@ -23,7 +27,16 @@ export function releasedPanes() {
       }
     },
     letGo(id: string, name: string, lastMessage: string | undefined, at: number): void {
-      released.set(id, { at, by: askers.get(id) ?? 'the app', name, lastMessage });
+      released.set(id, { at, by: askers.get(id) ?? 'the app', name, lastMessage, inPane: true });
+    },
+    // The pane closed, by a release or by hand: whatever runs there next is somebody else's work.
+    leftPane(id: string): void {
+      const pane = released.get(id);
+      if (pane !== undefined) pane.inPane = false;
+    },
+    previous(id: string): string | undefined {
+      const pane = released.get(id);
+      return pane?.inPane === true ? pane.lastMessage : undefined;
     },
     report(id: string): string | undefined {
       const pane = released.get(id);

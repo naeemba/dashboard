@@ -313,9 +313,14 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // already reported or whose work is in: what it waits on is moot. Nor a pause waiting only on CI
     // (pausedOnlyOnCi): the ceiling timer has measured the time already, and the end of the CI wait
     // gives the pause a fresh ceiling (the ci-resume below).
+    //
+    // A finished stop was main's worker's when its hook was heard, since only one reaches `state`, and
+    // stays its report when the pane no longer holds main's worker by the time it is told: a worker
+    // that exits inside the settle has its pane cleared by its death before anything forgets it
+    // (workers-decision-18).
     notice(id, paused) {
-      if (!onMainsTurn(id)) return;
-      if (paused && (reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
+      if (prompts.fromUser(id)) return;
+      if (paused && (!mainsWorker(id) || reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
       // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
       const [name, said, ended] = [nameOfPane(id), lastMessages.get(id), endings.get(id)];
       return tellRow(id, (row) => doneReport(name, id, row, paused, said, ended));
@@ -542,7 +547,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const lines = sessionLines(ports, {
     stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork,
     lastMessage: (id) => lastMessages.get(id),
-    released: releasedLedger.report,
+    released: releasedLedger,
     dispatched,
     said: (id) => states.get(id),
   });
@@ -810,6 +815,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       watch.forget(id);
     },
     async dropped(id: string) {
+      releasedLedger.leftPane(id);
       pool.drain();
       const throwaway = throwaways.get(id);
       if (throwaway === undefined || releasing.has(id)) return;
