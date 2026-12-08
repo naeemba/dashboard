@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:37.488Z",
-  "updatedAt": "2026-12-08T12:03:41.110Z",
+  "updatedAt": "2026-12-08T12:05:30.454Z",
   "branch": "the-usage-cap-holding-the-queue-is-said-onc",
   "pullRequest": 605,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-08T12:03:41.110Z",
       "body": "Converged, ready to merge. Review loop ran 2 rounds: round 1 fixed 3 findings in 1a3fa3f7 (the hold line names the cap that clears the hold; the raise hint depends on the limit kind and verdict; budgetNotices returns the held ids). Round 2 fixed 1 in db7f8d8d (at 100% used it names the weekly reset instead of a cap raise the command would refuse). CI first failed the readme check, so 209f9878 adds a README line on the usage-cap notice. CI is green on 209f9878. Nothing open."
+    },
+    {
+      "at": "2026-12-08T12:05:30.424Z",
+      "body": "Pull request #605 merged: Say once when the usage cap holds the queue, with how far over it is https://github.com/naeemba/dashboard/pull/605"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 509
 }
