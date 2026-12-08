@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:43:12.314Z",
-  "updatedAt": "2026-12-08T14:54:18.195Z",
+  "updatedAt": "2026-12-08T14:56:49.466Z",
   "branch": "the-review-prompt-can-say-what-each-round-f",
+  "pullRequest": 609,
   "comments": [
     {
       "at": "2026-12-07T14:03:04.294Z",
       "body": "The pr-loop repository merged its side (its PR #9, installed): each fix round in the loop's result now carries `findings`, one line per thread: path, severity, title, and \"addressed in <sha>\" or \"rejected: <reason>\". Use those lines for what each round fixed; fall back to git show --stat on the shas only for a result without them."
+    },
+    {
+      "at": "2026-12-08T14:56:49.428Z",
+      "body": "Pull request #609 opened: Review prompt says where each round's fixes are read https://github.com/naeemba/dashboard/pull/609"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 0
 }
