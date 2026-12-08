@@ -35,3 +35,5 @@ One line per merged change: date and why.
   session a main starts and its subagents run on (workers-decision-22)
 - 2026-12-07 — `main.idleCompactionTokens`, the context over which an idle main is compacted by the
   app, 150000 by default and 0 for never (chat-decision-18)
+- 2026-12-08 — a hand-written `"model": "none"` under `workers` reads as no model, as it does for
+  `workers.everyModel`, where it was passed to every worker as `--model none`

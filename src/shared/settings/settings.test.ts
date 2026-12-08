@@ -411,11 +411,11 @@ describe('resetAll', () => {
   });
 });
 
-describe('workers.everyModel', () => {
+describe.each(['model', 'everyModel'] as const)('workers.%s', (field) => {
   it('reads a model trimmed, and none in any case as no model', () => {
-    expect(parseSettings({ workers: { everyModel: ' fable ' } }, false).workers.everyModel).toBe('fable');
-    expect(parseSettings({ workers: { everyModel: 'none' } }, false).workers.everyModel).toBeNull();
-    expect(parseSettings({ workers: { everyModel: ' None ' } }, false).workers.everyModel).toBeNull();
+    expect(parseSettings({ workers: { [field]: ' fable ' } }, false).workers[field]).toBe('fable');
+    expect(parseSettings({ workers: { [field]: 'none' } }, false).workers[field]).toBeNull();
+    expect(parseSettings({ workers: { [field]: ' None ' } }, false).workers[field]).toBeNull();
   });
 });
 
