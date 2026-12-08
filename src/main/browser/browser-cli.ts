@@ -194,6 +194,8 @@ function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, st
     case 'click': return takes(1, 'a tab id and a ref from `browser snapshot`') ?? { ok: true, command: { verb, tab, ref: words[0] } };
     case 'type': {
       if (words.length !== 1 && words.length !== 2) return refuse('browser type takes a tab id, maybe a ref, and the text');
+      // A lone ref is text forgotten, not text to type: typed, the ref would go into the page.
+      if (words.length === 1 && /^e\d+$/.test(words[0])) return refuse('text missing: browser type <tab> <ref> "<text>"');
       const [ref, text] = words.length === 2 ? words : [null, words[0]];
       return { ok: true, command: { verb, tab, ref, text } };
     }
