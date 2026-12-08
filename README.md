@@ -24,7 +24,8 @@ right](docs/screenshots/terminals.png)
   the status bar hear it once, with the usage, the cap and the `budget --cap` that lets it go, and
   again when it does. `--model`, `--effort` and `--mode` on `pane
   start`, `pane run` and `board ship` choose what the worker runs on (`workers.model` and
-  `workers.effort` are the defaults); `dashboard workers --every-model fable` puts every worker,
+  `workers.effort` are the defaults, set by `dashboard workers --model fable --effort high`
+  with no restart); `dashboard workers --every-model fable` puts every worker,
   review round, resume and subagent on one model from the next start, and `--every-model none`
   hands each stage its own default back (a worker started under it resumes on it; `pane model`
   switches one). `pane model <id> <name>` (the `pane_model` tool) moves a running worker onto

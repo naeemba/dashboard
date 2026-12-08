@@ -132,6 +132,8 @@ Neither door holds any of the logic; each only asks.
   line left as it was (`writeSettingsSection`, their port); a running app adopts it.
 - **settings.every-model** (`dashboard workers --every-model`): `workers.everyModel`
   written the same way (`writeSettingsSection`, its port); the next start reads it.
+- **settings.worker-defaults** (`dashboard workers --model`, `--effort`): `workers.model`
+  and `workers.effort` written the same way, only the ones given; `none` clears one.
 - **settings.adopt** (main's watch on the settings folder): a file that changed
   on disk to something main does not hold becomes main's live copy with its
   shell, and the window's; nothing is written back.
