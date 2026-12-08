@@ -168,6 +168,29 @@ describe('a worker\'s turns, as main hears them', () => {
     expect(fake.told).toEqual([]);
   });
 
+  // A card's agent working on another project's page, with no run of main's to name its dispatcher,
+  // that exits while its report is held for that main's turn: the report still goes to that main.
+  it('tells a held report to the main its stop was heard for after the worker exits', async () => {
+    const paths = new Map([[2, '/work/api'], [3, '/work/crm']]);
+    const fake = project({
+      slotOf: (directory) => [...paths].find(([, folder]) => directory.startsWith(folder))?.[0] ?? -1,
+      projectPath: (slot) => paths.get(slot),
+      openSlots: () => [{ slot: 2, name: 'api' }, { slot: 3, name: 'crm' }],
+    });
+    const answer = readyRequests(fake.ports);
+    fake.open.push(1);
+    fake.agents.add('2:1');
+    fake.workers.set('2:1', '/work/crm');
+    answer.mainTurn(3, true);
+    answer.notify('2:1', 'done', NOTHING_WAITING, { lastMessage: 'Outcome: done.' });
+    vi.advanceTimersByTime(REPORT_SETTLE_MS);
+    fake.agents.delete('2:1');
+    fake.workers.delete('2:1');
+    answer.mainTurn(3, false);
+    expect(fake.told).toHaveLength(1);
+    expect(fake.told[0]).toMatch(/^3 [^]*ended the turn with:\n\nOutcome: done\.$/);
+  });
+
   it('forgets the last message once the pane is run again', async () => {
     const { answer } = await running();
     stop(answer, 'Opened #12.');

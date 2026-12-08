@@ -1002,7 +1002,9 @@ because "the hook knows nothing of what the worker did"; since the Stop hook sen
   held for main's turn. `remove()` now lets go of each pane in the folder before the kill, as
   `dropPane` does, so the report is told with the worker's own row. A finished stop is also told
   without asking again, since only main's worker's stop reaches the notice: a worker that exits
-  inside the settle has its pane cleared before anything forgets it. A pause still asks. `pane
+  inside the settle has its pane cleared before anything forgets it. It goes to the main its stop
+  was heard for, not the one asked for when it is told: by then the cleared pane names only the page
+  it sits on, another project's for a card's agent claimed from elsewhere. A pause still asks. `pane
   report` keeps the earlier worker's message after a new run in the pane until the new one ends a
   turn, from `released-panes.ts`, until the pane closes.
 
