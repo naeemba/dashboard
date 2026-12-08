@@ -147,6 +147,9 @@ export function readmeRefusal(changes, tag) {
 // The label that tells CI's README check a pull request needs no README change: --readme-ok's twin.
 const readmeOkLabel = 'readme-ok';
 
+// How pullRequestReadmeRefusal opens, which scripts/check.mjs finds it by in `pnpm readme`'s output.
+export const README_UNCHANGED = 'README.md is unchanged';
+
 // Why a pull request, by the files it changes against its base and the labels it carries, waits on
 // README.md, or '' when it need not: the release's question (readmeRefusal) asked before the merge,
 // where the README is cheapest to write. Asked by .github/workflows/readme.yml.
@@ -155,7 +158,7 @@ export function pullRequestReadmeRefusal(files, labels) {
   const kinds = userFacingKinds(files);
   if (kinds.length === 0) return '';
   return (
-    `README.md is unchanged, and this pull request changes what a person sees or runs (${kinds.join(', ')}). ` +
+    `${README_UNCHANGED}, and this pull request changes what a person sees or runs (${kinds.join(', ')}). ` +
     `Update README.md here, or add the ${readmeOkLabel} label if it needs nothing (the release still asks, and --readme-ok answers it there).`
   );
 }

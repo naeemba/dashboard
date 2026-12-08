@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_REFS, coverageLines, coveredFile, mergeBase } from './coverage.mjs';
+import { BASE_REFS, coverageLines, coveredFile, filesChangedAgainstMain, mergeBase } from './coverage.mjs';
 
 const counts = (covered, total) => ({ covered, total, skipped: 0, pct: 0 });
 const file = (lines, branches) => ({ lines, branches, statements: lines, functions: counts(1, 1) });
@@ -41,5 +41,22 @@ describe('mergeBase', () => {
     expect(mergeBase([{ status: 0, stdout: 'abc\n' }, { status: 0, stdout: 'old\n' }])).toBe('abc');
     expect(mergeBase([{ status: 128, stdout: '' }, { status: 0, stdout: 'old\n' }])).toBe('old');
     expect(mergeBase([{ status: 128, stdout: '' }, { status: 128, stdout: '' }])).toBeUndefined();
+  });
+});
+
+describe('filesChangedAgainstMain', () => {
+  it('lists the diff against the merge base and the untracked files', () => {
+    const calls = [];
+    const git = (...args) => {
+      calls.push(args.join(' '));
+      if (args[0] === 'merge-base') return args[2] === 'main' ? { status: 0, stdout: 'abc\n' } : { status: 128, stdout: '' };
+      return { status: 0, stdout: args[0] === 'diff' ? 'a.ts\nREADME.md\n' : 'new.ts\n' };
+    };
+    expect(filesChangedAgainstMain(git, '--diff-filter=d')).toEqual(['a.ts', 'README.md', 'new.ts']);
+    expect(calls).toContain('diff --name-only --diff-filter=d abc');
+  });
+
+  it('lists none when no main is found', () => {
+    expect(filesChangedAgainstMain(() => ({ status: 128, stdout: '' }))).toEqual([]);
   });
 });

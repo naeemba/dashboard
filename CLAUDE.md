@@ -17,10 +17,11 @@ project `/adopt-docs` reaches afterwards gets the old pattern. (skills-decision-
 
 ## Checks
 
-    pnpm check               # all three below: a line each, output in check.log
+    pnpm check               # all four below: a line each, output in check.log
     pnpm test                # vitest, node environment only
     pnpm typecheck           # tsc --noEmit
     pnpm lint                # eslint ., then markdown: 100 wide, docs ids unique, no -next
+    pnpm readme              # CI's README check on this branch against main
 
 Run `pnpm check` and read its summary: the first reasons a check failed are
 under its line and the rest in the log it names, so never run a check again to

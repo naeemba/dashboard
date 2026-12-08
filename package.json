@@ -16,6 +16,7 @@
     "lint": "node scripts/lint-step.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "readme": "node scripts/readme-step.mjs",
     "check": "node scripts/check-step.mjs",
     "prepare": "git config core.hooksPath .githooks"
   },

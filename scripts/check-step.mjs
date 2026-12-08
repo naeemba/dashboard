@@ -7,14 +7,10 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFil
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { CHECKS, capped, reasonLines, summaryLine } from './check.mjs';
-import { BASE_REFS, coverageLines, coveredFile, mergeBase } from './coverage.mjs';
+import { coverageLines, coveredFile, filesChangedAgainstMain } from './coverage.mjs';
 
 const git = (...args) => spawnSync('git', args, { encoding: 'utf8' });
-const base = mergeBase(BASE_REFS.map((ref) => git('merge-base', 'HEAD', ref)));
-const changed = base === undefined ? [] : [
-  ...git('diff', '--name-only', '--diff-filter=d', base).stdout.split('\n'),
-  ...git('ls-files', '--others', '--exclude-standard').stdout.split('\n'),
-].filter(coveredFile);
+const changed = filesChangedAgainstMain(git, '--diff-filter=d').filter(coveredFile);
 const reportsDirectory = changed.length > 0 ? mkdtempSync(join(tmpdir(), 'check-coverage-')) : undefined;
 const testEnvironment = reportsDirectory === undefined
   ? process.env
