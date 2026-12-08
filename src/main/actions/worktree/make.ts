@@ -1,5 +1,6 @@
 import { failureText } from '../../../shared/errors/failure';
 import { baseName } from '../../../shared/app/base-name';
+import { parseEveryWorktree } from '../../../shared/ship/git-worktrees';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { isRecord } from '../../../shared/app/is-record';
 import { action } from '../action';
@@ -104,9 +105,10 @@ export function installFailure(error: unknown): string {
   return stopped === '' ? output : `${stopped}: ${output}`;
 }
 
-// A projects.yaml worktreeSetup as the program that runs it: the platform's shell, given the line.
+// A projects.yaml worktreeSetup as the program that runs it: POSIX sh, Git's on Windows, as a job's is
+// (jobArguments).
 export function setupCommand(setup: string, platform: NodeJS.Platform): string[] {
-  return platform === 'win32' ? ['cmd.exe', '/d', '/s', '/c', setup] : ['/bin/sh', '-c', setup];
+  return [platform === 'win32' ? 'sh' : '/bin/sh', '-c', setup];
 }
 
 // The project's worktreeSetup in the worktree, else its frozen install if it has a lockfile; a failure
@@ -129,22 +131,34 @@ async function made(ports: WorktreeMakePorts, projectPath: string, branch: strin
   return { output: `made ${worktreePath} on ${branch}`, branch, worktreePath };
 }
 
-// A throwaway at `from`, in a folder named after the title as a new branch would be, clear of every
-// branch and every worktree folder. Its branch is the one git checked out, else `from` it stands at.
+// A worktree at a ref that is there already: git checks a branch out, and stands detached at anything else.
+function addAt(ports: WorktreeMakePorts, projectPath: string, worktreePath: string, ref: string): Promise<string> {
+  return ports.git(['worktree', 'add', worktreePath, ref], projectPath);
+}
+
+// The name for a new worktree's branch and folder: the title's, with `id` to break a tie, clear of every
+// branch and every worktree folder, so a folder left on disk with no branch does not fail the add.
+async function freeName(ports: WorktreeMakePorts, projectPath: string, title: string, id: string): Promise<string> {
+  const [heads, listed] = await Promise.all([
+    ports.git(['for-each-ref', '--format=%(refname:short)', 'refs/heads'], projectPath),
+    ports.git(['worktree', 'list', '--porcelain'], projectPath),
+  ]);
+  const folders = parseEveryWorktree(listed, projectPath).map((worktree) => baseName(worktree.worktreePath));
+  return branchNameFor(title, id, [...heads.split('\n'), ...folders].filter((name) => name !== ''));
+}
+
+// A throwaway at `from`, in a folder named as a new branch would be. Its branch is the one git checked
+// out, else the `from` it stands at.
 async function atRef(ports: WorktreeMakePorts, projectPath: string, title: string, id: string, from: string): Promise<MadeWorktree> {
-  const heads = await ports.git(['for-each-ref', '--format=%(refname:short)', 'refs/heads'], projectPath);
-  const listed = await ports.git(['worktree', 'list', '--porcelain'], projectPath);
-  const folders = listed.split('\n').filter((line) => line.startsWith('worktree ')).map((line) => baseName(line.slice('worktree '.length)));
-  const worktreePath = worktreePathFor(projectPath, branchNameFor(title, id, [...heads.split('\n'), ...folders].filter((name) => name !== '')));
-  await ports.git(['worktree', 'add', worktreePath, from], projectPath);
+  const worktreePath = worktreePathFor(projectPath, await freeName(ports, projectPath, title, id));
+  await addAt(ports, projectPath, worktreePath, from);
   const branch = (await ports.git(['rev-parse', '--abbrev-ref', 'HEAD'], worktreePath)).trim();
   return made(ports, projectPath, branch === 'HEAD' ? from : branch, worktreePath);
 }
 
-// A new branch off <remote>/<base>, named after the title with `id` to break a tie.
+// A new branch off <remote>/<base>.
 async function newBranch(ports: WorktreeMakePorts, projectPath: string, title: string, id: string, base: BaseBranch): Promise<MadeWorktree> {
-  const heads = await ports.git(['for-each-ref', '--format=%(refname:short)', 'refs/heads'], projectPath);
-  const branch = branchNameFor(title, id, heads.split('\n').filter((name) => name !== ''));
+  const branch = await freeName(ports, projectPath, title, id);
   const worktreePath = worktreePathFor(projectPath, branch);
   await ports.git(['worktree', 'add', '-b', branch, worktreePath, `${base.remote}/${base.branch}`], projectPath);
   return made(ports, projectPath, branch, worktreePath);
@@ -171,17 +185,15 @@ export function fetchFailure(error: unknown): string {
   return lines.find((line) => /fatal:|denied/i.test(line)) ?? lines[0] ?? failureText(error).split('\n')[0];
 }
 
-// One try at the base's fetch, capped. The ship calls it too, so neither can leave the cap out.
+// One try at the base's fetch, capped at FETCH_TIMEOUT_MS as the throwaway's fetchedBase is: the ship's.
 export function fetchBaseOnce(run: WorktreeMakePorts['git'], projectPath: string, base: BaseBranch): Promise<string> {
   return run(['fetch', base.remote, base.branch], projectPath, { timeout: FETCH_TIMEOUT_MS });
 }
 
 // The base fetched, a pause later once more if the first try fails; the warning to give when neither
-// worked. With `from`, the base's whole remote, so a branch pushed there since is there to work on.
-async function fetchedBase(ports: WorktreeMakePorts, projectPath: string, base: BaseBranch, from?: string): Promise<string | undefined> {
-  const fetchBase = () => (from === undefined
-    ? fetchBaseOnce(ports.git, projectPath, base)
-    : ports.git(['fetch', base.remote], projectPath, { timeout: FETCH_TIMEOUT_MS }));
+// worked. `fetched` is what to fetch, `cutFrom` the ref the worktree is then cut from.
+async function fetchedBase(ports: WorktreeMakePorts, projectPath: string, fetched: string[], cutFrom: string): Promise<string | undefined> {
+  const fetchBase = () => ports.git(['fetch', ...fetched], projectPath, { timeout: FETCH_TIMEOUT_MS });
   try {
     await fetchBase().catch(async (error: unknown) => {
       if (!fetchWorthRetrying(error)) throw error;
@@ -190,8 +202,7 @@ async function fetchedBase(ports: WorktreeMakePorts, projectPath: string, base: 
     });
     return undefined;
   } catch (error) {
-    const fetched = from === undefined ? `${base.remote} ${base.branch}` : base.remote;
-    const warning = `fetching ${fetched} failed, so the worktree is cut from ${from ?? `${base.remote}/${base.branch}`} as last fetched and may be stale: ${fetchFailure(error)}`;
+    const warning = `fetching ${fetched.join(' ')} failed, so the worktree is cut from ${cutFrom} as last fetched and may be stale: ${fetchFailure(error)}`;
     ports.log({ level: 'warn', kind: 'worktree', project: projectPath, message: warning });
     return warning;
   }
@@ -208,14 +219,17 @@ export const worktreeMake = action<WorktreeMakePorts, WorktreeMakeInput, MadeWor
       // re-entrant: the ship's and the review's taking it again would wait on themselves.
       return ports.queue(projectPath, async () => {
         const base = await ports.baseBranch(projectPath);
-        const warning = await fetchedBase(ports, projectPath, base, input.from);
-        const worktree = input.from === undefined
-          ? await newBranch(ports, projectPath, input.title, ports.newId(), base)
-          : await atRef(ports, projectPath, input.title, ports.newId(), input.from);
+        const { from, title } = input;
+        const id = ports.newId();
+        // With --from, the base's whole remote, so a branch pushed there since is there to work on.
+        const warning = from === undefined
+          ? await fetchedBase(ports, projectPath, [base.remote, base.branch], `${base.remote}/${base.branch}`)
+          : await fetchedBase(ports, projectPath, [base.remote], from);
+        const worktree = from === undefined ? await newBranch(ports, projectPath, title, id, base) : await atRef(ports, projectPath, title, id, from);
         return warning === undefined ? worktree : { ...worktree, warning };
       });
     }
-    await ports.git(['worktree', 'add', input.worktreePath, input.branch], projectPath);
+    await addAt(ports, projectPath, input.worktreePath, input.branch);
     return made(ports, projectPath, input.branch, input.worktreePath);
   },
 });

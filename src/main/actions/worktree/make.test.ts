@@ -121,7 +121,7 @@ describe('worktree.make', () => {
     const { make, installed } = maker([`${worktreePath}/pnpm-lock.yaml`], undefined, 0, undefined, { setup: 'pnpm install --offline' });
     await make.call({ kind: 'again', projectPath: '/code/api', worktreePath, branch: 'fix' });
     expect(installed).toEqual([`/bin/sh -c pnpm install --offline in ${worktreePath}`]);
-    expect(setupCommand('npm ci', 'win32')).toEqual(['cmd.exe', '/d', '/s', '/c', 'npm ci']);
+    expect(setupCommand('npm ci', 'win32')).toEqual(['sh', '-c', 'npm ci']);
   });
 
   it('reads a failed fetch as one line: the time limit, the fatal line, or the error\'s first line', () => {

@@ -208,7 +208,7 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   const card = flags.get('card') ?? null;
   const folder = flags.get('in') ?? null;
   const worktree = flags.has('worktree');
-  const from = flags.get('from');
+  const from = flags.get('from')?.trim();
   if (flags.has('screen') && flags.has('terminal')) return refuse('a worker runs as a Claude screen or in the terminal, not both');
   const as: PaneKind | null = flags.has('screen') ? 'screen' : flags.has('terminal') ? 'terminal' : null;
   if (card === '') return refuse('--card needs the card id, the one `board list` prints');
@@ -217,12 +217,12 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
     return refuse('a task runs in its card\'s worktree, a throwaway one or a folder you name with --in, only one of them');
   }
   if (from !== undefined && !worktree) return refuse('--from names the ref a --worktree one is made at; it goes with --worktree');
-  if (from !== undefined && from.trim() === '') return refuse('--from needs a branch or a commit');
+  if (from === '') return refuse('--from needs a branch or a commit');
   const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
   if (typeof choice === 'string') return refuse(choice);
   const prompt = read.positional.join(' ');
   if (prompt.trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
-  return { prompt, card, worktree, ...(from === undefined ? {} : { from: from.trim() }), folder, as, choice };
+  return { prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice };
 }
 
 // The words read as flags and prompt, a repeated flag keeping its last value.
