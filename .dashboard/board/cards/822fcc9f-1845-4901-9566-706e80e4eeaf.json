@@ -5,8 +5,14 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:44.337Z",
-  "updatedAt": "2026-12-08T11:11:16.257Z",
+  "updatedAt": "2026-12-08T11:15:37.043Z",
   "branch": "no-second-review-of-a-pull-request-whose-lo",
+  "comments": [
+    {
+      "at": "2026-12-08T11:15:37.043Z",
+      "body": "Found the decision. reviewFinished (src/main/ship/review-finished.ts) already treats a merge of the base as seen when the branch's diff is unchanged. For #1444's merge 43ad7930d (main merged in, with a conflict) the branch's diff WAS unchanged. But git showed one added block in backoffice-openapi.json, a block ending in the same `}` lines that sat just before it, starting at those braces instead. The hunk-by-hunk comparison read that as new work, and the second loop started. Fixed: what each file adds and removes is now compared in no order. Checked on the real merge: it now reads as seen.\n\nRestart part not done: at the 17:08:50 restart to 2.69.1 the pane host kept new-crm terminal 3. 14 s later the claude in it exited on its own with code 1 and no signal. No pane.reap ran and no kill is logged, and the session has no debug log. So nothing in the app dropped it that I could find. It needs its own card if it happens again."
+    }
+  ],
   "column": "Doing",
   "order": 1
 }
