@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-08T13:11:36.974Z",
-  "updatedAt": "2026-12-08T13:29:43.448Z",
+  "updatedAt": "2026-12-08T13:31:12.546Z",
   "branch": "information-only-notices-don-t-wake-main-th",
   "pullRequest": 608,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-08T13:29:43.447Z",
       "body": "Review loop converged in 2 rounds, ready to merge. ee6ef938 keyed held notices by message id (a withdrawn earlier message gets its notices back) and rewrapped a long comment line. Nothing open; CI green on the head commit."
+    },
+    {
+      "at": "2026-12-08T13:31:12.460Z",
+      "body": "Pull request #608 merged: Information-only notices don't wake main: they ride along with its next turn https://github.com/naeemba/dashboard/pull/608"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 512
 }
