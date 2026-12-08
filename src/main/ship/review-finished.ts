@@ -16,10 +16,14 @@
 // main into a converged branch would otherwise get a whole second loop. Seen is read off what the pull
 // request adds, not off the merge's own diff: the second parent is on the base branch (baseBranch),
 // and the branch's diff against it is the one the loop reviewed, the diff from the two parents' merge
-// base to the first parent, with context lines (-U0) and line numbers left out, since main's changes
-// move hunks and the lines around them. A conflict resolved by taking one side, a resolution that
-// keeps both, or a merge of a branch that is not the base changes that diff or fails that check, and
-// is reviewed again (`git diff-tree --cc` was empty for a one-sided resolution, so it read as clean).
+// base to the first parent, as what each file adds and removes, in no order (changedLines): main's
+// changes move hunks, and git places an added block that begins with the lines just after it (a run
+// of closing braces) by its context, so the same lines read as a new hunk. A resolution that drops or
+// rewrites a line the branch removed or changed (taking the base's side, or keeping both where both
+// sides edited the same line) changes that diff, and a merge of a branch that is not the base fails
+// that check: both are reviewed again (`git diff-tree --cc` was empty for a one-sided resolution, so
+// it read as clean). Keeping both where both sides only added lines leaves the branch's additions as
+// they were and reads as seen.
 // A commit git cannot read in the project's folder counts as new work.
 
 import { baseBranch } from '../app/base-branch';
@@ -93,9 +97,17 @@ function notesView(notes: string): View {
   };
 }
 
-// A diff with what moves when the base changes under it left out: blob ids and hunk positions.
-function withoutPositions(diff: string): string {
-  return diff.split('\n').filter((line) => !line.startsWith('index ')).map((line) => (line.startsWith('@@') ? '@@' : line)).join('\n');
+// What a diff adds and removes, each line under its file's header and sorted, with blob ids and hunk
+// headers left out: what moves when the base changes under the branch.
+// ponytail: a resolution that only reorders a file's lines reads as seen; compare hunk by hunk if one ever matters.
+function changedLines(diff: string): string {
+  let file = '';
+  const lines: string[] = [];
+  for (const line of diff.split('\n')) {
+    if (line.startsWith('diff --git ')) file = line;
+    else if (!line.startsWith('index ') && !line.startsWith('@@')) lines.push(`${file}\n${line}`);
+  }
+  return lines.sort().join('\n');
 }
 
 // Whether this commit merges the base into the branch and leaves what the branch adds as it was. False
@@ -105,7 +117,7 @@ async function cleanMerge(ask: (program: string, words: string[]) => Promise<str
     await ask('git', ['merge-base', '--is-ancestor', `${oid}^2`, base]);
     const fork = await ask('git', ['merge-base', `${oid}^1`, `${oid}^2`]);
     const [after, before] = await Promise.all([ask('git', ['diff', '-U0', `${oid}^2`, oid]), ask('git', ['diff', '-U0', fork, `${oid}^1`])]);
-    return withoutPositions(after) === withoutPositions(before);
+    return changedLines(after) === changedLines(before);
   } catch {
     return false;
   }

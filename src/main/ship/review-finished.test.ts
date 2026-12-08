@@ -86,13 +86,30 @@ describe('reviewFinished after a merge of the base', () => {
     expect(await reviewFinished(run(mergeOf('base', branchDiff('9,1'))), '/w', 12, 1000)).toBe(true);
   });
 
+  // new-crm #1444: the branch added a block whose last lines match the lines before it, and with
+  // main's changes around it git showed the same block starting at those lines instead.
+  it('reads the same added lines placed elsewhere by git as seen', async () => {
+    const diff = (at: string, lines: string) => `diff --git a/app.json b/app.json\n--- a/app.json\n+++ b/app.json\n@@ -${at},0 +${at},3 @@\n${lines}`;
+    const merge = { ...mergeOf('base', diff('3', '+"b": {\n+  x\n+},')), 'git diff -U0 fork merge^1': diff('2', '+  x\n+},\n+"b": {') };
+    expect(await reviewFinished(run(merge), '/w', 12, 1000)).toBe(true);
+  });
+
+  // The resolution swapped the branch's added lines between two files: each line is read under its own file.
+  it('reads added lines moved to another file as new work', async () => {
+    const added = (file: string, line: string) => `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,0 +1,1 @@\n+${line}`;
+    const twoFiles = (a: string, b: string) => `${added('a.ts', a)}\n${added('b.ts', b)}`;
+    expect(await reviewFinished(run({ ...mergeOf('base', twoFiles('y', 'x')), 'git diff -U0 fork merge^1': twoFiles('x', 'y') }), '/w', 12, 1000)).toBe(false);
+  });
+
   // The worker took main's side of a conflict: the merge's combined diff is empty, the branch's change is gone.
   it('reads a conflict resolved by taking the base\'s side as new work', async () => {
     expect(await reviewFinished(run(mergeOf('base', '')), '/w', 12, 1000)).toBe(false);
   });
 
-  it('reads a resolution that keeps both sides as new work', async () => {
-    expect(await reviewFinished(run(mergeOf('base', `${branchDiff('9,1')}\n+main`)), '/w', 12, 1000)).toBe(false);
+  // Both sides edited the same line and the worker kept both: the branch's `-old` is gone from the diff.
+  it('reads a resolution that keeps both sides of an edited line as new work', async () => {
+    const keptBoth = 'diff --git a/app.ts b/app.ts\nindex 9,0\n--- a/app.ts\n+++ b/app.ts\n@@ -9,0 +9,1 @@\n+work';
+    expect(await reviewFinished(run(mergeOf('base', keptBoth)), '/w', 12, 1000)).toBe(false);
   });
 
   // Another card's branch merged in cleanly: its code is in the pull request and was never reviewed.
