@@ -5,6 +5,7 @@ import { wholeNumber } from './browser-tabs';
 import { findPattern } from './page-find';
 import { DEFAULT_READ_TOKENS } from './page-reader';
 import type { ScriptOptions } from '../actions/browser/browser-ports';
+import type { ReadOptions } from './browser-page';
 
 // The `dashboard browser` command's words: what each verb takes, read by the command so a typo is
 // answered without the app, and sent to the app as one parsed command (browser-requests.ts). Every
@@ -18,12 +19,12 @@ type OnTab = { tab: number };
 const ON_TAB_ONLY = ['claim', 'release', 'close', 'back', 'forward', 'reload', 'reset', 'console', 'network'] as const;
 const isOnTabOnly = (verb: string): verb is typeof ON_TAB_ONLY[number] => (ON_TAB_ONLY as readonly string[]).includes(verb);
 export type BrowserCommand =
-  | { verb: 'open'; url: string; project: string | null }
+  | { verb: 'open'; url: string; project: string | null; read: ReadOptions | null }
   | { verb: 'tabs'; project: string | null }
   | ({ verb: typeof ON_TAB_ONLY[number] } & OnTab)
-  | ({ verb: 'go'; url: string } & OnTab)
+  | ({ verb: 'go'; url: string; read: ReadOptions | null } & OnTab)
   | ({ verb: 'resize'; width: number; height: number } & OnTab)
-  | ({ verb: 'read'; maxTokens: number | null; selector: string | null; scroll: boolean; find: string | null } & OnTab)
+  | ({ verb: 'read' } & ReadOptions & OnTab)
   | ({ verb: 'screenshot'; full: boolean; element: string | null } & OnTab)
   | ({ verb: 'snapshot'; selector: string | null; near: string | null } & OnTab)
   | ({ verb: 'click'; ref: string } & OnTab)
@@ -53,12 +54,16 @@ export const wholeFiles = (files: readonly string[], home: string, folder: strin
 
 export const BROWSER_USAGE = `browser — the project's browser tabs, for the agent in this pane
 
-  browser open <url> [--project <name|aka>]   open a tab you hold; prints its id
+  browser open <url> [--project <name|aka>] [--read] [read's flags]
+                                              open a tab you hold; prints its id once its page
+                                              loads, or that it failed to load and why; --read,
+                                              or any of read's flags, prints the page under it
   browser tabs [--project <name|aka>]         every tab: id, who holds it, address, title
   browser claim <tab>                         hold a tab the user opened
   browser release <tab>                       hand a tab back to the user
   browser close <tab>                         close a tab you are done with
-  browser go <tab> <url>
+  browser go <tab> <url> [--read] [read's flags]
+                                              as open does, in a tab you hold
   browser back|forward|reload <tab>
   browser resize <tab> <width>x<height>       lay the page out at that size, as a phone: 390x844
   browser reset <tab>                         lay it out at the view's own size again
@@ -81,7 +86,8 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
         [--wait-for <css>] [--until "<js>"] [--timeout <seconds>] [--out <file>] [--frame <f1>]
                                               run the file's or --code's JavaScript in the page,
                                               once --wait-for matches and then --until is true (each
-                                              waited on 10 seconds or --timeout, the script 15 or a
+                                              waited on 10 seconds or --timeout, past which the
+                                              refusal says what the tab shows, the script 15 or a
                                               longer --timeout), in a block of its own; prints its last
                                               expression's value, a promise awaited, or saves a long
                                               one and prints its path and head; --out writes it there;
@@ -95,7 +101,8 @@ theirs. Close each tab you are done with before you finish: your tabs go back to
 pane is released or your agent exits, and they stay open. A main's tab unused for a while gets one
 question from the app; close it, or leave it and it stays. A worker is never asked. --project opens
 a tab in another open project's browser. A ref stays the tab's name for its element until the page
-drops it: one from what click, type or press print works as a snapshot's does. read prints its
+drops it: one from what click, type or press print works as a snapshot's does. A tab is its id, or a
+line naming it as open prints it: "opened tab 8" is tab 8. read prints its
 token estimate first, and cuts at --max-tokens (${DEFAULT_READ_TOKENS} by default).`;
 
 type Parsed = { ok: true; command: BrowserCommand } | { ok: false; message: string };
@@ -103,10 +110,12 @@ type Parsed = { ok: true; command: BrowserCommand } | { ok: false; message: stri
 const refuse = (message: string): Parsed => ({ ok: false, message });
 
 // The flags each verb knows: values, then switches.
+const READ_FLAGS: [string[], string[]] = [['max-tokens', 'selector', 'find'], ['scroll']];
 const FLAGS: Record<string, [string[], string[]]> = {
-  open: [['project'], []],
+  open: [['project', ...READ_FLAGS[0]], [...READ_FLAGS[1], 'read']],
+  go: [READ_FLAGS[0], [...READ_FLAGS[1], 'read']],
   tabs: [['project'], []],
-  read: [['max-tokens', 'selector', 'find'], ['scroll']],
+  read: READ_FLAGS,
   screenshot: [['element'], ['full']],
   snapshot: [['selector', 'near'], []],
   eval: [['wait-for', 'until', 'timeout', 'code', 'out', 'frame'], []],
@@ -120,27 +129,54 @@ function flagsOf(verb: string, words: readonly string[]): { flags: Map<string, s
   return 'message' in read ? read.message : { flags: read.flags, rest: read.positional };
 }
 
+// read's flags, or why they were refused.
+function readOptions(flags: Map<string, string>): ReadOptions | { refused: string } {
+  const typed = flags.get('max-tokens');
+  const maxTokens = typed === undefined ? null : wholeNumber(typed);
+  if (typed !== undefined && (maxTokens === null || maxTokens < 1)) return { refused: '--max-tokens takes a whole number above 0' };
+  const find = flags.get('find') ?? null;
+  const pattern = find === null ? null : findPattern(find);
+  if (pattern !== null && 'refused' in pattern) return pattern;
+  return { maxTokens, selector: flags.get('selector') ?? null, scroll: flags.has('scroll'), find };
+}
+
+// open's and go's read, asked for with --read or any of read's own flags; null when none is given.
+function readAsked(flags: Map<string, string>): ReadOptions | null | { refused: string } {
+  const asked = flags.has('read') || READ_FLAGS.flat().some((name) => flags.has(name));
+  return asked ? readOptions(flags) : null;
+}
+
+// The tab a word names: its id, or a line naming it as open prints it ("opened tab 8", "tab 8"), so
+// the line kept from an open is taken where a tab is.
+export function tabOf(word: string | undefined): number | null {
+  const named = /^\s*(?:opened\s+)?tab\s+(\d+)\s*$/i.exec(word ?? '');
+  return named === null ? wholeNumber(word) : Number(named[1]);
+}
+
 function parseOnTab(verb: string, rest: readonly string[], flags: Map<string, string>): Parsed {
-  const tab = wholeNumber(rest[0]);
-  if (tab === null) return refuse(`browser ${verb} needs a tab id, the one \`browser tabs\` prints`);
+  const tab = tabOf(rest[0]);
+  if (tab === null) {
+    const given = rest[0] === undefined ? 'none was given' : `${JSON.stringify(rest[0])} is none`;
+    return refuse(`browser ${verb} needs a tab id, the one \`browser open\` or \`browser tabs\` prints; ${given}`);
+  }
   const words = rest.slice(1);
   const takes = (count: number, what: string): Parsed | null => (words.length === count ? null : refuse(`browser ${verb} takes ${what}`));
   if (isOnTabOnly(verb)) return takes(0, 'only a tab id') ?? { ok: true, command: { verb, tab } };
   switch (verb) {
-    case 'go': return takes(1, 'a tab id and an address') ?? { ok: true, command: { verb, tab, url: words[0] } };
+    case 'go': {
+      const read = readAsked(flags);
+      if (read !== null && 'refused' in read) return refuse(read.refused);
+      return takes(1, 'a tab id and an address') ?? { ok: true, command: { verb, tab, url: words[0], read } };
+    }
     case 'resize': {
       const size = /^(\d+)x(\d+)$/.exec(words[0] ?? '');
       if (words.length !== 1 || size === null) return refuse('browser resize takes a tab id and a size, like 390x844');
       return { ok: true, command: { verb, tab, width: Number(size[1]), height: Number(size[2]) } };
     }
     case 'read': {
-      const typed = flags.get('max-tokens');
-      const maxTokens = typed === undefined ? null : wholeNumber(typed);
-      if (typed !== undefined && (maxTokens === null || maxTokens < 1)) return refuse('--max-tokens takes a whole number above 0');
-      const find = flags.get('find') ?? null;
-      const pattern = find === null ? null : findPattern(find);
-      if (pattern !== null && 'refused' in pattern) return refuse(pattern.refused);
-      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, maxTokens, selector: flags.get('selector') ?? null, scroll: flags.has('scroll'), find } };
+      const read = readOptions(flags);
+      if ('refused' in read) return refuse(read.refused);
+      return takes(0, 'only a tab id and its flags') ?? { ok: true, command: { verb, tab, ...read } };
     }
     case 'screenshot': {
       const element = flags.get('element') ?? null;
@@ -185,7 +221,9 @@ export function parseBrowserCommand(words: readonly string[]): Parsed {
   const project = flags.get('project') ?? null;
   if (verb === 'open') {
     if (rest.length !== 1) return refuse('browser open takes one address');
-    return { ok: true, command: { verb, url: rest[0], project } };
+    const read = readAsked(flags);
+    if (read !== null && 'refused' in read) return refuse(read.refused);
+    return { ok: true, command: { verb, url: rest[0], project, read } };
   }
   if (verb === 'tabs') return rest.length === 0 ? { ok: true, command: { verb, project } } : refuse('browser tabs takes no words');
   return parseOnTab(verb, rest, flags);

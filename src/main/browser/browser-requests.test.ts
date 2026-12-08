@@ -6,13 +6,14 @@ import { BROWSER_REQUEST } from './browser-cli';
 import { browserProject, browserRequests, paneIsOpen, type BrowserRequestPorts } from './browser-requests';
 
 // Each action and read as a record of what it was called with.
-function fakeDoor() {
+// `landing` is what reads.arrived answers after open and go: '' for a page loaded and nothing asked.
+function fakeDoor(landing: string | { refused: string } = '') {
   const calls: string[] = [];
   const used: string[] = [];
   // Actions and uses together, in the order they ran.
   const order: string[] = [];
   const bound = (name: string): BoundAction => ({
-    name, words: [], call: async (raw) => { calls.push(`${name} ${JSON.stringify(raw)}`); order.push(name); return { output: `${name} done` }; },
+    name, words: [], call: async (raw) => { calls.push(`${name} ${JSON.stringify(raw)}`); order.push(name); return { output: `${name} done`, tab: 7 }; },
   });
   const read = (name: string) => async (pane: string, tab: number, options: unknown) => {
     calls.push(`${name} ${pane} ${tab} ${JSON.stringify(options)}`);
@@ -26,6 +27,7 @@ function fakeDoor() {
       .map((name) => [name, bound(name)])) as BrowserRequestPorts['actions'],
     reads: {
       tabs: (pane, projectPath) => `tabs of ${projectPath} for ${pane}`,
+      arrived: async (pane, tab, options) => { calls.push(`arrived ${pane} ${tab} ${JSON.stringify(options)}`); return landing; },
       read: read('read'), screenshot: read('screenshot'), snapshot: read('snapshot'), console: read('console'), network: read('network'),
     },
     used: (pane, tab) => { used.push(`${pane} ${tab}`); order.push('used'); },
@@ -42,12 +44,25 @@ function fakeDoor() {
 describe('browserRequests', () => {
   it('opens a tab for the pane in its own project, or the open project named', async () => {
     const door = fakeDoor();
-    await door.ask('2:1', { verb: 'open', url: 'example.com', project: null });
-    await door.ask('2:1', { verb: 'open', url: 'example.com', project: '/work/web' });
+    await door.ask('2:1', { verb: 'open', url: 'example.com', project: null, read: null });
+    await door.ask('2:1', { verb: 'open', url: 'example.com', project: '/work/web', read: null });
     expect(door.calls).toEqual([
       'open {"projectPath":"/work/api","url":"example.com","pane":"2:1"}',
+      'arrived 2:1 7 null',
       'open {"projectPath":"/work/web","url":"example.com","pane":"2:1"}',
+      'arrived 2:1 7 null',
     ]);
+  });
+
+  it('answers open and go once their load ends: the page under the line, or the failed load', async () => {
+    const read = { maxTokens: null, selector: null, scroll: false, find: 'salary' };
+    await expect(fakeDoor('~40 tokens\nPay: 90k').ask('2:1', { verb: 'go', tab: 7, url: 'example.com', read }))
+      .resolves.toEqual({ ok: true, output: 'navigate done\n~40 tokens\nPay: 90k' });
+    await expect(fakeDoor().ask('2:1', { verb: 'open', url: 'example.com', project: null, read: null }))
+      .resolves.toEqual({ ok: true, output: 'open done' });
+    const failed = fakeDoor({ refused: 'tab 7 failed to load http://localhost:20100/: connection refused' });
+    await expect(failed.ask('2:1', { verb: 'open', url: 'localhost:20100', project: null, read: null }))
+      .resolves.toEqual({ ok: false, output: 'tab 7 failed to load http://localhost:20100/: connection refused' });
   });
 
   it('hands each verb on a tab to its action with the pane', async () => {

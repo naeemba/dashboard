@@ -10,7 +10,7 @@ describe('browser.navigate', () => {
   it('loads the address in the tab on screen', async () => {
     const ports = open();
     await expect(bind(browserNavigate, ports).call({ projectPath: project, url: 'localhost:5173' }))
-      .resolves.toEqual({ output: 'tab 4 to http://localhost:5173' });
+      .resolves.toEqual({ output: 'tab 4 to http://localhost:5173', tab: 4 });
     expect(ports.done).toEqual(['load 4 http://localhost:5173']);
     expect(ports.browsers.get(project)?.tabs[0].url).toBe('http://localhost:5173');
   });
@@ -31,7 +31,7 @@ describe('browser.navigate for an agent', () => {
   it('loads the address in the tab the pane holds, not the one on screen', async () => {
     const ports = agents();
     await expect(bind(browserNavigate, ports).call({ pane: '3:1', tab: '5', url: 'localhost:3000' }))
-      .resolves.toEqual({ output: 'tab 5 to http://localhost:3000' });
+      .resolves.toEqual({ output: 'tab 5 to http://localhost:3000', tab: 5 });
     expect(ports.done).toEqual(['load 5 http://localhost:3000']);
   });
 

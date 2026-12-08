@@ -14,6 +14,7 @@ function fakeFrames(trees: Record<string, unknown>, heard: Record<string, Record
     size: () => ({ width: 1280, height: 800 }),
     logOf: () => undefined,
     loaded: async () => undefined,
+    landed: async () => null,
     next: async () => null,
     heard: async (_id, session, method, run) => { await run(); return heard[`${session || 'page'} ${method}`] ?? []; },
   };

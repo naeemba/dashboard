@@ -7,6 +7,7 @@ import { browserFileReadRule } from './browser-files';
 import { ANSWER_HEAD_CHARACTERS, browserPage, INLINE_ANSWER_CHARACTERS } from './browser-page';
 import { DREW_FRAME_SCRIPT } from './page-drawing';
 import { PageTimeout, type PagePorts } from './browser-views';
+import type { LoadFailure } from './page-loaded';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
 const inPage = (node: number) => ({ session: '', node });
@@ -41,6 +42,8 @@ function fakePage(
     size: () => ({ width: 1280, height: 800 }),
     logOf: () => undefined,
     loaded: async () => { waited.push(sent.length); },
+    // The last load open or go began: failed when `landed` names how.
+    landed: async () => (answers.landed as LoadFailure | undefined) ?? null,
     next: async (_id, method, _ms, session = '') => events[`${session} ${method}`.trim()] ?? null,
     heard: async (_id, session, method, run) => { await run(); return heard[`${session} ${method}`.trim()] ?? []; },
   };
@@ -94,10 +97,23 @@ describe('read', () => {
 });
 
 // A new read of the page waits for a load on its way too (page-loaded.ts says why), or is named here.
+describe('arrived', () => {
+  it('refuses the load open or go began when it failed, and reads the page only when asked', async () => {
+    const failed = fakePage({ landed: { url: 'http://localhost:20100/', reason: 'connection refused' } });
+    await expect(failed.page.reads.arrived('3:1', 4, null)).resolves.toEqual({ refused: 'tab 4 failed to load http://localhost:20100/: connection refused' });
+    const loaded = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught' } } });
+    await expect(loaded.page.reads.arrived('3:1', 4, null)).resolves.toBe('');
+    expect(loaded.sent).toEqual([]);
+    await expect(loaded.page.reads.arrived('3:1', 4, { maxTokens: null, selector: null, scroll: false, find: null }))
+      .resolves.toEqual({ refused: 'tab 4\'s page could not be read: Uncaught' });
+  });
+});
+
 describe('every read of the page', () => {
   const NOT_THE_PAGE = ['tabs', 'console', 'network'];
   const ask: Record<string, (page: ReturnType<typeof fakePage>['page']) => Promise<unknown>> = {
     read: (page) => page.reads.read('3:1', 4, { maxTokens: null, selector: null, scroll: false, find: null }),
+    arrived: (page) => page.reads.arrived('3:1', 4, { maxTokens: null, selector: null, scroll: false, find: null }),
     screenshot: (page) => page.reads.screenshot('3:1', 4, { full: true, element: null }),
     snapshot: (page) => page.reads.snapshot('3:1', 4, undefined),
   };
@@ -449,7 +465,7 @@ describe('runScript', () => {
   it('waits on --until in looks of ten seconds at most, and says one that threw or never came true', async () => {
     const never = fakePage({ 'Runtime.evaluate': { result: { value: false } } });
     await expect(never.page.ports.runScript(4, '1', { ...NO_WAIT, until: 'window.ready', timeout: 25 }))
-      .resolves.toEqual({ refused: 'window.ready was not true in tab 4 in 25 seconds' });
+      .resolves.toEqual({ refused: 'window.ready was not true in tab 4 in 25 seconds; tab 4 shows about:blank' });
     expect(never.sent.map((each) => /, (\d+)\)"/.exec(each)?.[1])).toEqual(['10000', '10000', '5000']);
     expect(never.sent[0]).toContain('async () => (window.ready\\n)');
     const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'ReferenceError: ready is not defined' } } } });
@@ -504,7 +520,7 @@ describe('runScript', () => {
 
   it('refuses a selector that never matched, and says what the script threw', async () => {
     const waited = fakePage({ 'Runtime.evaluate': { result: { value: false } } });
-    await expect(waited.page.ports.runScript(4, '1', { ...NO_WAIT, waitFor: '.job' })).resolves.toEqual({ refused: 'nothing in tab 4 matched .job in 10 seconds' });
+    await expect(waited.page.ports.runScript(4, '1', { ...NO_WAIT, waitFor: '.job' })).resolves.toEqual({ refused: 'nothing in tab 4 matched .job in 10 seconds; tab 4 shows about:blank' });
     expect(waited.sent).toHaveLength(1);
     const thrown = fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught', exception: { description: 'ReferenceError: jobs is not defined\n    at <anonymous>' } } } });
     await expect(thrown.page.ports.runScript(4, 'jobs()', NO_WAIT)).resolves.toEqual({ refused: 'tab 4\'s script threw: ReferenceError: jobs is not defined' });

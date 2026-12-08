@@ -125,14 +125,22 @@ that loads every `browser_` tool, and the skill keeps screenshots to checking a
 layout or capturing a failure.
 
 - `open <url> [--project <name|aka>]` opens a tab the pane holds and prints its
-  id. It opens behind the tab you are on, or on screen in a project with none.
+  id once the page loads, 10 seconds at most; a load that fails is refused as
+  `tab 9 failed to load http://localhost:20100/: connection refused`, the tab
+  left open. It opens behind the tab you are on, or on screen in a project with none.
   `--project` opens it in another open project's browser. A pane of the manager,
   or its main, opens it in the manager's browser.
 - `tabs` lists the project's tabs: id, who holds them (yours, the user's, another
   pane), address and title. `claim <tab>` takes one of your tabs; one another
   pane holds is refused. `release <tab>` hands one back, open; `close <tab>`
   closes one the pane holds.
-- `go <tab> <url>`, `back`, `forward`, `reload`; `resize <tab> 390x844` lays the
+- `go <tab> <url>` loads an address and answers as `open` does. Both take
+  `--read` and `read`'s own flags, any of which prints the page under their
+  line as `read` would, so an open needs no read beside it.
+- A tab is its id, or the line `open` prints: `"opened tab 8"` and `"tab 8"`
+  are tab 8, so the line kept from an open works where a tab goes. A word that
+  names no tab is refused with that word quoted.
+- `back`, `forward`, `reload`; `resize <tab> 390x844` lays the
   page out at that size (DevTools' device metrics, for a layout at a phone's
   width) and `reset <tab>` lays it out at the view's own size again.
 - `read`, `screenshot`, `snapshot` and `eval` wait, 10 seconds at most, for a
@@ -183,7 +191,8 @@ layout or capturing a failure.
   the command runs, or `--code`, in the page, or with `--frame` in a frame the
   last snapshot named, top-level `await` allowed, once `--wait-for`
   matches and then `--until`, an expression looked at every tenth of a second,
-  is true; each waits 10 seconds, or `--timeout` up to 120, else refused, and
+  is true; each waits 10 seconds, or `--timeout` up to 120, else refused with
+  what the tab shows (its address and title, or the load that failed), and
   the script itself has 15 seconds, or the `--timeout` named when that is
   longer: a short one is for the waits and never cuts the script. Its
   last expression's value, a promise or thenable awaited, a string as it is and
@@ -392,6 +401,11 @@ The keys are in `src/shared/keys/browser-actions.ts` and
 - Given a worker's tab not on screen logs `document.visibilityState` and its
   paint entries, then it reads `visible` and has its first contentful paint
   without a screenshot.
+- Given `browser open localhost:20100` with no server there, then it answers
+  `tab 9 failed to load http://localhost:20100/: connection refused` and exits
+  1, and an `eval --wait-for header` on that tab says the same when it gives up.
+- Given `t=$(browser open example.com)`, then `browser eval "$t" --code
+  document.title` runs on the tab it opened.
 - Given `browser open` on a dev server still compiling the page, then
   `screenshot --full` straight after it draws the whole page, not one screen.
 - Given `browser read 3 --max-tokens 500` on a long article, then the first line

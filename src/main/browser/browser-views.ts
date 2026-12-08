@@ -7,7 +7,8 @@ import type { BrowserPagePorts } from './browser-page';
 import { isBrowsable } from './address';
 import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange } from './browser-tabs';
 import { pageLog, requestFailure, type PageLog } from './page-log';
-import { pageLoaded } from './page-loaded';
+import { setTimeout as delay } from 'node:timers/promises';
+import { loadFailure, pageLoaded, type LoadFailure } from './page-loaded';
 import { proxyConfig, proxyFailureTitle, type BrowserProxy } from '../../shared/browser/proxy';
 
 // The one module that holds a WebContentsView, a tab each. The browser actions reach the views only
@@ -35,6 +36,9 @@ export type PagePorts = {
   logOf(id: number): PageLog | undefined;
   // Settles once the tab's page has stopped loading, or at once when it is not loading.
   loaded(id: number): Promise<void>;
+  // Why the last load an action began in the tab failed, once it ends; null when it loaded, is still
+  // loading after a read's wait, or there was none.
+  landed(id: number): Promise<LoadFailure | null>;
   // The parameters of the next protocol event of that method from the session, or null past `ms`.
   next(id: number, method: string, ms: number, session?: string): Promise<Record<string, unknown> | null>;
   // The parameters of every event of that method the session sends while `run` goes: what a command
@@ -72,6 +76,7 @@ const UNPLACED: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 };
 export const PROTOCOL_SECONDS = 15;
 // How long a read waits for a page still loading before it reads the page as it is (page-loaded.ts).
 const LOAD_WAIT = 10_000;
+const withinLoadWait = <T>(promise: Promise<T>, otherwise: T): Promise<T> => Promise.race([promise, delay(LOAD_WAIT, otherwise, { ref: false })]);
 
 // What a page does to its tabs, each a browser action: a new window opened, which is a tab
 // (browser.open), with the tab that opened it, and itself closed (browser.close), with the tab that
@@ -102,6 +107,11 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
   const loading = new Set<number>();
   // Where each view was last put, so a title ticking every second touches no view.
   const drawn = new Map<number, string>();
+  // What the last load an action began in each tab (an address opened or gone to) came to, for the
+  // browser command to answer with: null once loaded, else why it failed.
+  const landings = new Map<number, Promise<LoadFailure | null>>();
+  const begin = (id: number, url: string): Promise<LoadFailure | null> =>
+    views.get(id)?.webContents.loadURL(url).then(() => null, (error: unknown) => loadFailure(url, error)) ?? Promise.resolve(null);
   // The tab the person last put the keyboard in, null for the window's own page, and whether a tab
   // took it while the window did not have it, to be given back when the window gets it again.
   let typing: number | null = null;
@@ -274,13 +284,14 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       // Added once and never again: viewBounds reads a later id as a view stacked over an earlier one.
       main.window()?.contentView.addChildView(view);
       views.set(id, view);
-      if (popup === null) void ruled.get(partition)?.then(() => ports.load(id, url));
+      if (popup === null) landings.set(id, Promise.resolve(ruled.get(partition)).then(() => begin(id, url)));
       return id;
     },
     dropView(id) {
       const view = views.get(id);
       views.delete(id);
       logs.delete(id);
+      landings.delete(id);
       loading.delete(id);
       drawn.delete(id);
       if (view === undefined) return;
@@ -296,7 +307,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       await Promise.all(ruled.values());
     },
     // A load that fails shows Chromium's own error page in the tab, which says why better than a bar.
-    load: (id, url) => { views.get(id)?.webContents.loadURL(url).catch(() => undefined); },
+    load: (id, url) => { landings.set(id, begin(id, url)); },
     step(id, step) {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return;
@@ -338,7 +349,9 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       return { width, height };
     },
     logOf: (id) => logs.get(id),
-    loaded: (id) => pageLoaded(views.get(id)?.webContents, LOAD_WAIT),
+    // A tab just opened waits on its proxy before its load begins, so the load is waited for first.
+    loaded: (id) => withinLoadWait((landings.get(id) ?? Promise.resolve(null)).then(() => pageLoaded(views.get(id)?.webContents, LOAD_WAIT)), undefined),
+    landed: (id) => withinLoadWait(landings.get(id) ?? Promise.resolve(null), null),
     next(id, method, ms, session = '') {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return Promise.resolve(null);

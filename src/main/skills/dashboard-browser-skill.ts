@@ -35,8 +35,10 @@ time:
 
 ## The steps
 
-1. \`browser_open\` with the address opens a tab you hold and prints its id. To
-   work on a page the person already has open, \`browser_tabs\` lists every tab
+1. \`browser_open\` with the address opens a tab you hold and prints its id once
+   the page loads, or refuses with why it failed to load (a dev server not up).
+   Give it \`read\` or \`find\`, as \`browser_go\` too, and it prints the page
+   under the id, so no read follows it. To work on a page the person already has open, \`browser_tabs\` lists every tab
    and \`browser_claim\` takes one. Every other tool takes that id. To check a
    page of your own without a server, open it as a \`data:text/html,...\` address;
    a \`file:\` address is refused.

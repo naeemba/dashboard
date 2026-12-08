@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pageLoaded } from './page-loaded';
+import { loadFailure, pageLoaded, showingText } from './page-loaded';
 
 // A tab's contents, loading or not, whose events the test fires.
 function contents(loading: boolean, destroyed = false) {
@@ -48,5 +48,27 @@ describe('pageLoaded', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await settled(late)).toBe(true);
     expect(stuck.listenerCount('did-stop-loading')).toBe(0);
+  });
+});
+
+describe('loadFailure', () => {
+  it('says Chromium\'s error as words, and a load another replaced as no failure', () => {
+    const refused = Object.assign(new Error('ERR_CONNECTION_REFUSED (-102) loading \'http://localhost:20100/\''), { code: 'ERR_CONNECTION_REFUSED', errno: -102 });
+    expect(loadFailure('http://localhost:20100/', refused)).toEqual({ url: 'http://localhost:20100/', reason: 'connection refused' });
+    expect(loadFailure('https://example.com', Object.assign(new Error('aborted'), { code: 'ERR_ABORTED' }))).toBeNull();
+    expect(loadFailure('https://example.com', new Error('the tab closed'))).toEqual({ url: 'https://example.com', reason: 'the tab closed' });
+  });
+});
+
+describe('showingText', () => {
+  const failure = { url: 'http://localhost:20100/', reason: 'connection refused' };
+
+  it('says the failed load while the tab is still at its address', () => {
+    expect(showingText(9, { url: 'http://localhost:20100/', title: 'localhost' }, failure)).toBe('tab 9 failed to load http://localhost:20100/: connection refused');
+  });
+
+  it('says the address and title once the tab is elsewhere, or nothing failed', () => {
+    expect(showingText(9, { url: 'https://example.com/login', title: 'Sign in' }, failure)).toBe('tab 9 shows https://example.com/login, titled "Sign in"');
+    expect(showingText(9, { url: 'about:blank', title: '' }, null)).toBe('tab 9 shows about:blank');
   });
 });

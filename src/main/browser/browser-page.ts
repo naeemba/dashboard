@@ -18,6 +18,7 @@ import { newRefs, repointRefs, snapshotText, viewOf, type AXNode, type FileInput
 import { changesBetween } from './page-changes';
 import { scriptBlock, unfinishedNote } from './script-block';
 import { DREW_FRAME_SCRIPT, drewFrame, withDrawingNote } from './page-drawing';
+import { failedText, showingText } from './page-loaded';
 
 // The one module that drives a page's content, over the DevTools protocol browser-views.ts attaches
 // to a tab: the reads the browser command answers (read, screenshot, snapshot, console, network,
@@ -95,7 +96,7 @@ const SCROLL_SCRIPT = `async (steps) => {
   page.scrollTop = start;
 }`;
 
-type ReadOptions = { maxTokens: number | null; selector: string | null; scroll: boolean; find: string | null };
+export type ReadOptions = { maxTokens: number | null; selector: string | null; scroll: boolean; find: string | null };
 type ShotOptions = { full: boolean; element: string | null };
 // A snapshot of a region: what is inside the element a CSS selector matches, or under the section a ref is in.
 type SnapshotOptions = { selector: string | null; near: string | null };
@@ -334,6 +335,22 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     return note === null ? file : `${file}\n${note}`;
   }
 
+  // What the tab shows, for a wait that ran out: a failed load is why nothing it waited for came.
+  async function showing(id: number): Promise<string> {
+    const tab = [...allBrowsers().values()].flatMap((state) => state.tabs).find((each) => each.id === id);
+    return tab === undefined ? `tab ${id} is closed` : showingText(id, tab, await pages.landed(id));
+  }
+
+  // Where open and go leave the agent, once the load they began ends: a failed one refused with why,
+  // else the page read when the command asked for it, else nothing to add.
+  async function arrived(id: number, reading: ReadOptions | null): Promise<string | Refused> {
+    const failure = await pages.landed(id);
+    if (failure !== null) return { refused: failedText(id, failure) };
+    if (reading === null) return '';
+    await pages.loaded(id);
+    return read(id, reading);
+  }
+
   // Whether `check`, a function's source, came true within the seconds, looked for LOOK_MS at a time.
   async function waited(id: number, check: string, seconds: number, place: ScriptPlace): Promise<{ value: unknown } | { thrown: string }> {
     let found: { value: unknown } | { thrown: string } = { value: false };
@@ -391,13 +408,13 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (waitFor !== null) {
       const found = await waited(id, `() => document.querySelector(${JSON.stringify(waitFor)})`, seconds, place);
       if ('thrown' in found) return { refused: notASelector(waitFor, found.thrown) };
-      if (found.value !== true) return { refused: `nothing in tab ${id} matched ${waitFor} in ${seconds} seconds` };
+      if (found.value !== true) return { refused: `nothing in tab ${id} matched ${waitFor} in ${seconds} seconds; ${await showing(id)}` };
     }
     if (until !== null) {
       // The newline ends a comment the expression closes with, so it does not swallow the bracket.
       const found = await waited(id, `async () => (${until}\n)`, seconds, place);
       if ('thrown' in found) return { refused: `tab ${id}'s --until threw: ${found.thrown}` };
-      if (found.value !== true) return { refused: `${until} was not true in tab ${id} in ${seconds} seconds` };
+      if (found.value !== true) return { refused: `${until} was not true in tab ${id} in ${seconds} seconds; ${await showing(id)}` };
     }
     let answer: Awaited<ReturnType<typeof evaluate>>;
     try {
@@ -585,6 +602,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     reads: {
       tabs: (pane: string, projectPath: string): string => tabLines(allBrowsers().get(projectPath) ?? NO_TABS, pane),
       read: readingPage(read),
+      arrived: reading(arrived),
       screenshot: readingPage(screenshot),
       snapshot: readingPage(snapshot),
       console: reading(async (id) => pages.logOf(id)?.consoleText(id) ?? ''),

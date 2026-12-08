@@ -96,3 +96,8 @@ One line per merged change: date and why.
   because on one shared pixel the newest covered the rest: six tabs opened at
   once left five `hidden`, with no frames, scroll events or `--until` answers;
   `browser eval` now says when the tab drew no frame, as a minimized window does
+- 2026-12-08 — `browser open` and `go` answer once their page loads, refusing a
+  load that failed with why, and print the page with `--read` or a read flag;
+  a wait that runs out says what the tab shows, and `"opened tab 8"` is tab 8,
+  because agents spent 90 seconds waiting on a dev server that was not up and
+  sent a read beside every open
