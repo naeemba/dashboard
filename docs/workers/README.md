@@ -11,6 +11,12 @@ board in their system prompt (`BOARD_INSTRUCTIONS` in `dispatch.ts`; a worker's,
 board guard hook beside their own, so none of them hand-edits a card or moves a
 shipped one (board-decision-8).
 
+A project's `.dashboard/worker-brief.md`, a file the person edits, is added to
+every worker's instructions there, by pane start, pane run or board ship, after
+the app's own rules; a worker in a worktree with no codegraph index is told the
+main checkout's path to run codegraph from. Main's prompt names the file so it
+stops retyping it into briefs (workers-decision-24).
+
 ## Files
 
 Folders: `src/main/workers/`, `src/shared/workers/`.
@@ -34,6 +40,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - The folder `pane run --in` may start a worker in: `run-folder.ts`
 - Which browser a worker uses and the warning on a brief naming another:
   `browser-brief.ts` (browser-decision-12)
+- The project's standing worker brief and the codegraph line:
+  `project-brief.ts` (workers-decision-24)
 - Throwaway worktrees: `throwaway-marker.ts`, `finished-work.ts`, and
   `../actions/worktree/throwaway.ts` and `sweep.ts`
 - What the command and the app agree on before an answer, the build stamp and
@@ -116,6 +124,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 
 - Given a project is open, when main dispatches a task, then a worker pane opens
   in the list on the right and runs it.
+- Given a project with `.dashboard/worker-brief.md` and a `.codegraph/` index,
+  when main runs `board ship` on a card, then its worker's system prompt ends
+  with the file's text and names the project's checkout to run codegraph from,
+  since the card's worktree has no index.
 - Given Dashboard on Windows, when a pane runs
   `node "$DASHBOARD_COMMAND" pane list`, then the app's answer comes back over the named pipe rather
   than an empty reply.

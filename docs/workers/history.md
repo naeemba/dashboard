@@ -244,3 +244,7 @@ One line per merged change: date and why.
 - 2026-12-08 — `pane start --worktree --from <ref>` makes the throwaway at a branch or a commit:
   on pragma main made five worktrees at merge-request branches by hand with `git worktree add` and
   removed them by hand, since `--worktree` could only cut a new branch off the base
+- 2026-12-08 — a project's `.dashboard/worker-brief.md` is added to every worker's instructions,
+  and a worker in a worktree with no codegraph index is told the checkout to run it from: pragma's
+  main retyped the same project rules into 16 briefs, leaving the job queue out of 3 and the
+  codegraph line out of 9

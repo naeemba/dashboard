@@ -255,6 +255,10 @@ them is your call — nothing touches `.gitignore`. Every change is written stra
 no save key. A card file that no longer parses is set aside as `<id>.json.broken` and the status bar
 says so.
 
+A `.dashboard/worker-brief.md` you write is added to the instructions of every worker started in the
+project, for the rules each brief would otherwise repeat (the shell, the package manager, what
+never to run). It is read at each start, so an edit reaches the next worker.
+
 Every pane the app opens carries `DASHBOARD_BOARD`, the path to a command that edits the board of
 the project you are in through the same code the app does. `node "$DASHBOARD_COMMAND" board
 <command>` is the same program.

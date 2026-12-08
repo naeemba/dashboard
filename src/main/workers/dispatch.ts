@@ -13,6 +13,7 @@ import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { heavyRunsRule } from '../jobs/known-checks';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
+import { projectWorkerLines, WORKER_BRIEF_PATH } from './project-brief';
 import type { WorkerOff } from './worker-off';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
 import { choiceArguments, EFFORTS, type WorkerChoice } from '../../shared/workers/worker-choice';
@@ -50,9 +51,12 @@ const BOARD_INSTRUCTIONS = [
 // What every worker is told, on a Claude screen or in a terminal: the board, which browser to use
 // whatever its brief says, that its heavy runs go to the job queue, as the guard every session the
 // app starts carries holds them (appSessionSettings), or in a project with no check the queue knows
-// that its checks run in its own call (heavyRunsRule), and when to send feedback. The one append a
-// worker's session gets, so a new way to start one cannot leave a rule out (dispatch.test.ts).
-export const workerInstructions = (projectPath: string) => `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${heavyRunsRule(projectPath)}\n${FEEDBACK_PROMPT}`;
+// that its checks run in its own call (heavyRunsRule), and when to send feedback; then the project's own
+// lines, for a worker in `directory`: where its codegraph index is and its standing brief
+// (project-brief.ts). The one append a worker's session gets, so a new way to start one cannot leave a
+// rule out (dispatch.test.ts).
+export const workerInstructions = (projectPath: string, directory: string) =>
+  `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${heavyRunsRule(directory)}\n${FEEDBACK_PROMPT}${projectWorkerLines(projectPath, directory)}`;
 
 // The app's own commands, allowed in the settings of every session it starts (main's screen, a worker's
 // screen or terminal), so a fresh machine runs them with no rule copied into ~/.claude/settings.json.
@@ -137,6 +141,11 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '',
     'Dispatch rule: a pane is for a task I asked for (do X, review X, research X), never for a lookup you'
       + ' need mid-task; those stay inline or in the Agent tool.',
+    '',
+    `Every worker started here, by pane start, pane run or board ship, has the project's ${WORKER_BRIEF_PATH},`
+      + ' when there is one, added to its instructions, and is told where codegraph runs when its worktree has no'
+      + ' index: never retype in a brief what that file says. A project rule you find yourself repeating in'
+      + ' every brief belongs there; it is my file, so suggest the line to me.',
     '',
     ...(manager ? [] : ['Other projects: work in another project goes to that project\'s main, never to a pane, a ship or a'
       + ' review you start on its page (the app refuses them). `node "$DASHBOARD_COMMAND" project open <name>` opens it if'
@@ -296,8 +305,8 @@ export function workerPrompt(prompt: string, dispatcherPath: string): string {
 
 // What a worker runs under, started or resumed: the mode, model and effort main chose (auto mode when
 // it chose none), its hooks and the worker instructions for its project.
-function workerFlags(id: string, projectPath: string, userData: string, off: WorkerOff, choice: WorkerChoice): string[] {
-  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, off), '--append-system-prompt', workerInstructions(projectPath)];
+function workerFlags(id: string, projectPath: string, directory: string, userData: string, off: WorkerOff, choice: WorkerChoice): string[] {
+  return [...choiceArguments(choice), '--settings', workerSettings(id, userData, off), '--append-system-prompt', workerInstructions(projectPath, directory)];
 }
 
 // The prompt is the argument, never typed into a session already running: what a live prompt box
@@ -305,13 +314,13 @@ function workerFlags(id: string, projectPath: string, userData: string, off: Wor
 // whose main dispatched it, which is another project's when the pane was claimed with --project: the
 // worker is named for the page it is on and reports to the main that asked.
 export function workerArguments(
-  shellCommand: string, projectPath: string, id: string, index: number, prompt: string, dispatcherPath: string, session: string, userData: string,
-  off: WorkerOff, choice: WorkerChoice,
+  shellCommand: string, projectPath: string, directory: string, id: string, index: number, prompt: string, dispatcherPath: string, session: string,
+  userData: string, off: WorkerOff, choice: WorkerChoice,
 ): string[] {
   return claudeArguments(shellCommand, [
     '--session-id', session,
     '--name', workerSessionName(projectPath, index),
-    ...workerFlags(id, projectPath, userData, off, choice),
+    ...workerFlags(id, projectPath, directory, userData, off, choice),
     workerPrompt(prompt, dispatcherPath),
   ]);
 }
@@ -320,7 +329,7 @@ export function workerArguments(
 // choice included, so it still works unasked on the same model and its hooks report to the pane it is in
 // now rather than the one it was in.
 export function workerResumeArguments(
-  shellCommand: string, id: string, projectPath: string, session: string, userData: string, off: WorkerOff, choice: WorkerChoice,
+  shellCommand: string, id: string, projectPath: string, directory: string, session: string, userData: string, off: WorkerOff, choice: WorkerChoice,
 ): string[] {
-  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, projectPath, userData, off, choice)]);
+  return claudeArguments(shellCommand, ['--resume', session, ...workerFlags(id, projectPath, directory, userData, off, choice)]);
 }
