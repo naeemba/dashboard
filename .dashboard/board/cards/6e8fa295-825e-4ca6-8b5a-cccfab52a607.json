@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:37.488Z",
-  "updatedAt": "2026-12-08T11:29:17.826Z",
+  "updatedAt": "2026-12-08T11:41:10.852Z",
   "branch": "the-usage-cap-holding-the-queue-is-said-onc",
-  "column": "Doing",
-  "order": 0
+  "pullRequest": 605,
+  "comments": [
+    {
+      "at": "2026-12-08T11:41:10.813Z",
+      "body": "Pull request #605 opened: Say once when the usage cap holds the queue, with how far over it is https://github.com/naeemba/dashboard/pull/605"
+    }
+  ],
+  "column": "Review",
+  "order": 1
 }
