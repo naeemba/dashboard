@@ -107,7 +107,8 @@ export const browserType = action<BrowserPorts, AgentTarget & { ref: string | nu
   async run(ports, input) {
     const node = heldNodeOrPage(ports, input);
     if (isRefused(node)) return node;
-    const into = input.ref ?? 'the focused element';
+    const into = input.ref ?? await ports.focusedField(input.tab);
+    if (into === null) return { refused: `nothing that takes text has focus in tab ${input.tab}; click into it first` };
     return { output: await actAndSay(ports, input.tab, { kind: 'type', node, text: input.text }, `typed into ${into} in tab ${input.tab}`) };
   },
 });

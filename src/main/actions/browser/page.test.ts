@@ -36,9 +36,16 @@ describe('browser.click and browser.type', () => {
   it('types with no ref into the element the page has focused', async () => {
     const ports = held();
     await expect(bind(browserType, ports).call({ pane: '3:1', tab: 4, text: 'Expenses:' }))
-      .resolves.toEqual({ output: 'typed into the focused element in tab 4\nnothing on the page changed' });
+      .resolves.toEqual({ output: 'typed into div "Editor" in tab 4\nnothing on the page changed' });
     expect(ports.done).toEqual(['type 4 {"node":null,"text":"Expenses:"}']);
     await expect(bind(browserType, ports).call({ pane: '3:2', tab: 4, text: 'x' })).resolves.toEqual({ refused: 'tab 4 is held by pane 3:1' });
+  });
+
+  it('refuses to type with no ref when nothing that takes text has focus', async () => {
+    const ports = { ...held(), focusedField: async () => null };
+    await expect(bind(browserType, ports).call({ pane: '3:1', tab: 4, text: 'Expenses:' }))
+      .resolves.toEqual({ refused: 'nothing that takes text has focus in tab 4; click into it first' });
+    expect(ports.done).toEqual([]);
   });
 
   it('answers the act as done when what it changed cannot be read', async () => {

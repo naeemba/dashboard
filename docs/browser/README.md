@@ -257,8 +257,9 @@ layout or capturing a failure.
   DOM domain off, so the page's later changes are not sent to the app.
   `click <tab> <ref>`, `type <tab> [<ref>] "<text>"` (typed at the end of what the
   field holds, or with no ref at the caret of the element the page has focused,
-  an editor such as CodeMirror whose content has no ref; a lone word like `e4`
-  is refused as text left out, not typed) and
+  an editor such as CodeMirror whose content has no ref, refused when nothing
+  that takes text has focus; a lone word like `e4` is refused as text left
+  out, and typed with `--text e4`) and
   `press <tab> <key> [<ref>]` act on it, and answer, once the
   page has had 300 ms and any load the act began, what changed since the last
   snapshot or answer: a new address or title, a dialog that opened (with its

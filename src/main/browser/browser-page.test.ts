@@ -182,6 +182,11 @@ describe('type', () => {
     expect(sent.map((line) => line.split(' ')[0])).toEqual(['Input.insertText']);
   });
 
+  it('names what has focus when it takes text, and nothing when it does not', async () => {
+    await expect(fakePage({ 'Runtime.evaluate': { result: { value: 'textarea "Query"' } } }).page.ports.focusedField(4)).resolves.toBe('textarea "Query"');
+    await expect(fakePage({ 'Runtime.evaluate': { result: { value: null } } }).page.ports.focusedField(4)).resolves.toBeNull();
+  });
+
   it('says a node the page hid since the snapshot is stale, not the protocol\'s "not focusable"', async () => {
     const { page, sent } = fakePage({ 'DOM.focus': new Error('Element is not focusable') });
     await expect(page.ports.act(4, { kind: 'type', node: inPage(7), text: 'red' }))

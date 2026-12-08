@@ -48,6 +48,18 @@ const CARET_TO_END = `function () {
   if (this.isContentEditable) { const range = document.createRange(); range.selectNodeContents(this); range.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(range); return; }
   try { const end = String(this.value ?? '').length; this.setSelectionRange?.(end, end); } catch {}
 }`;
+// What has focus, through shadow roots and same-site frames, when it takes text: its tag and name.
+// A frame from another site is taken on trust, as its own focus cannot be read from here.
+const FOCUSED_FIELD = `(() => {
+  let element = document.activeElement;
+  while (element?.shadowRoot?.activeElement || element?.contentDocument?.activeElement) {
+    element = element.shadowRoot?.activeElement ?? element.contentDocument.activeElement;
+  }
+  const tag = element?.localName;
+  if (!element || !(element.isContentEditable || ['input', 'textarea', 'iframe', 'frame'].includes(tag))) return null;
+  const name = element.getAttribute('aria-label') || element.getAttribute('name') || element.getAttribute('placeholder') || element.id;
+  return name ? tag + ' "' + name + '"' : tag;
+})()`;
 // A button's type is submit when it names none, which submits only inside a form; one that says so
 // is refused anywhere, as a page's own script may submit on it.
 const SUBMITS_FORM = `function () {
@@ -220,6 +232,12 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   async function caretToEnd(id: number, node: PageNode): Promise<void> {
     const objectId = await objectIdOf(id, node);
     if (objectId !== undefined) await pages.send(id, 'Runtime.callFunctionOn', { objectId, functionDeclaration: CARET_TO_END }, node.session);
+  }
+
+  async function focusedField(id: number): Promise<string | null> {
+    const found = await evaluate(id, FOCUSED_FIELD);
+    if ('thrown' in found) throw new Error(`what has focus in tab ${id} could not be read: ${found.thrown}`);
+    return typeof found.value === 'string' ? found.value : null;
   }
 
   async function act(id: number, done: PageAct): Promise<void> {
@@ -600,7 +618,7 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
 
   return {
     // The ports the page actions are given (browser-ports.ts).
-    ports: { emulate, act, changesAfter, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, PageNode> => refsOf(id).byRef },
+    ports: { emulate, act, focusedField, changesAfter, fileInputOf, submitsForm, chooserOf, runScript, refsOf: (id: number): ReadonlyMap<string, PageNode> => refsOf(id).byRef },
     reads: {
       tabs: (pane: string, projectPath: string): string => tabLines(allBrowsers().get(projectPath) ?? NO_TABS, pane),
       read: readingPage(read),

@@ -44,6 +44,9 @@ export type BrowserPorts = {
   // The element refs the tab's last snapshot handed out, each to its DOM node.
   refsOf(id: number): ReadonlyMap<string, PageNode>;
   act(id: number, act: PageAct): Promise<void>;
+  // What has focus in the page when it takes text, as its tag and name (`textarea "Query"`); null
+  // when nothing that takes text has: `type` with no ref would put its text nowhere.
+  focusedField(id: number): Promise<string | null>;
   // What changed on the page since the agent last saw it, once it settles after an act on the node
   // (page-changes.ts): the lines click, type and press answer under their own.
   changesAfter(id: number, target: PageNode | null): Promise<string>;

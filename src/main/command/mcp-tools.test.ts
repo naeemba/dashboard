@@ -35,6 +35,7 @@ describe('toolArguments', () => {
   it('leaves a missing word out rather than refusing it itself', () => {
     expect(toolArguments(named('board_move'), { id: 'abc' })).toEqual(['board', 'move', 'abc']);
     expect(toolArguments(named('browser_press'), { tab: 1, key: 'Enter' })).toEqual(['browser', 'press', '1', 'Enter']);
+    expect(toolArguments(named('browser_type'), { tab: 1, text: 'e4' })).toEqual(['browser', 'type', '1', '--text', 'e4']);
   });
 });
 
