@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:43:19.080Z",
-  "updatedAt": "2026-12-08T15:13:49.502Z",
+  "updatedAt": "2026-12-08T15:26:21.473Z",
   "branch": "a-running-main-is-told-what-an-update-added",
   "pullRequest": 610,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-08T15:13:49.444Z",
       "body": "Pull request #610 opened: A running main is told what a new build added; workers --model and --effort set the defaults https://github.com/naeemba/dashboard/pull/610"
+    },
+    {
+      "at": "2026-12-08T15:26:21.473Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed: the record of which build a main was told about is now kept per project, so telling one project's main no longer skips the others (command-surface.ts); workers usage text re-flowed. Round 2 re-review: nothing open. Commit b705fadf. CI green on the head commit. Scope unchanged."
     }
   ],
   "column": "Review",
