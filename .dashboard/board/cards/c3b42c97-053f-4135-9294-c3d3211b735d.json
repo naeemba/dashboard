@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:43:41.678Z",
-  "updatedAt": "2026-12-08T11:58:40.698Z",
+  "updatedAt": "2026-12-08T12:00:11.175Z",
   "branch": "browser-open-and-go-say-when-the-page-faile",
   "pullRequest": 604,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-08T11:58:40.698Z",
       "body": "Review loop converged, ready to merge: 2 rounds, 6 findings addressed, 0 rejected (c75faf27, 1f1f6e0b, 54d1c5bb). Fixes: waits no longer run twice on a page that never stops loading, step clears a stale landing, doc and skill line fixes, and tests for the landing decisions and failed-load timeout. Nothing open, no conflicts, CI green on the head commit."
+    },
+    {
+      "at": "2026-12-08T12:00:11.098Z",
+      "body": "Pull request #604 merged: browser open and go say a failed load, read the page on asking, and take the tab as they print it https://github.com/naeemba/dashboard/pull/604"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 508
 }
