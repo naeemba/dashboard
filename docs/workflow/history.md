@@ -191,3 +191,6 @@ One line per merged change: date and why.
 - 2026-12-07 — The markdown width check rewraps: `node scripts/markdown-step.mjs --fix <file>`,
   named in each long line it prints, refills the paragraph to 100 columns with code spans whole,
   after a worker hand-wrapped one line into the next for four commits in a row
+- 2026-12-08 — `pnpm check` runs CI's README check too (`pnpm readme`), and the work-card skill
+  says a change to what a person runs or sees updates README.md in the same pull request, after
+  six pull requests in a row failed the README workflow and each cost a CI run and a round trip

@@ -129,6 +129,7 @@ conflict after review, and one of them is thrown away.
 
     Name the ids you took in your report to main.
 - Build what the card asks for, following the project's own rules.
+- A change to what a person runs or sees updates README.md in the same pull request.
 - The version: $1.
   \`${KEEP_VERSION}\`, or anything but \`${BUMP_VERSION}\`, means this project
   does not bump its version for a card: leave \`package.json\`'s version, and

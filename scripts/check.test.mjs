@@ -37,9 +37,19 @@ describe('summaryLine', () => {
     const counted = '✖ 1 problem (1 error, 0 warnings)\neslint failed\n✖ 3 problems (markdown lines)\n';
     expect(summaryLine('lint', counted, false)).toBe('lint       FAIL  4 problems');
   });
+  it('says whether the README followed the change', () => {
+    expect(summaryLine('readme', '', true)).toBe('readme     pass  README.md follows the change');
+    expect(summaryLine('readme', 'README.md is unchanged, and …', false)).toBe('readme     FAIL  README.md unchanged');
+  });
 });
 
 describe('reasonLines', () => {
+  it("keeps the README refusal, not pnpm's banner", () => {
+    const refusal = 'README.md is unchanged, and this pull request changes what a person sees or runs (a setting).';
+    const output = `\n> dashboard@2.71.0 readme /x\n> node scripts/readme-step.mjs\n\n${refusal}\n ELIFECYCLE  Command failed with exit code 1.\n`;
+    expect(reasonLines('readme', output)).toEqual([refusal]);
+  });
+
   it("names each failed test with the error under it, not vitest's separator", () => {
     const output = '⎯⎯⎯ Failed Tests 2 ⎯⎯⎯\n\n FAIL  src/a.test.ts > outer > adds\n'
       + 'AssertionError: expected 1 to be 2 // Object.is equality\n\n FAIL  src/b.test.ts [ src/b.test.ts ]\n'

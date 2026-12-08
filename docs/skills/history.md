@@ -51,3 +51,5 @@ One line per merged change: date and why.
   and Review and reading branches' files
 - 2026-12-04 — `/work-card` numbers a docs id with `docs next-id` in place of the loop over
   every open pull request's diff, which broke on GitLab and on a concurrent fetch
+- 2026-12-08 — `/work-card` says a change to what a person runs or sees updates README.md in the
+  same pull request, after six pull requests in a row failed the README workflow without it

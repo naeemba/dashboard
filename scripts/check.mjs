@@ -36,6 +36,8 @@ const COUNTS = {
     }
     return counted(eslint + markdown, 'problem', passed);
   },
+  // scripts/readme-step.mjs prints only a refusal, so there is nothing to count.
+  readme: (output, passed) => (passed ? 'README.md follows the change' : 'README.md unchanged'),
 };
 
 export const CHECKS = Object.keys(COUNTS);
@@ -49,7 +51,7 @@ export function summaryLine(check, output, passed) {
 
 // Why a check failed, printed under its FAIL line so nobody opens check.log to find out: vitest's
 // `FAIL  file > test` lines with the error under each, tsc's `error TS` lines, eslint's problems as
-// `file:line:column` and the markdown check's long lines and bad docs ids. A check that died before
+// `file:line:column`, the markdown check's long lines and bad docs ids, and the README refusal. A check that died before
 // any of those prints its error lines instead (`TypeError`, `[PARSE_ERROR]` too), less stack frames
 // and banners.
 const errorLines = (lines) => lines.filter((line) => /error\b/i.test(line) && !/^\s*(at\s|⎯)/.test(line))
@@ -80,6 +82,7 @@ const REASONS = {
     const died = eslint.length === 0 && lines.includes(ESLINT_FAILED);
     return [...(died ? errorLines(lines) : eslint), ...markdown];
   },
+  readme: (lines) => lines.filter((line) => line.startsWith('README.md is unchanged')),
 };
 
 const SHOWN = 5;

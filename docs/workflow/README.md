@@ -51,17 +51,18 @@ stay, which a tool or hook should carry, and the cards that moved them.
 
 ## Checks
 
-The three in `CLAUDE.md`, or all three at once with `pnpm check`. It runs `pnpm test`,
-`pnpm typecheck` and `pnpm lint` in turn, writes everything they print to `check.log` at the
-checkout's top (ignored as `*.log`), and prints one line each, the first five reasons under a
-failed one, a coverage line and the log's path. The same summary opens `check.log`, so `head`
-on it reads the summary, not vitest's preamble:
+The four in `CLAUDE.md`, or all four at once with `pnpm check`. It runs `pnpm test`,
+`pnpm typecheck`, `pnpm lint` and `pnpm readme` in turn, writes everything they print to `check.log`
+at the checkout's top (ignored as `*.log`), and prints one line each, the first five reasons under a
+failed one, a coverage line and the log's path. The same summary opens `check.log`, so `head` on it
+reads the summary, not vitest's preamble:
 
     test       FAIL  1 failed | 3831 passed | 1 skipped (3833)
         src/a.test.ts > outer > adds: AssertionError: expected 1 to be 2 // Object.is equality
     typecheck  pass  0 errors
     lint       FAIL  1 problem
         src/a.ts:1:7  error  'unused' is assigned a value but never used  no-unused-vars
+    readme     pass  README.md follows the change
     coverage   3 changed files, 1 not fully tested
         src/a.ts  2 of 4 branches, 9 of 10 lines
     Full output: /…/dashboard/check.log
@@ -71,6 +72,11 @@ tsc's `error TS` lines, and eslint's and the markdown check's problems as `file:
 died before printing any of them shows its error lines (`TypeError` too), without stack frames.
 Past five it says how many more are in the log: there is no need to run a check again to see the
 end of it.
+
+`pnpm readme` (`scripts/readme-step.mjs`) is the README workflow's check asked before the push
+(workflow-decision-20): `pullRequestReadmeRefusal` on the files the branch changes against main,
+committed or not, and the labels `gh pr view` finds on its pull request, so a `readme-ok` label
+passes it here too. It fails with the message CI would print.
 
 The coverage line counts the code under `src/` and `scripts/` that the branch changed against
 main (its merge base with `origin/main`, else `main`, plus untracked files), tests aside, and lists
@@ -179,7 +185,8 @@ started (workflow-decision-5).
   naming the bundle; so does `scripts/rebuild.sh`, before it installs.
 - Given a pull request that changes a key or action, a setting, a screen or manager tab, the help
   dialog, a command verb or MCP tool, or the install, and not `README.md`, when the README workflow
-  runs, then it fails naming what made it user-facing; with the `readme-ok` label it passes.
+  runs, then it fails naming what made it user-facing; with the `readme-ok` label it passes. So
+  does `pnpm readme`, and the `readme` line of `pnpm check`, before the push.
 - Given `pnpm install` in a checkout, when a commit stages a `.ts` or `.js` file that eslint or tsc
   refuses, then the commit is refused with their errors; a commit staging only `.dashboard/` or docs
   goes through without running either, with or without `node_modules`.

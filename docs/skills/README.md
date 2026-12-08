@@ -69,7 +69,8 @@ request number, and numbers a new docs id with `docs next-id`, free on `<remote>
 in the open pull requests' diffs, before the commit that adds it, then checks it again right before
 pushing (skills-decision-3). Screenshots of the project's own app, for a card that changes what it
 shows, come the way the project's `CLAUDE.md` or workflow docs name, never from the running app
-(here `scripts/performance/screenshot.mjs`). The checks are the ones `CLAUDE.md` names, else the
+(here `scripts/performance/screenshot.mjs`). A change to what a person runs or sees updates
+README.md in the same pull request. The checks are the ones `CLAUDE.md` names, else the
 project's test, type-check and lint scripts; a `check` script that runs them all and prints a
 summary is run once, its log read for a failure. Each is registered with the job queue (`job run`),
 and the worker ends its turn until the result is typed in (jobs-decision-1). When no type error
