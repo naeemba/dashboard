@@ -238,3 +238,6 @@ One line per merged change: date and why.
 - 2026-12-08 — a worker's report reaches main when its review starts in the pane seconds after its
   last message: the swap's kill cleared the pane first and the notice dropped it; `pane report`
   keeps that message until the review ends a turn (workers-decision-18)
+- 2026-12-08 — the usage cap holding the queue is said once to each main with a start held and on
+  the status bar, again when it lets go, and in the done notice of a worker whose review it holds:
+  five reviews waited up to 53 minutes behind it with main saying each started next

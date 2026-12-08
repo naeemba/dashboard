@@ -91,8 +91,20 @@ export function budgetVerdict(readReading: () => string | null, budget: Settings
   if ('missing' in today) return { exitCode: 2, line: MISSING_CAP[today.missing] };
   const age = Math.max(0, now - at);
   const figures = `${used}% of the 7-day usage used, ${today.named}, read ${relativeAge(now - age, now)}`;
-  if (age > STALE_AFTER_MS) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since` };
+  if (age > STALE_AFTER_MS) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since; a Claude screen in the app writes a fresh reading` };
   return used >= today.cap
-    ? { exitCode: 1, line: `${figures}: at or over the cap` }
+    ? { exitCode: 1, line: `${figures}: ${overBy(used, today.cap, budget.limit === 'pace')}` }
     : { exitCode: 0, line: `${figures}: under the cap` };
+}
+
+// How far over the cap the usage is and the limit that lets it go, named by the flag that sets the limit
+// in force: a hold line saying only "at or over" took three raises in two hours, each one point short.
+// Over is `used >= cap`, so only a cap above the usage lets it go, never one raised by the gap alone.
+function overBy(used: number, cap: number, pace: boolean): string {
+  const gap = Number((used - cap).toFixed(1));
+  const over = gap === 0 ? 'at the cap' : `${gap} ${gap === 1 ? 'point' : 'points'} over the cap`;
+  // A cap is at most 100, so at 100 used no raise is accepted: only the weekly reset lets it go.
+  if (used >= 100) return `${over}: the 7-day usage is spent: it lets go at the weekly reset`;
+  const raise = pace ? `a pace putting today's cap above ${used}% lets it go (\`budget --pace <n>\`)` : `a cap above ${used}% lets it go (\`budget --cap <n>\`)`;
+  return `${over}: ${raise}`;
 }

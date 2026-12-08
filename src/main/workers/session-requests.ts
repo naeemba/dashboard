@@ -11,10 +11,11 @@ import type { Refused, WorkerState } from '../../shared/app/bridge';
 import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
-import { doneReport, PAUSE_CEILING_MS, oneLine, stallNotice } from '../../shared/workers/done-report';
+import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
 import { stopNotices } from './stop-notices';
 import { gaveUpText, RESUME_TEXT, turnFailures } from './turn-failures';
 import { liveOwnPane } from './own-pane';
+import { askingSlot, sessionSlot } from './asking-slot';
 import { askerName, projectAsked, type Asker } from './cross-project';
 import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
@@ -150,14 +151,6 @@ export type SessionPorts = {
   // spelling its project was opened by.
   realPath(path: string): string;
 };
-
-// Who is asking: the open project the command's folder is in, or, from a folder outside every one —
-// a plain terminal — the project of the pane the words name, since the id says which. A command
-// naming no pane stays -1, and is refused unless its words name the target some other way.
-function askingSlot(command: SessionCommand, folderSlot: number): number {
-  if (folderSlot !== -1) return folderSlot;
-  return 'id' in command ? paneFromId(command.id).slot : -1;
-}
 
 export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>) & {
   // Every worker a session run started that is still open, in the order they ran, then every other open
@@ -326,8 +319,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       if (prompts.fromUser(id)) return;
       if (paused && (!mainsWorker(id) || reportsRead.has(id) || workIn(id) || pausedOnlyOnCi(states.get(id)?.waiting, sureWakes(id)))) return;
       // Read now: a notice told as the worker is let go of (forget) is written after its state is gone.
-      const [name, said, ended] = [nameOfPane(id), lastMessages.get(id), endings.get(id)];
-      return tellRow(id, (row) => doneReport(name, id, row, paused, said, ended), reportsTo.get(id));
+      const [name, said, ended, card] = [nameOfPane(id), lastMessages.get(id), endings.get(id), ports.paneCard(id)];
+      // Read when the row is, after the forge answers, by which time the sweep has queued the review.
+      const held = (row: string) => (card !== undefined && pool.reviewHeld(card.id) ? `${row}\t${REVIEW_HELD}` : row);
+      return tellRow(id, (row) => doneReport(name, id, held(row), paused, said, ended), reportsTo.get(id));
     },
   });
   // A turn ended on an API error, sent `continue` again. Main gets it in its own queue. A main's worker
@@ -703,7 +698,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (isRefused(command)) return refused(command.refused);
     if (command.kind === 'notify') return notify(command.id, command.state, command.waiting, command.told);
     if (command.kind === 'failed') return turnFailed(command.id, command.error);
-    const folderSlot = ports.slotOf(request.directory);
+    const folderSlot = sessionSlot(ports.slotOf, request);
     const slot = askingSlot(command, folderSlot);
     // From outside every project only words that name their target are answered: a claim --project
     // opens its worker in the named project, which is then its asker, and list --all lists every one.

@@ -19,6 +19,13 @@ describe('boardTarget', () => {
     expect(boardTarget(['list'], '/home/ann', ports)).toEqual({ ok: false, message: homeDirectoryRefusal() });
   });
 
+  // Main ran `cd /tmp && …` in its pane and the command could not find its project.
+  it('takes the project of the pane the command runs in for a folder in no project', () => {
+    expect(boardTarget(['list'], '/tmp', { ...ports, paneProject: '/work/api' })).toEqual({ ok: true, project: '/work/api', named: false, commandArguments: ['list'] });
+    expect(boardTarget(['list'], '/work/api/src', { ...ports, paneProject: '/work/crm' })).toMatchObject({ project: '/work/api' });
+    expect(boardTarget(['list'], '/tmp', { ...ports, paneProject: '/home/ann' })).toMatchObject({ ok: false });
+  });
+
   it('takes --project anywhere in the words, from any folder, and hands the rest on', () => {
     expect(boardTarget(['list', '--project', 'crm'], '/home/ann', ports)).toEqual({ ok: true, project: '/work/crm', named: true, commandArguments: ['list'] });
     expect(boardTarget(['--project', 'crm', 'set', 'abc', '--priority', 'high'], '/tmp', ports))

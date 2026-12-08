@@ -15,7 +15,7 @@ import { PANE_QUEUE_FILE, readQueue, writeQueue, type SavedQueue } from './pane-
 // boards, and the start of a ship or a review, which card-actions.ts holds. The rest is the session
 // command's (session-requests.ts).
 
-export type PoolPorts = Pick<PaneQueuePorts, 'save' | 'cap' | 'budget' | 'board' | 'drainBoard' | 'now' | 'move' | 'gone' | 'alive' | 'friction'> & {
+export type PoolPorts = Pick<PaneQueuePorts, 'save' | 'cap' | 'budget' | 'board' | 'drainBoard' | 'now' | 'move' | 'gone' | 'alive' | 'friction' | 'status'> & {
   saved: SavedQueue;
   beginCard(entry: QueueEntry, work: CardWork): Promise<{ output: string } | Refused>;
 };
@@ -30,7 +30,7 @@ export type CardStart = Omit<PaneStartInput, 'dispatcherPath'> & { askedFrom: st
 export type CardPool = Pick<PoolPorts, 'beginCard' | 'move' | 'gone'>;
 
 // `changed` is told after every save, for the workers popup to read the queue again.
-export function poolPorts(userData: string, settings: () => Settings, cards: CardPool, changed: () => void): PoolPorts {
+export function poolPorts(userData: string, settings: () => Settings, cards: CardPool, changed: () => void, status: PoolPorts['status']): PoolPorts {
   const file = path.join(userData, PANE_QUEUE_FILE);
   return {
     saved: readQueue(file),
@@ -53,5 +53,6 @@ export function poolPorts(userData: string, settings: () => Settings, cards: Car
     now: Date.now,
     alive: processAlive,
     friction: (draft) => { recordFriction(userData, draft); },
+    status,
   };
 }

@@ -1,9 +1,8 @@
+import { commandTargetPorts } from '../board/command-target';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
-import { isManagerHomeDirectory, projectRoot } from '../board/board-store';
 import { boardTarget } from '../board/board-target';
-import { projectNamedInFile } from '../projects/project-named';
 import { projectRemote } from '../app/base-branch';
 import { readOnce } from '../app/read-once';
 import { fastForwardCheckout } from './fast-forward-checkout';
@@ -18,7 +17,7 @@ import { askCiSlot, askConflicted, askLanded } from '../workers/session-socket';
 // project is found as `board` finds it (board-target.ts): --project, else the one the folder is in.
 export async function runPullRequestProgram(commandArguments: readonly string[]): Promise<number> {
   const here = process.cwd();
-  const project = boardTarget(commandArguments, here, { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile });
+  const project = boardTarget(commandArguments, here, commandTargetPorts());
   const parsed = project.ok ? parsePullRequestCommand(project.commandArguments) : project;
   if (!project.ok || !parsed.ok) {
     process.stderr.write(`${parsed.ok ? '' : parsed.message}\n`);

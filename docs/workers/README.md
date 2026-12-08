@@ -77,7 +77,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   and `workers.totalCap` (8) in all and queues a start past either: the
   decisions in `pane-pool.ts`, the queue's file
   `pane-queue-store.ts` (`pane-queue.json` in the app's user data), what main
-  builds it on (settings, budget, boards) `pane-pool-ports.ts`, the
+  builds it on (settings, budget, boards) `pane-pool-ports.ts`, what is
+  said when the usage cap starts or stops holding it `budget-hold.ts`, the
   pane.start, pane.queue and pane.unqueue actions and the drain in
   `../actions/pane/queue.ts`, `pane-starts.test.ts` (every call that puts an
   agent in a pane, pinned to where the pool holds its slot), the CI wait's
@@ -102,6 +103,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `session-requests.ts` (tested in `session-requests-turn-failed.test.ts`),
   a kept shell's id mapped once by `own-pane.ts`, for every command naming its
   asker's own pane and for the browser door (workers-decision-14)
+- Which project a session command asks for: `asking-slot.ts`, its folder's,
+  else its pane's (`DASHBOARD_PANE_PROJECT`), else the one the pane id names
 - The watchdog over every session the app runs, main's included, on the stall
   sweep's minute: `watchdog.ts`, its readings of `/proc` and the transcripts in
   `watchdog-readings.ts`, the hang reading in `stall.ts`, main's clock hooks in
@@ -209,6 +212,12 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Given a weekly cap set and the 7-day usage at or over it, when a slot frees,
   then nothing starts and `pane queue` says why; with no limit set, the budget
   never holds the queue.
+- Given the usage cap starts holding queued starts, then the main of each
+  project with one held is told once, with the budget's verdict line (the usage,
+  the cap and what lets it go) and what is held, and the status bar keeps that line; a main whose
+  start is queued later while it holds is told then. When it lets go, each main told hears so and
+  the bar says it in passing. A worker whose card's review waits behind it ends its done notice's
+  row in `review queued behind the usage cap` (`budget-hold.ts`).
 - Given q1 waiting on its --after card and q2 for a slot in api, when main runs
   `pane queue` or opens the workers popup, then each entry's line ends in its
   own reason, `after "<card title>"` and `waits for a slot: …`, and there is no

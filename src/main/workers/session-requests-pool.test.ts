@@ -7,6 +7,9 @@ import { STOP_SETTLE_MS } from './pane-pool';
 import { HELD_NEXT, QUEUED_NEXT } from '../actions/pane/queue';
 import { NO_PROJECT_FOLDER } from '../projects/page-folder';
 import { project, readyRequests } from './session-requests-fixture';
+import { STOP_GRACE_MS } from './stop-notices';
+import { BUDGET_LET_GO } from './budget-hold';
+import { REVIEW_HELD } from '../../shared/workers/done-report';
 
 // The pane pool as the session command reaches it: `pane start`, `queue`, `unqueue`, the cap on
 // `run`, and the slots its workers hold and free. The pool's own decisions are pane-pool.test.ts's
@@ -254,5 +257,34 @@ describe('a CI wait', () => {
     const { ask } = capped(0);
     expect(await ask(['ci', '2:0', 'wait', '41'])).toEqual({ ok: true, output: '' });
     expect(await ask(['ci', '2:0', 'resume', '41'])).toEqual({ ok: true, output: '' });
+  });
+});
+
+describe('the usage cap', () => {
+  // Five reviews waited 39 to 53 minutes behind the cap while main read only that each review starts next.
+  it('says once that it holds the queue, in the done notice of the worker whose review it holds, and when it lets go', async () => {
+    const fake = project();
+    let budget: string | null = null;
+    const status: string[] = [];
+    const cards = () => boardOf(['c1']);
+    fake.ports.pool = { ...fake.ports.pool, budget: () => budget, board: cards, drainBoard: cards, status: (text, stays) => { status.push(`${stays} ${text}`); } };
+    fake.ports.paneCard = (id) => (id === '2:1' ? { id: 'c1', title: 'Fix it', column: 'Review', branch: 'fix-it' } : undefined);
+    const answer = readyRequests(fake.ports);
+    await answer({ directory: '/work/api', args: ['start', 'fix it'] });
+    budget = '45% used, weekly cap 42%: 3 points over the cap';
+    const review = { dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 'c1', after: null, first: false, work: { kind: 'review' } };
+    await answer.pool.start.call(review);
+    answer.pool.drain();
+    const holds = `The usage cap holds the queue: ${budget}. Held: q2 review c1 in api.`;
+    expect(fake.told).toEqual([`2 ${holds}`]);
+    expect(status).toEqual([`true ${holds}`]);
+    answer.notify('2:1', 'done', NOTHING_WAITING);
+    vi.advanceTimersByTime(STOP_GRACE_MS);
+    await settled();
+    expect(fake.told[1]).toContain(`no open pr\t${REVIEW_HELD}.`);
+    budget = null;
+    answer.pool.drain();
+    expect(fake.told).toContain(`2 ${BUDGET_LET_GO}`);
+    expect(status).toEqual([`true ${holds}`, `false ${BUDGET_LET_GO}`]);
   });
 });

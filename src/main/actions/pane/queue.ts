@@ -8,6 +8,7 @@ import { action, bind, isNeedless, isRefused, type BoundAction } from '../action
 import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
+import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
 // and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued
@@ -39,6 +40,12 @@ type PanePool = SavedQueue & {
   // entry had started, with nothing saying where it went.
   // ponytail: never trimmed, a line per start for the run (KBs); drop the oldest past a few hundred if it shows.
   settled: Map<string, string>;
+  // The mains told the usage cap holds the queue (budget-hold.ts), and the budget's last answer in the
+  // drain under way, undefined until it asks.
+  budgetHeld: BudgetHeld;
+  // The entries it held at that drain, by id: one waiting on a reason of its own is not among them.
+  budgetHolds: ReadonlySet<string>;
+  budgetRead: string | null | undefined;
 };
 
 export type PaneQueuePorts = {
@@ -70,6 +77,8 @@ export type PaneQueuePorts = {
   gone(entry: QueueEntry): void;
   // A notice to the main of that page, behind whatever it is doing.
   tell(dispatcherPath: string, text: string): void;
+  // A line on the status bar, kept there while `stays`; an empty one clears it.
+  status(text: string, stays: boolean): void;
   // A start that failed, in the friction log (docs/friction).
   friction(draft: FrictionDraft): void;
   now(): number;
@@ -104,8 +113,9 @@ function standing(ports: PaneQueuePorts): Parameters<typeof nextToStart> {
     if (!boards.has(projectPath)) boards.set(projectPath, ports.drainBoard(projectPath));
     return boards.get(projectPath) ?? null;
   };
+  const budget = () => (ports.pool.budgetRead = ports.budget());
   return [
-    ports.pool.entries, taken(ports), ports.cap(), ports.budget,
+    ports.pool.entries, taken(ports), ports.cap(), budget,
     (entry) => readiness(entry, ports.open, () => boardOf(entry.projectPath)),
   ];
 }
@@ -187,6 +197,7 @@ type Drained = { own?: Promise<{ output: string } | Refused>; waits: QueueWaits 
 // start or drop of the entry the caller is answering for, which is told nothing.
 export function drainQueue(ports: PaneQueuePorts, answering: string | null = null, changed = false): Drained {
   let own: Drained['own'];
+  ports.pool.budgetRead = undefined;
   for (;;) {
     if (resumeOne(ports)) continue;
     const step = next(ports);
@@ -194,6 +205,7 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
       const reasons = reasonsKey(step.held);
       if (changed || reasons !== ports.pool.reasons) save(ports);
       ports.pool.reasons = reasons;
+      tellBudget(ports, step.held);
       return { own, waits: step.held };
     }
     const entry = 'drop' in step ? step.drop : step.start;
@@ -210,6 +222,15 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
       if (quiet) own = started;
     }
   }
+}
+
+// The usage cap starting or stopping to hold the queue, said to the mains it holds and on the status bar.
+function tellBudget(ports: PaneQueuePorts, waits: QueueWaits): void {
+  const said = budgetNotices(ports.pool.budgetHeld, ports.pool.budgetRead, ports.pool.entries, waits);
+  ports.pool.budgetHeld = said.held;
+  ports.pool.budgetHolds = said.holds;
+  for (const { path, text } of said.tell) ports.tell(path, text);
+  if (said.status !== null) ports.status(said.status.text, said.status.stays);
 }
 
 // The first worker whose slot may come back given it back, its CI wait over, or false for none.
@@ -335,6 +356,8 @@ export type PanePoolActions = {
   // A start that never queues (`pane run` into a pane main holds, on that project's page): why the
   // queue's gates refuse it (startHeld), or the start run with its slot held until it settles.
   hold<T>(projectPath: string, start: () => Promise<T>): Promise<T> | string;
+  // Whether this card's review is queued while the usage cap holds the queue, for its worker's done notice.
+  reviewHeld(cardId: string): boolean;
   // A worker's CI wait begun and over (ci-wait.ts), and how many it has now, for holdsSlot.
   ciWait: BoundAction;
   ciResume: BoundAction;
@@ -352,7 +375,7 @@ export type PanePoolActions = {
 // Main's wiring for the pool: the saved queue read once, in the order it starts (a file written
 // before reviews went first starts its reviews first all the same), its actions bound on it.
 export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>): PanePoolActions {
-  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS), settled: new Map() } };
+  const ports: PaneQueuePorts = { ...main, pool: { ...saved, entries: inStartOrder(saved.entries), starting: new Map(), held: [], ready: false, ciWaits: new Map(), resuming: [], reasons: reasonsKey(NO_WAITS), settled: new Map(), budgetHeld: null, budgetHolds: new Set(), budgetRead: undefined } };
   const drain = () => { drainQueue(ports); };
   return {
     start: bind(paneStart, ports),
@@ -363,6 +386,7 @@ export function panePool(saved: SavedQueue, main: Omit<PaneQueuePorts, 'pool'>):
       return { entries: ports.pool.entries.map((entry) => ({ entry, waits: waits.each.get(entry.id) ?? null })), held: waits.all };
     },
     drain,
+    reviewHeld: (cardId) => ports.pool.entries.some((entry) => entry.work.kind === 'review' && entry.cardId === cardId && ports.pool.budgetHolds.has(entry.id)),
     ciWait: bind(paneCiWait, ports),
     ciResume: bind(paneCiResume, ports),
     ciWaits: (id) => liveWaits(ports.pool.ciWaits.get(id) ?? [], ports.alive).length,

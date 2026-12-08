@@ -236,9 +236,10 @@ export type DashboardBridge = {
   // A finished worker `pane landed` closed (session-worktrees.ts), or the kept shells pane.reap ended or
   // kept back: said as a passing notice main has already logged.
   onPaneReleased(listener: (text: string) => void): void;
-  // The installed /pr-loop is behind its checkout's origin, or install.sh has not been rerun since a pull
-  // (review-loop-install.ts): said at launch and at each review start, and kept on the bar.
-  onReviewLoopNotice(listener: (text: string) => void): void;
+  // A line main puts on the status bar under its owner, kept there while `stays`: the installed /pr-loop
+  // behind its checkout (review-loop-install.ts), said at launch and at each review start, and the usage
+  // cap holding the pane pool's queue or letting go of it (budget-hold.ts).
+  onStatusNotice(listener: (owner: string, text: string, stays: boolean) => void): void;
   onData(listener: (id: string, data: string) => void): void;
   // A shell spawned in the pane: every start after its first is a restart (pane-shells.ts's spawn).
   onStart(listener: (id: string) => void): void;

@@ -37,6 +37,7 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
     drainBoard: () => (counts.unreadable ? null : board),
     begin: (entry: QueueEntry) => new Promise((resolve) => { begun.push(entry.id); pending.set(entry.id, resolve); }),
     friction: (draft) => { friction.push(draft); },
+    status: () => undefined,
     tell: (dispatcherPath, text) => { told.push(`${dispatcherPath}: ${text}`); },
     now: () => Date.parse('2026-11-26T12:00:00.000Z'),
     // card.move refuses while any card file does not parse, as move.ts does.

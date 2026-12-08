@@ -18,7 +18,9 @@ right](docs/screenshots/terminals.png)
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
   its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool
   holds them to 4 running in a project and 8 in all (`workers.cap`, `workers.totalCap`); a start
-  past either is queued and starts when a slot frees. `--model`, `--effort` and `--mode` on `pane
+  past either is queued and starts when a slot frees. When the usage cap holds the queue, main and
+  the status bar hear it once, with the usage, the cap and the `budget --cap` that lets it go, and
+  again when it does. `--model`, `--effort` and `--mode` on `pane
   start`, `pane run` and `board ship` choose what the worker runs on (`workers.model` and
   `workers.effort` are the defaults); `dashboard workers --every-model fable` puts every worker,
   review round, resume and subagent on one model from the next start, and `--every-model none`

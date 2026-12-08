@@ -20,7 +20,7 @@ describe('poolPorts', () => {
     const folder = temporaryFolder('dashboard-queue-');
     let settings = defaultSettings(false);
     let told = 0;
-    const ports = poolPorts(folder, () => settings, cards, () => { told += 1; });
+    const ports = poolPorts(folder, () => settings, cards, () => { told += 1; }, () => undefined);
     expect(ports.saved).toEqual({ next: 1, entries: [] });
     ports.save({ next: 2, entries: [ship] });
     expect(readQueue(path.join(folder, 'pane-queue.json'))).toEqual({ next: 2, entries: [ship] });
@@ -37,7 +37,7 @@ describe('poolPorts', () => {
     const cardsFolder = path.join(boardFolderPath(project), 'cards');
     mkdirSync(cardsFolder, { recursive: true });
     writeFileSync(path.join(cardsFolder, 'a.json'), '{ half saved');
-    const ports = poolPorts(temporaryFolder('dashboard-queue-'), () => defaultSettings(false), cards, () => undefined);
+    const ports = poolPorts(temporaryFolder('dashboard-queue-'), () => defaultSettings(false), cards, () => undefined, () => undefined);
     expect(ports.board(project)).not.toBeNull();
     expect(ports.drainBoard(project)).toBeNull();
   });
@@ -47,7 +47,7 @@ describe('poolPorts', () => {
     const folder = temporaryFolder('dashboard-queue-');
     writeFileSync(path.join(folder, 'file'), '');
     let told = false;
-    const ports = poolPorts(path.join(folder, 'file'), () => defaultSettings(false), cards, () => { told = true; });
+    const ports = poolPorts(path.join(folder, 'file'), () => defaultSettings(false), cards, () => { told = true; }, () => undefined);
     expect(() => ports.save({ next: 1, entries: [] })).not.toThrow();
     // The queue changed in this run all the same, so the popup is told.
     expect(told).toBe(true);
