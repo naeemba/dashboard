@@ -25,7 +25,9 @@ export function noticeHold() {
   const carriers = new Map<number, { id: string; texts: string[] }>();
   return {
     hold(slot: number, text: string): void {
-      held.set(slot, [...(held.get(slot) ?? []), text]);
+      const texts = held.get(slot);
+      if (texts) texts.push(text);
+      else held.set(slot, [text]);
     },
     // `content` sent by `send`, which answers its message id, with the slot's held notices before it.
     carry(slot: number, content: ChatContent, send: (content: ChatContent) => string): string {

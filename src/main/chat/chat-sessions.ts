@@ -383,7 +383,11 @@ export function registerChatSessions(
 
   // A prompt for this page's session, stamped with the uuid the session's queue reports it by. One sent
   // mid-turn waits in that queue (chat-decision-7), so it never cuts into what the session is doing.
+  // Whatever information-only notices are held for the slot ride in front of it (notice-hold.ts).
   function send(slot: number, content: ChatContent): string {
+    return holds.carry(slot, content, (carried) => queue(slot, carried));
+  }
+  function queue(slot: number, content: ChatContent): string {
     const id = randomUUID();
     const projectPath = pageFolder(host, slot);
     if (isRefused(projectPath)) return id;
@@ -410,7 +414,7 @@ export function registerChatSessions(
     query(slot)?.then((running) => running.interrupt()).catch(() => undefined);
   }
   registerChatChannels(table, {
-    host, send: (slot, content) => holds.carry(slot, content, (carried) => send(slot, carried)), withdraw, conversation, working: turns.has,
+    host, send, withdraw, conversation, working: turns.has,
     running: (slot, projectPath) => running(slot, projectPath).then((session) => session.query),
     session: query,
     interrupt,
@@ -553,7 +557,7 @@ export function registerChatSessions(
         return '';
       }
       host.delivering(slot);
-      return holds.carry(slot, [{ type: 'text', text: notice }], (carried) => send(slot, carried));
+      return send(slot, [{ type: 'text', text: notice }]);
     },
     // One of those taken back while it still waits in the queue: a worker's report read after its notice.
     withdraw,
