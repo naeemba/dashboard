@@ -311,3 +311,24 @@ installed here to check. What `TMPDIR` does not move: a tool that names `/tmp` i
 Folder names are hashes of the pane's key, not readable names, so a socket a tool makes inside
 (tsx's `<pid>.pipe`, ssh-agent's) stays under the 104-byte socket path limit on macOS.
 
+
+## command-decision-16: A new build's note to main is read off the tools, not the release notes
+
+2026-12-08. A main whose conversation began on 2.69.1 told the person for an hour it had no way to
+set the workers' model; the build it ran under had `--model` on `pane start` and a settings field,
+and a session on 2.70.0 used 5 of 21 browser tools, never the verbs the new build added. So when
+the app launches on a build whose tools differ from the last launch's, each main is told what was
+added, once, as information only (chat-decision-19): it rides in front of the next message that
+wakes main, costing no turn of its own.
+
+What was added is the difference between the tool table (`DASHBOARD_TOOLS`) this build carries and
+the one the last launch recorded in userData's `command-surface.json`: each new verb with its
+description, each new parameter of an old one with its own. The release notes were the card's first
+idea and were passed over: they are pull request titles, which name a feature, never a flag, and a
+local build (`rebuild.sh`) has none. The tool table holds every verb a session uses, each flag a
+parameter, and `mcp-tools.test.ts` already fails a verb on a usage that is missing from it.
+
+The first launch in a userData folder records the table and says nothing: it has no build before it
+to compare with. An older build installed over a newer one adds nothing and says nothing. A
+project's main is told once a launch however often its page opens; a project closed before its
+main read the note drops it with the page's other held notices.
