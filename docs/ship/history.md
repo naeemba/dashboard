@@ -105,3 +105,7 @@ One line per merged change: date and why.
 - 2026-12-04 — A review whose agent dies at work before its loop finishes is restarted once, at
   re-review when the loop's threads are on the pull request, and main is told; a second death
   stops it: on 2026-12-02 main wrote the ledger review's resume prompt by hand after an OOM kill
+- 2026-12-08 — A merge of the base that keeps what the branch adds no longer reads as unseen work
+  when git places an added block elsewhere: new-crm #1444, merged with main for a conflict after its
+  loop finished, had its `}` lines shown at the other end of an added JSON block and got a second
+  9-minute loop

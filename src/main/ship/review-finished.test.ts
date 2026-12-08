@@ -86,6 +86,14 @@ describe('reviewFinished after a merge of the base', () => {
     expect(await reviewFinished(run(mergeOf('base', branchDiff('9,1'))), '/w', 12, 1000)).toBe(true);
   });
 
+  // new-crm #1444: the branch added a block whose last lines match the lines before it, and with
+  // main's changes around it git showed the same block starting at those lines instead.
+  it('reads the same added lines placed elsewhere by git as seen', async () => {
+    const diff = (at: string, lines: string) => `diff --git a/app.json b/app.json\n--- a/app.json\n+++ b/app.json\n@@ -${at},0 +${at},3 @@\n${lines}`;
+    const merge = { ...mergeOf('base', diff('3', '+"b": {\n+  x\n+},')), 'git diff -U0 fork merge^1': diff('2', '+  x\n+},\n+"b": {') };
+    expect(await reviewFinished(run(merge), '/w', 12, 1000)).toBe(true);
+  });
+
   // The worker took main's side of a conflict: the merge's combined diff is empty, the branch's change is gone.
   it('reads a conflict resolved by taking the base\'s side as new work', async () => {
     expect(await reviewFinished(run(mergeOf('base', '')), '/w', 12, 1000)).toBe(false);
