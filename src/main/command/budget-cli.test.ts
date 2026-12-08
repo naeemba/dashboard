@@ -17,9 +17,9 @@ describe('budgetVerdict', () => {
   it('is under below the cap and over at or above it', () => {
     expect(budgetVerdict(() => reading(64, NOW - 3 * 60_000), cap(74), NOW))
       .toMatchObject({ exitCode: 0, line: expect.stringMatching(/^64% of the 7-day usage used, weekly cap 74%, read .+: under the cap$/) });
-    expect(budgetVerdict(() => reading(74, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: at the cap$/) });
-    expect(budgetVerdict(() => reading(75, NOW), cap(74), NOW).line).toMatch(/: 1 point over the cap$/);
-    expect(budgetVerdict(() => reading(80.5, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: 6.5 points over the cap$/) });
+    expect(budgetVerdict(() => reading(74, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: at the cap: a cap above 74% lets it go \(`budget --cap <n>`\)$/) });
+    expect(budgetVerdict(() => reading(75, NOW), cap(74), NOW).line).toMatch(/: 1 point over the cap: a cap above 75% /);
+    expect(budgetVerdict(() => reading(80.5, NOW), cap(74), NOW)).toMatchObject({ exitCode: 1, line: expect.stringMatching(/: 6.5 points over the cap: a cap above 80.5% /) });
   });
 
   it('cannot say with no cap, no file or a broken file', () => {
@@ -50,7 +50,9 @@ describe('the pace', () => {
     expect(budgetVerdict(() => reading(64, TUESDAY, RESET), pace(), TUESDAY)).toEqual({
       exitCode: 0, line: "64% of the 7-day usage used, today's cap 71.4% (pace, day 5 of 7 since the reset), read just now: under the cap",
     });
-    expect(budgetVerdict(() => reading(72, TUESDAY, RESET), pace(), TUESDAY).exitCode).toBe(1);
+    expect(budgetVerdict(() => reading(72, TUESDAY, RESET), pace(), TUESDAY)).toMatchObject({
+      exitCode: 1, line: expect.stringMatching(/: 0.6 points over the cap: a pace putting today's cap above 72% lets it go \(`budget --pace <n>`\)$/),
+    });
     expect(budgetVerdict(() => reading(71.4, TUESDAY, RESET), pace(), TUESDAY).exitCode).toBe(1);
     expect(budgetVerdict(() => reading(40, TUESDAY, RESET), pace(8), TUESDAY).exitCode).toBe(1);
     expect(budgetVerdict(() => reading(99, RESET - 60_000, RESET), pace(), RESET - 60_000).exitCode).toBe(0);

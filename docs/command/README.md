@@ -147,8 +147,10 @@ cap being `budget.dailyShare` (a seventh of 100 when unset) for each local
 calendar day begun since the weekly reset, so with a reset on Friday at 15:30
 Tuesday is day 5 and its cap 71.4%; or none. It prints the share used, which
 limit applies with today's figure, and how old the reading is, and exits 0
-under, 1 at or over, saying how many points over (`3 points over the cap`), so
-a raise clears it at once, and 2 when it cannot say: no cap set, no file, a file that
+under, 1 at or over, saying how many points over and the limit that lets it go,
+by the flag that sets the limit in force
+(`3 points over the cap: a cap above 45% lets it go`: at 45 it still holds, as
+1 is at or over), and 2 when it cannot say: no cap set, no file, a file that
 does not read, a pace with no `resetsAt`, a reading older than 30 minutes, or
 one dated more than 5 minutes ahead (a clock that was wrong when it wrote).
 With none it exits 0 without reading. The file is written only while some
@@ -158,8 +160,8 @@ is never under. `budget --cap <n>` sets the cap (above 0, at most 100) and
 pace; the settings screen's Budget rows set the same; a running app takes the
 change at once. Main's prompt tells it to run `budget` before each round of a
 long loop and stop on anything but 0, and reading it is allowed in every session
-the app starts; `--cap` and `--pace` are asked (command-decision-6). It needs no app and no
-gh.
+the app starts; `--cap` and `--pace` are asked (command-decision-6). It needs no
+app and no gh.
 
 `session` is another name for `pane`. `dashboard` with no words prints the usage, as
 `dashboard --help` does, and `dashboard --version` the stamp built into the command, the installed

@@ -213,12 +213,11 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   then nothing starts and `pane queue` says why; with no limit set, the budget
   never holds the queue.
 - Given the usage cap starts holding queued starts, then the main of each
-  project with one held is told once, with the usage, the cap, what is held and
-  `budget --cap <n>`, and the status bar keeps that line; a main whose start is
-  queued later while it holds is told then. When it lets go, each main told
-  hears so and the bar says it in passing. A worker whose card's review waits
-  behind it ends its done notice's row in `review queued behind the usage cap`
-  (`budget-hold.ts`).
+  project with one held is told once, with the budget's verdict line (the usage,
+  the cap and what lets it go) and what is held, and the status bar keeps that line; a main whose
+  start is queued later while it holds is told then. When it lets go, each main told hears so and
+  the bar says it in passing. A worker whose card's review waits behind it ends its done notice's
+  row in `review queued behind the usage cap` (`budget-hold.ts`).
 - Given q1 waiting on its --after card and q2 for a slot in api, when main runs
   `pane queue` or opens the workers popup, then each entry's line ends in its
   own reason, `after "<card title>"` and `waits for a slot: …`, and there is no

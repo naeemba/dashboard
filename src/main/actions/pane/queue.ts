@@ -228,7 +228,7 @@ export function drainQueue(ports: PaneQueuePorts, answering: string | null = nul
 function tellBudget(ports: PaneQueuePorts, waits: QueueWaits): void {
   const said = budgetNotices(ports.pool.budgetHeld, ports.pool.budgetRead, ports.pool.entries, waits);
   ports.pool.budgetHeld = said.held;
-  ports.pool.budgetHolds = new Set(said.held === null ? [] : ports.pool.entries.filter(({ id }) => !waits.each.has(id)).map(({ id }) => id));
+  ports.pool.budgetHolds = said.holds;
   for (const { path, text } of said.tell) ports.tell(path, text);
   if (said.status !== null) ports.status(said.status.text, said.status.stays);
 }

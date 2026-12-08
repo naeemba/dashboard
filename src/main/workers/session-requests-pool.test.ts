@@ -275,7 +275,7 @@ describe('the usage cap', () => {
     const review = { dispatcherPath: '/work/api', projectPath: '/work/api', cardId: 'c1', after: null, first: false, work: { kind: 'review' } };
     await answer.pool.start.call(review);
     answer.pool.drain();
-    const holds = `The usage cap holds the queue: ${budget}. Held: q2 review c1 in api. Raise it with \`budget --cap <n>\`.`;
+    const holds = `The usage cap holds the queue: ${budget}. Held: q2 review c1 in api.`;
     expect(fake.told).toEqual([`2 ${holds}`]);
     expect(status).toEqual([`true ${holds}`]);
     answer.notify('2:1', 'done', NOTHING_WAITING);
