@@ -1,0 +1,11 @@
+{
+  "id": "db087393-2b11-4cd9-b34e-f11a7b822f0b",
+  "title": "Heavy-run hand-back keeps 'time (' before a cd, returning an unbalanced job line",
+  "notes": "A cd reached through time before its bracket is pushed with time ( included, so heavyPart hands back an unbalanced line: 'sed -i s/a/b/ x.ts && time (cd web && pnpm test)' registers 'time (cd web && pnpm test', and the job dies on a bash syntax error. Fix: push the cd's text from its verb on (the pattern parentheses uses) in heavyParts, src/main/workflow/heavy-runs.ts. Issue: https://github.com/naeemba/dashboard/issues/603 Review: https://github.com/naeemba/dashboard/pull/601#discussion_r4839949746",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-08T11:20:22.422Z",
+  "updatedAt": "2026-12-08T11:20:22.422Z",
+  "column": "Backlog",
+  "order": 29
+}
