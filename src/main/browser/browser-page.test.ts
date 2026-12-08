@@ -187,6 +187,11 @@ describe('type', () => {
     await expect(fakePage({ 'Runtime.evaluate': { result: { value: null } } }).page.ports.focusedField(4)).resolves.toBeNull();
   });
 
+  it('fails, rather than refusing or typing, when what has focus cannot be read', async () => {
+    await expect(fakePage({ 'Runtime.evaluate': { exceptionDetails: { text: 'Uncaught' } } }).page.ports.focusedField(4))
+      .rejects.toThrow('what has focus in tab 4 could not be read: Uncaught');
+  });
+
   it('says a node the page hid since the snapshot is stale, not the protocol\'s "not focusable"', async () => {
     const { page, sent } = fakePage({ 'DOM.focus': new Error('Element is not focusable') });
     await expect(page.ports.act(4, { kind: 'type', node: inPage(7), text: 'red' }))
