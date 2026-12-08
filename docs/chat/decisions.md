@@ -414,3 +414,29 @@ from the warm rule.
   each takes 36 to 94 seconds, and a notice arriving then queues behind it.
 - **Mains only**, and `0` turns it off. Workers keep `idleCompaction: false` (workers-decision-12);
   no keep-warm pings, and no `/compact` typed into a terminal pane.
+
+## chat-decision-19: Information-only notices ride along with the next message that wakes main
+
+**A notice that only says something began or waits, a review started, a review held on an agent at
+work or paused, a queued start started, is marked information only where it is built
+(`informationOnly` in `src/main/chat/notice-hold.ts`) and never typed into main by itself: it is
+held, and goes in one block before the next notice that wakes main, or the next message you type.**
+Measured over 7 days of session logs (2026-12-08): about 18% of all usage was mains answering app
+notices, each wake re-reading a 200k+ context for a one-line acknowledgement; one main took 5 empty
+turns in 12 seconds on review-started notices.
+
+- **Marked where built, not matched on text.** `reviewStartedNotice`, `reviewHeldNotice` and the
+  queue's `started` line return an `InformationOnly`; every other notice is plain text and wakes
+  main.
+- **A hold that does not end by itself wakes main.** A missing `/pr-loop` or a failed swap asks main
+  to act; a hold on a working agent passes on its own.
+- **Held while main is busy too.** A notice queued behind a turn still costs a turn of its own once
+  that one ends.
+- **Never in front of a slash command**, which must stay the message's first text: they wait for the
+  next message.
+- **Put back when withdrawn.** The last message that carried them, withdrawn by Up or by a worker's
+  report read before its notice, holds them again. A closed project drops them.
+- **They can wait indefinitely.** Nothing wakes main for them alone: a start nobody follows up is
+  read with whatever comes next.
+- **Out of scope:** Claude Code's own background-Bash task notifications (a `pr land` verdict) are
+  the harness's.

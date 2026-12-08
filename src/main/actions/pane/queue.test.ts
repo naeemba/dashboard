@@ -8,6 +8,7 @@ import type { SavedQueue } from '../../workers/pane-queue-store';
 import { HELD_NEXT, panePool, QUEUED_NEXT, type PaneQueuePorts } from './queue';
 import { needless } from '../action';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
+import { noticeText, wakesMain } from '../../chat/notice-hold';
 
 // A total cap of `total`, no cap per project.
 const total = (cap: number) => () => ({ project: null, total: cap });
@@ -38,7 +39,7 @@ function pool(over: Partial<Omit<PaneQueuePorts, 'pool'>> = {}, saved: SavedQueu
     begin: (entry: QueueEntry) => new Promise((resolve) => { begun.push(entry.id); pending.set(entry.id, resolve); }),
     friction: (draft) => { friction.push(draft); },
     status: () => undefined,
-    tell: (dispatcherPath, text) => { told.push(`${dispatcherPath}: ${text}`); },
+    tell: (dispatcherPath, notice) => { told.push(`${dispatcherPath}: ${noticeText(notice)}${wakesMain(notice) ? '' : ' (held)'}`); },
     now: () => Date.parse('2026-11-26T12:00:00.000Z'),
     // card.move refuses while any card file does not parse, as move.ts does.
     move: async (_projectPath, cardId, column) => {
@@ -124,7 +125,7 @@ describe('pane.start', () => {
     await finish('q2', { refused: 'card a has no worktree' });
     expect(begun).toEqual(['q1', 'q2', 'q3']);
     await finish('q3');
-    expect(told).toEqual(['/work/api: q3 started: started q3']);
+    expect(told).toEqual(['/work/api: q3 started: started q3 (held)']);
     expect(saves.at(-1)).toEqual({ next: 4, entries: [] });
   });
 
@@ -204,7 +205,7 @@ describe('pane.start', () => {
     await start({ dispatcherPath: '/manager', cardId: 'a', work: { kind: 'review' } });
     await finish('q1');
     await finish('q2', { output: 'review started for "A", pull request #12' });
-    expect(told).toEqual(['/manager: q2 started: review started for "A", pull request #12']);
+    expect(told).toEqual(['/manager: q2 started: review started for "A", pull request #12 (held)']);
   });
 
   it('drops a card finished while it waited, and tells its main', async () => {

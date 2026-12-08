@@ -88,3 +88,6 @@ One line per merged change: date and why.
 - 2026-12-07 — A main over 150k tokens is compacted by the app after 50 idle minutes while its cache
   is warm, or ahead of the next notice once it is cold: a main woken after an hour rewrote its whole
   context, 3.2% of the week's tokens (chat-decision-18)
+- 2026-12-08 — A review started or held on a working agent, and a queued start started, no longer
+  wake main: they ride along with its next notice or your next message, since about 18% of a week's
+  usage was mains acknowledging app notices (chat-decision-19)

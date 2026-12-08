@@ -1,8 +1,11 @@
 // What the project's main is told of a review the app starts or holds (review-flow.ts), so main never
 // polls for a start: every start says so, and a hold nobody is waiting on says why, once per reason.
+// A start, and a hold that passes by itself, are information only: main hears them with the next notice
+// that wakes it (notice-hold.ts), not in a turn of their own.
+import { informationOnly, type InformationOnly, type MainNotice } from '../chat/notice-hold';
 
-export function reviewStartedNotice(title: string, pullRequest: number, pane: string): string {
-  return `The review of "${title}" started on pull request #${pullRequest} in pane ${pane}.`;
+export function reviewStartedNotice(title: string, pullRequest: number, pane: string): InformationOnly {
+  return informationOnly(`The review of "${title}" started on pull request #${pullRequest} in pane ${pane}.`);
 }
 
 // A review whose agent died, restarted once, stopped at a second death, or refused (review-restart.ts).
@@ -31,8 +34,11 @@ export function workingRefusal(title: string, pane: string, pause: string | null
     + 'stop anything it left running, such as a dev server, if its work is done';
 }
 
-export function reviewHeldNotice(title: string, pullRequest: number | null, reason: string): string {
-  return `The review of "${title}"${pullRequest === null ? '' : ` (pull request #${pullRequest})`} is held: ${reason}.`;
+// `passes` is whether the hold ends by itself, an agent at work or paused; one that does not, a missing
+// /pr-loop or a failed swap, asks main to act and wakes it.
+export function reviewHeldNotice(title: string, pullRequest: number | null, reason: string, passes: boolean): MainNotice {
+  const text = `The review of "${title}"${pullRequest === null ? '' : ` (pull request #${pullRequest})`} is held: ${reason}.`;
+  return passes ? informationOnly(text) : text;
 }
 
 // Which holds main has been told, so the sweep's tick every five seconds says each reason once. A new

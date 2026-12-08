@@ -177,14 +177,17 @@ Whether its loop already finished is read off the merge request's notes through 
   `The review of "<title>" started on pull request #12 in pane 0:3.`,
   once: the pane queue leaves a review's start to it when that main queued it, and a review the
   manager or another page's main queued is also told to that main as `q2 started: …`
-  (`review-notices.test.ts`, `queue.test.ts`).
+  (`review-notices.test.ts`, `queue.test.ts`). Both are information only: held for the next notice
+  that wakes main, never a turn of their own (chat-decision-19).
 - Given a finished card whose worker ended its turn but is paused on a background task it left
   running, when the sweep looks and a start follows the pause (`review.autoLoop` on, or a start by
   hand waiting on a dirty worktree, and the card not already tried), then main is told once that
   the review is held and on what (`waiting on 1 background task (pnpm dev)`), and `board review` is
   refused naming the pane and the same tasks; with no start to follow, main is told nothing and the
   refusal says to start the review again once the pause ends; any other hold of a start the
-  sweep made is told to main once per reason too (`review-notices.test.ts`).
+  sweep made is told to main once per reason too (`review-notices.test.ts`). A hold that ends by
+  itself, an agent at work or paused, is information only (chat-decision-19); a missing `/pr-loop`
+  or a failed swap wakes main.
 - Given the sweep saw a card's agent stopped, when the review start finds it back at work (it
   stopped for its background agents), then nothing is marked and a later tick starts the review,
   after its pane closes too (#300, #313; `review-flow.test.ts`).

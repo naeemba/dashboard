@@ -9,6 +9,7 @@ import { paneCiResume, paneCiWait } from './ci-wait';
 import { isFilledText, isFilledTextOrNull } from '../input';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 import { budgetNotices, type BudgetHeld } from '../../workers/budget-hold';
+import { informationOnly, noticeText, type MainNotice } from '../../chat/notice-hold';
 
 // The app-held pane pool (workers-decision-11): every start of new work, from `pane start`, a ship
 // and a review, goes through pane.start, which starts it now when a slot is free and nothing is queued
@@ -76,7 +77,7 @@ export type PaneQueuePorts = {
   // An entry taken out without starting, dropped or withdrawn, for what waited on its start.
   gone(entry: QueueEntry): void;
   // A notice to the main of that page, behind whatever it is doing.
-  tell(dispatcherPath: string, text: string): void;
+  tell(dispatcherPath: string, notice: MainNotice): void;
   // A line on the status bar, kept there while `stays`; an empty one clears it.
   status(text: string, stays: boolean): void;
   // A start that failed, in the friction log (docs/friction).
@@ -163,7 +164,8 @@ function begin(ports: PaneQueuePorts, entry: QueueEntry, quiet: boolean): Promis
     // (review-flow.ts), so it is not said twice here when that main is the one that asked. Another
     // page's main, the manager's included, still hears it here.
     const toldElsewhere = entry.work.kind === 'review' && !isRefused(result) && entry.dispatcherPath === entry.projectPath;
-    const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : `${entry.id} started: ${result.output}`;
+    // A start that started asks main for nothing: it rides with the next notice that wakes main.
+    const line = isRefused(result) ? `${entry.id} did not start: ${result.refused}` : informationOnly(`${entry.id} started: ${result.output}`);
     if (isRefused(result) && !isNeedless(result)) recordFailedStart(ports, entry, result.refused);
     settle(ports, entry, line, !quiet && !toldElsewhere);
     drainQueue(ports);
@@ -180,8 +182,8 @@ function recordFailedStart(ports: PaneQueuePorts, entry: QueueEntry, refused: st
 }
 
 // How an entry left the queue, kept for `pane queue <id>` and told to its main when `tell`.
-function settle(ports: PaneQueuePorts, entry: QueueEntry, line: string, tell: boolean): void {
-  ports.pool.settled.set(entry.id, line);
+function settle(ports: PaneQueuePorts, entry: QueueEntry, line: MainNotice, tell: boolean): void {
+  ports.pool.settled.set(entry.id, noticeText(line));
   if (tell) ports.tell(entry.dispatcherPath, line);
 }
 

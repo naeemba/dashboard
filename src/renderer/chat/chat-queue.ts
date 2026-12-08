@@ -1,13 +1,15 @@
 import type { ChatContent } from '../../shared/app/bridge';
 import type { ChatImage, QueuedPrompt } from '../../shared/chat/chat-transcript';
 import { isDoneReport } from '../../shared/workers/done-report';
+import { isHeldNotices } from '../../shared/chat/held-notices';
 import { jobResult, resultTitle } from '../../shared/jobs/job-result';
 
 // What a queued prompt is drawn as and what withdrawing it puts back: its text, and its images for
 // the row of thumbnails over the box.
 export function promptParts(content: ChatContent): { text: string; images: ChatImage[] } {
   return {
-    text: content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
+    // The app's held notices riding on it (held-notices.ts) are nobody's words: never put back in the box.
+    text: content.flatMap((block) => (block.type === 'text' && !isHeldNotices(block.text) ? [block.text] : [])).join('\n'),
     images: content.flatMap((block) => (block.type === 'image' ? [{ mediaType: block.source.media_type, data: block.source.data }] : [])),
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { promptParts, queuedText, withdrawable } from './chat-queue';
 import { doneReport } from '../../shared/workers/done-report';
 import { resultText } from '../../shared/jobs/job-result';
+import { heldNoticesText } from '../../shared/chat/held-notices';
 
 // A worker's `pane status` line, as a notice carries it.
 const ROW = '2:1\tterminal 2\tdone\t/work/api';
@@ -26,6 +27,12 @@ describe('withdrawable', () => {
     const notice = { id: 'c', content: [{ type: 'text' as const, text: doneReport('api-terminal-2', '2:1', ROW) }] };
     expect(withdrawable([...queued, notice], '', 0)?.id).toBe('b');
     expect(withdrawable([notice], '', 0)).toBeNull();
+  });
+  it('skips a worker\'s notice carrying the app\'s held notices, and never puts them in the box', () => {
+    const held = { type: 'text' as const, text: heldNoticesText(['The review of "A" started on pull request #12 in pane 0:3.']) };
+    const notice = { id: 'c', content: [held, { type: 'text' as const, text: doneReport('api-terminal-2', '2:1', ROW) }] };
+    expect(withdrawable([...queued, notice], '', 0)?.id).toBe('b');
+    expect(promptParts([held, { type: 'text', text: 'hi' }]).text).toBe('hi');
   });
   it('skips a job\'s result', () => {
     const result = { id: 'd', content: [{ type: 'text' as const, text: resultText({ id: 'j7', command: 'pnpm test', folder: '/w', log: '/l' }, []) }] };
