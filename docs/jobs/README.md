@@ -55,7 +55,11 @@ Now:
   with the `cd` that set its folder, is asked for in a call of its own first;
   what stood after it (`pnpm check && git push`) only once the job has ended,
   behind that same `cd`, in the `( … )` it was written in: a `cd` inside a
-  `( … )` or `sh -c` moves nothing past where that closes.
+  `( … )` or `sh -c` moves nothing past where that closes, in the line handed
+  back too: `(cd web && sed -i … x.ts) && pnpm test` hands back `pnpm test`, and
+  `(cd web && pnpm test) && pnpm lint` keeps its brackets, as does the edit asked
+  for first (`(cd web && sed -i … x.ts)`), or its call would leave the session in web.
+  A bracket inside quotes (`sed -i "s/a)/b/"`) opens or closes no subshell.
   A pipe to `tail` reads the run's output and is not named. The edit never runs with
   only the check refused: the hook answers for the whole call
   (jobs-decision-13).

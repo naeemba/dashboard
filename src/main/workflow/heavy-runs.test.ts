@@ -375,6 +375,15 @@ describe('heavyPart', () => {
     ['(cd web && pnpm test)', 'cd web && pnpm test'],
     ["bash -c 'cd web && pnpm build' > build.log", 'cd web && pnpm build'],
     ['cd web && pnpm check; cd ..', 'cd web && pnpm check'],
+    // A cd ends with its subshell or sh -c: the line ran the root suite, not web's.
+    ['(cd web && sed -i s/a/b/ x.ts) && pnpm test', 'pnpm test'],
+    ["bash -c 'cd web && sed -i s/a/b/ x.ts' && pnpm test", 'pnpm test'],
+    ['(\ncd web\nsed -i s/a/b/ x.ts\n) && pnpm test', 'pnpm test'],
+    ['(cd web && pnpm test && cd ..)', 'cd web && pnpm test'],
+    ['(cd web && pnpm test) && pnpm lint', '(cd web && pnpm test) && pnpm lint'],
+    ['pnpm lint && (cd web && pnpm test)', 'pnpm lint && (cd web && pnpm test)'],
+    // A bracket in quotes closes no subshell: the run is still in web.
+    ['(cd web && sed -i "s/a)/b/" x.ts && pnpm test) > out.log', 'cd web && pnpm test'],
     // Run on 2026-12-02 and let through: a subshell's bracket made the program `(pnpm`.
     ['(pnpm exec vitest run 2>&1 | tail -8)', 'pnpm exec vitest run'],
     ['(pnpm lint 2>&1 | tail -5); (pnpm exec vitest run 2>&1 | tail -8)', 'pnpm lint && pnpm exec vitest run'],
@@ -438,6 +447,11 @@ describe('heavyRunGuard', () => {
     expect(reason('pnpm check && git push --force origin main')).not.toContain('first, in a call of its own');
     // An edit before the check runs first, with the cd that sets its folder.
     expect(reason('cd web && sed -i s/a/b/ x.ts && pnpm test')).toContain('Run `cd web && sed -i s/a/b/ x.ts` first, in a call of its own, as you wrote it. Register it with');
+    // One in a subshell that closed before the run keeps its brackets, or its call leaves the session in web.
+    expect(reason('(cd web && sed -i s/a/b/ x.ts) && pnpm test')).toContain(`Run \`(cd web && sed -i s/a/b/ x.ts)\` first, in a call of its own, as you wrote it. Register it with ${jobRunLine('pnpm test')}`);
+    // A subshell the run stands in keeps its brackets, and onlyChecks takes it as the job.
+    expect(reason('sed -i s/a/b/ x.ts && (cd web && pnpm test) && pnpm lint')).toContain(`Register it with ${jobRunLine('(cd web && pnpm test) && pnpm lint')}`);
+    expect(reason('(cd web && sed -i s/a/b/ x.ts && pnpm test)')).toContain('Run `cd web && sed -i s/a/b/ x.ts` first, in a call of its own');
     expect(reason('sed -i s/a/b/ x.ts && pnpm check && git push')).toContain('Run `sed -i s/a/b/ x.ts` first, in a call of its own, as you wrote it. Run `git push` only once the job has ended, never before it. Register it with');
     // What stood after the run keeps that cd too: the refused call never moved there.
     expect(reason('cd web && pnpm test && sed -i s/a/b/ x.ts')).toContain('Run `cd web && sed -i s/a/b/ x.ts` only once the job has ended, never before it. Register it with');

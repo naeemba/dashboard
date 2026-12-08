@@ -58,3 +58,7 @@ One line per merged change: date and why.
 - 2026-12-08 — a job's result ends on how it ended, and the guard refuses `job run --wait` piped or
   in the background and the `job_run` tool to a subagent: review subagents piped the wait through
   `tail`, cutting the verdict, and a subagent's `job_run` woke its worker (jobs-decision-15)
+- 2026-12-08 — the line the guard hands back drops a `cd` whose `( … )` or `sh -c` closed before the
+  run, and brackets one a later run would inherit, as does the edit it asks for first:
+  `(cd web && sed -i … x.ts) && pnpm test` was handed back as `cd web && pnpm test`, web's suite
+  where the line ran the root's

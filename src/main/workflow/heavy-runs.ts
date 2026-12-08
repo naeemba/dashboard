@@ -487,27 +487,31 @@ export function missingFolder(command: string, folder: string, exists: (path: st
   return null;
 }
 
-// The heavy runs of a command line and the `cd`s before them, in order, each unwrapped from its
-// `sh -c` or `find -exec` (allCommands), its subshell, and the wrappers its program is read past (as
-// written, its first heavy reading that starts at no flag or number: `timeout 600 pnpm test` keeps
-// its timeout, `stdbuf -o L pnpm test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its output), joined by
-// `&&`: the line the guard hands back, which onlyChecks takes. The rest of the line is left out.
+// The first reading of a command's bare text that is a heavy run (or meets `test`), past the skipped
+// programs: as written, its first heavy reading that starts at no flag or number.
 const heavyReading = (bare: string, test = runsHeavy) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && test(words));
 
-function heavyParts(command: string): string[] {
-  return allCommands(command).flatMap((part) => {
-    const bare = withoutHeap(bareCommand(part));
-    if (invocation(bare, 'cd') !== null) return [bare];
-    const heavy = heavyReading(bare);
-    return heavy === undefined ? [] : [heavy.rest];
+// The heavy runs of a command line and the `cd`s before them, as a tree of the `( … )` subshells they
+// ran in (subshellTree), a `sh -c` or `find -exec` body being one of its own, each read past the
+// wrappers its program is (heavyReading: `timeout 600 pnpm test` keeps its timeout, `stdbuf -o L pnpm
+// test` and `xargs npx tsc` are their program), its redirects dropped (the job's log takes its
+// output). `heavyPart` writes the tree out with its brackets (written): the line the guard hands back,
+// which onlyChecks takes. The rest of the line is left out.
+// A `cd` holds until its subshell or `sh -c` body ends, read before bareCommand drops the brackets:
+// one with no run after it there goes, so `(cd web && sed -i s/a/b/ x.ts) && pnpm test` hands back
+// `pnpm test`, and one with a run keeps its brackets when a run follows them, so `(cd web && pnpm
+// test) && pnpm lint` still runs its lint where the line did.
+function heavyParts(command: string): Written[] {
+  return subshellTree(simpleCommands(command), (part) => withoutHeap(bareCommand(part)), (bare, open, part) => {
+    const current = open[open.length - 1];
+    const heavy = isCd(bare) ? undefined : heavyReading(bare);
+    if (isCd(bare) || heavy !== undefined) current.push(heavy?.rest ?? bare);
+    for (const nested of nestedCommands(part)) current.push(heavyParts(nested.command));
+    return false;
   });
 }
 
-export function heavyPart(command: string): string {
-  const parts = heavyParts(command);
-  while (parts.length > 0 && invocation(parts[parts.length - 1], 'cd') !== null) parts.pop();
-  return parts.join(' && ');
-}
+export const heavyPart = (command: string): string => written(withoutIdleCds(heavyParts(command)));
 
 // The line an agent registers the command with: its folder and environment go with it. `wait` holds
 // the call until the job ends.
@@ -561,7 +565,7 @@ const COMPOUND = /^(?:(?:for|while|until|if|case)\s|(?:done|fi|esac)$)/;
 // A line's pipelines, one that holds its heavy run inside a `sh -c` or `find -exec` given as that
 // body's own (nestedCommands, as heavyParts and tripped read it): `bash -c 'sed -i … && pnpm test'`
 // is the sed and the run, or the sed would go unnamed. Any other is left as written. A body is handed
-// back in a subshell's brackets, which it is: a `cd` in it ends with it (afterRun).
+// back in a subshell's brackets, which it is: a `cd` in it ends with it (besideRun).
 const aroundRuns = (command: string): string[] => pipelines(command).flatMap((part) => {
   const bodies = simpleCommands(part).flatMap((simple) => nestedCommands(simple)).map((nested) => nested.command);
   return bodies.some(startsHeavyRun) ? bodies.flatMap((body) => aroundRuns(`(${body})`)) : [part];
@@ -572,23 +576,24 @@ const isCd = (part: string) => invocation(part, 'cd') !== null;
 // Commands and the `( … )` subshells they stand in, a subshell being a list of its own.
 type Written = string | Written[];
 
-// A subshell's commands without the `cd`s nothing runs behind; a subshell left empty is dropped, and
-// one that is all its parent holds is read as the parent, since nothing stands after it to move.
-function withoutIdleCds(items: readonly Written[]): Written[] {
-  const kept = items.map((item) => (typeof item === 'string' ? item : withoutIdleCds(item))).filter((item) => item.length > 0);
+// A subshell's commands without the `cd`s nothing runs behind; a subshell left empty or with no cd
+// is spliced into its parent, and one that is all its parent holds is read as the parent, since
+// nothing stands after it to move. `unwrap` false keeps that last one's brackets: a run stands after it.
+function withoutIdleCds(items: readonly Written[], unwrap = true): Written[] {
+  const kept = items.flatMap((item) => {
+    if (typeof item === 'string') return [item];
+    const inner = withoutIdleCds(item);
+    return inner.some((each) => typeof each === 'string' && isCd(each)) ? [inner] : inner;
+  });
   const idle = (item: Written | undefined) => typeof item === 'string' && isCd(item);
   while (idle(kept[kept.length - 1])) kept.pop();
-  return kept.length === 1 && typeof kept[0] !== 'string' ? kept[0] : kept;
+  return unwrap && kept.length === 1 && typeof kept[0] !== 'string' ? kept[0] : kept;
 }
 
-const written = (items: readonly Written[]): string => items.map((item) => (typeof item === 'string' ? item : `(${written(item)})`)).join(' && ');
-
-// What stands after the first heavy run of a line's parts (aroundRuns) and is `named`, in the subshells it was written in
-// (parentheses), behind the `cd`s before it: one inside `( … )` ends at the `)`, wherever that
-// closes, so `(cd web && pnpm test && pnpm lint) && git add .` stages from the folder the line
-// started in, and `pnpm test && (cd web && sed -i … x.ts) && git add .` keeps its brackets. Empty on a
-// line with no heavy run.
-function afterRun(parts: readonly string[], named: (text: string) => boolean): string {
+// The `( … )` subshells a line's parts were written in (parentheses), a subshell being a list in its
+// parent: `push` is given each part's text (`read`), the subshells open around it, innermost last, and
+// the part, and ends the walk by returning true.
+function subshellTree(parts: readonly string[], read: (part: string) => string, push: (text: string, open: Written[][], part: string) => boolean): Written[] {
   const root: Written[] = [];
   const open = [root];
   const enter = () => {
@@ -596,17 +601,36 @@ function afterRun(parts: readonly string[], named: (text: string) => boolean): s
     open[open.length - 1].push(subshell);
     open.push(subshell);
   };
-  let ran = false;
   for (const part of parts) {
-    const text = part.replace(BRACKETS, '');
+    const text = read(part);
     const { before, after } = parentheses(part, isCd(text));
     for (let entered = 0; entered < before; entered += 1) enter();
-    if (startsHeavyRun(text)) ran = true;
-    else if (isCd(text) || (ran && named(text))) open[open.length - 1].push(text);
+    if (push(text, open, part)) break;
     for (let entered = 0; entered < after; entered += 1) enter();
     for (let left = after; left < 0 && open.length > 1; left += 1) open.pop();
   }
-  return ran ? cutShown(written(withoutIdleCds(root))) : '';
+  return root;
+}
+
+const written = (items: readonly Written[]): string => items.map((item) => (typeof item === 'string' ? item : `(${written(item)})`)).join(' && ');
+
+// What stands before or after the first heavy run of a line's parts (aroundRuns) and is `named`, in the subshells it was written in
+// (parentheses), behind the `cd`s before it: one inside `( … )` ends at the `)`, wherever that
+// closes, so `(cd web && pnpm test && pnpm lint) && git add .` stages from the folder the line
+// started in, and `pnpm test && (cd web && sed -i … x.ts) && git add .` keeps its brackets. Empty on a
+// line with no heavy run. Before it, a subshell the run stands in is the run's folder, and one that
+// closed first keeps its brackets: `(cd web && sed -i … x.ts) && pnpm test` runs the sed in them, or
+// its call would leave the session in web for the job.
+function besideRun(parts: readonly string[], named: (text: string) => boolean, side: 'before' | 'after'): string {
+  let ran = false;
+  const root = subshellTree(parts, (part) => part.replace(BRACKETS, ''), (text, open) => {
+    if (startsHeavyRun(text)) ran = true;
+    else if (isCd(text) || (ran === (side === 'after') && named(text))) open[open.length - 1].push(text);
+    if (!ran || side === 'after') return false;
+    for (let at = open.length - 1; at > 0; at -= 1) open[at - 1].splice(-1, 1, ...open[at]);
+    return true;
+  });
+  return ran ? cutShown(written(withoutIdleCds(root, side === 'after'))) : '';
 }
 
 // The commands of a line beside its heavy runs, as written, a heredoc's body and a NODE_OPTIONS heap
@@ -614,7 +638,7 @@ function afterRun(parts: readonly string[], named: (text: string) => boolean): s
 // line's order, for the refusal's opening. `before` stands before the
 // line's first heavy run, with the `cd`s that set its folder, and runs first in a call of its own;
 // `after` stands after it (`pnpm check && git push`), behind the `cd`s before the run that still hold
-// there (afterRun), as the refused call never
+// there (besideRun), as the refused call never
 // moved there, and runs once the job has ended, or the push would go out unchecked. A side is empty when it holds only `cd`s, which the run handed back keeps,
 // only reads the run's output (`pnpm check 2>&1 | tail -20`), which shares its pipeline, or only sets
 // variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as
@@ -631,10 +655,10 @@ function restOfLine(command: string): { rest: string; before: string; after: str
     return cutShown(kept.join(' && '));
   };
   const rest = shown(parts);
-  return { rest, before: first === -1 ? rest : shown(parts.slice(0, first)), after: afterRun(read, named) };
+  return { rest, before: first === -1 ? rest : besideRun(read, named, 'before'), after: besideRun(read, named, 'after') };
 }
 
-// What tripped the guard on a line with a heavy run: its first heavy run, read as heavyParts reads it,
+// What tripped the guard on a line with a heavy run: its first heavy run, read as heavyReading reads it,
 // and why it is one (heavyReason).
 function tripped(command: string): string {
   for (const part of allCommands(command)) {
@@ -708,7 +732,7 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
   return advice === undefined ? undefined : hookRefusal(advice);
 }
 
-// Whether any command of a line, read as heavyParts reads it, runs a check the queue knows (runsCheck).
+// Whether any command of a line, read as heavyReading reads it, runs a check the queue knows (runsCheck).
 const holdsKnownCheck = (command: string) => anyCommand(command, (bare) => heavyReading(withoutHeap(bare), runsCheck) !== undefined);
 
 // Why job run refuses a line onlyChecks does not take: the guard's own refusal of that line, or, for a
