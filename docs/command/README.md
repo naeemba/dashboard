@@ -283,9 +283,10 @@ A tool's description says how to use it, for a session that never reads the skil
 takes `code` inline and a `file` only for a long script, `browser_read` takes `find` for one fact,
 and `browser_click` and `browser_type` answer what changed, so no snapshot is needed after them.
 
-When the app launches on a build whose tools differ from the last launch's, each main is told the
-verbs and parameters it added, once, as a held notice in front of the next message that wakes it
-(command-decision-16). The first launch here, the same build again and an older one say nothing.
+When a project's page opens on a build whose tools differ from the one its main last opened on,
+that main is told the verbs and parameters it added, once, as a held notice in front of the next
+message that wakes it (command-decision-16). A project's first opening, a main starting a new
+conversation, the same build again and an older one say nothing.
 
 ## Teaching Claude
 
@@ -415,9 +416,10 @@ Folders: `src/main/command/`.
 - Given `dashboard`, `dashboard --help` or `dashboard pane --help`, when it
   runs, then the usage prints, the pane's verbs as `pane claim` and so on, it
   exits 0, and no window appears or comes to the front.
-- Given a main on a project page and an app last launched on a build without `workers --model`,
-  when the app launches on one with it, then the next message main gets carries a held notice
-  naming `workers: --model, ...`; a second launch on the same build adds none.
+- Given a project whose main last opened on a build without `workers --model`, closed through a
+  launch on one with it, when its page opens on that build and resumes its conversation, then the
+  next message main gets carries a held notice naming `workers: --model, ...`; a second opening on
+  the same build adds none.
 - Given an installed build, when `dashboard --version` runs, then it prints
   `2.50.0+<12-digit commit>` and exits 0, with no app started or raised.
 - Given a board of forty cards, when `node "$DASHBOARD_BOARD" list | head` runs,

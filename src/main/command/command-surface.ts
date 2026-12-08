@@ -5,12 +5,13 @@ import { replaceFile } from '../app/replace-file';
 import type { DashboardTool } from './mcp-tools';
 
 // What a running main is told when the app it runs under comes back on another build: the commands and
-// options this build has that the last one launched here did not. A main whose conversation began on
-// the old build learnt the old verbs, and a session that skips the skill still reads what it is told.
-// Read off the tools (mcp-tools.ts), which hold every verb a session uses and each of its flags, rather
-// than the release notes: those are pull request titles, which name no flag, and a local build has none.
+// options this build has that the build its project's main last opened on did not. A main whose
+// conversation began on the old build learnt the old verbs, and a session that skips the skill still
+// reads what it is told. Read off the tools (mcp-tools.ts), which hold every verb a session uses and each
+// of its flags, rather than the release notes: those are pull request titles, which name no flag, and a
+// local build has none.
 
-// Each tool by name with its parameters' names, as userData's command-surface.json keeps it.
+// Each tool by name with its parameters' names.
 export type CommandSurface = Record<string, string[]>;
 
 const SURFACE_FILE = 'command-surface.json';
@@ -22,6 +23,22 @@ function readSurface(value: unknown): CommandSurface | null {
   if (!isRecord(value)) return null;
   const valid = Object.values(value).every((names) => Array.isArray(names) && names.every((name) => typeof name === 'string'));
   return valid ? value as CommandSurface : null;
+}
+
+// userData's command-surface.json: each project's surface by its path, as its main last opened on it.
+// What a main knows is its own conversation's, so one project's page opening never moves another's.
+function readRecord(file: string): Record<string, CommandSurface> {
+  try {
+    const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    if (!isRecord(value)) return {};
+    return Object.fromEntries(Object.entries(value).flatMap(([projectPath, surface]) => {
+      const read = readSurface(surface);
+      return read === null ? [] : [[projectPath, read]];
+    }));
+  } catch {
+    // No record yet, or one that does not parse: read as none.
+    return {};
+  }
 }
 
 // A line for each verb `before` lacked, with what it does, and for each verb it had, the parameters it lacked.
@@ -36,38 +53,24 @@ export function addedLines(tools: readonly DashboardTool[], before: CommandSurfa
   });
 }
 
-// The note, or null for nothing added: the same build again, an older one, or the first launch here,
-// which has no build before it to compare with. The record moves to this build whichever it is, so the
-// next launch on it says nothing.
-export function buildChangeNote(userData: string, version: string, tools: readonly DashboardTool[]): string | null {
+// The note for the main of the project at `projectPath` as its page opens, or null for nothing added:
+// the same build again, an older one, a project with no record yet (no build before it to compare
+// with), or a main that starts a new conversation (`resumes` false), whose prompt is this build's.
+// The project's record moves to this build whichever it is, so it is told once.
+export function buildChangeNote(
+  userData: string, projectPath: string, version: string, tools: readonly DashboardTool[], resumes: boolean,
+): string | null {
   const file = join(userData, SURFACE_FILE);
-  let recorded: string | null = null;
-  let before: CommandSurface | null = null;
+  const record = readRecord(file);
+  const before = record[projectPath];
+  const surface = commandSurface(tools);
   try {
-    recorded = readFileSync(file, 'utf8');
-    before = readSurface(JSON.parse(recorded));
+    if (JSON.stringify(before) !== JSON.stringify(surface)) replaceFile(file, JSON.stringify({ ...record, [projectPath]: surface }));
   } catch {
-    // No record yet, or one that does not parse: read as none.
+    // Unwritten, the next opening of the page tells main again, which is all it costs.
   }
-  const surface = JSON.stringify(commandSurface(tools));
-  try {
-    if (surface !== recorded) replaceFile(file, surface);
-  } catch {
-    // Unwritten, the next launch tells main again, which is all it costs.
-  }
-  const lines = before === null ? [] : addedLines(tools, before);
+  const lines = before === undefined || !resumes ? [] : addedLines(tools, before);
   if (lines.length === 0) return null;
   return [`The app is on build ${version} now, which added these commands and options (each is also a dashboard MCP tool):`,
     ...lines.map((line) => `  - ${line}`)].join('\n');
-}
-
-// The note handed to `tell` for each project's main as its page opens, once a project however often it
-// opens; nothing when there is no note.
-export function onceAProject(note: string | null, tell: (slot: number, note: string) => void): (slot: number, projectPath: string) => void {
-  const told = new Set<string>();
-  return (slot, projectPath) => {
-    if (note === null || told.has(projectPath)) return;
-    told.add(projectPath);
-    tell(slot, note);
-  };
 }

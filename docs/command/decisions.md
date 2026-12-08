@@ -316,19 +316,24 @@ Folder names are hashes of the pane's key, not readable names, so a socket a too
 
 2026-12-08. A main whose conversation began on 2.69.1 told the person for an hour it had no way to
 set the workers' model; the build it ran under had `--model` on `pane start` and a settings field,
-and a session on 2.70.0 used 5 of 21 browser tools, never the verbs the new build added. So when
-the app launches on a build whose tools differ from the last launch's, each main is told what was
-added, once, as information only (chat-decision-19): it rides in front of the next message that
-wakes main, costing no turn of its own.
+and a session on 2.70.0 used 5 of 21 browser tools, never the verbs the new build added. So when a
+project's page opens on a build whose tools differ from the one its main last opened on, that main
+is told what was added, once, as information only (chat-decision-19): it rides in front of the next
+message that wakes main, costing no turn of its own.
 
 What was added is the difference between the tool table (`DASHBOARD_TOOLS`) this build carries and
-the one the last launch recorded in userData's `command-surface.json`: each new verb with its
+the one recorded for the project in userData's `command-surface.json`: each new verb with its
 description, each new parameter of an old one with its own. The release notes were the card's first
 idea and were passed over: they are pull request titles, which name a feature, never a flag, and a
 local build (`rebuild.sh`) has none. The tool table holds every verb a session uses, each flag a
 parameter, and `mcp-tools.test.ts` already fails a verb on a usage that is missing from it.
 
-The first launch in a userData folder records the table and says nothing: it has no build before it
-to compare with. An older build installed over a newer one adds nothing and says nothing. A
-project's main is told once a launch however often its page opens; a project closed before its
-main read the note drops it with the page's other held notices.
+The record is kept per project path, not once for the app, because what a main knows is its own
+conversation's: with one record moved at launch, a project closed through that launch opened a week
+later on its old conversation and heard nothing. It is compared and moved as the page opens. A
+project with no record yet records the table and says nothing, having no build before it to compare
+with; so does a main that starts a new conversation, whose prompt is this build's. An older build
+installed over a newer one adds nothing. A page opening again finds the record moved and says
+nothing. The record moves when the note is held, not when it is read: a main never woken before the
+app quits, or a project closed before then, drops the note with its other held notices and is not
+told again.

@@ -17,8 +17,9 @@ export const WORKERS_USAGE = `workers — what the sessions a main starts run on
                                 started under it resumes on it, and pane model switches one
 
 The three go in one call or apart. Read at each start, so the next one takes a change with no
-restart; a session already running keeps its model. A Claude you open by hand is left on Claude Code's own. A typed skill or command whose
-frontmatter names a model still runs that turn on it. Needs no app.`;
+restart; a session already running keeps its model. A Claude you open by hand is left on Claude
+Code's own. A typed skill or command whose frontmatter names a model still runs that turn on it.
+Needs no app.`;
 
 // Each flag as typed, the last of a repeated one, left out when not given.
 export type WorkersWrite = { everyModel?: string; model?: string; effort?: string };
