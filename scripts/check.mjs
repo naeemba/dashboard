@@ -2,6 +2,7 @@
 // check's own output. The entry is scripts/check-step.mjs, which keeps the full output in a log file.
 import { relative } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { README_UNCHANGED } from './release-checks.mjs';
 import { FAILING_TEST, LINT_FILE, LINT_PROBLEM, TYPE_ERROR } from '../src/shared/jobs/failure-matchers.mjs';
 
 // A file's path from the checkout's top, with / between its folders on Windows too, as git and the
@@ -51,9 +52,9 @@ export function summaryLine(check, output, passed) {
 
 // Why a check failed, printed under its FAIL line so nobody opens check.log to find out: vitest's
 // `FAIL  file > test` lines with the error under each, tsc's `error TS` lines, eslint's problems as
-// `file:line:column`, the markdown check's long lines and bad docs ids, and the README refusal. A check that died before
-// any of those prints its error lines instead (`TypeError`, `[PARSE_ERROR]` too), less stack frames
-// and banners.
+// `file:line:column`, the markdown check's long lines and bad docs ids, and the README refusal. A
+// check that died before any of those prints its error lines instead (`TypeError`, `[PARSE_ERROR]`
+// too), less stack frames and banners.
 const errorLines = (lines) => lines.filter((line) => /error\b/i.test(line) && !/^\s*(at\s|⎯)/.test(line))
   .map((line) => line.trim());
 
@@ -82,7 +83,7 @@ const REASONS = {
     const died = eslint.length === 0 && lines.includes(ESLINT_FAILED);
     return [...(died ? errorLines(lines) : eslint), ...markdown];
   },
-  readme: (lines) => lines.filter((line) => line.startsWith('README.md is unchanged')),
+  readme: (lines) => lines.filter((line) => line.startsWith(README_UNCHANGED)),
 };
 
 const SHOWN = 5;

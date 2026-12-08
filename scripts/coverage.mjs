@@ -16,6 +16,18 @@ export const BASE_REFS = ['origin/main', 'main'];
 // found one, or undefined when none did.
 export const mergeBase = (results) => results.find(({ status }) => status === 0)?.stdout.trim();
 
+// The files the branch changes against main, committed or not, untracked ones too, by `git`, which
+// runs git with its arguments and answers spawnSync's result; none when no main is found.
+// `diffArguments` go to `git diff` (`--diff-filter=d`).
+export function filesChangedAgainstMain(git, ...diffArguments) {
+  const base = mergeBase(BASE_REFS.map((ref) => git('merge-base', 'HEAD', ref)));
+  if (base === undefined) return [];
+  return [
+    ...git('diff', '--name-only', ...diffArguments, base).stdout.split('\n'),
+    ...git('ls-files', '--others', '--exclude-standard').stdout.split('\n'),
+  ].filter(Boolean);
+}
+
 // Each changed file a test leaves partly unrun, from vitest's json-summary (absolute paths, undefined
 // when vitest wrote none), with the line that heads them.
 export function coverageLines(summary, changed, root) {

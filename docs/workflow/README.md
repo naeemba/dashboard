@@ -75,8 +75,9 @@ end of it.
 
 `pnpm readme` (`scripts/readme-step.mjs`) is the README workflow's check asked before the push
 (workflow-decision-20): `pullRequestReadmeRefusal` on the files the branch changes against main,
-committed or not, and the labels `gh pr view` finds on its pull request, so a `readme-ok` label
-passes it here too. It fails with the message CI would print.
+committed or not (`filesChangedAgainstMain`, the coverage line's list too), and the labels
+`gh pr view` finds on its pull request, so a `readme-ok` label passes it here too. It fails with the
+message CI would print.
 
 The coverage line counts the code under `src/` and `scripts/` that the branch changed against
 main (its merge base with `origin/main`, else `main`, plus untracked files), tests aside, and lists
