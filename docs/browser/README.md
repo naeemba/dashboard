@@ -126,7 +126,7 @@ layout or capturing a failure.
 
 - `open <url> [--project <name|aka>]` opens a tab the pane holds and prints its
   id once the page loads, 10 seconds at most; a load that fails is refused as
-  `tab 9 failed to load http://localhost:20100/: connection refused`, the tab
+  `tab 9 failed to load http://localhost:20100: connection refused`, the tab
   left open. It opens behind the tab you are on, or on screen in a project with none.
   `--project` opens it in another open project's browser. A pane of the manager,
   or its main, opens it in the manager's browser.
@@ -192,7 +192,8 @@ layout or capturing a failure.
   last snapshot named, top-level `await` allowed, once `--wait-for`
   matches and then `--until`, an expression looked at every tenth of a second,
   is true; each waits 10 seconds, or `--timeout` up to 120, else refused with
-  what the tab shows (its address and title, or the load that failed), and
+  what the tab shows (its address and title, or the failed load open or go
+  began, forgotten at a back, forward or reload), and
   the script itself has 15 seconds, or the `--timeout` named when that is
   longer: a short one is for the waits and never cuts the script. Its
   last expression's value, a promise or thenable awaited, a string as it is and
@@ -402,7 +403,7 @@ The keys are in `src/shared/keys/browser-actions.ts` and
   paint entries, then it reads `visible` and has its first contentful paint
   without a screenshot.
 - Given `browser open localhost:20100` with no server there, then it answers
-  `tab 9 failed to load http://localhost:20100/: connection refused` and exits
+  `tab 9 failed to load http://localhost:20100: connection refused` and exits
   1, and an `eval --wait-for header` on that tab says the same when it gives up.
 - Given `t=$(browser open example.com)`, then `browser eval "$t" --code
   document.title` runs on the tab it opened.

@@ -336,9 +336,10 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
   }
 
   // What the tab shows, for a wait that ran out: a failed load is why nothing it waited for came.
-  async function showing(id: number): Promise<string> {
+  // Never waits on a load still on its way, so a wait's `--timeout` bounds it.
+  function showing(id: number): string {
     const found = tabFound(allBrowsers(), id);
-    return isRefused(found) ? found.refused : showingText(id, found.tab, await pages.landed(id));
+    return isRefused(found) ? found.refused : showingText(id, found.tab, pages.failure(id));
   }
 
   // Where open and go leave the agent, once the load they began ends: a failed one refused with why,
@@ -408,13 +409,13 @@ export function browserPage(pages: PagePorts, allBrowsers: () => ReadonlyMap<str
     if (waitFor !== null) {
       const found = await waited(id, `() => document.querySelector(${JSON.stringify(waitFor)})`, seconds, place);
       if ('thrown' in found) return { refused: notASelector(waitFor, found.thrown) };
-      if (found.value !== true) return { refused: `nothing in tab ${id} matched ${waitFor} in ${seconds} seconds; ${await showing(id)}` };
+      if (found.value !== true) return { refused: `nothing in tab ${id} matched ${waitFor} in ${seconds} seconds; ${showing(id)}` };
     }
     if (until !== null) {
       // The newline ends a comment the expression closes with, so it does not swallow the bracket.
       const found = await waited(id, `async () => (${until}\n)`, seconds, place);
       if ('thrown' in found) return { refused: `tab ${id}'s --until threw: ${found.thrown}` };
-      if (found.value !== true) return { refused: `${until} was not true in tab ${id} in ${seconds} seconds; ${await showing(id)}` };
+      if (found.value !== true) return { refused: `${until} was not true in tab ${id} in ${seconds} seconds; ${showing(id)}` };
     }
     let answer: Awaited<ReturnType<typeof evaluate>>;
     try {

@@ -39,6 +39,8 @@ export type PagePorts = {
   // Why the last load an action began in the tab failed, once it ends; null when it loaded, is still
   // loading after a read's wait, or there was none.
   landed(id: number): Promise<LoadFailure | null>;
+  // The same, at once: null too while that load is still on its way.
+  failure(id: number): LoadFailure | null;
   // The parameters of the next protocol event of that method from the session, or null past `ms`.
   next(id: number, method: string, ms: number, session?: string): Promise<Record<string, unknown> | null>;
   // The parameters of every event of that method the session sends while `run` goes: what a command
@@ -113,11 +115,23 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
   // Where each view was last put, so a title ticking every second touches no view.
   const drawn = new Map<number, string>();
   // What the last load an action began in each tab (an address opened or gone to) came to, for the
-  // browser command to answer with: null once loaded, else why it failed.
+  // browser command to answer with: null once loaded, else why it failed. `failures` holds it once
+  // it has come; back, forward and reload clear both, as they begin a load of their own.
   const landings = new Map<number, Promise<LoadFailure | null>>();
+  const failures = new Map<number, LoadFailure | null>();
+  // When a new tab's load is begun: once its partition has its proxy.
+  const starts = new Map<number, Promise<void>>();
   const begin = (id: number, url: string): Promise<LoadFailure | null> =>
     views.get(id)?.webContents.loadURL(url).then(() => null, (error: unknown) => loadFailure(url, error, main.proxy())) ?? Promise.resolve(null);
-  const landing = (id: number): Promise<LoadFailure | null> => withinLoadWait(landings.get(id) ?? Promise.resolve(null), null);
+  function land(id: number, load: Promise<LoadFailure | null>): void {
+    failures.delete(id);
+    const landing: Promise<LoadFailure | null> = load.then((failure) => {
+      if (landings.get(id) === landing) failures.set(id, failure);
+      return failure;
+    });
+    landings.set(id, landing);
+  }
+  const forget = (id: number): void => { landings.delete(id); failures.delete(id); };
   // The tab the person last put the keyboard in, null for the window's own page, and whether a tab
   // took it while the window did not have it, to be given back when the window gets it again.
   let typing: number | null = null;
@@ -290,14 +304,19 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       // Added once and never again: viewBounds reads a later id as a view stacked over an earlier one.
       main.window()?.contentView.addChildView(view);
       views.set(id, view);
-      if (popup === null) landings.set(id, Promise.resolve(ruled.get(partition)).then(() => begin(id, url)));
+      if (popup === null) {
+        const start = Promise.resolve(ruled.get(partition));
+        starts.set(id, start);
+        land(id, start.then(() => begin(id, url)));
+      }
       return id;
     },
     dropView(id) {
       const view = views.get(id);
       views.delete(id);
       logs.delete(id);
-      landings.delete(id);
+      forget(id);
+      starts.delete(id);
       loading.delete(id);
       drawn.delete(id);
       if (view === undefined) return;
@@ -313,10 +332,11 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       await Promise.all(ruled.values());
     },
     // A load that fails shows Chromium's own error page in the tab, which says why better than a bar.
-    load: (id, url) => { landings.set(id, begin(id, url)); },
+    load: (id, url) => { land(id, begin(id, url)); },
     step(id, step) {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return;
+      forget(id);
       ({ back: () => contents.navigationHistory.goBack(), forward: () => contents.navigationHistory.goForward(), reload: () => contents.reload() })[step]();
     },
     // The keyboard goes back to the window with the view, so it is never left in a page nobody sees.
@@ -355,9 +375,10 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
       return { width, height };
     },
     logOf: (id) => logs.get(id),
-    // A tab just opened waits on its proxy before its load begins, so the load is waited for first.
-    loaded: (id) => landing(id).then(() => pageLoaded(views.get(id)?.webContents, LOAD_WAIT)),
-    landed: landing,
+    // A tab just opened waits on its proxy before its load begins, so that start is waited for first.
+    loaded: (id) => withinLoadWait(starts.get(id) ?? Promise.resolve(), undefined).then(() => pageLoaded(views.get(id)?.webContents, LOAD_WAIT)),
+    landed: (id) => withinLoadWait(landings.get(id) ?? Promise.resolve(null), null),
+    failure: (id) => failures.get(id) ?? null,
     next(id, method, ms, session = '') {
       const contents = views.get(id)?.webContents;
       if (contents === undefined) return Promise.resolve(null);

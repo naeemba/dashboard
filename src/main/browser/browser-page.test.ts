@@ -44,6 +44,7 @@ function fakePage(
     loaded: async () => { waited.push(sent.length); },
     // The last load open or go began: failed when `landed` names how.
     landed: async () => (answers.landed as LoadFailure | undefined) ?? null,
+    failure: () => (answers.landed as LoadFailure | undefined) ?? null,
     next: async (_id, method, _ms, session = '') => events[`${session} ${method}`.trim()] ?? null,
     heard: async (_id, session, method, run) => { await run(); return heard[`${session} ${method}`.trim()] ?? []; },
   };
