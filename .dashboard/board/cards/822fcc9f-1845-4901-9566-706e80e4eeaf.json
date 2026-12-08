@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-07T13:42:44.337Z",
-  "updatedAt": "2026-12-08T11:28:05.891Z",
+  "updatedAt": "2026-12-08T11:29:11.178Z",
   "branch": "no-second-review-of-a-pull-request-whose-lo",
   "pullRequest": 602,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-08T11:28:05.891Z",
       "body": "Review loop on #602: 1 round, converged, ready to merge. Fixed: the comment and docs claim about keep-both conflict resolutions (4d15a506), and a two-file test keeping changed lines grouped per file (f9472d0b). None rejected, no conflicts, CI green on the head commit. Still open from the card: resuming a worker waiting on CI after a restart was not done; the cause was not found in the app (see #1)."
+    },
+    {
+      "at": "2026-12-08T11:29:11.140Z",
+      "body": "Pull request #602 merged: Read a merge of the base as seen when git only places an added block elsewhere https://github.com/naeemba/dashboard/pull/602"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 506
 }
