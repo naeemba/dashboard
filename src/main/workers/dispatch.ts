@@ -142,7 +142,7 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     'Dispatch rule: a pane is for a task I asked for (do X, review X, research X), never for a lookup you'
       + ' need mid-task; those stay inline or in the Agent tool.',
     '',
-    `Every worker started here, by pane start, pane run or board ship, has the project's ${WORKER_BRIEF_PATH},`
+    `Every worker started here, resumed or new, has the project's ${WORKER_BRIEF_PATH},`
       + ' when there is one, added to its instructions, and is told where codegraph runs when its worktree has no'
       + ' index: never retype in a brief what that file says. A project rule you find yourself repeating in'
       + ' every brief belongs there; it is my file, so suggest the line to me.',
