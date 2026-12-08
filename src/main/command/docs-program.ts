@@ -15,7 +15,7 @@ const TIMEOUT_MS = 60_000;
 // The whole of `dashboard docs` outside docs-cli.ts: the folder, git, gh or glab, and the answer
 // printed. The project is found as `pr` finds it: --project, else the one the folder is in.
 export async function runDocsProgram(commandArguments: readonly string[]): Promise<number> {
-  const project = boardTarget(commandArguments, process.cwd(), { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile });
+  const project = boardTarget(commandArguments, process.cwd(), { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined });
   const parsed = project.ok ? parseDocsCommand(project.commandArguments) : project;
   if (!project.ok || !parsed.ok) {
     process.stderr.write(`${parsed.ok ? '' : parsed.message}\n`);

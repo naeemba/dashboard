@@ -22,7 +22,7 @@ import { runGuardProgram } from '../workflow/guard-program';
 // is board-target.ts's to say. projectRoot is what makes any depth inside the project work, so an
 // agent that has stepped into src/ still edits the project's one board.
 async function run(words: readonly string[]): Promise<number> {
-  const target = boardTarget(words, process.cwd(), { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile });
+  const target = boardTarget(words, process.cwd(), { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined });
   if (!target.ok) {
     process.stderr.write(`${target.message}\n`);
     return 1;

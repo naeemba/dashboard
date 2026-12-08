@@ -28,7 +28,7 @@ export function runFeedbackProgram(words: readonly string[]): number {
     const result = feedbackTriage(command, {
       entries: () => readFriction(userData),
       target: (project) => boardTarget(project === null ? [] : ['--project', project], process.cwd(), {
-        isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile,
+        isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined,
       }),
       checkoutOf: worktreeCheckoutOf,
       peekBoard,

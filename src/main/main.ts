@@ -655,7 +655,7 @@ const shipInProject = oneAtATime();
 const worktree = worktreeActions({ remove: worktrees.remove, queue: shipInProject, log: (draft) => logStore.log(draft) }); worktree.startLeftoverSweep({ records: worktrees.entries, projects: openProjectPaths });
 
 // A stale /pr-loop install, said on the bar at launch (on load, so the page is listening) and at each review start.
-const sayReviewLoop = (notice: string): void => sendToRenderer('review-loop:notice', notice);
+const sayReviewLoop = (notice: string): void => sendToRenderer('status:notice', 'review-loop', notice, true);
 
 // A card moved, shipped or reviewed, from the board, the command or the sweep on the tick above: the
 // card actions in actions/card/, bound here to their channels and, below, to the session socket.
@@ -731,7 +731,7 @@ registerProjectChannels(table, project, {
 const workerAnswers = sessionRequests(sessionRequestPorts({
   projects, readings: slotReadings, mainsWorkers,
   openProject: project.openForClaim, pane, worktrees, reviews, giveCardPane, sendToRenderer, prompt: promptPane, browser, chats, worktree,
-  hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change')),
+  hasKeyboard: claudeSessions.hasKeyboard, boardLog, log: (draft) => logStore.log(draft), pool: poolPorts(app.getPath('userData'), () => settings, cardPool, () => sendToRenderer('workers:queue-change'), (text, stays) => sendToRenderer('status:notice', 'budget', text, stays)),
   stallMinutes: () => settings.workers.stallMinutes, jobsWaiting: jobs.waitingFor,
   interrupt: paneInterrupt({
     shell: (id) => shells.get(id), isScreen: (id) => workerScreens.has(id),

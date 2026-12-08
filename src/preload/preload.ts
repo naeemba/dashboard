@@ -45,7 +45,7 @@ const bridge: DashboardBridge = {
   onWorkerQueueChange: (listener) => ipcRenderer.on('workers:queue-change', () => listener()),
   onWorkersChange: (listener) => ipcRenderer.on('workers:change', () => listener()),
   onPaneReleased: (listener) => ipcRenderer.on('pane:released', (_event, text) => listener(text)),
-  onReviewLoopNotice: (listener) => ipcRenderer.on('review-loop:notice', (_event, text) => listener(text)),
+  onStatusNotice: (listener) => ipcRenderer.on('status:notice', (_event, owner, text, stays) => listener(owner, text, stays)),
   onData: (listener) => ipcRenderer.on('pty:data', (_event, id, data) => listener(id, data)),
   onStart: (listener) => ipcRenderer.on('pty:start', (_event, id) => listener(id)),
   onExit: (listener) => ipcRenderer.on('pty:exit', (_event, id, exitCode) => listener(id, exitCode)),

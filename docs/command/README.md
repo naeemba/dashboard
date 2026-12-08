@@ -147,7 +147,8 @@ cap being `budget.dailyShare` (a seventh of 100 when unset) for each local
 calendar day begun since the weekly reset, so with a reset on Friday at 15:30
 Tuesday is day 5 and its cap 71.4%; or none. It prints the share used, which
 limit applies with today's figure, and how old the reading is, and exits 0
-under, 1 at or over, and 2 when it cannot say: no cap set, no file, a file that
+under, 1 at or over, saying how many points over (`3 points over the cap`), so
+a raise clears it at once, and 2 when it cannot say: no cap set, no file, a file that
 does not read, a pace with no `resetsAt`, a reading older than 30 minutes, or
 one dated more than 5 minutes ahead (a clock that was wrong when it wrote).
 With none it exits 0 without reading. The file is written only while some
@@ -214,13 +215,14 @@ restarting or replacing the app is never the command's.
 ## Outside a pane
 
 A pane knows its project; a plain terminal does not, and the command never
-guesses one. `board` uses the project of the folder you are in (the nearest
-`.dashboard` or git repository above it), else `--project`, else refuses.
-`pane claim` needs `--project`. `run`, `send` and `release` act on the project
-the pane id names; `list` needs `--all` unless the folder is in an open project,
-and `unqueue`, whose queue id names no pane, is refused there for the folder.
-`browser` refuses outright: a tab is held by a pane, named by the
-`DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT` the app gives each one.
+guesses one. Run in a pane from a folder in no project (`cd /tmp && …`),
+`board`, `docs`, `pr`, `feedback` and the `pane` words take the pane's project
+(`DASHBOARD_PANE_PROJECT`) as if run in its folder. `board` uses the project of the folder you are
+in (the nearest `.dashboard` or git repository above it), else `--project`, else refuses.
+`pane claim` needs `--project`. `run`, `send` and `release` act on the project the pane id names;
+`list` needs `--all` unless the folder is in an open project, and `unqueue`, whose queue id names no
+pane, is refused there for the folder. `browser` refuses outright: a tab is held by a pane, named by
+the `DASHBOARD_PANE` and `DASHBOARD_PANE_PROJECT` the app gives each one.
 
 Each pane is also given ports of its own, so two worktrees' dev servers never
 meet on 3000: `PORT`, which most dev servers read, and `DASHBOARD_PORTS`, its
@@ -388,6 +390,8 @@ Folders: `src/main/command/`.
   then it is refused naming `--project`, and
   `dashboard board list --project crm` prints crm's board.
 - Given a plain terminal, when `dashboard pane claim` runs, then it is refused naming `--project`.
+- Given main's pane, when `cd /tmp && dashboard pane queue` or `board list`
+  runs, then it answers for main's project, not that /tmp is in no project.
 - Given a worker's hook whose app has quit, when it runs
   `pane notify <id> done`, or StopFailure runs `pane failed`, then it says no
   Dashboard is running and nothing starts.

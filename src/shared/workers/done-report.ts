@@ -79,6 +79,9 @@ const REPORT = 'Its report, the last message it ended the turn with:';
 const wholeAt = (id: string) => `It is cut in its middle here: \`pane report ${id}\` prints the whole of it, after a release too, until another worker takes the pane.`;
 const ENDED = 'Its session ended on its own: ';
 const ROW = 'Its `pane status` line: ';
+// Added to the row of a worker whose card's review waits behind the usage cap (session-requests.ts):
+// main told five times that a review starts next while the cap held each for up to 53 minutes.
+export const REVIEW_HELD = 'review queued behind the usage cap';
 const STOPPED = `has stopped ${UNREPORTED}`;
 const PAUSED = `has been paused for ${PAUSE_CEILING_MS / 60_000} minutes, waiting on its own background work, ${UNREPORTED}`;
 const STALLED = 'no prompt has gone in and no tool has finished. It may be stuck, on a test that never ends '

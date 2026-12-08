@@ -91,3 +91,6 @@ One line per merged change: date and why.
   check's tests and whether they are in the diff instead of gh's table: main called a kept pane
   empty twice, nine no-CI lands waited a minute each, and a flaky test outside the diff took seven
   calls to find
+- 2026-12-08 — `budget` says how far over the cap the usage is, and a command run in a pane from
+  a folder in no project takes the pane's project: the pragma cap took three raises in two hours,
+  and `cd /tmp && … pane queue` was refused for /tmp

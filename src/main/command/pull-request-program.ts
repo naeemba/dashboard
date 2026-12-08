@@ -18,7 +18,7 @@ import { askCiSlot, askConflicted, askLanded } from '../workers/session-socket';
 // project is found as `board` finds it (board-target.ts): --project, else the one the folder is in.
 export async function runPullRequestProgram(commandArguments: readonly string[]): Promise<number> {
   const here = process.cwd();
-  const project = boardTarget(commandArguments, here, { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile });
+  const project = boardTarget(commandArguments, here, { isHome: isManagerHomeDirectory, projectRoot, named: projectNamedInFile, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined });
   const parsed = project.ok ? parsePullRequestCommand(project.commandArguments) : project;
   if (!project.ok || !parsed.ok) {
     process.stderr.write(`${parsed.ok ? '' : parsed.message}\n`);
