@@ -135,7 +135,7 @@ type Session = {
 export function registerChatSessions(
   table: Channels,
   host: ChatHost,
-): { open(slot: number, adopt?: string): void; actionPorts: ChatActionPorts; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; tell(slot: number, notice: MainNotice): string; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
+): { open(slot: number, adopt?: string): boolean; actionPorts: ChatActionPorts; stop(slot: number): void; interrupt(slot: number): void; stopAll(): void; tell(slot: number, notice: MainNotice): string; withdraw(slot: number, id: string): Promise<boolean>; units(): Promise<[number, string][]> } {
   // Promises, so a second prompt sent while the SDK is still loading joins the session the first one
   // is starting rather than starting a second process.
   const sessions = new Map<number, Promise<Session>>();
@@ -499,16 +499,17 @@ export function registerChatSessions(
   return {
     // A project opening sets up what its main session will start on, without starting it: that waits
     // for the screen, a prompt or session.start. `adopt` is the conversation the terminal main left;
-    // mainSessionStart says what wins.
+    // mainSessionStart says what wins. True when main carries on a conversation rather than starting one.
     open(slot, adopt) {
       const projectPath = pageFolder(host, slot);
-      if (isRefused(projectPath)) return;
+      if (isRefused(projectPath)) return false;
       const opening = mainSessionStart(remembered[projectPath], adopt, preferences.get(slot));
       if (opening.resume !== remembered[projectPath]) remember(projectPath, opening.resume);
       preferences.set(slot, opening.preferences);
       // What its last turn left, for a notice to one whose cache went cold while the app was closed.
       const context = savedContext(savedContexts[projectPath], opening.resume);
       if (context) contexts.set(slot, context);
+      return opening.resume !== undefined;
     },
     // What the session actions ask of the page's session (actions/session/session-actions.ts).
     actionPorts: {

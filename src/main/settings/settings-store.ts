@@ -103,11 +103,12 @@ export function tidySettingsFile(file: string, isMac: boolean): void {
   }
 }
 
-// The port of settings.cap, settings.pace (`budget --cap`, `budget --pace`) and settings.every-model
-// (`workers --every-model`), the file's second writer beside settings.write: the app need not be
-// running, and a running one adopts the change when the file does (adoptedSettings). Only the given
-// fields of the section change; every other line is written back as it was. A file that does not read
-// as an object is refused rather than replaced: one setting is not worth the rest of somebody's.
+// The port of settings.cap, settings.pace (`budget --cap`, `budget --pace`) and settings.workers
+// (`workers --model`, `--effort`, `--every-model`), the file's second writer beside settings.write:
+// the app need not be running, and a running one adopts the change when the file does
+// (adoptedSettings). Only the given fields of the section change; every other line is written back as
+// it was. A file that does not read as an object is refused rather than replaced: one setting is not
+// worth the rest of somebody's.
 export function writeSettingsSection<Section extends 'budget' | 'workers'>(file: string, section: Section, fields: Partial<Settings[Section]>): void {
   const text = readText(file);
   let stored: unknown;

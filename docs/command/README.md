@@ -279,6 +279,15 @@ prompt and `/work-card` point at the tools; the tools the command's Bash rules
 allow are allowed unasked, and `project add`, `set`, `open`, `close` and `focus`
 are asked. Outside the app: `claude mcp add dashboard -- dashboard mcp`.
 
+A tool's description says how to use it, for a session that never reads the skill: `browser_eval`
+takes `code` inline and a `file` only for a long script, `browser_read` takes `find` for one fact,
+and `browser_click` and `browser_type` answer what changed, so no snapshot is needed after them.
+
+When a project's page opens on a build whose tools differ from the one its main last opened on,
+that main is told the verbs and parameters it added, once, as a held notice in front of the next
+message that wakes it (command-decision-16). A project's first opening, a main starting a new
+conversation, the same build again and an older one say nothing.
+
 ## Teaching Claude
 
 The app does not edit your files. Copy this into your global `CLAUDE.md`:
@@ -364,9 +373,11 @@ Folders: `src/main/command/`.
   Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `docs` noun: `docs-cli.ts`, `docs-cli.test.ts`, `docs-program.ts`.
 - The `workers` noun: `workers-cli.ts`, `workers-cli.test.ts`, `workers-program.ts`;
-  `workers.everyModel` is written through settings.every-model
+  `workers.model`, `workers.effort` and `workers.everyModel` are written through settings.workers
   (`src/main/actions/settings/workers.ts`), its port `writeSettingsSection` in
   `src/main/settings/settings-store.ts`.
+- What a main is told when the app comes back on a build whose tools differ: `command-surface.ts`,
+  `command-surface.test.ts`, held for each main as its page opens (`src/main/main.ts`).
 - The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`,
   and the cap it holds to today in `src/shared/settings/budget-cap.ts`;
   the limit is written through settings.cap and settings.pace
@@ -405,6 +416,10 @@ Folders: `src/main/command/`.
 - Given `dashboard`, `dashboard --help` or `dashboard pane --help`, when it
   runs, then the usage prints, the pane's verbs as `pane claim` and so on, it
   exits 0, and no window appears or comes to the front.
+- Given a project whose main last opened on a build without `workers --model`, closed through a
+  launch on one with it, when its page opens on that build and resumes its conversation, then the
+  next message main gets carries a held notice naming `workers: --model, ...`; a second opening on
+  the same build adds none.
 - Given an installed build, when `dashboard --version` runs, then it prints
   `2.50.0+<12-digit commit>` and exits 0, with no app started or raised.
 - Given a board of forty cards, when `node "$DASHBOARD_BOARD" list | head` runs,

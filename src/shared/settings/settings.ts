@@ -56,9 +56,10 @@ export type Settings = {
   // Claude Code's language-server plugins, off as shipped (workers/language-servers.ts). extras:
   // whether it starts the claude.ai connectors, synced skills and the plugins no worker used, off as
   // shipped (workers/worker-off.ts). model and effort: what a worker main starts runs on when its
-  // start names none, null for Claude Code's own, by hand only (worker-choice.ts). everyModel: the
-  // model every session a main starts and each of its subagents runs on, past any it chose, null for
-  // each stage's own (withEveryModel); set by `dashboard workers --every-model` or by hand.
+  // start names none, null for Claude Code's own, set by `dashboard workers --model` and `--effort` or
+  // by hand (worker-choice.ts). everyModel: the model every session a main starts and each of its
+  // subagents runs on, past any it chose, null for each stage's own (withEveryModel); set by
+  // `dashboard workers --every-model` or by hand.
   workers: {
     cap: number | null; totalCap: number | null; stallMinutes: number; languageServers: boolean; extras: boolean;
     model: WorkerChoice['model']; effort: WorkerChoice['effort']; everyModel: WorkerChoice['model'];

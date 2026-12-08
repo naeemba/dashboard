@@ -1,29 +1,57 @@
-import { everyModelOf, modelOf, type WorkerChoice } from '../../../shared/workers/worker-choice';
+import { EFFORTS, everyModelOf, isEffort, modelOf } from '../../../shared/workers/worker-choice';
 import type { Settings } from '../../../shared/settings/settings';
 import { action } from '../action';
 
-// `dashboard workers --every-model`: workers.everyModel set in settings.json, with no app needed. A
-// running app takes the change when the file does (settings.adopt) and reads it at each start, so the
-// next worker, review round or resume starts on it without a restart. Only the field named changes;
-// the port (writeSettingsSection, settings-store.ts) writes every other line back as it was.
+// `dashboard workers --model`, `--effort` and `--every-model`: workers.model, workers.effort and
+// workers.everyModel set in settings.json, with no app needed. A running app takes the change when the
+// file does (settings.adopt) and reads them at each start, so the next worker, review round or resume
+// starts on them without a restart. All given are checked before one write, so a refusal writes none;
+// only the fields named change, and the port (writeSettingsSection, settings-store.ts) writes every
+// other line back as it was. "none" clears any of them.
 
 type SettingsWorkersPorts = {
   writeFile(fields: Partial<Settings['workers']>): void;
 };
 
-// "none" clears it, so each stage starts on its own default again.
-export const settingsEveryModel = action<SettingsWorkersPorts, { model: WorkerChoice['model'] }, { output: string }>('settings.every-model', {
+type WorkersFields = Partial<Pick<Settings['workers'], 'model' | 'effort' | 'everyModel'>>;
+
+const needsModel = (flag: string) => `--${flag} needs a model's name or alias, such as fable, or none`;
+
+function said({ model, effort, everyModel }: WorkersFields): string[] {
+  const defaults = [
+    ...(model === undefined ? [] : [`model ${model ?? 'cleared, Claude Code\'s own'}`]),
+    ...(effort === undefined ? [] : [`effort ${effort ?? 'cleared, Claude Code\'s own'}`]),
+  ];
+  return [
+    ...(defaults.length === 0 ? [] : [`workers ${defaults.join(', ')}: each worker started from now on with none of its own takes it, no restart needed; one running keeps its own`]),
+    ...(everyModel === undefined ? [] : [everyModel === null
+      ? 'every model cleared: from the next start each worker, review round and subagent runs on its own default; one started under it resumes on it, and pane model switches one'
+      : `every worker, review round and subagent runs on ${everyModel} from the next start, no restart needed; one running keeps its model`]),
+  ];
+}
+
+export const settingsWorkers = action<SettingsWorkersPorts, { fields: WorkersFields }, { output: string }>('settings.workers', {
   words: [],
-  input: ({ model }) => {
-    if (modelOf(model) === null) return { refused: '--every-model needs a model\'s name or alias, such as fable, or none' };
-    return { model: everyModelOf(model) };
+  input: ({ model, effort, everyModel }) => {
+    const fields: WorkersFields = {};
+    if (model !== undefined) {
+      if (modelOf(model) === null) return { refused: needsModel('model') };
+      fields.model = everyModelOf(model);
+    }
+    if (effort !== undefined) {
+      const typed = String(effort).trim().toLowerCase();
+      if (typed === 'none') fields.effort = null;
+      else if (isEffort(typed)) fields.effort = typed;
+      else return { refused: `${String(effort)} is not an effort: one of ${EFFORTS.join(', ')}, or none` };
+    }
+    if (everyModel !== undefined) {
+      if (modelOf(everyModel) === null) return { refused: needsModel('every-model') };
+      fields.everyModel = everyModelOf(everyModel);
+    }
+    return { fields };
   },
-  async run(ports, { model }) {
-    ports.writeFile({ everyModel: model });
-    return {
-      output: model === null
-        ? 'every model cleared: from the next start each worker, review round and subagent runs on its own default; one started under it resumes on it, and pane model switches one'
-        : `every worker, review round and subagent runs on ${model} from the next start, no restart needed; one running keeps its model`,
-    };
+  async run(ports, { fields }) {
+    ports.writeFile(fields);
+    return { output: said(fields).join('\n') };
   },
 });

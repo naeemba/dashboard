@@ -94,3 +94,6 @@ One line per merged change: date and why.
 - 2026-12-08 — `budget` says how far over the cap the usage is, and a command run in a pane from
   a folder in no project takes the pane's project: the pragma cap took three raises in two hours,
   and `cd /tmp && … pane queue` was refused for /tmp
+- 2026-12-08 — a main is told the verbs a new build added, the browser tools' descriptions say how
+  to use them, and `workers --model` and `--effort` set the workers' defaults: a main told the
+  person for an hour it could not set the workers' model, and a session used 5 of 21 browser tools

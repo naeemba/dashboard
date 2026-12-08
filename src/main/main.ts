@@ -47,6 +47,9 @@ import { announceSocket } from './command/app-address';
 import { environmentForPanes, keptCommands, paneLeases } from './command/pane-environment';
 import { temporaryFolders, temporaryRoot } from './command/pane-temporary';
 import { panePortLeases } from './command/pane-ports';
+import { buildChangeNote } from './command/command-surface';
+import { DASHBOARD_TOOLS } from './command/mcp-tools';
+import { informationOnly } from './chat/notice-hold';
 import { closeSessionSocket, listenForSessions, sessionSocketPath } from './workers/session-socket';
 import { worktreeActions } from './actions/worktree/worktree-actions';
 import { folderDialogRefusal, keepsScreenCopies, screens, windowHears } from '../shared/remote-host/screens';
@@ -388,7 +391,7 @@ function spawnProject(project: Project, projectIndex: number): void {
   const first = mainResume(claudeSessions.takeResume(project.path, MAIN_INDEX, terminalId(projectIndex, MAIN_INDEX)), project.path, realPath);
   // Main is the Claude screen in the terminals view's left column, run through the Agent SDK, not a pane.
   // It starts when first shown, unless a worker it dispatched comes back, here or on another page (chat-start.ts).
-  chats.open(projectIndex, first.session);
+  tellBuildChange(projectIndex, project.path, chats.open(projectIndex, first.session));
   restorePanes(projectIndex, project.path, first.worker ?? null);
   terminalCommands.set(terminalId(projectIndex, EDITOR_INDEX), { args: 'editor', directory: project.path });
   startMainsWaitedOn();
@@ -571,6 +574,12 @@ table.handle('memory:read', memorySweep({
     recordFriction(app.getPath('userData'), { kind: 'memory-kill', text, pane: id, project: projectIn(paneFromId(id).slot)?.path, folder: terminalCommands.get(id)?.directory });
   }, sweepFailed: (error: unknown) => failures.hold(`Memory figures not updated: ${failureText(error)}`),
 }));
+// What this build added to the commands since the build this project's main last opened on, held for
+// it as its page opens, for the next message that wakes it (command-surface.ts).
+function tellBuildChange(slot: number, projectPath: string, resumes: boolean): void {
+  const note = buildChangeNote(app.getPath('userData'), projectPath, __BUILD_VERSION__, DASHBOARD_TOOLS, resumes);
+  if (note !== null) chats.tell(slot, informationOnly(note));
+}
 // Every change to a session, from every door (session-actions.ts).
 const session = sessionActions({
   chat: chats.actionPorts, sessions: sessionIndex, projectAt: projectIn, dispatchers: () => mainsWorkers.values(),
@@ -587,7 +596,7 @@ setInterval(() => {
 const managerBack = Promise.all([panesReady, workerScreens.host.ready]);
 try {
   mkdirSync(MANAGER_FOLDER, { recursive: true });
-  chats.open(MANAGER_SLOT);
+  tellBuildChange(MANAGER_SLOT, MANAGER_FOLDER, chats.open(MANAGER_SLOT));
   // The manager has no project to open, so its kept shells are taken back once the host has answered.
   void managerBack.then(() => {
     restorePanes(MANAGER_SLOT, MANAGER_FOLDER, null);

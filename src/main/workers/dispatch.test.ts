@@ -96,6 +96,8 @@ describe('mainPrompt verbs', () => {
     expect(prompt).toContain('The queue also holds while the 7-day usage is at or over the limit');
     expect(prompt).toContain('`budget --cap <n>`');
     expect(prompt).toContain('`node "$DASHBOARD_COMMAND" --version`');
+    // Main once told the user for an hour it had no way to set the workers' model.
+    expect(prompt).toContain('`node "$DASHBOARD_COMMAND" workers --model <name> --effort <level>`');
     expect(prompt).toContain('`node "$DASHBOARD_COMMAND" project add <path> --name <name>`');
     expect(prompt).toContain('ask me before landing it rather than relaying the change');
   });

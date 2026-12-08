@@ -3,10 +3,11 @@ import { defaultSettings } from '../../shared/settings/settings';
 import { parseWorkersCommand, workersLines } from './workers-cli';
 
 describe('parseWorkersCommand', () => {
-  it('reads bare, takes the last --every-model as typed, and refuses anything else with the usage', () => {
+  it('reads bare, takes the last of each flag as typed, and refuses anything else with the usage', () => {
     expect(parseWorkersCommand([])).toEqual({ kind: 'read' });
-    expect(parseWorkersCommand(['--every-model', 'opus', '--every-model', 'fable'])).toEqual({ kind: 'every-model', model: 'fable' });
-    expect(parseWorkersCommand(['--model', 'fable'])).toMatchObject({ kind: 'refused', message: expect.stringContaining('workers --every-model <name>') });
+    expect(parseWorkersCommand(['--every-model', 'opus', '--every-model', 'fable'])).toEqual({ kind: 'write', write: { everyModel: 'fable' } });
+    expect(parseWorkersCommand(['--model', 'fable', '--effort', 'high'])).toEqual({ kind: 'write', write: { model: 'fable', effort: 'high' } });
+    expect(parseWorkersCommand(['--mode', 'plan'])).toMatchObject({ kind: 'refused', message: expect.stringContaining('workers --model <name>') });
     expect(parseWorkersCommand(['fable'])).toMatchObject({ kind: 'refused', message: expect.stringMatching(/^not a flag: fable/) });
   });
 });

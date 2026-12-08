@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import { bind, isRefused } from '../actions/action';
-import { settingsEveryModel } from '../actions/settings/workers';
+import { settingsWorkers } from '../actions/settings/workers';
 import { readSettings, settingsFilePath, writeSettingsSection } from '../settings/settings-store';
 import { failureLine } from './failure-line';
 import { parseWorkersCommand, workersLines } from './workers-cli';
@@ -19,7 +19,7 @@ export async function runWorkersProgram(commandArguments: readonly string[]): Pr
   }
   let written;
   try {
-    written = await bind(settingsEveryModel, { writeFile: (fields) => writeSettingsSection(settingsFile, 'workers', fields) }).call({ model: command.model });
+    written = await bind(settingsWorkers, { writeFile: (fields) => writeSettingsSection(settingsFile, 'workers', fields) }).call(command.write);
   } catch (error: unknown) {
     process.stderr.write(`${failureLine(error)}\n`);
     return 1;
@@ -28,6 +28,6 @@ export async function runWorkersProgram(commandArguments: readonly string[]): Pr
     process.stderr.write(`${written.refused}\n`);
     return 1;
   }
-  process.stdout.write(`${written.output} in ${settingsFile}\n`);
+  process.stdout.write(`${written.output}\nin ${settingsFile}\n`);
   return 0;
 }
