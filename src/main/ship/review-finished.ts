@@ -19,9 +19,9 @@
 // base to the first parent, as what each file adds and removes, in no order (changedLines): main's
 // changes move hunks, and git places an added block that begins with the lines just after it (a run
 // of closing braces) by its context, so the same lines read as a new hunk. A conflict resolved by
-// taking one side, a resolution that
-// keeps both, or a merge of a branch that is not the base changes that diff or fails that check, and
-// is reviewed again (`git diff-tree --cc` was empty for a one-sided resolution, so it read as clean).
+// taking one side, a resolution that keeps both, or a merge of a branch that is not the base changes
+// that diff or fails that check, and is reviewed again (`git diff-tree --cc` was empty for a one-sided
+// resolution, so it read as clean).
 // A commit git cannot read in the project's folder counts as new work.
 
 import { baseBranch } from '../app/base-branch';
