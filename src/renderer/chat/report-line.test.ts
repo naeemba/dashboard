@@ -15,9 +15,19 @@ describe('reportLine', () => {
     expect(reportLine(notice)).toBe('api-terminal-2 · pane 2:1 · idle — Done');
   });
 
-  it('skips a code fence to the first words, and reads a cut report', () => {
-    const notice = doneReport('w', '2:1', '2:1\tterminal-2\tidle\t/work/api', false, `\`\`\`\nls\n\`\`\`\n${'x'.repeat(5000)}`);
-    expect(reportLine(notice)).toMatch(/^w · pane 2:1 · idle — ls$/);
+  it('skips a code fence to the prose after it, and reads a cut report', () => {
+    const notice = doneReport('w', '2:1', '2:1\tterminal-2\tidle\t/work/api', false, `\`\`\`bash\npnpm test\n\`\`\`\nAll green. ${'x'.repeat(5000)}`);
+    expect(reportLine(notice)).toBe('w · pane 2:1 · idle — All green.');
+  });
+
+  it('reads links, emphasis and a table as plain text, and skips a table to the prose', () => {
+    const row = '2:1\tterminal-2\tidle\t/work/api';
+    expect(reportLine(doneReport('w', '2:1', row, false, 'Opened [#615](https://github.com/o/r/pull/615). CI passed.')))
+      .toBe('w · pane 2:1 · idle — Opened #615.');
+    expect(reportLine(doneReport('w', '2:1', row, false, 'Fixed the *stale* cache. Done.')))
+      .toBe('w · pane 2:1 · idle — Fixed the stale cache.');
+    expect(reportLine(doneReport('w', '2:1', row, false, '| Card | PR |\n| --- | --- |\n| a | #1 |\n\nShipped both.')))
+      .toBe('w · pane 2:1 · idle — Shipped both.');
   });
 
   it('gives a report with no words outside a code fence no sentence', () => {

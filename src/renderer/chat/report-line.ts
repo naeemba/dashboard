@@ -1,3 +1,4 @@
+import { lexer, type Token, type Tokens } from 'marked';
 import { finishedReport } from '../../shared/workers/done-report';
 
 // A finished worker's notice (doneReport) as the one line the Claude screen folds it to: the worker,
@@ -20,12 +21,20 @@ function standing(row: string): string[] {
   return [(fields[2] ?? '').replace(/ on .*$/, ''), fields[6]?.startsWith('#') ? fields[6] : ''];
 }
 
-// The first line with words on it, its markdown marks taken off, up to the end of its first sentence.
+// The first sentence of the report's first prose: a paragraph, a heading, a list's first item or a
+// quote, read as plain text. A code block, a table or a rule before it is passed over, since the
+// folded line is for what the worker says, not what it quotes.
 function firstSentence(report: string): string {
-  for (const each of report.split('\n')) {
-    if (each.trimStart().startsWith('```')) continue;
-    const line = each.replace(/^\s*(?:#+|[-*+>]|\d+\.)\s+/, '').replace(/\*\*|__|`/g, '').trim();
-    if (line !== '') return /^.*?[.!?](?=\s|$)/.exec(line)?.[0] ?? line;
-  }
-  return '';
+  const first = lexer(report).find((token) => PROSE.has(token.type));
+  const line = first === undefined ? '' : plainText(first).replace(/\s+/g, ' ').trim();
+  return /^.*?[.!?](?=\s|$)/.exec(line)?.[0] ?? line;
+}
+
+const PROSE = new Set(['paragraph', 'heading', 'list', 'blockquote']);
+
+function plainText(token: Token): string {
+  if (token.type === 'list') return plainText((token as Tokens.List).items[0]);
+  if (token.type === 'html') return '';
+  if ('tokens' in token && token.tokens) return token.tokens.map(plainText).join('');
+  return 'text' in token ? token.text : '';
 }
