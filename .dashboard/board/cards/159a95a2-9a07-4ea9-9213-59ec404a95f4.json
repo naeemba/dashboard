@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-09T11:47:15.543Z",
-  "updatedAt": "2026-12-09T14:19:16.127Z",
+  "updatedAt": "2026-12-09T14:21:42.522Z",
   "branch": "shell-guards-a-mid-word-quote-and-mv-s-join",
-  "column": "Doing",
+  "pullRequest": 627,
+  "comments": [
+    {
+      "at": "2026-12-09T14:21:42.479Z",
+      "body": "Pull request #627 opened: Shared-tooling guard: test the mid-word-quote cp cases from #534 https://github.com/naeemba/dashboard/pull/627"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
