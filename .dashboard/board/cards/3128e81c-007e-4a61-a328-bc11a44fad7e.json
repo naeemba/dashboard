@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T14:46:58.210Z",
-  "updatedAt": "2026-12-09T09:50:28.421Z",
+  "updatedAt": "2026-12-09T09:51:22.166Z",
   "branch": "browser-docs-the-file-list-misses-page-load",
-  "column": "Doing",
+  "pullRequest": 616,
+  "comments": [
+    {
+      "at": "2026-12-09T09:51:22.085Z",
+      "body": "Pull request #616 opened: Browser docs: name page-loaded.ts, page-landings.ts and shot-size.ts https://github.com/naeemba/dashboard/pull/616"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
