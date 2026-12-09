@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-08T11:26:45.946Z",
-  "updatedAt": "2026-12-09T13:25:48.728Z",
+  "updatedAt": "2026-12-09T13:28:42.145Z",
   "branch": "heavy-run-guard-reads-a-heredoc-s-body-as-c",
+  "pullRequest": 625,
   "comments": [
     {
       "at": "2026-12-09T11:46:56.826Z",
       "body": "GitHub issue #603 (second bullet). Check main first. The PR says 'Closes #603' if db087393's bullet is merged by then, else 'Refs #603'."
+    },
+    {
+      "at": "2026-12-09T13:28:42.062Z",
+      "body": "Pull request #625 opened: Heavy-run guard: a heredoc's body is text, never a run https://github.com/naeemba/dashboard/pull/625"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 0
 }
