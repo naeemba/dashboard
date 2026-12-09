@@ -129,8 +129,9 @@ what to do on a sign-in page:
 ask the person to sign in once in this browser. Claude in Chrome stays for a
 page that needs the person's own Chrome profile or an extension in it, or when
 the person asks for it (browser-decision-8). Both give the one ToolSearch query
-that loads every `browser_` tool, and the skill keeps screenshots to checking a
-layout or capturing a failure.
+that loads every `browser_` tool, as main's prompt and every worker's system
+prompt do beside the line sending them here, and the skill keeps screenshots to
+checking a layout or capturing a failure.
 
 - `open <url> [--project <name|aka>]` opens a tab the pane holds and prints its
   id once the page loads, 10 seconds at most; a load that fails is refused as

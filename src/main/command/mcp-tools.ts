@@ -75,8 +75,11 @@ const tool = (
 export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('board list', 'Cards on the board, Done and Cancelled left out unless all or column names them', [
     flag('all', 'every column', 'boolean'), flag('column', 'only this column'), PROJECT]),
+  // `id` beside `ids`, as every other card tool takes one: a session called it with `{ "id": … }` and
+  // was told show needs a card id (2026-12-07).
   tool('board show', 'Cards in full: description, subtasks, trail; brief for each one\'s list line and the head of its description', [
-    word('ids', 'card ids, or any start of each only one card has', 'strings'), flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
+    { ...CARD, required: false }, { ...word('ids', 'card ids, or any start of each only one card has', 'strings'), required: false },
+    flag('brief', 'a few lines a card', 'boolean'), PROJECT]),
   tool('board add', 'Add a card; prints its id, which board_ship and board_move then take: call them after this answers, never in the same batch', [
     word('title', 'title'), flag('column', 'column, Backlog when left out'), PRIORITY, NOTES, PROJECT]),
   tool('board move', 'Move a card; into Ship ships it, into Review starts its review, Cancelled for one not to be done', [
@@ -202,6 +205,7 @@ export const COMMAND_ONLY: Record<string, string> = {
   'pane failed': 'a hook every session the app starts calls',
   'pane landed': 'what pr land and a board move into Done or Cancelled run themselves',
   'pane conflicted': 'what pr land runs itself when a pull request conflicts',
+  'pane held': 'what the worktree guard asks itself when it refuses an edit in another worktree',
   'pane ci': 'what pr wait and pr land run themselves around their wait on CI',
   'project init': 'written once, on a machine with no projects.yaml',
   'project remove': 'rare, and asked for by a person',
@@ -233,6 +237,10 @@ export const MCP_SERVER_NAME = 'dashboard';
 export const BROWSER_TOOL_SEARCH = `select:${DASHBOARD_TOOLS.filter((each) => each.name.startsWith('browser_'))
   .map((each) => `mcp__${MCP_SERVER_NAME}__${each.name}`).join(',')}`;
 
+// The sentence main's prompt and every worker's system prompt give it in, beside the line sending them
+// to the browser.
+export const LOAD_BROWSER_TOOLS = `Load the browser_ tools in one ToolSearch call: ${BROWSER_TOOL_SEARCH}.`;
+
 // What the server tells every session about itself, once, and when its browser is the one to reach
 // for: the retro that asked for this found every page check done in Playwright or Claude in Chrome,
 // and one sentence did not change that, so the browser has a when-to-use block of its own and the
@@ -249,7 +257,7 @@ export const SERVER_INSTRUCTIONS = 'The Dashboard app this session runs in: its 
   + '\n- filling in or clicking through a page: browser_snapshot, then browser_click and browser_type, and'
   + ' browser_upload for a file such as a CV; leave the filled form in its tab for the person to review and'
   + ' submit, and never press Submit unless told'
-  + `\nRead the dashboard-browser skill first. Load every browser_ tool in one ToolSearch call: ${BROWSER_TOOL_SEARCH}`
+  + `\nRead the dashboard-browser skill first. ${LOAD_BROWSER_TOOLS}`
   + `\n${BROWSER_SIGN_IN} ${CHROME_STAYS}`;
 
 export function toolNamed(name: string): DashboardTool | undefined {

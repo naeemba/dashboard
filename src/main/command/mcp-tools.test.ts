@@ -97,6 +97,12 @@ describe('inputSchema', () => {
     });
     expect(inputSchema(named('board_add'))).toMatchObject({ properties: { priority: { enum: ['urgent', 'high', 'medium', 'low'] } } });
   });
+
+  it('takes one card as id or several as ids for board_show', () => {
+    expect(inputSchema(named('board_show'))).toMatchObject({ required: [] });
+    expect(toolArguments(named('board_show'), { id: 'ab12' })).toEqual(['board', 'show', 'ab12']);
+    expect(toolArguments(named('board_show'), { ids: ['ab12', 'cd34'] })).toEqual(['board', 'show', 'ab12', 'cd34']);
+  });
 });
 
 describe('allowedToolRules', () => {

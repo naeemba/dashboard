@@ -122,6 +122,18 @@ describe('sessionRequests', () => {
     expect(started).toHaveLength(1);
   });
 
+  // The worktree guard's question: the holding pane alone, which the guard words in its own refusal.
+  it('says which agent holds a worktree for pane held, and nothing for one none holds', async () => {
+    const { ports } = project({ directoryOf: (id) => (id === '2:1' ? '/work/api.worktrees/card-one' : '/work/api') });
+    const answer = readyRequests(ports);
+    await answer({ directory: '/work/api', args: ['claim'] });
+    await answer({ directory: '/work/api', args: ['run', '2:1', '--card', 'card-1', 'work it'] });
+    expect(await answer({ directory: '/work/api', args: ['held', '/work/api.worktrees/card-one'] }))
+      .toEqual({ ok: true, output: '2:1' });
+    expect(await answer({ directory: '/work/api', args: ['held', '/work/api.worktrees/card-two'] })).toEqual({ ok: true, output: '' });
+    expect(await answer({ directory: '/work/api', args: ['held'] })).toMatchObject({ ok: false, output: expect.stringContaining('pane held takes <worktree>') });
+  });
+
   // Main is where the asking happens; a worker already running is somebody's.
   it('never runs a worker in main, a closed pane or a pane already working', async () => {
     const { ports } = project();

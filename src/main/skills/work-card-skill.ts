@@ -124,10 +124,12 @@ conflict after review, and one of them is thrown away.
   - a \`history.md\` line for the card goes in the card's commit, before the
     pull request is opened: the date and why, with no pull request number. A
     second commit to add the number is a second push and a second CI run.
-  - number a new id before the commit that adds it, never as a placeholder
-    like \`-decision-next\`: a project's commit check can refuse one. Take the
-    next number free on the base branch and in every open pull request, which other
-    workers are numbering at the same time; this prints it, GitHub or GitLab:
+  - ask a new rule or decision its number before you write it, never after
+    and never as a placeholder like \`-decision-next\`: a project's commit check
+    can refuse one, and two workers who each took the next one by hand both
+    wrote the same id. Take the next number free on the base branch and in every
+    open pull request, which other workers are numbering at the same time; this
+    prints it, GitHub or GitLab:
 
         node "$DASHBOARD_COMMAND" docs next-id <feature> <decision|rule>
 

@@ -53,21 +53,46 @@ const worktreeOf = (file: string, worktrees: readonly string[]) => worktrees
   .filter((worktree) => isInside(file, worktree))
   .reduce<string | undefined>((deepest, worktree) => (deepest === undefined || worktree.length > deepest.length ? worktree : deepest), undefined);
 
-export function editsOtherWorktree(file: string, cwd: string, worktrees: readonly string[]): boolean {
+// The other worktree `file` is in, or undefined for one in the session's own or outside the repository.
+function otherWorktree(file: string, cwd: string, worktrees: readonly string[]): string | undefined {
   const own = worktreeOf(cwd, worktrees);
   const target = worktreeOf(path.resolve(cwd, file), worktrees);
-  return own !== undefined && target !== undefined && own !== target;
+  return own !== undefined && own !== target ? target : undefined;
 }
 
-// The hook's answer, as `board guard` prints it on stdout; undefined lets the call through. The
-// worktrees are listed only for a file tool, so a Bash call runs no git.
+export function editsOtherWorktree(file: string, cwd: string, worktrees: readonly string[]): boolean {
+  return otherWorktree(file, cwd, worktrees) !== undefined;
+}
+
+// The other worktree a file tool's call writes in, listing the worktrees only for a file tool, so a
+// Bash call runs no git.
+function editedWorktree(toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList): string | undefined {
+  if (cwd === '' || !Object.hasOwn(FILE_FIELDS, toolName)) return undefined;
+  const file = textField(toolInput, FILE_FIELDS[toolName]);
+  const worktrees = file === '' ? null : listWorktrees(cwd);
+  return worktrees === null ? undefined : otherWorktree(file, cwd, worktrees);
+}
+
+// The hook's answer, as `board guard` prints it on stdout; undefined lets the call through.
 export function worktreeGuard(toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList, startFolder: string | undefined) {
   if (cwd === '') return undefined;
   if (toolName === 'Bash') {
     return removesOwnWorktree(textField(toolInput, 'command'), cwd, startFolder ?? cwd) ? hookRefusal(REMOVE_REASON) : undefined;
   }
-  if (!Object.hasOwn(FILE_FIELDS, toolName)) return undefined;
-  const file = textField(toolInput, FILE_FIELDS[toolName]);
-  const worktrees = file === '' ? null : listWorktrees(cwd);
-  return worktrees !== null && editsOtherWorktree(file, cwd, worktrees) ? hookRefusal(EDIT_REASON) : undefined;
+  return editedWorktree(toolName, toolInput, cwd, listWorktrees) === undefined ? undefined : hookRefusal(EDIT_REASON);
+}
+
+// The edit refusal saying which agent is at work in that worktree, so the change goes to it rather
+// than the session retrying the edit (a main told yes to a one-line change on a worker's pull request,
+// 2026-12-07); undefined when it is no edit refusal or no agent is at work there. `heldBy` is `pane
+// held` asked of the app: the holding pane's id (worktreeHeld), '' for none and null when it could not
+// be asked. Worded here for an idle holder too, never `pane release`: releasing it loses its context
+// and the edit is refused all the same.
+export async function namedEditRefusal(
+  toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList, heldBy: (worktree: string, folder: string) => Promise<string | null>,
+) {
+  const edited = editedWorktree(toolName, toolInput, cwd, listWorktrees);
+  const held = edited === undefined ? null : await heldBy(edited, cwd);
+  return held === null || held === '' ? undefined
+    : hookRefusal(`${EDIT_REASON} ${held} holds that worktree: hand it the change with pane send ${held} (pane_send) instead.`);
 }

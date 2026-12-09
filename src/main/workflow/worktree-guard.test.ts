@@ -1,6 +1,6 @@
 import os from 'node:os';
 import { describe, expect, it } from 'vitest';
-import { editsOtherWorktree, removesOwnWorktree, worktreeGuard } from './worktree-guard';
+import { editsOtherWorktree, namedEditRefusal, removesOwnWorktree, worktreeGuard } from './worktree-guard';
 
 const own = '/project.worktrees/card';
 const worktrees = ['/project', own, '/project.worktrees/other', '/project/.claude/worktrees/nested'];
@@ -102,5 +102,25 @@ describe('worktreeGuard', () => {
     expect(worktreeGuard('Bash', { command: 'ls' }, own, fails, undefined)).toBeUndefined();
     expect(worktreeGuard('Edit', { file_path: '/project/a.ts' }, own, () => null, undefined)).toBeUndefined();
     expect(worktreeGuard('Edit', { file_path: '/project/a.ts' }, '', list, undefined)).toBeUndefined();
+  });
+});
+
+describe('namedEditRefusal', () => {
+  const list = () => worktrees;
+  const asked: string[] = [];
+  const held = async (worktree: string) => { asked.push(worktree); return worktree === '/project.worktrees/other' ? '4:5' : ''; };
+
+  it('names the agent at work in the worktree an edit would write in', async () => {
+    const refusal = await namedEditRefusal('Edit', { file_path: '/project.worktrees/other/src/a.ts' }, own, list, held);
+    expect(refusal?.hookSpecificOutput.permissionDecisionReason).toContain('4:5 holds that worktree: hand it the change with pane send 4:5');
+    expect(asked).toEqual(['/project.worktrees/other']);
+  });
+
+  it('asks the app nothing for a call the edit refusal does not cover, and names nobody it cannot find', async () => {
+    const unasked = async () => { throw new Error('asked'); };
+    expect(await namedEditRefusal('Bash', { command: 'git worktree remove .' }, own, list, unasked)).toBeUndefined();
+    expect(await namedEditRefusal('Edit', { file_path: `${own}/a.ts` }, own, list, unasked)).toBeUndefined();
+    expect(await namedEditRefusal('Edit', { file_path: '/project/a.ts' }, own, list, held)).toBeUndefined();
+    expect(await namedEditRefusal('Edit', { file_path: '/project/a.ts' }, own, list, async () => null)).toBeUndefined();
   });
 });

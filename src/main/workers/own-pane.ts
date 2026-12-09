@@ -57,6 +57,7 @@ export function liveOwnPane(ports: { slotOfProject(projectPath: string): number 
     case 'finish':
     case 'report':
     case 'status':
+    case 'held':
       return command;
   }
 }

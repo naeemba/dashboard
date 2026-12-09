@@ -8,7 +8,7 @@ import { BOARD_GUARD_HOOKS, WORKER_GUARD_HOOKS } from '../board/board-guard';
 import { reportAsk } from '../../shared/workers/done-report';
 import { LONGEST_BACKGROUND_RUN } from '../skills/background-runs';
 import { browserFileReadRule } from '../browser/browser-files';
-import { allowedToolRules, CHROME_STAYS } from '../command/mcp-tools';
+import { allowedToolRules, CHROME_STAYS, LOAD_BROWSER_TOOLS } from '../command/mcp-tools';
 import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { heavyRunsRule } from '../jobs/known-checks';
@@ -247,7 +247,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
       + ' `node "$DASHBOARD_COMMAND" browser` (open, read, screenshot, snapshot, click, eval; `browser --help` for the'
       + ' rest), signed in as this project is, rather than Playwright or Claude in Chrome. Every worker\'s system prompt'
       + ' says the same, so brief one on the browser_ tools: a brief or ship that names either is answered with a'
-      + ` warning. ${CHROME_STAYS} You act only on the tabs you opened or claimed.`,
+      + ` warning. ${LOAD_BROWSER_TOOLS} ${CHROME_STAYS} You act only`
+      + ' on the tabs you opened or claimed.',
     '',
     `Each worker is told to end its turn with its report to you, as ${mainSessionName(projectPath)}, when it`
       + ' is done. When a worker stops with nothing left running, the app hands you its last message as its'
