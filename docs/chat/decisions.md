@@ -441,21 +441,27 @@ turns in 12 seconds on review-started notices.
 - **Out of scope:** Claude Code's own background-Bash task notifications (a `pr land` verdict) are
   the harness's.
 
-## chat-decision-20: A message of Claude's is copied whole from the markdown it wrote
+## chat-decision-20: A part meant for pasting is a paste block, copied from the markdown it wrote
 
-**Every message of Claude's carries two copy buttons, shown in its top right corner on hover or
-selection, and two keys copy the same from the selected message (Alt+Shift+C as rich text,
-Alt+Shift+M as markdown), or on the last message when nothing is selected. Both copy from the
-message's own text, never the drawn page (`src/renderer/chat/chat-reply-copy.ts`).** Main is asked
-for ticket bodies and QA guides, and selecting one by hand missed lines or grabbed the notices
-around it.
+**Claude writes text meant for pasting elsewhere as a fenced block tagged `paste <label>` (```paste
+Summary), one per destination field. The chat draws each as a box headed by its label, its content
+drawn as markdown, with two buttons beside the label: Copy as rich text, MD as markdown. Alt+Shift+C
+and Alt+Shift+M press them on the selected message's paste boxes, the next box on each press. Both
+copy from the block's own text, never the drawn page (`src/renderer/chat/chat-paste-copy.ts`).**
+Main is asked for ticket bodies and QA guides, and selecting one by hand missed lines or grabbed
+the notices around it.
 
-- **Every message, not only long ones.** A length cut-off would hide the buttons on the short reply
-  you happened to want; hidden until hover, they cost nothing on screen.
-- **One message, not the whole turn.** The message you see is what you get; `/copy` stays the way
-  to take all of a turn's text.
+- **Per part, not per message.** A ticket reply holds a Summary, a Description and the talk around
+  them; Jira takes each in its own field, so a copy of the whole message still had to be cut up by
+  hand. The first version copied whole messages from their corner; that was replaced the same day.
+- **The agent marks the parts.** Every session the app starts, main's and every worker's, is told to
+  write them (`PASTE_BLOCKS_RULE`, `src/shared/chat/chat-paste.ts`). Guessing parts from headings
+  would split a QA guide whose steps carry their own headings.
+- **A fence, not a new syntax.** A paste block reads as a plain code block wherever the screen is
+  not drawing it (a terminal, a pull request), and the markdown parser already finds it.
 - **From the markdown, not the DOM.** The drawn page carries the screen's pane links and copy
   buttons, which would ride along into Jira.
 - **Rich text is HTML with the markdown as the plain-text fallback**, so a field that takes no HTML
   still gets readable text.
-
+- **Buttons always shown.** A paste box exists to be copied; hiding its buttons until hover saves
+  nothing.

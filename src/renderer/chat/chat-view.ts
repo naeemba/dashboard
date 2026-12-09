@@ -6,7 +6,7 @@ import type { ChatContent, DashboardBridge, ChatPreferences } from '../../shared
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
 import { completion, footEffort, pressNext, screenCommand, tabFill, type ChosenEffort, type CommandRow, type Walked } from '../../shared/chat/chat-commands';
-import { foldOf, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
+import { foldOf, PASTE_BUTTONS, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
 import { historyRows, onEdgeLine, promptHistory, recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
 import { createCommandMenu, type MenuRow } from './chat-menu-view';
 import { fileRows, mentionAt, pickMention } from './chat-mentions';
@@ -16,7 +16,6 @@ import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
-import { copyMessage } from './chat-screen-commands';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { FOOT_CONTEXT, FOOT_USAGE, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
 import { showUsage } from './chat-usage-view';
@@ -143,6 +142,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // same entry takes the one after it.
   let copied: Walked | null = null;
   let followed: Walked | null = null;
+  let pasted: Partial<Record<keyof typeof PASTE_BUTTONS, Walked | null>> = {};
   let asks: PermissionAsk[] = [];
   let model: string | null = null;
   let effort: ChosenEffort;
@@ -514,7 +514,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   function select(index: number | null): void {
     // Only a move resets the walks: the copy key's own click bubbles here and selects the same entry,
     // and a link's click never gets here.
-    if (index !== selected) copied = followed = null;
+    if (index !== selected) [copied, followed, pasted] = [null, null, {}];
     drawn[selected ?? -1]?.element.classList.remove('selected');
     selected = index === null || drawn.length === 0 ? null : clampIndex(index, drawn.length - 1);
     if (selected === null) return;
@@ -729,7 +729,11 @@ export function createChatView(options: ChatViewOptions): ChatView {
         const buttons = [...drawn[selected].element.querySelectorAll<HTMLElement>('.chat-copy')].filter((button) => button.checkVisibility());
         copied = pressNext(buttons, selected, copied, () => options.onNotice('This entry has no block to copy. A tool call or message shows its blocks once unfolded.'));
       }
-      if (command === 'copy-rich' || command === 'copy-markdown') void copyMessage(drawn.map((each) => each.entry), selected, command, options);
+      // The paste keys walk the selected message's paste boxes the same way, each key on its own button.
+      if ((command === 'copy-rich' || command === 'copy-markdown') && selected !== null) {
+        const buttons = [...drawn[selected].element.querySelectorAll<HTMLElement>(`.${PASTE_BUTTONS[command]}`)].filter((button) => button.checkVisibility());
+        pasted[command] = pressNext(buttons, selected, pasted[command] ?? null, () => options.onNotice('This entry has no paste box to copy.'));
+      }
       if (command === 'link' && selected !== null) {
         const links = [...drawn[selected].element.querySelectorAll('a')].filter((link) => link.checkVisibility());
         followed = pressNext(links, selected, followed, () => options.onNotice('This entry has no link to follow. A tool call or message shows its links once unfolded.'));

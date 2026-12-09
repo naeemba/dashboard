@@ -53,7 +53,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
   claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and live job cards the unfold key '
-    + 'opens. The copy keys take a message whole, rich or markdown. A slash lists commands, @ files. The '
+    + 'opens. The paste keys copy a paste box, rich or markdown. A slash lists commands, @ files. The '
     + 'workers key lists workers and queued starts. The foot shows usage and cache warmth; the context '
     + 'and usage keys list them.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '

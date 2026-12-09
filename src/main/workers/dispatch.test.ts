@@ -11,6 +11,7 @@ import { temporaryFolder } from '../testing/temporary-folder';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { WORKER_BROWSER_RULE } from './browser-brief';
+import { PASTE_BLOCKS_RULE } from '../../shared/chat/chat-paste';
 import { HOOK_VERBS, SESSION_USAGE } from './session-cli';
 import { USAGE as BOARD_USAGE } from '../board/board-usage';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
@@ -58,6 +59,12 @@ describe('the manager\'s session names', () => {
 });
 
 describe('mainPrompt', () => {
+  // Main's and every worker's: a part meant for pasting is drawn as a box with its copy buttons (chat-decision-20).
+  it('tells main and every worker to write a part meant for pasting as a paste block', () => {
+    expect(mainPrompt('/work/api')).toContain(PASTE_BLOCKS_RULE);
+    expect(workerInstructions('/work/api', '/work/api')).toContain(PASTE_BLOCKS_RULE);
+  });
+
   it('carries the card\'s dispatch rule word for word', () => {
     expect(mainPrompt('/work/api')).toContain(
       'a pane is for a task I asked for (do X, review X, research X), never for a lookup you need mid-task;'

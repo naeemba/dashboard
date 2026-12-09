@@ -2,7 +2,6 @@ import type { DashboardBridge } from '../../shared/app/bridge';
 import { copyTarget, currentModel, modelRows, namedModel, resumeRows } from '../../shared/chat/chat-commands';
 import { editsHeading, sessionEdits } from './chat-diff';
 import { diffBlock } from './chat-entries';
-import { copiedNotice, copyReplyAs, replyToCopy, type ReplyCopy } from './chat-reply-copy';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import type { ChatViewOptions } from './chat-view';
 import { failureText } from '../../shared/errors/failure';
@@ -70,22 +69,10 @@ export async function copyReply(entries: ChatEntry[], rest: string, say: Say): P
   const target = copyTarget(entries, rest);
   if ('refused' in target) return say.onNotice(target.refused);
   try {
-    await copyReplyAs(target.text, 'copy-markdown');
+    await navigator.clipboard.writeText(target.text);
     say.onNotice(target.notice);
   } catch (error) {
     say.onError(`Reply not copied: ${failureText(error)}`);
-  }
-}
-
-// The copy keys: the message of Claude's they take (chat-reply-copy.ts) copied whole, or why not.
-export async function copyMessage(entries: ChatEntry[], selected: number | null, as: ReplyCopy, say: Say): Promise<void> {
-  const target = replyToCopy(entries, selected);
-  if ('refused' in target) return say.onNotice(target.refused);
-  try {
-    await copyReplyAs(target.text, as);
-    say.onNotice(copiedNotice(as));
-  } catch (error) {
-    say.onError(`Message not copied: ${failureText(error)}`);
   }
 }
 

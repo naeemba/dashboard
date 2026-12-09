@@ -13,6 +13,7 @@ import { WORKER_BROWSER_RULE } from './browser-brief';
 import { HEAVY_RUNS, LONGEST_BASH_MS } from '../jobs/job-cli';
 import { heavyRunsRule } from '../jobs/known-checks';
 import { FEEDBACK_PROMPT } from '../friction/feedback-cli';
+import { PASTE_BLOCKS_RULE } from '../../shared/chat/chat-paste';
 import { projectWorkerLines, WORKER_BRIEF_PATH } from './project-brief';
 import type { WorkerOff } from './worker-off';
 import { DEFAULT_TOTAL_WORKER_CAP, DEFAULT_WORKER_CAP } from '../../shared/settings/settings';
@@ -51,12 +52,13 @@ const BOARD_INSTRUCTIONS = [
 // What every worker is told, on a Claude screen or in a terminal: the board, which browser to use
 // whatever its brief says, that its heavy runs go to the job queue, as the guard every session the
 // app starts carries holds them (appSessionSettings), or in a project with no check the queue knows
-// that its checks run in its own call (heavyRunsRule), and when to send feedback; then the project's own
+// that its checks run in its own call (heavyRunsRule), how to write a part meant for pasting
+// elsewhere (chat-decision-20), and when to send feedback; then the project's own
 // lines, for a worker in `directory`: where its codegraph index is and its standing brief
 // (project-brief.ts). The one append a worker's session gets, so a new way to start one cannot leave a
 // rule out (dispatch.test.ts).
 export const workerInstructions = (projectPath: string, directory: string) =>
-  `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${heavyRunsRule(directory)}\n${FEEDBACK_PROMPT}${projectWorkerLines(projectPath, directory)}`;
+  `${BOARD_INSTRUCTIONS}\n${WORKER_BROWSER_RULE}\n${heavyRunsRule(directory)}\n${PASTE_BLOCKS_RULE}\n${FEEDBACK_PROMPT}${projectWorkerLines(projectPath, directory)}`;
 
 // The app's own commands, allowed in the settings of every session it starts (main's screen, a worker's
 // screen or terminal), so a fresh machine runs them with no rule copied into ~/.claude/settings.json.
@@ -264,6 +266,8 @@ export function mainPrompt(projectPath: string, platform: string = process.platf
     '',
     heavyRunsRule(projectPath, `${HEAVY_RUNS} A worker waiting on a job it registered is paused, never stopped: you`
       + ' are not told of its turn ending, and its result wakes it.'),
+    '',
+    PASTE_BLOCKS_RULE,
     '',
     FEEDBACK_PROMPT,
   ].join('\n');

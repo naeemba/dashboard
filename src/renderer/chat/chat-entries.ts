@@ -14,7 +14,7 @@ import { EMPTY_LOG } from '../../shared/jobs/job-result';
 import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results';
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
-import { copyReplyAs } from './chat-reply-copy';
+import { copyPaste } from './chat-paste-copy';
 
 // One entry of the conversation as DOM. What it draws was decided in chat-transcript.ts, chat-tools.ts
 // and chat-markdown.ts; this only builds the elements.
@@ -99,24 +99,26 @@ function copyButton(className: string, title: string, face: () => Node, copy: ()
   return button;
 }
 
-// A message of Claude's copied whole, in its top right corner while the pointer is over it or it is
-// selected: as rich text for Jira, or as the markdown it wrote for Notion and Slack (chat-decision-20).
-// Not `.chat-copy`, so the copy key's walk over code blocks never lands on them.
-function replyCopyButtons(text: string): HTMLElement {
-  const bar = document.createElement('div');
-  bar.className = 'chat-reply-copy';
-  bar.append(
-    copyButton('chat-reply-copy-button', 'Copy as rich text, for Jira', () => icon('copy'), () => copyReplyAs(text, 'copy-rich')),
-    copyButton('chat-reply-copy-button', 'Copy as markdown, for Notion and Slack', () => document.createTextNode('MD'), () => copyReplyAs(text, 'copy-markdown')),
+// Each paste key's button, by the key's command: what the key presses in the selected message.
+export const PASTE_BUTTONS = { 'copy-rich': 'chat-paste-rich', 'copy-markdown': 'chat-paste-markdown' } as const;
+
+// A paste box's two buttons, beside its label: Copy as rich text for Jira, MD as the markdown Claude
+// wrote for Notion and Slack (chat-decision-20). Not `.chat-copy`, so the copy key's walk over code
+// blocks never lands on them; the paste keys walk these.
+function withPasteCopy(box: HTMLElement): void {
+  const source = box.dataset.source ?? '';
+  box.querySelector('.chat-paste-head')?.append(
+    copyButton(PASTE_BUTTONS['copy-rich'], 'Copy as rich text, for Jira', () => document.createTextNode('Copy'), () => copyPaste(source, 'rich')),
+    copyButton(PASTE_BUTTONS['copy-markdown'], 'Copy as markdown, for Notion and Slack', () => document.createTextNode('MD'), () => copyPaste(source, 'markdown')),
   );
-  return bar;
 }
 
-// Markdown drawn into an element, each code block with its copy button.
+// Markdown drawn into an element, each code block with its copy button and each paste box with its two.
 function markdownInto(element: HTMLElement, text: string): void {
   element.innerHTML = renderMarkdown(text);
   linkPanes(element);
   element.querySelectorAll('pre').forEach(withCopy);
+  element.querySelectorAll<HTMLElement>('.chat-paste').forEach(withPasteCopy);
 }
 
 function preformatted(className: string, text: string): HTMLPreElement {
@@ -451,7 +453,6 @@ export function drawEntry(entry: ChatEntry, previousAt: number | undefined): Dra
   return {
     entry, element, fill: () => {
       markdownInto(element, entry.text);
-      element.append(replyCopyButtons(entry.text));
     },
   };
 }

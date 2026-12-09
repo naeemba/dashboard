@@ -13,28 +13,28 @@ blurb for it; this is where the rest lives.
 A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
 highlighted with a copy button in each block's corner (the copy key copies the selected entry's
 first block, then the next on each press; a tool call's or message's blocks only while it is
-unfolded), each message of Claude's with two buttons in its top right corner while the pointer is
-over it or it is selected, Copy as rich text and MD as markdown, which Alt+Shift+C and Alt+Shift+M
-press for the selected message or, with nothing selected, the last (chat-decision-20), a command run
-with ! as the line typed and a block of what it printed, a message Claude Code put in the
-conversation itself — an agent finishing, a subagent's report — as one folded line that a click or
-the unfold key opens, a worker's finished report folded the same way to its worker, pane, standing
-and first sentence (`report-line.ts`), the app's other notices smaller and quieter than main's
-answers, their markdown drawn, main's answers with a line down their left edge, prose stopped at a
-reading line's width, a long message you sent — a pasted log — as its first 6 lines and a row
-counting the rest, opened the same way (Claude still gets all of it), an image Claude carried inline
-drawn inline (one from the web is a link, so nothing is fetched until you click it), an edit as a
-diff. It runs in the project's folder with the project's own CLAUDE.md, settings, skills, hooks and
-MCP servers, the same as claude typed in a pane, as the project's main session. The session starts
-the first time you show this screen, when a worker reports to it, or when `dashboard project open`
-opens the project, so a page the app restores at launch and you never look at runs no Claude. Claude
-in Chrome comes too when the app's environment has `CLAUDE_CODE_ENABLE_CFC` on (`1`, `true`), or,
-with that unset, when Claude Code's config (`.claude.json`, in `CLAUDE_CONFIG_DIR` or the home
-folder) has `claudeInChromeDefaultEnabled: true`; `CLAUDE_CODE_ENABLE_CFC` off (`0`, `false`) keeps
-it out whatever the config says. The interactive CLI decides the same way, one the SDK starts reads
-only the `--chrome` flag, so every screen, main's, a worker's and the screen host's, is started with
-it then and without it otherwise. A `CLAUDE_CODE_ENABLE_CFC` set only in a settings file's `env`
-block is not in the app's environment, so the screen goes by the config. Every screen also gets the
+unfolded), a part written for pasting elsewhere (a fenced block tagged `paste <label>`) as a box
+headed by its label with Copy as rich text and MD as markdown beside it, which Alt+Shift+C and
+Alt+Shift+M press on the selected message's boxes in turn (chat-decision-20), a command run with !
+as the line typed and a block of what it printed, a message Claude Code put in the conversation
+itself — an agent finishing, a subagent's report — as one folded line that a click or the unfold key
+opens, a worker's finished report folded the same way to its worker, pane, standing and first
+sentence (`report-line.ts`), the app's other notices smaller and quieter than main's answers, their
+markdown drawn, main's answers with a line down their left edge, prose stopped at a reading line's
+width, a long message you sent — a pasted log — as its first 6 lines and a row counting the rest,
+opened the same way (Claude still gets all of it), an image Claude carried inline drawn inline (one
+from the web is a link, so nothing is fetched until you click it), an edit as a diff. It runs in the
+project's folder with the project's own CLAUDE.md, settings, skills, hooks and MCP servers, the same
+as claude typed in a pane, as the project's main session. The session starts the first time you show
+this screen, when a worker reports to it, or when `dashboard project open` opens the project, so a
+page the app restores at launch and you never look at runs no Claude. Claude in Chrome comes too
+when the app's environment has `CLAUDE_CODE_ENABLE_CFC` on (`1`, `true`), or, with that unset, when
+Claude Code's config (`.claude.json`, in `CLAUDE_CONFIG_DIR` or the home folder) has
+`claudeInChromeDefaultEnabled: true`; `CLAUDE_CODE_ENABLE_CFC` off (`0`, `false`) keeps it out
+whatever the config says. The interactive CLI decides the same way, one the SDK starts reads only
+the `--chrome` flag, so every screen, main's, a worker's and the screen host's, is started with it
+then and without it otherwise. A `CLAUDE_CODE_ENABLE_CFC` set only in a settings file's `env` block
+is not in the app's environment, so the screen goes by the config. Every screen also gets the
 `dashboard` MCP server, the `dashboard` command's verbs as tools (docs/command, command-decision-9).
 On Linux its Claude runs in a systemd scope of its own under agents.slice,
 `agent-main-<project>-<random>.scope` (docs/processes).
@@ -552,12 +552,12 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   background task finishing that starts a turn of its own) with its tool calls
   left out, is on the clipboard; `/copy 2` takes the reply before it, and a
   count past the first reply is refused.
-- Given Claude wrote a ticket body, when you press Alt+Shift+C on it (or click
-  the copy button in its top right corner) and paste into Jira, then it pastes
-  formatted, headings, lists and code as Claude drew them; a plain-text field
-  gets the markdown. Alt+Shift+M (or the MD button) copies the markdown alone,
-  for Notion and Slack. With nothing selected the keys copy Claude's last
-  message; with a tool call or notice selected they say so and copy nothing.
+- Given Claude wrote a ticket as ```paste Summary and ```paste Description
+  blocks, when you click Copy on the Description box (or select the message and
+  press Alt+Shift+C twice) and paste into Jira, then the description alone
+  pastes formatted, headings, lists and code as drawn; a plain-text field gets
+  the markdown. MD (Alt+Shift+M) copies the box's markdown alone, for Notion and
+  Slack. With a message selected that has no paste box, the keys say so.
 - Given Claude is streaming a long reply with tables, code blocks and links,
   when it finishes, then it is drawn exactly as a reply that arrived at once;
   while it streams, only the text after the last paragraph break outside a code

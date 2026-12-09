@@ -678,14 +678,14 @@ export const ACTIONS: readonly ActionEntry[] = [
     name: 'claude-copy', description: 'Copy the selected entry\'s next code block',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'copy' }, mac: 'Alt+C', other: 'Alt+C',
   },
-  // Shift on the copy key copies the selected message of Claude's whole, or the last when none is
-  // selected; M for markdown (chat-decision-20).
+  // Shift on the copy key copies the selected message's next paste box, a part written for pasting
+  // elsewhere; M for markdown (chat-decision-20).
   {
-    name: 'claude-copy-rich', description: 'Copy the selected message of Claude\'s whole as rich text, for Jira',
+    name: 'claude-copy-rich', description: 'Copy the selected message\'s next paste box as rich text, for Jira',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'copy-rich' }, mac: 'Alt+Shift+C', other: 'Alt+Shift+C',
   },
   {
-    name: 'claude-copy-markdown', description: 'Copy the selected message of Claude\'s whole as markdown, for Notion and Slack',
+    name: 'claude-copy-markdown', description: 'Copy the selected message\'s next paste box as markdown, for Notion and Slack',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'copy-markdown' }, mac: 'Alt+Shift+M', other: 'Alt+Shift+M',
   },
   // Alt+G, for go. Alt+L would read better, but this screen also hears the terminals' Alt+L to the workers.
