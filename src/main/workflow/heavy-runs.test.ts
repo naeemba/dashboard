@@ -453,6 +453,11 @@ describe('heavyRunGuard', () => {
       "Run `cat > notes.md <<'EOF'`, with its heredoc body as you wrote it, only once the job has ended",
     );
     expect(reason(`pnpm check && git commit -m "$(cat <<'EOF'\nfix things\nEOF\n)"`)).toContain(', with its heredoc body as you wrote it, only once the job has ended');
+    // One fed to a shell is left out after the run too: its body is handed back already, and would run twice.
+    expect(reason("pnpm lint\nbash <<'EOF'\ngit add . && git commit -m x\nEOF")).toContain('Run `git add . && git commit -m x` only once the job has ended');
+    expect(reason("pnpm lint && bash <<'EOF'\necho hi\nEOF")).toContain('Run `echo hi` only once the job has ended');
+    // Only a closing line after the opener makes it one: a `b` line before it closes nothing.
+    expect(reason('echo x\nb\npnpm check && git commit -m "a << b"')).toContain('Run `git commit -m "a << b"` only once the job has ended');
     // A `<<` inside quotes opens no heredoc: the part is handed back on either side as usual.
     expect(reason('pnpm check && git commit -m "a << b"')).toContain('Run `git commit -m "a << b"` only once the job has ended');
     expect(reason('git commit -m "a << b" && pnpm check')).toContain('Run `git commit -m "a << b"` first');

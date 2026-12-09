@@ -13,7 +13,7 @@
 
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, relative } from 'node:path';
-import { allCommands, HOME_WORD, heredocWord, hookRefusal, resolveWord, invocation, nestedCommands, parentheses, partsWithFolders, pastWrappers, pipelines, simpleCommands, textField, withoutHeredocBodies, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
+import { allCommands, HOME_WORD, feedsShell, heredocWord, hookRefusal, resolveWord, invocation, nestedCommands, parentheses, partsWithFolders, pastWrappers, pipelines, simpleCommands, textField, withoutHeredocBodies, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -619,6 +619,9 @@ function subshellTree(parts: readonly string[], read: (part: string) => string, 
   return root;
 }
 
+// What a part's heredoc is: a body dropped as text, one fed to a shell as its script, or none.
+type Heredoc = 'text' | 'shell' | undefined;
+
 const written = (items: readonly Written[]): string => items.map((item) => (typeof item === 'string' ? item : `(${written(item)})`)).join(' && ');
 
 // What stands before or after the first heavy run of a line's parts (aroundRuns) and is `named`, in
@@ -627,16 +630,17 @@ const written = (items: readonly Written[]): string => items.map((item) => (type
 // the folder the line started in, and `pnpm test && (cd web && sed -i … x.ts) && git add .` keeps its
 // brackets. Empty on a line with no heavy run. Before it, a subshell the run stands in is the run's
 // folder, and one that closed first keeps its brackets: `(cd web && sed -i … x.ts) && pnpm test` runs
-// the sed in them, or its call would leave the session in web for the job. Before it, a heredoc's
-// opener whose body was dropped (`bodied`) is left out: `cat > notes.md <<'EOF'` run as shown would
-// write an empty file, and a `bash <<'EOF'` fed its script is the job's own shell. After it, the
-// opener is kept and said to run with its body (runAfter), or a commit goes in before the check.
-function besideRun(parts: readonly string[], named: (text: string) => boolean, bodied: (text: string) => boolean, side: 'before' | 'after'): string {
+// the sed in them, or its call would leave the session in web for the job. A heredoc's opener whose
+// body was dropped (`heredocOf` 'text') is left out before it: `cat > notes.md <<'EOF'` run as shown would
+// write an empty file. After it, that opener is kept and said to run with its body (runAfter), or a
+// commit goes in before the check. One fed to a shell (`heredocOf` 'shell', `bash <<'EOF'`) is left out
+// on both sides: its body is already the `( … )` subshell after it, so the opener would run it twice.
+function besideRun(parts: readonly string[], named: (text: string) => boolean, heredocOf: (text: string) => Heredoc, side: 'before' | 'after'): string {
   let ran = false;
   const root = subshellTree(parts, (part) => part.replace(BRACKETS, ''), (text, open) => {
     if (startsHeavyRun(text)) ran = true;
     else if (isCd(text)) open[open.length - 1].push(fromCdVerb(text));
-    else if (ran === (side === 'after') && named(text) && (side === 'after' || !bodied(text))) open[open.length - 1].push(text);
+    else if (ran === (side === 'after') && named(text) && (heredocOf(text) === undefined || (side === 'after' && heredocOf(text) === 'text'))) open[open.length - 1].push(text);
     if (!ran || side === 'after') return false;
     for (let at = open.length - 1; at > 0; at -= 1) open[at - 1].splice(-1, 1, ...open[at]);
     return true;
@@ -653,9 +657,9 @@ function besideRun(parts: readonly string[], named: (text: string) => boolean, b
 // holds only `cd`s, which the run handed back keeps, only reads the run's output (`pnpm check 2>&1 |
 // tail -20`), which shares its pipeline, or only sets variables, which a call of its own would lose.
 // A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there. `afterBody` is whether
-// `after` holds a heredoc's opener whose body was dropped (`bodied`, besideRun).
+// `after` holds a heredoc's opener whose body was dropped (`heredocOf` 'text', besideRun).
 export const REDIRECT_AMPERSAND = /\d*>&\d*-?|&(?=>)/g;
-function restOfLine(command: string, bodied: (text: string) => boolean): { rest: string; before: string; after: string; afterBody: boolean } {
+function restOfLine(command: string, heredocOf: (text: string) => Heredoc): { rest: string; before: string; after: string; afterBody: boolean } {
   const named = (text: string) => text !== '' && !COMPOUND.test(text) && !wordsOf(text.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word));
   const read = aroundRuns(withoutHeap(command).replace(REDIRECT_AMPERSAND, ''));
   const parts = read.map((part) => part.replace(BRACKETS, '')).filter(named);
@@ -668,9 +672,9 @@ function restOfLine(command: string, bodied: (text: string) => boolean): { rest:
   const rest = shown(parts);
   return {
     rest,
-    before: first === -1 ? rest : besideRun(read, named, bodied, 'before'),
-    after: besideRun(read, named, bodied, 'after'),
-    afterBody: first !== -1 && parts.slice(first + 1).some(bodied),
+    before: first === -1 ? rest : besideRun(read, named, heredocOf, 'before'),
+    after: besideRun(read, named, heredocOf, 'after'),
+    afterBody: first !== -1 && parts.slice(first + 1).some((part) => heredocOf(part) === 'text'),
   };
 }
 
@@ -704,15 +708,17 @@ const runAfter = (after: string, body: boolean) => (after === ''
 // is a command of its own, so loneHeavyRun and onlyChecks never take a line holding one. A heredoc's
 // body is text a command reads, so it is dropped before anything reads the line (withoutHeredocBodies):
 // one holding `pnpm test` trips nothing and is never handed back, and one fed to `bash <<EOF` is kept
-// as the subshell it runs in. An opener counts as one (`bodied`) only when its closing word stands on
-// a line of its own, as withoutHeredocBodies reads it: `git commit -m "a << b"` opens none.
+// as the subshell it runs in. A part opens one (`heredocOf`) only when withoutHeredocBodies closed its
+// word: `git commit -m "a << b"` opens none. 'shell' when the body was a shell's script, 'text' else.
+// ponytail: read by word, so a quoted `<< EOF` beside a real `<<EOF` heredoc counts as one too.
 // `subagent` names registerLine's wait.
 function heavyRunAdvice(written: string, subagent: boolean): string | undefined {
-  const literal = withLiterals(written);
-  const command = withoutHeredocBodies(literal);
-  const bodied = (text: string) => {
+  const closed = new Set<string>();
+  const command = withoutHeredocBodies(withLiterals(written), closed);
+  const heredocOf = (text: string): Heredoc => {
     const word = heredocWord(text);
-    return word !== undefined && literal.split('\n').some((line) => line.trim() === word);
+    if (word === undefined || !closed.has(word)) return undefined;
+    return feedsShell(text) ? 'shell' : 'text';
   };
   const register = (line: string) => registerLine(line, subagent);
   if (leavesScope(command)) {
@@ -720,7 +726,7 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
       + ` goes to the app's job queue: ${register('<command>')}`;
   }
   if (!startsHeavyRun(command)) return undefined;
-  const { rest, before, after, afterBody } = restOfLine(command, bodied);
+  const { rest, before, after, afterBody } = restOfLine(command, heredocOf);
   const fed = fedRunOf(command);
   if (fed !== undefined) {
     const run = fed.run.join(' ');

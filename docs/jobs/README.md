@@ -64,8 +64,10 @@ Now:
   `pnpm test` trips nothing; one fed to `bash <<'EOF'` is read as its script, a
   heredoc nested in it text again. The opener is never handed back to run first:
   without its body, `cat > notes.md <<'EOF'` would write an empty file. After the
-  run it is, said to run with its body, so a commit waits for the check. A `<<`
-  whose closing word is on no line of its own (`git commit -m "a << b"`) opens none.
+  run it is, said to run with its body, so a commit waits for the check; a
+  `bash <<'EOF'` opener is not, as its script is handed back already and would run
+  twice. A `<<` whose closing word is on no later line of its own
+  (`git commit -m "a << b"`) opens none.
   A `cd` behind a wrapper's bracket is handed back from its verb on, its bracket
   written by the subshell: `time (cd web && pnpm test)` is `cd web && pnpm test`.
   A pipe to `tail` reads the run's output and is not named. The edit never runs with

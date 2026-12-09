@@ -322,7 +322,7 @@ function cdTarget(part: string, base: string): string | null {
 // Whether a line runs sh, bash, zsh or dash with no `-c`, so a heredoc it opens is read as the script.
 // ponytail: `bash setup.sh <<EOF` reads its script's answers as commands too, an extra refusal when one
 // names a path the guard keeps; telling a script file from a flag's value (`-o pipefail`) fails open.
-function feedsShell(line: string): boolean {
+export function feedsShell(line: string): boolean {
   return simpleCommands(line).some((part) => shellBodies(part).length === 0 && invocation(part, 'sh|bash|zsh|dash') !== null);
 }
 
@@ -337,10 +337,11 @@ export const heredocWord = (line: string) => /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec
 // The closing word is the word after `<<` with its quotes and `\` taken off, as bash reads it:
 // `<<'END-X'`, `<<"EOF"` and `<<\EOF` all close at a line of `END-X` or `EOF`.
 // A `<<WORD` no later line closes opens nothing, so a `<<` in a quoted message never hides the lines
-// after it.
+// after it. Each closing word it closed is added to `closed`, so a caller asks it, never a copy of
+// its reading, which `<<` opened a heredoc.
 // ponytail: a `<<WORD` inside quotes is read as one too when a line closes it, and a quoted word with
 // a space in it is cut there.
-export function withoutHeredocBodies(command: string): string {
+export function withoutHeredocBodies(command: string, closed = new Set<string>()): string {
   const kept: string[] = [];
   const lines = command.split('\n');
   for (let index = 0; index < lines.length; index += 1) {
@@ -348,9 +349,10 @@ export function withoutHeredocBodies(command: string): string {
     kept.push(line);
     const word = heredocWord(line);
     const end = word === undefined ? -1 : lines.findIndex((later, at) => at > index && later.trim() === word);
-    if (end === -1) continue;
+    if (word === undefined || end === -1) continue;
+    closed.add(word);
     // A body fed to a shell is read like a line of its own, so a heredoc nested in it is dropped too.
-    if (feedsShell(line)) kept.push('(', withoutHeredocBodies(lines.slice(index + 1, end).join('\n')), ')');
+    if (feedsShell(line)) kept.push('(', withoutHeredocBodies(lines.slice(index + 1, end).join('\n'), closed), ')');
     index = end;
   }
   return kept.join('\n');
