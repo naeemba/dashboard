@@ -23,8 +23,14 @@ describe('readSavedTabs', () => {
     expect([...readSavedTabs(text)]).toEqual([['/work/api', { urls: ['https://a.test/'], active: 0 }]]);
   });
 
-  it('drops an entry with an address no tab may load, and keeps the others', () => {
-    const text = JSON.stringify({ '/work/api': { urls: ['javascript:alert(1)'], active: 0 }, '/work/web': { urls: ['https://a.test/'], active: 7 } });
+  it('reads back a data: tab the person held, leaving browser.open to refuse what it refuses', () => {
+    const state: BrowserState = { tabs: [tab(1, 'https://a.test/'), tab(2, 'data:text/html,<p>fixture')], active: 2 };
+    const text = JSON.stringify({ '/work/api': savedTabs(state) });
+    expect(readSavedTabs(text).get('/work/api')).toEqual({ urls: ['https://a.test/', 'data:text/html,<p>fixture'], active: 1 });
+  });
+
+  it('drops an entry with an address that is no string, keeps the others, and an active out of range', () => {
+    const text = JSON.stringify({ '/work/api': { urls: ['https://a.test/', 7], active: 0 }, '/work/web': { urls: ['https://a.test/'], active: 7 } });
     expect([...readSavedTabs(text)]).toEqual([['/work/web', { urls: ['https://a.test/'], active: null }]]);
   });
 
@@ -40,7 +46,7 @@ describe('readSavedTabs', () => {
 });
 
 // A memory over a file held in a string and a browser of the tabs it opened.
-function memory(file: string | null | Error) {
+function memory(file: string | null | Error, joined = () => false) {
   const written: string[] = [];
   const browsers = new Map<string, BrowserState>();
   let id = 10;
@@ -59,6 +65,7 @@ function memory(file: string | null | Error) {
       browsers.set(projectPath, { ...(browsers.get(projectPath) ?? NO_TABS), active });
     },
     current: (projectPath) => browsers.get(projectPath) ?? NO_TABS,
+    joined,
   });
   const last = () => {
     vi.advanceTimersByTime(WRITE_DELAY_MS);
@@ -155,6 +162,7 @@ describe('tabMemory', () => {
       open: async () => null,
       show: async () => undefined,
       current: () => NO_TABS,
+      joined: () => false,
     });
     await remembered.shown('/work/api');
     remembered.saw('/work/api', { tabs: [tab(1, 'https://a.test/')], active: 1 });
@@ -179,11 +187,50 @@ describe('tabMemory', () => {
       },
       show: async () => undefined,
       current: () => NO_TABS,
+      joined: () => false,
     });
     await remembered.shown('/work/api');
     remembered.stop();
     expect(opened).toEqual(['https://a.test/']);
     expect(tries).toEqual([]);
+  });
+
+  it('once a project let go of mid-restore is shown again, only the second run reopens its tabs', async () => {
+    const opened: string[] = [];
+    let again: Promise<void> | undefined;
+    let letGoOnce = true;
+    const remembered = tabMemory({
+      read: () => SAVED,
+      write: () => undefined,
+      async open(projectPath, url) {
+        opened.push(url);
+        if (letGoOnce) {
+          letGoOnce = false;
+          remembered.letGo(projectPath);
+          again = remembered.shown(projectPath);
+        }
+        return opened.length;
+      },
+      show: async () => undefined,
+      current: () => NO_TABS,
+      joined: () => false,
+    });
+    await remembered.shown('/work/api');
+    await again;
+    expect(opened).toEqual(['https://a.test/', 'https://a.test/', 'https://b.test/']);
+  });
+
+  it('neither reopens nor writes while joined to a host, whose project may share a folder path', async () => {
+    let joined = true;
+    const { remembered, browsers, written } = memory(SAVED, () => joined);
+    await remembered.shown('/work/api');
+    remembered.saw('/work/api', { tabs: [tab(1, 'https://host.test/')], active: 1 });
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    expect(browsers.get('/work/api')).toBeUndefined();
+    expect(written).toEqual([]);
+    joined = false;
+    await remembered.shown('/work/api');
+    expect(browsers.get('/work/api')?.tabs.map((each) => each.url)).toEqual(['https://a.test/', 'https://b.test/']);
   });
 
   it('never writes over a file it could not read', async () => {

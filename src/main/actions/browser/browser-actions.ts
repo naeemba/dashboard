@@ -43,7 +43,8 @@ type TabAsking = {
 
 const SWEEP_MS = 60_000;
 
-export function browserActions(table: Channels, main: BrowserViewsMain, panes: PaneLookups, asking: TabAsking) {
+// `joined` is true while this screen is joined to a host: its projects' tabs are not ours to save.
+export function browserActions(table: Channels, main: BrowserViewsMain, panes: PaneLookups, asking: TabAsking, joined: () => boolean) {
   // A page's window that is no web page is denied before it opens (browser-views.ts).
   const views = browserViews(main, {
     opened: (projectPath, url, opener) => void open.call({ projectPath, url, opener }),
@@ -63,6 +64,7 @@ export function browserActions(table: Channels, main: BrowserViewsMain, panes: P
     },
     show: (projectPath, tab) => switchTab.call({ projectPath, tab }),
     current: (projectPath) => views.ports.browserOf(projectPath),
+    joined,
   });
   const page = browserPage(views.pages, views.ports.allBrowsers, browserFileFolder(app.getPath('userData')));
   // The folder screenshots were saved in before browser-files/, which nothing clears any more.

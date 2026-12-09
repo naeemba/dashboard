@@ -257,5 +257,9 @@ kept in userData's `browser-tabs.json`, keyed by folder path beside the sign-ins
 in the project's `.dashboard`: that folder is committed, and an address with a token in it does not
 belong in a repository, nor a write on every click in the working tree. Closing the project or
 joining a host (browser.reset) leaves the list as it was, so the project's next open brings its
-tabs back as it does its sign-ins; closing the last tab is what empties it. A confirmed quit stops
-the writes first, so the tabs the window takes down with it are not read as closed. (2026-12-09)
+tabs back as it does its sign-ins; closing the last tab is what empties it. While joined, nothing is
+reopened or written: a host's project at one of your folder paths would get your tabs and write its
+own over them. A saved address no tab may load is refused by browser.open on the restore, that tab
+alone, not by the read: a `data:` fixture page you held must not cost the project its whole list. A
+confirmed quit stops the writes first, so the tabs the window takes down with it are not read as
+closed. (2026-12-09)

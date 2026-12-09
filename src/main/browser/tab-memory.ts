@@ -1,6 +1,5 @@
 import type { BrowserState } from '../../shared/browser/browser';
 import { isRecord } from '../../shared/app/is-record';
-import { isBrowsable } from './address';
 
 // Each project's tabs as the next launch reopens them (browser-decision-15): the person's own, in
 // order, and which of them was on screen. An agent's tab is left out: its agent is gone or holds new
@@ -15,8 +14,10 @@ export function savedTabs(state: BrowserState): SavedTabs {
   return { urls: kept.map((tab) => tab.url), active: active === -1 ? null : active };
 }
 
-// The file as written, each project's entry whole or left out: a hand edit that broke one, or put in an
-// address no tab may load, costs that project its tabs and no other.
+// The file as written, each project's entry whole or left out: a hand edit that broke one costs that
+// project its tabs and no other. An address no tab may load is not refused here but by browser.open on
+// the restore, which skips that tab alone: a `data:` page the person held is saved, and must not cost
+// the project its whole list.
 export function readSavedTabs(text: string | null): Map<string, SavedTabs> {
   const saved = new Map<string, SavedTabs>();
   let parsed: unknown;
@@ -28,7 +29,7 @@ export function readSavedTabs(text: string | null): Map<string, SavedTabs> {
   if (!isRecord(parsed)) return saved;
   for (const [projectPath, entry] of Object.entries(parsed)) {
     if (!isRecord(entry) || !Array.isArray(entry.urls)) continue;
-    const urls = entry.urls.filter((url): url is string => typeof url === 'string' && isBrowsable(url));
+    const urls = entry.urls.filter((url): url is string => typeof url === 'string');
     if (urls.length !== entry.urls.length || urls.length === 0) continue;
     const { active } = entry;
     saved.set(projectPath, { urls, active: typeof active === 'number' && Number.isInteger(active) && active >= 0 && active < urls.length ? active : null });
@@ -45,6 +46,8 @@ export type TabMemoryDoors = {
   // browser.switch to that tab.
   show(projectPath: string, tab: number): Promise<unknown>;
   current(projectPath: string): BrowserState;
+  // This screen is joined to a host: a project shown is the host's, even at one of our folder paths.
+  joined(): boolean;
 };
 
 // A project's tabs come back the first time its browser is on screen, not at launch: a dozen projects
@@ -63,7 +66,8 @@ export function tabMemory(doors: TabMemoryDoors) {
   } catch {
     stopped = true;
   }
-  const phase = new Map<string, 'restoring' | 'restored'>();
+  // A project's restore under way, by the run doing it, or done.
+  const phase = new Map<string, symbol | 'restored'>();
   let pending: NodeJS.Timeout | null = null;
 
   function write(): void {
@@ -76,7 +80,7 @@ export function tabMemory(doors: TabMemoryDoors) {
   }
 
   function save(projectPath: string, state: BrowserState): void {
-    if (stopped || phase.get(projectPath) !== 'restored') return;
+    if (stopped || doors.joined() || phase.get(projectPath) !== 'restored') return;
     const next = savedTabs(state);
     const before = saved.get(projectPath);
     if (JSON.stringify(next) === JSON.stringify(before ?? { urls: [], active: null })) return;
@@ -89,14 +93,16 @@ export function tabMemory(doors: TabMemoryDoors) {
     // Every change to a project's tabs, an action's or the page's own (a link followed).
     saw: save,
     async shown(projectPath: string): Promise<void> {
-      if (phase.has(projectPath)) return;
-      phase.set(projectPath, 'restoring');
+      if (doors.joined() || phase.has(projectPath)) return;
+      const run = Symbol(projectPath);
+      phase.set(projectPath, run);
       const { urls, active } = saved.get(projectPath) ?? { urls: [], active: null };
       const ids: (number | null)[] = [];
       for (const url of urls) {
         ids.push(await doors.open(projectPath, url));
-        // Let go of part way (the project closed): what it had not opened yet stays saved.
-        if (phase.get(projectPath) !== 'restoring') return;
+        // Let go of part way (the project closed), or shown again since: what it had not opened yet
+        // stays saved, and only the latest run goes on.
+        if (phase.get(projectPath) !== run) return;
       }
       const onScreen = active === null ? null : ids[active] ?? null;
       if (onScreen !== null) await doors.show(projectPath, onScreen);

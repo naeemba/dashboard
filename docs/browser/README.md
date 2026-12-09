@@ -75,7 +75,9 @@ tabs do not either: each project's list of them, in order and which was on
 screen, is written on every open, close, switch and navigation, and they open
 again, signed in, the first time the project's browser is on screen after a
 restart, a crash or the project's next open. An agent's tab and a blank new tab
-are left out (browser-decision-15). A page is
+are left out, and while you are joined to a host nothing is reopened or written,
+since a host's project may sit at one of your folder paths
+(browser-decision-15). A page is
 refused the camera, the microphone, the location, notifications and the screen,
 and a page that only checks (`Notification.permission`) is told the same; it may
 write to the clipboard, which reaches the system's: a page's copy button clicked
