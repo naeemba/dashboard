@@ -112,6 +112,11 @@ conflict after review, and one of them is thrown away.
   \`node "$DASHBOARD_COMMAND" browser --help\`. Screenshots of the project's
   own app for a card that changes what it shows come the way its \`CLAUDE.md\`
   or workflow docs name, when they name one, never from the running app.
+- When your prompt carries the project's preview recipe and the card changes
+  what its app shows, run the app by the recipe and look at the change in the
+  project's browser before you open the pull request, and say in its body what
+  you saw. The review of this card runs in this worktree: leave what the recipe
+  copied in, and anything it says to keep running; stop the server as below.
 - When the project keeps its docs in \`docs/<feature>/\`:
   - update a feature's docs there by grep: \`grep -n\` its \`README.md\` for
     what you changed, and read a rule or decision only by its id

@@ -4,6 +4,7 @@ import type { Forge } from '../app/forge';
 import { FINISHED } from './review-finished';
 import type { DraftMark } from './review-mark';
 import { heavyRunsRule } from '../jobs/known-checks';
+import { previewRecipe } from '../workers/project-brief';
 
 // Every decision the review makes that is not git's or Electron's: where a finished card goes, what is
 // said on it when it cannot be reviewed, and what the pane that reviews it is asked to do. The steps
@@ -164,6 +165,8 @@ export function reviewPrompt(
     ...steps.close,
     ...(merge ? [...LAND_WHEN, ...steps.land] : report),
     '',
+    // The card's worker ran by the same recipe in this worktree, so what it copied in is here already.
+    ...[previewRecipe(projectPath)].filter((recipe) => recipe !== '').flatMap((recipe) => [recipe, '']),
     heavyRunsRule(projectPath),
     'Never register a second run of a check while one is queued or going. To tell a failure from load, rerun'
       + ' only the failed files, never the whole suite.',

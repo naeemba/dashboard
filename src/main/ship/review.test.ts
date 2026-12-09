@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HEAVY_RUNS } from '../jobs/job-cli';
@@ -141,6 +141,16 @@ describe('reviewPrompt', () => {
     const known = reviewPrompt(CARD, 12, node, true, 'github', WORKFLOW, 'was ready');
     expect(known).toContain(HEAVY_RUNS);
     expect(known).not.toContain(NO_KNOWN_CHECKS);
+  });
+
+  // The review of a ledger-cli-ui card rebuilt by hand the stack its worker had built (ship-decision-11).
+  it("hands over the project's preview recipe, and says nothing of one a project has not written", () => {
+    expect(prompt).not.toContain('preview recipe');
+    const project = temporaryFolder('review-');
+    mkdirSync(path.join(project, '.dashboard'));
+    writeFileSync(path.join(project, '.dashboard', 'preview.md'), 'pnpm dev --port $PORT\n');
+    expect(reviewPrompt(CARD, 12, project, false, 'github', WORKFLOW, 'was ready'))
+      .toContain(`run the app by its preview recipe, on your own $PORT, from .dashboard/preview.md in ${project}:\npnpm dev --port $PORT\n`);
   });
 
   it('quotes the project path, which is allowed a space in it', () => {

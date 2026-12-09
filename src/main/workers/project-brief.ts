@@ -9,15 +9,29 @@ import { dashboardPath, DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
 const WORKER_BRIEF_FILE = 'worker-brief.md';
 export const WORKER_BRIEF_PATH = `${DASHBOARD_FOLDER_NAME}/${WORKER_BRIEF_FILE}`;
 
-function projectBrief(projectPath: string): string {
+// A file of the project's .dashboard folder, read from its checkout, under `heading`: '' when it is
+// missing or blank, the usual case, since most projects have neither.
+function projectFile(projectPath: string, file: string, heading: string): string {
   try {
-    const text = readFileSync(dashboardPath(projectPath, WORKER_BRIEF_FILE), 'utf8').trim();
-    return text === '' ? '' : `This project's standing brief, from ${WORKER_BRIEF_PATH} in ${projectPath}:\n${text}`;
+    const text = readFileSync(dashboardPath(projectPath, file), 'utf8').trim();
+    return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
   } catch {
-    // No file is the usual case: most projects have no brief.
     return '';
   }
 }
+
+const projectBrief = (projectPath: string) => projectFile(projectPath, WORKER_BRIEF_FILE, "This project's standing brief, from");
+
+// How a project's app runs in one of its worktrees: what to copy into it, the start command on the
+// pane's $PORT, how to get a signed-in tab. ledger-cli-ui's worktrees have no .env, database or
+// session, and three sessions built a stack by hand in about 200 tool calls (ship-decision-11). Handed
+// to a card's worker and its review in their prompts, not to every worker: most never run the app.
+const PREVIEW_RECIPE_FILE = 'preview.md';
+
+export const previewRecipe = (projectPath: string) => projectFile(
+  projectPath, PREVIEW_RECIPE_FILE,
+  'To see the change running, here or in a browser, run the app by its preview recipe, on your own $PORT, from',
+);
 
 const CODEGRAPH_INDEX = '.codegraph';
 

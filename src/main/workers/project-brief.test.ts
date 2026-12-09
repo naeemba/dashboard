@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { projectWorkerLines } from './project-brief';
+import { previewRecipe, projectWorkerLines } from './project-brief';
 import { mainPrompt, workerInstructions } from './dispatch';
 
 describe('projectWorkerLines', () => {
@@ -45,5 +45,17 @@ describe('projectWorkerLines', () => {
 
   it('tells main the brief file exists, so it stops retyping it', () => {
     expect(mainPrompt('/work/api')).toContain('.dashboard/worker-brief.md');
+  });
+});
+
+describe('previewRecipe', () => {
+  it("is the project's .dashboard/preview.md under its heading, and nothing for a project with none", () => {
+    const project = temporaryFolder('project-brief-');
+    expect(previewRecipe(project)).toBe('');
+    mkdirSync(path.join(project, '.dashboard'));
+    writeFileSync(path.join(project, '.dashboard', 'preview.md'), '\nSign in with the link `pnpm seed` prints.\n');
+    expect(previewRecipe(project).endsWith(`.dashboard/preview.md in ${project}:\nSign in with the link \`pnpm seed\` prints.`)).toBe(true);
+    // A recipe is not a standing brief: no worker outside a card's prompt is handed it.
+    expect(projectWorkerLines(project, project)).toBe('');
   });
 });

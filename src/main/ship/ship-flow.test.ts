@@ -71,6 +71,17 @@ describe('the prompt a ship starts its agent on', () => {
     expectBranchUntouched(projectPath);
   });
 
+  // ledger-cli-ui's workers rebuilt a stack by hand in its worktrees, and 5 of 12 shipped a UI change
+  // nobody saw (ship-decision-11).
+  it("ends with the project's preview recipe, read from its checkout, when it has one", async () => {
+    const projectPath = project();
+    // Written after the project's commit, as a person's edit the ship reads before any commit of it.
+    writeFileSync(join(projectPath, '.dashboard', 'preview.md'), 'cp "$DASHBOARD_PROJECT_PATH/.env" .\npnpm dev --port $PORT\n');
+    const { shipCard, prompts } = ports(projectPath, []);
+    await shipCard(request(projectPath));
+    expect(prompts[0]).toMatch(/In flight beside it: .*\n\nTo see the change running, .* from \.dashboard\/preview\.md in .*:\ncp "\$DASHBOARD_PROJECT_PATH\/\.env" \.\npnpm dev --port \$PORT$/);
+  });
+
   it('does the same, branch left at origin\'s tip with a clean tree, when it finishes a ship that stopped part way', async () => {
     const projectPath = project();
     const worktreePath = temporaryFolder('ship-worktree-');

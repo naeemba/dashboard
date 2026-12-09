@@ -203,3 +203,24 @@ behind and nobody learned which file stopped it. A ship and `pr land` both call
 land does, without a second fetch; the board sync runs the same words through its blocking git,
 since it puts the board's files back around the merge. `ship.ts`, `ship-flow.ts`, `board-sync.ts`,
 `fast-forward-checkout.ts`. (2026-11-28)
+
+## ship-decision-11: A project's preview recipe is a file, handed to a card's worker and its review
+
+**`.dashboard/preview.md`, when a project has one, is printed after the card's brief in the work
+prompt and in the review prompt** (`previewRecipe` in `src/main/workers/project-brief.ts`). The
+retro of 2.69.1 and 2.70.0 found ledger-cli-ui's worktrees with no `.env`, database or signed-in
+session: three sessions built a stack by hand (docker Postgres, `.env`, `pnpm dev`, a magic-link
+sign-in read from the server log, a journal import) in about 200 tool calls and 11 minutes, and 5
+of 12 workers shipped a UI change nobody saw in a browser.
+
+- **Prose the person writes, not projects.yaml fields**: copying files, the start command and the
+  sign-in are steps an agent follows, and no app code reads them. Files the app should copy in
+  every worktree go in `worktreeSetup`, which runs at the worktree's making.
+- **In the card's prompts, not every worker's instructions**: `worker-brief.md` reaches every
+  worker (workers-decision-24); most never run the app, and a recipe is long.
+- **Read from the checkout at each ship and review start**, as the worker brief is, so an edit
+  reaches the next one without a commit.
+- **The worker's running preview is not kept for the review**: a server left running in the worker's
+  pane holds the pane and the review's start (`LONG_RUNS`). The review runs in the same worktree, so
+  what the recipe copied in is still there, and the skill tells the worker to leave anything the
+  recipe says to keep running.

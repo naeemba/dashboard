@@ -55,6 +55,9 @@ the rest counted; a branch not fetched here points at its pull request). The age
 there rather than asking the board and git. A brief past 12,000 characters ends at the last whole
 line that fits and names the commands that print the rest, each subtask's `board show`
 included: on Windows the prompt rides PowerShell's command line, which stops at 32,767.
+After the brief comes the project's preview recipe, `.dashboard/preview.md` read from its checkout
+when it has one, and the review prompt carries it too (`previewRecipe` in
+`../workers/project-brief.ts`, ship-decision-11).
 
 The remote is not always origin: it is origin when there is one, else the only
 remote, else the one the local main (then master) tracks (`chosenRemote`). Never

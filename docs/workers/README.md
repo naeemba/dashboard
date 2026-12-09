@@ -41,7 +41,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
 - Which browser a worker uses and the warning on a brief naming another:
   `browser-brief.ts` (browser-decision-12)
 - The project's standing worker brief and the codegraph line:
-  `project-brief.ts` (workers-decision-24)
+  `project-brief.ts` (workers-decision-24), which reads the preview recipe too (ship-decision-11)
 - Throwaway worktrees: `throwaway-marker.ts`, `finished-work.ts`, and
   `../actions/worktree/throwaway.ts` and `sweep.ts`
 - What the command and the app agree on before an answer, the build stamp and
