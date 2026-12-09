@@ -576,9 +576,9 @@ const aroundRuns = (command: string): string[] => pipelines(command).flatMap((pa
 
 const isCd = (part: string) => invocation(part, 'cd') !== null;
 
-// A `cd` part from its verb on (readings), the wrappers and brackets before it left to the subshell
+// A `cd` part from its verb on (invocation), the wrappers and brackets before it left to the subshell
 // parentheses reads: `time (cd web` is `cd web`, which a hand-back writes inside its own brackets (#603).
-const fromCdVerb = (part: string) => readings(part).find(({ words }) => /^(?:\S*\/)?cd$/.test(words[0] ?? ''))?.rest ?? part;
+const fromCdVerb = (part: string) => invocation(part, 'cd')?.rest ?? part;
 
 // Commands and the `( … )` subshells they stand in, a subshell being a list of its own.
 type Written = string | Written[];

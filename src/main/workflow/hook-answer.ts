@@ -299,14 +299,15 @@ export function pastWrappers(part: string): string[] {
   return readings;
 }
 
-// The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path). The verb is a word
-// like any other, read without its quotes: `"rm" x` and `r'm' x` run rm.
-export function invocation(part: string, verbs: string): { verb: string; words: string[] } | null {
+// The verb and its words when `part` runs one of `verbs` (behind PREFIX or a path), and `rest`, the
+// part from the verb on. The verb is a word like any other, read without its quotes: `"rm" x` and
+// `r'm' x` run rm.
+export function invocation(part: string, verbs: string): { verb: string; words: string[]; rest: string } | null {
   const verb = new RegExp(String.raw`^(?:\S*/)?(${verbs})$`);
   for (const rest of pastWrappers(part)) {
     const [first = '', ...words] = wordsOf(rest);
     const match = verb.exec(first);
-    if (match) return { verb: match[1], words };
+    if (match) return { verb: match[1], words, rest };
   }
   return null;
 }
