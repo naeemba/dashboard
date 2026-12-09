@@ -53,3 +53,5 @@ One line per merged change: date and why.
   every open pull request's diff, which broke on GitLab and on a concurrent fetch
 - 2026-12-08 — `/work-card` says a change to what a person runs or sees updates README.md in the
   same pull request, after six pull requests in a row failed the README workflow without it
+- 2026-12-09 — `/adopt-docs` adds `docs/**/history.md merge=union` to `.gitattributes`, after three
+  `history.md` conflicts in a day in a project it had moved without one

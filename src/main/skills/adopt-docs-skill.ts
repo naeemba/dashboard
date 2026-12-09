@@ -7,8 +7,9 @@ description: Move this repository's docs into the docs/<feature>/ pattern (READM
 ---
 
 Move this repository's documentation into the feature docs pattern, then open
-one pull request with the change. Docs only: never change code, config, tests or
-the board, even where the repository's own \`CLAUDE.md\` says to move a card first.
+one pull request with the change. Docs only, plus the one \`.gitattributes\` line
+in step 4: never change code, other config, tests or the board, even where the
+repository's own \`CLAUDE.md\` says to move a card first.
 
 ## The pattern
 
@@ -185,6 +186,13 @@ its own commit before the pull request opens, and names none:
     - 2026-03-14 #42 — <why, in one line> (<feature>-decision-1)
     - 2026-04-02 — <why, in one line> (<feature>-rule-2)
 
+Two pull requests that each append a line to the same \`history.md\` conflict on
+it, so the history files merge with git's union driver, which keeps both lines.
+Add this line to \`.gitattributes\` at the root, creating the file if it is
+missing, unless a line there already gives \`docs/**/history.md\` a merge driver:
+
+    docs/**/history.md merge=union
+
 ## 5. Move what is already there
 
 Every existing doc either moves into a feature (or a cross-cutting folder) or
@@ -263,7 +271,8 @@ the docs hold the why.
   unclaimed in the pull request.
 - Every link and \`#anchor\` in \`docs/\`, \`README.md\` and \`CLAUDE.md\`
   resolves: write a small script that checks each one, rather than eyeballing.
-- \`git -C <worktree> diff --stat origin/<default branch>\` shows only Markdown.
+- \`git -C <worktree> diff --stat origin/<default branch>\` shows only Markdown and
+  \`.gitattributes\`.
 - Commit in a few pieces (the moves, the new folders, the index and
   \`CLAUDE.md\`), push with \`git -C <worktree> push -u origin docs/adopt-docs\`, and open
   the pull request with \`cd <worktree> && gh pr create\` (or \`glab mr create\`). The body says which

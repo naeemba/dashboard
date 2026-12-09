@@ -29,24 +29,29 @@ requests, and writes the pattern this repository uses:
   before its pull request opens, so a new line names no pull request number
 - `docs/README.md`: the index
 - the docs rule near the top of `CLAUDE.md` (created if missing), and each existing rule's id
+- `docs/**/history.md merge=union` in `.gitattributes` (created if missing), so two pull requests
+  appending to one `history.md` merge locally without a conflict. GitHub ignores the driver and
+  still reads them `CONFLICTING`; `pr land` and `pr wait` then push git's clean merge themselves,
+  which needs the line in the repository (workflow-decision-2)
 
 It moves existing docs into the right feature without dropping any text, never deletes a doc it
 cannot place, and lists those docs (and any source file no feature claims) in the pull request. It
 works in a worktree of `origin/<default branch>` on a `docs/adopt-docs` branch, at
 `<repository root>/.adopt-docs`, a fixed path every later command names in full and that is excluded
 from the starting checkout's `git status`, so the checkout it starts in is left as it was, and
-changes only Markdown. A repository whose default branch is already in the pattern (an index of
-feature folders and the docs rule in `CLAUDE.md`), or that already has a `docs/adopt-docs` branch
-from an earlier run, is skipped with no pull request. Started in a subfolder rather than the
-repository's top level, it stops, since the worktree would sit outside the session's working
-directory and its `cd` into it would not carry over. It never merges (skills-decision-1).
+changes only Markdown and that `.gitattributes` line. A repository whose default branch is already
+in the pattern (an index of feature folders and the docs rule in `CLAUDE.md`), or that already has a
+`docs/adopt-docs` branch from an earlier run, is skipped with no pull request. Started in a
+subfolder rather than the repository's top level, it stops, since the worktree would sit outside the
+session's working directory and its `cd` into it would not carry over. It never merges
+(skills-decision-1).
 
 The skill's text is `ADOPT_DOCS_SKILL`, written from this repository's own `docs/` as the worked
 example. A change to the pattern here (the index's wording, the id scheme, the CLAUDE.md rule)
 changes that text in the same pull request; `CLAUDE.md` says so beside the docs rule
 (skills-decision-2). `adopt-docs-skill.test.ts` fails when the docs rule in `CLAUDE.md` or the
 preamble of `docs/README.md` is no longer in that text, word for word (line breaks and indent
-aside).
+aside), and when the `docs/**/history.md` line of `.gitattributes` is not.
 
 ## /work-card
 
