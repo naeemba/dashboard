@@ -1,0 +1,11 @@
+{
+  "id": "7de4f9c1-ebda-4eaf-a1cc-a849d8a57ad4",
+  "title": "Main's replies can be copied whole: as rich text (Jira) or as markdown (Notion, Slack)",
+  "notes": "The person asks main for a ticket body, a QA guide and the like, then selects the text by hand to copy it, which goes wrong (selection misses or grabs too much). They want two copy actions on top of such a reply:\n- Copy: rich text (HTML on the clipboard, with a plain-text fallback), which pastes formatted into Jira.\n- Copy as markdown: the reply's markdown source, for Notion and Slack.\n\nSettle and record as a chat decision which replies carry them (every main reply, shown on hover/selection, is simplest; or only long ones) and where the markdown source comes from (the message's own text, not the rendered DOM). Keyboard first (conventions-rule-1): both are reachable without the mouse, e.g. on the selected reply, as rows/keys in src/shared/keys/actions.ts with help.ts updated (keys-rule-2). A decision module with a test for what each copy produces (workflow-rule-2). README line for what a person sees.\n\nSame files as the chat-pane card shipped before it (chat-entries.ts, chat.css): built on top of it.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-09T11:18:22.237Z",
+  "updatedAt": "2026-12-09T11:18:22.238Z",
+  "column": "Backlog",
+  "order": 34
+}
