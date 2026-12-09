@@ -119,13 +119,14 @@
   color: var(--blue);
 }
 
-/* A notice from the app or Claude Code, its markdown drawn: smaller and quieter than main's answers,
-   its line breaks kept, since the app's and a slash command's text is written by line. */
+/* Notices and folded events sit closer together than the entries of a turn. */
 .chat-notice,
 .chat-event {
   margin-bottom: 4px;
 }
 
+/* A notice from the app or Claude Code, its markdown drawn: smaller and quieter than main's answers,
+   its line breaks kept, since the app's and a slash command's text is written by line. */
 .chat-notice {
   color: var(--muted);
   font-size: 12.5px;
