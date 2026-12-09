@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T13:44:38.925Z",
-  "updatedAt": "2026-12-07T13:44:38.925Z",
-  "column": "Backlog",
-  "order": 23
+  "updatedAt": "2026-12-09T10:08:55.150Z",
+  "branch": "adopt-docs-adds-the-union-merge-for-history",
+  "column": "Doing",
+  "order": 0
 }
