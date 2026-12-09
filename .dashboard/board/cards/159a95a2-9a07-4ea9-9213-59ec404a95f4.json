@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-09T11:47:15.543Z",
-  "updatedAt": "2026-12-09T14:27:47.904Z",
+  "updatedAt": "2026-12-09T14:28:42.923Z",
   "branch": "shell-guards-a-mid-word-quote-and-mv-s-join",
   "pullRequest": 627,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-09T14:27:47.904Z",
       "body": "Review loop converged in 1 round with 0 findings and no fix commits. CI passed on the head commit. Ready to merge. Both #534 bullets were already fixed on main by #542; the PR adds the three missing cp test cases and closes #534."
+    },
+    {
+      "at": "2026-12-09T14:28:42.866Z",
+      "body": "Pull request #627 merged: Shared-tooling guard: test the mid-word-quote cp cases from #534 https://github.com/naeemba/dashboard/pull/627"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 531
 }
