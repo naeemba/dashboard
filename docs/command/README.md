@@ -362,12 +362,16 @@ Folders: `src/main/command/`.
   `closed-output.ts`, `closed-output.test.ts`, installed by every
   `*-cli-entry.ts`
 - The `pr` noun: `pull-request-cli.ts`, `pull-request-cli.test.ts`,
-  `pull-request-program.ts`; what a failed check prints (its name and link, its job's log lines
-  naming a test, each test file in the diff or not): `failed-checks.ts`, `failed-checks.test.ts`;
-  `create`, `ready` and `comment`: `pull-request-write-cli.ts`,
-  `pull-request-write-cli.test.ts`; which gh answers are lost and how long they are tried again:
-  `gh-answer.ts`; the fast-forward after a land, which a ship and a board sync share:
-  `fast-forward-checkout.ts`, `fast-forward-checkout.test.ts`
+  `pull-request-program.ts`; the one read of a pull request's head (its state, base, checks and
+  whether GitHub says it conflicts) that `ready`, `wait` and `land` share: `pull-request-head.ts`;
+  whether a base that moved under a land gained only board commits, so it merges again:
+  `base-moved.ts`, `base-moved.test.ts`; whether a workflow would start on the pull request, when
+  no check did: `workflow-triggers.ts`, `workflow-triggers.test.ts`; what a failed check prints (its
+  name and link, its job's log lines naming a test, each test file in the diff or not):
+  `failed-checks.ts`, `failed-checks.test.ts`; `create`, `ready` and `comment`:
+  `pull-request-write-cli.ts`, `pull-request-write-cli.test.ts`; which gh answers are lost and how
+  long they are tried again: `gh-answer.ts`; the fast-forward after a land, which a ship and a board
+  sync share: `fast-forward-checkout.ts`, `fast-forward-checkout.test.ts`
 - The `mcp` noun: the tool table `mcp-tools.ts`, `mcp-tools.test.ts` (every usage's verbs against
   it, and every flag on a verb's usage line a parameter of its tool); the protocol `mcp-server.ts`,
   `mcp-server.test.ts`; stdin, stdout and the child each call runs, `mcp-program.ts`.
