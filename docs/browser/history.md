@@ -110,3 +110,6 @@ One line per merged change: date and why.
 - 2026-12-09 — the file list names `page-loaded.ts`, `page-landings.ts` and
   `shot-size.ts`, because someone after the loaded wait or the tall-screenshot
   note was sent to neither file
+- 2026-12-09 — main's prompt and every worker's system prompt give the one ToolSearch query beside
+  the line sending them to the browser, after six sessions on 2.69 and 2.70 loaded the tools in 14
+  calls with the query only in the server's instructions and the skill

@@ -1,13 +1,15 @@
-import { CHROME_STAYS } from '../command/mcp-tools';
+import { BROWSER_TOOL_SEARCH, CHROME_STAYS } from '../command/mcp-tools';
 import { answered, type SessionCommand, type SessionReply } from './session-cli';
 
 // In every worker's own system prompt (workerInstructions in dispatch.ts), not only the MCP server's
 // blurb: on 2.62 two job-search workers made ~175 Claude in Chrome calls and no browser_ call, sent
-// there by main's old brief files and the project's own docs (browser-decision-12).
+// there by main's old brief files and the project's own docs (browser-decision-12). It carries the one
+// ToolSearch query too, read where the browser is chosen: in the server's instructions alone, six
+// sessions on 2.69 and 2.70 still loaded the tools in 14 calls.
 export const WORKER_BROWSER_RULE = 'Any web page, to read, scrape, fill in or check a frontend on, is looked at in'
   + ' this project\'s browser, the dashboard server\'s browser_ tools (`node "$DASHBOARD_COMMAND" browser --help`),'
   + ' even when your brief, a file it points to or the project\'s own docs name Claude in Chrome or Playwright:'
-  + ` those were written for another session. ${CHROME_STAYS}`;
+  + ` those were written for another session. Load them in one ToolSearch call: ${BROWSER_TOOL_SEARCH}. ${CHROME_STAYS}`;
 
 const OTHER_BROWSERS: readonly { name: string; pattern: RegExp }[] = [
   { name: 'Claude in Chrome', pattern: /claude[ -]in[ -]chrome/i },
