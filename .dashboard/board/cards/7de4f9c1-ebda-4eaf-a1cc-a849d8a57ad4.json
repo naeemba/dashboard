@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:22.237Z",
-  "updatedAt": "2026-12-09T11:46:47.379Z",
+  "updatedAt": "2026-12-09T11:53:41.155Z",
   "branch": "main-s-replies-can-be-copied-whole-as-rich",
-  "column": "Doing",
+  "pullRequest": 622,
+  "comments": [
+    {
+      "at": "2026-12-09T11:53:41.121Z",
+      "body": "Pull request #622 opened: Chat: copy a message of Claude's whole, as rich text or markdown https://github.com/naeemba/dashboard/pull/622"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
