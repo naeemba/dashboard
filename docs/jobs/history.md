@@ -62,3 +62,6 @@ One line per merged change: date and why.
   run, and brackets one a later run would inherit, as does the edit it asks for first:
   `(cd web && sed -i … x.ts) && pnpm test` was handed back as `cd web && pnpm test`, web's suite
   where the line ran the root's
+- 2026-12-09 — a `cd` behind `time (` is handed back from its verb on, in the job and in the
+  edit asked for first: `sed -i … x.ts && time (cd web && pnpm test)` registered
+  `time (cd web && pnpm test`, which bash refused unbalanced
