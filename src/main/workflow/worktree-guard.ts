@@ -66,13 +66,11 @@ export function editsOtherWorktree(file: string, cwd: string, worktrees: readonl
 
 // The other worktree a file tool's call writes in, listing the worktrees only for a file tool, so a
 // Bash call runs no git.
-function editedWorktree(toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList) {
+function editedWorktree(toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList): string | undefined {
   if (cwd === '' || !Object.hasOwn(FILE_FIELDS, toolName)) return undefined;
   const file = textField(toolInput, FILE_FIELDS[toolName]);
   const worktrees = file === '' ? null : listWorktrees(cwd);
-  if (worktrees === null) return undefined;
-  const target = otherWorktree(file, cwd, worktrees);
-  return target === undefined ? undefined : { target, worktrees };
+  return worktrees === null ? undefined : otherWorktree(file, cwd, worktrees);
 }
 
 // The hook's answer, as `board guard` prints it on stdout; undefined lets the call through.
@@ -84,25 +82,16 @@ export function worktreeGuard(toolName: string, toolInput: unknown, cwd: string,
   return editedWorktree(toolName, toolInput, cwd, listWorktrees) === undefined ? undefined : hookRefusal(EDIT_REASON);
 }
 
-// The pane standing in `worktree`, read from `pane list`'s lines (an id first, the shell's folder
-// last), or undefined when none does. The deepest worktree holding the folder is the one it is in, so
-// a pane in a worktree nested in the checkout is not taken for one in the checkout.
-export function paneInWorktree(paneList: string, worktree: string, worktrees: readonly string[]): string | undefined {
-  return paneList.split('\n').map((line) => line.split('\t'))
-    .find((columns) => columns.length > 1 && columns.at(-1) !== '' && worktreeOf(columns.at(-1) ?? '', worktrees) === worktree)?.[0];
-}
-
-// The edit refusal naming the pane at work in that worktree, so the change goes to its agent rather
+// The edit refusal saying which agent is at work in that worktree, so the change goes to it rather
 // than the session retrying the edit (a main told yes to a one-line change on a worker's pull request,
-// 2026-12-07); undefined when it is no edit refusal or no pane of the page stands there. `listPanes`
-// is `pane list` asked of the app, null when it could not be asked.
+// 2026-12-07); undefined when it is no edit refusal or no agent is at work there. `heldBy` is `pane
+// held` asked of the app, which answers as a ship or run there is refused (worktreeHeld), '' for none
+// and null when it could not be asked.
 export async function namedEditRefusal(
-  toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList, listPanes: (folder: string) => Promise<string | null>,
+  toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList, heldBy: (worktree: string, folder: string) => Promise<string | null>,
 ) {
   const edited = editedWorktree(toolName, toolInput, cwd, listWorktrees);
-  if (edited === undefined) return undefined;
-  const panes = await listPanes(cwd);
-  const pane = panes === null ? undefined : paneInWorktree(panes, edited.target, edited.worktrees);
-  return pane === undefined ? undefined : hookRefusal(`${EDIT_REASON} Pane ${pane} is at work there: hand its agent the change`
-    + ` with pane_send, or node "$DASHBOARD_COMMAND" pane send ${pane} "<the change>".`);
+  const held = edited === undefined ? null : await heldBy(edited, cwd);
+  return held === null || held === '' ? undefined
+    : hookRefusal(`${EDIT_REASON} ${held}: hand that agent the change with pane send (pane_send) instead.`);
 }

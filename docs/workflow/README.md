@@ -280,9 +280,10 @@ started (workflow-decision-5).
   of the folder it runs in (`.`, `"$PWD"`, its path, `cd .. && git worktree remove <name>`), or an
   Edit or Write of a file in another worktree of its repository, the main checkout included, then
   the call is refused saying why; removing another worktree, a file outside the repository and a
-  commit message naming the command go through (`worktree-guard.test.ts`). When a pane of its page
-  stands in that worktree, the edit's refusal names it and the `pane send` that hands its agent
-  the change, read from `pane list` (`guard-program.test.ts`).
+  commit message naming the command go through (`worktree-guard.test.ts`). When an agent is at
+  work in that worktree, the edit's refusal names its pane and says to hand it the change with
+  `pane send`, from the app's answer to `pane held <worktree>`, worded as a run there is refused
+  (`worktreeHeld`; `guard-program.test.ts`, `session-requests.test.ts`).
 - Given a worker, terminal or screen, when it edits, writes, `sed -i`s, redirects, tees, copies,
   moves or removes a file in `~/.claude` or in a folder a link there points at, then the call
   is refused saying to ask its main; a read, its own project's memory folder and its own worktree go

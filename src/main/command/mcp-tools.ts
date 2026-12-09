@@ -205,6 +205,7 @@ export const COMMAND_ONLY: Record<string, string> = {
   'pane failed': 'a hook every session the app starts calls',
   'pane landed': 'what pr land and a board move into Done or Cancelled run themselves',
   'pane conflicted': 'what pr land runs itself when a pull request conflicts',
+  'pane held': 'what the worktree guard asks itself when it refuses an edit in another worktree',
   'pane ci': 'what pr wait and pr land run themselves around their wait on CI',
   'project init': 'written once, on a machine with no projects.yaml',
   'project remove': 'rare, and asked for by a person',
@@ -235,6 +236,10 @@ export const MCP_SERVER_NAME = 'dashboard';
 // spent ten calls on.
 export const BROWSER_TOOL_SEARCH = `select:${DASHBOARD_TOOLS.filter((each) => each.name.startsWith('browser_'))
   .map((each) => `mcp__${MCP_SERVER_NAME}__${each.name}`).join(',')}`;
+
+// The sentence main's prompt and every worker's system prompt give it in, beside the line sending them
+// to the browser.
+export const LOAD_BROWSER_TOOLS = `Load the browser_ tools in one ToolSearch call: ${BROWSER_TOOL_SEARCH}.`;
 
 // What the server tells every session about itself, once, and when its browser is the one to reach
 // for: the retro that asked for this found every page check done in Playwright or Claude in Chrome,

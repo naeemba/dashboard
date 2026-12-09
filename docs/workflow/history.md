@@ -194,6 +194,7 @@ One line per merged change: date and why.
 - 2026-12-08 — `pnpm check` runs CI's README check too (`pnpm readme`), and the work-card skill
   says a change to what a person runs or sees updates README.md in the same pull request, after
   six pull requests in a row failed the README workflow and each cost a CI run and a round trip
-- 2026-12-09 — an edit refused in another worktree names the pane at work there and the `pane send`
-  that hands it the change, after a main told yes to a one-line change on a worker's pull request
-  tried the edit itself and was told only to stay in its own worktree
+- 2026-12-09 — an edit refused in another worktree names the agent at work there, asked of the app
+  as `pane held`, and says to hand it the change with `pane send`, after a main told yes to a
+  one-line change on a worker's pull request tried the edit itself and was told only to stay in its
+  own worktree

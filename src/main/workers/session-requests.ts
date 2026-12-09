@@ -742,6 +742,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
         case 'report': return lines.report(command.id, slot);
         case 'status': return await lines.status(slot, projectPath);
         case 'landed': return await worktrees.landed(slot, projectPath, command.by, command.name, command.from);
+        case 'held': return answered(worktreeHeld(command.worktree)?.refused ?? '');
         case 'conflicted': return await worktrees.conflicted(slot, projectPath, command.branch, command.pullRequest, command.from);
         case 'ci-wait': return sessionReply(await pool.ciWait.call({ id: command.id, pid: command.pid }));
         case 'ci-resume': {

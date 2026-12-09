@@ -1,6 +1,6 @@
 import os from 'node:os';
 import { describe, expect, it } from 'vitest';
-import { editsOtherWorktree, namedEditRefusal, paneInWorktree, removesOwnWorktree, worktreeGuard } from './worktree-guard';
+import { editsOtherWorktree, namedEditRefusal, removesOwnWorktree, worktreeGuard } from './worktree-guard';
 
 const own = '/project.worktrees/card';
 const worktrees = ['/project', own, '/project.worktrees/other', '/project/.claude/worktrees/nested'];
@@ -105,34 +105,22 @@ describe('worktreeGuard', () => {
   });
 });
 
-describe('paneInWorktree', () => {
-  const panes = ['4:1\tmain\tbusy\t/project', '4:2\tworker 1\tidle on opus\t/project/.claude/worktrees/nested/src', '4:3\tworker 2\tidle\t'].join('\n');
-
-  it('takes the deepest worktree holding a pane\'s folder for the one it is in', () => {
-    expect(paneInWorktree(panes, '/project/.claude/worktrees/nested', worktrees)).toBe('4:2');
-    expect(paneInWorktree(panes, '/project', worktrees)).toBe('4:1');
-  });
-
-  it('finds none where no pane stands, nor in a pane with no folder', () => {
-    expect(paneInWorktree(panes, '/project.worktrees/other', worktrees)).toBeUndefined();
-    expect(paneInWorktree('', '/project', worktrees)).toBeUndefined();
-  });
-});
-
 describe('namedEditRefusal', () => {
   const list = () => worktrees;
-  const panes = async () => '4:5\tworker 4\tbusy\t/project.worktrees/other';
+  const asked: string[] = [];
+  const held = async (worktree: string) => { asked.push(worktree); return worktree === '/project.worktrees/other' ? '4:5 already has an agent at work there' : ''; };
 
-  it('names the pane at work in the worktree an edit would write in', async () => {
-    const refusal = await namedEditRefusal('Edit', { file_path: '/project.worktrees/other/a.ts' }, own, list, panes);
-    expect(refusal?.hookSpecificOutput.permissionDecisionReason).toContain('pane send 4:5');
+  it('names the agent at work in the worktree an edit would write in', async () => {
+    const refusal = await namedEditRefusal('Edit', { file_path: '/project.worktrees/other/src/a.ts' }, own, list, held);
+    expect(refusal?.hookSpecificOutput.permissionDecisionReason).toContain('4:5 already has an agent at work there: hand that agent');
+    expect(asked).toEqual(['/project.worktrees/other']);
   });
 
   it('asks the app nothing for a call the edit refusal does not cover, and names nobody it cannot find', async () => {
     const unasked = async () => { throw new Error('asked'); };
     expect(await namedEditRefusal('Bash', { command: 'git worktree remove .' }, own, list, unasked)).toBeUndefined();
     expect(await namedEditRefusal('Edit', { file_path: `${own}/a.ts` }, own, list, unasked)).toBeUndefined();
-    expect(await namedEditRefusal('Edit', { file_path: '/project/a.ts' }, own, list, panes)).toBeUndefined();
+    expect(await namedEditRefusal('Edit', { file_path: '/project/a.ts' }, own, list, held)).toBeUndefined();
     expect(await namedEditRefusal('Edit', { file_path: '/project/a.ts' }, own, list, async () => null)).toBeUndefined();
   });
 });

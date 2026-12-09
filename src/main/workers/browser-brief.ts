@@ -1,4 +1,4 @@
-import { BROWSER_TOOL_SEARCH, CHROME_STAYS } from '../command/mcp-tools';
+import { CHROME_STAYS, LOAD_BROWSER_TOOLS } from '../command/mcp-tools';
 import { answered, type SessionCommand, type SessionReply } from './session-cli';
 
 // In every worker's own system prompt (workerInstructions in dispatch.ts), not only the MCP server's
@@ -9,7 +9,7 @@ import { answered, type SessionCommand, type SessionReply } from './session-cli'
 export const WORKER_BROWSER_RULE = 'Any web page, to read, scrape, fill in or check a frontend on, is looked at in'
   + ' this project\'s browser, the dashboard server\'s browser_ tools (`node "$DASHBOARD_COMMAND" browser --help`),'
   + ' even when your brief, a file it points to or the project\'s own docs name Claude in Chrome or Playwright:'
-  + ` those were written for another session. Load them in one ToolSearch call: ${BROWSER_TOOL_SEARCH}. ${CHROME_STAYS}`;
+  + ` those were written for another session. ${LOAD_BROWSER_TOOLS} ${CHROME_STAYS}`;
 
 const OTHER_BROWSERS: readonly { name: string; pattern: RegExp }[] = [
   { name: 'Claude in Chrome', pattern: /claude[ -]in[ -]chrome/i },
