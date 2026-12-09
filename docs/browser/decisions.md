@@ -241,3 +241,19 @@ the frame it first named for the tab's life, a new frame taking the next number,
 after every act and the agent never sees the frames line it would print. Focus is left out of what
 a change is told by as its own field, not cut from the line's text, since the tree lists it before
 `required`. (2026-12-06)
+
+## browser-decision-15: Your own tabs come back on the project's first show, saved in userData
+
+Only the tabs you hold are saved: an agent's tab reopened after a restart has no agent on it, or
+an agent that knows it by an id gone with the restart, and would be clutter; a blank new tab is
+left out too. They reopen the first time the project's browser is on screen, through browser.open
+and browser.switch, not at launch, where a dozen projects would each load every page at once. Until
+then nothing is written for the project, so an agent's tab opened first does not write over the
+list waiting to come back. The list is written on every change, an action's or a link followed, so
+a crash or a kill loses nothing; a change that leaves it the same (a title) writes nothing. It is
+kept in userData's `browser-tabs.json`, keyed by folder path beside the sign-ins' partitions, not
+in the project's `.dashboard`: that folder is committed, and an address with a token in it does not
+belong in a repository, nor a write on every click in the working tree. Closing the project or
+joining a host (browser.reset) leaves the list as it was, so the project's next open brings its
+tabs back as it does its sign-ins; closing the last tab is what empties it. A confirmed quit stops
+the writes first, so the tabs the window takes down with it are not read as closed. (2026-12-09)

@@ -70,7 +70,12 @@ The tabs close with the project's page: the project closed, or the screen
 joining another host or coming back from one. The manager's page never closes, so its
 tabs close only on that host change. The sign-ins do not: cookies and storage are
 kept on disk per project folder, apart from every other project and from the
-app's own window, and the next open of the project is still signed in. A page is
+app's own window, and the next open of the project is still signed in. Your own
+tabs do not either: each project's list of them, in order and which was on
+screen, is written on every open, close, switch and navigation, and they open
+again, signed in, the first time the project's browser is on screen after a
+restart, a crash or the project's next open. An agent's tab and a blank new tab
+are left out (browser-decision-15). A page is
 refused the camera, the microphone, the location, notifications and the screen,
 and a page that only checks (`Notification.permission`) is told the same; it may
 write to the clipboard, which reaches the system's: a page's copy button clicked
@@ -334,6 +339,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `browser-tabs.ts`: the tab list's rules, where each view is drawn, where the
   keyboard goes back to, the partition and the permissions a page gets
 - `address.ts`: what a tab may show, and what typing an address means
+- `tab-memory.ts`: which tabs are saved for the next launch, in userData's
+  `browser-tabs.json`, and their reopening on the project's first show
 - `proxy.ts` (shared), `proxy.ts` (actions): which hosts go through the proxy, the
   PAC script that says so, and browser.proxy, which gives it to every session
 - `proxy-cli.ts`: `browser proxy`'s words and what it prints; settings.proxy
@@ -443,7 +450,8 @@ The keys are in `src/shared/keys/browser-actions.ts` and
 - A pane's shell kept by the pane host from a build before the command has no
   `DASHBOARD_PANE`, so the command refuses there until the pane starts again.
 
-- Tabs do not come back after a restart; the mode does, on the address bar.
+- A reopened tab loads its address afresh: its history, scroll and anything typed
+  into it are gone.
 - Google refuses to sign in inside an embedded browser ("disallowed_useragent"),
   so a site behind a Google login never signs in here.
 - The sign-ins are kept per folder path on this machine, so a host's project at

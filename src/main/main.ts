@@ -776,8 +776,10 @@ function createWindow(): void {
     background: windowBackground(settings), seeThrough: isSeeThrough(settings),
     // One last reading before the shells die, so a conversation started or cleared since the last sweep
     // is the one the next launch resumes. A reading that fails still quits, on the last sweep's. Then the
-    // update Restart armed, if it was what asked to quit.
+    // update Restart armed, if it was what asked to quit. First the browser stops writing its tabs, so the
+    // ones the window takes down with it, an update's relaunch included, come back next launch.
     async beforeQuit() {
+      browser.quitting();
       const placement = await tokenUsage.placeNow().catch(() => null);
       if (placement !== null) claudeSessions.placed(placement);
       await updates.beforeQuit();

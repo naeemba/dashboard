@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import type { BrowserState, BrowserTab } from '../../shared/browser/browser';
+import { NO_TABS } from '../../shared/browser/browser';
+import { readSavedTabs, savedTabs, tabMemory } from './tab-memory';
+
+const tab = (id: number, url: string, holder = 'user'): BrowserTab => ({ id, url, title: '', holder });
+
+describe('savedTabs', () => {
+  it('keeps the person\'s tabs in order and which one is on screen', () => {
+    const state: BrowserState = { tabs: [tab(1, 'https://a.test/'), tab(2, 'https://b.test/x')], active: 2 };
+    expect(savedTabs(state)).toEqual({ urls: ['https://a.test/', 'https://b.test/x'], active: 1 });
+  });
+
+  it('leaves out an agent\'s tab and a blank one, and the screen on one of them', () => {
+    const state: BrowserState = { tabs: [tab(1, 'https://a.test/'), tab(2, 'https://agent.test/', '2:1'), tab(3, 'about:blank')], active: 2 };
+    expect(savedTabs(state)).toEqual({ urls: ['https://a.test/'], active: null });
+  });
+});
+
+describe('readSavedTabs', () => {
+  it('reads each project\'s entry', () => {
+    const text = JSON.stringify({ '/work/api': { urls: ['https://a.test/'], active: 0 } });
+    expect([...readSavedTabs(text)]).toEqual([['/work/api', { urls: ['https://a.test/'], active: 0 }]]);
+  });
+
+  it('drops an entry with an address no tab may load, and keeps the others', () => {
+    const text = JSON.stringify({ '/work/api': { urls: ['javascript:alert(1)'], active: 0 }, '/work/web': { urls: ['https://a.test/'], active: 7 } });
+    expect([...readSavedTabs(text)]).toEqual([['/work/web', { urls: ['https://a.test/'], active: null }]]);
+  });
+
+  it('reads nothing from a missing or broken file', () => {
+    expect(readSavedTabs(null).size).toBe(0);
+    expect(readSavedTabs('{"/work/api": ').size).toBe(0);
+  });
+});
+
+// A memory over a file held in a string and a browser of the tabs it opened.
+function memory(file: string | null) {
+  const written: string[] = [];
+  const browsers = new Map<string, BrowserState>();
+  let id = 10;
+  const remembered = tabMemory({
+    read: () => file,
+    write: (text) => { written.push(text); },
+    async open(projectPath, url) {
+      const state = browsers.get(projectPath) ?? NO_TABS;
+      browsers.set(projectPath, { tabs: [...state.tabs, tab(++id, url)], active: id });
+      return id;
+    },
+    async show(projectPath, active) {
+      browsers.set(projectPath, { ...(browsers.get(projectPath) ?? NO_TABS), active });
+    },
+    current: (projectPath) => browsers.get(projectPath) ?? NO_TABS,
+  });
+  const last = () => JSON.parse(written.at(-1) ?? 'null') as unknown;
+  return { remembered, written, browsers, last };
+}
+
+const SAVED = JSON.stringify({ '/work/api': { urls: ['https://a.test/', 'https://b.test/'], active: 0 }, '/work/web': { urls: ['https://w.test/'], active: 0 } });
+
+describe('tabMemory', () => {
+  it('reopens a project\'s tabs on its first show, the saved one on screen, and once only', async () => {
+    const { remembered, browsers } = memory(SAVED);
+    await remembered.shown('/work/api');
+    await remembered.shown('/work/api');
+    expect(browsers.get('/work/api')).toEqual({ tabs: [tab(11, 'https://a.test/'), tab(12, 'https://b.test/')], active: 11 });
+  });
+
+  it('writes nothing for a project before it is shown, so an agent\'s tab never writes over its list', () => {
+    const { remembered, written } = memory(SAVED);
+    remembered.saw('/work/api', { tabs: [tab(1, 'https://agent.test/', '2:1')], active: 1 });
+    expect(written).toEqual([]);
+  });
+
+  it('writes each change once shown, keeping the projects not shown yet', async () => {
+    const { remembered, last } = memory(SAVED);
+    await remembered.shown('/work/api');
+    remembered.saw('/work/api', { tabs: [tab(11, 'https://a.test/next')], active: 11 });
+    expect(last()).toEqual({ '/work/api': { urls: ['https://a.test/next'], active: 0 }, '/work/web': { urls: ['https://w.test/'], active: 0 } });
+  });
+
+  it('writes nothing for a change that saves the same, a title', async () => {
+    const { remembered, written, browsers } = memory(SAVED);
+    await remembered.shown('/work/api');
+    const count = written.length;
+    remembered.saw('/work/api', browsers.get('/work/api') ?? NO_TABS);
+    expect(written.length).toBe(count);
+  });
+
+  it('forgets a project whose last tab the person closed', async () => {
+    const { remembered, last } = memory(SAVED);
+    await remembered.shown('/work/api');
+    remembered.saw('/work/api', NO_TABS);
+    expect(last()).toEqual({ '/work/web': { urls: ['https://w.test/'], active: 0 } });
+  });
+
+  it('keeps the list of a project let go of, and reopens it on its next show', async () => {
+    const { remembered, written, browsers } = memory(SAVED);
+    await remembered.shown('/work/api');
+    const count = written.length;
+    remembered.letGo('/work/api');
+    remembered.saw('/work/api', NO_TABS);
+    expect(written.length).toBe(count);
+    browsers.delete('/work/api');
+    await remembered.shown('/work/api');
+    expect(browsers.get('/work/api')?.tabs.map((each) => each.url)).toEqual(['https://a.test/', 'https://b.test/']);
+  });
+
+  it('writes nothing once the app is quitting', async () => {
+    const { remembered, written } = memory(SAVED);
+    await remembered.shown('/work/api');
+    const count = written.length;
+    remembered.stop();
+    remembered.saw('/work/api', NO_TABS);
+    expect(written.length).toBe(count);
+  });
+
+  it('starts a project with nothing saved empty, and writes its first tab', async () => {
+    const { remembered, browsers, last } = memory(null);
+    await remembered.shown('/work/new');
+    expect(browsers.get('/work/new')).toBeUndefined();
+    remembered.saw('/work/new', { tabs: [tab(1, 'https://n.test/')], active: 1 });
+    expect(last()).toEqual({ '/work/new': { urls: ['https://n.test/'], active: 0 } });
+  });
+});

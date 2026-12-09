@@ -113,3 +113,5 @@ One line per merged change: date and why.
 - 2026-12-09 — main's prompt and every worker's system prompt give the one ToolSearch query beside
   the line sending them to the browser, after six sessions on 2.69 and 2.70 loaded the tools in 14
   calls with the query only in the server's instructions and the skill
+- 2026-12-09 — your own tabs come back after a restart, on the project's first show, since every
+  release's restart left each project's browser empty and its pages to be found and opened again

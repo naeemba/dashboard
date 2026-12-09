@@ -54,12 +54,14 @@ export const browserFocus = action<BrowserPorts, { projectPath: string }, { outp
   },
 });
 
-// Every tab of a project gone: the project closed. Its logins stay on disk for its next open.
+// Every tab of a project gone: the project closed. Its logins and its saved tabs stay on disk for its
+// next open.
 export const browserReset = action<BrowserPorts, { projectPath: string }, { output: string }>('browser.reset', {
   words: [],
   input: projectInput,
   async run(ports, { projectPath }) {
     const { tabs } = ports.browserOf(projectPath);
+    ports.letGo(projectPath);
     for (const tab of tabs) ports.dropView(tab.id);
     ports.keep(projectPath, NO_TABS);
     return { output: `closed ${tabs.length} tabs` };
