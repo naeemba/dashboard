@@ -635,6 +635,8 @@ const written = (items: readonly Written[]): string => items.map((item) => (type
 // write an empty file. After it, that opener is kept and said to run with its body (runAfter), or a
 // commit goes in before the check. One fed to a shell (`heredocOf` 'shell', `bash <<'EOF'`) is left out
 // on both sides: its body is already the `( … )` subshell after it, so the opener would run it twice.
+// ponytail: leaving a shell-fed opener out drops its redirect, flags and prefix (`bash -e <<'EOF' >
+// log.txt`), so the body handed back runs without them; keep the opener unless it is a bare `bash <<WORD`.
 function besideRun(parts: readonly string[], named: (text: string) => boolean, heredocOf: (text: string) => Heredoc, side: 'before' | 'after'): string {
   let ran = false;
   const root = subshellTree(parts, (part) => part.replace(BRACKETS, ''), (text, open) => {
