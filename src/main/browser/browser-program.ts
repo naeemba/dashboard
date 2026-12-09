@@ -1,14 +1,51 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
+import { bind, isRefused } from '../actions/action';
+import { settingsProxy } from '../actions/settings/proxy';
+import { readText } from '../app/missing-file';
+import { failureLine } from '../command/failure-line';
+import { settingsFilePath, writeSettingsSection } from '../settings/settings-store';
 import { failureText } from '../../shared/errors/failure';
+import type { BrowserProxy } from '../../shared/browser/proxy';
 import { projectNamedInFile } from '../projects/project-named';
 import { askRunningApp } from '../workers/session-socket';
 import { BROWSER_REQUEST, evalRequest, OUTSIDE_PANE, parseBrowserCommand, wholeFiles, type BrowserRequest } from './browser-cli';
+import { parseProxyCommand, shownProxy } from './proxy-cli';
+
+// `browser proxy`: settings.json's browser.proxy, read or written here, in a pane or not; a running app
+// takes a change when the file does.
+async function runProxyProgram(words: readonly string[]): Promise<number> {
+  const settingsFile = settingsFilePath(process.env, homedir());
+  const command = parseProxyCommand(words);
+  try {
+    if (command.kind === 'refused') {
+      process.stderr.write(`${command.message}\n`);
+      return 1;
+    }
+    if (command.kind === 'show') {
+      process.stdout.write(`${shownProxy(readText(settingsFile), settingsFile)}\n`);
+      return 0;
+    }
+    // Cleared is the block gone: an undefined field is left out of the JSON written.
+    const ports = { writeFile: (proxy: BrowserProxy | null) => writeSettingsSection(settingsFile, 'browser', { proxy: proxy ?? undefined }) };
+    const written = await bind(settingsProxy, ports).call({ proxy: command.kind === 'clear' ? null : { server: command.server, hosts: command.hosts } });
+    if (isRefused(written)) {
+      process.stderr.write(`${written.refused}\n`);
+      return 1;
+    }
+    process.stdout.write(`${written.output}, set in ${settingsFile}\n`);
+    return 0;
+  } catch (error: unknown) {
+    process.stderr.write(`${failureLine(error)}\n`);
+    return 1;
+  }
+}
 
 // The whole of the `browser` program outside browser-cli.ts and the app: the words parsed, a project
 // name found in ~/.dashboard/projects.yaml, and the command sent for the pane it runs in. `dashboard
 // browser` is its one door.
 export async function runBrowserProgram(words: readonly string[]): Promise<number> {
+  if (words[0] === 'proxy') return runProxyProgram(words.slice(1));
   const parsed = parseBrowserCommand(words);
   if (!parsed.ok) {
     process.stderr.write(`${parsed.message}\n`);

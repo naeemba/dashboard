@@ -55,7 +55,8 @@ function writePrivately(file: string, text: string): Refused | undefined {
   return undefined;
 }
 
-// browser.proxy is written by hand only, so a save puts back the file's own block as it was typed, not
+// browser.proxy is written by hand or by `browser proxy`, never by the app, so a save puts back the
+// file's own block as it was typed, not
 // what parseSettings made of it: one with a typo in its server reads as null, the default, and the save
 // would otherwise drop it, host list and all. A file that is not there or not JSON has no block to keep.
 function withFileProxy(written: unknown, file: string): unknown {
@@ -103,13 +104,14 @@ export function tidySettingsFile(file: string, isMac: boolean): void {
   }
 }
 
-// The port of settings.cap, settings.pace (`budget --cap`, `budget --pace`) and settings.workers
-// (`workers --model`, `--effort`, `--every-model`), the file's second writer beside settings.write:
+// The port of settings.cap, settings.pace (`budget --cap`, `budget --pace`), settings.workers
+// (`workers --model`, `--effort`, `--every-model`) and settings.proxy (`browser proxy set`, `clear`),
+// the file's second writer beside settings.write:
 // the app need not be running, and a running one adopts the change when the file does
 // (adoptedSettings). Only the given fields of the section change; every other line is written back as
 // it was. A file that does not read as an object is refused rather than replaced: one setting is not
 // worth the rest of somebody's.
-export function writeSettingsSection<Section extends 'budget' | 'workers'>(file: string, section: Section, fields: Partial<Settings[Section]>): void {
+export function writeSettingsSection<Section extends 'budget' | 'workers' | 'browser'>(file: string, section: Section, fields: Partial<Settings[Section]>): void {
   const text = readText(file);
   let stored: unknown;
   try {

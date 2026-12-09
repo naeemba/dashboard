@@ -23,16 +23,30 @@ export function pacServer(server: string): string | null {
   return `${scheme} ${url.host}`;
 }
 
-// The file's `browser.proxy`, or null: a server that is not one, or no host listed, proxies nothing.
-export function parseProxy(stored: unknown): BrowserProxy | null {
-  if (!isRecord(stored) || typeof stored.server !== 'string') return null;
+// The file's `browser.proxy` as a proxy, or why it is none: a server that is not one, or no host
+// listed. The one check of a proxy: the settings read it through parseProxy, and `browser proxy set`
+// refuses with its reason where a hand edit with a typo reads as none.
+export function readProxy(stored: unknown): BrowserProxy | { refused: string } {
+  if (!isRecord(stored) || typeof stored.server !== 'string') return { refused: 'a proxy is { "server": "<server>", "hosts": ["<host>", ...] }' };
   const server = stored.server.trim();
-  if (pacServer(server) === null) return null;
+  if (pacServer(server) === null) {
+    return { refused: `${JSON.stringify(server)} is not a proxy server: socks5://, socks4://, http:// or https:// and its host, like socks5://127.0.0.1:1080` };
+  }
   const hosts = Array.isArray(stored.hosts)
     ? stored.hosts.filter((host): host is string => typeof host === 'string').map((host) => host.trim().toLowerCase()).filter((host) => host !== '')
     : [];
-  return hosts.length === 0 ? null : { server, hosts };
+  return hosts.length === 0 ? { refused: 'no host listed: only the hosts a proxy lists go through it, like *.example.com' } : { server, hosts };
 }
+
+// The file's `browser.proxy`, or null: one readProxy refuses proxies nothing.
+export function parseProxy(stored: unknown): BrowserProxy | null {
+  const read = readProxy(stored);
+  return 'refused' in read ? null : read;
+}
+
+// A proxy in one line, as `browser proxy` and the actions answer.
+export const proxyLine = (proxy: BrowserProxy | null): string =>
+  (proxy === null ? 'every site goes direct' : `${proxy.hosts.join(', ')} through ${proxy.server}`);
 
 // Whether a settings save moved the proxy, which is the only time main applies it: applying one fails
 // whatever every project's tabs are loading, so a save that left it alone must not (browser-decision-11).

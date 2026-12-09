@@ -104,3 +104,6 @@ One line per merged change: date and why.
 - 2026-12-08 — `browser type` with no ref types at the caret of the element the
   page has focused, because CodeMirror's content had no ref and a session typed
   "Expenses:" one `browser_press` a key: about 20 calls and 2 minutes for a word
+- 2026-12-09 — `browser proxy` shows, sets and clears `browser.proxy`, because a
+  main told to use a proxy found nothing in the help or settings, fell back to
+  `curl -x`, and never opened production in a tab

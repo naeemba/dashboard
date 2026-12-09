@@ -64,7 +64,7 @@ pane, board ship and review, a board move into Ship or Review, and project open,
 need the running app and start it when none answers; every other board verb and move, and project
 list, find, init, add, set and remove, work on files alone; pr needs only gh, docs git and gh or glab, budget and workers nothing. Outside a pane the command does not know which project you
 mean: board uses the folder you are in, or --project <name>; pane claim needs --project; browser
-runs only in a pane.`;
+runs only in a pane, but for browser proxy.`;
 
 const NOUN_HELP: Record<Noun, string> = {
   board: `dashboard board — the kanban board of a project, kept in its .dashboard/board folder
@@ -98,7 +98,7 @@ ${PULL_REQUEST_USAGE}`,
   workers: `dashboard ${WORKERS_USAGE}`,
   browser: `dashboard browser — the browser tabs of a project open in the app, driven by the agent in a pane
 
-Only in a pane: a tab is held by the pane that opened or claimed it. The words after \`browser\` are these:
+Only in a pane, but for proxy: a tab is held by the pane that opened or claimed it. The words after \`browser\` are these:
 
 ${BROWSER_USAGE}`,
   job: `dashboard job — the app's machine-wide queue of heavy runs, from a pane
@@ -113,7 +113,7 @@ ${JOB_USAGE}`,
 Every Claude screen the app starts has it as the dashboard server. Each tool runs this command with
 its words, so it answers and refuses as the command does; a screenshot answers with the picture.
 Outside the app: claude mcp add dashboard -- dashboard mcp. board, project, budget and workers work there;
-pane, browser and job need a pane's environment.`,
+pane, browser and job need a pane's environment, but browser proxy does not.`,
 };
 
 const HELP = new Set(['--help', '-h', 'help']);

@@ -28,6 +28,9 @@ describe('toolArguments', () => {
     expect(toolArguments(named('browser_read'), { tab: 3, 'max-tokens': 500 })).toEqual(['browser', 'read', '3', '--max-tokens', '500']);
     expect(toolArguments(named('browser_upload'), { tab: 3, ref: 'e4', files: ['cv.pdf', 'letter.pdf'] }))
       .toEqual(['browser', 'upload', '3', 'e4', 'cv.pdf', 'letter.pdf']);
+    expect(toolArguments(named('browser_proxy'), { change: 'set', server: 'socks5://127.0.0.1:1055', hosts: ['a.com', '*.b.com'] }))
+      .toEqual(['browser', 'proxy', 'set', 'socks5://127.0.0.1:1055', 'a.com', '*.b.com']);
+    expect(toolArguments(named('browser_proxy'), {})).toEqual(['browser', 'proxy']);
     expect(toolArguments(named('version'), {})).toEqual(['--version']);
   });
 
