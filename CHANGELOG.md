@@ -1,5 +1,37 @@
 # Changelog
 
+## v2.73.0 (2026-12-09)
+
+### What's new
+
+- The review prompt can say what each round fixed: it reads the commits the loop names
+- A running main is told what an update added, the tool descriptions name the new verbs, and worker defaults have a command
+- workers.model: a hand-written "none" is read as a model called none
+- pane start --worktree takes --from <ref>, and a project names its worktree setup step
+- A project's standing worker brief is appended to every pane start there
+- A project says how to run its app in a worktree: a preview recipe work-card and the review prompt hand over
+- A project's browser can go through a proxy, set from a command
+- Browser docs: the file list misses page-loaded.ts and shot-size.ts
+- Command docs: Files list misses pull-request-head.ts, base-moved.ts, workflow-triggers.ts
+- /adopt-docs adds the union merge for history.md, and pr land merges the base itself when only those files conflict
+- Small answers: the worktree refusal names the pane, board_show takes id, next-id is asked first
+
+### What's Changed
+* Review prompt says where each round's fixes are read by @naeemba in https://github.com/naeemba/dashboard/pull/609
+* A running main is told what a new build added; workers --model and --effort set the defaults by @naeemba in https://github.com/naeemba/dashboard/pull/610
+* A hand-written workers.model of none reads as no model by @naeemba in https://github.com/naeemba/dashboard/pull/611
+* pane start --worktree takes --from <ref>; projects.yaml names a worktreeSetup by @naeemba in https://github.com/naeemba/dashboard/pull/612
+* A project's .dashboard/worker-brief.md is added to every worker's instructions by @naeemba in https://github.com/naeemba/dashboard/pull/613
+* Hand a project's preview recipe to a card's worker and its review by @naeemba in https://github.com/naeemba/dashboard/pull/614
+* Show, set and clear the browser's proxy from the command by @naeemba in https://github.com/naeemba/dashboard/pull/615
+* Browser docs: name page-loaded.ts, page-landings.ts and shot-size.ts by @naeemba in https://github.com/naeemba/dashboard/pull/616
+* Command docs: name pull-request-head.ts, base-moved.ts and workflow-triggers.ts by @naeemba in https://github.com/naeemba/dashboard/pull/617
+* /adopt-docs adds the union merge for history.md to .gitattributes by @naeemba in https://github.com/naeemba/dashboard/pull/619
+* Small answers: worktree refusal names the agent, board_show takes id, next-id asked first, browser query where it is read by @naeemba in https://github.com/naeemba/dashboard/pull/620
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.72.0...v2.73.0
+
 ## v2.72.0 (2026-12-08)
 
 ### What's new
