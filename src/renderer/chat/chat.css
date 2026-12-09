@@ -700,6 +700,8 @@
 .chat[hidden],
 .chat-more[hidden],
 .chat-copy[hidden],
+.chat-reply-copy[hidden],
+.chat-reply-copy-button[hidden],
 .chat-image[hidden],
 .chat-pdf[hidden],
 .chat-step-tool[hidden],
