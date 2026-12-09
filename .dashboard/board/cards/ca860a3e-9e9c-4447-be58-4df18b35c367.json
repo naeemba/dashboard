@@ -1,0 +1,11 @@
+{
+  "id": "ca860a3e-9e9c-4447-be58-4df18b35c367",
+  "title": "Notify hooks of a kept worker send a pane id that may be another project's after a restart (#435)",
+  "notes": "GitHub issue #435 (gh issue view 435 for the full text). Check main first: if already fixed, comment on the issue and say so.\n\n`workerSettings(id, userData)` in src/main/workers/dispatch.ts writes the spawn-time pane id into the worker's notify hooks (done, running, blocked). A shell kept through a restart that moved its project keeps that id: close project A and restart, B's kept worker still sends `notify 2:1`, which is now C's pane, so C's pane is marked done and C's main gets B's worker's report, while B's pane never turns green.\n\nFix as the issue says: pass `--project \"$DASHBOARD_PANE_PROJECT\"` in those hooks and map the id with `livePane` before `notOpen`, the way `failed` does; the older-app retry (`olderNotifyArguments`, `readsHookInput` expecting 4 arguments) accepts both argument shapes while kept shells from before the change exist. Tests. The PR says \"Closes #435\".",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-09T11:47:25.081Z",
+  "updatedAt": "2026-12-09T11:47:25.082Z",
+  "column": "Backlog",
+  "order": 34
+}
