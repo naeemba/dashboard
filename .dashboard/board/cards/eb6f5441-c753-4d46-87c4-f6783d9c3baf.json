@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-09T10:58:28.406Z",
-  "updatedAt": "2026-12-09T12:45:41.751Z",
+  "updatedAt": "2026-12-09T13:07:58.675Z",
   "branch": "a-project-s-browser-tabs-come-back-after-a",
   "pullRequest": 623,
   "comments": [
     {
       "at": "2026-12-09T12:45:41.717Z",
       "body": "Pull request #623 opened: Browser: a project's own tabs come back after a restart https://github.com/naeemba/dashboard/pull/623"
+    },
+    {
+      "at": "2026-12-09T13:07:58.675Z",
+      "body": "Review loop converged, ready to merge: 2 rounds, 4 findings fixed (c4f88cf3: a data: tab no longer wipes the saved list, no restore/save while joined to a host, restore guard tied to its run; 233fd9cb: test pins the joined check in save). Nothing open, CI green on 233fd9cb."
     }
   ],
   "column": "Review",
