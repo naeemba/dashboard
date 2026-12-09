@@ -42,4 +42,10 @@ describe('ADOPT_DOCS_SKILL', () => {
     const source = 'The preamble of docs/README.md';
     expectSkillToCarry(between(index, '# Docs', '## Features', source), source);
   });
+
+  it('carries the union merge of history.md from .gitattributes', () => {
+    const attributes = readRepositoryFile('.gitattributes');
+    const source = 'The history.md line in .gitattributes';
+    expectSkillToCarry(between(attributes, 'docs/**/history.md', '\n', source), source);
+  });
 });
