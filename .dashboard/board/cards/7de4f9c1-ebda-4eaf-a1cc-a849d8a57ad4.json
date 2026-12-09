@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:22.237Z",
-  "updatedAt": "2026-12-09T12:35:21.070Z",
+  "updatedAt": "2026-12-09T12:36:13.316Z",
   "branch": "main-s-replies-can-be-copied-whole-as-rich",
   "pullRequest": 622,
   "comments": [
@@ -28,8 +28,12 @@
     {
       "at": "2026-12-09T12:35:21.070Z",
       "body": "Second review loop on the paste-box redesign converged in 2 rounds, ready to merge. 5 findings fixed in 9d37d38f: the paste keys' notice and stale comments, paste boxes in the /btw sheet now get their copy buttons, PASTE_BUTTONS folded into PASTE_FACES, renderMarkdown paste tests moved to chat-markdown.test.ts, README wording. None rejected, nothing open, no conflicts, CI green on the head commit."
+    },
+    {
+      "at": "2026-12-09T12:36:13.278Z",
+      "body": "Pull request #622 merged: Chat: paste boxes, each copied as rich text or markdown https://github.com/naeemba/dashboard/pull/622"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 526
 }
