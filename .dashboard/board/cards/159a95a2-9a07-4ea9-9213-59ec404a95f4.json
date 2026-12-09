@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-09T11:47:15.543Z",
-  "updatedAt": "2026-12-09T11:47:15.543Z",
-  "column": "Backlog",
-  "order": 33
+  "updatedAt": "2026-12-09T14:19:16.127Z",
+  "branch": "shell-guards-a-mid-word-quote-and-mv-s-join",
+  "column": "Doing",
+  "order": 0
 }
