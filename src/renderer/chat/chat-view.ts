@@ -15,6 +15,7 @@ import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
+import type { PasteCopy } from './chat-paste-copy';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { FOOT_CONTEXT, FOOT_USAGE, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
@@ -142,7 +143,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // same entry takes the one after it.
   let copied: Walked | null = null;
   let followed: Walked | null = null;
-  let pasted: Partial<Record<keyof typeof PASTE_BUTTONS, Walked | null>> = {};
+  let pasted: Partial<Record<PasteCopy, Walked | null>> = {};
   let asks: PermissionAsk[] = [];
   let model: string | null = null;
   let effort: ChosenEffort;
@@ -725,19 +726,12 @@ export function createChatView(options: ChatViewOptions): ChatView {
       // Both walks press only what you can see: a block or link inside a folded tool call or message
       // would be copied or opened with nothing on screen saying which. The copy key presses the same
       // button a click on the block does, so the tick shows which block was copied.
-      if (command === 'copy' && selected !== null) {
-        const buttons = [...drawn[selected].element.querySelectorAll<HTMLElement>('.chat-copy')].filter((button) => button.checkVisibility());
-        copied = pressNext(buttons, selected, copied, () => options.onNotice('This entry has no block to copy. A tool call or message shows its blocks once unfolded.'));
-      }
+      const pressIn = (selector: string, last: Walked | null, none: string) => selected === null ? last
+        : pressNext([...drawn[selected].element.querySelectorAll<HTMLElement>(selector)].filter((target) => target.checkVisibility()), selected, last, () => options.onNotice(none));
+      if (command === 'copy') copied = pressIn('.chat-copy', copied, 'This entry has no block to copy. A tool call or message shows its blocks once unfolded.');
       // The paste keys walk the selected message's paste boxes the same way, each key on its own button.
-      if ((command === 'copy-rich' || command === 'copy-markdown') && selected !== null) {
-        const buttons = [...drawn[selected].element.querySelectorAll<HTMLElement>(`.${PASTE_BUTTONS[command]}`)].filter((button) => button.checkVisibility());
-        pasted[command] = pressNext(buttons, selected, pasted[command] ?? null, () => options.onNotice('This entry has no paste box to copy.'));
-      }
-      if (command === 'link' && selected !== null) {
-        const links = [...drawn[selected].element.querySelectorAll('a')].filter((link) => link.checkVisibility());
-        followed = pressNext(links, selected, followed, () => options.onNotice('This entry has no link to follow. A tool call or message shows its links once unfolded.'));
-      }
+      if (command === 'copy-rich' || command === 'copy-markdown') pasted[command] = pressIn(`.${PASTE_BUTTONS[command]}`, pasted[command] ?? null, 'This entry has no paste box to copy.');
+      if (command === 'link') followed = pressIn('a', followed, 'This entry has no link to follow. A tool call or message shows its links once unfolded.');
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });
       if (command === 'fast') configure({ fast: !fast });
