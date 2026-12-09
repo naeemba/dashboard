@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:14.783Z",
-  "updatedAt": "2026-12-09T11:18:39.870Z",
+  "updatedAt": "2026-12-09T11:28:41.091Z",
   "branch": "main-pane-chat-fold-worker-reports-render-n",
-  "column": "Doing",
+  "pullRequest": 621,
+  "comments": [
+    {
+      "at": "2026-12-09T11:28:41.063Z",
+      "body": "Pull request #621 opened: Chat: fold worker reports, draw notice markdown, quiet held notices, better typography https://github.com/naeemba/dashboard/pull/621"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
