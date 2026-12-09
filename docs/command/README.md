@@ -363,7 +363,8 @@ Folders: `src/main/command/`.
   `*-cli-entry.ts`
 - The `pr` noun: `pull-request-cli.ts`, `pull-request-cli.test.ts`,
   `pull-request-program.ts`; the one read of a pull request's head (its state, base, checks and
-  whether GitHub says it conflicts) that `ready`, `wait` and `land` share: `pull-request-head.ts`;
+  whether GitHub says it conflicts) that `ready`, `wait` and `land` share, with a pull request's
+  place from its url and the gh words for its changed files: `pull-request-head.ts`;
   whether a base that moved under a land gained only board commits, so it merges again:
   `base-moved.ts`, `base-moved.test.ts`; whether a workflow would start on the pull request, when
   no check did: `workflow-triggers.ts`, `workflow-triggers.test.ts`; what a failed check prints (its
