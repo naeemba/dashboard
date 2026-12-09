@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-09T10:58:28.406Z",
-  "updatedAt": "2026-12-09T12:36:44.803Z",
+  "updatedAt": "2026-12-09T12:45:41.751Z",
   "branch": "a-project-s-browser-tabs-come-back-after-a",
-  "column": "Doing",
+  "pullRequest": 623,
+  "comments": [
+    {
+      "at": "2026-12-09T12:45:41.717Z",
+      "body": "Pull request #623 opened: Browser: a project's own tabs come back after a restart https://github.com/naeemba/dashboard/pull/623"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
