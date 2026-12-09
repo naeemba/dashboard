@@ -97,3 +97,6 @@ One line per merged change: date and why.
 - 2026-12-08 — a main is told the verbs a new build added, the browser tools' descriptions say how
   to use them, and `workers --model` and `--effort` set the workers' defaults: a main told the
   person for an hour it could not set the workers' model, and a session used 5 of 21 browser tools
+- 2026-12-09 — the Files list names pull-request-head.ts, base-moved.ts and workflow-triggers.ts:
+  someone looking for where a land reads a conflict, or a base move that was only board commits,
+  did not find the file
