@@ -79,7 +79,7 @@ export function browserActions(table: Channels, main: BrowserViewsMain, panes: P
     if (placed !== null) void memory.shown(placed.projectPath);
   };
   const ports: BrowserPorts = {
-    ...views.ports, ...page.ports, isFile, keep, place, letGo: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
+    ...views.ports, ...page.ports, isFile, keep, place, leaving: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
   };
   // An agent that does not answer keeps its tab: a question is asked once and nothing closes on a timer.
   setInterval(() => {

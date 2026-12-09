@@ -61,7 +61,7 @@ export const browserReset = action<BrowserPorts, { projectPath: string }, { outp
   input: projectInput,
   async run(ports, { projectPath }) {
     const { tabs } = ports.browserOf(projectPath);
-    ports.letGo(projectPath);
+    ports.leaving(projectPath);
     for (const tab of tabs) ports.dropView(tab.id);
     ports.keep(projectPath, NO_TABS);
     return { output: `closed ${tabs.length} tabs` };
