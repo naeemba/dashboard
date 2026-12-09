@@ -52,7 +52,7 @@ describe('board guard', () => {
     const edit = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: '/p/src/a.ts' }, cwd: '/p.worktrees/card' });
     const reason = JSON.parse(await hookAnswer(edit, undefined, 'board.js', { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'] }, undefined));
     expect(reason.hookSpecificOutput.permissionDecisionReason).toContain('another worktree');
-    expect(reason.hookSpecificOutput.permissionDecisionReason).not.toContain('Pane');
+    expect(reason.hookSpecificOutput.permissionDecisionReason).not.toContain('pane send');
     const held = { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'], heldBy: async () => '4:2' };
     const named = JSON.parse(await hookAnswer(edit, undefined, 'board.js', held, undefined));
     expect(named.hookSpecificOutput.permissionDecisionReason).toContain('4:2 holds that worktree: hand it the change with pane send 4:2');
