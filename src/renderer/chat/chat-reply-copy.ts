@@ -1,12 +1,13 @@
 import { renderMarkdown } from './chat-markdown';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
+import type { ChatCommand } from '../../shared/keys/actions';
 
 // A message of Claude's copied whole, from the markdown it wrote, never the drawn page, which carries
 // the screen's pane links and copy buttons (chat-decision-20). Rich text is its HTML, which pastes
 // formatted into Jira, with the markdown as the plain-text fallback; markdown pastes as written into
 // Notion and Slack.
 
-export type ReplyCopy = 'copy-rich' | 'copy-markdown';
+export type ReplyCopy = Extract<ChatCommand, 'copy-rich' | 'copy-markdown'>;
 
 // What goes on the clipboard, by type.
 export function replyClipboard(text: string, as: ReplyCopy): Record<string, string> {
