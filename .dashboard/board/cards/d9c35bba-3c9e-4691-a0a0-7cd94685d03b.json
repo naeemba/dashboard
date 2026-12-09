@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-09T11:47:32.677Z",
-  "updatedAt": "2026-12-09T11:47:32.677Z",
-  "column": "Backlog",
-  "order": 35
+  "updatedAt": "2026-12-09T14:30:38.227Z",
+  "branch": "pull-request-program-uses-readonce-instead",
+  "column": "Doing",
+  "order": 0
 }
