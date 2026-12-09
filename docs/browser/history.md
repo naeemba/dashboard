@@ -107,3 +107,6 @@ One line per merged change: date and why.
 - 2026-12-09 — `browser proxy` shows, sets and clears `browser.proxy`, because a
   main told to use a proxy found nothing in the help or settings, fell back to
   `curl -x`, and never opened production in a tab
+- 2026-12-09 — the file list names `page-loaded.ts`, `page-landings.ts` and
+  `shot-size.ts`, because someone after the loaded wait or the tall-screenshot
+  note was sent to neither file

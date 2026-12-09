@@ -363,6 +363,12 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
   `eval --frame` runs
 - `page-drawing.ts`: whether a tab drew a frame after `eval`, and the note
   under its answer when it did not
+- `page-loaded.ts`: the wait for a tab to stop loading before a read, an `eval`
+  or an act's changes look at the page, and what a failed load says
+- `page-landings.ts`: what the last load `open` or `go` began in each tab came
+  to, for the command to answer with
+- `shot-size.ts`: whether a full-page screenshot is too tall to read once
+  shrunk, and the note under it when it is
 - `script-block.ts`: the block a script runs in for `eval`, the strict
   directive kept in front of it, and the note when an unfinished script fails
   on its `}`
