@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-09T11:47:32.677Z",
-  "updatedAt": "2026-12-09T14:31:07.433Z",
+  "updatedAt": "2026-12-09T14:31:34.282Z",
   "branch": "pull-request-program-uses-readonce-instead",
   "comments": [
     {
@@ -13,6 +13,6 @@
       "body": "Already on main (6fbd9b26): readOnce in src/main/app/read-once.ts, used by pull-request-program.ts, with a test failing new hand-rolled memos. Other ??= promises are in-flight shares that clear, not readOnce's job. Closed #462; no PR, no branch commits."
     }
   ],
-  "column": "Doing",
-  "order": 0
+  "column": "Done",
+  "order": 533
 }
