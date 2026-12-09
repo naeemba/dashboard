@@ -204,6 +204,12 @@
   position: absolute;
   top: 6px;
   right: 6px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.chat-copy,
+.chat-reply-copy-button {
   display: grid;
   place-items: center;
   padding: 4px;
@@ -212,8 +218,6 @@
   background: var(--surface-raised);
   color: var(--muted);
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 120ms;
 }
 
 .chat-block:hover .chat-copy,
@@ -221,8 +225,36 @@
   opacity: 1;
 }
 
-.chat-copy:hover {
+.chat-copy:hover,
+.chat-reply-copy-button:hover {
   color: var(--text);
+}
+
+/* A message of Claude's copied whole: rich text and markdown, in its top right corner on the stamp's
+   line while the pointer is over it or it is selected (chat-decision-20). */
+.chat-entry.chat-text {
+  position: relative;
+}
+
+.chat-reply-copy {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.chat-text:hover > .chat-reply-copy,
+.chat-text.selected > .chat-reply-copy,
+.chat-reply-copy:focus-within {
+  opacity: 1;
+}
+
+.chat-reply-copy-button {
+  min-width: 24px;
+  font: 600 10px/14px var(--ui-font);
 }
 
 /* Every link on the screen, wherever it is drawn: a message you sent, a tool's output and a /btw

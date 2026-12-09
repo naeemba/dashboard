@@ -440,3 +440,21 @@ turns in 12 seconds on review-started notices.
   read with whatever comes next.
 - **Out of scope:** Claude Code's own background-Bash task notifications (a `pr land` verdict) are
   the harness's.
+
+## chat-decision-20: A message of Claude's is copied whole from the markdown it wrote
+
+**Every message of Claude's carries two copy buttons, shown in its top right corner on hover or
+selection, and two keys press them on the selected message (Alt+Shift+C as rich text, Alt+Shift+M as
+markdown), or on the last message when nothing is selected. Both copy from the message's own text,
+never the drawn page (`src/renderer/chat/chat-reply-copy.ts`).** Main is asked for ticket bodies and
+QA guides, and selecting one by hand missed lines or grabbed the notices around it.
+
+- **Every message, not only long ones.** A length cut-off would hide the buttons on the short reply
+  you happened to want; hidden until hover, they cost nothing on screen.
+- **One message, not the whole turn.** The message you see is what you get; `/copy` stays the way
+  to take all of a turn's text.
+- **From the markdown, not the DOM.** The drawn page carries the screen's pane links, copy buttons
+  and highlighting, which would ride along into Jira.
+- **Rich text is HTML with the markdown as the plain-text fallback**, so a field that takes no HTML
+  still gets readable text.
+

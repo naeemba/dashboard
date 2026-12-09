@@ -14,6 +14,7 @@ import { EMPTY_LOG } from '../../shared/jobs/job-result';
 import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results';
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
+import { copyReplyAs } from './chat-reply-copy';
 
 // One entry of the conversation as DOM. What it draws was decided in chat-transcript.ts, chat-tools.ts
 // and chat-markdown.ts; this only builds the elements.
@@ -71,22 +72,43 @@ function withCopy(pre: HTMLElement): HTMLElement {
   const wrapper = document.createElement('div');
   wrapper.className = 'chat-block';
   pre.replaceWith(wrapper);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'chat-copy';
-  button.title = 'Copy';
-  button.append(icon('copy'));
-  let reverting = 0;
-  button.addEventListener('click', () => {
+  const button = copyButton('chat-copy', 'Copy', () => icon('copy'), () => {
     const text = (pre.querySelector('code') ?? pre).textContent ?? '';
-    void navigator.clipboard.writeText(text.replace(/\n$/, '')).then(() => {
-      button.replaceChildren(icon('copied'));
-      window.clearTimeout(reverting);
-      reverting = window.setTimeout(() => button.replaceChildren(icon('copy')), 1200);
-    });
+    return navigator.clipboard.writeText(text.replace(/\n$/, ''));
   });
   wrapper.append(pre, button);
   return wrapper;
+}
+
+// A button that copies, showing a tick for a moment once it has, then its face again.
+function copyButton(className: string, title: string, face: () => Node, copy: () => Promise<void>): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.title = title;
+  button.append(face());
+  let reverting = 0;
+  button.addEventListener('click', () => {
+    void copy().then(() => {
+      button.replaceChildren(icon('copied'));
+      window.clearTimeout(reverting);
+      reverting = window.setTimeout(() => button.replaceChildren(face()), 1200);
+    });
+  });
+  return button;
+}
+
+// A message of Claude's copied whole, in its top right corner while the pointer is over it or it is
+// selected: as rich text for Jira, or as the markdown it wrote for Notion and Slack (chat-decision-20).
+// Not `.chat-copy`, so the copy key's walk over code blocks never lands on them.
+function replyCopyButtons(text: string): HTMLElement {
+  const bar = document.createElement('div');
+  bar.className = 'chat-reply-copy';
+  bar.append(
+    copyButton('chat-reply-copy-button', 'Copy as rich text, for Jira', () => icon('copy'), () => copyReplyAs(text, 'copy-rich')),
+    copyButton('chat-reply-copy-button', 'Copy as markdown, for Notion and Slack', () => document.createTextNode('MD'), () => copyReplyAs(text, 'copy-markdown')),
+  );
+  return bar;
 }
 
 // Markdown drawn into an element, each code block with its copy button.
@@ -428,6 +450,7 @@ export function drawEntry(entry: ChatEntry, previousAt: number | undefined): Dra
   return {
     entry, element, fill: () => {
       markdownInto(element, entry.text);
+      element.append(replyCopyButtons(entry.text));
     },
   };
 }

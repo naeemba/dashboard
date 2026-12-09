@@ -94,3 +94,6 @@ One line per merged change: date and why.
 - 2026-12-09 — A worker's report folds to one line, notices draw their markdown smaller and
   without italics, held notices lose their heading, and main's answers get a left line and a
   reading width: notices and reports took most of the screen and buried main's own questions
+- 2026-12-09 — Each of Claude's messages copies whole, as rich text for Jira or as markdown for
+  Notion and Slack, by its corner buttons or Alt+Shift+C and Alt+Shift+M: selecting a ticket body
+  by hand missed lines or grabbed too much (chat-decision-20)
