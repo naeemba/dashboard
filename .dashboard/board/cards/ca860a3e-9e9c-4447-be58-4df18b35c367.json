@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-09T11:47:25.081Z",
-  "updatedAt": "2026-12-09T11:47:25.082Z",
-  "column": "Backlog",
-  "order": 34
+  "updatedAt": "2026-12-09T14:29:16.103Z",
+  "branch": "notify-hooks-of-a-kept-worker-send-a-pane-i",
+  "column": "Doing",
+  "order": 0
 }
