@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
@@ -11,6 +10,7 @@ import { browserViews, type BrowserViewsMain } from '../../browser/browser-views
 import { idleQuestion, tabClock, turnEndQuestion } from '../../browser/tab-idle';
 import { TABS_FILE, tabMemory } from '../../browser/tab-memory';
 import { replaceFile } from '../../app/replace-file';
+import { readText } from '../../app/missing-file';
 import { firstFile } from '../../nvim/file-open';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { bind, registerActions } from '../action';
@@ -55,13 +55,7 @@ export function browserActions(table: Channels, main: BrowserViewsMain, panes: P
   // which is committed: a signed-in address does not belong in a repository (browser-decision-15).
   const tabsFile = path.join(app.getPath('userData'), TABS_FILE);
   const memory = tabMemory({
-    read() {
-      try {
-        return readFileSync(tabsFile, 'utf8');
-      } catch {
-        return null;
-      }
-    },
+    read: () => readText(tabsFile),
     write: (text) => replaceFile(tabsFile, text),
     open: async (projectPath, url) => {
       const answer = await open.call({ projectPath, url });

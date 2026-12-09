@@ -249,8 +249,10 @@ an agent that knows it by an id gone with the restart, and would be clutter; a b
 left out too. They reopen the first time the project's browser is on screen, through browser.open
 and browser.switch, not at launch, where a dozen projects would each load every page at once. Until
 then nothing is written for the project, so an agent's tab opened first does not write over the
-list waiting to come back. The list is written on every change, an action's or a link followed, so
-a crash or a kill loses nothing; a change that leaves it the same (a title) writes nothing. It is
+list waiting to come back. The list is written a second after a change, an action's or a link
+followed, so a crash or a kill loses a second at most and a single-page site's burst of addresses is
+one write; a change that leaves it the same (a title) writes nothing, and a file there but
+unreadable is never written over. It is
 kept in userData's `browser-tabs.json`, keyed by folder path beside the sign-ins' partitions, not
 in the project's `.dashboard`: that folder is committed, and an address with a token in it does not
 belong in a repository, nor a write on every click in the working tree. Closing the project or

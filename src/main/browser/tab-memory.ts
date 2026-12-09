@@ -30,13 +30,14 @@ export function readSavedTabs(text: string | null): Map<string, SavedTabs> {
     if (!isRecord(entry) || !Array.isArray(entry.urls)) continue;
     const urls = entry.urls.filter((url): url is string => typeof url === 'string' && isBrowsable(url));
     if (urls.length !== entry.urls.length || urls.length === 0) continue;
-    const active = Number.isInteger(entry.active) && (entry.active as number) >= 0 && (entry.active as number) < urls.length ? entry.active as number : null;
-    saved.set(projectPath, { urls, active });
+    const { active } = entry;
+    saved.set(projectPath, { urls, active: typeof active === 'number' && Number.isInteger(active) && active >= 0 && active < urls.length ? active : null });
   }
   return saved;
 }
 
 export type TabMemoryDoors = {
+  // The file's text, null when there is none; throws when it is there and cannot be read.
   read(): string | null;
   write(text: string): void;
   // browser.open of a tab for the person, answering its id, null when refused.
@@ -49,11 +50,30 @@ export type TabMemoryDoors = {
 // A project's tabs come back the first time its browser is on screen, not at launch: a dozen projects
 // would each load every page at once. Until then nothing is written for it, so an agent's tab opened
 // first never writes over the list waiting to come back. After that each change is written as it
-// happens, not at quit, so a crash or a kill loses nothing.
+// happens, a second at most after it, not at quit, so a crash or a kill loses that second at most. The
+// second gathers a burst, a single-page site moving its address on each click, into one write.
+export const WRITE_DELAY_MS = 1000;
+
 export function tabMemory(doors: TabMemoryDoors) {
-  const saved = readSavedTabs(doors.read());
-  const phase = new Map<string, 'restoring' | 'restored'>();
+  // A file there but unreadable is never written over: every project's list in it would go.
+  let saved = new Map<string, SavedTabs>();
   let stopped = false;
+  try {
+    saved = readSavedTabs(doors.read());
+  } catch {
+    stopped = true;
+  }
+  const phase = new Map<string, 'restoring' | 'restored'>();
+  let pending: NodeJS.Timeout | null = null;
+
+  function write(): void {
+    pending = null;
+    try {
+      doors.write(JSON.stringify(Object.fromEntries(saved), null, 2));
+    } catch {
+      // A full disk or a folder gone: the next change writes the whole file again.
+    }
+  }
 
   function save(projectPath: string, state: BrowserState): void {
     if (stopped || phase.get(projectPath) !== 'restored') return;
@@ -62,11 +82,7 @@ export function tabMemory(doors: TabMemoryDoors) {
     if (JSON.stringify(next) === JSON.stringify(before ?? { urls: [], active: null })) return;
     if (next.urls.length === 0) saved.delete(projectPath);
     else saved.set(projectPath, next);
-    try {
-      doors.write(JSON.stringify(Object.fromEntries(saved), null, 2));
-    } catch {
-      // A full disk or a folder gone: the next change writes the whole file again.
-    }
+    pending ??= setTimeout(write, WRITE_DELAY_MS);
   }
 
   return {
@@ -78,13 +94,12 @@ export function tabMemory(doors: TabMemoryDoors) {
       const { urls, active } = saved.get(projectPath) ?? { urls: [], active: null };
       const ids: (number | null)[] = [];
       for (const url of urls) {
+        ids.push(await doors.open(projectPath, url));
         // Let go of part way (the project closed): what it had not opened yet stays saved.
         if (phase.get(projectPath) !== 'restoring') return;
-        ids.push(await doors.open(projectPath, url));
       }
-      if (phase.get(projectPath) !== 'restoring') return;
-      const onScreen = active === null ? null : ids[active];
-      if (onScreen !== null && onScreen !== undefined) await doors.show(projectPath, onScreen);
+      const onScreen = active === null ? null : ids[active] ?? null;
+      if (onScreen !== null) await doors.show(projectPath, onScreen);
       phase.set(projectPath, 'restored');
       save(projectPath, doors.current(projectPath));
     },
@@ -93,9 +108,13 @@ export function tabMemory(doors: TabMemoryDoors) {
     letGo(projectPath: string): void {
       phase.delete(projectPath);
     },
-    // The app is quitting: the tabs its window takes down with it are not the person closing them.
+    // The app is quitting: the tabs its window takes down with it are not the person closing them. A
+    // write still waiting goes now.
     stop(): void {
       stopped = true;
+      if (pending === null) return;
+      clearTimeout(pending);
+      write();
     },
   };
 }

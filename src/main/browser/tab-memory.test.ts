@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BrowserState, BrowserTab } from '../../shared/browser/browser';
 import { NO_TABS } from '../../shared/browser/browser';
-import { readSavedTabs, savedTabs, tabMemory } from './tab-memory';
+import { readSavedTabs, savedTabs, tabMemory, WRITE_DELAY_MS } from './tab-memory';
 
 const tab = (id: number, url: string, holder = 'user'): BrowserTab => ({ id, url, title: '', holder });
 
@@ -35,12 +35,15 @@ describe('readSavedTabs', () => {
 });
 
 // A memory over a file held in a string and a browser of the tabs it opened.
-function memory(file: string | null) {
+function memory(file: string | null | Error) {
   const written: string[] = [];
   const browsers = new Map<string, BrowserState>();
   let id = 10;
   const remembered = tabMemory({
-    read: () => file,
+    read: () => {
+      if (file instanceof Error) throw file;
+      return file;
+    },
     write: (text) => { written.push(text); },
     async open(projectPath, url) {
       const state = browsers.get(projectPath) ?? NO_TABS;
@@ -52,13 +55,19 @@ function memory(file: string | null) {
     },
     current: (projectPath) => browsers.get(projectPath) ?? NO_TABS,
   });
-  const last = () => JSON.parse(written.at(-1) ?? 'null') as unknown;
+  const last = () => {
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    return JSON.parse(written.at(-1) ?? 'null') as unknown;
+  };
   return { remembered, written, browsers, last };
 }
 
 const SAVED = JSON.stringify({ '/work/api': { urls: ['https://a.test/', 'https://b.test/'], active: 0 }, '/work/web': { urls: ['https://w.test/'], active: 0 } });
 
 describe('tabMemory', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
   it('reopens a project\'s tabs on its first show, the saved one on screen, and once only', async () => {
     const { remembered, browsers } = memory(SAVED);
     await remembered.shown('/work/api');
@@ -82,8 +91,10 @@ describe('tabMemory', () => {
   it('writes nothing for a change that saves the same, a title', async () => {
     const { remembered, written, browsers } = memory(SAVED);
     await remembered.shown('/work/api');
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
     const count = written.length;
     remembered.saw('/work/api', browsers.get('/work/api') ?? NO_TABS);
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
     expect(written.length).toBe(count);
   });
 
@@ -97,6 +108,7 @@ describe('tabMemory', () => {
   it('keeps the list of a project let go of, and reopens it on its next show', async () => {
     const { remembered, written, browsers } = memory(SAVED);
     await remembered.shown('/work/api');
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
     const count = written.length;
     remembered.letGo('/work/api');
     remembered.saw('/work/api', NO_TABS);
@@ -106,13 +118,35 @@ describe('tabMemory', () => {
     expect(browsers.get('/work/api')?.tabs.map((each) => each.url)).toEqual(['https://a.test/', 'https://b.test/']);
   });
 
-  it('writes nothing once the app is quitting', async () => {
+  it('gathers a burst of changes into one write, a second on', async () => {
     const { remembered, written } = memory(SAVED);
     await remembered.shown('/work/api');
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
     const count = written.length;
+    remembered.saw('/work/api', { tabs: [tab(11, 'https://a.test/1')], active: 11 });
+    remembered.saw('/work/api', { tabs: [tab(11, 'https://a.test/2')], active: 11 });
+    expect(written.length).toBe(count);
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    expect(written.length).toBe(count + 1);
+  });
+
+  it('writes what is waiting at the quit, and nothing after it', async () => {
+    const { remembered, written } = memory(SAVED);
+    await remembered.shown('/work/api');
+    remembered.saw('/work/api', { tabs: [tab(11, 'https://a.test/last')], active: 11 });
     remembered.stop();
     remembered.saw('/work/api', NO_TABS);
-    expect(written.length).toBe(count);
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    expect(written.length).toBe(1);
+    expect(JSON.parse(written[0])).toMatchObject({ '/work/api': { urls: ['https://a.test/last'] } });
+  });
+
+  it('never writes over a file it could not read', async () => {
+    const { remembered, written } = memory(new Error('EACCES'));
+    await remembered.shown('/work/api');
+    remembered.saw('/work/api', { tabs: [tab(1, 'https://a.test/')], active: 1 });
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    expect(written).toEqual([]);
   });
 
   it('starts a project with nothing saved empty, and writes its first tab', async () => {
