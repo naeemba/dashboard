@@ -22,6 +22,11 @@ export function replyToCopy(entries: readonly ChatEntry[], selected: number | nu
   return { refused: selected === null ? 'Claude has not replied yet.' : 'Select a message of Claude\'s to copy it whole.' };
 }
 
+// What the copy keys say once the message is on the clipboard.
+export function copiedNotice(as: ReplyCopy): string {
+  return as === 'copy-rich' ? 'Copied Claude\'s message as rich text.' : 'Copied Claude\'s message as markdown.';
+}
+
 export function copyReplyAs(text: string, as: ReplyCopy): Promise<void> {
   return navigator.clipboard.write([new ClipboardItem(replyClipboard(text, as))]);
 }

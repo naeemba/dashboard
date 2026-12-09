@@ -2,7 +2,7 @@ import type { DashboardBridge } from '../../shared/app/bridge';
 import { copyTarget, currentModel, modelRows, namedModel, resumeRows } from '../../shared/chat/chat-commands';
 import { editsHeading, sessionEdits } from './chat-diff';
 import { diffBlock } from './chat-entries';
-import { copyReplyAs, replyToCopy, type ReplyCopy } from './chat-reply-copy';
+import { copiedNotice, copyReplyAs, replyToCopy, type ReplyCopy } from './chat-reply-copy';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 import type { ChatViewOptions } from './chat-view';
 import { failureText } from '../../shared/errors/failure';
@@ -83,7 +83,7 @@ export async function copyMessage(entries: ChatEntry[], selected: number | null,
   if ('refused' in target) return say.onNotice(target.refused);
   try {
     await copyReplyAs(target.text, as);
-    say.onNotice(as === 'copy-rich' ? 'Copied Claude\'s message as rich text.' : 'Copied Claude\'s message as markdown.');
+    say.onNotice(copiedNotice(as));
   } catch (error) {
     say.onError(`Message not copied: ${failureText(error)}`);
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { replyClipboard, replyToCopy } from './chat-reply-copy';
+import { copiedNotice, replyClipboard, replyToCopy } from './chat-reply-copy';
 import type { ChatEntry } from '../../shared/chat/chat-transcript';
 
 const reply = '## Steps\n\n- open **the board**\n- press `Enter`';
@@ -15,6 +15,13 @@ describe('replyClipboard', () => {
 
   it('puts the markdown alone on the clipboard as markdown', () => {
     expect(replyClipboard(reply, 'copy-markdown')).toEqual({ 'text/plain': reply });
+  });
+});
+
+describe('copiedNotice', () => {
+  it('names the form the message was copied in', () => {
+    expect(copiedNotice('copy-rich')).toBe('Copied Claude\'s message as rich text.');
+    expect(copiedNotice('copy-markdown')).toBe('Copied Claude\'s message as markdown.');
   });
 });
 
