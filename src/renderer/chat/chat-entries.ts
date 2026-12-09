@@ -6,7 +6,7 @@ import { pdfMentions, pdfOfTool } from '../../shared/chat/chat-pdf';
 import { foldedMessage } from './chat-fold';
 import { stampText } from './chat-stamp';
 import { linkPanes } from './chat-pane-links';
-import { reportLine } from '../../shared/workers/report-line';
+import { reportLine } from './report-line';
 import { heldNoticesList } from '../../shared/chat/held-notices';
 import { usageParts } from '../../shared/chat/chat-tasks';
 import { imageDataUrl, type ChatEntry, type ChatImage, type Stamp, type ToolResult } from '../../shared/chat/chat-transcript';

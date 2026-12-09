@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doneReport, stallNotice } from './done-report';
+import { doneReport, stallNotice } from '../../shared/workers/done-report';
 import { reportLine } from './report-line';
 
 const cardRow = '2:1\tterminal-2\tidle on claude-opus-5-5\t/work/api.worktrees/fix\t0ee3a66e Review "Fix it"\tfix-it\t#615 passed';
@@ -18,6 +18,11 @@ describe('reportLine', () => {
   it('skips a code fence to the first words, and reads a cut report', () => {
     const notice = doneReport('w', '2:1', '2:1\tterminal-2\tidle\t/work/api', false, `\`\`\`\nls\n\`\`\`\n${'x'.repeat(5000)}`);
     expect(reportLine(notice)).toMatch(/^w · pane 2:1 · idle — ls$/);
+  });
+
+  it('gives a report with no words outside a code fence no sentence', () => {
+    const notice = doneReport('w', '2:1', '2:1\tterminal-2\tidle\t/work/api', false, '```\n```');
+    expect(reportLine(notice)).toBe('w · pane 2:1 · idle');
   });
 
   it('leaves a stop, a pause and a stall unfolded', () => {

@@ -1,6 +1,6 @@
-import { PANE_ID_SOURCE } from '../panes/terminals';
-import { PANE_ADDRESS } from './pane-link';
-import { FINISHED, REPORT, ROW, escape } from './done-report';
+import { PANE_ID_SOURCE } from '../../shared/panes/terminals';
+import { PANE_ADDRESS } from '../../shared/workers/pane-link';
+import { FINISHED, REPORT, ROW, escape } from '../../shared/workers/done-report';
 
 // A finished worker's notice (doneReport) as the one line the Claude screen folds it to: the worker,
 // its pane, where it stands, and its report's first sentence. Unfolded, the notice reads whole. Only
