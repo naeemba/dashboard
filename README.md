@@ -280,7 +280,8 @@ the project you are in through the same code the app does. `node "$DASHBOARD_COM
 Run it with no arguments for the whole usage, or `<command> --help` for one command's. It is the
 only way an agent changes the board: a hook refuses a hand edit of the files. A shipped card's
 column follows its pull request and the app moves it. A worktree with no `.dashboard/` of its own
-works on its checkout's board.
+works on its checkout's board. An edit of a file in another worktree is refused too, naming the
+agent at work there, if one is, to hand the change to with `pane send`.
 [Board](docs/board/README.md) has the rest.
 
 The same command carries the rest of what an agent asks the app: `pane`, `pr` (`create`, `wait`,
