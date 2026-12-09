@@ -53,9 +53,9 @@ describe('board guard', () => {
     const reason = JSON.parse(await hookAnswer(edit, undefined, 'board.js', { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'] }, undefined));
     expect(reason.hookSpecificOutput.permissionDecisionReason).toContain('another worktree');
     expect(reason.hookSpecificOutput.permissionDecisionReason).not.toContain('Pane');
-    const held = { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'], heldBy: async (worktree: string) => `4:2 already has an agent at work in ${worktree}` };
+    const held = { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'], heldBy: async () => '4:2' };
     const named = JSON.parse(await hookAnswer(edit, undefined, 'board.js', held, undefined));
-    expect(named.hookSpecificOutput.permissionDecisionReason).toContain('4:2 already has an agent at work in /p: hand that agent the change with pane send');
+    expect(named.hookSpecificOutput.permissionDecisionReason).toContain('4:2 holds that worktree: hand it the change with pane send 4:2');
   });
 
   it('lets a session leave and remove the worktree it moved into, read from its start folder', async () => {

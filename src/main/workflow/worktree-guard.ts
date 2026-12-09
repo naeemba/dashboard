@@ -85,13 +85,14 @@ export function worktreeGuard(toolName: string, toolInput: unknown, cwd: string,
 // The edit refusal saying which agent is at work in that worktree, so the change goes to it rather
 // than the session retrying the edit (a main told yes to a one-line change on a worker's pull request,
 // 2026-12-07); undefined when it is no edit refusal or no agent is at work there. `heldBy` is `pane
-// held` asked of the app, which answers as a ship or run there is refused (worktreeHeld), '' for none
-// and null when it could not be asked.
+// held` asked of the app: the holding pane's id (worktreeHeld), '' for none and null when it could not
+// be asked. Worded here for an idle holder too, never `pane release`: releasing it loses its context
+// and the edit is refused all the same.
 export async function namedEditRefusal(
   toolName: string, toolInput: unknown, cwd: string, listWorktrees: WorktreeList, heldBy: (worktree: string, folder: string) => Promise<string | null>,
 ) {
   const edited = editedWorktree(toolName, toolInput, cwd, listWorktrees);
   const held = edited === undefined ? null : await heldBy(edited, cwd);
   return held === null || held === '' ? undefined
-    : hookRefusal(`${EDIT_REASON} ${held}: hand that agent the change with pane send (pane_send) instead.`);
+    : hookRefusal(`${EDIT_REASON} ${held} holds that worktree: hand it the change with pane send ${held} (pane_send) instead.`);
 }

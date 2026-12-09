@@ -45,8 +45,8 @@ export type SessionCommand =
   // What `pr land` asks when the pull request conflicts with its base: the agent on that branch sent
   // /pr-conflicts, never the pane `from` names, which is the land itself.
   | { kind: 'conflicted'; branch: string; pullRequest: string; from: string | null }
-  // What the worktree guard asks when it refuses an edit in another worktree: why that worktree is held,
-  // as a ship or a run there is refused (worktreeHeld), or '' when no agent is at work in it.
+  // What the worktree guard asks when it refuses an edit in another worktree: the pane holding that
+  // worktree (worktreeHeld), or '' when no agent is at work in it.
   | { kind: 'held'; worktree: string }
   // What `pr wait` and `pr land` ask, in the pane they run in, before they wait on the checks and once
   // they are done (workers-decision-11): its slot given back, then asked for again. `pid` is the
@@ -176,8 +176,8 @@ something keeps (the keyboard, a question, mid-turn, typed into by you, or no ma
 conflicted is what pr land runs when the pull request conflicts with its base: it sends
 /pr-conflicts <pull request> to the first agent on that branch, never the pane --from names, and
 prints \`sent /pr-conflicts <pull request> to <id>\`, or nothing when no agent is on it.
-held is what the worktree guard runs when it refuses an edit in another worktree: it prints which
-agent is at work in that worktree, or nothing when none is.
+held is what the worktree guard runs when it refuses an edit in another worktree: it prints the id
+of the pane holding that worktree, or nothing when none does.
 ci is what pr wait and pr land run around their wait on the checks: with wait, a worker waiting
 only on CI gives its slot back; with resume, it answers once the slot is back, at the head of the
 queue. In a pane that is no main's worker they change nothing and answer at once.
