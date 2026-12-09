@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T13:44:38.925Z",
-  "updatedAt": "2026-12-09T10:21:44.126Z",
+  "updatedAt": "2026-12-09T10:22:22.695Z",
   "branch": "adopt-docs-adds-the-union-merge-for-history",
   "pullRequest": 619,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-09T10:21:44.126Z",
       "body": "Review loop: converged, ready to merge. 1 round; one low finding fixed in d217b956 (a .gitattributes the skill creates is now listed under ## Files of the feature that owns repo tooling). CI green on the head commit. The pr land half was already in main (pushCleanMerge since 7557f03a, because GitHub ignores merge drivers); projects moved by /adopt-docs before this, such as new-crm, still need the line added by hand."
+    },
+    {
+      "at": "2026-12-09T10:22:22.657Z",
+      "body": "Pull request #619 merged: /adopt-docs adds the union merge for history.md to .gitattributes https://github.com/naeemba/dashboard/pull/619"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 522
 }
