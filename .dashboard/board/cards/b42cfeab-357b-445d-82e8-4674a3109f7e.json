@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-08T11:26:45.946Z",
-  "updatedAt": "2026-12-09T13:28:42.145Z",
+  "updatedAt": "2026-12-09T13:53:29.004Z",
   "branch": "heavy-run-guard-reads-a-heredoc-s-body-as-c",
   "pullRequest": 625,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-09T13:28:42.062Z",
       "body": "Pull request #625 opened: Heavy-run guard: a heredoc's body is text, never a run https://github.com/naeemba/dashboard/pull/625"
+    },
+    {
+      "at": "2026-12-09T13:53:29.004Z",
+      "body": "Review loop: converged, ready to merge. 4 rounds, 7 findings addressed, 0 rejected, no floor threads left (commits 17d93410 fb18fb72 5bd86055 4c43df31). CI green on 4c43df31. Rounds widened the fix past the card: a heredoc fed to a shell (bash <<EOF) now has its opener left out and its body handed back, keeping the opener's redirect/flags/prefix, and a quoted << is not read as a heredoc."
     }
   ],
   "column": "Review",
