@@ -1,0 +1,11 @@
+{
+  "id": "8090f977-c9e9-4de7-8464-3ddd8ebdd35d",
+  "title": "Research: make the main pane readable and good-looking — notices and reports stop burying questions",
+  "notes": "The person, on the main pane's chat screen: \"the elements are not nice, the text is not nice, it just works, there is nothing of beauty in the main pane; after a couple of open panes, sending messages back and forth, the questions that you asked me, the reports that you've sent me will be buried; these messages take all the space.\"\n\nScreenshots (2026-12-09), under /home/sharp/.cache/dashboard/tmp/cabe51f6/a187cb640e-0/claude-1000/-home-sharp-Workspace-personal-dashboard/43c16374-41c6-4d1e-9f4d-960ff2667485/images/ : 1.png, 2.png, 3.png. What they show: app notices (a worker \"has finished its turn\" with its full report, \"Information only… held by the app\") are drawn as long italic grey walls of raw markdown (tables as `| --- |`, `**bold**` literal) and take most of the screen; main's own short answers and its questions to the person sit between them and get lost.\n\nResearch, no code: review the chat screen (src/renderer chat view and how notices/reports are rendered, src/main/chat notice delivery incl. notice-hold.ts) and come back with a ranked proposal on both beauty and function, e.g. rendering a notice's markdown, collapsing worker reports to one line that opens, a distinct look for a question main asks the person (and keeping open questions findable/pinned), grouping notices by pane/card, typography and spacing. Look at how comparable chat/agent UIs solve this if useful (use the project's browser through the browser_ tools). Mockups as screenshots welcome (scripts/performance/screenshot.mjs, never the running app). Respect the hard rules in CLAUDE.md (keyboard first, help dialog, decision modules).\n\nDeliverable: a comment on this card with the proposal, ranked by value/effort, each item a candidate card; then move this card to Done.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-09T11:04:37.051Z",
+  "updatedAt": "2026-12-09T11:04:37.052Z",
+  "column": "Doing",
+  "order": 0
+}
