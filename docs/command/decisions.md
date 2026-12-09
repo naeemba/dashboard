@@ -337,3 +337,14 @@ installed over a newer one adds nothing. A page opening again finds the record m
 nothing. The record moves when the note is held, not when it is read: a main never woken before the
 app quits, or a project closed before then, drops the note with its other held notices and is not
 told again.
+
+## command-decision-17: A session is asked before it writes the settings file
+
+2026-12-09. The app's commands are allowed in every session it starts, but a verb that writes the
+settings file is asked: `budget --cap` and `--pace` are left out of the allow list, the `workers`
+tool is not allowed, and `browser proxy set` and `clear` are ask rules beside the `browser *` allow,
+with the `browser_proxy` tool not allowed. A setting reaches past the session that changes it: a
+worker that read a page telling it to set the proxy would send every project's signed-in browser
+through a host nobody chose, and one that cleared it would send work sites direct
+(browser-decision-11). A worker, denied rather than prompted, reports the refusal. A new settings
+command gets the same treatment.
