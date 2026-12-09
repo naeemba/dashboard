@@ -85,6 +85,14 @@ host; a listed one goes through that proxy, in every project's browser
     "browser": { "proxy": { "server": "socks5://127.0.0.1:1080",
       "hosts": ["*.instacoins.travel", "test-*.internal"] } }
 
+`dashboard browser proxy` (the `browser_proxy` tool) shows it, `browser proxy
+set socks5://127.0.0.1:1080 *.example.com` replaces it, and `browser proxy
+clear` sets it to none; each works in a pane or a terminal, with or without the app,
+and a set refuses a server or host list the file would read as none. With no
+words it also says why a block typed by hand reads as none. A session the app
+starts is asked before it sets or clears the proxy, and before any
+`browser_proxy` call (command-decision-17).
+
 The server is `socks5://`, `socks4://`, `http://` or `https://`. A host is read
 as ZeroOmega reads it: `*` is any run of characters, dots too; `*.x` and `.x` are
 `x` and every host under it; `**.x` only the hosts under it. A change is used as
@@ -327,6 +335,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `address.ts`: what a tab may show, and what typing an address means
 - `proxy.ts` (shared), `proxy.ts` (actions): which hosts go through the proxy, the
   PAC script that says so, and browser.proxy, which gives it to every session
+- `proxy-cli.ts`: `browser proxy`'s words and what it prints; settings.proxy
+  (`actions/settings/proxy.ts`) writes the file
 - `browser-ports.ts`, `tabs.ts`, `navigate.ts`, `view.ts`: the actions, each
   with its test against `browser-fixture.ts`
 - `browser-actions.ts`: the actions bound and their `browser:<verb>` channels

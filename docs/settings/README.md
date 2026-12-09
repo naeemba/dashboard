@@ -77,7 +77,8 @@ it over (docs/errors).
 never) is how long a main's browser tab goes unused before that main is asked
 whether it may close it (docs/browser).
 
-`browser.proxy` (default none, written in the file by hand only) is the proxy
+`browser.proxy` (default none, written by hand or with `dashboard browser proxy
+set` and `clear`, never by the app) is the proxy
 server and the hosts the project browser sends through it, everything else
 direct (docs/browser). It is used as soon as the file is saved. A save from the
 app writes back the file's own block as typed, so one that does not read (a typo

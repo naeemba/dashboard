@@ -47,7 +47,8 @@ export type Settings = {
   budget: { limit: BudgetLimit; weeklyCap: number | null; dailyShare: number | null };
   // idleMinutes: how long an agent's browser tab goes unused before its agent is asked whether it may
   // close it (docs/browser), null never asking. proxy: the hosts the project browser sends through a
-  // proxy, everything else direct (proxy.ts), null for none. Both written in the file by hand only.
+  // proxy, everything else direct (proxy.ts), null for none. Neither is on the settings screen:
+  // idleMinutes is written by hand, proxy by hand or with `browser proxy set` and `clear`.
   browser: { idleMinutes: number | null; proxy: BrowserProxy | null };
   // cap: how many of main's workers run at once in one project, totalCap across every project, each
   // null for no cap ("none" in the file). A start past either waits in the pane pool's queue
@@ -417,7 +418,7 @@ export function resetKeys(settings: Settings, isMac: boolean): Settings {
 
 // Every preference back to what this build ships. The host token and the remembered host stay: they are
 // pairings with another machine, not preferences, and wiping the token would lock out the screen that
-// holds the old one with no explanation. browser.proxy stays too: it is written by hand only and a save
+// holds the old one with no explanation. browser.proxy stays too: the app never writes it and a save
 // puts the file's block back, so resetting it here would turn the proxy off until the watch read it back.
 export function resetAll(settings: Settings, isMac: boolean): Settings {
   const defaults = defaultSettings(isMac);

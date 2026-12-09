@@ -1,4 +1,4 @@
-import { parseProxy, type BrowserProxy } from '../../../shared/browser/proxy';
+import { parseProxy, proxyLine, type BrowserProxy } from '../../../shared/browser/proxy';
 import { action } from '../action';
 import type { BrowserPorts } from './browser-ports';
 
@@ -10,6 +10,6 @@ export const browserProxy = action<BrowserPorts, { proxy: BrowserProxy | null },
   input: (raw) => ({ proxy: parseProxy(raw.proxy) }),
   async run(ports, { proxy }) {
     await ports.useProxy(proxy);
-    return { output: proxy === null ? 'every site goes direct' : `${proxy.hosts.join(', ')} through ${proxy.server}` };
+    return { output: proxyLine(proxy) };
   },
 });

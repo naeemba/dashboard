@@ -161,6 +161,15 @@ describe('appSessionSettings', () => {
     expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', {}).permissions.allow)).toContain('job *');
   });
 
+  // A proxy set from a page a worker read would send every project's signed-in browser through it.
+  it('asks before a session changes the browser proxy, and lets it show the proxy', () => {
+    const { permissions } = appSessionSettings(USER_DATA, 'worker', {});
+    expect(permissions.ask).toEqual([
+      'Bash(node "$DASHBOARD_COMMAND" browser proxy set *)', 'Bash(node "$DASHBOARD_COMMAND" browser proxy clear)']);
+    expect(permissions.allow).not.toContain('mcp__dashboard__browser_proxy');
+    expect(permissions.allow).toContain('Bash(node "$DASHBOARD_COMMAND" browser *)');
+  });
+
   // tech-news-channel's only check is `python3 tech_news.py --check`, which job run refuses (2026-12-06).
   it('tells main and a worker of a project with no check the queue knows that its checks run in their own call', () => {
     const python = temporaryFolder('dispatch-');

@@ -97,6 +97,13 @@ export const BROWSER_USAGE = `browser — the project's browser tabs, for the ag
                                               --frame runs it in a frame the last snapshot named
   browser console <tab>                       the last errors the page logged
   browser network <tab>                       the last requests that failed
+  browser proxy [set <server> <host>... | clear]
+                                              the proxy every project's browser sends the hosts
+                                              it lists through, every other site direct; set
+                                              replaces it, socks5://127.0.0.1:1080 *.example.com,
+                                              a host read as *.x is x and every host under it;
+                                              clear sends every site direct. Kept in settings.json
+                                              and used at once, no restart; needs no pane or app
 
 You act only on the tabs you hold: the ones you opened and the ones you claimed. A tab opens behind
 the one the user is on. The user can take any tab back; your next call on it then says so, and it is

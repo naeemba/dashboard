@@ -168,6 +168,10 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     flag('frame', 'run it in this frame of the page, as the last snapshot names it: f1')]),
   tool('browser console', 'The last errors the page logged', [TAB]),
   tool('browser network', 'The last requests that failed', [TAB]),
+  tool('browser proxy', 'The proxy every project\'s browser sends the hosts it lists through, every other site direct: shown, set (server and hosts, replacing it) or cleared; used at once', [
+    { ...optionalWord('change', 'set or clear; left out, the proxy in force is shown'), values: ['set', 'clear'] },
+    optionalWord('server', 'with set: socks5://, socks4://, http:// or https:// and host:port, like socks5://127.0.0.1:1080'),
+    { ...word('hosts', 'with set: each host to send through it; *.x is x and every host under it', 'strings'), required: false }], false),
 
   tool('job run', 'Register a whole test suite, build, typecheck or lint with the app\'s machine-wide queue, to run in this session\'s folder; answers its id at once. End your turn: its result is typed into this session. A subagent runs `job run --wait` in Bash instead', [
     word('command', 'the command, as you would type it in Bash')]),

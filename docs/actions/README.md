@@ -132,6 +132,8 @@ Neither door holds any of the logic; each only asks.
 - **settings.cap** and **settings.pace** (`dashboard budget --cap`, `--pace`):
   the budget limit written into settings.json from outside the app, every other
   line left as it was (`writeSettingsSection`, their port); a running app adopts it.
+- **settings.proxy** (`dashboard browser proxy set`, `clear`): `browser.proxy`
+  written the same way, refused when the server or hosts would read as none.
 - **settings.workers** (`dashboard workers --model`, `--effort`, `--every-model`):
   `workers.model`, `workers.effort` and `workers.everyModel` written the same way
   (`writeSettingsSection`, its port), only the ones given, all checked before the

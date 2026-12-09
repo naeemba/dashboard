@@ -86,6 +86,12 @@ const appCommandPermissions = (userData: string) => ({
     // The same verbs as the dashboard server's tools (mcp-tools.ts); a project one that changes something is asked.
     ...allowedToolRules(),
   ],
+  // Settings writes are asked even where a wider rule allows their noun (command-decision-17); Claude
+  // Code reads ask before allow. The proxy reaches every project's signed-in browser.
+  ask: [
+    'Bash(node "$DASHBOARD_COMMAND" browser proxy set *)',
+    'Bash(node "$DASHBOARD_COMMAND" browser proxy clear)',
+  ],
 });
 
 const TURN_FAILED_HOOK = { type: 'command' as const, command: 'node "$DASHBOARD_SESSION" failed "$DASHBOARD_PANE" --project "$DASHBOARD_PANE_PROJECT" --failure-input' };
