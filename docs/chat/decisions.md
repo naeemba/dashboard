@@ -444,10 +444,11 @@ turns in 12 seconds on review-started notices.
 ## chat-decision-20: A message of Claude's is copied whole from the markdown it wrote
 
 **Every message of Claude's carries two copy buttons, shown in its top right corner on hover or
-selection, and two keys press them on the selected message (Alt+Shift+C as rich text, Alt+Shift+M as
-markdown), or on the last message when nothing is selected. Both copy from the message's own text,
-never the drawn page (`src/renderer/chat/chat-reply-copy.ts`).** Main is asked for ticket bodies and
-QA guides, and selecting one by hand missed lines or grabbed the notices around it.
+selection, and two keys copy the same from the selected message (Alt+Shift+C as rich text,
+Alt+Shift+M as markdown), or on the last message when nothing is selected. Both copy from the
+message's own text, never the drawn page (`src/renderer/chat/chat-reply-copy.ts`).** Main is asked
+for ticket bodies and QA guides, and selecting one by hand missed lines or grabbed the notices
+around it.
 
 - **Every message, not only long ones.** A length cut-off would hide the buttons on the short reply
   you happened to want; hidden until hover, they cost nothing on screen.

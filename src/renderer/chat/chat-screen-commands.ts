@@ -70,7 +70,7 @@ export async function copyReply(entries: ChatEntry[], rest: string, say: Say): P
   const target = copyTarget(entries, rest);
   if ('refused' in target) return say.onNotice(target.refused);
   try {
-    await navigator.clipboard.writeText(target.text);
+    await copyReplyAs(target.text, 'copy-markdown');
     say.onNotice(target.notice);
   } catch (error) {
     say.onError(`Reply not copied: ${failureText(error)}`);
@@ -79,10 +79,10 @@ export async function copyReply(entries: ChatEntry[], rest: string, say: Say): P
 
 // The copy keys: the message of Claude's they take (chat-reply-copy.ts) copied whole, or why not.
 export async function copyMessage(entries: ChatEntry[], selected: number | null, as: ReplyCopy, say: Say): Promise<void> {
-  const text = replyToCopy(entries, selected);
-  if (text === null) return say.onNotice(selected === null ? 'Claude has not replied yet.' : 'Select a message of Claude\'s to copy it whole.');
+  const target = replyToCopy(entries, selected);
+  if ('refused' in target) return say.onNotice(target.refused);
   try {
-    await copyReplyAs(text, as);
+    await copyReplyAs(target.text, as);
     say.onNotice(as === 'copy-rich' ? 'Copied Claude\'s message as rich text.' : 'Copied Claude\'s message as markdown.');
   } catch (error) {
     say.onError(`Message not copied: ${failureText(error)}`);

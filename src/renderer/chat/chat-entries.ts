@@ -86,6 +86,7 @@ function copyButton(className: string, title: string, face: () => Node, copy: ()
   button.type = 'button';
   button.className = className;
   button.title = title;
+  button.setAttribute('aria-label', title);
   button.append(face());
   let reverting = 0;
   button.addEventListener('click', () => {

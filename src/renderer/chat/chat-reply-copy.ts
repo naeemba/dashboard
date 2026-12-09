@@ -14,13 +14,13 @@ export function replyClipboard(text: string, as: ReplyCopy): Record<string, stri
 }
 
 // What the copy keys copy: the selected entry when it is a message of Claude's, the last of Claude's
-// messages when nothing is selected, and nothing when the selection is anything else.
-export function replyToCopy(entries: readonly ChatEntry[], selected: number | null): string | null {
+// messages when nothing is selected, and a refusal when the selection is anything else.
+export function replyToCopy(entries: readonly ChatEntry[], selected: number | null): { text: string } | { refused: string } {
   const chosen = selected === null ? entries.findLast((entry) => entry.kind === 'text') : entries[selected];
-  return chosen?.kind === 'text' ? chosen.text : null;
+  if (chosen?.kind === 'text') return { text: chosen.text };
+  return { refused: selected === null ? 'Claude has not replied yet.' : 'Select a message of Claude\'s to copy it whole.' };
 }
 
 export function copyReplyAs(text: string, as: ReplyCopy): Promise<void> {
-  const types = Object.entries(replyClipboard(text, as)).map(([type, data]) => [type, new Blob([data], { type })]);
-  return navigator.clipboard.write([new ClipboardItem(Object.fromEntries(types) as Record<string, Blob>)]);
+  return navigator.clipboard.write([new ClipboardItem(replyClipboard(text, as))]);
 }

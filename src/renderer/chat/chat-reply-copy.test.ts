@@ -28,19 +28,19 @@ describe('replyToCopy', () => {
   ];
 
   it('takes the selected message of Claude', () => {
-    expect(replyToCopy(entries, 1)).toBe('Looking.');
+    expect(replyToCopy(entries, 1)).toEqual({ text: 'Looking.' });
   });
 
   it('takes nothing when the selection is not a message of Claude', () => {
-    expect(replyToCopy(entries, 2)).toBeNull();
-    expect(replyToCopy(entries, 0)).toBeNull();
+    expect(replyToCopy(entries, 2)).toEqual({ refused: 'Select a message of Claude\'s to copy it whole.' });
+    expect(replyToCopy(entries, 0)).toEqual({ refused: 'Select a message of Claude\'s to copy it whole.' });
   });
 
   it('takes the last message of Claude when nothing is selected', () => {
-    expect(replyToCopy(entries, null)).toBe(reply);
+    expect(replyToCopy(entries, null)).toEqual({ text: reply });
   });
 
   it('takes nothing when Claude has not written yet', () => {
-    expect(replyToCopy(entries.slice(0, 1), null)).toBeNull();
+    expect(replyToCopy(entries.slice(0, 1), null)).toEqual({ refused: 'Claude has not replied yet.' });
   });
 });
