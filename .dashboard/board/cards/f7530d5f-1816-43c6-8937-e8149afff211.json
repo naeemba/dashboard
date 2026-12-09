@@ -5,8 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-07T13:42:51.335Z",
-  "updatedAt": "2026-12-09T08:56:03.458Z",
+  "updatedAt": "2026-12-09T09:01:19.460Z",
   "branch": "a-project-says-how-to-run-its-app-in-a-work",
+  "comments": [
+    {
+      "at": "2026-12-09T09:01:19.460Z",
+      "body": "Built: .dashboard/preview.md (prose the person writes), printed in the work prompt and review prompt; work-card skill has the worker check a UI change by it in a browser. Left out: keeping the worker's running preview alive for the review (a running server holds the pane and the review start; the review shares the worktree, so copied files stay, and the skill says to leave running what the recipe says to keep). No projects.yaml fields: file copying the app should do already fits worktreeSetup (ship-decision-11)."
+    }
+  ],
   "column": "Doing",
   "order": 0
 }
