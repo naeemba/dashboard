@@ -146,6 +146,9 @@ describe('shared-tooling guard', () => {
     expect(runs('rm -rf \\\n~/.claude/workflows/old.js')).toBe(true);
     expect(runs('rm ~/.cl\\\naude/x')).toBe(true);
     expect(runs('touch "$HOME"/.claude/x')).toBe(true);
+    expect(runs('cp a "$HOME"/.claude/x')).toBe(true);
+    expect(runs('cp a ~/".claude"/x')).toBe(true);
+    expect(runs('cp -t"$HOME"/.claude a')).toBe(true);
     expect(runs('mv a --target-directory=$HOME/.claude')).toBe(true);
     expect(runs('"rm" ~/.claude/x')).toBe(true);
     expect(runs("r'm' ~/.claude/x")).toBe(true);
