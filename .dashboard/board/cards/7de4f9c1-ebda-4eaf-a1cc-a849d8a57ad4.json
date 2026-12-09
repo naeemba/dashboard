@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:22.237Z",
-  "updatedAt": "2026-12-09T11:18:22.238Z",
-  "column": "Backlog",
-  "order": 34
+  "updatedAt": "2026-12-09T11:46:47.379Z",
+  "branch": "main-s-replies-can-be-copied-whole-as-rich",
+  "column": "Doing",
+  "order": 0
 }

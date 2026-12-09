@@ -5,7 +5,13 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-08T11:20:22.422Z",
-  "updatedAt": "2026-12-08T11:20:22.422Z",
+  "updatedAt": "2026-12-09T11:46:49.735Z",
+  "comments": [
+    {
+      "at": "2026-12-09T11:46:49.735Z",
+      "body": "GitHub issue #603 (first bullet). Check main first: if already fixed, comment on #603 and say so. The PR says 'Refs #603' (the heredoc card b42cfeab closes it)."
+    }
+  ],
   "column": "Backlog",
   "order": 29
 }
