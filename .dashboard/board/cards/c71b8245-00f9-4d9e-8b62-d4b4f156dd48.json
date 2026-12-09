@@ -5,7 +5,13 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-09T10:00:59.571Z",
-  "updatedAt": "2026-12-09T10:00:59.572Z",
+  "updatedAt": "2026-12-09T11:47:04.237Z",
+  "comments": [
+    {
+      "at": "2026-12-09T11:47:04.236Z",
+      "body": "GitHub issue #618. Check main first; the PR says 'Closes #618'."
+    }
+  ],
   "column": "Backlog",
   "order": 31
 }
