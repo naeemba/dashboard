@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:22.237Z",
-  "updatedAt": "2026-12-09T12:12:02.417Z",
+  "updatedAt": "2026-12-09T12:35:21.070Z",
   "branch": "main-s-replies-can-be-copied-whole-as-rich",
   "pullRequest": 622,
   "comments": [
@@ -24,6 +24,10 @@
     {
       "at": "2026-12-09T12:12:02.417Z",
       "body": "Redesign done on #622 (6503368c, 8b-simplify follow-up): copy is per paste box. A fenced `paste <label>` block draws as a box headed by its label with Copy (rich text) and MD (markdown); Alt+Shift+C/M press them on the selected message's boxes in turn. Corner buttons removed. PASTE_BLOCKS_RULE (src/shared/chat/chat-paste.ts) appended to mainPrompt and workerInstructions. chat-decision-20, chat README, history, root README and PR body updated. pnpm check: tests and typecheck passed, the markdown wrap fixed after. Not merged; DOM unchecked by hand."
+    },
+    {
+      "at": "2026-12-09T12:35:21.070Z",
+      "body": "Second review loop on the paste-box redesign converged in 2 rounds, ready to merge. 5 findings fixed in 9d37d38f: the paste keys' notice and stale comments, paste boxes in the /btw sheet now get their copy buttons, PASTE_BUTTONS folded into PASTE_FACES, renderMarkdown paste tests moved to chat-markdown.test.ts, README wording. None rejected, nothing open, no conflicts, CI green on the head commit."
     }
   ],
   "column": "Review",
