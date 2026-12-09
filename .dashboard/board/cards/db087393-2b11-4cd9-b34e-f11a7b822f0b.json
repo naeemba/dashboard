@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-08T11:20:22.422Z",
-  "updatedAt": "2026-12-09T13:08:47.127Z",
+  "updatedAt": "2026-12-09T13:13:41.914Z",
   "branch": "heavy-run-hand-back-keeps-time-before-a-cd",
+  "pullRequest": 624,
   "comments": [
     {
       "at": "2026-12-09T11:46:49.735Z",
       "body": "GitHub issue #603 (first bullet). Check main first: if already fixed, comment on #603 and say so. The PR says 'Refs #603' (the heredoc card b42cfeab closes it)."
+    },
+    {
+      "at": "2026-12-09T13:13:41.835Z",
+      "body": "Pull request #624 opened: Heavy-run hand-back: a cd behind `time (` comes back balanced https://github.com/naeemba/dashboard/pull/624"
     }
   ],
-  "column": "Doing",
+  "column": "Review",
   "order": 0
 }
