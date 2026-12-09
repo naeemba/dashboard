@@ -28,10 +28,21 @@ const projectBrief = (projectPath: string) => projectFile(projectPath, WORKER_BR
 // to a card's worker and its review in their prompts, not to every worker: most never run the app.
 const PREVIEW_RECIPE_FILE = 'preview.md';
 
-export const previewRecipe = (projectPath: string) => projectFile(
-  projectPath, PREVIEW_RECIPE_FILE,
-  'To see the change running, here or in a browser, run the app by its preview recipe, on your own $PORT, from',
-);
+// How long a recipe may run in a prompt. It rides the command line beside the card brief, already cut at
+// BRIEF_LIMIT, under PowerShell's 32,767 characters: a long preview.md would fail every ship on Windows.
+export const RECIPE_LIMIT = 6_000;
+
+export function previewRecipe(projectPath: string): string {
+  const recipe = projectFile(
+    projectPath, PREVIEW_RECIPE_FILE,
+    'To see the change running, here or in a browser, run the app by its preview recipe, on your own $PORT, from',
+  );
+  if (recipe.length <= RECIPE_LIMIT) return recipe;
+  // Ends at the last whole line that fits, naming the file that holds the rest.
+  const tail = `\n(cut at ${RECIPE_LIMIT} characters: read the rest in ${dashboardPath(projectPath, PREVIEW_RECIPE_FILE)})`;
+  const kept = recipe.slice(0, RECIPE_LIMIT - tail.length);
+  return kept.slice(0, kept.lastIndexOf('\n')) + tail;
+}
 
 const CODEGRAPH_INDEX = '.codegraph';
 

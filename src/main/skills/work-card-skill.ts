@@ -13,8 +13,7 @@
 // the remote it is on, which is not always origin (chosenRemote in app/default-branch.ts). The fifth,
 // `$4`, is settings.review.autoLoop: whether the app starts a review, which waits on CI, once the
 // pull request opens. Off, nothing does, so the agent waits on CI itself.
-import { LONGEST_BACKGROUND_RUN } from '../ship/review';
-import { LONG_RUNS } from './background-runs';
+import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from './background-runs';
 import { HEAVY_RUNS } from '../jobs/job-cli';
 
 export const BUMP_VERSION = 'bump-version';

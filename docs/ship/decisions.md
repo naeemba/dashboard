@@ -224,3 +224,8 @@ of 12 workers shipped a UI change nobody saw in a browser.
   pane holds the pane and the review's start (`LONG_RUNS`). The review runs in the same worktree, so
   what the recipe copied in is still there, and the skill tells the worker to leave anything the
   recipe says to keep running.
+- **The review is handed `LONG_RUNS` with the recipe**: the worker has it from its skill, and a
+  review that started the recipe's server at the default timeout lost it at 30 minutes, or left it
+  running and its pane paused.
+- **A recipe has its own limit, 6,000 characters** (`RECIPE_LIMIT`): it is joined after the brief's
+  12,000 cut, and on Windows both ride PowerShell's 32,767-character command line.

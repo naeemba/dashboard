@@ -5,6 +5,7 @@ import { FINISHED } from './review-finished';
 import type { DraftMark } from './review-mark';
 import { heavyRunsRule } from '../jobs/known-checks';
 import { previewRecipe } from '../workers/project-brief';
+import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from '../skills/background-runs';
 
 // Every decision the review makes that is not git's or Electron's: where a finished card goes, what is
 // said on it when it cannot be reviewed, and what the pane that reviews it is asked to do. The steps
@@ -126,8 +127,6 @@ function commentOnce(board: Board, cardId: string, line: string): Board | null {
 //
 // The project is named by path and the card by id, since neither is anything the agent can work out
 // from the folder it wakes up in.
-// The longest background run a session may ask for, shared by every prompt that waits on CI.
-export const LONGEST_BACKGROUND_RUN = 'run_in_background, timeout 7200000, the longest allowed';
 
 // `workflow` is the installed pr-loop.js (loopWorkflow), which a GitHub review calls by path, and `mark`
 // what the app's draft mark found (review-mark.ts): null on GitLab, and on GitHub an unread flag.
@@ -167,7 +166,8 @@ export function reviewPrompt(
     ...(merge ? [...LAND_WHEN, ...steps.land] : report),
     '',
     // The card's worker ran by the same recipe in this worktree, so what it copied in is here already.
-    ...(recipe === '' ? [] : [recipe, '']),
+    // LONG_RUNS with it: a server the review leaves running keeps its pane paused, never finished.
+    ...(recipe === '' ? [] : [recipe, LONG_RUNS, '']),
     heavyRunsRule(projectPath),
     'Never register a second run of a check while one is queued or going. To tell a failure from load, rerun'
       + ' only the failed files, never the whole suite.',

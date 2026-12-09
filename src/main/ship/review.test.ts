@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HEAVY_RUNS } from '../jobs/job-cli';
 import { NO_KNOWN_CHECKS } from '../jobs/known-checks';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { LONG_RUNS } from '../skills/background-runs';
 import { BACKLOG_COLUMN, CANCELLED_COLUMN, columnNamed, moveCardById, type Board } from '../../shared/board/board';
 import { boardWith } from '../../shared/board/test-board';
 import { awaitsReview, followedPullRequest, intoReview, reviewPrompt, reviewRefused } from './review';
@@ -149,8 +150,12 @@ describe('reviewPrompt', () => {
     const project = temporaryFolder('review-');
     mkdirSync(path.join(project, '.dashboard'));
     writeFileSync(path.join(project, '.dashboard', 'preview.md'), 'pnpm dev --port $PORT\n');
-    expect(reviewPrompt(CARD, 12, project, false, 'github', WORKFLOW, 'was ready'))
+    const withRecipe = reviewPrompt(CARD, 12, project, false, 'github', WORKFLOW, 'was ready');
+    expect(withRecipe)
       .toContain(`run the app by its preview recipe, on your own $PORT, from .dashboard/preview.md in ${project}:\npnpm dev --port $PORT\n`);
+    // A server the review leaves running keeps its pane paused, never finished.
+    expect(withRecipe).toContain(LONG_RUNS);
+    expect(prompt).not.toContain(LONG_RUNS);
   });
 
   it('quotes the project path, which is allowed a space in it', () => {
