@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T14:20:49.063Z",
-  "updatedAt": "2026-12-07T14:20:49.063Z",
-  "column": "Backlog",
-  "order": 25
+  "updatedAt": "2026-12-09T09:58:29.981Z",
+  "branch": "command-docs-files-list-misses-pull-request",
+  "column": "Doing",
+  "order": 0
 }
