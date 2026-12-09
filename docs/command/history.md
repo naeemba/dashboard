@@ -102,3 +102,6 @@ One line per merged change: date and why.
   did not find the file
 - 2026-12-09 — `board_show` takes `id` as well as `ids`, as every other card tool takes one: a
   session called it with `{ "id": … }` and was told show needs a card id
+- 2026-12-09 — the Files list names flags.ts, where a mistyped `--flag` is refused: someone looking
+  for that refusal did not find the file. sleep.ts is deleted, unused since the job queue replaced
+  the heavy-run wait

@@ -356,6 +356,8 @@ Folders: `src/main/command/`.
 - What every pane is handed to reach the app, and its ports: `pane-environment.ts`,
   `pane-environment.test.ts`, `pane-environment-doors.test.ts`, `pane-ports.ts`,
   `pane-ports.test.ts`, `pane-temporary.ts`, `pane-temporary.test.ts`
+- Every noun's flag reading, either spelling, and the refusal of a `--flag` the verb does not take
+  (command-decision-13): `flags.ts`, `flags.test.ts`
 - The launcher: `scripts/rebuild.sh`
 - What a program prints when it throws: `failure-line.ts`, `failure-line.test.ts`
 - Ending quietly when the reader of the output goes away (`| head`):
