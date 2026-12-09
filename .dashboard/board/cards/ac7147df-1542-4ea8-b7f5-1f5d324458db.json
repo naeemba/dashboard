@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T14:20:49.063Z",
-  "updatedAt": "2026-12-09T09:58:29.981Z",
+  "updatedAt": "2026-12-09T09:59:22.171Z",
   "branch": "command-docs-files-list-misses-pull-request",
-  "column": "Doing",
+  "pullRequest": 617,
+  "comments": [
+    {
+      "at": "2026-12-09T09:59:22.127Z",
+      "body": "Pull request #617 opened: Command docs: name pull-request-head.ts, base-moved.ts and workflow-triggers.ts https://github.com/naeemba/dashboard/pull/617"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
