@@ -13,7 +13,7 @@
 
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, relative } from 'node:path';
-import { allCommands, HOME_WORD, hookRefusal, resolveWord, invocation, nestedCommands, parentheses, partsWithFolders, pastWrappers, pipelines, simpleCommands, textField, withoutHeredocBodies, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
+import { allCommands, HOME_WORD, heredocWord, hookRefusal, resolveWord, invocation, nestedCommands, parentheses, partsWithFolders, pastWrappers, pipelines, simpleCommands, textField, withoutHeredocBodies, WRAPPERS, wordsOf, writtenWords } from './hook-answer';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 import type { RunningProcess } from './running-app-guard';
 import { posixQuoted } from '../../shared/panes/shell';
@@ -621,19 +621,21 @@ function subshellTree(parts: readonly string[], read: (part: string) => string, 
 
 const written = (items: readonly Written[]): string => items.map((item) => (typeof item === 'string' ? item : `(${written(item)})`)).join(' && ');
 
-// What stands before or after the first heavy run of a line's parts (aroundRuns) and is `named`, in the subshells it was written in
-// (parentheses), behind the `cd`s before it: one inside `( … )` ends at the `)`, wherever that
-// closes, so `(cd web && pnpm test && pnpm lint) && git add .` stages from the folder the line
-// started in, and `pnpm test && (cd web && sed -i … x.ts) && git add .` keeps its brackets. Empty on a
-// line with no heavy run. Before it, a subshell the run stands in is the run's folder, and one that
-// closed first keeps its brackets: `(cd web && sed -i … x.ts) && pnpm test` runs the sed in them, or
-// its call would leave the session in web for the job.
+// What stands before or after the first heavy run of a line's parts (aroundRuns) and is `named`, in
+// the subshells it was written in (parentheses), behind the `cd`s before it: one inside `( … )` ends
+// at the `)`, wherever that closes, so `(cd web && pnpm test && pnpm lint) && git add .` stages from
+// the folder the line started in, and `pnpm test && (cd web && sed -i … x.ts) && git add .` keeps its
+// brackets. Empty on a line with no heavy run. Before it, a subshell the run stands in is the run's
+// folder, and one that closed first keeps its brackets: `(cd web && sed -i … x.ts) && pnpm test` runs
+// the sed in them, or its call would leave the session in web for the job. A heredoc's opener is left
+// out: its body was dropped (withoutHeredocBodies), so `cat > notes.md <<'EOF'` run as shown would
+// write an empty file, and a `bash <<'EOF'` fed its script is the job's own shell.
 function besideRun(parts: readonly string[], named: (text: string) => boolean, side: 'before' | 'after'): string {
   let ran = false;
   const root = subshellTree(parts, (part) => part.replace(BRACKETS, ''), (text, open) => {
     if (startsHeavyRun(text)) ran = true;
     else if (isCd(text)) open[open.length - 1].push(fromCdVerb(text));
-    else if (ran === (side === 'after') && named(text)) open[open.length - 1].push(text);
+    else if (ran === (side === 'after') && named(text) && heredocWord(text) === undefined) open[open.length - 1].push(text);
     if (!ran || side === 'after') return false;
     for (let at = open.length - 1; at > 0; at -= 1) open[at - 1].splice(-1, 1, ...open[at]);
     return true;
@@ -641,15 +643,15 @@ function besideRun(parts: readonly string[], named: (text: string) => boolean, s
   return ran ? cutShown(written(withoutIdleCds(root, side === 'after'))) : '';
 }
 
-// The commands of a line beside its heavy runs, as written, a NODE_OPTIONS heap left out, each cut at LONGEST_SHOWN: what did not run either. `rest` is all of them once, in the
-// line's order, for the refusal's opening. `before` stands before the
-// line's first heavy run, with the `cd`s that set its folder, and runs first in a call of its own;
-// `after` stands after it (`pnpm check && git push`), behind the `cd`s before the run that still hold
-// there (besideRun), as the refused call never
-// moved there, and runs once the job has ended, or the push would go out unchecked. A side is empty when it holds only `cd`s, which the run handed back keeps,
-// only reads the run's output (`pnpm check 2>&1 | tail -20`), which shares its pipeline, or only sets
-// variables, which a call of its own would lose. A redirect's `&` (`2>&1`, `&>`) is dropped first, as
-// the split cuts there.
+// The commands of a line beside its heavy runs, as written, a NODE_OPTIONS heap left out, each cut
+// at LONGEST_SHOWN: what did not run either. `rest` is all of them once, in the line's order, for the
+// refusal's opening. `before` stands before the line's first heavy run, with the `cd`s that set its
+// folder, and runs first in a call of its own; `after` stands after it (`pnpm check && git push`),
+// behind the `cd`s before the run that still hold there (besideRun), as the refused call never moved
+// there, and runs once the job has ended, or the push would go out unchecked. A side is empty when it
+// holds only `cd`s, which the run handed back keeps, only reads the run's output (`pnpm check 2>&1 |
+// tail -20`), which shares its pipeline, or only sets variables, which a call of its own would lose.
+// A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there.
 export const REDIRECT_AMPERSAND = /\d*>&\d*-?|&(?=>)/g;
 function restOfLine(command: string): { rest: string; before: string; after: string } {
   const named = (text: string) => text !== '' && !COMPOUND.test(text) && !wordsOf(text.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word));

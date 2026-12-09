@@ -446,6 +446,12 @@ describe('heavyRunGuard', () => {
     expect(reason("cat > notes.md <<'EOF'\ncd web && pnpm test\nEOF\nnpx vitest run src/a.test.ts")).toBeUndefined();
     expect(reason("cat > notes.md <<'EOF'\ncd web && pnpm test\nEOF\npnpm lint")).toContain(`Register it with ${jobRunLine('pnpm lint')},`);
     expect(reason("bash <<'EOF'\ncd web && pnpm test\nEOF")).toContain(`Register it with ${jobRunLine('cd web && pnpm test')},`);
+    // A heredoc's opener is never handed back without its body: run as shown, it would write an empty file.
+    expect(reason("cat > notes.md <<'EOF'\nhello\nEOF\npnpm lint")).not.toContain("Run `cat > notes.md <<'EOF'` first");
+    expect(reason("pnpm lint && cat > notes.md <<'EOF'\nhello\nEOF")).not.toContain('only once the job has ended');
+    expect(reason("bash <<'EOF'\ncd web && pnpm test\nEOF")).not.toContain('first, in a call of its own');
+    // A heredoc nested in a body fed to a shell is text too.
+    expect(reason("bash <<'EOF'\ncat > x <<'IN'\npnpm test\nIN\nEOF\nnpx vitest run a.test.ts")).toBeUndefined();
   });
 
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {

@@ -61,7 +61,9 @@ Now:
   for first (`(cd web && sed -i … x.ts)`), or its call would leave the session in web.
   A bracket inside quotes (`sed -i "s/a)/b/"`) opens or closes no subshell.
   A heredoc's body is text, never a run: `cat > notes.md <<'EOF'` holding
-  `pnpm test` trips nothing; one fed to `bash <<'EOF'` is read as its script.
+  `pnpm test` trips nothing; one fed to `bash <<'EOF'` is read as its script, a
+  heredoc nested in it text again. The opener is never handed back to run first or
+  after: without its body, `cat > notes.md <<'EOF'` would write an empty file.
   A `cd` behind a wrapper's bracket is handed back from its verb on, its bracket
   written by the subshell: `time (cd web && pnpm test)` is `cd web && pnpm test`.
   A pipe to `tail` reads the run's output and is not named. The edit never runs with

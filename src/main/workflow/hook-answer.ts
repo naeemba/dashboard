@@ -326,6 +326,10 @@ function feedsShell(line: string): boolean {
   return simpleCommands(line).some((part) => shellBodies(part).length === 0 && invocation(part, 'sh|bash|zsh|dash') !== null);
 }
 
+// The closing word a line's `<<` names, quotes and `\` taken off, or undefined when it names none: a
+// part of a line that withoutHeredocBodies has read and still holds one opened a heredoc.
+export const heredocWord = (line: string) => /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '');
+
 // A command line without its heredocs' bodies and closing words: the text a command reads, not
 // commands. The body fed to a shell (`bash <<'EOF'`) is the script a child shell runs, so it is kept
 // as a `( … )` subshell: a `cd` in it holds only until its end. A `<<` that `maskTests` blanks is a
@@ -338,24 +342,16 @@ function feedsShell(line: string): boolean {
 // a space in it is cut there.
 export function withoutHeredocBodies(command: string): string {
   const kept: string[] = [];
-  let closing: string | null = null;
-  let script = false;
   const lines = command.split('\n');
-  for (const [index, line] of lines.entries()) {
-    if (closing !== null) {
-      if (line.trim() !== closing) {
-        if (script) kept.push(line);
-      } else {
-        closing = null;
-        if (script) kept.push(')');
-      }
-      continue;
-    }
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
     kept.push(line);
-    const word = /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '');
-    closing = word !== undefined && lines.slice(index + 1).some((later) => later.trim() === word) ? word : null;
-    script = closing !== null && feedsShell(line);
-    if (script) kept.push('(');
+    const word = heredocWord(line);
+    const end = word === undefined ? -1 : lines.findIndex((later, at) => at > index && later.trim() === word);
+    if (end === -1) continue;
+    // A body fed to a shell is read like a line of its own, so a heredoc nested in it is dropped too.
+    if (feedsShell(line)) kept.push('(', withoutHeredocBodies(lines.slice(index + 1, end).join('\n')), ')');
+    index = end;
   }
   return kept.join('\n');
 }
