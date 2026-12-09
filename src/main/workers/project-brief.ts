@@ -37,10 +37,13 @@ export function previewRecipe(projectPath: string): string {
     projectPath, PREVIEW_RECIPE_FILE,
     'To see the change running, here or in a browser, run the app by its preview recipe, on your own $PORT, from',
   );
-  if (recipe.length <= RECIPE_LIMIT) return recipe;
-  // Ends at the last whole line that fits, naming the file that holds the rest.
-  const tail = `\n(cut at ${RECIPE_LIMIT} characters: read the rest in ${dashboardPath(projectPath, PREVIEW_RECIPE_FILE)})`;
-  const kept = recipe.slice(0, RECIPE_LIMIT - tail.length);
+  return cutAtLastLine(recipe, RECIPE_LIMIT, `\n(cut at ${RECIPE_LIMIT} characters: read the rest in ${dashboardPath(projectPath, PREVIEW_RECIPE_FILE)})`);
+}
+
+// `text` past `limit` ends at the last whole line that fits, then `tail`, saying where the rest is.
+export function cutAtLastLine(text: string, limit: number, tail: string): string {
+  if (text.length <= limit) return text;
+  const kept = text.slice(0, limit - tail.length);
   return kept.slice(0, kept.lastIndexOf('\n')) + tail;
 }
 
