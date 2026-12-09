@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { bind, isRefused } from '../actions/action';
-import { settingsProxy } from '../actions/settings/proxy';
+import { settingsProxy, type SettingsProxyPorts } from '../actions/settings/proxy';
 import { readText } from '../app/missing-file';
 import { failureLine } from '../command/failure-line';
 import { settingsFilePath, writeSettingsSection } from '../settings/settings-store';
 import { failureText } from '../../shared/errors/failure';
-import type { BrowserProxy } from '../../shared/browser/proxy';
 import { projectNamedInFile } from '../projects/project-named';
 import { askRunningApp } from '../workers/session-socket';
 import { BROWSER_REQUEST, evalRequest, OUTSIDE_PANE, parseBrowserCommand, wholeFiles, type BrowserRequest } from './browser-cli';
@@ -26,7 +25,7 @@ async function runProxyProgram(words: readonly string[]): Promise<number> {
       process.stdout.write(`${shownProxy(readText(settingsFile), settingsFile)}\n`);
       return 0;
     }
-    const ports = { writeFile: (proxy: BrowserProxy | null) => writeSettingsSection(settingsFile, 'browser', { proxy }) };
+    const ports: SettingsProxyPorts = { writeFile: (proxy) => writeSettingsSection(settingsFile, 'browser', { proxy }) };
     const written = await bind(settingsProxy, ports).call({ proxy: command.proxy });
     if (isRefused(written)) {
       process.stderr.write(`${written.refused}\n`);
