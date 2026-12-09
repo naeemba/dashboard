@@ -2,7 +2,7 @@ import { boardGuard } from '../board/board-guard';
 import { runningAppGuard, type ProcessList } from './running-app-guard';
 import { procProcesses } from '../processes/process-table';
 import { packageManagerGuard } from './package-manager-guard';
-import { worktreeGuard, type WorktreeList } from './worktree-guard';
+import { namedEditRefusal, worktreeGuard, type WorktreeList } from './worktree-guard';
 import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
 import { jobWaitGuard } from './job-wait-guard';
@@ -124,6 +124,10 @@ export function linkTargets(folder: string): string[] {
 // pane the app opened.
 export type JobRegistration = { registerJob: (command: string, folder: string) => Promise<SessionReply | null> };
 
+// `pane list` as the app answers it for the pane the hook runs in, from `folder`; null outside a pane
+// the app opened or when the app could not be asked. The worktree guard names a pane from it.
+export type PaneList = { listPanes: (folder: string) => Promise<string | null> };
+
 // Where a refusal is written: the hook's process records it itself (friction-log.ts), from the call's
 // folder and session; a test stands in for it.
 export type FrictionRecorder = {
@@ -141,7 +145,7 @@ export type FrictionRecorder = {
 // refusal is recorded in the friction log, worded as the agent read it.
 export async function hookAnswer(
   inputText: string, boardVariable: string | undefined, programPath: string,
-  machine: GuardMachine & KilledMachine & JobRegistration & FrictionRecorder,
+  machine: GuardMachine & KilledMachine & JobRegistration & PaneList & FrictionRecorder,
   startFolder: string | undefined, jobs = false, worker = false,
 ): Promise<string> {
   const input = JSON.parse(inputText) as Record<string, unknown>;
@@ -162,11 +166,15 @@ export async function hookAnswer(
 
 // The refusal to print, or the registration the guard made itself in its place, and whether the queue
 // refused that registration and recorded it. Not reaching the app, or main refusing before the queue, is
-// recorded here.
+// recorded here. An edit in another worktree is refused naming the pane at work there, when one is.
 async function guardAnswer(
-  input: Record<string, unknown>, refusal: ReturnType<typeof guardRefusal>, machine: JobRegistration,
+  input: Record<string, unknown>, refusal: ReturnType<typeof guardRefusal>, machine: GuardMachine & JobRegistration & PaneList,
 ): Promise<{ answer: string; queueRefused: boolean }> {
   const plain = { answer: refusal === null ? '' : JSON.stringify(refusal.refused), queueRefused: false };
+  if (refusal?.kind === 'worktree' && typeof input.cwd === 'string') {
+    const named = await namedEditRefusal(String(input.tool_name), input.tool_input, input.cwd, machine.listWorktrees, machine.listPanes);
+    return named === undefined ? plain : { answer: JSON.stringify(named), queueRefused: false };
+  }
   const lone = refusal?.kind === 'heavy-run' ? loneHeavyRun(textField(input.tool_input, 'command').trim()) : null;
   if (lone === null || fromSubagent(input) || typeof input.cwd !== 'string') return plain;
   const reply = await machine.registerJob(lone, input.cwd);
@@ -191,6 +199,11 @@ export async function runGuardProgram(jobs: boolean, worker: boolean): Promise<n
     kills: outOfMemoryKills,
     now: Date.now,
     registerJob,
+    listPanes: async (folder: string) => {
+      if (process.env.DASHBOARD_SOCKET === undefined) return null;
+      const reply = await askNeverStarting(['list'], folder);
+      return reply.ok ? reply.output : null;
+    },
     record(draft, folder, session) {
       recordFriction(appUserDataFolder(), { ...paneContext(process.env, folder ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), session), ...draft });
     },

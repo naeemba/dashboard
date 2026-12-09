@@ -12,7 +12,7 @@ describe('board guard', () => {
   const nothing = {
     listProcesses: () => null, appFolders: ['/home/me/.config/Dashboard'], exists: () => false, listWorktrees: () => null,
     tooling: { claude: path.join(os.homedir(), '.claude'), realPath: (file: string) => file, linkTargets: () => [] },
-    cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: async () => null, record: () => {},
+    cgroup: () => '', cgroupFile: async () => '', kills: async () => 0, now: () => 0, registerJob: async () => null, listPanes: async () => null, record: () => {},
   };
   const write = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '/p/.dashboard/board/cards/a.json' } });
 
@@ -52,6 +52,10 @@ describe('board guard', () => {
     const edit = JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: '/p/src/a.ts' }, cwd: '/p.worktrees/card' });
     const reason = JSON.parse(await hookAnswer(edit, undefined, 'board.js', { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'] }, undefined));
     expect(reason.hookSpecificOutput.permissionDecisionReason).toContain('another worktree');
+    expect(reason.hookSpecificOutput.permissionDecisionReason).not.toContain('Pane');
+    const panes = { ...nothing, listWorktrees: () => ['/p', '/p.worktrees/card'], listPanes: async () => '4:1\tmain\tbusy\t/p.worktrees/card\n4:2\tworker 1\tidle\t/p/src' };
+    const named = JSON.parse(await hookAnswer(edit, undefined, 'board.js', panes, undefined));
+    expect(named.hookSpecificOutput.permissionDecisionReason).toContain('pane send 4:2');
   });
 
   it('lets a session leave and remove the worktree it moved into, read from its start folder', async () => {
