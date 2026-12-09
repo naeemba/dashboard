@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:14.783Z",
-  "updatedAt": "2026-12-09T11:28:41.091Z",
+  "updatedAt": "2026-12-09T11:45:53.851Z",
   "branch": "main-pane-chat-fold-worker-reports-render-n",
   "pullRequest": 621,
   "comments": [
     {
       "at": "2026-12-09T11:28:41.063Z",
       "body": "Pull request #621 opened: Chat: fold worker reports, draw notice markdown, quiet held notices, better typography https://github.com/naeemba/dashboard/pull/621"
+    },
+    {
+      "at": "2026-12-09T11:45:53.851Z",
+      "body": "Review loop converged in 3 rounds, ready to merge. Fixed: unfolded event title stayed truncated (11d651ee), folded line kept raw markdown, now uses the marked lexer (0f7a28dd), nested list/quote blocks ran together in the folded line (3e293afb), README reflowed to 100 columns (328bf82c). Nothing rejected, nothing open. CI passed on the head commit."
     }
   ],
   "column": "Review",
