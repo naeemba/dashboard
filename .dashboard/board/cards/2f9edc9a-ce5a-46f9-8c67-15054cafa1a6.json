@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T13:44:09.716Z",
-  "updatedAt": "2026-12-09T10:22:30.648Z",
+  "updatedAt": "2026-12-09T10:32:22.671Z",
   "branch": "small-answers-the-worktree-refusal-names-th",
-  "column": "Doing",
+  "pullRequest": 620,
+  "comments": [
+    {
+      "at": "2026-12-09T10:32:22.635Z",
+      "body": "Pull request #620 opened: Small answers: worktree refusal names the agent, board_show takes id, next-id asked first, browser query where it is read https://github.com/naeemba/dashboard/pull/620"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
