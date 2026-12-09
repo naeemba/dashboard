@@ -233,6 +233,16 @@ describe('tabMemory', () => {
     expect(browsers.get('/work/api')?.tabs.map((each) => each.url)).toEqual(['https://a.test/', 'https://b.test/']);
   });
 
+  it('writes no host page seen after joining, before the join lets the restored project go', async () => {
+    let joined = false;
+    const { remembered, written } = memory(SAVED, () => joined);
+    await remembered.shown('/work/api');
+    joined = true;
+    remembered.saw('/work/api', { tabs: [tab(1, 'https://host.test/')], active: 1 });
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    expect(written).toEqual([]);
+  });
+
   it('never writes over a file it could not read', async () => {
     const { remembered, written } = memory(new Error('EACCES'));
     await remembered.shown('/work/api');
