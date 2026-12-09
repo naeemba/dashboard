@@ -105,7 +105,8 @@
   display: none;
 }
 
-/* A message Claude Code injected — an agent finished, a subagent's report — folded to one quiet line. */
+/* A message Claude Code injected — an agent finished, a subagent's report — folded to one quiet line,
+   its title cut to the pane's width while folded. */
 .chat-event summary {
   overflow: hidden;
   cursor: pointer;
@@ -113,6 +114,12 @@
   font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Unfolded or selected, the title reads whole: a task notice's title is said nowhere else. */
+.chat-event[open] summary,
+.chat-entry.selected.chat-event summary {
+  white-space: normal;
 }
 
 .chat-event summary::marker {
