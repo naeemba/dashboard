@@ -322,9 +322,13 @@ function cdTarget(part: string, base: string): string | null {
 // Whether a line runs sh, bash, zsh or dash with no `-c`, so a heredoc it opens is read as the script.
 // ponytail: `bash setup.sh <<EOF` reads its script's answers as commands too, an extra refusal when one
 // names a path the guard keeps; telling a script file from a flag's value (`-o pipefail`) fails open.
-function feedsShell(line: string): boolean {
+export function feedsShell(line: string): boolean {
   return simpleCommands(line).some((part) => shellBodies(part).length === 0 && invocation(part, 'sh|bash|zsh|dash') !== null);
 }
+
+// The closing word a line's `<<` names, quotes and `\` taken off, or undefined when it names none: a
+// part of a line that withoutHeredocBodies has read and still holds one opened a heredoc.
+export const heredocWord = (line: string) => /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '');
 
 // A command line without its heredocs' bodies and closing words: the text a command reads, not
 // commands. The body fed to a shell (`bash <<'EOF'`) is the script a child shell runs, so it is kept
@@ -333,29 +337,23 @@ function feedsShell(line: string): boolean {
 // The closing word is the word after `<<` with its quotes and `\` taken off, as bash reads it:
 // `<<'END-X'`, `<<"EOF"` and `<<\EOF` all close at a line of `END-X` or `EOF`.
 // A `<<WORD` no later line closes opens nothing, so a `<<` in a quoted message never hides the lines
-// after it.
+// after it. Each closing word it closed is added to `closed`, so a caller asks it, never a copy of
+// its reading, which `<<` opened a heredoc.
 // ponytail: a `<<WORD` inside quotes is read as one too when a line closes it, and a quoted word with
 // a space in it is cut there.
-export function withoutHeredocBodies(command: string): string {
+export function withoutHeredocBodies(command: string, closed = new Set<string>()): string {
   const kept: string[] = [];
-  let closing: string | null = null;
-  let script = false;
   const lines = command.split('\n');
-  for (const [index, line] of lines.entries()) {
-    if (closing !== null) {
-      if (line.trim() !== closing) {
-        if (script) kept.push(line);
-      } else {
-        closing = null;
-        if (script) kept.push(')');
-      }
-      continue;
-    }
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
     kept.push(line);
-    const word = /(?<!<)<<-?\s*([^\s;|&<>()]+)/.exec(maskTests(line))?.[1].replace(/["'\\]/g, '');
-    closing = word !== undefined && lines.slice(index + 1).some((later) => later.trim() === word) ? word : null;
-    script = closing !== null && feedsShell(line);
-    if (script) kept.push('(');
+    const word = heredocWord(line);
+    const end = word === undefined ? -1 : lines.findIndex((later, at) => at > index && later.trim() === word);
+    if (word === undefined || end === -1) continue;
+    closed.add(word);
+    // A body fed to a shell is read like a line of its own, so a heredoc nested in it is dropped too.
+    if (feedsShell(line)) kept.push('(', withoutHeredocBodies(lines.slice(index + 1, end).join('\n'), closed), ')');
+    index = end;
   }
   return kept.join('\n');
 }

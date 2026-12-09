@@ -442,6 +442,30 @@ describe('heavyRunGuard', () => {
     expect(reason(chain)).not.toContain('only once the job has ended');
   });
 
+  it('reads a heredoc body as text, and a body fed to a shell as its script (#603)', () => {
+    expect(reason("cat > notes.md <<'EOF'\ncd web && pnpm test\nEOF\nnpx vitest run src/a.test.ts")).toBeUndefined();
+    expect(reason("cat > notes.md <<'EOF'\ncd web && pnpm test\nEOF\npnpm lint")).toContain(`Register it with ${jobRunLine('pnpm lint')},`);
+    expect(reason("bash <<'EOF'\ncd web && pnpm test\nEOF")).toContain(`Register it with ${jobRunLine('cd web && pnpm test')},`);
+    // A heredoc's opener is never handed back without its body: run as shown, it would write an empty file.
+    expect(reason("cat > notes.md <<'EOF'\nhello\nEOF\npnpm lint")).not.toContain("Run `cat > notes.md <<'EOF'` first");
+    // After the run it is kept, said to run with its body, so a commit never goes in before the check.
+    expect(reason("pnpm lint && cat > notes.md <<'EOF'\nhello\nEOF")).toContain(
+      "Run `cat > notes.md <<'EOF'`, with its heredoc body as you wrote it, only once the job has ended",
+    );
+    expect(reason(`pnpm check && git commit -m "$(cat <<'EOF'\nfix things\nEOF\n)"`)).toContain(', with its heredoc body as you wrote it, only once the job has ended');
+    // One fed to a shell is left out after the run too: its body is handed back already, and would run twice.
+    expect(reason("pnpm lint\nbash <<'EOF'\ngit add . && git commit -m x\nEOF")).toContain('Run `git add . && git commit -m x` only once the job has ended');
+    expect(reason("pnpm lint && bash <<'EOF'\necho hi\nEOF")).toContain('Run `echo hi` only once the job has ended');
+    // Only a closing line after the opener makes it one: a `b` line before it closes nothing.
+    expect(reason('echo x\nb\npnpm check && git commit -m "a << b"')).toContain('Run `git commit -m "a << b"` only once the job has ended');
+    // A `<<` inside quotes opens no heredoc: the part is handed back on either side as usual.
+    expect(reason('pnpm check && git commit -m "a << b"')).toContain('Run `git commit -m "a << b"` only once the job has ended');
+    expect(reason('git commit -m "a << b" && pnpm check')).toContain('Run `git commit -m "a << b"` first');
+    expect(reason("bash <<'EOF'\ncd web && pnpm test\nEOF")).not.toContain('first, in a call of its own');
+    // A heredoc nested in a body fed to a shell is text too.
+    expect(reason("bash <<'EOF'\ncat > x <<'IN'\npnpm test\nIN\nEOF\nnpx vitest run a.test.ts")).toBeUndefined();
+  });
+
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);
