@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T13:44:38.925Z",
-  "updatedAt": "2026-12-09T10:08:55.150Z",
+  "updatedAt": "2026-12-09T10:12:22.450Z",
   "branch": "adopt-docs-adds-the-union-merge-for-history",
-  "column": "Doing",
+  "pullRequest": 619,
+  "comments": [
+    {
+      "at": "2026-12-09T10:12:22.412Z",
+      "body": "Pull request #619 opened: /adopt-docs adds the union merge for history.md to .gitattributes https://github.com/naeemba/dashboard/pull/619"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
