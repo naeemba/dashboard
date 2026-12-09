@@ -23,17 +23,25 @@ function standing(row: string): string[] {
 
 // The first sentence of the report's first prose: a paragraph, a heading, a list's first item or a
 // quote, read as plain text. A code block, a table or a rule before it is passed over, since the
-// folded line is for what the worker says, not what it quotes.
+// folded line is for what the worker says, not what it quotes. A list item or a quote is read the
+// same way, by its own first prose, so a sub-list or a second paragraph never runs into it.
 function firstSentence(report: string): string {
-  const first = lexer(report).find((token) => PROSE.has(token.type));
-  const line = first === undefined ? '' : plainText(first).replace(/\s+/g, ' ').trim();
+  const line = firstProse(lexer(report)).replace(/\s+/g, ' ').trim();
   return /^.*?[.!?](?=\s|$)/.exec(line)?.[0] ?? line;
 }
 
-const PROSE = new Set(['paragraph', 'heading', 'list', 'blockquote']);
+const PROSE = new Set(['paragraph', 'heading', 'list', 'blockquote', 'text']);
+
+function firstProse(tokens: Token[]): string {
+  const first = tokens.find((token) => PROSE.has(token.type));
+  return first === undefined ? '' : plainText(first);
+}
 
 function plainText(token: Token): string {
   if (token.type === 'list') return plainText((token as Tokens.List).items[0]);
+  if (token.type === 'list_item' || token.type === 'blockquote') {
+    return firstProse((token as Tokens.ListItem | Tokens.Blockquote).tokens);
+  }
   if (token.type === 'html') return '';
   if ('tokens' in token && token.tokens) return token.tokens.map(plainText).join('');
   return 'text' in token ? token.text : '';

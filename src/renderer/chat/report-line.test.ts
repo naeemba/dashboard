@@ -30,6 +30,16 @@ describe('reportLine', () => {
       .toBe('w · pane 2:1 · idle — Shipped both.');
   });
 
+  it('reads a list item or a quote by its first prose, not its sub-list or second paragraph', () => {
+    const row = '2:1\tterminal-2\tidle\t/work/api';
+    const line = (report: string) => reportLine(doneReport('w', '2:1', row, false, report));
+    expect(line('1. Merged #12\n   - tests green\n2. Next')).toBe('w · pane 2:1 · idle — Merged #12');
+    expect(line('- Shipped the fold\n  - two files')).toBe('w · pane 2:1 · idle — Shipped the fold');
+    expect(line('- Opened the PR\n\n  CI passed.')).toBe('w · pane 2:1 · idle — Opened the PR');
+    expect(line('> Summary\n>\n> All done.')).toBe('w · pane 2:1 · idle — Summary');
+    expect(line('> ```\n> code\n> ```\n> Then prose.')).toBe('w · pane 2:1 · idle — Then prose.');
+  });
+
   it('gives a report with no words outside a code fence no sentence', () => {
     const notice = doneReport('w', '2:1', '2:1\tterminal-2\tidle\t/work/api', false, '```\n```');
     expect(reportLine(notice)).toBe('w · pane 2:1 · idle');
