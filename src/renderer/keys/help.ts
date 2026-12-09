@@ -40,8 +40,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + '.dashboard/notes-ink.svg, the project\'s, or for the manager in your home directory. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '
     + 'arrive. Draw with mouse, pen or touch; the keys pick tool, colour and width.',
-  browser: 'A project\'s or the manager\'s own browser: tabs, an address bar with back, forward and '
-    + 'reload, and the page, signed in apart from every other and from the app. These keys work in the '
+  browser: 'A project\'s or the manager\'s own browser: tabs, kept through a restart, an address bar with '
+    + 'back, forward and reload, and the page, signed in apart from every other. These keys work in the '
     + 'page too; every other key is the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   manager: 'The first tab, and no project: no shells, so the terminal and nvim keys do nothing here. '
