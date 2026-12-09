@@ -448,7 +448,14 @@ describe('heavyRunGuard', () => {
     expect(reason("bash <<'EOF'\ncd web && pnpm test\nEOF")).toContain(`Register it with ${jobRunLine('cd web && pnpm test')},`);
     // A heredoc's opener is never handed back without its body: run as shown, it would write an empty file.
     expect(reason("cat > notes.md <<'EOF'\nhello\nEOF\npnpm lint")).not.toContain("Run `cat > notes.md <<'EOF'` first");
-    expect(reason("pnpm lint && cat > notes.md <<'EOF'\nhello\nEOF")).not.toContain('only once the job has ended');
+    // After the run it is kept, said to run with its body, so a commit never goes in before the check.
+    expect(reason("pnpm lint && cat > notes.md <<'EOF'\nhello\nEOF")).toContain(
+      "Run `cat > notes.md <<'EOF'`, with its heredoc body as you wrote it, only once the job has ended",
+    );
+    expect(reason(`pnpm check && git commit -m "$(cat <<'EOF'\nfix things\nEOF\n)"`)).toContain(', with its heredoc body as you wrote it, only once the job has ended');
+    // A `<<` inside quotes opens no heredoc: the part is handed back on either side as usual.
+    expect(reason('pnpm check && git commit -m "a << b"')).toContain('Run `git commit -m "a << b"` only once the job has ended');
+    expect(reason('git commit -m "a << b" && pnpm check')).toContain('Run `git commit -m "a << b"` first');
     expect(reason("bash <<'EOF'\ncd web && pnpm test\nEOF")).not.toContain('first, in a call of its own');
     // A heredoc nested in a body fed to a shell is text too.
     expect(reason("bash <<'EOF'\ncat > x <<'IN'\npnpm test\nIN\nEOF\nnpx vitest run a.test.ts")).toBeUndefined();

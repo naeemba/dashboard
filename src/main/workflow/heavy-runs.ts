@@ -627,15 +627,16 @@ const written = (items: readonly Written[]): string => items.map((item) => (type
 // the folder the line started in, and `pnpm test && (cd web && sed -i … x.ts) && git add .` keeps its
 // brackets. Empty on a line with no heavy run. Before it, a subshell the run stands in is the run's
 // folder, and one that closed first keeps its brackets: `(cd web && sed -i … x.ts) && pnpm test` runs
-// the sed in them, or its call would leave the session in web for the job. A heredoc's opener is left
-// out: its body was dropped (withoutHeredocBodies), so `cat > notes.md <<'EOF'` run as shown would
-// write an empty file, and a `bash <<'EOF'` fed its script is the job's own shell.
-function besideRun(parts: readonly string[], named: (text: string) => boolean, side: 'before' | 'after'): string {
+// the sed in them, or its call would leave the session in web for the job. Before it, a heredoc's
+// opener whose body was dropped (`bodied`) is left out: `cat > notes.md <<'EOF'` run as shown would
+// write an empty file, and a `bash <<'EOF'` fed its script is the job's own shell. After it, the
+// opener is kept and said to run with its body (runAfter), or a commit goes in before the check.
+function besideRun(parts: readonly string[], named: (text: string) => boolean, bodied: (text: string) => boolean, side: 'before' | 'after'): string {
   let ran = false;
   const root = subshellTree(parts, (part) => part.replace(BRACKETS, ''), (text, open) => {
     if (startsHeavyRun(text)) ran = true;
     else if (isCd(text)) open[open.length - 1].push(fromCdVerb(text));
-    else if (ran === (side === 'after') && named(text) && heredocWord(text) === undefined) open[open.length - 1].push(text);
+    else if (ran === (side === 'after') && named(text) && (side === 'after' || !bodied(text))) open[open.length - 1].push(text);
     if (!ran || side === 'after') return false;
     for (let at = open.length - 1; at > 0; at -= 1) open[at - 1].splice(-1, 1, ...open[at]);
     return true;
@@ -651,9 +652,10 @@ function besideRun(parts: readonly string[], named: (text: string) => boolean, s
 // there, and runs once the job has ended, or the push would go out unchecked. A side is empty when it
 // holds only `cd`s, which the run handed back keeps, only reads the run's output (`pnpm check 2>&1 |
 // tail -20`), which shares its pipeline, or only sets variables, which a call of its own would lose.
-// A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there.
+// A redirect's `&` (`2>&1`, `&>`) is dropped first, as the split cuts there. `afterBody` is whether
+// `after` holds a heredoc's opener whose body was dropped (`bodied`, besideRun).
 export const REDIRECT_AMPERSAND = /\d*>&\d*-?|&(?=>)/g;
-function restOfLine(command: string): { rest: string; before: string; after: string } {
+function restOfLine(command: string, bodied: (text: string) => boolean): { rest: string; before: string; after: string; afterBody: boolean } {
   const named = (text: string) => text !== '' && !COMPOUND.test(text) && !wordsOf(text.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word));
   const read = aroundRuns(withoutHeap(command).replace(REDIRECT_AMPERSAND, ''));
   const parts = read.map((part) => part.replace(BRACKETS, '')).filter(named);
@@ -664,7 +666,12 @@ function restOfLine(command: string): { rest: string; before: string; after: str
     return cutShown(kept.join(' && '));
   };
   const rest = shown(parts);
-  return { rest, before: first === -1 ? rest : besideRun(read, named, 'before'), after: besideRun(read, named, 'after') };
+  return {
+    rest,
+    before: first === -1 ? rest : besideRun(read, named, bodied, 'before'),
+    after: besideRun(read, named, bodied, 'after'),
+    afterBody: first !== -1 && parts.slice(first + 1).some(bodied),
+  };
 }
 
 // What tripped the guard on a line with a heavy run: its first heavy run, read as heavyReading reads it,
@@ -686,7 +693,9 @@ const opening = (rest: string, why: string) => (rest === '' ? `Nothing ran: ${wh
 
 // What to do with each side of the rest (restOfLine), said before the registration.
 const runBefore = (before: string) => (before === '' ? '' : `Run \`${before}\` first, in a call of its own, as you wrote it. `);
-const runAfter = (after: string) => (after === '' ? '' : `Run \`${after}\` only once the job has ended, never before it. `);
+const runAfter = (after: string, body: boolean) => (after === ''
+  ? ''
+  : `Run \`${after}\`${body ? ', with its heredoc body as you wrote it,' : ''} only once the job has ended, never before it. `);
 
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
 // guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
@@ -695,17 +704,23 @@ const runAfter = (after: string) => (after === '' ? '' : `Run \`${after}\` only 
 // is a command of its own, so loneHeavyRun and onlyChecks never take a line holding one. A heredoc's
 // body is text a command reads, so it is dropped before anything reads the line (withoutHeredocBodies):
 // one holding `pnpm test` trips nothing and is never handed back, and one fed to `bash <<EOF` is kept
-// as the subshell it runs in.
+// as the subshell it runs in. An opener counts as one (`bodied`) only when its closing word stands on
+// a line of its own, as withoutHeredocBodies reads it: `git commit -m "a << b"` opens none.
 // `subagent` names registerLine's wait.
 function heavyRunAdvice(written: string, subagent: boolean): string | undefined {
-  const command = withoutHeredocBodies(withLiterals(written));
+  const literal = withLiterals(written);
+  const command = withoutHeredocBodies(literal);
+  const bodied = (text: string) => {
+    const word = heredocWord(text);
+    return word !== undefined && literal.split('\n').some((line) => line.trim() === word);
+  };
   const register = (line: string) => registerLine(line, subagent);
   if (leavesScope(command)) {
     return `Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`
       + ` goes to the app's job queue: ${register('<command>')}`;
   }
   if (!startsHeavyRun(command)) return undefined;
-  const { rest, before, after } = restOfLine(command);
+  const { rest, before, after, afterBody } = restOfLine(command, bodied);
   const fed = fedRunOf(command);
   if (fed !== undefined) {
     const run = fed.run.join(' ');
@@ -730,7 +745,7 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
   const whole = withoutHeap(command);
   const takesWhole = onlyChecks(whole);
   const job = takesWhole ? whole : heavy;
-  const sides = takesWhole ? '' : `${runBefore(before)}${runAfter(after)}`;
+  const sides = takesWhole ? '' : `${runBefore(before)}${runAfter(after, afterBody)}`;
   return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, a few at a`
     + ` time on the machine, never in your own call. ${sides}Register it with ${register(job)}`
     + ` Files, a filter or up to ${MOST_FOLDERS} folders run here as before.`;
