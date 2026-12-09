@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-09T10:00:59.571Z",
-  "updatedAt": "2026-12-09T14:17:39.086Z",
+  "updatedAt": "2026-12-09T14:18:42.747Z",
   "branch": "command-docs-files-list-misses-flags-ts-and",
   "pullRequest": 626,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-09T14:17:39.086Z",
       "body": "Review loop converged in 1 round with 0 findings and no fix commits. CI passed on head ed3383a5. Ready to merge. Differs from the card: flags.ts and flags.test.ts are listed, but sleep.ts is deleted instead of listed, because nothing imports it."
+    },
+    {
+      "at": "2026-12-09T14:18:42.681Z",
+      "body": "Pull request #626 merged: Command docs: name flags.ts in the Files list, delete the unused sleep.ts https://github.com/naeemba/dashboard/pull/626"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 530
 }
