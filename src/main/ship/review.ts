@@ -138,6 +138,7 @@ export function reviewPrompt(
   const board = `cd ${posixQuoted(projectPath)} && node "$DASHBOARD_BOARD"`;
   const sayOnCard = `\`${board} comment ${cardId} "<what happened>"\``;
   const words = FORGE_WORDS[forge];
+  const recipe = previewRecipe(projectPath);
   const steps = forge === 'gitlab'
     ? mergeRequestSteps(pullRequest, sayOnCard, rereview)
     : pullRequestSteps(pullRequest, sayOnCard, workflow, mark ?? 'could not read the draft flag', rereview);
@@ -166,7 +167,7 @@ export function reviewPrompt(
     ...(merge ? [...LAND_WHEN, ...steps.land] : report),
     '',
     // The card's worker ran by the same recipe in this worktree, so what it copied in is here already.
-    ...[previewRecipe(projectPath)].filter((recipe) => recipe !== '').flatMap((recipe) => [recipe, '']),
+    ...(recipe === '' ? [] : [recipe, '']),
     heavyRunsRule(projectPath),
     'Never register a second run of a check while one is queued or going. To tell a failure from load, rerun'
       + ' only the failed files, never the whole suite.',

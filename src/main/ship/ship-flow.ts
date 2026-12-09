@@ -57,7 +57,10 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     const board = ports.board(projectPath);
     const inFlight = inFlightBranches(board, cardId);
     return Promise.all(inFlight.map(async (other) => ({ ...other, files: await branchFiles(projectPath, base, other.branch) })))
-      .then((withFiles) => workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), [cardBrief(board, cardId, base, withFiles), previewRecipe(projectPath)].filter((part) => part !== '').join('\n\n')));
+      .then((withFiles) => {
+        const brief = [cardBrief(board, cardId, base, withFiles), previewRecipe(projectPath)].filter((part) => part !== '').join('\n\n');
+        return workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), brief);
+      });
   }
 
   // The whole ship, in the order the design doc sets out. Each step's failure stops the flow and comes
