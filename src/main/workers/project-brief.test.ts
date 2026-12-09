@@ -63,10 +63,10 @@ describe('previewRecipe', () => {
   it('cuts a long recipe at its last whole line, naming the file that holds the rest', () => {
     const project = temporaryFolder('project-brief-');
     mkdirSync(path.join(project, '.dashboard'));
-    writeFileSync(path.join(project, '.dashboard', 'preview.md'), Array.from({ length: 2000 }, (_, line) => `step ${line}`).join('\n'));
+    writeFileSync(path.join(project, '.dashboard', 'preview.md'), Array.from({ length: 2000 }, (_, line) => `step ${String(line).padStart(4, '0')}`).join('\n'));
     const recipe = previewRecipe(project);
     expect(recipe.length).toBeLessThanOrEqual(RECIPE_LIMIT);
-    expect(recipe).toMatch(/\nstep \d+\n\(cut at /);
+    expect(recipe).toMatch(/\nstep \d{4}\n\(cut at /);
     expect(recipe.endsWith(`read the rest in ${path.join(project, '.dashboard', 'preview.md')})`)).toBe(true);
   });
 });
