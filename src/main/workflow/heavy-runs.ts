@@ -504,8 +504,11 @@ const heavyReading = (bare: string, test = runsHeavy) => readings(bare).find(({ 
 function heavyParts(command: string): Written[] {
   return subshellTree(simpleCommands(command), (part) => withoutHeap(bareCommand(part)), (bare, open, part) => {
     const current = open[open.length - 1];
-    const heavy = isCd(bare) ? undefined : heavyReading(bare);
-    if (isCd(bare) || heavy !== undefined) current.push(heavy?.rest ?? bare);
+    if (isCd(bare)) current.push(fromCdVerb(bare));
+    else {
+      const heavy = heavyReading(bare);
+      if (heavy !== undefined) current.push(heavy.rest);
+    }
     for (const nested of nestedCommands(part)) current.push(heavyParts(nested.command));
     return false;
   });
@@ -573,6 +576,10 @@ const aroundRuns = (command: string): string[] => pipelines(command).flatMap((pa
 
 const isCd = (part: string) => invocation(part, 'cd') !== null;
 
+// A `cd` part from its verb on (readings), the wrappers and brackets before it left to the subshell
+// parentheses reads: `time (cd web` is `cd web`, which a hand-back writes inside its own brackets (#603).
+const fromCdVerb = (part: string) => readings(part).find(({ words }) => /^(?:\S*\/)?cd$/.test(words[0] ?? ''))?.rest ?? part;
+
 // Commands and the `( … )` subshells they stand in, a subshell being a list of its own.
 type Written = string | Written[];
 
@@ -625,7 +632,8 @@ function besideRun(parts: readonly string[], named: (text: string) => boolean, s
   let ran = false;
   const root = subshellTree(parts, (part) => part.replace(BRACKETS, ''), (text, open) => {
     if (startsHeavyRun(text)) ran = true;
-    else if (isCd(text) || (ran === (side === 'after') && named(text))) open[open.length - 1].push(text);
+    else if (isCd(text)) open[open.length - 1].push(fromCdVerb(text));
+    else if (ran === (side === 'after') && named(text)) open[open.length - 1].push(text);
     if (!ran || side === 'after') return false;
     for (let at = open.length - 1; at > 0; at -= 1) open[at - 1].splice(-1, 1, ...open[at]);
     return true;

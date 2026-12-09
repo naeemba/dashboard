@@ -380,6 +380,9 @@ describe('heavyPart', () => {
     ["bash -c 'cd web && sed -i s/a/b/ x.ts' && pnpm test", 'pnpm test'],
     ['(\ncd web\nsed -i s/a/b/ x.ts\n) && pnpm test', 'pnpm test'],
     ['(cd web && pnpm test && cd ..)', 'cd web && pnpm test'],
+    // A cd behind `time (` is handed back from its verb on, its bracket from the subshell (#603).
+    ['sed -i s/a/b/ x.ts && time (cd web && pnpm test)', 'cd web && pnpm test'],
+    ['time ( cd web && pnpm test ) && pnpm lint', '(cd web && pnpm test) && pnpm lint'],
     ['(cd web && pnpm test) && pnpm lint', '(cd web && pnpm test) && pnpm lint'],
     ['pnpm lint && (cd web && pnpm test)', 'pnpm lint && (cd web && pnpm test)'],
     // A bracket in quotes closes no subshell: the run is still in web.
@@ -449,6 +452,8 @@ describe('heavyRunGuard', () => {
     expect(reason('cd web && sed -i s/a/b/ x.ts && pnpm test')).toContain('Run `cd web && sed -i s/a/b/ x.ts` first, in a call of its own, as you wrote it. Register it with');
     // One in a subshell that closed before the run keeps its brackets, or its call leaves the session in web.
     expect(reason('(cd web && sed -i s/a/b/ x.ts) && pnpm test')).toContain(`Run \`(cd web && sed -i s/a/b/ x.ts)\` first, in a call of its own, as you wrote it. Register it with ${jobRunLine('pnpm test')}`);
+    // A cd behind `time (` runs first as balanced brackets, not as `(time (cd web && …)` (#603).
+    expect(reason('time (cd web && sed -i s/a/b/ x.ts) && pnpm test')).toContain('Run `(cd web && sed -i s/a/b/ x.ts)` first, in a call of its own');
     // A subshell the run stands in keeps its brackets, and onlyChecks takes it as the job.
     expect(reason('sed -i s/a/b/ x.ts && (cd web && pnpm test) && pnpm lint')).toContain(`Register it with ${jobRunLine('(cd web && pnpm test) && pnpm lint')}`);
     expect(reason('(cd web && sed -i s/a/b/ x.ts && pnpm test)')).toContain('Run `cd web && sed -i s/a/b/ x.ts` first, in a call of its own');
