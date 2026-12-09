@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T13:44:09.716Z",
-  "updatedAt": "2026-12-08T14:54:05.335Z",
-  "column": "Backlog",
-  "order": 19
+  "updatedAt": "2026-12-09T10:22:30.648Z",
+  "branch": "small-answers-the-worktree-refusal-names-th",
+  "column": "Doing",
+  "order": 0
 }
