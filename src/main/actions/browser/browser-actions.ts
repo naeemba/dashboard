@@ -8,6 +8,9 @@ import { browserPage } from '../../browser/browser-page';
 import { browserRequests, type BrowserRequestPorts } from '../../browser/browser-requests';
 import { browserViews, type BrowserViewsMain } from '../../browser/browser-views';
 import { idleQuestion, tabClock, turnEndQuestion } from '../../browser/tab-idle';
+import { TABS_FILE, tabMemory } from '../../browser/tab-memory';
+import { replaceFile } from '../../app/replace-file';
+import { readText } from '../../app/missing-file';
 import { firstFile } from '../../nvim/file-open';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { bind, registerActions } from '../action';
@@ -40,11 +43,28 @@ type TabAsking = {
 
 const SWEEP_MS = 60_000;
 
-export function browserActions(table: Channels, main: BrowserViewsMain, panes: PaneLookups, asking: TabAsking) {
+// `joined` is true while this screen is joined to a host: its projects' tabs are not ours to save.
+export function browserActions(table: Channels, main: BrowserViewsMain, panes: PaneLookups, asking: TabAsking, joined: () => boolean) {
   // A page's window that is no web page is denied before it opens (browser-views.ts).
   const views = browserViews(main, {
     opened: (projectPath, url, opener) => void open.call({ projectPath, url, opener }),
     closed: (projectPath, tab, opener) => void close.call({ projectPath, tab, opener }),
+    changed: (projectPath, state) => memory.saw(projectPath, state),
+  });
+  // Each project's tabs, reopened through browser.open and browser.switch the first time its browser
+  // is on screen (tab-memory.ts). Beside the sign-ins in userData, never the project's .dashboard,
+  // which is committed: a signed-in address does not belong in a repository (browser-decision-15).
+  const tabsFile = path.join(app.getPath('userData'), TABS_FILE);
+  const memory = tabMemory({
+    read: () => readText(tabsFile),
+    write: (text) => replaceFile(tabsFile, text),
+    open: async (projectPath, url) => {
+      const answer = await open.call({ projectPath, url });
+      return 'tab' in answer ? answer.tab : null;
+    },
+    show: (projectPath, tab) => switchTab.call({ projectPath, tab }),
+    current: (projectPath) => views.ports.browserOf(projectPath),
+    joined,
   });
   const page = browserPage(views.pages, views.ports.allBrowsers, browserFileFolder(app.getPath('userData')));
   // The folder screenshots were saved in before browser-files/, which nothing clears any more.
@@ -56,7 +76,13 @@ export function browserActions(table: Channels, main: BrowserViewsMain, panes: P
     views.ports.keep(projectPath, state);
     clock.seen(state, Date.now());
   };
-  const ports: BrowserPorts = { ...views.ports, ...page.ports, isFile, keep, tellMain: asking.tellMain, mainOf: asking.mainOf };
+  const place: BrowserPorts['place'] = (placed) => {
+    views.ports.place(placed);
+    if (placed !== null) void memory.shown(placed.projectPath);
+  };
+  const ports: BrowserPorts = {
+    ...views.ports, ...page.ports, isFile, keep, place, leaving: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
+  };
   // An agent that does not answer keeps its tab: a question is asked once and nothing closes on a timer.
   setInterval(() => {
     const minutes = asking.idleMinutes();
@@ -71,8 +97,9 @@ export function browserActions(table: Channels, main: BrowserViewsMain, panes: P
   const release = bind(browserRelease, ports);
   const navigate = bind(browserNavigate, ports);
   const step = bind(browserStep, ports);
+  const switchTab = bind(browserSwitch, ports);
   registerActions(table, [
-    open, close, bind(browserSwitch, ports), navigate, step, bind(browserShow, ports),
+    open, close, switchTab, navigate, step, bind(browserShow, ports),
     bind(browserHide, ports), bind(browserFocus, ports), reset, bind(browserRevoke, ports),
   ]);
   // A read, so no action: the tabs a page built after they were opened draws.
@@ -86,6 +113,8 @@ export function browserActions(table: Channels, main: BrowserViewsMain, panes: P
     owns: views.owns,
     useProxy: (next: BrowserProxy | null): void => void proxy.call({ proxy: next }),
     reset,
+    // The quit was answered Quit: the tabs the window takes down with it are not closed by the person.
+    quitting: memory.stop,
     // Every tab the pane holds back to the user, still open, and its main told which: the pane released,
     // finished, its agent exited, or another agent started in it.
     letGo: (pane: string): void => void release.call({ pane }),

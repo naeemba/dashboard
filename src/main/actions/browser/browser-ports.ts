@@ -34,6 +34,9 @@ export type BrowserPorts = {
   // A new tab's view, loading `url`; answers the tab's id.
   makeView(projectPath: string, url: string): number;
   dropView(id: number): void;
+  // The project's tabs go from this screen without the person closing them (browser.reset): the list
+  // the next launch reopens stays as it was (tab-memory.ts).
+  leaving(projectPath: string): void;
   load(id: number, url: string): void;
   step(id: number, step: BrowserStep): void;
   // The project whose tab on screen is drawn, and where; null draws none.

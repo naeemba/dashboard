@@ -71,7 +71,7 @@ export class PageTimeout extends Error {
 
 // The ports the views give the actions; the page's own are browser-page.ts's, and isFile is
 // browser-actions.ts's.
-type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'tellMain' | 'mainOf'>;
+type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'tellMain' | 'mainOf' | 'leaving'>;
 
 // The size a tab is laid out at before it was ever on screen, an agent's tab: a laptop's window.
 const UNPLACED: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 };
@@ -88,10 +88,12 @@ function withinLoadWait<T>(promise: Promise<T>, otherwise: T): Promise<T> {
 
 // What a page does to its tabs, each a browser action: a new window opened, which is a tab
 // (browser.open), with the tab that opened it, and itself closed (browser.close), with the tab that
-// opened it, if one did.
+// opened it, if one did. `changed` hears every change to a project's tabs, an action's or the page's
+// own, for the list the next launch reopens (tab-memory.ts).
 export type BrowserPageDoors = {
   opened(projectPath: string, url: string, opener: number): void;
   closed(projectPath: string, tab: number, opener: number | null): void;
+  changed(projectPath: string, state: BrowserState): void;
 };
 
 export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
@@ -132,7 +134,9 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
 
   // To the local window only: a remote screen has a browser of its own.
   function send(projectPath: string): void {
-    main.window()?.webContents.send('browser:change', projectPath, browsers.get(projectPath) ?? NO_TABS);
+    const state = browsers.get(projectPath) ?? NO_TABS;
+    main.window()?.webContents.send('browser:change', projectPath, state);
+    page.changed(projectPath, state);
   }
 
   // The placed project's tab on screen, every agent's tab drawn off the window but a pixel, and every

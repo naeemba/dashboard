@@ -25,6 +25,7 @@ export function fakePorts(
       return id;
     },
     dropView: (tab) => { done.push(`drop ${tab}`); },
+    leaving: (projectPath) => { done.push(`leaving ${projectPath}`); },
     load: (tab, url) => { done.push(`load ${tab} ${url}`); },
     step: (tab, step) => { done.push(`${step} ${tab}`); },
     place: (placed) => { done.push(placed === null ? 'place none' : `place ${placed.projectPath} ${JSON.stringify(placed.bounds)}`); },

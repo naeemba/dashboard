@@ -239,7 +239,7 @@ const handovers = paneHandovers();
 const promptPane = panePrompt((id) => shells.get(id), (id, text) => workerScreens.send(id, text), handovers.refusal);
 // Each project's browser tabs, beside the window: browser-actions.ts. Its slotOfProject port is an arrow
 // because slotOfProject is made further down, with the other pane readings.
-const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes });
+const browser = browserActions(table, { window: liveWindow, keys: () => settings.keys, proxy: () => settings.browser.proxy }, { hasCommand: (id) => terminalCommands.has(id), projectPath: (slot) => projectIn(slot)?.path, slotOfProject: (projectPath) => slotOfProject(projectPath) }, { tellMain: (slot, text) => { chats.tell(slot, text); }, tellWorker: promptPane, mainOf: (pane) => workerAnswers.mainOf(pane), idleMinutes: () => settings.browser.idleMinutes }, () => remote.current() !== null);
 // Every pane's shell, pane-shells.ts's to spawn and listen to.
 const panes = paneShells({
   host: shellHost, commands: terminalCommands, screens: paneScreens, environment: paneEnvironment, leases,
@@ -776,8 +776,10 @@ function createWindow(): void {
     background: windowBackground(settings), seeThrough: isSeeThrough(settings),
     // One last reading before the shells die, so a conversation started or cleared since the last sweep
     // is the one the next launch resumes. A reading that fails still quits, on the last sweep's. Then the
-    // update Restart armed, if it was what asked to quit.
+    // update Restart armed, if it was what asked to quit. First the browser stops writing its tabs, so the
+    // ones the window takes down with it, an update's relaunch included, come back next launch.
     async beforeQuit() {
+      browser.quitting();
       const placement = await tokenUsage.placeNow().catch(() => null);
       if (placement !== null) claudeSessions.placed(placement);
       await updates.beforeQuit();

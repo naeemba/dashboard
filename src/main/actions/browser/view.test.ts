@@ -53,7 +53,7 @@ describe('browser.reset', () => {
   it('drops every tab of the project and no other', async () => {
     const ports = fakePorts({ [project]: { tabs: [tab(1), tab(2)], active: 1 }, '/work/web': { tabs: [tab(3)], active: 3 } });
     await expect(bind(browserReset, ports).call({ projectPath: project })).resolves.toEqual({ output: 'closed 2 tabs' });
-    expect(ports.done).toEqual(['drop 1', 'drop 2']);
+    expect(ports.done).toEqual([`leaving ${project}`, 'drop 1', 'drop 2']);
     expect(ports.browsers.get(project)).toEqual(NO_TABS);
     expect(ports.browsers.get('/work/web')?.tabs).toHaveLength(1);
   });
