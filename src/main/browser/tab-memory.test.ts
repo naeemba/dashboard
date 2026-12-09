@@ -28,6 +28,11 @@ describe('readSavedTabs', () => {
     expect([...readSavedTabs(text)]).toEqual([['/work/web', { urls: ['https://a.test/'], active: null }]]);
   });
 
+  it('drops an entry that is no list of addresses, and a file that is no record', () => {
+    expect(readSavedTabs(JSON.stringify({ '/work/api': 'https://a.test/', '/work/web': { urls: [] } })).size).toBe(0);
+    expect(readSavedTabs('[]').size).toBe(0);
+  });
+
   it('reads nothing from a missing or broken file', () => {
     expect(readSavedTabs(null).size).toBe(0);
     expect(readSavedTabs('{"/work/api": ').size).toBe(0);
@@ -139,6 +144,46 @@ describe('tabMemory', () => {
     vi.advanceTimersByTime(WRITE_DELAY_MS);
     expect(written.length).toBe(1);
     expect(JSON.parse(written[0])).toMatchObject({ '/work/api': { urls: ['https://a.test/last'] } });
+  });
+
+  it('writes again on the next change after a write that failed', async () => {
+    let fails = true;
+    const tries: string[] = [];
+    const remembered = tabMemory({
+      read: () => null,
+      write: (text) => { tries.push(text); if (fails) throw new Error('ENOSPC'); },
+      open: async () => null,
+      show: async () => undefined,
+      current: () => NO_TABS,
+    });
+    await remembered.shown('/work/api');
+    remembered.saw('/work/api', { tabs: [tab(1, 'https://a.test/')], active: 1 });
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    fails = false;
+    remembered.saw('/work/api', { tabs: [tab(1, 'https://a.test/'), tab(2, 'https://b.test/')], active: 1 });
+    vi.advanceTimersByTime(WRITE_DELAY_MS);
+    expect(tries).toHaveLength(2);
+    expect(JSON.parse(tries[1])).toEqual({ '/work/api': { urls: ['https://a.test/', 'https://b.test/'], active: 0 } });
+  });
+
+  it('stops reopening a project let go of part way, and writes nothing for it', async () => {
+    const opened: string[] = [];
+    const tries: string[] = [];
+    const remembered = tabMemory({
+      read: () => SAVED,
+      write: (text) => { tries.push(text); },
+      async open(projectPath, url) {
+        opened.push(url);
+        remembered.letGo(projectPath);
+        return 1;
+      },
+      show: async () => undefined,
+      current: () => NO_TABS,
+    });
+    await remembered.shown('/work/api');
+    remembered.stop();
+    expect(opened).toEqual(['https://a.test/']);
+    expect(tries).toEqual([]);
   });
 
   it('never writes over a file it could not read', async () => {
