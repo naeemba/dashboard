@@ -17,18 +17,17 @@ import { parseProxyCommand, shownProxy } from './proxy-cli';
 async function runProxyProgram(words: readonly string[]): Promise<number> {
   const settingsFile = settingsFilePath(process.env, homedir());
   const command = parseProxyCommand(words);
+  if (command.kind === 'refused') {
+    process.stderr.write(`${command.message}\n`);
+    return 1;
+  }
   try {
-    if (command.kind === 'refused') {
-      process.stderr.write(`${command.message}\n`);
-      return 1;
-    }
     if (command.kind === 'show') {
       process.stdout.write(`${shownProxy(readText(settingsFile), settingsFile)}\n`);
       return 0;
     }
-    // Cleared is the block gone: an undefined field is left out of the JSON written.
-    const ports = { writeFile: (proxy: BrowserProxy | null) => writeSettingsSection(settingsFile, 'browser', { proxy: proxy ?? undefined }) };
-    const written = await bind(settingsProxy, ports).call({ proxy: command.kind === 'clear' ? null : { server: command.server, hosts: command.hosts } });
+    const ports = { writeFile: (proxy: BrowserProxy | null) => writeSettingsSection(settingsFile, 'browser', { proxy }) };
+    const written = await bind(settingsProxy, ports).call({ proxy: command.proxy });
     if (isRefused(written)) {
       process.stderr.write(`${written.refused}\n`);
       return 1;

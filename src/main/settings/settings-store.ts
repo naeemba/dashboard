@@ -56,9 +56,8 @@ function writePrivately(file: string, text: string): Refused | undefined {
 }
 
 // browser.proxy is written by hand or by `browser proxy`, never by the app, so a save puts back the
-// file's own block as it was typed, not
-// what parseSettings made of it: one with a typo in its server reads as null, the default, and the save
-// would otherwise drop it, host list and all. A file that is not there or not JSON has no block to keep.
+// file's own block as it was typed, not what parseSettings made of it: one with a typo in its server
+// reads as null, the default, and the save would otherwise drop it, host list and all. A file that is not there or not JSON has no block to keep.
 function withFileProxy(written: unknown, file: string): unknown {
   let stored: unknown;
   try {

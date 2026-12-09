@@ -4,9 +4,9 @@ import { parseProxyCommand, shownProxy } from './proxy-cli';
 describe('parseProxyCommand', () => {
   it('reads show, set and clear, and refuses anything else', () => {
     expect(parseProxyCommand([])).toEqual({ kind: 'show' });
-    expect(parseProxyCommand(['clear'])).toEqual({ kind: 'clear' });
+    expect(parseProxyCommand(['clear'])).toEqual({ kind: 'write', proxy: null });
     expect(parseProxyCommand(['set', 'socks5://127.0.0.1:1055', 'a.com', '*.b.com']))
-      .toEqual({ kind: 'set', server: 'socks5://127.0.0.1:1055', hosts: ['a.com', '*.b.com'] });
+      .toEqual({ kind: 'write', proxy: { server: 'socks5://127.0.0.1:1055', hosts: ['a.com', '*.b.com'] } });
     for (const words of [['clear', 'x'], ['set'], ['set', 'socks5://127.0.0.1:1055'], ['on']]) {
       expect(parseProxyCommand(words).kind, words.join(' ')).toBe('refused');
     }

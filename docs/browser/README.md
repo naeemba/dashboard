@@ -87,7 +87,7 @@ host; a listed one goes through that proxy, in every project's browser
 
 `dashboard browser proxy` (the `browser_proxy` tool) shows it, `browser proxy
 set socks5://127.0.0.1:1080 *.example.com` replaces it, and `browser proxy
-clear` takes it out; each works in a pane or a terminal, with or without the app,
+clear` sets it to none; each works in a pane or a terminal, with or without the app,
 and a set refuses a server or host list the file would read as none. With no
 words it also says why a block typed by hand reads as none.
 
