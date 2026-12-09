@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T14:46:58.210Z",
-  "updatedAt": "2026-12-07T14:46:58.210Z",
-  "column": "Backlog",
-  "order": 27
+  "updatedAt": "2026-12-09T09:50:28.421Z",
+  "branch": "browser-docs-the-file-list-misses-page-load",
+  "column": "Doing",
+  "order": 0
 }
