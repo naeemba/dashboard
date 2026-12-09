@@ -5,13 +5,17 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T13:44:09.716Z",
-  "updatedAt": "2026-12-09T10:32:22.671Z",
+  "updatedAt": "2026-12-09T10:43:52.578Z",
   "branch": "small-answers-the-worktree-refusal-names-th",
   "pullRequest": 620,
   "comments": [
     {
       "at": "2026-12-09T10:32:22.635Z",
       "body": "Pull request #620 opened: Small answers: worktree refusal names the agent, board_show takes id, next-id asked first, browser query where it is read https://github.com/naeemba/dashboard/pull/620"
+    },
+    {
+      "at": "2026-12-09T10:43:52.578Z",
+      "body": "Review loop converged (floor-addressed, 1 round), ready to merge. Fixed: idle-holder refusal wording plus a done-case test (5ae0f3fd), a test assertion that could not fail (4fd10353), and the server instructions now reuse LOAD_BROWSER_TOOLS (807c239e). Rejected one nit: worktrees are listed twice on a refused edit, which is not worth a second return shape. CI is green on the head commit."
     }
   ],
   "column": "Review",
