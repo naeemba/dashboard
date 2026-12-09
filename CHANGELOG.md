@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.74.0 (2026-12-09)
+
+### What's new
+
+- Research: make the main pane readable and good-looking — notices and reports stop burying questions
+- Main pane chat: fold worker reports, render notice markdown, quiet held notices, better typography
+- Main's replies can be copied whole: as rich text (Jira) or as markdown (Notion, Slack)
+- A project's browser tabs come back after a restart
+- Heavy-run hand-back keeps 'time (' before a cd, returning an unbalanced job line
+- Heavy-run guard reads a heredoc's body as commands and hands its text back as the job
+- Command docs: Files list misses flags.ts and sleep.ts
+- Shell guards: a mid-word quote and mv's joined target folder get past them (#534)
+- Notify hooks of a kept worker send a pane id that may be another project's after a restart (#435)
+- pull-request-program uses readOnce instead of its hand-rolled lazy promise (#462)
+
+### What's Changed
+* Chat: fold worker reports, draw notice markdown, quiet held notices, better typography by @naeemba in https://github.com/naeemba/dashboard/pull/621
+* Chat: paste boxes, each copied as rich text or markdown by @naeemba in https://github.com/naeemba/dashboard/pull/622
+* Browser: a project's own tabs come back after a restart by @naeemba in https://github.com/naeemba/dashboard/pull/623
+* Heavy-run hand-back: a cd behind `time (` comes back balanced by @naeemba in https://github.com/naeemba/dashboard/pull/624
+* Heavy-run guard: a heredoc's body is text, never a run by @naeemba in https://github.com/naeemba/dashboard/pull/625
+* Command docs: name flags.ts in the Files list, delete the unused sleep.ts by @naeemba in https://github.com/naeemba/dashboard/pull/626
+* Shared-tooling guard: test the mid-word-quote cp cases from #534 by @naeemba in https://github.com/naeemba/dashboard/pull/627
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.73.0...v2.74.0
+
 ## v2.73.0 (2026-12-09)
 
 ### What's new
