@@ -1,0 +1,11 @@
+{
+  "id": "c71b8245-00f9-4d9e-8b62-d4b4f156dd48",
+  "title": "Command docs: Files list misses flags.ts and sleep.ts",
+  "notes": "docs/command/README.md ## Files has no line for flags.ts, flags.test.ts (every noun's flag reading, command-decision-13) or sleep.ts (the synchronous wait the programs use). Cost: someone looking for where a mistyped --flag is refused does not find the file from the Files section. Add a line for each. Issue: https://github.com/naeemba/dashboard/issues/618 Review: https://github.com/naeemba/dashboard/pull/617#discussion_r4854703720",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-09T10:00:59.571Z",
+  "updatedAt": "2026-12-09T10:00:59.572Z",
+  "column": "Backlog",
+  "order": 31
+}
