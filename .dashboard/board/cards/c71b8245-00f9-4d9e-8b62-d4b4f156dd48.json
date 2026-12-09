@@ -5,13 +5,14 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-09T10:00:59.571Z",
-  "updatedAt": "2026-12-09T11:47:04.237Z",
+  "updatedAt": "2026-12-09T14:10:53.423Z",
+  "branch": "command-docs-files-list-misses-flags-ts-and",
   "comments": [
     {
       "at": "2026-12-09T11:47:04.236Z",
       "body": "GitHub issue #618. Check main first; the PR says 'Closes #618'."
     }
   ],
-  "column": "Backlog",
-  "order": 31
+  "column": "Doing",
+  "order": 0
 }
