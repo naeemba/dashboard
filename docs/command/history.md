@@ -100,3 +100,5 @@ One line per merged change: date and why.
 - 2026-12-09 — the Files list names pull-request-head.ts, base-moved.ts and workflow-triggers.ts:
   someone looking for where a land reads a conflict, or a base move that was only board commits,
   did not find the file
+- 2026-12-09 — `board_show` takes `id` as well as `ids`, as every other card tool takes one: a
+  session called it with `{ "id": … }` and was told show needs a card id
