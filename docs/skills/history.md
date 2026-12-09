@@ -55,3 +55,6 @@ One line per merged change: date and why.
   same pull request, after six pull requests in a row failed the README workflow without it
 - 2026-12-09 — `/adopt-docs` adds `docs/**/history.md merge=union` to `.gitattributes`, after three
   `history.md` conflicts in a day in a project it had moved without one
+- 2026-12-09 — the work-card skill and the docs rule `/adopt-docs` writes say to ask `docs next-id`
+  before writing a rule or decision, after two parallel workers both wrote the same decision id and
+  the one that asked only after writing had to renumber

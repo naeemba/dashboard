@@ -261,7 +261,10 @@ imports when it is a link or an \`@\` import. Near the top, under the title:
     \`docs/<feature>/hard-rules.md\`; settled questions are in each feature's
     \`decisions.md\`. Read the entry before arguing with a rule. To update a
     feature's docs, grep its README for what changed and read a rule or decision
-    by its id, never a whole README or \`decisions.md\`.
+    by its id, never a whole README or \`decisions.md\`. Ask a new rule or
+    decision its id before writing it:
+    \`node "$DASHBOARD_COMMAND" docs next-id <feature> <decision|rule>\` prints
+    the next one free on the base branch and in the open pull requests.
 
 Then end each rule already in \`CLAUDE.md\` that now has a hard-rules entry
 with its id in brackets: \`(billing-rule-1)\`, and add a one-line rule, with its

@@ -70,40 +70,40 @@ covers the same files or area it comments on the card. With a main named in its 
 its turn with a report naming the overlap (the cards or pull requests and the files) and waits for
 main to answer go on or stop in its pane; with none it goes on. In a project with `docs/<feature>/`
 it updates docs by grep, writes the card's `history.md` line in the card's commit, with no pull
-request number, and numbers a new docs id with `docs next-id`, free on `<remote>/<base branch>` and
-in the open pull requests' diffs, before the commit that adds it, then checks it again right before
-pushing (skills-decision-3). Screenshots of the project's own app, for a card that changes what it
-shows, come the way the project's `CLAUDE.md` or workflow docs name, never from the running app
-(here `scripts/performance/screenshot.mjs`). A change to what a person runs or sees updates
-README.md in the same pull request. The checks are the ones `CLAUDE.md` names, else the
-project's test, type-check and lint scripts; a `check` script that runs them all and prints a
-summary is run once, its log read for a failure. Each is registered with the job queue (`job run`),
-and the worker ends its turn until the result is typed in (jobs-decision-1). When no type error
-shows after its edits and they changed a type, a signature or an import, it registers the type-check
-alone once, before the tests, not after each edit (workers-decision-17). Each changed file `pnpm
-check`'s coverage line lists gets a test for what it leaves unrun, or a line in the pull request's
-body saying why not (workflow-decision-13): workers that left them there handed the review loop the
-tests to write. Each new test file is run on its own, then the type-check and lint registered once.
-It opens the pull request with `pr create`, never `gh pr create`, which a worker retried by hand
-after a 502 that had opened it (command-decision-11). With `review-loop` (settings `review.autoLoop`
-on) it reports the pull request's number to main once it opens and ends its turn, without waiting on
-CI: the review the app starts waits on CI, and kills a wait the worker left running, with any report
-promised after it. The review starts only once the worker's turn ends, so the worker cannot see it
-start: it leaves `git status --short` empty, which would otherwise hold the review, and main
-confirms the start a few minutes after the report (workers README); workers that ended on "the
-review loop will pick it up" left three pull requests unreviewed for five hours. With
-`no-review-loop` nothing starts a review, so it waits on CI itself, with `pr wait` in the background
-at the longest timeout and run again if stopped there, and reports the verdict. The report is a
-template of at most five lines (outcome, pull request, ids taken, caveats, a decision for the user),
-with the detail on the pull request, since main reads one from every worker. A dev server, or
-anything else that can run past two minutes and is no heavy run, goes in the background with the
-longest timeout, and a notice that one stopped at its time limit sends the worker to its output file
-before a rerun: left at the 30-minute default, a dev server died mid-session and checks were killed.
-`dashboard-browser` says the same of a dev server for a page. The second word is the project's
-`bumpVersion` in `projects.yaml` (projects-decision-1): `keep-version`, the default, tells the agent
-to leave every version alone; `bump-version` tells it to bump last, from `<remote>/<base branch>`
-(the fourth and third words: the remote, and the branch the worktree was cut from), with `npm
-version --no-git-tag-version`.
+request number, and asks a new docs id its number with `docs next-id`, free on `<remote>/<base
+branch>` and in the open pull requests' diffs, before writing it, then checks it again right before
+pushing (skills-decision-3). The docs rule `/adopt-docs` writes into `CLAUDE.md` says the same.
+Screenshots of the project's own app, for a card that changes what it shows, come the way the
+project's `CLAUDE.md` or workflow docs name, never from the running app (here
+`scripts/performance/screenshot.mjs`). A change to what a person runs or sees updates README.md in
+the same pull request. The checks are the ones `CLAUDE.md` names, else the project's test,
+type-check and lint scripts; a `check` script that runs them all and prints a summary is run once,
+its log read for a failure. Each is registered with the job queue (`job run`), and the worker ends
+its turn until the result is typed in (jobs-decision-1). When no type error shows after its edits
+and they changed a type, a signature or an import, it registers the type-check alone once, before
+the tests, not after each edit (workers-decision-17). Each changed file `pnpm check`'s coverage line
+lists gets a test for what it leaves unrun, or a line in the pull request's body saying why not
+(workflow-decision-13): workers that left them there handed the review loop the tests to write. Each
+new test file is run on its own, then the type-check and lint registered once. It opens the pull
+request with `pr create`, never `gh pr create`, which a worker retried by hand after a 502 that had
+opened it (command-decision-11). With `review-loop` (settings `review.autoLoop` on) it reports the
+pull request's number to main once it opens and ends its turn, without waiting on CI: the review the
+app starts waits on CI, and kills a wait the worker left running, with any report promised after it.
+The review starts only once the worker's turn ends, so the worker cannot see it start: it leaves
+`git status --short` empty, which would otherwise hold the review, and main confirms the start a few
+minutes after the report (workers README); workers that ended on "the review loop will pick it up"
+left three pull requests unreviewed for five hours. With `no-review-loop` nothing starts a review,
+so it waits on CI itself, with `pr wait` in the background at the longest timeout and run again if
+stopped there, and reports the verdict. The report is a template of at most five lines (outcome,
+pull request, ids taken, caveats, a decision for the user), with the detail on the pull request,
+since main reads one from every worker. A dev server, or anything else that can run past two minutes
+and is no heavy run, goes in the background with the longest timeout, and a notice that one stopped
+at its time limit sends the worker to its output file before a rerun: left at the 30-minute default,
+a dev server died mid-session and checks were killed. `dashboard-browser` says the same of a dev
+server for a page. The second word is the project's `bumpVersion` in `projects.yaml`
+(projects-decision-1): `keep-version`, the default, tells the agent to leave every version alone;
+`bump-version` tells it to bump last, from `<remote>/<base branch>` (the fourth and third words: the
+remote, and the branch the worktree was cut from), with `npm version --no-git-tag-version`.
 
 It does not repeat what every worker is already told or held to: the board's rules are
 `BOARD_INSTRUCTIONS`, appended to every worker's system prompt, and the board guard's hook refuses
