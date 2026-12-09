@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:22.237Z",
-  "updatedAt": "2026-12-09T12:05:43.000Z",
+  "updatedAt": "2026-12-09T12:12:02.417Z",
   "branch": "main-s-replies-can-be-copied-whole-as-rich",
   "pullRequest": 622,
   "comments": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-12-09T12:05:43.000Z",
       "body": "Review loop converged in 1 round, ready to merge. Fixed 3 findings: decisions.md no longer claims the rich copy leaves highlighting out (f17651bf); ReplyCopy is derived from ChatCommand (643e09e4); the copied notice is a tested function in chat-reply-copy.ts, shared by both copy commands (055f513d). None rejected, nothing open, no conflicts with main, CI green on the head commit."
+    },
+    {
+      "at": "2026-12-09T12:12:02.417Z",
+      "body": "Redesign done on #622 (6503368c, 8b-simplify follow-up): copy is per paste box. A fenced `paste <label>` block draws as a box headed by its label with Copy (rich text) and MD (markdown); Alt+Shift+C/M press them on the selected message's boxes in turn. Corner buttons removed. PASTE_BLOCKS_RULE (src/shared/chat/chat-paste.ts) appended to mainPrompt and workerInstructions. chat-decision-20, chat README, history, root README and PR body updated. pnpm check: tests and typecheck passed, the markdown wrap fixed after. Not merged; DOM unchecked by hand."
     }
   ],
   "column": "Review",
