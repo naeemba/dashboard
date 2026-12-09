@@ -193,6 +193,10 @@ missing, unless a line there already gives \`docs/**/history.md\` a merge driver
 
     docs/**/history.md merge=union
 
+A \`.gitattributes\` this creates is claimed like any other config file, under
+\`## Files\` of the feature or cross-cutting folder that owns the repository's
+tooling.
+
 ## 5. Move what is already there
 
 Every existing doc either moves into a feature (or a cross-cutting folder) or
