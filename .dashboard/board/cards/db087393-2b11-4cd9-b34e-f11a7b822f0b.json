@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-08T11:20:22.422Z",
-  "updatedAt": "2026-12-09T13:24:48.368Z",
+  "updatedAt": "2026-12-09T13:25:42.416Z",
   "branch": "heavy-run-hand-back-keeps-time-before-a-cd",
   "pullRequest": 624,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-09T13:24:48.368Z",
       "body": "Review loop: converged, ready to merge (floor-addressed after 1 round). One low thread fixed in c5202f22: fromCdVerb now reads the cd verb's text from invocation's rest, so one verb rule serves isCd and the hand-back. No threads open, no conflicts, CI green on c5202f22."
+    },
+    {
+      "at": "2026-12-09T13:25:42.333Z",
+      "body": "Pull request #624 merged: Heavy-run hand-back: a cd behind `time (` comes back balanced https://github.com/naeemba/dashboard/pull/624"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 528
 }
