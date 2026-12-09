@@ -91,3 +91,6 @@ One line per merged change: date and why.
 - 2026-12-08 — A review started or held on a working agent, and a queued start started, no longer
   wake main: they ride along with its next notice or your next message, since about 18% of a week's
   usage was mains acknowledging app notices (chat-decision-19)
+- 2026-12-09 — A worker's report folds to one line, notices draw their markdown smaller and
+  without italics, held notices lose their heading, and main's answers get a left line and a
+  reading width: notices and reports took most of the screen and buried main's own questions

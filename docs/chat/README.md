@@ -16,7 +16,11 @@ copies the selected entry's first block, then the next on each press; a tool
 call's or message's blocks only while it is unfolded), a command run with ! as the
 line typed and a block of what it printed, a message Claude Code put in the
 conversation itself — an agent finishing, a subagent's report — as one folded
-line that a click or the unfold key opens, a long message you sent — a pasted
+line that a click or the unfold key opens, a worker's finished report folded the
+same way to its worker, pane, standing and first sentence (`report-line.ts` in
+`src/shared/workers/`), the app's other notices smaller and quieter than main's
+answers, their markdown drawn, main's answers with a line down their left edge,
+prose stopped at a reading line's width, a long message you sent — a pasted
 log — as its first 6 lines and a row counting the rest, opened the same way
 (Claude still gets all of it), an image Claude carried inline drawn inline (one
 from the web is a link, so nothing is fetched until you click it), an edit as a
@@ -328,7 +332,12 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given main is idle, when a review starts or is held on a working agent, or a
   queued start starts, then main takes no turn; the next notice that wakes it,
   or the next message you type, carries those lines first in one block, drawn
-  as a notice line, never put back in the box by Up (chat-decision-19).
+  as quiet rows without the heading main reads, the selected block's rows shown
+  whole, never put back in the box by Up (chat-decision-19).
+- Given a worker finished its turn with a report, when main is told, then the
+  thread shows one line, its worker, pane, state, pull request and the report's
+  first sentence, which the unfold key or a click opens to the whole notice; a
+  worker that stopped, paused or stalled stays unfolded.
 - Given a tool needs a yes, when the session asks, then a box over the prompt
   holds the question until you answer it.
 - Given main ran a worker with `pane run` (a Claude screen unless `--terminal`,

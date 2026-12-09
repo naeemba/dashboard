@@ -11,7 +11,9 @@ right](docs/screenshots/terminals.png)
 ## What it does
 
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
-  terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. It runs
+  terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A
+  worker's report is one line until you unfold it, and main's answers stand out from the notices
+  around them. It runs
   with the project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
   something began or waits (a review started or held, a queued start started) wakes no turn of its
   own: main reads it with the next report, result or message you type.

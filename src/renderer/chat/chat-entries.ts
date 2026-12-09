@@ -6,6 +6,8 @@ import { pdfMentions, pdfOfTool } from '../../shared/chat/chat-pdf';
 import { foldedMessage } from './chat-fold';
 import { stampText } from './chat-stamp';
 import { linkPanes } from './chat-pane-links';
+import { reportLine } from '../../shared/workers/report-line';
+import { heldNoticesList } from '../../shared/chat/held-notices';
 import { usageParts } from '../../shared/chat/chat-tasks';
 import { imageDataUrl, type ChatEntry, type ChatImage, type Stamp, type ToolResult } from '../../shared/chat/chat-transcript';
 import { EMPTY_LOG } from '../../shared/jobs/job-result';
@@ -311,6 +313,22 @@ function eventEntry(entry: Extract<ChatEntry, { kind: 'event' }>): DrawnEntry {
   return { entry, element, fill: null };
 }
 
+// A notice in the thread, its markdown drawn. A finished worker's report folds to one line
+// (report-line.ts) that the unfold key opens; the app's held notices are quiet rows, without the
+// heading that is said to main. A worker's notice names its pane, which markdownInto links.
+function noticeEntry(entry: Extract<ChatEntry, { kind: 'notice' }>): DrawnEntry {
+  const line = reportLine(entry.text);
+  if (line !== null) return { ...eventEntry({ kind: 'event', title: line, body: entry.text }), entry };
+  const held = heldNoticesList(entry.text);
+  const element = document.createElement('div');
+  element.className = held === null ? 'chat-entry chat-notice' : 'chat-entry chat-notice chat-held';
+  const body = document.createElement('div');
+  body.className = 'chat-text';
+  markdownInto(body, held ?? entry.text);
+  element.append(body);
+  return { entry, element, fill: null };
+}
+
 // The time and model above a message, kept on the element for the stylesheet to draw: filling a text
 // entry replaces what is in it, and the attribute outlives that.
 function stamped(element: HTMLElement, stamp: Stamp, previousAt: number | undefined): void {
@@ -396,14 +414,9 @@ export function drawEntry(entry: ChatEntry, previousAt: number | undefined): Dra
   if (entry.kind === 'tool') return toolEntry(entry);
   if (entry.kind === 'event') return eventEntry(entry);
   if (entry.kind === 'user') return userEntry(entry, previousAt);
+  if (entry.kind === 'notice') return noticeEntry(entry);
   const element = document.createElement('div');
   element.className = `chat-entry chat-${entry.kind}`;
-  if (entry.kind === 'notice') {
-    element.textContent = entry.text;
-    // A worker's stop notice names its pane.
-    linkPanes(element);
-    return { entry, element, fill: null };
-  }
   if (entry.kind === 'shell') {
     // Nothing to copy when it printed nothing, so the placeholder gets no button.
     element.append(entry.text ? withCopy(preformatted('chat-output', entry.text)) : preformatted('chat-output', '(no output)'));

@@ -74,11 +74,11 @@ export const PAUSE_CEILING_MS = 30 * 60 * 1000;
 const UNREPORTED = 'without sending you a report.';
 const IF_REPORTED = 'If it sent you a report, that says what it did;';
 const LAST_SAID = 'Its last message: ';
-const FINISHED = 'has finished its turn with nothing left running.';
-const REPORT = 'Its report, the last message it ended the turn with:';
+export const FINISHED = 'has finished its turn with nothing left running.';
+export const REPORT = 'Its report, the last message it ended the turn with:';
 const wholeAt = (id: string) => `It is cut in its middle here: \`pane report ${id}\` prints the whole of it, after a release too, until another worker takes the pane.`;
 const ENDED = 'Its session ended on its own: ';
-const ROW = 'Its `pane status` line: ';
+export const ROW = 'Its `pane status` line: ';
 // Added to the row of a worker whose card's review waits behind the usage cap (session-requests.ts):
 // main told five times that a review starts next while the cap held each for up to 53 minutes.
 export const REVIEW_HELD = 'review queued behind the usage cap';
@@ -88,7 +88,7 @@ const STALLED = 'no prompt has gone in and no tool has finished. It may be stuck
   + 'for one. It keeps its pane: look at it, send it word or release it.';
 const TOOL_STALLED = 'It may be stuck or only slow, a long check for one. It keeps its pane: look at it before you '
   + 'release it, since a release ends that run.';
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // The last wording is the one main was sent at every turn end before the grace period, and the
 // `pane list` tail the one every notice ended with before it carried the worker's row, both still in

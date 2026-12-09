@@ -33,11 +33,22 @@
 .chat-entry {
   content-visibility: auto;
   contain-intrinsic-size: auto 60px;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   padding: 2px 10px;
   border-left: 2px solid transparent;
   font: 14px/1.6 var(--ui-font);
   overflow-wrap: anywhere;
+}
+
+/* Main's answers carry a line down their left edge, so a scan down it finds every one among the
+   notices and tool calls. A selected entry's own line, after this, wins. */
+.chat-entry.chat-text {
+  border-left-color: color-mix(in srgb, var(--blue) 45%, transparent);
+}
+
+/* Prose stops at a reading line's width; a table or a code block may run wider. */
+.chat-log :is(p, li, blockquote, h1, h2, h3, h4, h5, h6) {
+  max-width: 76ch;
 }
 
 .chat-entry.selected {
@@ -49,6 +60,11 @@
   color: var(--text-strong);
   background: var(--surface-raised);
   border-radius: var(--radius);
+}
+
+/* A turn starts with what you sent: more space above it than between the entries in a turn. */
+.chat-user:not(:first-child) {
+  margin-top: 22px;
 }
 
 /* When a message was written and by which model (chat-stamp.ts). */
@@ -91,18 +107,54 @@
 
 /* A message Claude Code injected — an agent finished, a subagent's report — folded to one quiet line. */
 .chat-event summary {
+  overflow: hidden;
   cursor: pointer;
   color: var(--muted);
   font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .chat-event summary::marker {
   color: var(--blue);
 }
 
+/* A notice from the app or Claude Code, its markdown drawn: smaller and quieter than main's answers,
+   its line breaks kept, since the app's and a slash command's text is written by line. */
+.chat-notice,
+.chat-event {
+  margin-bottom: 4px;
+}
+
 .chat-notice {
   color: var(--muted);
-  font-style: italic;
+  font-size: 12.5px;
+}
+
+.chat-notice p {
+  margin: 2px 0;
+  white-space: pre-line;
+}
+
+/* The app's held notices, one quiet row each; the selected entry shows each row whole. */
+.chat-held ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-held li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-held li::before {
+  content: '· ';
+}
+
+.chat-entry.selected.chat-held li {
+  white-space: normal;
 }
 
 .chat-text table {
