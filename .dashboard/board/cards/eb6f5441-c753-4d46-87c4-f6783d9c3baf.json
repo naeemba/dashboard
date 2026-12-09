@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-09T10:58:28.406Z",
-  "updatedAt": "2026-12-09T10:58:28.407Z",
-  "column": "Backlog",
-  "order": 32
+  "updatedAt": "2026-12-09T12:36:44.803Z",
+  "branch": "a-project-s-browser-tabs-come-back-after-a",
+  "column": "Doing",
+  "order": 0
 }
