@@ -52,7 +52,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'how it exited and the last line it printed; the other key types it into a free shell in each, '
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
-  claude: 'Claude Code as a page: tables, code, diffs, tool calls and live job cards the unfold key '
+  claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and live job cards the unfold key '
     + 'opens. A slash lists commands, @ files; the agents and workflow keys open them. The workers key '
     + 'lists workers, then queued starts the withdraw key takes out. The foot shows usage and cache '
     + 'warmth; the context and usage keys list them.',

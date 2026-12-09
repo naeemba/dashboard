@@ -10,32 +10,29 @@ PDFs and the agents Claude has running.
 What each screen does, in full. The help dialog keeps only a short
 blurb for it; this is where the rest lives.
 
-A Claude Code conversation drawn as a page rather than a terminal: tables as
-tables, code highlighted with a copy button in each block's corner (the copy key
-copies the selected entry's first block, then the next on each press; a tool
-call's or message's blocks only while it is unfolded), a command run with ! as the
-line typed and a block of what it printed, a message Claude Code put in the
-conversation itself — an agent finishing, a subagent's report — as one folded
-line that a click or the unfold key opens, a long message you sent — a pasted
-log — as its first 6 lines and a row counting the rest, opened the same way
-(Claude still gets all of it), an image Claude carried inline drawn inline (one
-from the web is a link, so nothing is fetched until you click it), an edit as a
-diff. It runs in the project's folder with the project's own CLAUDE.md,
-settings, skills, hooks and MCP servers, the same as claude typed in a pane, as
-the project's main session. The session starts the first time you show this
-screen, when a worker reports to it, or when `dashboard project open` opens the
-project, so a page the app restores at launch and you never look at runs no
-Claude. Claude in Chrome comes too when the app's environment has
-`CLAUDE_CODE_ENABLE_CFC` on (`1`, `true`), or, with that unset, when Claude
-Code's config (`.claude.json`, in `CLAUDE_CONFIG_DIR` or the home folder) has
-`claudeInChromeDefaultEnabled: true`; `CLAUDE_CODE_ENABLE_CFC` off (`0`,
-`false`) keeps it out whatever the config says. The interactive CLI decides the
-same way, one the SDK starts reads only the `--chrome` flag, so every screen,
-main's, a worker's and the screen host's, is started with it then and without
-it otherwise. A `CLAUDE_CODE_ENABLE_CFC` set only in a settings file's `env`
-block is not in the app's environment, so the screen goes by the config.
-Every screen also gets the `dashboard` MCP server, the `dashboard` command's
-verbs as tools (docs/command, command-decision-9).
+A Claude Code conversation drawn as a page rather than a terminal: tables as tables, code
+highlighted with a copy button in each block's corner (the copy key copies the selected entry's
+first block, then the next on each press; a tool call's or message's blocks only while it is
+unfolded), a command run with ! as the line typed and a block of what it printed, a message Claude
+Code put in the conversation itself — an agent finishing, a subagent's report — as one folded line
+that a click or the unfold key opens, a worker's finished report folded the same way to its worker,
+pane, standing and first sentence (`report-line.ts`), the app's other notices smaller and quieter
+than main's answers, their markdown drawn, main's answers with a line down their left edge, prose
+stopped at a reading line's width, a long message you sent — a pasted log — as its first 6 lines and
+a row counting the rest, opened the same way (Claude still gets all of it), an image Claude carried
+inline drawn inline (one from the web is a link, so nothing is fetched until you click it), an edit
+as a diff. It runs in the project's folder with the project's own CLAUDE.md, settings, skills, hooks
+and MCP servers, the same as claude typed in a pane, as the project's main session. The session
+starts the first time you show this screen, when a worker reports to it, or when `dashboard project
+open` opens the project, so a page the app restores at launch and you never look at runs no Claude.
+Claude in Chrome comes too when the app's environment has `CLAUDE_CODE_ENABLE_CFC` on (`1`, `true`),
+or, with that unset, when Claude Code's config (`.claude.json`, in `CLAUDE_CONFIG_DIR` or the home
+folder) has `claudeInChromeDefaultEnabled: true`; `CLAUDE_CODE_ENABLE_CFC` off (`0`, `false`) keeps
+it out whatever the config says. The interactive CLI decides the same way, one the SDK starts reads
+only the `--chrome` flag, so every screen, main's, a worker's and the screen host's, is started with
+it then and without it otherwise. A `CLAUDE_CODE_ENABLE_CFC` set only in a settings file's `env`
+block is not in the app's environment, so the screen goes by the config. Every screen also gets the
+`dashboard` MCP server, the `dashboard` command's verbs as tools (docs/command, command-decision-9).
 On Linux its Claude runs in a systemd scope of its own under agents.slice,
 `agent-main-<project>-<random>.scope` (docs/processes).
 
@@ -328,7 +325,12 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Given main is idle, when a review starts or is held on a working agent, or a
   queued start starts, then main takes no turn; the next notice that wakes it,
   or the next message you type, carries those lines first in one block, drawn
-  as a notice line, never put back in the box by Up (chat-decision-19).
+  as quiet rows without the heading main reads, the selected block's rows shown
+  whole, never put back in the box by Up (chat-decision-19).
+- Given a worker finished its turn with a report, when main is told, then the
+  thread shows one line, its worker, pane, state, pull request and the report's
+  first sentence, which the unfold key or a click opens to the whole notice; a
+  worker that stopped, paused or stalled stays unfolded.
 - Given a tool needs a yes, when the session asks, then a box over the prompt
   holds the question until you answer it.
 - Given main ran a worker with `pane run` (a Claude screen unless `--terminal`,

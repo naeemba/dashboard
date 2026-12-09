@@ -12,3 +12,8 @@ export function heldNoticesText(texts: readonly string[]): string {
 export function isHeldNotices(text: string): boolean {
   return text.startsWith(`${HEADING}\n`);
 }
+
+// The block without its heading, which is said to main and not to you: the notices' list alone.
+export function heldNoticesList(text: string): string | null {
+  return isHeldNotices(text) ? text.slice(HEADING.length + 1) : null;
+}
