@@ -1,0 +1,11 @@
+{
+  "id": "0ee3a66e-b01d-4cdb-b870-e44420880ad4",
+  "title": "Main pane chat: fold worker reports, render notice markdown, quiet held notices, better typography",
+  "notes": "Items 1–4 of the research on card 8090f977 (read its comment for detail; screenshots of today's look are named there). The person: notices and reports take all the space and bury main's answers and questions; nothing in the pane is nice to look at.\n\n1. Fold a worker report (\"… has finished its turn …\") to one line: worker, pane, status, the report's first sentence; the existing unfold key opens it (no new key). The parsing is a small module beside done-report.ts, with a test (workflow-rule-2).\n2. Render a notice's markdown (tables, lists, bold, code, line breaks) and drop the italics (chat-entries.ts:401, chat.css:103).\n3. Held \"Information only, nothing to answer; held by the app until now:\" notices become quiet one-line rows; the heading is not shown.\n4. Typography in chat.css: notices smaller (~12.5px), main's replies get an accent line on the left, text capped at ~76 characters, more space between turns.\n\nKeyboard first (conventions-rule-1); help dialog blurb if the screen does something new (keys-rule-2). Screenshots for the pull request from scripts/performance/screenshot.mjs.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-09T11:18:14.783Z",
+  "updatedAt": "2026-12-09T11:18:14.783Z",
+  "column": "Backlog",
+  "order": 33
+}
