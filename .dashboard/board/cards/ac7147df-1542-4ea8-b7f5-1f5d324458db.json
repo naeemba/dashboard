@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-07T14:20:49.063Z",
-  "updatedAt": "2026-12-09T10:07:10.763Z",
+  "updatedAt": "2026-12-09T10:08:22.592Z",
   "branch": "command-docs-files-list-misses-pull-request",
   "pullRequest": 617,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-09T10:07:10.762Z",
       "body": "Review loop converged in 1 round, ready to merge. Round 1 named pullRequestPlace and changedFilesWords in the pull-request-head.ts entry (e69e9547). Rejected as out of scope: Files-list lines for flags.ts and sleep.ts (tracked in #618). CI passed on the head commit."
+    },
+    {
+      "at": "2026-12-09T10:08:22.552Z",
+      "body": "Pull request #617 merged: Command docs: name pull-request-head.ts, base-moved.ts and workflow-triggers.ts https://github.com/naeemba/dashboard/pull/617"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 521
 }
