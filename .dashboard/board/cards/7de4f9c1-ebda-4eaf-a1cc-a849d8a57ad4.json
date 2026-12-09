@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-09T11:18:22.237Z",
-  "updatedAt": "2026-12-09T11:53:41.155Z",
+  "updatedAt": "2026-12-09T11:58:39.727Z",
   "branch": "main-s-replies-can-be-copied-whole-as-rich",
   "pullRequest": 622,
   "comments": [
     {
       "at": "2026-12-09T11:53:41.121Z",
       "body": "Pull request #622 opened: Chat: copy a message of Claude's whole, as rich text or markdown https://github.com/naeemba/dashboard/pull/622"
+    },
+    {
+      "at": "2026-12-09T11:58:39.727Z",
+      "body": "Design change from the person (2026-12-09), on the same PR #622: copy is per pasteable PART of a message, not per message. A ticket reply holds Summary, Description, etc.; each part is a formatted box with its own Copy (rich text, Jira) and MD (markdown, Notion/Slack) on top. Marking: the agent writes each pasteable part as a fenced block tagged `paste <label>` (e.g. ```paste Summary); the chat draws it as a box headed by the label, its content rendered as markdown, with the two buttons; the rest of the message stays ordinary text. Remove the per-message corner buttons. Keys copy the selected box (keyboard first). Instructions: every Claude session the app starts, in every project (main's prompt and the worker system prompt, workerInstructions), gets one line: write text meant for pasting elsewhere (ticket fields, QA guides, messages) as ```paste <label> blocks, one per destination field. Update chat-decision-20, docs and README."
     }
   ],
   "column": "Review",
