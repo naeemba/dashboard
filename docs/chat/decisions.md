@@ -454,8 +454,8 @@ around it.
   you happened to want; hidden until hover, they cost nothing on screen.
 - **One message, not the whole turn.** The message you see is what you get; `/copy` stays the way
   to take all of a turn's text.
-- **From the markdown, not the DOM.** The drawn page carries the screen's pane links, copy buttons
-  and highlighting, which would ride along into Jira.
+- **From the markdown, not the DOM.** The drawn page carries the screen's pane links and copy
+  buttons, which would ride along into Jira.
 - **Rich text is HTML with the markdown as the plain-text fallback**, so a field that takes no HTML
   still gets readable text.
 
