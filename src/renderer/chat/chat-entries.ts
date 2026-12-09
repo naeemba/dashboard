@@ -14,6 +14,7 @@ import { EMPTY_LOG } from '../../shared/jobs/job-result';
 import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results';
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
+import { copyPaste, type PasteCopy } from './chat-paste-copy';
 
 // One entry of the conversation as DOM. What it draws was decided in chat-transcript.ts, chat-tools.ts
 // and chat-markdown.ts; this only builds the elements.
@@ -71,29 +72,54 @@ function withCopy(pre: HTMLElement): HTMLElement {
   const wrapper = document.createElement('div');
   wrapper.className = 'chat-block';
   pre.replaceWith(wrapper);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'chat-copy';
-  button.title = 'Copy';
-  button.append(icon('copy'));
-  let reverting = 0;
-  button.addEventListener('click', () => {
+  const button = copyButton('chat-copy', 'Copy', () => icon('copy'), () => {
     const text = (pre.querySelector('code') ?? pre).textContent ?? '';
-    void navigator.clipboard.writeText(text.replace(/\n$/, '')).then(() => {
-      button.replaceChildren(icon('copied'));
-      window.clearTimeout(reverting);
-      reverting = window.setTimeout(() => button.replaceChildren(icon('copy')), 1200);
-    });
+    return navigator.clipboard.writeText(text.replace(/\n$/, ''));
   });
   wrapper.append(pre, button);
   return wrapper;
 }
 
-// Markdown drawn into an element, each code block with its copy button.
+// A button that copies, showing a tick for a moment once it has, then its face again.
+function copyButton(className: string, title: string, face: () => Node, copy: () => Promise<void>): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  button.append(face());
+  let reverting = 0;
+  button.addEventListener('click', () => {
+    void copy().then(() => {
+      button.replaceChildren(icon('copied'));
+      window.clearTimeout(reverting);
+      reverting = window.setTimeout(() => button.replaceChildren(face()), 1200);
+    });
+  });
+  return button;
+}
+
+// Each paste key's button, by the key's command: what the key presses in the selected message.
+export const PASTE_FACES: Record<PasteCopy, { className: string; title: string; face: string }> = {
+  'copy-rich': { className: 'chat-paste-rich', title: 'Copy as rich text, for Jira', face: 'Copy' },
+  'copy-markdown': { className: 'chat-paste-markdown', title: 'Copy as markdown, for Notion and Slack', face: 'MD' },
+};
+
+// A paste box's two buttons, beside its label: Copy as rich text for Jira, MD as the markdown Claude
+// wrote for Notion and Slack (chat-decision-20). Not `.chat-copy`, so the copy key's walk over code
+// blocks never lands on them; the paste keys walk these. The /btw sheet draws its answer's with it too.
+export function withPasteCopy(box: HTMLElement): void {
+  const source = box.dataset.source ?? '';
+  box.querySelector('.chat-paste-head')?.append(...Object.entries(PASTE_FACES).map(([as, { className, title, face }]) =>
+    copyButton(className, title, () => document.createTextNode(face), () => copyPaste(source, as as PasteCopy))));
+}
+
+// Markdown drawn into an element, each code block with its copy button and each paste box with its two.
 function markdownInto(element: HTMLElement, text: string): void {
   element.innerHTML = renderMarkdown(text);
   linkPanes(element);
   element.querySelectorAll('pre').forEach(withCopy);
+  element.querySelectorAll<HTMLElement>('.chat-paste').forEach(withPasteCopy);
 }
 
 function preformatted(className: string, text: string): HTMLPreElement {

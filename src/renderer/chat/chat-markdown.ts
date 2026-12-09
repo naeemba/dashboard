@@ -1,5 +1,6 @@
 import hljs from 'highlight.js/lib/common';
 import { Marked, type Tokens } from 'marked';
+import { pasteLabel } from '../../shared/chat/chat-paste';
 
 // What Claude writes, as HTML the chat pane can put on screen. Everything that arrives here is text a
 // model produced from files, web pages and tool output nobody has read, so the HTML it is allowed to
@@ -45,6 +46,13 @@ const marked = new Marked({
   renderer: {
     html: ({ text }: Tokens.HTML | Tokens.Tag) => escapeHtml(text),
     code: ({ text, lang }: Tokens.Code) => {
+      // A paste block is a box of drawn markdown, its source kept for its copy buttons (chat-decision-20).
+      const label = pasteLabel(lang);
+      if (label !== null) {
+        return `<div class="chat-paste" data-source="${escapeHtml(text)}"><div class="chat-paste-head">`
+          + `<span class="chat-paste-label">${escapeHtml(label)}</span></div>`
+          + `<div class="chat-paste-body">${renderMarkdown(text)}</div></div>`;
+      }
       const language = lang?.split(/\s/)[0];
       return `<pre class="chat-code"><code class="hljs">${highlightCode(text, language)}</code></pre>`;
     },

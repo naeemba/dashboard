@@ -62,3 +62,19 @@ describe('safeImage', () => {
   });
   it('refuses the disk', () => expect(safeImage('file:///Users/me/a.png')).toBeNull());
 });
+
+describe('a paste block in a message', () => {
+  const message = `Here is the ticket.\n\n\`\`\`paste Summary\n## Steps\n\n- open **the board**\n\`\`\`\n\nDone.`;
+
+  it('is drawn as a box headed by its label, its markdown drawn and its source kept for the copy', () => {
+    const html = renderMarkdown(message);
+    expect(html).toContain('<div class="chat-paste-head"><span class="chat-paste-label">Summary</span></div>');
+    expect(html).toContain('<h2>Steps</h2>');
+    expect(html).toContain('data-source="## Steps');
+    expect(html).not.toContain('chat-code');
+  });
+
+  it('keeps a fence with any other tag a code block', () => {
+    expect(renderMarkdown('```ts\nconst a = 1;\n```')).toContain('class="chat-code"');
+  });
+});

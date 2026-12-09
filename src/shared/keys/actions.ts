@@ -90,7 +90,7 @@ export type InkCommand = 'pen' | 'eraser' | 'color' | 'width' | 'undo' | 'clear'
 
 // What the Claude screen's own keys ask of it. One action kind for all of them, answered by the chat
 // view, so the renderer passes them on without a case each.
-export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'copy' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
+export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'copy' | 'copy-rich' | 'copy-markdown' | 'link' | 'interrupt' | 'model' | 'permission-mode' | 'new' | 'suggestion' | 'task-select' | 'task-stop' | 'task-background' | 'agents' | 'workflow' | 'history' | 'editor' | 'stash' | 'fast' | 'workers' | 'workers-withdraw' | 'context' | 'usage' | 'refresh-usage' | 'attachments';
 
 // Which screens hear the key. `global` is heard everywhere, including while a shell has the keyboard.
 // `terminals`, `board`, `manager`, `command`, `log`, `queues` and `feedback` are each heard only on
@@ -677,6 +677,16 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'claude-copy', description: 'Copy the selected entry\'s next code block',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'copy' }, mac: 'Alt+C', other: 'Alt+C',
+  },
+  // Shift on the copy key copies the selected message's next paste box, a part written for pasting
+  // elsewhere; M for markdown (chat-decision-20).
+  {
+    name: 'claude-copy-rich', description: 'Copy the selected message\'s next paste box as rich text, for Jira',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'copy-rich' }, mac: 'Alt+Shift+C', other: 'Alt+Shift+C',
+  },
+  {
+    name: 'claude-copy-markdown', description: 'Copy the selected message\'s next paste box as markdown, for Notion and Slack',
+    group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'copy-markdown' }, mac: 'Alt+Shift+M', other: 'Alt+Shift+M',
   },
   // Alt+G, for go. Alt+L would read better, but this screen also hears the terminals' Alt+L to the workers.
   {
