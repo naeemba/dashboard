@@ -257,7 +257,7 @@ export const SERVER_INSTRUCTIONS = 'The Dashboard app this session runs in: its 
   + '\n- filling in or clicking through a page: browser_snapshot, then browser_click and browser_type, and'
   + ' browser_upload for a file such as a CV; leave the filled form in its tab for the person to review and'
   + ' submit, and never press Submit unless told'
-  + `\nRead the dashboard-browser skill first. Load every browser_ tool in one ToolSearch call: ${BROWSER_TOOL_SEARCH}`
+  + `\nRead the dashboard-browser skill first. ${LOAD_BROWSER_TOOLS}`
   + `\n${BROWSER_SIGN_IN} ${CHROME_STAYS}`;
 
 export function toolNamed(name: string): DashboardTool | undefined {
