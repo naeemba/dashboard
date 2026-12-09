@@ -12,6 +12,7 @@ import { answering } from '../command/gh-answer';
 import { namedFiles } from '../../shared/ship/named-files';
 import { entryForCard } from './worktree-store';
 import { cardBrief, inFlightBranches } from './card-brief';
+import { previewRecipe } from '../workers/project-brief';
 import type { Board } from '../../shared/board/board';
 import { fetchOnce, fetchFailure, type ShipWorktree, type ShipWorktreeRequest } from '../actions/worktree/make';
 
@@ -56,7 +57,10 @@ export function shipFlow(ports: ShipPorts): (request: ShipRequest) => Promise<Sh
     const board = ports.board(projectPath);
     const inFlight = inFlightBranches(board, cardId);
     return Promise.all(inFlight.map(async (other) => ({ ...other, files: await branchFiles(projectPath, base, other.branch) })))
-      .then((withFiles) => workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), cardBrief(board, cardId, base, withFiles)));
+      .then((withFiles) => {
+        const brief = [cardBrief(board, cardId, base, withFiles), previewRecipe(projectPath)].filter((part) => part !== '').join('\n\n');
+        return workPrompt(cardId, ports.bumpsVersion(projectPath), base, ports.autoLoop(), brief);
+      });
   }
 
   // The whole ship, in the order the design doc sets out. Each step's failure stops the flow and comes

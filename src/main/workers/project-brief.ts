@@ -9,14 +9,42 @@ import { dashboardPath, DASHBOARD_FOLDER_NAME } from '../app/dashboard-folder';
 const WORKER_BRIEF_FILE = 'worker-brief.md';
 export const WORKER_BRIEF_PATH = `${DASHBOARD_FOLDER_NAME}/${WORKER_BRIEF_FILE}`;
 
-function projectBrief(projectPath: string): string {
+// A file of the project's .dashboard folder, read from its checkout, under `heading`: '' when it is
+// missing or blank, the usual case, since most projects have neither.
+function projectFile(projectPath: string, file: string, heading: string): string {
   try {
-    const text = readFileSync(dashboardPath(projectPath, WORKER_BRIEF_FILE), 'utf8').trim();
-    return text === '' ? '' : `This project's standing brief, from ${WORKER_BRIEF_PATH} in ${projectPath}:\n${text}`;
+    const text = readFileSync(dashboardPath(projectPath, file), 'utf8').trim();
+    return text === '' ? '' : `${heading} ${DASHBOARD_FOLDER_NAME}/${file} in ${projectPath}:\n${text}`;
   } catch {
-    // No file is the usual case: most projects have no brief.
     return '';
   }
+}
+
+const projectBrief = (projectPath: string) => projectFile(projectPath, WORKER_BRIEF_FILE, "This project's standing brief, from");
+
+// How a project's app runs in one of its worktrees: what to copy into it, the start command on the
+// pane's $PORT, how to get a signed-in tab. ledger-cli-ui's worktrees have no .env, database or
+// session, and three sessions built a stack by hand in about 200 tool calls (ship-decision-11). Handed
+// to a card's worker and its review in their prompts, not to every worker: most never run the app.
+const PREVIEW_RECIPE_FILE = 'preview.md';
+
+// How long a recipe may run in a prompt. It rides the command line beside the card brief, already cut at
+// BRIEF_LIMIT, under PowerShell's 32,767 characters: a long preview.md would fail every ship on Windows.
+export const RECIPE_LIMIT = 6_000;
+
+export function previewRecipe(projectPath: string): string {
+  const recipe = projectFile(
+    projectPath, PREVIEW_RECIPE_FILE,
+    'To see the change running, here or in a browser, run the app by its preview recipe, on your own $PORT, from',
+  );
+  return cutAtLastLine(recipe, RECIPE_LIMIT, `\n(cut at ${RECIPE_LIMIT} characters: read the rest in ${dashboardPath(projectPath, PREVIEW_RECIPE_FILE)})`);
+}
+
+// `text` past `limit` ends at the last whole line that fits, then `tail`, saying where the rest is.
+export function cutAtLastLine(text: string, limit: number, tail: string): string {
+  if (text.length <= limit) return text;
+  const kept = text.slice(0, limit - tail.length);
+  return kept.slice(0, kept.lastIndexOf('\n')) + tail;
 }
 
 const CODEGRAPH_INDEX = '.codegraph';

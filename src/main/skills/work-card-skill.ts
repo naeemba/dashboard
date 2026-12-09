@@ -13,8 +13,7 @@
 // the remote it is on, which is not always origin (chosenRemote in app/default-branch.ts). The fifth,
 // `$4`, is settings.review.autoLoop: whether the app starts a review, which waits on CI, once the
 // pull request opens. Off, nothing does, so the agent waits on CI itself.
-import { LONGEST_BACKGROUND_RUN } from '../ship/review';
-import { LONG_RUNS } from './background-runs';
+import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from './background-runs';
 import { HEAVY_RUNS } from '../jobs/job-cli';
 
 export const BUMP_VERSION = 'bump-version';
@@ -112,6 +111,11 @@ conflict after review, and one of them is thrown away.
   \`node "$DASHBOARD_COMMAND" browser --help\`. Screenshots of the project's
   own app for a card that changes what it shows come the way its \`CLAUDE.md\`
   or workflow docs name, when they name one, never from the running app.
+- When your prompt carries the project's preview recipe and the card changes
+  what its app shows, run the app by the recipe and look at the change in the
+  project's browser before you open the pull request, and say in its body what
+  you saw. The review of this card runs in this worktree: leave what the recipe
+  copied in, and anything it says to keep running; stop the server as below.
 - When the project keeps its docs in \`docs/<feature>/\`:
   - update a feature's docs there by grep: \`grep -n\` its \`README.md\` for
     what you changed, and read a rule or decision only by its id

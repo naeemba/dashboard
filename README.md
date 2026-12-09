@@ -259,6 +259,11 @@ A `.dashboard/worker-brief.md` you write is added to the instructions of every w
 project, for the rules each brief would otherwise repeat (the shell, the package manager, what
 never to run). It is read at each start, so an edit reaches the next worker.
 
+A `.dashboard/preview.md` you write says how the project's app runs in a worktree: the files to
+copy in, the start command on the pane's `$PORT`, how to get a signed-in tab. A shipped card's
+worker and its review are handed it in their prompts, and the worker checks a change to what the
+app shows in a browser by it before opening the pull request.
+
 Every pane the app opens carries `DASHBOARD_BOARD`, the path to a command that edits the board of
 the project you are in through the same code the app does. `node "$DASHBOARD_COMMAND" board
 <command>` is the same program.

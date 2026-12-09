@@ -113,3 +113,7 @@ One line per merged change: date and why.
   lines pr-loop now returns per fix round, or `git show --stat` on the shas without them: the
   result held counts only, 4 of 12 ledger reports said they could not name the fixes, and on #179
   three scope additions surfaced only when main read the commits by hand
+- 2026-12-09 — A project's `.dashboard/preview.md` is printed in a card's work prompt and its review
+  prompt, and the work-card skill has the worker check a UI change by it in a browser: on
+  ledger-cli-ui three sessions rebuilt a throwaway stack by hand and 5 of 12 workers shipped a UI
+  change nobody saw

@@ -1,6 +1,7 @@
 import { childrenOf, DOING_COLUMN, flightParts, isColumnNamed, pullRequestLabel, REVIEW_COLUMN, type Board, type Card } from '../../shared/board/board';
 import { runBoardCommand } from '../board/board-cli';
 import type { BaseBranch } from '../app/base-branch';
+import { cutAtLastLine } from '../workers/project-brief';
 
 // What a shipped card's agent is handed besides the command: the card and each subtask as `board
 // show` prints them, and every other card in flight with the files its branch changes. Read at
@@ -54,10 +55,7 @@ export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlig
 
 // A brief past the limit ends at the last whole line that fits, saying where the rest is.
 function cut(cardId: string, brief: string): string {
-  if (brief.length <= BRIEF_LIMIT) return brief;
-  const tail = `\n\n(cut at ${BRIEF_LIMIT} characters: \`board show ${cardId}\`, then \`board show\` each card under Subtasks, and \`board list --column Doing\`, \`--column Review\` print the rest)`;
-  const kept = brief.slice(0, BRIEF_LIMIT - tail.length);
-  return kept.slice(0, kept.lastIndexOf('\n')) + tail;
+  return cutAtLastLine(brief, BRIEF_LIMIT, `\n\n(cut at ${BRIEF_LIMIT} characters: \`board show ${cardId}\`, then \`board show\` each card under Subtasks, and \`board list --column Doing\`, \`--column Review\` print the rest)`);
 }
 
 // The `board show` command itself, not its formatter, so the brief cannot drift from what it prints.
