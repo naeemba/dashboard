@@ -6,7 +6,7 @@ import type { ChatContent, DashboardBridge, ChatPreferences } from '../../shared
 import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
 import { completion, footEffort, pressNext, screenCommand, tabFill, type ChosenEffort, type CommandRow, type Walked } from '../../shared/chat/chat-commands';
-import { foldOf, PASTE_BUTTONS, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
+import { foldOf, PASTE_FACES, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
 import { historyRows, onEdgeLine, promptHistory, recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
 import { createCommandMenu, type MenuRow } from './chat-menu-view';
 import { fileRows, mentionAt, pickMention } from './chat-mentions';
@@ -139,8 +139,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   let lastEventAt = 0;
   let drawn: DrawnEntry[] = [];
   let selected: number | null = null;
-  // The block the copy key copied and the link the link key followed last, so the next press on the
-  // same entry takes the one after it.
+  // The block the copy key copied, the paste box each paste key copied and the link the link key
+  // followed last, so the next press on the same entry takes the one after it.
   let copied: Walked | null = null;
   let followed: Walked | null = null;
   let pasted: Partial<Record<PasteCopy, Walked | null>> = {};
@@ -723,14 +723,14 @@ export function createChatView(options: ChatViewOptions): ChatView {
         if (image) imageOverlay(image.src);
         else if (tile) openPdf(tile);
       }
-      // Both walks press only what you can see: a block or link inside a folded tool call or message
-      // would be copied or opened with nothing on screen saying which. The copy key presses the same
+      // Every walk presses only what you can see: a block, paste box or link inside a folded tool call
+      // or message would be copied or opened with nothing on screen saying which. The copy key presses the same
       // button a click on the block does, so the tick shows which block was copied.
       const pressIn = (selector: string, last: Walked | null, none: string) => selected === null ? last
         : pressNext([...drawn[selected].element.querySelectorAll<HTMLElement>(selector)].filter((target) => target.checkVisibility()), selected, last, () => options.onNotice(none));
       if (command === 'copy') copied = pressIn('.chat-copy', copied, 'This entry has no block to copy. A tool call or message shows its blocks once unfolded.');
       // The paste keys walk the selected message's paste boxes the same way, each key on its own button.
-      if (command === 'copy-rich' || command === 'copy-markdown') pasted[command] = pressIn(`.${PASTE_BUTTONS[command]}`, pasted[command] ?? null, 'This entry has no paste box to copy.');
+      if (command === 'copy-rich' || command === 'copy-markdown') pasted[command] = pressIn(`.${PASTE_FACES[command].className}`, pasted[command] ?? null, 'This entry has no paste box to copy. A tool call or message shows its paste boxes once unfolded.');
       if (command === 'link') followed = pressIn('a', followed, 'This entry has no link to follow. A tool call or message shows its links once unfolded.');
       if (command === 'model') configure({ model: next(MODELS, model) });
       if (command === 'permission-mode') configure({ permissionMode: next(MODES, mode) });

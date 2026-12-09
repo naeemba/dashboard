@@ -570,7 +570,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   name or no conversation yet, it is refused.
 - Given a turn is running, when you send `/btw` and a question, then a sheet
   answers it from the conversation so far, without tools, and the question and
-  answer never join the conversation.
+  answer never join the conversation; a paste box in the answer has its Copy
+  and MD buttons.
 - Given you pressed Ctrl+W twice in the box, when you press Ctrl+Y, then both
   words come back as one; Alt+Y straight after swaps them for the kill before,
   and Ctrl+U and Ctrl+K kill to the line's start and end the same way.

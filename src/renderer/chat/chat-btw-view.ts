@@ -3,6 +3,7 @@ import type { ChatViewOptions } from './chat-view';
 import { openLinksOutside, renderMarkdown } from './chat-markdown';
 import { failureText } from '../../shared/errors/failure';
 import { answerKeys, openOverlay } from '../app/overlay';
+import { withPasteCopy } from './chat-entries';
 
 // /btw's sheet: the question at once, then the answer under it when it comes, drawn as markdown. It
 // never enters the conversation, so it is gone once the sheet is: Escape or Enter puts it away and
@@ -36,7 +37,10 @@ export function askAside(
     bridge.chatSideQuestion(slot, question).then((text) => {
       if (!dialog.isConnected) return;
       if (text === null) answer.textContent = 'Claude had no answer.';
-      else answer.innerHTML = renderMarkdown(text);
+      else {
+        answer.innerHTML = renderMarkdown(text);
+        answer.querySelectorAll<HTMLElement>('.chat-paste').forEach(withPasteCopy);
+      }
     }, (error: unknown) => {
       if (!dialog.isConnected) return;
       close();

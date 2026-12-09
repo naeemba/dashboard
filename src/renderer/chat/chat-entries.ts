@@ -100,16 +100,15 @@ function copyButton(className: string, title: string, face: () => Node, copy: ()
 }
 
 // Each paste key's button, by the key's command: what the key presses in the selected message.
-const PASTE_FACES: Record<PasteCopy, { className: string; title: string; face: string }> = {
+export const PASTE_FACES: Record<PasteCopy, { className: string; title: string; face: string }> = {
   'copy-rich': { className: 'chat-paste-rich', title: 'Copy as rich text, for Jira', face: 'Copy' },
   'copy-markdown': { className: 'chat-paste-markdown', title: 'Copy as markdown, for Notion and Slack', face: 'MD' },
 };
-export const PASTE_BUTTONS = { 'copy-rich': PASTE_FACES['copy-rich'].className, 'copy-markdown': PASTE_FACES['copy-markdown'].className };
 
 // A paste box's two buttons, beside its label: Copy as rich text for Jira, MD as the markdown Claude
 // wrote for Notion and Slack (chat-decision-20). Not `.chat-copy`, so the copy key's walk over code
-// blocks never lands on them; the paste keys walk these.
-function withPasteCopy(box: HTMLElement): void {
+// blocks never lands on them; the paste keys walk these. The /btw sheet draws its answer's with it too.
+export function withPasteCopy(box: HTMLElement): void {
   const source = box.dataset.source ?? '';
   box.querySelector('.chat-paste-head')?.append(...Object.entries(PASTE_FACES).map(([as, { className, title, face }]) =>
     copyButton(className, title, () => document.createTextNode(face), () => copyPaste(source, as as PasteCopy))));

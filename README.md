@@ -13,12 +13,12 @@ right](docs/screenshots/terminals.png)
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
-  Text written for pasting elsewhere, a ticket's Summary or a QA guide, is a box of its own with
-  Copy (rich text, pastes formatted into Jira) and MD (markdown, for Notion and Slack) on top, which
-  Alt+Shift+C and Alt+Shift+M press on the selected message. It runs with the project's own
-  CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says something began or
-  waits (a review started or held, a queued start started) wakes no turn of its own: main reads it
-  with the next report, result or message you type. [Chat](docs/chat/README.md)
+  It runs with the project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that
+  only says something began or waits (a review started or held, a queued start started) wakes no
+  turn of its own: main reads it with the next report, result or message you type. Text written for
+  pasting elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text,
+  pastes formatted into Jira) and MD (markdown, for Notion and Slack) on top, which Alt+Shift+C and
+  Alt+Shift+M press on the selected message. [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
   its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool

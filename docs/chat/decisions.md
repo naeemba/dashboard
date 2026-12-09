@@ -465,3 +465,6 @@ the notices around it.
   still gets readable text.
 - **Buttons always shown.** A paste box exists to be copied; hiding its buttons until hover saves
   nothing.
+- **A /btw answer gets the buttons too.** Main's session answers /btw and is told to write paste
+  blocks, so the sheet draws its boxes with both buttons (`chat-btw-view.ts`). The paste keys are
+  the screen's and not heard in the sheet; Tab reaches the buttons and Space presses one.
