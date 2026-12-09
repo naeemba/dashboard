@@ -442,6 +442,12 @@ describe('heavyRunGuard', () => {
     expect(reason(chain)).not.toContain('only once the job has ended');
   });
 
+  it('reads a heredoc body as text, and a body fed to a shell as its script (#603)', () => {
+    expect(reason("cat > notes.md <<'EOF'\ncd web && pnpm test\nEOF\nnpx vitest run src/a.test.ts")).toBeUndefined();
+    expect(reason("cat > notes.md <<'EOF'\ncd web && pnpm test\nEOF\npnpm lint")).toContain(`Register it with ${jobRunLine('pnpm lint')},`);
+    expect(reason("bash <<'EOF'\ncd web && pnpm test\nEOF")).toContain(`Register it with ${jobRunLine('cd web && pnpm test')},`);
+  });
+
   it('refuses a heavy run, handing back the job run line with its heavy part quoted whole', () => {
     expect(reason('cd web && pnpm test')).toContain(`Register it with ${jobRunLine('cd web && pnpm test')}`);
     expect(reason('pnpm check && git push --force origin main')).toContain(`Register it with ${jobRunLine('pnpm check')},`);

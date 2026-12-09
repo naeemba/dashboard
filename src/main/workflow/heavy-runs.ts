@@ -641,8 +641,7 @@ function besideRun(parts: readonly string[], named: (text: string) => boolean, s
   return ran ? cutShown(written(withoutIdleCds(root, side === 'after'))) : '';
 }
 
-// The commands of a line beside its heavy runs, as written, a heredoc's body and a NODE_OPTIONS heap
-// left out, each cut at LONGEST_SHOWN: what did not run either. `rest` is all of them once, in the
+// The commands of a line beside its heavy runs, as written, a NODE_OPTIONS heap left out, each cut at LONGEST_SHOWN: what did not run either. `rest` is all of them once, in the
 // line's order, for the refusal's opening. `before` stands before the
 // line's first heavy run, with the `cd`s that set its folder, and runs first in a call of its own;
 // `after` stands after it (`pnpm check && git push`), behind the `cd`s before the run that still hold
@@ -654,7 +653,7 @@ function besideRun(parts: readonly string[], named: (text: string) => boolean, s
 export const REDIRECT_AMPERSAND = /\d*>&\d*-?|&(?=>)/g;
 function restOfLine(command: string): { rest: string; before: string; after: string } {
   const named = (text: string) => text !== '' && !COMPOUND.test(text) && !wordsOf(text.replace(/^export\s+/, '')).every((word) => ASSIGNMENT.test(word));
-  const read = aroundRuns(withoutHeredocBodies(withoutHeap(command)).replace(REDIRECT_AMPERSAND, ''));
+  const read = aroundRuns(withoutHeap(command).replace(REDIRECT_AMPERSAND, ''));
   const parts = read.map((part) => part.replace(BRACKETS, '')).filter(named);
   const first = parts.findIndex(startsHeavyRun);
   const shown = (side: readonly string[]) => {
@@ -691,10 +690,13 @@ const runAfter = (after: string) => (after === '' ? '' : `Run \`${after}\` only 
 // guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
 // this, so the two never answer one command apart. The line is read with its literal variables
 // substituted (withLiterals), and the lines it hands back are too: only here, as a literal assignment
-// is a command of its own, so loneHeavyRun and onlyChecks never take a line holding one.
+// is a command of its own, so loneHeavyRun and onlyChecks never take a line holding one. A heredoc's
+// body is text a command reads, so it is dropped before anything reads the line (withoutHeredocBodies):
+// one holding `pnpm test` trips nothing and is never handed back, and one fed to `bash <<EOF` is kept
+// as the subshell it runs in.
 // `subagent` names registerLine's wait.
 function heavyRunAdvice(written: string, subagent: boolean): string | undefined {
-  const command = withLiterals(written);
+  const command = withoutHeredocBodies(withLiterals(written));
   const register = (line: string) => registerLine(line, subagent);
   if (leavesScope(command)) {
     return `Nothing ran: a command that leaves this pane's scope (systemd-run, cgroup.procs) is refused. A heavy run`

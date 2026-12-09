@@ -60,6 +60,8 @@ Now:
   `(cd web && pnpm test) && pnpm lint` keeps its brackets, as does the edit asked
   for first (`(cd web && sed -i … x.ts)`), or its call would leave the session in web.
   A bracket inside quotes (`sed -i "s/a)/b/"`) opens or closes no subshell.
+  A heredoc's body is text, never a run: `cat > notes.md <<'EOF'` holding
+  `pnpm test` trips nothing; one fed to `bash <<'EOF'` is read as its script.
   A `cd` behind a wrapper's bracket is handed back from its verb on, its bracket
   written by the subshell: `time (cd web && pnpm test)` is `cd web && pnpm test`.
   A pipe to `tail` reads the run's output and is not named. The edit never runs with
