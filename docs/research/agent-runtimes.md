@@ -19,7 +19,7 @@ The numbers behind that:
 
 - 245 of 642 non-test files under `src/` name Claude. Most of those name it in comments and
   prose, not in code. The real coupling is narrower but deep: **32 files import the Agent SDK**,
-  and the Claude screen (40 files in `src/renderer/chat/`) draws the SDK's own message shapes.
+  and the Claude screen (50 files in `src/renderer/chat/`) draws the SDK's own message shapes.
 - Of the 19 verbs the app needs (section 2), Codex CLI and Gemini CLI each have 18 with a
   documented route, and OpenCode 17. The count does not separate them; the catches do. Gemini
   throws away a running turn when a message arrives, OpenCode changed its whole API in V2. None
@@ -254,7 +254,7 @@ What each lacking verb costs, at the feature level:
 
 ### 5.1 Main must stay on Claude
 
-Main is a Claude screen: an SDK `query()` whose messages the renderer draws as they come (40
+Main is a Claude screen: an SDK `query()` whose messages the renderer draws as they come (50
 files in `src/renderer/chat/`, the bridge typed with SDK types). A main on Codex means a second
 renderer for app-server items, or a translation of every item into the SDK's shapes, which then
 breaks each time either side changes. Main's prompt also leans on `SendMessage` to other mains,
