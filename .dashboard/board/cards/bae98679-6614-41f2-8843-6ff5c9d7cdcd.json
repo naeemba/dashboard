@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-10T17:19:51.427Z",
-  "updatedAt": "2026-12-11T22:19:05.148Z",
+  "updatedAt": "2026-12-11T22:31:29.179Z",
   "branch": "research-v3-agent-runtimes-behind-one-inter",
-  "column": "Doing",
+  "pullRequest": 628,
+  "comments": [
+    {
+      "at": "2026-12-11T22:31:29.138Z",
+      "body": "Pull request #628 opened: Research: agent runtimes behind one interface (Codex, Gemini, OpenCode) https://github.com/naeemba/dashboard/pull/628"
+    }
+  ],
+  "column": "Review",
   "order": 0
 }
