@@ -208,7 +208,7 @@ Counted from the table, a verb is supported when it has a documented route:
 | | Claude Code | Codex CLI | Gemini CLI | OpenCode |
 |---|---|---|---|---|
 | Verbs with a documented route (of 19) | 17 (+2 the app uses but the docs read do not show) | 18 | 18 | 17 |
-| Verb with a catch a worker hits | none | 11 guard: trust first | 3 send: aborts the turn; 9 instruct: replace only | 7 events: drops; whole API: V2 churn |
+| Verb with a catch a worker hits | none | 11 guard: trust first; 12 ask: no auto mode; 15 usage: app-server only | 3 send: aborts the turn; 9 instruct: replace only | 7 events: drops; whole API: V2 churn |
 | Models | Claude only; non-Claude through a gateway is unsupported [CC-gateway] | OpenAI, and any Responses-API endpoint [CX-ref] | Gemini only [GM-config] | any, from models.dev; Claude plans only through the real Claude Code binary [OC-claude] |
 
 **Terms.** Anthropic does not allow a third-party product to offer claude.ai login or plan limits,
@@ -358,9 +358,10 @@ implementation, shaped by Claude, and stage 3 rewrites it.
 Main, the Claude screen, the review loop and the budget have no clean mapping, and moving them
 buys nothing for a user whose main stays on Claude anyway. **Conditional go on stages 1 and 3
 together**, workers only, Codex first, once stage 0 names a user who wants it. Codex is the pick:
-every worker verb has a documented route with no catch but the hook trust step (guard with a
-reason, approvals as values, steering, interrupt, resume, plan rate limits), where Gemini drops a
-turn on `send` and OpenCode's API just changed under it.
+every worker verb has a documented route and it has the fewest catches: hooks need trusting,
+there is no `auto` mode (5.4), and plan rate limits come only from the app-server, stage 4 (5.3).
+Guard with a reason, interrupt and resume work in stage 3; approvals as values and steering
+wait for stage 4 too. Gemini drops a turn on `send` and OpenCode's API just changed under it.
 
 Before stage 3, check three things by hand, since no source settles them:
 
