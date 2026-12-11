@@ -203,7 +203,10 @@ and config keys [OC-migrate]. "No source" means none was found.
 | 18 context | `getContextUsage` (in the SDK the app pins; not in the docs read: no source) | `thread/tokenUsage/updated` [CX-app] | ACP `usage_update` (used and size) [GM-acp-src] | no source |
 | 19 workflow | the `Workflow` tool the app's `/pr-loop` runs (not in the docs read: no source) | no source | no source | no source |
 
-Counted from the table, a verb is supported when it has a documented route:
+Counted from the table, a verb is supported when it has a documented route, even for only part of
+what the app needs (Codex's history folder with an unpublished format, Gemini's usage without
+remaining quota). Counted strictly the figures drop, which is one more reason they do not
+separate the runtimes:
 
 | | Claude Code | Codex CLI | Gemini CLI | OpenCode |
 |---|---|---|---|---|
