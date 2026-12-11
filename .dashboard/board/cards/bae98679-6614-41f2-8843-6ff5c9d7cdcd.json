@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-10T17:19:51.427Z",
-  "updatedAt": "2026-12-11T22:31:29.179Z",
+  "updatedAt": "2026-12-11T22:40:38.566Z",
   "branch": "research-v3-agent-runtimes-behind-one-inter",
   "pullRequest": 628,
   "comments": [
     {
       "at": "2026-12-11T22:31:29.138Z",
       "body": "Pull request #628 opened: Research: agent runtimes behind one interface (Codex, Gemini, OpenCode) https://github.com/naeemba/dashboard/pull/628"
+    },
+    {
+      "at": "2026-12-11T22:40:38.566Z",
+      "body": "Review loop converged, ready to merge: 1 round, 4 findings fixed and 0 rejected (chat file count, Codex catches, effort example needs value-level capabilities, how partly sourced verbs are counted). CI passed on the head commit. Nothing left open."
     }
   ],
   "column": "Review",
