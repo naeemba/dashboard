@@ -232,7 +232,9 @@ There are two differences from a plain toggle, and the registry has to take both
 
 - **A toggle is per user or project; a capability is per session.** Main on Claude and a worker on
   Codex sit in the same project. `pane model w2 --effort max` must refuse for the Codex pane and
-  work for the Claude one, so the predicate takes the session, not the project.
+  work for the Claude one, so the predicate takes the session, not the project. Codex does have
+  verb 2, with its own set of efforts [CX-ref], so presence is not enough here: the registry
+  declares the values too (`choose: { efforts, modes, models }`) and the predicate checks them.
 - **Hide in the UI, refuse at the doors.** The UI hides what no session in view can do, like a
   toggle. The CLI and MCP refuse per session with the reason, per errors-rule-1, the predicate
   exported from the registry. Example: `pane send w3 "also run the tests"` to a Gemini worker
