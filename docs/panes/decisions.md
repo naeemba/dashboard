@@ -142,7 +142,7 @@ still records `[]`, and a kept shell's `['-l']` is read back as `[]`
 `-ilc` panes (editor, agents) are a separate case: they run a command, not
 the user's own prompt.
 
-## panes-decision-3: A pane host of another build is replaced whenever it holds no shell
+## panes-decision-3: A pane host of another build is replaced at launch, and once it holds no shell after it
 
 A rebuild with a node-pty fix (#629) was installed and the app restarted, but
 the host from the build before kept running. Its protocol version was the
