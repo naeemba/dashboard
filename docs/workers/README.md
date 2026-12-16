@@ -111,11 +111,14 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `session-requests.ts` (tested in `session-requests-turn-failed.test.ts`),
   a kept shell's id mapped once by `own-pane.ts`, for every command naming its
   asker's own pane and for the browser door (workers-decision-14)
-- A turn that ends on the usage limit, waited out: the line read and the
-  state, hold and wake in `usage-limit.ts`, the hook's `--limit` in
-  `session-cli.ts` and `session-program.ts`, wired in `session-requests.ts`
-  (tested in `session-requests-usage-limit.test.ts`), the pane's bar in
-  `src/renderer/app/page.ts` (workers-decision-25)
+- A turn that ends on the usage limit, waited out: the line and transcript
+  entry read, and the state, hold and wake, in `usage-limit.ts`, the hook's
+  `--limit`, `--resets` and `--window` in `session-cli.ts` and
+  `session-program.ts`, the transcript's end read by `src/main/app/file-end.ts`,
+  the queue's words in `budget-hold.ts`, wired in `session-requests.ts`
+  (tested in `session-requests-usage-limit.test.ts`), the frame's words in
+  `src/renderer/app/page.ts`, read back through `pane:limits`
+  (workers-decision-25)
 - Which project a session command asks for: `asking-slot.ts`, its folder's,
   else its pane's (`DASHBOARD_PANE_PROJECT`), else the one the pane id names
 - The watchdog over every session the app runs, main's included, on the stall
@@ -237,21 +240,33 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   row in `review queued behind the usage cap` (`budget-hold.ts`).
 - Given a worker whose turn ends on `You've hit your 5-hour limit · resets
   4:40pm (Asia/Tehran)`, when its StopFailure hook runs `session failed`, then
-  `pane list`, `pane status` and the pane's bar say `usage limit until 16:40`
-  (the reset in the machine's clock), its main is told once with nothing to
-  answer, however many turns the limit ends meanwhile, and it is neither
-  stalled nor interrupted while it waits (workers-decision-25).
+  `pane list`, `pane status`, Alt+W and the pane's frame, main's included,
+  say `usage limit until 4:40pm` (the reset in the machine's clock, as a Claude
+  screen says it), its main is told once with nothing to answer, however many
+  turns the limit ends meanwhile, and it is neither stalled nor interrupted
+  while it waits. A reload or a pane rebuilt keeps the words
+  (workers-decision-25).
+- Given a turn that ends on a `server_error`, or on a `rate_limit` whose
+  transcript's last limit line is days old, then no limit is read: only a
+  `rate_limit` entry minutes old counts, its own `resetsAt` is the reset, and
+  no reset waits past 7 days. One model's limit (`seven_day_opus`) holds its
+  pane, not the queue (workers-decision-25).
 - Given a worker stopped on the usage limit, when a slot frees before the
   reset, then nothing starts: `pane queue` ends in `held: Claude's usage limit
-  is reached until 16:40`, a `pane run` is refused with it, and each main with
-  a start held is told as the usage cap tells it. The hold outlasts the worker
-  being let go of, and the queue starts again a minute past the reset with
-  that worker gone too (workers-decision-25).
+  is reached until 4:40pm`, a `pane run` is refused with it, and each main with
+  a start held is told so in those words, information only, never the usage
+  cap's waking line. The hold outlasts the worker being let go of, and the
+  queue starts again two minutes past the reset with that worker gone too
+  (workers-decision-25). A limit hit on the app's own question holds the queue
+  as well, and that pane gets no `continue`.
 - Given a worker stopped on the usage limit, when the reset is a minute past,
   then the app sends it `continue`, saying a workflow the limit stopped, a
   review loop among them, is resumed from its run id, not started again; the
-  bar's words go and the queue starts again. A turn it began past the reset,
-  the CLI's own wait or yours, calls the `continue` off (workers-decision-25).
+  bar's words go and the queue starts again. A turn it began meanwhile, the
+  CLI's own wait or a prompt you typed, is never typed `continue`; it ends well
+  and is forgotten, or on the limit again. One woken too early, a clock ahead,
+  is woken again 2, then 4, then 8 minutes later, telling main nothing new
+  (workers-decision-25).
 - Given a turn that ends on `rate_limit` with no limit line, a server limiting
   requests, then it is logged and not resumed, as before (workers-decision-14).
 - Given q1 waiting on its --after card and q2 for a slot in api, when main runs
