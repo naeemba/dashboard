@@ -507,7 +507,7 @@ table.handle('settings:read', () => ({ settings, shellCommand }));
 const updates = updateActions({
   table, send: (channel, view) => liveWindow()?.webContents.send(channel, view), running: __BUILD_VERSION__,
   enabled: () => settings.updates.check, log: (draft) => logStore.log(draft),
-  terminals: { older: shellHost.runsOlderBuild, replace: shellHost.replace },
+  terminals: { older: shellHost.runsOlderBuild, replace: shellHost.replace }, quitUnasked,
 });
 // Whether the terminals run another version, said once the pane host has answered and on each change.
 shellHost.watchBuild(updates.pushView);
@@ -535,7 +535,7 @@ const pane = paneActions({
   endClaim: (projectPath, index) => worktrees.takePane(projectPath, index, ''),
   agentIn, screenIn: workerScreens.has, prompt: promptPane, modelsUnder: (key) => session.models(key), configure: (key, change) => session.configure.call({ slot: key, change }),
   programRunsIn: (id) => runsAProgram(panes.foregroundOf(id), panes.startedWith.get(id)),
-  kept: shellHost.adopt, listenTo: panes.listenTo, screensBack: workerScreens.comeBack,
+  kept: shellHost.adopt, ended: shellHost.endedAtLaunch, listenTo: panes.listenTo, screensBack: workerScreens.comeBack,
   unclaimed: shellHost.unclaimed, keep: shellHost.keep, killKept: shellHost.killKept, pruneLeases: () => leases.prune(shellHost.liveKeys()), inSession: (projectPath) => projectPath === MANAGER_FOLDER || claudeSessions.launchedWith(projectPath),
   takeResume: claudeSessions.takeResume, owedResumes: claudeSessions.owedResumes, moveResume: claudeSessions.moveResume,
   worktrees: worktrees.entries, panesBeforeLaunch: agentPanesBeforeLaunch, realPath, givePane: giveCardPane,
@@ -778,19 +778,30 @@ const sessions = listenForSessions(
   () => announceSocket(app.getPath('userData'), sessionSocket, failures.hold),
 );
 
+// One last reading before the shells die, so a conversation started or cleared since the last sweep is
+// the one the next launch resumes. A reading that fails still quits, on the last sweep's. Then the update
+// Restart armed, if it was what asked to quit. First the browser stops writing its tabs, so the ones the
+// window takes down with it, an update's relaunch included, come back next launch.
+async function quitSteps(): Promise<void> {
+  browser.quitting();
+  const placement = await tokenUsage.placeNow().catch(() => null);
+  if (placement !== null) claudeSessions.placed(placement);
+  await updates.beforeQuit();
+}
+
+// The quit update.rebuilt restarts the app with, once it has asked for the relaunch: the quit's steps,
+// unasked.
+function quitUnasked(): void {
+  void quitSteps().finally(() => {
+    liveWindow()?.destroy();
+    app.quit();
+  });
+}
+
 function createWindow(): void {
   mainWindow = openAppWindow({
     background: windowBackground(settings), seeThrough: isSeeThrough(settings), zoom: settings.zoom,
-    // One last reading before the shells die, so a conversation started or cleared since the last sweep
-    // is the one the next launch resumes. A reading that fails still quits, on the last sweep's. Then the
-    // update Restart armed, if it was what asked to quit. First the browser stops writing its tabs, so the
-    // ones the window takes down with it, an update's relaunch included, come back next launch.
-    async beforeQuit() {
-      browser.quitting();
-      const placement = await tokenUsage.placeNow().catch(() => null);
-      if (placement !== null) claudeSessions.placed(placement);
-      await updates.beforeQuit();
-    },
+    beforeQuit: quitSteps,
     loaded: () => { failures.drain(); checkReviewLoop(sayReviewLoop); }, shellsDieAtQuit: panes.workDiesAtQuit, editorDiesAtQuit: panes.editorDiesAtQuit, quitCancelled: updates.quitCancelled,
     isBrowserTab: browser.owns,
   });

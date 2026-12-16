@@ -1,6 +1,6 @@
 #!/bin/sh
-# Rebuild Dashboard and swap the new build into place, without touching the running app. It is not
-# launched and not quit; the next restart picks the change up. On a mac that place is
+# Rebuild Dashboard and swap the new build into place. The script never launches or quits the app: the
+# running app sees its install replaced and restarts onto it by itself (update.rebuilt). On a mac that place is
 # /Applications/Dashboard.app; on Linux it is ~/.local/opt/dashboard, whose Dashboard executable a desktop entry of your own can run;
 # on Windows (Git Bash) it is %LOCALAPPDATA%\Programs\Dashboard, beside and apart from a Squirrel install.
 # It stops, before installing or building, if an app is running out of this checkout.
@@ -73,14 +73,8 @@ grep -a -q -F "$stamp" "$staged/$resources/app.asar" || { rm -rf "$staged"; echo
 [ -d "$staged/$resources/app.asar.unpacked" ] || { rm -rf "$staged"; echo "Stopped: the build has no app.asar.unpacked (asar unpacks nothing when the build path holds a dot folder: $repo); $installed is unchanged."; exit 1; }
 # The command bundles run under plain node, where electron is not there to load (scripts/command-bundles.mjs).
 refusal=$(node scripts/command-bundles-step.mjs "$staged/$resources/app.asar.unpacked/.vite/build") || { rm -rf "$staged"; echo "Stopped: $refusal; $installed is unchanged."; exit 1; }
-# Windows refuses to rename a folder whose Dashboard.exe is running; stop then, with the installed build in place.
-if [ -d "$installed" ]; then
-  mv "$installed" "$previous" || { rm -rf "$staged"; echo "Stopped: could not move $installed aside (on Windows, a Dashboard running from it holds it); it is unchanged. Quit it yourself and run this again."; exit 1; }
-fi
-# A virus scanner still reading the new Dashboard.exe can fail this rename on Windows: put the old build back.
-mv "$staged" "$installed" || { [ -d "$previous" ] && mv "$previous" "$installed"; rm -rf "$staged"; echo "Stopped: could not move the new build into $installed; it is as it was before this run."; exit 1; }
-rm -rf "$previous"
-
+# Before the swap: the running app restarts onto the new build once it sees it (docs/updates), and a
+# rebuild run in one of its panes ends with that pane, so the swap is the last step that matters.
 # The `dashboard` command for any terminal: no words print its usage, `dashboard <noun> ...` runs the
 # command entry under node (docs/command). Written beside and renamed over, never through: the old
 # launcher was a symlink to the app's executable, and writing through it would overwrite the app.
@@ -110,4 +104,12 @@ if [ -n "$windows" ]; then
   DASHBOARD_EXE=$(cygpath -w "$installed/$executable") powershell.exe -NoProfile -Command '$l = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Dashboard (rebuild).lnk"; $s = (New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath = $env:DASHBOARD_EXE; $s.WorkingDirectory = Split-Path $env:DASHBOARD_EXE; $s.Save()'
 fi
 
-echo "Installed $stamp in $installed, and $launcher. The running app is untouched — restart it when you are ready."
+# Windows refuses to rename a folder whose Dashboard.exe is running; stop then, with the installed build in place.
+if [ -d "$installed" ]; then
+  mv "$installed" "$previous" || { rm -rf "$staged"; echo "Stopped: could not move $installed aside (on Windows, a Dashboard running from it holds it); it is unchanged. Quit it yourself and run this again."; exit 1; }
+fi
+# A virus scanner still reading the new Dashboard.exe can fail this rename on Windows: put the old build back.
+mv "$staged" "$installed" || { [ -d "$previous" ] && mv "$previous" "$installed"; rm -rf "$staged"; echo "Stopped: could not move the new build into $installed; it is as it was before this run."; exit 1; }
+rm -rf "$previous"
+
+echo "Installed $stamp in $installed, and $launcher. A running Dashboard restarts onto it within seconds, its terminals included."

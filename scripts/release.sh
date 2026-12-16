@@ -5,8 +5,8 @@
 #   scripts/release.sh <bump> --readme-ok     the same, past a README.md the changes since the last tag left alone
 #   scripts/release.sh --resume <run id>      watch a run already started (or finished), install it
 #
-# It never quits, starts or restarts the running app (workflow-rule-1): rebuild.sh only swaps the
-# installed build, and the new one shows on the next restart.
+# It never quits, starts or restarts the running app itself (workflow-rule-1): rebuild.sh only swaps
+# the installed build, and the running app restarts onto it by itself (update.rebuilt).
 set -eu
 
 cd "$(dirname "$0")/.."
