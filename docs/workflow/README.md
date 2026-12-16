@@ -143,7 +143,7 @@ out of this checkout (`scripts/no-running-app.mjs`, before anything there is rew
 main, runs `pnpm install --frozen-lockfile`, the three checks and `scripts/rebuild.sh`, which stops
 unless the installed `app.asar` carries the new `<version>+<commit>` stamp and has its
 `app.asar.unpacked` beside it, and prints the version,
-the release URL and "restart the app when ready". It never quits or restarts the running app. A
+the release URL and that the running app restarts onto it by itself (`update.rebuilt`). A
 leg GitHub gave no runner (cancelled with no step run, as the macOS leg was in four releases to
 2026-12-03) does not hold the release back: the publish job publishes without it, its download line
 says "coming shortly", and release.sh installs and names the leg still retrying. The Release retry

@@ -141,4 +141,4 @@ release=$(retry gh release view "$tag" --json url --jq .url) || release="the Rel
 echo
 echo "Released $tag: $release"
 [ -z "$late" ] || echo "Released without $late, which GitHub gave no runner: the Release retry workflow keeps re-running it, and its files join the release when it builds."
-echo "Restart the app when ready."
+echo "The running app restarts onto it by itself."
