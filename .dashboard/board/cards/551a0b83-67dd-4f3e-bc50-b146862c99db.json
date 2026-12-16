@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-16T09:04:17.621Z",
-  "updatedAt": "2026-12-16T09:04:17.623Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-12-16T09:04:27.717Z",
+  "branch": "after-a-rebuild-the-app-restarts-itself-on",
+  "column": "Doing",
+  "order": 1
 }
