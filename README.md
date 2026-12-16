@@ -27,7 +27,7 @@ right](docs/screenshots/terminals.png)
   holds them to 4 running in a project and 8 in all (`workers.cap`, `workers.totalCap`); a start
   past either is queued and starts when a slot frees. When the usage cap holds the queue, main and
   the status bar hear it once, with the usage, the cap and the `budget --cap` that lets it go, and
-  again when it does. A worker stopped on Claude's usage limit reads `usage limit until 16:40`,
+  again when it does. A worker stopped on Claude's usage limit reads `usage limit until 4:40pm`,
   holds the queue until then, and is sent `continue` after the reset. `--model`, `--effort` and
   `--mode` on `pane start`, `pane run` and `board ship` choose what the worker runs on
   (`workers.model` and `workers.effort` are the defaults, set by

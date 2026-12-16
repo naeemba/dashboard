@@ -8,7 +8,8 @@ import { PAUSE_CEILING_MS } from './done-report';
 // workers popup lists them. Main builds the list from what `pane list` already reads
 // (session-lines.ts); the decisions about it are here so both ends agree.
 
-export type WorkerStatus = 'working' | 'stalled' | 'paused' | 'blocked' | 'done' | 'idle';
+// `limited` is one waiting out the usage limit (usage-limit.ts).
+export type WorkerStatus = 'working' | 'stalled' | 'paused' | 'limited' | 'blocked' | 'done' | 'idle';
 
 // What a worker's Stop hook said its session still waits on: background tasks in flight (shells,
 // subagents, monitors, workflows) and wakeups scheduled (CronCreate, ScheduleWakeup, /loop). Claude
@@ -82,14 +83,15 @@ export type DispatchedWorker = {
   about: string;
   status: WorkerStatus;
   // What the row says in place of the status: what a paused worker waits on, as waitingText says it,
-  // or how long a stalled one has been silent, as `pane list` says it (stall.ts).
+  // how long a stalled one has been silent, as `pane list` says it (stall.ts), or until when a limited
+  // one waits.
   detail?: string;
   // When a stalled one went silent, its last hook, for the manager's Needs you.
   silentSince?: number;
 };
 
 // The order the count and the popup give the states in: what still runs first, what is finished last.
-const ORDER: readonly WorkerStatus[] = ['working', 'stalled', 'paused', 'blocked', 'done', 'idle'];
+const ORDER: readonly WorkerStatus[] = ['working', 'stalled', 'paused', 'limited', 'blocked', 'done', 'idle'];
 
 // What a worker is doing now. Its agent gone, it is idle whatever its hooks last said: the pane is a
 // shell again. Running, a pause if its Stop hook said it waits on something, else its hooks' last

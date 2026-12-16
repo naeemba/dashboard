@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
-import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderNotifyArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, retriesInOlderWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
+import { ciWords, conflictedLine, conflictedWords, hookArguments, landedLine, landedWords, olderHookArguments, outsidePaneRefusal, parseSessionCommand, promptInputArguments, readsHookInput, refusedForItsWords, stopInputArguments, stopWaiting, toolInputArguments } from './session-cli';
 
 describe('parseSessionCommand', () => {
   it('reads the two commands that take nothing', () => {
@@ -267,7 +267,7 @@ describe('stopInputArguments', () => {
     expect(parseSessionCommand(['notify', '2:3', 'running', '--tool-started', 'toolu_1'])).toEqual({ ok: true, command: { kind: 'notify', id: '2:3', state: 'running' } });
     expect(parseSessionCommand(['notify', '2:3', 'blocked', '--tool-ended', 'toolu_1'])).toEqual({ ok: true, command: { kind: 'notify', id: '2:3', state: 'blocked' } });
     // An app from before the tool flags is sent the bare running.
-    expect(olderNotifyArguments(sent)).toEqual(['notify', '2:3', 'running']);
+    expect(olderHookArguments(sent)).toEqual(['notify', '2:3', 'running']);
   });
 
   it('sends a long report whole, so `pane report` can answer all of it', () => {
@@ -286,7 +286,7 @@ describe('stopInputArguments', () => {
     expect(sent).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0', '--tasks', 'sleep 25', '--shells', '1', '--last-message', 'started']);
     expect(parseSessionCommand(sent)).toMatchObject({ ok: true, command: { waiting: { background: 1, scheduled: 0, tasks: ['sleep 25'] } } });
     // An app from before the names is sent the counts alone.
-    expect(olderNotifyArguments(sent)).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0']);
+    expect(olderHookArguments(sent)).toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0']);
     expect(hookArguments(['notify', '2:3', 'done', '--stop-input'], undefined)).toEqual(['notify', '2:3', 'done']);
     expect(hookArguments(['list', '--all'], undefined)).toEqual(['list', '--all']);
     // A StopFailure hook's: the error type, `unknown` when its input names none.
@@ -303,23 +303,75 @@ describe('stopInputArguments', () => {
 
   // An app from before the last message is still sent the counts, which turn the pane.
   it('drops the words an older app refuses, and keeps the rest', () => {
-    expect(olderNotifyArguments(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0', '--last-message', 'started']))
+    expect(olderHookArguments(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0', '--last-message', 'started']))
       .toEqual(['notify', '2:3', 'done', '--background', '1', '--scheduled', '0']);
-    expect(olderNotifyArguments(['notify', '2:3', 'running', '--prompt-source', 'user', '--handed', 'yes'])).toEqual(['notify', '2:3', 'running']);
-    expect(olderNotifyArguments(['send', '2:3', '--last-message'])).toEqual(['send', '2:3', '--last-message']);
+    expect(olderHookArguments(['notify', '2:3', 'running', '--prompt-source', 'user', '--handed', 'yes'])).toEqual(['notify', '2:3', 'running']);
+    expect(olderHookArguments(['send', '2:3', '--last-message'])).toEqual(['send', '2:3', '--last-message']);
   });
 
   it('sends a notify again in older words only for a refusal of its words, and only when they differ', () => {
     const grown = ['notify', '2:3', 'done', '--last-message', 'started'];
-    const older = olderNotifyArguments(grown);
+    const older = olderHookArguments(grown);
     const refusal = parseSessionCommand(['notify', '2:3', 'done', '--background', 'two', '--scheduled', '0']);
     const wordsRefused = { ok: false, output: refusal.ok ? '' : refusal.message };
     // This build's spelling and the one before.
-    expect(retriesInOlderWords(wordsRefused, grown, older)).toBe(true);
-    expect(retriesInOlderWords({ ok: false, output: 'session notify takes nothing after its state, except --stop-input after done' }, grown, older)).toBe(true);
-    expect(retriesInOlderWords(wordsRefused, older, older)).toBe(false);
-    expect(retriesInOlderWords({ ok: false, output: '2:3 is not open' }, grown, older)).toBe(false);
-    expect(retriesInOlderWords({ ok: true, output: '' }, grown, older)).toBe(false);
+    expect(refusedForItsWords(wordsRefused, grown, older)).toBe(true);
+    expect(refusedForItsWords({ ok: false, output: 'session notify takes nothing after its state, except --stop-input after done' }, grown, older)).toBe(true);
+    expect(refusedForItsWords(wordsRefused, older, older)).toBe(false);
+    expect(refusedForItsWords({ ok: false, output: '2:3 is not open' }, grown, older)).toBe(false);
+    expect(refusedForItsWords({ ok: true, output: '' }, grown, older)).toBe(false);
+  });
+
+  it('sends a failed again in older words when an app from before the usage limit refuses them', () => {
+    const grown = ['failed', '2:3', '--project', '/work/api', '--error', 'rate_limit', '--limit', LIMIT_LINE, '--resets', '1796385600000'];
+    const older = olderHookArguments(grown);
+    expect(older).toEqual(grown.slice(0, 6));
+    // What the build before this one refused them with.
+    const refusal = { ok: false, output: 'pane failed takes --project <folder> --error <type> [--limit <line>] after its id' };
+    expect(refusedForItsWords(refusal, grown, older)).toBe(true);
+  });
+});
+
+// The usage limit a StopFailure hook reads for the app (usage-limit.ts).
+const LIMIT_LINE = "You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)";
+describe('a failed turn\'s usage limit', () => {
+  const given = ['failed', '2:1', '--project', '/work/api', '--failure-input'];
+  const now = Date.UTC(2026, 11, 15, 12, 43, 42);
+  const resetsAt = Date.UTC(2026, 11, 15, 13, 10);
+  const entry = (error: string, at: number) => JSON.stringify({
+    error, isApiErrorMessage: true, timestamp: new Date(at).toISOString(),
+    apiErrorParams: { rate_limit_info: { resetsAt: resetsAt / 1000, rateLimitType: 'five_hour' } },
+    message: { content: [{ type: 'text', text: LIMIT_LINE }] },
+  });
+  const words = (input: Record<string, unknown>, transcript = '') => hookArguments(given, JSON.stringify(input), () => transcript, now).slice(6);
+
+  it('carries the line from the input\'s last message or details, and the reset and window from a fresh entry', () => {
+    expect(words({ error: 'rate_limit', last_assistant_message: LIMIT_LINE })).toEqual(['--limit', LIMIT_LINE]);
+    expect(words({ error: 'rate_limit', error_details: LIMIT_LINE })).toEqual(['--limit', LIMIT_LINE]);
+    expect(words({ error: 'rate_limit', transcript_path: '/t.jsonl' }, `{"type":"user"}\n${entry('rate_limit', now - 5_000)}\n`))
+      .toEqual(['--limit', LIMIT_LINE, '--resets', String(resetsAt), '--window', 'five_hour']);
+  });
+
+  it('carries nothing for another error, or a transcript whose limit is an old one', () => {
+    // Before, a 500 read the transcript's last limit line, and a weekly one from days ago held the queue for a year.
+    expect(words({ error: 'server_error', last_assistant_message: 'API Error: 500', transcript_path: '/t.jsonl' }, entry('rate_limit', now - 5_000))).toEqual([]);
+    expect(words({ error: 'rate_limit', transcript_path: '/t.jsonl' }, entry('rate_limit', now - 12 * 24 * 3_600_000))).toEqual([]);
+  });
+
+  it('parses the limit, its reset and window, reads past a flag it does not know, and refuses words out of shape', () => {
+    const head = ['failed', '2:1', '--project', '/work/api', '--error', 'rate_limit'];
+    const failed = (limit?: object) => ({ ok: true, command: { kind: 'failed', id: '2:1', project: '/work/api', error: 'rate_limit', ...(limit && { limit }) } });
+    expect(parseSessionCommand([...head, '--limit', LIMIT_LINE])).toEqual(failed({ line: LIMIT_LINE }));
+    expect(parseSessionCommand([...head, '--limit', LIMIT_LINE, '--resets', '1796385600000', '--window', 'five_hour', '--later', 'x']))
+      .toEqual(failed({ line: LIMIT_LINE, resetsAt: 1796385600000, window: 'five_hour' }));
+    for (const refused of [
+      [...head, '--limit'],
+      [...head, '--limit', ''],
+      [...head, '--limit', LIMIT_LINE, 'extra'],
+      [...head, '--limit', LIMIT_LINE, '--resets', 'soon'],
+      [...head, '--resets', '1796385600000'],
+      ['failed', '2:1', '--error', 'rate_limit', '--project', '/work/api'],
+    ]) expect(parseSessionCommand(refused).ok).toBe(false);
   });
 });
 

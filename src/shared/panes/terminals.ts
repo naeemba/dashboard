@@ -35,9 +35,10 @@ export function terminalId(slot: number, index: number): string {
 // bar and of a folded bar is what a narrow pane drops first. Then the number, then the checkout.
 // The editor and the main session have names rather than numbers: neither is one of the workers, and
 // `terminal 1` beside a column of workers would read as the first of them.
-export function paneLabel(index: number, branch?: string, name?: string): string {
+// `after` is what follows the number: the checkout on the status bar, the usage limit on a frame.
+export function paneLabel(index: number, after?: string, name?: string): string {
   const base = index === EDITOR_INDEX ? 'nvim' : index === MAIN_INDEX ? 'main' : `terminal ${index + 1}`;
-  return [name, base, branch].filter((part) => part !== undefined).join(' · ');
+  return [name, base, after].filter((part) => part !== undefined).join(' · ');
 }
 
 const NAME_LIMIT = 40;

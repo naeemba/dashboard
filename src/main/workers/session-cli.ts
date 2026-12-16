@@ -10,7 +10,8 @@ import type { PaneKind } from '../../shared/panes/pane-kind';
 import { EFFORTS, PERMISSION_MODES, typedChoice, type WorkerChoice } from '../../shared/workers/worker-choice';
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
-import { limitLine } from './usage-limit';
+import { parsedJson } from '../app/parsed-json';
+import { limitInTranscript, limitLine, type LimitRead } from './usage-limit';
 import { isFilledText, isProcessId } from '../actions/input';
 import { isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
@@ -59,8 +60,8 @@ export type SessionCommand =
   // What a StopFailure hook calls: the pane's turn ended on an API error of that type (turn-failures.ts).
   // `project` is the folder of the project the session's pane was spawned in, which maps an id kept
   // through a restart to the pane as this run numbers it.
-  // `limit` is the CLI's usage limit line the turn ended with, when it was one (usage-limit.ts).
-  | { kind: 'failed'; id: string; project: string; error: string; limit?: string };
+  // `limit` is the usage limit the turn ended on, when it was one (usage-limit.ts).
+  | { kind: 'failed'; id: string; project: string; error: string; limit?: LimitRead };
 
 // The verbs a session's hooks call, from wherever the session stands: notify (a worker's settings) and
 // failed (StopFailure, every session the app starts). Neither starts an app that has quit (reach-app.ts)
@@ -291,19 +292,30 @@ const TASKS_FLAG = '--tasks';
 const SHELLS_FLAG = '--shells';
 const WORKFLOWS_FLAG = '--workflows';
 const TRANSCRIPT_FLAG = '--transcript';
-// The usage limit line a failed turn ended with, which a `failed` grew and an app from before it refuses.
+// The usage limit a failed turn ended on, which a `failed` grew and an app from before it refuses: the
+// CLI's line, and its transcript entry's reset in epoch milliseconds and window (usage-limit.ts).
 const LIMIT_FLAG = '--limit';
+const RESETS_FLAG = '--resets';
+const WINDOW_FLAG = '--window';
 const GROWN_FLAGS = [
   LAST_MESSAGE_FLAG, PROMPT_SOURCE_FLAG, HANDED_FLAG, APP_ASKS_FLAG, TOOL_STARTED_FLAG, TOOL_NAME_FLAG, TOOL_ABOUT_FLAG, TOOL_ENDED_FLAG,
-  TASKS_FLAG, SHELLS_FLAG, WORKFLOWS_FLAG, TRANSCRIPT_FLAG, LIMIT_FLAG,
+  TASKS_FLAG, SHELLS_FLAG, WORKFLOWS_FLAG, TRANSCRIPT_FLAG, LIMIT_FLAG, RESETS_FLAG, WINDOW_FLAG,
 ];
 
-// Whether a refused notify is sent again in an older app's words (session-socket.ts): only when the
-// app refused it for its words, not for the pane or for being unreachable, and only when the older
-// words differ, or the same refusal comes back twice.
-export function retriesInOlderWords(reply: SessionReply, commandArguments: readonly string[], older: readonly string[]): boolean {
+// Whether a refused hook word, a notify or a failed, is sent again in an older app's words
+// (session-socket.ts): only when the app refused it for its words, not for the pane or for being
+// unreachable, and only when the older words differ, or the same refusal comes back twice.
+export function refusedForItsWords(reply: SessionReply, commandArguments: readonly string[], older: readonly string[]): boolean {
   return !reply.ok && older.length !== commandArguments.length
     && (reply.output.startsWith(NOTIFY_WORDS_REFUSED) || reply.output.startsWith(FAILED_WORDS_REFUSED));
+}
+
+// A hook's flag and value pairs, an odd last word read as empty. A flag this build does not know is read
+// past, never refused, so a hook that grows one needs no retry in older words (workers-decision-4).
+function flagPairs(words: readonly string[]): Map<string, string> {
+  const flags = new Map<string, string>();
+  for (let at = 0; at < words.length; at += 2) flags.set(words[at], words[at + 1] ?? '');
+  return flags;
 }
 
 // What a notify says after its state, as flag and value pairs. Every pair is optional, so a hook of any
@@ -312,8 +324,7 @@ export function retriesInOlderWords(reply: SessionReply, commandArguments: reado
 // command's retry in an older app's words again, as long as the flag takes a value: an odd number of
 // words is refused (workers-decision-4).
 function parseNotify(id: string, state: WorkerState, words: readonly string[]): Parsed {
-  const flags = new Map<string, string>();
-  for (let at = 0; at < words.length; at += 2) flags.set(words[at], words[at + 1] ?? '');
+  const flags = flagPairs(words);
   const background = flags.get('--background');
   const scheduled = flags.get('--scheduled');
   const counts = background !== undefined || scheduled !== undefined;
@@ -367,18 +378,10 @@ export function readsHookInput(commandArguments: readonly string[]): boolean {
     && INPUT_FLAGS.includes(`${commandArguments[2]} ${commandArguments[3]}`);
 }
 
-function parsedInput(input: string): unknown {
-  try {
-    return JSON.parse(input);
-  } catch {
-    return undefined;
-  }
-}
-
 // A Stop hook's input: the arguments the app is sent in place of --stop-input. No counts when the input
 // lacks either list, an older Claude Code, so the app falls back to its grace period.
 export function stopInputArguments(input: string): string[] {
-  const parsed = parsedInput(input);
+  const parsed = parsedJson(input);
   const waiting = stopWaiting(parsed);
   const { lastMessage, transcript } = hookTold(parsed);
   const option = (flag: string, value: string | undefined): string[] => (value === undefined ? [] : [flag, value]);
@@ -394,34 +397,32 @@ export function stopInputArguments(input: string): string[] {
 
 // The error type a StopFailure hook's input names, or `unknown` for an input that names none.
 function failureError(input: string | undefined): string {
-  const parsed = input === undefined ? undefined : parsedInput(input);
+  const parsed = input === undefined ? undefined : parsedJson(input);
   return isRecord(parsed) && isFilledText(parsed.error) ? parsed.error : 'unknown';
 }
 
-// The usage limit line a StopFailure hook's input says the turn ended with: its last message or its
-// details, else the last API error its transcript holds, read off the file's end by `transcriptTail`.
-function failureLimit(input: string | undefined, transcriptTail: (file: string) => string | undefined): string[] {
-  const parsed = input === undefined ? undefined : parsedInput(input);
-  if (!isRecord(parsed)) return [];
+// The usage limit a StopFailure hook's input says a `rate_limit` turn ended on: the line from its last
+// message or its details, else from its transcript's last API error while that is minutes old, and the
+// reset and window from that entry (usage-limit.ts's limitInTranscript). `transcriptEnd` reads the
+// file's end. Any other error is no limit, whatever an older line in the transcript says.
+function failureLimit(input: string | undefined, transcriptEnd: (file: string) => string, now: number): string[] {
+  const parsed = input === undefined ? undefined : parsedJson(input);
+  if (!isRecord(parsed) || parsed.error !== 'rate_limit') return [];
   const said = [parsed.last_assistant_message, parsed.error_details].map((text) => (typeof text === 'string' ? limitLine(text) : null));
   const transcript = parsed.transcript_path;
-  const line = said.find((each) => each !== null)
-    ?? (isFilledText(transcript) ? limitInTranscript(transcriptTail(transcript) ?? '') : null);
-  return line === null || line === undefined ? [] : [LIMIT_FLAG, line];
-}
-
-// The usage limit line of the last API error in a transcript's tail, null when that error is another.
-export function limitInTranscript(tail: string): string | null {
-  const last = tail.split('\n').findLast((line) => line.includes('"isApiErrorMessage":true'));
-  const entry = last === undefined ? undefined : parsedInput(last);
-  const content: unknown = isRecord(entry) && isRecord(entry.message) ? entry.message.content : undefined;
-  const first: unknown = Array.isArray(content) ? content[0] : undefined;
-  return isRecord(first) && typeof first.text === 'string' ? limitLine(first.text) : null;
+  const entry = isFilledText(transcript) ? limitInTranscript(transcriptEnd(transcript), now) : null;
+  const line = said.find((each) => each !== null) ?? entry?.line;
+  if (line === undefined) return [];
+  return [
+    LIMIT_FLAG, line,
+    ...(entry?.resetsAt === undefined ? [] : [RESETS_FLAG, String(entry.resetsAt)]),
+    ...(entry?.window === undefined ? [] : [WINDOW_FLAG, entry.window]),
+  ];
 }
 
 // A prompt hook's input: the arguments the app is sent in place of --prompt-input.
 export function promptInputArguments(input: string): string[] {
-  const { promptSource, handed, appAsks } = hookTold(parsedInput(input));
+  const { promptSource, handed, appAsks } = hookTold(parsedJson(input));
   return [
     ...(promptSource === undefined ? [] : [PROMPT_SOURCE_FLAG, promptSource]),
     ...(handed === true ? [HANDED_FLAG, 'yes'] : []),
@@ -432,7 +433,7 @@ export function promptInputArguments(input: string): string[] {
 // A tool hook's input: the arguments the app is sent in place of --tool-input. PreToolUse's names the
 // call starting, PostToolUse's and PostToolUseFailure's the call that ended.
 export function toolInputArguments(input: string): string[] {
-  const { toolStarted, toolEnded } = hookTold(parsedInput(input));
+  const { toolStarted, toolEnded } = hookTold(parsedJson(input));
   if (toolStarted !== undefined) return [TOOL_STARTED_FLAG, toolStarted.id, TOOL_NAME_FLAG, toolStarted.name, TOOL_ABOUT_FLAG, toolStarted.about];
   return toolEnded === undefined ? [] : [TOOL_ENDED_FLAG, toolEnded];
 }
@@ -494,18 +495,19 @@ export function hookTold(input: unknown): HookTold {
 
 // The arguments the app is sent for what was typed, with the hook's input read from stdin when it
 // asked for that: `input` is undefined when there was none to read, a terminal, which sends nothing.
-export function hookArguments(given: readonly string[], input: string | undefined, transcriptTail: (file: string) => string | undefined = () => undefined): string[] {
+export function hookArguments(given: readonly string[], input: string | undefined, transcriptEnd: (file: string) => string = () => '', now = Date.now()): string[] {
   if (!readsHookInput(given)) return [...given];
-  if (given[0] === 'failed') return [...given.slice(0, 4), ERROR_FLAG, failureError(input), ...failureLimit(input, transcriptTail)];
+  if (given[0] === 'failed') return [...given.slice(0, 4), ERROR_FLAG, failureError(input), ...failureLimit(input, transcriptEnd, now)];
   if (input === undefined) return given.slice(0, 3);
   if (given[2] === 'done') return [...given.slice(0, 3), ...stopInputArguments(input)];
   return [...given.slice(0, 3), ...(given[3] === TOOL_INPUT_FLAG ? toolInputArguments(input) : promptInputArguments(input))];
 }
 
-// The words an app from before the last message, the prompt source and the handoff takes for the same notify. A
-// rebuild swaps the command under an app still running the old build, which refuses those words, and
-// the pane would stay `running` with its main never told until the restart (workers-decision-4).
-export function olderNotifyArguments(commandArguments: readonly string[]): string[] {
+// The words an app from before the grown flags takes for the same notify or failed. A rebuild swaps
+// the command under an app still running the old build, which refuses those words, and the pane would
+// stay `running` with its main never told until the restart, or its failed turn never resumed
+// (workers-decision-4).
+export function olderHookArguments(commandArguments: readonly string[]): string[] {
   if (commandArguments[0] !== 'notify' && commandArguments[0] !== 'failed') return [...commandArguments];
   const older: string[] = [];
   for (let at = 0; at < commandArguments.length; at++) {
@@ -602,12 +604,18 @@ export function parseSessionCommand(commandArguments: readonly string[]): Parsed
     case 'failed': {
       const id = paneId(rest[0], 'failed');
       if (typeof id !== 'string') return id;
-      const [, projectFlag, project, errorFlag, error, limitFlag, limit] = rest;
-      const limitRead = rest.length === 5 || (rest.length === 7 && limitFlag === LIMIT_FLAG && !!limit);
-      if (!limitRead || projectFlag !== PROJECT_FLAG || !project || errorFlag !== ERROR_FLAG || !error) {
-        return refuse(`${FAILED_WORDS_REFUSED} ${PROJECT_FLAG} <folder> ${ERROR_FLAG} <type> [${LIMIT_FLAG} <line>] after its id`);
+      // Flag and value pairs, --project and --error first; a flag this build does not know is read past,
+      // as a notify's are, so the next one a hook grows needs no retry in older words.
+      const flags = flagPairs(rest.slice(1));
+      const [project, error, line, resets] = [PROJECT_FLAG, ERROR_FLAG, LIMIT_FLAG, RESETS_FLAG].map((flag) => flags.get(flag));
+      const resetsAt = Number(resets);
+      if (rest.length % 2 === 0 || rest[1] !== PROJECT_FLAG || rest[3] !== ERROR_FLAG || !project || !error || line === ''
+        || (resets !== undefined && (line === undefined || !Number.isSafeInteger(resetsAt)))) {
+        return refuse(`${FAILED_WORDS_REFUSED} ${PROJECT_FLAG} <folder> ${ERROR_FLAG} <type> [${LIMIT_FLAG} <line> [${RESETS_FLAG} <ms>] [${WINDOW_FLAG} <type>]] after its id`);
       }
-      return { ok: true, command: { kind: 'failed', id, project, error, ...(limit !== undefined && { limit }) } };
+      const window = flags.get(WINDOW_FLAG);
+      const limit = line === undefined ? undefined : { line, ...(resets !== undefined && { resetsAt }), ...(isFilledText(window) && { window }) };
+      return { ok: true, command: { kind: 'failed', id, project, error, ...(limit && { limit }) } };
     }
     default: return refuse(verb === undefined ? SESSION_USAGE : `no such command: ${verb}\n\n${SESSION_USAGE}`);
   }

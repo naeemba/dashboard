@@ -252,3 +252,8 @@ One line per merged change: date and why.
   main once, holds the pane queue and is sent `continue` after the reset: on 2026-12-15 review loops
   and workers hit the 5-hour limit, the queue kept starting work into it, and main restarted them by
   hand
+- 2026-12-16 — the usage limit is read only from a fresh `rate_limit` entry, with its own reset and
+  never past 7 days: a 500 read an old weekly limit line from the transcript and held the queue for
+  a year. One model's limit holds only its pane, a pane at work or woken early is typed no
+  `continue` every minute, the queue's notice no longer wakes main or blames the usage cap, and the
+  frame keeps the words through a reload, for main too and in Alt+W

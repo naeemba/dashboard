@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clockText, limitLine, limitResetsAt, usageLimits, WAKE_AFTER_MS } from './usage-limit';
+import { clockTime } from '../../shared/chat/chat-status';
+import { clockText, limitInTranscript, limitLine, limitResetsAt, usageLimits, WAKE_AFTER_MS } from './usage-limit';
 
 // 2026-12-15 12:43:42 UTC, 16:13 in Tehran (UTC+3:30), when the 5-hour limit was hit.
 const HIT = Date.UTC(2026, 11, 15, 12, 43, 42);
@@ -53,10 +54,35 @@ describe('limitResetsAt', () => {
   });
 });
 
+describe('limitInTranscript', () => {
+  // The shape Claude Code writes, from a real transcript.
+  const entry = (fields: Record<string, unknown>) => JSON.stringify({
+    error: 'rate_limit', apiError: 'usage_limit_reached', isApiErrorMessage: true, timestamp: new Date(HIT - 5_000).toISOString(),
+    apiErrorParams: { rate_limit_info: { status: 'rejected', resetsAt: RESET / 1000, rateLimitType: 'five_hour' } },
+    message: { content: [{ type: 'text', text: FIVE_HOUR }] }, ...fields,
+  });
+
+  it('reads a fresh rate_limit entry: its line, its own reset and its window', () => {
+    expect(limitInTranscript(`{"type":"user"}\n${entry({})}\n`, HIT)).toEqual({ line: FIVE_HOUR, resetsAt: RESET, window: 'five_hour' });
+    expect(limitInTranscript(entry({ apiErrorParams: {} }), HIT)).toEqual({ line: FIVE_HOUR });
+  });
+
+  it('reads nothing from an old entry, another error, or a last API error that is no limit', () => {
+    // Twelve days old: its reset rolled forward would hold the queue for a year.
+    expect(limitInTranscript(entry({ timestamp: new Date(HIT - 12 * 24 * 3_600_000).toISOString() }), HIT)).toBeNull();
+    expect(limitInTranscript(entry({ timestamp: undefined }), HIT)).toBeNull();
+    expect(limitInTranscript(entry({ timestamp: 'not a date' }), HIT)).toBeNull();
+    expect(limitInTranscript(entry({ error: 'server_error' }), HIT)).toBeNull();
+    const other = JSON.stringify({ isApiErrorMessage: true, error: 'rate_limit', timestamp: new Date(HIT).toISOString(), message: { content: [{ type: 'text', text: 'API Error: 500' }] } });
+    expect(limitInTranscript(`${entry({})}\n${other}`, HIT)).toBeNull();
+    expect(limitInTranscript('not json', HIT)).toBeNull();
+  });
+});
+
 describe('clockText', () => {
-  it('is the time on the hour, and the day too for a reset past the next day', () => {
-    expect(clockText(Date.UTC(2026, 11, 15, 16, 40), HIT, 'UTC')).toBe('16:40');
-    expect(clockText(Date.UTC(2026, 11, 20, 5, 0), HIT, 'UTC')).toBe('20 Dec 05:00');
+  it('is the time as a Claude screen says it, and the day too for a reset past the next day', () => {
+    expect(clockText(RESET, HIT)).toBe(clockTime(RESET));
+    expect(clockText(Date.UTC(2026, 11, 20, 5, 0), HIT)).toMatch(/^\d{1,2} Dec \d{1,2}:\d\d[ap]m$/u);
   });
 });
 
@@ -67,67 +93,115 @@ function harness() {
     now: () => now,
     resume: (id) => said.push(`resume ${id}`),
     stopped: (id, _until, line) => said.push(`stopped ${id} ${line}`),
-    cleared: (id) => said.push(`cleared ${id}`),
+    marked: (id, state) => said.push(`marked ${id} ${state === null ? 'off' : 'on'}`),
     log: () => undefined,
   });
   return { limits, said, at: (time: number) => { now = time; } };
 }
 
 const RESET = Date.UTC(2026, 11, 15, 13, 10);
+const LIMIT = { line: FIVE_HOUR };
+const MINUTE = 60_000;
 
 describe('usageLimits', () => {
   it('leaves a failure that is no limit line to the API error path', () => {
     const { limits, said } = harness();
-    expect(limits.failed('0:2', 'API Error: 500')).toBe(false);
+    expect(limits.failed('0:2', { line: 'API Error: 500' })).toBe(false);
     expect(limits.stateOf('0:2')).toBeNull();
     expect(limits.hold()).toBeNull();
     expect(said).toEqual([]);
   });
 
-  it('tells once however many turns the limit ends, holds the queue, and wakes the pane past the reset', () => {
+  it('tells once, marks the bar at every stop, holds the queue, and wakes the pane past the reset', () => {
     const { limits, said, at } = harness();
-    expect(limits.failed('0:2', FIVE_HOUR)).toBe(true);
+    expect(limits.failed('0:2', LIMIT)).toBe(true);
     limits.working('0:2');
-    expect(limits.failed('0:2', FIVE_HOUR)).toBe(true);
-    expect(said).toEqual([`stopped 0:2 ${FIVE_HOUR}`]);
-    expect(limits.stateOf('0:2')).toMatch(/^usage limit until \d\d:\d\d$/u);
+    expect(limits.stateOf('0:2')).toBeNull();
+    expect(limits.failed('0:2', LIMIT)).toBe(true);
+    expect(said).toEqual(['marked 0:2 on', `stopped 0:2 ${FIVE_HOUR}`, 'marked 0:2 off', 'marked 0:2 on']);
+    expect(limits.stateOf('0:2')).toMatch(/^usage limit until \d{1,2}:\d\d[ap]m$/u);
+    expect(limits.states()).toEqual({ '0:2': limits.stateOf('0:2') });
     expect(limits.hold()).toMatch(/^Claude's usage limit is reached until /u);
     at(RESET + WAKE_AFTER_MS - 1);
     expect(limits.sweep()).toBe(false);
-    expect(limits.hold()).not.toBeNull();
     at(RESET + WAKE_AFTER_MS);
     expect(limits.sweep()).toBe(true);
-    expect(said.slice(1)).toEqual(['cleared 0:2', 'resume 0:2']);
+    expect(said.slice(4)).toEqual(['marked 0:2 off', 'resume 0:2']);
     expect(limits.stateOf('0:2')).toBeNull();
-    expect(limits.hold()).toBeNull();
-  });
-
-  it('calls the wake off for a pane somebody else woke past the reset', () => {
-    const { limits, said, at } = harness();
-    limits.failed('0:2', FIVE_HOUR);
-    at(RESET + 1);
-    limits.working('0:2');
-    at(RESET + WAKE_AFTER_MS);
-    // True for the hold lifting only: no `continue` is sent.
-    expect(limits.sweep()).toBe(true);
-    expect(said.slice(1)).toEqual(['cleared 0:2']);
-  });
-
-  it('keeps the queue held past a pane let go of while it waited', () => {
-    const { limits, said } = harness();
-    limits.failed('0:2', FIVE_HOUR);
-    limits.forget('0:2');
-    limits.forget('0:2');
-    expect(said.slice(1)).toEqual(['cleared 0:2']);
+    // Held a minute past the wake, by when a pane woken early has failed again.
     expect(limits.hold()).not.toBeNull();
+    at(RESET + 2 * WAKE_AFTER_MS);
+    expect(limits.sweep()).toBe(true);
+    expect(limits.hold()).toBeNull();
     expect(limits.sweep()).toBe(false);
   });
 
-  it('answers true once when the hold lifts with no pane left waiting, so the queue is drained', () => {
-    const { limits, at } = harness();
-    limits.failed('0:2', FIVE_HOUR);
-    limits.forget('0:2');
+  it('types no `continue` into a pane at work, before the reset or after, and forgets it once that turn ends well', () => {
+    const { limits, said, at } = harness();
+    limits.failed('0:2', LIMIT);
+    at(RESET - 30 * MINUTE);
+    limits.working('0:2');
     at(RESET + WAKE_AFTER_MS);
+    limits.sweep();
+    expect(said).not.toContain('resume 0:2');
+    limits.forget('0:2');
+    expect(limits.states()).toEqual({});
+  });
+
+  it('backs off a pane woken into the limit again, doubling each wait and telling main nothing new', () => {
+    const { limits, said, at } = harness();
+    limits.failed('0:2', LIMIT);
+    const wakeAt = (time: number) => {
+      at(time);
+      expect(limits.sweep()).toBe(true);
+      expect(said.at(-1)).toBe('resume 0:2');
+      expect(limits.failed('0:2', LIMIT)).toBe(true);
+    };
+    wakeAt(RESET + WAKE_AFTER_MS);
+    at(RESET + 3 * MINUTE - 1);
+    limits.sweep();
+    expect(said.filter((each) => each === 'resume 0:2')).toHaveLength(1);
+    wakeAt(RESET + 3 * MINUTE);
+    at(RESET + 7 * MINUTE - 1);
+    limits.sweep();
+    expect(said.filter((each) => each === 'resume 0:2')).toHaveLength(2);
+    wakeAt(RESET + 7 * MINUTE);
+    expect(said.filter((each) => each.startsWith('stopped'))).toHaveLength(1);
+    expect(limits.hold()).not.toBeNull();
+  });
+
+  it('takes the entry\'s own reset over the line\'s, and never waits past a week', () => {
+    const { limits, at } = harness();
+    limits.failed('0:2', { line: FIVE_HOUR, resetsAt: RESET + 30 * MINUTE });
+    at(RESET + WAKE_AFTER_MS);
+    expect(limits.sweep()).toBe(false);
+    const week = 7 * 24 * 60 * MINUTE;
+    limits.failed('0:3', { line: FIVE_HOUR, resetsAt: RESET + 365 * 24 * 60 * MINUTE });
+    at(RESET + WAKE_AFTER_MS + week + 2 * WAKE_AFTER_MS);
+    expect(limits.hold()).toBeNull();
+    expect(limits.sweep()).toBe(true);
+  });
+
+  it('holds only its pane for one model\'s limit, and the queue till the latest account-wide reset', () => {
+    const { limits, at } = harness();
+    limits.failed('0:2', { line: FIVE_HOUR, resetsAt: RESET, window: 'seven_day_opus' });
+    expect(limits.stateOf('0:2')).not.toBeNull();
+    expect(limits.hold()).toBeNull();
+    limits.failed('0:3', { line: FIVE_HOUR, resetsAt: RESET + 60 * MINUTE, window: 'five_hour' });
+    limits.failed('0:4', { line: FIVE_HOUR, resetsAt: RESET, window: 'seven_day' });
+    at(RESET + 10 * MINUTE);
+    expect(limits.hold()).not.toBeNull();
+  });
+
+  it('keeps the queue held past a pane let go of while it waited, and drains it once the hold lifts', () => {
+    const { limits, said, at } = harness();
+    limits.failed('0:2', LIMIT);
+    limits.forget('0:2');
+    limits.forget('0:2');
+    expect(said.slice(2)).toEqual(['marked 0:2 off']);
+    expect(limits.hold()).not.toBeNull();
+    expect(limits.sweep()).toBe(false);
+    at(RESET + 2 * WAKE_AFTER_MS);
     expect(limits.hold()).toBeNull();
     expect(limits.sweep()).toBe(true);
     expect(limits.sweep()).toBe(false);

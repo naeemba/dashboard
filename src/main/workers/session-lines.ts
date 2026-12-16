@@ -31,6 +31,8 @@ export type LinesLedger = {
   mainOf(id: string): number;
   nameOfPane(id: string): string;
   silentAtWork(id: string): Stall | null;
+  // The pane's state while it waits out the usage limit (usage-limit.ts), else null.
+  limited(id: string): string | null;
   said(id: string): { state: WorkerState; waiting?: StopWaiting } | undefined;
 };
 
@@ -111,6 +113,8 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
       // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
       const silent = ledger.silentAtWork(id);
       if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent), silentSince: silent.since }];
+      const limited = ledger.limited(id);
+      if (limited !== null) return [{ ...row, status: 'limited' as const, detail: limited }];
       const waiting = said?.waiting;
       const status = workerStatus(ledger.mainsWorker(id), said?.state, isPaused(waiting));
       return [{ ...row, status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) }];

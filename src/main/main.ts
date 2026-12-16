@@ -761,6 +761,7 @@ setInterval(() => {
 }, STALL_SWEEP_MS).unref();
 // The workers each main ran, for its status line and workers popup (worker-roster.ts).
 table.handle('workers:read', () => workerAnswers.workers());
+table.handle('pane:limits', () => workerAnswers.limits());
 table.handle('workers:queue', () => workerAnswers.queued());
 table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
 // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').

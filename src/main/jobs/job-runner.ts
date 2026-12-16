@@ -1,9 +1,10 @@
-import { closeSync, existsSync, mkdirSync, openSync, readSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { MAIN_INDEX, paneFromId } from '../../shared/panes/terminals';
 import type { JobSettings } from '../../shared/settings/job-settings';
 import { jobQueue, type JobQueue } from '../actions/job/job-queue';
 import { readText } from '../app/missing-file';
+import { fileEnd } from '../app/file-end';
 import { paneOfKey, type SpawnRequest, type Survivor } from '../panes/pane-host-protocol';
 import type { PaneShell } from '../panes/pane-shell';
 import type { ScopedCommand, ScopeRequest } from '../processes/scope';
@@ -56,28 +57,7 @@ const BYTES_PER_LINE = 2 * 1024;
 // How much of a failing log's end failedLines reads: a whole test or type-check run's output.
 const FAILED_BYTES = 4 * 1024 * 1024;
 
-// The log's last `bytes`, empty when it cannot be read. A read that began mid-log drops the line it
-// began in, which is cut, maybe mid-character; when that line is all it read, its tail is kept, the
-// cut character's U+FFFD stripped.
-export function logEnd(log: string, bytes: number): string {
-  let descriptor: number | null = null;
-  try {
-    descriptor = openSync(log, 'r');
-    const size = statSync(log).size;
-    const length = Math.min(size, bytes);
-    const buffer = Buffer.alloc(length);
-    readSync(descriptor, buffer, 0, length, size - length);
-    const text = buffer.toString('utf8');
-    const cut = text.indexOf('\n');
-    return length === size ? text : cut === -1 ? text.replace(/^\uFFFD+/, '') : text.slice(cut + 1);
-  } catch {
-    return '';
-  } finally {
-    if (descriptor !== null) closeSync(descriptor);
-  }
-}
-
-const tailOf = (log: string, count: number) => lastLines(logEnd(log, count * BYTES_PER_LINE), count);
+const tailOf = (log: string, count: number) => lastLines(fileEnd(log, count * BYTES_PER_LINE), count);
 
 export type JobRunner = JobQueue & {
   start(): void;
@@ -137,7 +117,7 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
     },
     output(log, passed) {
       if (passed) return { lines: tailOf(log, RESULT_LINES), failed: [] };
-      const text = logEnd(log, FAILED_BYTES);
+      const text = fileEnd(log, FAILED_BYTES);
       return { lines: lastLines(text, RESULT_LINES), failed: failedLines(text) };
     },
     askerPane(asker) {

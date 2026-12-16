@@ -327,7 +327,7 @@ through from any build: a refusal there lands in a hook log nobody reads, and th
 refuses it as another build, since its exception names only notify. notify's words only grow
 after the state, an unknown state is still refused by the parser, and a notify an older app
 refuses for words it does not know is sent again in the words it does
-(`olderNotifyArguments`), only for that refusal (`retriesInOlderWords`). Since the last message, the
+(`olderHookArguments`), only for that refusal (`refusedForItsWords`). Since the last message, the
 parser reads past a flag it does not know, so the retry is for apps from before it, as long as every
 flag a hook grows takes a value: the parser reads the words in pairs and refuses an odd number of
 them.
@@ -1173,28 +1173,47 @@ the codegraph line in 7. 3 briefs left out the job queue and 9 the codegraph lin
 
 ## workers-decision-25: A turn that ends on the usage limit waits it out, holding the queue
 
-**A session whose turn ends on Claude's usage limit reads `usage limit until 16:40`, its main is
+**A session whose turn ends on Claude's usage limit reads `usage limit until 4:40pm`, its main is
 told once, the pane queue starts nothing until the reset, and the session is sent `continue` a
 minute after it** (`src/main/workers/usage-limit.ts`). On 2026-12-15 review loops and workers hit
 the 5-hour limit: StopFailure fired 18 times with `rate_limit`, each logged `not resumed`, the
 queue kept starting workers into the same limit, one stopped with 22 files half-edited, and main
 restarted them by hand.
 
-- **The signal is the CLI's limit line, not the error type.** `rate_limit` is also a server
-  limiting requests. The hook carries `You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)`
-  as `--limit`, read from the input's last message or details, else the last API error in the
-  transcript's tail. Only the whole message counts, so a worker discussing the limit is not one
-  stopped on it. The reset is the next such time in the zone the line names, a weekly one with its
-  date. One door, the StopFailure hook every session carries, covers terminals, screens and main.
+- **The signal is the CLI's limit line on a `rate_limit`.** `rate_limit` is also a server
+  limiting requests, so the line tells them apart: `You've hit your 5-hour limit · resets 4:40pm
+  (Asia/Tehran)`, carried as `--limit`, from the input's last message or details, else the
+  transcript's last API error. Only the whole message counts, so a worker discussing the limit is
+  not one stopped on it. Any other error carries no limit, and a transcript entry counts only when
+  it is a `rate_limit` minutes old: an older one is a past limit's, whose reset rolled forward held
+  the queue for a day, or a year for a weekly line. One door, the StopFailure hook every session
+  carries, covers terminals, screens and main.
+- **The reset is the entry's own `resetsAt`** (`--resets`), and only without one the time the
+  line names in its zone, a weekly one with its date. No reset holds anything past 7 days, the
+  longest window, so a reading gone wrong costs a week at worst, never a restart.
+- **One model's limit holds its pane only.** The entry's `rateLimitType` (`--window`) names the
+  window; only `five_hour`, `seven_day` and `overage`, or none, hold the queue. A worker on the
+  Opus weekly limit does not stop the Sonnet ones.
 - **Told once, with nothing to answer**: a waking notice would start a turn of main's on the same
   limit. The several failures a limited session takes in a minute, each task notice a new turn,
-  tell nothing more. A turn begun before the reset leaves the pane on the limit: it fails again.
+  tell nothing more, though each marks the bar again with its reset.
 - **The hold is the usage cap's gate** (`budget` in the pool's ports), ahead of the cap, so
-  `pane queue`, `pane run`, the notices and the status bar say it with no second path. It is the
-  account's, so it lasts until the latest reset heard of, past a worker let go of meanwhile.
+  `pane queue`, `pane run` and the status bar say it with no second path. Its notices to main are
+  the limit's own words, `Claude's usage limit is reached until 4:40pm`, information only like the
+  stop's, never the cap's waking line: that started main's turn on the same limit and sent it to
+  change a budget that was never the cause (`budget-hold.ts`). It is the account's, so it lasts
+  until the latest reset heard of, past a worker let go of meanwhile, and a minute past the wake.
 - **Woken by the minute sweep against the clock**, never a timer of hours: a timer stops while
   the machine sleeps. A minute past the reset, so a clock ahead of the API's wakes nothing into
-  the limit. A turn begun past the reset, the CLI's own wait or yours, calls it off.
+  the limit. A pane woken and stopped again at once was woken early, a clock ahead or an hour read
+  twice on a fall-back night: each such wake waits twice the last, with no new notice.
+- **A pane at work is never typed `continue`**: a turn begun on the limit, the CLI's own wait, a
+  prompt you typed under another account, reads as working, and ends well (forgotten) or on the
+  limit again. A limit hit on the app's own question only holds the queue: the turn is not the
+  pane's work, so its state stays `done`, its main is told nothing, and it gets no `continue`, which
+  would end the app's turn.
+- **The bar reads the state**: `pane list`, `pane status`, Alt+W (`limited`) and the pane's frame,
+  main's included, say it; a window loaded again or a pane rebuilt reads it back (`pane:limits`).
 - **The stall clock stops on the limit** (`stall.ts`'s `over`): hours of silence there are not a
   stall, and the watchdog's `continue` into the limit is what it would send.
 - **Not kept through a restart**: the first start after one ends on the limit again and puts the
