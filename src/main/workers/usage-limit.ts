@@ -1,4 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
+import { parsedJson } from '../app/parsed-json';
 import { clockTime } from '../../shared/chat/chat-status';
 
 // A turn that stopped on the account's usage limit, a state of its own (workers-decision-25): the
@@ -47,15 +48,6 @@ export function limitLine(text: string | null | undefined): string | null {
   return LIMIT_LINE.test(line) ? line : null;
 }
 
-// The JSON a line holds, or undefined for one that is no JSON: a hook's input, a transcript entry.
-export function parsedJson(line: string): unknown {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
-  }
-}
-
 // The limit the last API error in a transcript's tail stopped on, null when that error is another, or
 // is not minutes old at `now`: an older one is a past limit's, whose reset would read a day or a year
 // ahead. Claude Code writes it with `error`, `timestamp` and `apiErrorParams.rate_limit_info`, whose
@@ -63,7 +55,8 @@ export function parsedJson(line: string): unknown {
 export function limitInTranscript(tail: string, now: number): LimitRead | null {
   const entry = parsedJson(tail.split('\n').findLast((each) => each.includes('"isApiErrorMessage":true')) ?? '');
   if (!isRecord(entry) || entry.error !== 'rate_limit' || typeof entry.timestamp !== 'string') return null;
-  if (Math.abs(now - Date.parse(entry.timestamp)) > SLACK_MS) return null;
+  // Negated, so a timestamp that does not parse (NaN) reads as stale, never as fresh.
+  if (!(Math.abs(now - Date.parse(entry.timestamp)) <= SLACK_MS)) return null;
   const content: unknown = isRecord(entry.message) ? entry.message.content : undefined;
   const first: unknown = Array.isArray(content) ? content[0] : undefined;
   const line = isRecord(first) && typeof first.text === 'string' ? limitLine(first.text) : null;
@@ -162,8 +155,9 @@ export type UsageLimitPorts = {
 
 export type UsageLimits = {
   // A turn of the pane failed on this limit: true when it is one the app can read, which the pane now
-  // waits out; false leaves the failure to turn-failures.ts.
-  failed(id: string, read: LimitRead): boolean;
+  // waits out; false leaves the failure to turn-failures.ts. A turn that was not the pane's work (the
+  // app's own question) holds the queue alone: the pane is not marked, its main not told, nothing woken.
+  failed(id: string, read: LimitRead, paneWaits?: boolean): boolean;
   // The pane began a turn: somebody woke it (the app's `continue`, the CLI's own wait, a prompt typed,
   // a task's notice), so no `continue` is typed into it while it works. It stays on the limit's
   // books until that turn ends: well (forget), or on the limit again (failed).
@@ -202,10 +196,16 @@ export function usageLimits(ports: UsageLimitPorts): UsageLimits {
     ports.marked(id, null);
   };
   return {
-    failed(id, read) {
+    failed(id, read, paneWaits = true) {
       const line = limitLine(read.line);
       const readAt = line === null ? null : read.resetsAt ?? limitResetsAt(line, now());
       if (line === null || readAt === null) return false;
+      if (!paneWaits) {
+        const resetsAt = Math.min(Math.max(readAt, now()), now() + WEEK_MS);
+        if (read.window === undefined || ACCOUNT_WINDOWS.includes(read.window)) holdUntil = Math.max(holdUntil, resetsAt);
+        ports.log(id, `the app's own question ended on the usage limit ("${line}"): the queue held until ${until(resetsAt)}`);
+        return true;
+      }
       const prior = panes.get(id);
       const wakes = prior?.wakes ?? 0;
       // A pane woken and stopped again at once was woken early (a clock ahead of the API's, an hour

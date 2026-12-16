@@ -258,7 +258,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   cap's waking line. The hold outlasts the worker being let go of, and the
   queue starts again two minutes past the reset with that worker gone too
   (workers-decision-25). A limit hit on the app's own question holds the queue
-  as well, and that pane gets no `continue`.
+  as well, and nothing more: that pane keeps its state, its main is told
+  nothing, and it gets no `continue`.
 - Given a worker stopped on the usage limit, when the reset is a minute past,
   then the app sends it `continue`, saying a workflow the limit stopped, a
   review loop among them, is resumed from its run id, not started again; the

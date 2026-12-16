@@ -1209,8 +1209,9 @@ restarted them by hand.
   twice on a fall-back night: each such wake waits twice the last, with no new notice.
 - **A pane at work is never typed `continue`**: a turn begun on the limit, the CLI's own wait, a
   prompt you typed under another account, reads as working, and ends well (forgotten) or on the
-  limit again. A pane on the app's own question keeps the hold but gets no `continue`, which would
-  end the app's turn.
+  limit again. A limit hit on the app's own question only holds the queue: the turn is not the
+  pane's work, so its state stays `done`, its main is told nothing, and it gets no `continue`, which
+  would end the app's turn.
 - **The bar reads the state**: `pane list`, `pane status`, Alt+W (`limited`) and the pane's frame,
   main's included, say it; a window loaded again or a pane rebuilt reads it back (`pane:limits`).
 - **The stall clock stops on the limit** (`stall.ts`'s `over`): hours of silence there are not a

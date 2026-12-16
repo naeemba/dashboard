@@ -247,8 +247,9 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   });
   // A turn that ended on the usage limit: the pane's bar says so, main's worker's main is told once
   // with nothing to answer, since a turn of main's own would end on the same limit, and the pane is
-  // sent `continue` once it resets (usage-limit.ts), unless it is on the app's own question, which a
-  // `continue` would end as a failed turn's would.
+  // sent `continue` once it resets (usage-limit.ts). The app's own question only holds the queue
+  // (turnFailed); a pane that waits and then takes the question still gets no `continue`, which would
+  // end it as a failed turn's would.
   const limits = usageLimits({
     log: ports.log,
     resume: (id) => (appTurns.has(id) ? notSentOnAppQuestion(id, LIMIT_RESUME_TEXT) : resumeWith(id, LIMIT_RESUME_TEXT)),
@@ -598,12 +599,13 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // A StopFailure hook's, from any session the app starts, main's included.
   // One that ended on the usage limit waits it out instead (limits, above), its stall clock stopped:
   // hours of silence on the limit are neither a stall nor a request unanswered. That holds on the app's
-  // own question too: the queue is held, though the pane gets no `continue`. Any other failure there
+  // own question too: the queue is held, though the pane's state, its main and its `continue` are left
+  // alone, the turn not being its work (app-question.ts). Any other failure there
   // is not counted as a try: the app's question gets no `continue` (failures, above).
   function turnFailed(id: string, error: string, limit: LimitRead | undefined): SessionReply {
     const closed = notOpen(id);
     if (closed) return closed;
-    if (limit !== undefined && limits.failed(id, limit)) {
+    if (limit !== undefined && limits.failed(id, limit, !appTurns.has(id))) {
       failures.forget(id);
       stalls.over(id);
     } else if (appTurns.has(id)) notSentOnAppQuestion(id, RESUME_TEXT);

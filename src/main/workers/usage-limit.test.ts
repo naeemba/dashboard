@@ -71,6 +71,7 @@ describe('limitInTranscript', () => {
     // Twelve days old: its reset rolled forward would hold the queue for a year.
     expect(limitInTranscript(entry({ timestamp: new Date(HIT - 12 * 24 * 3_600_000).toISOString() }), HIT)).toBeNull();
     expect(limitInTranscript(entry({ timestamp: undefined }), HIT)).toBeNull();
+    expect(limitInTranscript(entry({ timestamp: 'not a date' }), HIT)).toBeNull();
     expect(limitInTranscript(entry({ error: 'server_error' }), HIT)).toBeNull();
     const other = JSON.stringify({ isApiErrorMessage: true, error: 'rate_limit', timestamp: new Date(HIT).toISOString(), message: { content: [{ type: 'text', text: 'API Error: 500' }] } });
     expect(limitInTranscript(`${entry({})}\n${other}`, HIT)).toBeNull();

@@ -87,16 +87,17 @@ describe('a turn that ends on the usage limit', () => {
     expect(typed).toEqual([]);
   });
 
-  it('holds the queue for a limit hit on the app\'s own question, and types it no `continue`', async () => {
-    const logged: string[] = [];
-    const { answer, failed, typed, prompted } = await worker({ log: (id, message) => { logged.push(`${id} ${message}`); } });
+  it('holds the queue for a limit hit on the app\'s own question, leaving the pane, its main and its `continue` alone', async () => {
+    const { answer, failed, typed, prompted, told, marked } = await worker();
     answer.notify('2:1', 'running', undefined, { appAsks: true });
     await failed('2:1', LINE);
     expect((await answer({ directory: '/work/api', args: ['start', 'write the docs'] })).output).toMatch(/Claude's usage limit/u);
+    expect(told.filter((each) => each.includes('stopped on the usage limit'))).toEqual([]);
+    expect(marked.filter((each) => UNTIL.test(each))).toEqual([]);
+    expect(await state(answer)).not.toMatch(/usage limit/u);
     vi.setSystemTime(WAKE);
     answer.tellStalls();
     expect([...typed, ...prompted]).toEqual([]);
-    expect(logged.some((each) => each.startsWith('2:1 `continue: the usage limit') && each.endsWith('not sent: on the app\'s own question'))).toBe(true);
   });
 
   it('marks main\'s own bar and tells it nothing, calls its wake off when it works again, and wakes it otherwise', async () => {
