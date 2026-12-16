@@ -132,9 +132,10 @@ Download the build for your system from [Releases](https://github.com/naeemba/da
 
 After that the app keeps itself up to date: when a newer release is out the status bar says so, and
 Ctrl+Shift+G downloads it and restarts into it when you pick Restart. Terminals kept running across
-the restart stay on the older version until the last of them ends or you replace them from the
-same dialog. A Linux zip install updates in place wherever you unpacked it.
-[Updates](docs/updates/README.md) has the rest.
+the restart are started again on the new version as it opens: an agent pane resumes its
+conversation, a shell pane starts its shell, and a running job ends. Ones it could not stop stay on
+the older version until the last of them ends or you replace them from the same dialog. A Linux zip
+install updates in place wherever you unpacked it. [Updates](docs/updates/README.md) has the rest.
 
 To build and install from this checkout instead:
 
@@ -142,7 +143,8 @@ To build and install from this checkout instead:
 
 It packages the app and installs it to `/Applications/Dashboard.app` on a mac,
 `~/.local/opt/dashboard` on Linux or `%LOCALAPPDATA%\Programs\Dashboard` on Windows (from Git Bash;
-[Windows setup](docs/app/windows-setup.md)), leaving any running copy alone. On Linux nothing adds a
+[Windows setup](docs/app/windows-setup.md)). A running copy sees its install replaced and restarts
+onto the new build by itself within seconds, its terminals with it. On Linux nothing adds a
 launcher: run `~/.local/opt/dashboard/Dashboard`, or point a desktop entry of your own at it.
 
 To cut a release, on main with CI green: `scripts/release.sh minor` (or `major`, `patch`;
