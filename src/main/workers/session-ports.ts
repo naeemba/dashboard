@@ -8,6 +8,7 @@ import type { MainNotice } from '../chat/notice-hold';
 import type { WorkflowRun } from './watchdog';
 
 // What session-requests.ts is handed by main.ts (session-request-ports.ts), and by its tests' fixture.
+
 // What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
 // and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
 export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name'> & { directory: string; cardId: string | null; dispatcherPath: string };

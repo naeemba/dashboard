@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { failureText } from '../../shared/errors/failure';
-import { ciWords, conflictedLine, conflictedWords, landedLine, landedWords, outsidePaneRefusal, retriesInOlderWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
+import { ciWords, conflictedLine, conflictedWords, landedLine, landedWords, outsidePaneRefusal, refusedForItsWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { canConnect } from '../app/can-connect';
 import { appUserDataFolder, clearSocketPointer, readSocketPointer } from '../command/app-address';
 import { mayStartApp, reachApp } from '../command/reach-app';
@@ -139,7 +139,7 @@ async function runningAppReply(commandArguments: readonly string[], directory: s
   if (!reached.ok) return { ok: false, output: reached.message };
   const ask = (args: readonly string[]) => askApp(reached.socket, { directory, args, version: __BUILD_VERSION__, paneProject: process.env.DASHBOARD_PANE_PROJECT || undefined, pane: process.env.DASHBOARD_PANE || undefined });
   const reply = await ask(commandArguments);
-  return retriesInOlderWords(reply, commandArguments, older) ? ask(older) : reply;
+  return refusedForItsWords(reply, commandArguments, older) ? ask(older) : reply;
 }
 
 // What `pr land` and a board move print of `pane landed` (workers-decision-1): the app's lines, or why

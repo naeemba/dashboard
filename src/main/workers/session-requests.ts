@@ -35,7 +35,7 @@ import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWor
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
 import type { CardStart } from './pane-pool-ports';
 import { informationOnly } from '../chat/notice-hold';
-import { LIMIT_RESUME_TEXT, limitState, limitText, usageLimits } from './usage-limit';
+import { LIMIT_RESUME_TEXT, limitText, usageLimits, type LimitRead } from './usage-limit';
 
 // What main does with a `session` command: who is asking and what they may touch, against what main.ts
 // hands over. Every change to a pane is a pane action (actions/pane/): claim and release are bound here,
@@ -48,6 +48,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // with pane send), each naming the slot whose main it reports to: one read serves every page's status
   // line and popup.
   workers(): DispatchedWorker[];
+  // Each pane waiting out the usage limit and its state, by id (usage-limit.ts).
+  limits(): Record<string, string>;
   // Every start waiting in the pane pool, in the order they start, each naming the slot of the main
   // that queued it, for the same popup; and its withdrawal by that slot's main, as `pane unqueue`.
   queued(): QueueStanding;
@@ -233,6 +235,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       (error: unknown) => notSent(failureText(error)),
     );
   }
+  const notSentOnAppQuestion = (id: string, text: string) => ports.log(id, `\`${oneLine(text).slice(0, 60)}\` not sent: on the app's own question`);
   const failures = turnFailures({
     log: ports.log,
     resume: (id) => resumeWith(id, RESUME_TEXT),
@@ -244,15 +247,15 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   });
   // A turn that ended on the usage limit: the pane's bar says so, main's worker's main is told once
   // with nothing to answer, since a turn of main's own would end on the same limit, and the pane is
-  // sent `continue` once it resets (usage-limit.ts).
+  // sent `continue` once it resets (usage-limit.ts), unless it is on the app's own question, which a
+  // `continue` would end as a failed turn's would.
   const limits = usageLimits({
     log: ports.log,
-    resume: (id) => resumeWith(id, LIMIT_RESUME_TEXT),
+    resume: (id) => (appTurns.has(id) ? notSentOnAppQuestion(id, LIMIT_RESUME_TEXT) : resumeWith(id, LIMIT_RESUME_TEXT)),
     stopped(id, until, line) {
-      ports.limited(id, limitState(until));
       if (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id)) ports.tell(mainOf(id), informationOnly(limitText(nameOfPane(id), id, until, line)));
     },
-    cleared: (id) => ports.limited(id, null),
+    marked: ports.limited,
   });
   // A notice to the worker's main carrying its `pane status` line (row-notice.ts), and how to take it back.
   const tellRow = (id: string, text: (row: string) => string, slot = mainOf(id)): (() => void) => tellWithRow({
@@ -446,7 +449,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     keepWithWorkIn: (id) => { keptWithWorkIn.add(id); },
   });
   const lines = sessionLines(ports, {
-    stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork,
+    stateOf, worker, mainsWorker, mainOf, nameOfPane, silentAtWork, limited: limits.stateOf,
     lastMessage: (id) => lastMessages.get(id),
     released: releasedLedger,
     dispatched,
@@ -594,16 +597,17 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   // A StopFailure hook's, from any session the app starts, main's included.
   // One that ended on the usage limit waits it out instead (limits, above), its stall clock stopped:
-  // hours of silence on the limit are neither a stall nor a request unanswered.
-  function turnFailed(id: string, error: string, limit: string | undefined): SessionReply {
+  // hours of silence on the limit are neither a stall nor a request unanswered. That holds on the app's
+  // own question too: the queue is held, though the pane gets no `continue`. Any other failure there
+  // is not counted as a try: the app's question gets no `continue` (failures, above).
+  function turnFailed(id: string, error: string, limit: LimitRead | undefined): SessionReply {
     const closed = notOpen(id);
     if (closed) return closed;
-    // Not counted as a try: the app's question gets no `continue` (failures, above).
-    if (appTurns.has(id)) ports.log(id, `\`${RESUME_TEXT}\` not sent: on the app's own question`);
-    else if (limit !== undefined && limits.failed(id, limit)) {
+    if (limit !== undefined && limits.failed(id, limit)) {
       failures.forget(id);
       stalls.over(id);
-    } else failures.failed(id, error);
+    } else if (appTurns.has(id)) notSentOnAppQuestion(id, RESUME_TEXT);
+    else failures.failed(id, error);
     return answered('');
   }
 
@@ -677,6 +681,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
   }, {
     workers: lines.workers,
+    limits: limits.states,
     queued() {
       const { entries, held } = pool.entries();
       return {

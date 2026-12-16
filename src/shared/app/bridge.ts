@@ -235,8 +235,10 @@ export type DashboardBridge = {
   closePane(slot: number, index: number): Promise<void>;
   // A worker's hooks saying it is waiting on a permission or has finished its turn.
   onPaneMark(listener: (id: string, state: WorkerState) => void): void;
-  // A worker's turn stopped on the usage limit: its bar says until when, or nothing again for null.
+  // A pane's or main's turn stopped on the usage limit: its bar says until when, or nothing again for null.
   onPaneLimit(listener: (id: string, state: string | null) => void): void;
+  // Each pane waiting out the usage limit, by id, for a window loaded again.
+  paneLimits(): Promise<Record<string, string>>;
   // The pane pool's queue changed: an entry queued, started, dropped or withdrawn.
   onWorkerQueueChange(listener: () => void): void;
   // Main's minute sweep: a worker may have stalled, or a stalled one gone a minute more, with no hook.

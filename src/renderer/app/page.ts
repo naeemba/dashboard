@@ -79,6 +79,11 @@ export const panesById = new Map<string, Pane>();
 const chatsBySlot = new Map<number, ChatView>();
 // What each pane does when its worker's hooks report, by terminal id, the way a pty's bytes find it.
 const markersById = new Map<string, (state: WorkerState) => void>();
+// `usage limit until 4:40pm` by terminal id, main's included, for each pane waiting out the usage
+// limit (usage-limit.ts): read when a pane or main's row is built, so a pane rebuilt or a reload keeps it.
+const limitsById = new Map<string, string>();
+// Main's frame's name row by slot, which showLimit writes: main is no pane, so panesById lacks it.
+const mainNamesBySlot = new Map<number, HTMLElement>();
 // The worker panes main draws as a Claude screen (pane run, the default off Windows), as its last list said.
 let screenPanes: ReadonlySet<string> = new Set();
 export function setScreenPanes(ids: readonly string[]): void {
@@ -103,6 +108,7 @@ function discardPane(id: string, pane: Pane): void {
 // project whose folder had gone was drawn as a page with no panes at all, so nothing is under its slot.
 export function discardPanes(slot: number): void {
   chatsBySlot.delete(slot);
+  mainNamesBySlot.delete(slot);
   for (const [id, pane] of [...panesById]) if (paneFromId(id).slot === slot) discardPane(id, pane);
 }
 
@@ -208,11 +214,25 @@ function nameRow(label: string): HTMLElement {
   return row;
 }
 
+// What a frame says: the pane's label, then the usage limit it waits out, if it does.
+const frameLabel = (index: number, id: string, name?: string): string => [paneLabel(index, undefined, name), limitsById.get(id)].filter(Boolean).join(' · ');
+
 // The name in the pane's frame, written again by every change of what the pane is called: a title,
-// main's name for it, a name you typed.
+// main's name for it, a name you typed, the usage limit.
 function relabel(pane: Pane): void {
   const name = pane.element.querySelector(':scope > .pane-name > span');
-  if (name) name.textContent = paneLabel(pane.index, pane.limit, paneName(pane));
+  if (name) name.textContent = frameLabel(pane.index, pane.id, paneName(pane));
+}
+
+// A pane's or main's usage limit changed, or was read again after a reload.
+function showLimit(id: string, state: string | null): void {
+  if (state === null) limitsById.delete(id);
+  else limitsById.set(id, state);
+  const pane = panesById.get(id);
+  if (pane !== undefined) return relabel(pane);
+  const { slot, index } = paneFromId(id);
+  const row = index === MAIN_INDEX ? mainNamesBySlot.get(slot)?.querySelector('span') : null;
+  if (row) row.textContent = frameLabel(MAIN_INDEX, id);
 }
 
 // A program's title for the pane, set or cleared, and the frame's name with it. Says whether the name moved.
@@ -356,13 +376,10 @@ export type PageBuilder = {
 export function createPageBuilder(options: PageOptions): PageBuilder {
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
-  // A worker waiting out the usage limit says until when after its name, where a branch would go.
-  options.bridge.onPaneLimit((id, state) => {
-    const pane = panesById.get(id);
-    if (pane === undefined) return;
-    pane.limit = state ?? undefined;
-    relabel(pane);
-  });
+  // A pane or main waiting out the usage limit says until when after its name, those already waiting
+  // read once for a window loaded again.
+  options.bridge.onPaneLimit(showLimit);
+  void options.bridge.paneLimits().then((limits) => { for (const [id, state] of Object.entries(limits)) showLimit(id, state); });
   // Once, for every Claude screen: a PDF opened on any of them is the one viewer on screen.
   options.bridge.onViewerDismiss(dismissViewerFromFrame);
   // Once, for every browser screen: main's pushes, and where the web page goes.
@@ -468,11 +485,11 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     pauseSelectionRedraws(terminal);
 
     const pane: Pane = {
-      index, element: container, terminal, fit, exited: false, bell: 'quiet', lastPrintedAt: 0, printWidths: widths,
+      id, index, element: container, terminal, fit, exited: false, bell: 'quiet', lastPrintedAt: 0, printWidths: widths,
       flow: writeFlow((paused) => (paused ? options.bridge.pauseOutput(id) : options.bridge.resumeOutput(id))),
     };
-    // Named for its number until something calls it more (relabel).
-    if (index !== EDITOR_INDEX) container.append(nameRow(paneLabel(index)));
+    // Named for its number, and a usage limit it waits out, until something calls it more (relabel).
+    if (index !== EDITOR_INDEX) container.append(nameRow(frameLabel(index, id)));
     // Whether the keyboard is in this pane: its terminal, or the Claude screen drawn over it.
     const hasKeyboard = (): boolean => (pane.screen ? container.contains(document.activeElement) : terminal.textarea === document.activeElement);
     if (isWorker(index) && screenPanes.has(id)) addScreen(pane, id, page);
@@ -745,7 +762,9 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     const main = document.createElement('div');
     main.className = 'main-chat';
     // Framed and named like the panes beside it (index.css's frame).
-    main.append(nameRow(paneLabel(MAIN_INDEX)), chat.element);
+    const name = nameRow(frameLabel(MAIN_INDEX, terminalId(slot, MAIN_INDEX)));
+    mainNamesBySlot.set(slot, name);
+    main.append(name, chat.element);
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
     view.prepend(main);
     addSplit(page, view, options.onChanged);

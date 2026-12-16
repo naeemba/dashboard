@@ -1,12 +1,15 @@
+import { isRecord } from '../../shared/app/is-record';
+import { clockTime } from '../../shared/chat/chat-status';
+
 // A turn that stopped on the account's usage limit, a state of its own (workers-decision-25): the
-// pane reads `usage limit until 16:40` rather than running or stalled, its main is told once, the
+// pane reads `usage limit until 4:40pm` rather than running or stalled, its main is told once, the
 // queue starts nothing until the reset, and the pane is sent `continue` then. On 2026-12-15 review
 // loops and workers hit the 5-hour limit, each retry failed at once, one stopped with 22 files
 // half-edited, and main restarted them by hand.
 //
 // The signal is the StopFailure hook (turn-failures.ts's door), whose error is `rate_limit` for the
 // usage limit and for a server limiting requests alike: only the CLI's own limit line tells them
-// apart, so the line is what is read, never the error type.
+// apart, so the line is what is read, and only for a `rate_limit`.
 
 // The line Claude Code ends such a turn with, as transcripts hold it:
 // `You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)`,
@@ -18,16 +21,60 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
-// How far behind now a reset may read and still be this one: the line is minutes old at most when read.
+// The longest window the API limits by. No reading holds a pane or the queue past it, so a reset read
+// wrong (a stale line rolled a day or a year ahead) costs a week at worst, never a restart.
+const WEEK_MS = 7 * DAY_MS;
+// How far behind now a reset may read and still be this one, and how old a transcript's entry may be
+// and still be this failure's: the line is minutes old at most when read.
 const SLACK_MS = 10 * MINUTE_MS;
-// The wait past the reset before the pane is sent `continue` and the queue let go: a clock a little
-// ahead of the API's would wake it into the same limit.
+// The wait past the reset before the pane is sent `continue`: a clock a little ahead of the API's
+// would wake it into the same limit. The queue is let go a minute after that, by when a pane woken too
+// early has failed again and holds it once more.
 export const WAKE_AFTER_MS = MINUTE_MS;
+const LET_GO_AFTER_MS = 2 * WAKE_AFTER_MS;
+
+// The windows the whole account is limited by; any other (`seven_day_opus`) is one model's, which
+// holds only the pane that hit it. Claude Code calls it `rateLimitType` (chat-notices.ts's names).
+const ACCOUNT_WINDOWS = ['five_hour', 'seven_day', 'overage'];
+
+// What a failed turn says of the limit: the CLI's line, and from its transcript entry the reset in
+// epoch milliseconds and the window, when it had one.
+export type LimitRead = { line: string; resetsAt?: number; window?: string };
 
 // The text, trimmed, when it is the CLI's limit line, else null.
 export function limitLine(text: string | null | undefined): string | null {
   const line = text?.trim() ?? '';
   return LIMIT_LINE.test(line) ? line : null;
+}
+
+// The JSON a line holds, or undefined for one that is no JSON: a hook's input, a transcript entry.
+export function parsedJson(line: string): unknown {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+}
+
+// The limit the last API error in a transcript's tail stopped on, null when that error is another, or
+// is not minutes old at `now`: an older one is a past limit's, whose reset would read a day or a year
+// ahead. Claude Code writes it with `error`, `timestamp` and `apiErrorParams.rate_limit_info`, whose
+// `resetsAt` is epoch seconds and `rateLimitType` the window.
+export function limitInTranscript(tail: string, now: number): LimitRead | null {
+  const entry = parsedJson(tail.split('\n').findLast((each) => each.includes('"isApiErrorMessage":true')) ?? '');
+  if (!isRecord(entry) || entry.error !== 'rate_limit' || typeof entry.timestamp !== 'string') return null;
+  if (Math.abs(now - Date.parse(entry.timestamp)) > SLACK_MS) return null;
+  const content: unknown = isRecord(entry.message) ? entry.message.content : undefined;
+  const first: unknown = Array.isArray(content) ? content[0] : undefined;
+  const line = isRecord(first) && typeof first.text === 'string' ? limitLine(first.text) : null;
+  if (line === null) return null;
+  const info: unknown = isRecord(entry.apiErrorParams) ? entry.apiErrorParams.rate_limit_info : undefined;
+  const { resetsAt, rateLimitType } = isRecord(info) ? info : {};
+  return {
+    line,
+    ...(typeof resetsAt === 'number' && { resetsAt: resetsAt * 1000 }),
+    ...(typeof rateLimitType === 'string' && { window: rateLimitType }),
+  };
 }
 
 // The wall clock in `timeZone` at `at`, as the same digits read in UTC. Throws for a zone Intl lacks.
@@ -48,7 +95,8 @@ function instantOf(wall: number, timeZone: string | undefined): number {
 }
 
 // When the limit the line names resets, the next such time after `now` in the line's zone (the
-// machine's when it names none), or null for a line that is no limit line or a zone Intl lacks.
+// machine's when it names none), or null for a line that is no limit line or a zone Intl lacks. Read
+// only when the transcript entry carries no `resetsAt`.
 export function limitResetsAt(line: string, now: number): number | null {
   const [, when = '', zone] = LIMIT_LINE.exec(line) ?? [];
   const parts = WHEN.exec(when);
@@ -72,19 +120,22 @@ export function limitResetsAt(line: string, now: number): number | null {
   }
 }
 
-// The reset as the person reads it on this machine: `16:40`, with the day too when it is not within
-// the next day (a weekly limit's).
-export function clockText(at: number, now: number, timeZone?: string): string {
-  const time = new Date(at).toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// The reset as the person reads it on this machine, the way a Claude screen says it (clockTime):
+// `4:40pm`, with the day too when it is not within the next day (a weekly limit's).
+export function clockText(at: number, now: number): string {
+  const time = clockTime(at) ?? '';
   if (at - now < DAY_MS - SLACK_MS) return time;
-  return `${new Date(at).toLocaleDateString('en-GB', { timeZone, day: 'numeric', month: 'short' })} ${time}`;
+  return `${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${time}`;
 }
 
-// The pane's state while it waits, as `pane list`, `pane status` and its bar say it.
-export const limitState = (until: string): string => `usage limit until ${until}`;
+// The pane's state while it waits, as `pane list`, `pane status`, Alt+W and its bar say it.
+const limitState = (until: string): string => `usage limit until ${until}`;
 
 // The queue's reason to start nothing (pane-pool.ts's `all`), which `pane queue` prints as `held: …`.
-export const limitHoldText = (until: string): string => `Claude's usage limit is reached until ${until}`;
+const LIMIT_HOLD = "Claude's usage limit is reached";
+export const limitHoldText = (until: string): string => `${LIMIT_HOLD} until ${until}`;
+// Whether the budget gate's reason is the limit's rather than the usage cap's (budget-hold.ts).
+export const isLimitHold = (reason: string): boolean => reason.startsWith(LIMIT_HOLD);
 
 // What the app sends the pane at the reset. A review loop or any workflow the limit stopped is
 // resumed from its run id, which replays the agents that finished, rather than started over.
@@ -100,73 +151,96 @@ export function limitText(name: string, id: string, until: string, line: string)
 export type UsageLimitPorts = {
   // Sends the pane LIMIT_RESUME_TEXT, as a failed turn's `continue` goes (session-requests.ts's resumeWith).
   resume(id: string): void;
-  // The pane's first stop on this limit: its bar marked, its main told.
+  // The pane's first stop on this limit: its main told.
   stopped(id: string, until: string, line: string): void;
-  // The pane is off the limit: woken, at work again past the reset, finished, or gone.
-  cleared(id: string): void;
+  // The pane's state for its bar, at every stop (a later reset moves it) and null once it is off the
+  // limit: at work again, finished, or gone.
+  marked(id: string, state: string | null): void;
   log(id: string, message: string): void;
   now?(): number;
 };
 
 export type UsageLimits = {
-  // A turn of the pane failed with this message: true when it is a limit line the app can read, which
-  // the pane now waits out; false leaves the failure to turn-failures.ts.
-  failed(id: string, message: string): boolean;
-  // The pane began a turn. Before the reset it is one more try that the limit ends again (a task's
-  // notice, a prompt somebody typed), so the pane stays on it; after it, somebody else woke it first
-  // (the CLI's own wait for the reset, you), so the `continue` is called off.
+  // A turn of the pane failed on this limit: true when it is one the app can read, which the pane now
+  // waits out; false leaves the failure to turn-failures.ts.
+  failed(id: string, read: LimitRead): boolean;
+  // The pane began a turn: somebody woke it (the app's `continue`, the CLI's own wait, a prompt typed,
+  // a task's notice), so no `continue` is typed into it while it works. It stays on the limit's
+  // books until that turn ends: well (forget), or on the limit again (failed).
   working(id: string): void;
   // The pane's turn ended well, or the pane is no longer that worker's: nothing is waited out for it.
   forget(id: string): void;
   // The pane's state while it waits, else null.
   stateOf(id: string): string | null;
-  // Why the queue starts nothing, until the latest reset heard of has passed, else null. The account's,
-  // so it outlasts a pane released while it waited.
+  // Every waiting pane's state, for a bar drawn again (a reload, a pane rebuilt).
+  states(): Record<string, string>;
+  // Why the queue starts nothing, until the latest account-wide reset heard of has passed, else null.
+  // The account's, so it outlasts a pane released while it waited.
   hold(): string | null;
-  // Each pane whose reset has passed sent `continue`. True when one was, or when the hold has just
+  // Each idle pane whose reset has passed sent `continue`. True when one was, or when the hold has just
   // lifted: the queue is drained then even when the pane that set it is gone.
   sweep(): boolean;
 };
 
+// A pane's wait: its reset, how many times it was woken into the limit since it began, and whether a
+// turn of it is under way.
+type Wait = { resetsAt: number; wakes: number; working: boolean };
+
 export function usageLimits(ports: UsageLimitPorts): UsageLimits {
   const now = ports.now ?? Date.now;
-  // Each waiting pane's reset.
-  const panes = new Map<string, number>();
+  const panes = new Map<string, Wait>();
   let holdUntil = 0;
   const until = (resetsAt: number) => clockText(resetsAt, now());
-  const clear = (id: string): void => {
-    if (panes.delete(id)) ports.cleared(id);
+  const stateOf = (id: string): string | null => {
+    const wait = panes.get(id);
+    return wait === undefined || wait.working ? null : limitState(until(wait.resetsAt));
+  };
+  const working = (id: string): void => {
+    const wait = panes.get(id);
+    if (wait === undefined || wait.working) return;
+    wait.working = true;
+    ports.marked(id, null);
   };
   return {
-    failed(id, message) {
-      const line = limitLine(message);
-      const resetsAt = line === null ? null : limitResetsAt(line, now());
-      if (line === null || resetsAt === null) return false;
-      const waiting = panes.has(id);
-      panes.set(id, resetsAt);
-      holdUntil = Math.max(holdUntil, resetsAt);
+    failed(id, read) {
+      const line = limitLine(read.line);
+      const readAt = line === null ? null : read.resetsAt ?? limitResetsAt(line, now());
+      if (line === null || readAt === null) return false;
+      const prior = panes.get(id);
+      const wakes = prior?.wakes ?? 0;
+      // A pane woken and stopped again at once was woken early (a clock ahead of the API's, an hour
+      // read twice on a fall-back night): each such wake waits twice as long as the last.
+      const resetsAt = Math.min(Math.max(readAt, now() + WAKE_AFTER_MS * (2 ** wakes - 1)), now() + WEEK_MS);
+      panes.set(id, { resetsAt, wakes, working: false });
+      if (read.window === undefined || ACCOUNT_WINDOWS.includes(read.window)) holdUntil = Math.max(holdUntil, resetsAt);
       ports.log(id, `turn ended on the usage limit ("${line}"): \`continue\` at ${until(resetsAt + WAKE_AFTER_MS)}`);
-      if (!waiting) ports.stopped(id, until(resetsAt), line);
+      ports.marked(id, limitState(until(resetsAt)));
+      if (prior === undefined) ports.stopped(id, until(resetsAt), line);
       return true;
     },
-    working(id) {
-      const resetsAt = panes.get(id);
-      if (resetsAt !== undefined && now() >= resetsAt) clear(id);
+    working,
+    forget(id) {
+      const wait = panes.get(id);
+      if (wait === undefined) return;
+      panes.delete(id);
+      if (!wait.working) ports.marked(id, null);
     },
-    forget: clear,
-    stateOf(id) {
-      const resetsAt = panes.get(id);
-      return resetsAt === undefined ? null : limitState(until(resetsAt));
-    },
-    hold: () => (now() < holdUntil + WAKE_AFTER_MS ? limitHoldText(until(holdUntil)) : null),
+    stateOf,
+    states: () => Object.fromEntries([...panes.keys()].flatMap((id) => {
+      const state = stateOf(id);
+      return state === null ? [] : [[id, state]];
+    })),
+    hold: () => (now() < holdUntil + LET_GO_AFTER_MS ? limitHoldText(until(holdUntil)) : null),
     sweep() {
-      const due = [...panes].filter(([, resetsAt]) => now() >= resetsAt + WAKE_AFTER_MS).map(([id]) => id);
-      for (const id of due) {
-        clear(id);
+      const due = [...panes].filter(([, wait]) => !wait.working && now() >= wait.resetsAt + WAKE_AFTER_MS);
+      for (const [id, wait] of due) {
+        wait.wakes += 1;
+        // Working from here: the `continue` starts its turn.
+        working(id);
         ports.log(id, 'the usage limit has reset: sent `continue`');
         ports.resume(id);
       }
-      const lifted = holdUntil > 0 && now() >= holdUntil + WAKE_AFTER_MS;
+      const lifted = holdUntil > 0 && now() >= holdUntil + LET_GO_AFTER_MS;
       if (lifted) holdUntil = 0;
       return due.length > 0 || lifted;
     },

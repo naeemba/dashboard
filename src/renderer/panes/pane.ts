@@ -51,6 +51,8 @@ export function paneScrollbackLines(index: number): number {
 // and a page's list of panes has gaps. `element` is the box it is drawn in, which a worker that closes
 // takes off the page with it. What a worker's hooks last said is drawn on that box as `data-mark`.
 export type Pane = {
+  // Its terminal id (terminals.ts's terminalId), what every message about it names.
+  id: string;
   index: number;
   element: HTMLElement;
   terminal: Terminal;
@@ -61,8 +63,6 @@ export type Pane = {
   typedName?: string;
   taskName?: string;
   title?: string;
-  // `usage limit until 16:40` while its worker waits out the usage limit (usage-limit.ts).
-  limit?: string;
   bell: Bell;
   bellTimer?: number;
   lastPrintedAt: number;
