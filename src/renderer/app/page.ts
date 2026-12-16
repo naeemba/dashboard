@@ -215,7 +215,7 @@ function nameRow(label: string): HTMLElement {
 }
 
 // What a frame says: the pane's label, then the usage limit it waits out, if it does.
-const frameLabel = (index: number, id: string, name?: string): string => [paneLabel(index, undefined, name), limitsById.get(id)].filter(Boolean).join(' · ');
+const frameLabel = (index: number, id: string, name?: string): string => paneLabel(index, limitsById.get(id), name);
 
 // The name in the pane's frame, written again by every change of what the pane is called: a title,
 // main's name for it, a name you typed, the usage limit.
