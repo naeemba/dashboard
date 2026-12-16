@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-16T16:20:29.544Z",
-  "updatedAt": "2026-12-16T16:20:29.545Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-12-16T16:20:41.270Z",
+  "branch": "a-worker-s-usage-limit-hold-reads-only-a-fr",
+  "column": "Doing",
+  "order": 1
 }
