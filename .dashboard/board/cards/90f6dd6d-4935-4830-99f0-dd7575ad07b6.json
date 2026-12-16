@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-16T16:20:29.544Z",
-  "updatedAt": "2026-12-16T16:20:41.270Z",
+  "updatedAt": "2026-12-16T16:37:54.477Z",
   "branch": "a-worker-s-usage-limit-hold-reads-only-a-fr",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 645,
+  "comments": [
+    {
+      "at": "2026-12-16T16:37:54.400Z",
+      "body": "Pull request #645 opened: A worker's usage-limit hold reads only a fresh limit line and never outlasts 7 days https://github.com/naeemba/dashboard/pull/645"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
