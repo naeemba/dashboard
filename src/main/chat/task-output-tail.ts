@@ -1,5 +1,5 @@
 import { lastPrintableLine } from '../../shared/manager/tasks';
-import { logEnd } from '../jobs/job-runner';
+import { fileEnd } from '../app/file-end';
 
 // How much of the end of a task's output file is read for its last line.
 const TAIL_BYTES = 4096;
@@ -11,6 +11,6 @@ const TAIL_BYTES = 4096;
 // nothing printed goes on as it came.
 export function withLastLine(message: Record<string, unknown>): Record<string, unknown> {
   if (message.subtype !== 'task_notification' || typeof message.output_file !== 'string') return message;
-  const line = lastPrintableLine(logEnd(message.output_file, TAIL_BYTES));
+  const line = lastPrintableLine(fileEnd(message.output_file, TAIL_BYTES));
   return line ? { ...message, last_line: line } : message;
 }
