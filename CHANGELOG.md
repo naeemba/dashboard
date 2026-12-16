@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.77.0 (2026-12-16)
+
+### What's new
+
+- Research: T3 Code (open-source T3) vs Dashboard, and what to borrow
+- A worker that hits the usage limit waits in the queue until it resets
+- After a rebuild the app restarts itself on the new build, terminals included
+- A worker's usage-limit hold reads only a fresh limit line and never outlasts 7 days
+
+### What's Changed
+* After a rebuild the app restarts itself on the new build, terminals included by @beny1993 in https://github.com/naeemba/dashboard/pull/644
+* A worker that hits the usage limit waits in the queue until it resets by @beny1993 in https://github.com/naeemba/dashboard/pull/643
+* A worker's usage-limit hold reads only a fresh limit line and never outlasts 7 days by @naeemba in https://github.com/naeemba/dashboard/pull/645
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.76.0...v2.77.0
+
 ## v2.76.0 (2026-12-15)
 
 ### What's new
