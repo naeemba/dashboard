@@ -5,15 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T22:03:45.619Z",
-  "updatedAt": "2026-12-15T22:21:31.846Z",
+  "updatedAt": "2026-12-16T10:51:49.455Z",
   "branch": "a-worker-that-hits-the-usage-limit-waits-in",
   "pullRequest": 643,
   "comments": [
     {
       "at": "2026-12-15T22:21:31.805Z",
       "body": "Pull request #643 opened: A worker that hits the usage limit waits in the queue until it resets https://github.com/naeemba/dashboard/pull/643"
+    },
+    {
+      "at": "2026-12-16T10:51:49.414Z",
+      "body": "Pull request #643 merged: A worker that hits the usage limit waits in the queue until it resets https://github.com/naeemba/dashboard/pull/643"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 546
 }

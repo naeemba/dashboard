@@ -5,15 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-16T09:04:17.621Z",
-  "updatedAt": "2026-12-16T09:21:38.840Z",
+  "updatedAt": "2026-12-16T10:51:50.797Z",
   "branch": "after-a-rebuild-the-app-restarts-itself-on",
   "pullRequest": 644,
   "comments": [
     {
       "at": "2026-12-16T09:21:38.802Z",
       "body": "Pull request #644 opened: After a rebuild the app restarts itself on the new build, terminals included https://github.com/naeemba/dashboard/pull/644"
+    },
+    {
+      "at": "2026-12-16T10:51:50.765Z",
+      "body": "Pull request #644 merged: After a rebuild the app restarts itself on the new build, terminals included https://github.com/naeemba/dashboard/pull/644"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 547
 }
