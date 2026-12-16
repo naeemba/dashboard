@@ -33,7 +33,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     startScreen, log: (draft) => logged.push(draft),
     project: () => undefined, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), stopScope: stops,
     endClaim: () => undefined, changed: () => { changes += 1; }, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
-    kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
+    kept: () => [], ended: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
     screensBack: () => screensBack, worktrees: () => worktrees, panesBeforeLaunch, realPath: (folder) => folder,
     givePane: () => undefined,
     // A screen's models under its own key, a terminal worker's under its page's main's slot.

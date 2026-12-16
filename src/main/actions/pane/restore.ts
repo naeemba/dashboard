@@ -1,7 +1,8 @@
 import type { Refused, WorktreeEntry } from '../../../shared/app/bridge';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { nextPaneIndex } from '../../../shared/panes/pane-layout';
-import { MAIN_INDEX, cardPaneName, paneFromId, terminalId } from '../../../shared/panes/terminals';
+import { EDITOR_INDEX, MAIN_INDEX, cardPaneName, paneFromId, terminalId } from '../../../shared/panes/terminals';
+import { isPlainShell } from '../../../shared/panes/shell';
 import { adoptedPane } from '../../panes/adopted-pane';
 import { paneOfKey, type Survivor } from '../../panes/pane-host-protocol';
 import type { PaneShell } from '../../panes/pane-shell';
@@ -13,7 +14,8 @@ import { isFilledText, isSlot } from '../input';
 
 // What each pane a page had when the app last quit comes back as, once the page opens again: a shell
 // the pane host kept, adopted as it was; a conversation saved for a pane, carried on through
-// pane.dispatch; a worker screen, back over its pane. A card's agent names its pane on the card's
+// pane.dispatch; a plain shell the launch's replace of another build's host ended, started again; a
+// worker screen, back over its pane. A card's agent names its pane on the card's
 // record again, so the status bar prints the branch, a second ship is refused and the review sweep waits
 // for it; a worker main dispatched is main's again.
 //
@@ -34,6 +36,8 @@ export type ScreenBack = { index: number; directory: string; session: string; di
 export type PaneRestorePorts = {
   // The shells the pane host kept for the project (pane-host-client.ts).
   kept(projectPath: string): { survivor: Survivor; shell: PaneShell }[];
+  // The project's shells the launch's replace of another build's host ended (panes-decision-3).
+  ended(projectPath: string): Survivor[];
   // `unit` is the systemd scope the host started it in, when it has one.
   listenTo(id: string, shell: PaneShell, file: string, unit: string | undefined): void;
   takeResume(projectPath: string, index: number, id: string): PaneConversation | null;
@@ -104,17 +108,29 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       });
     };
     const started: Promise<{ output: string } | Refused>[] = [];
-    for (const index of ports.owedResumes(projectPath)) {
+    const owedIndexes = ports.owedResumes(projectPath);
+    for (const index of owedIndexes) {
       const id = terminalId(slot, index);
-      const owed = ports.takeResume(projectPath, index, id);
+      const saved = ports.takeResume(projectPath, index, id);
       ports.reserve(id, projectPath);
-      if (owed !== null) started.push(resume(id, index, owed));
+      if (saved !== null) started.push(resume(id, index, saved));
     }
     if (firstPane !== null) {
       const id = terminalId(slot, nextPaneIndex(ports.openPanes(slot)));
       ports.reserve(id, projectPath);
       ports.moveResume(terminalId(slot, MAIN_INDEX), id);
       started.push(resume(id, MAIN_INDEX, firstPane));
+    }
+
+    // A plain shell the replace ended starts again where it ran, as Enter would start it. An agent's
+    // conversation is among the resumes above, a Claude of yours in a plain shell's pane included, and the
+    // editor is started by the screen once no kept nvim is said to run.
+    for (const { key, args, cwd } of ports.ended(projectPath)) {
+      const { index } = paneOfKey(key);
+      if (index === EDITOR_INDEX || !isPlainShell(args) || owedIndexes.includes(index)) continue;
+      const id = terminalId(slot, index);
+      ports.setPaneCommand(id, { args: [], directory: cwd });
+      ports.spawn(id);
     }
 
     // The pane opened again if it closed. One opened by hand comes back as yours, not as main's worker.

@@ -23,6 +23,10 @@ A PreToolUse hook refuses the quit, the kill, `open -a Dashboard` and a hand
 replacement of the installed build (workflow-decision-7). The rule stays here
 for what the hook cannot read: a script of your own that does the same.
 
+`scripts/rebuild.sh` restarts the app too: the app restarts onto a build put
+over its install (updates-rule-1). Run it only when the person asks for a
+rebuild in that conversation (`/rebuild`).
+
 ## workflow-rule-2: A decision gets its own module and a test
 
 `renderer.ts` is wiring: read the browser, call a function, draw the answer. A

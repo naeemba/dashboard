@@ -4,6 +4,7 @@ import { bind } from '../action';
 import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
 import { updateInstall } from './install';
+import { installReplaced, updateRebuilt } from './rebuilt';
 import { updateRestart } from './restart';
 import { updateTerminals } from './terminals';
 import { paneKey } from '../../panes/pane-host-protocol';
@@ -178,5 +179,21 @@ describe('update.install', () => {
     await install.call({ quit: true });
     expect(order).toEqual(['swap']);
     expect(ports.log).toHaveBeenCalledWith({ level: 'warn', kind: 'app', message: 'update not installed: EXDEV' });
+  });
+});
+
+describe('update.rebuilt', () => {
+  it('restarts only once the install is another folder than the one the app started from', async () => {
+    expect(installReplaced(7, 7)).toBe(false);
+    // Between rebuild.sh's two renames nothing is there.
+    expect(installReplaced(7, null)).toBe(false);
+    expect(installReplaced(7, 8)).toBe(true);
+    const restart = vi.fn();
+    let now: number | null = 7;
+    const rebuilt = bind(updateRebuilt, { launched: 7, installed: () => now, restart });
+    await expect(rebuilt.call({})).resolves.toEqual({ refused: 'the install is still the build this app started from' });
+    now = 8;
+    await expect(rebuilt.call({})).resolves.toEqual({ output: 'a new build was installed: restarting onto it' });
+    expect(restart).toHaveBeenCalledTimes(1);
   });
 });

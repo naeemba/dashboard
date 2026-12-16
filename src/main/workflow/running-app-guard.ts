@@ -12,7 +12,7 @@
 // at the start of a simple command, so a commit message or a grep naming one goes through.
 //
 // What goes through: scripts/rebuild.sh and scripts/release.sh, which swap a new build in beside the
-// running one without stopping it, and any build into out/ or .vite/ (no-running-app.mjs refuses
+// running one without stopping it (the app restarts onto a rebuild by itself, update.rebuilt), and any build into out/ or .vite/ (no-running-app.mjs refuses
 // that while an app runs out of the checkout).
 // The commands nested in one, a `sh -c` body or what a `find -exec` runs, are read as the line is
 // (nestedCommands), and a verb behind a wrapper such as `xargs` or `time` too (invocation).
@@ -93,7 +93,7 @@ const VALUE_FLAGS: Record<string, readonly string[]> = {
 
 const RUNNING_APP_REASON = 'This would quit, kill, restart or replace the Dashboard running on this machine, '
   + 'which stops every Claude screen mid-turn. Say the installed app needs a rebuild and restart, and stop; '
-  + 'scripts/rebuild.sh installs a new build beside the running one without touching it.';
+  + 'scripts/rebuild.sh is the person\'s to ask for: the app restarts onto the build it installs.';
 
 // What moves or deletes files: the POSIX verbs, then PowerShell's (and their aliases) and cmd's, which
 // Windows reads in any case.

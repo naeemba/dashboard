@@ -21,18 +21,21 @@ settings row says. Its rows depend on where the update is:
 - **Restart to update** checks the staged build carries the release's version,
   then asks to quit. The swap and the relaunch run only once the quit question
   is answered Quit; Cancel leaves the install as it was, the next quit is just a
-  quit, and the row is still there. The app restarts only when you pick this
-  row, never on its own.
+  quit, and the row is still there. An update restarts the app only when you
+  pick this row; the one restart the app makes on its own is onto a build put
+  over its install (After a rebuild, below).
 - **What's new** shows the release's notes in the what's-new popup; Enter on a
   line opens the release page.
 - **Replace the terminals on another version** is there while the terminals
-  run on another version than the app: the pane host of another build kept
-  running for the shells it held. The first Enter asks, the second ends every
-  terminal and running job, the kept shells of projects not open yet included,
-  and starts this version's host; Enter in a pane starts its shell again. Until
-  then the status bar says `Terminals run on another version, and new ones may
-  fail · Ctrl+Shift+G to replace them`: a new terminal starts in the old host,
-  with its old code. Once its last shell ends the app replaces it by itself
+  run on another version than the app. At launch the app replaces a pane host
+  of another build by itself and starts every pane again (After a rebuild,
+  below), so the row is there only when a shell outlived its kill and held the
+  old host up. The first Enter asks, the second ends every terminal and running
+  job, the kept shells of projects not open yet included, and starts this
+  version's host; Enter in a pane starts its shell again. Until then the status
+  bar says `Terminals run on another version, and new ones may fail ·
+  Ctrl+Shift+G to replace them`: a new terminal starts in the old host, with
+  its old code. Once its last shell ends the app replaces it by itself
   (panes-decision-3).
 
 The arrows walk the rows, Enter picks one, Escape closes. A download that
@@ -40,6 +43,33 @@ failed, or a staged build that is not the release, is said on the dialog and on
 the status bar, and the row is there to try again. A swap that fails at the
 quit leaves the install as it was, logs why, and the app quits without
 restarting.
+
+### After a rebuild
+
+The packaged app looks at its install's resources folder every three seconds.
+Once it is another folder than the one the app started from, as after
+`scripts/rebuild.sh` or `scripts/release.sh` renames a new build into place,
+the app restarts onto it (`update.rebuilt`): the quit's own steps run without
+the quit question, so the conversations the next launch resumes are saved, and
+the app opens again from the new install. No channel, key or command word
+reaches the action, so nothing but a new install restarts the app; the
+running-app guard refuses an agent's hand replacement of the install
+(workflow-decision-7). A development run has no install and is never restarted.
+
+As the new build opens it finds the old build's pane host still holding the
+shells, quits it and starts its own before any project opens
+(panes-decision-3). Every pane starts again by itself: an agent pane resumes
+its conversation, as after a machine restart, and a plain shell's pane starts
+its shell where it ran. Whatever ran in a terminal ends: a running job, a
+command typed at a prompt, unsaved changes in the editor, and the agent's turn
+under way, which carries on from its next prompt. The editor starts again when
+its view opens. A rebuild run in one of the app's panes ends with that pane: it
+writes the `dashboard` launcher before the swap, so only its tidying is left
+after it.
+
+On Windows the running app holds its install folder, so `scripts/rebuild.sh`
+stops before the swap and nothing restarts. An app built before this change
+has no watch: the first rebuild onto it is restarted by hand.
 
 The settings screen's Updates row (`updates.check`, default on) turns the
 launch and six-hourly check off. The key still checks when pressed.
@@ -83,7 +113,8 @@ because Electron's `fs` treats an `.asar` as a folder.
 - `src/main/actions/update/`: `update.check` and the schedule's settings gate,
   `update.download`, `update.restart`, `update.install` (what the quit
   question's answer does to an armed update), `update.terminals`
-  (`terminals.ts`, the pane host of another build replaced), and
+  (`terminals.ts`, the pane host of another build replaced), `update.rebuilt`
+  (`rebuilt.ts`, the restart onto a build put over the install), and
   `update-actions.ts`, the wiring
 - `src/renderer/app/update-view.ts`: the status bar line and the dialog
 
@@ -104,6 +135,16 @@ because Electron's `fs` treats an `.asar` as a folder.
   restarting.
 - Given Restart picked, when the quit question is cancelled, then the install is
   left as it is and a later quit does not restart the app.
+- Given the packaged app running, when `scripts/rebuild.sh` renames a new
+  build into its install, then within seconds the app quits without asking and
+  opens again on the new build.
+- Given the new build opening with the old build's pane host holding shells,
+  when it starts, then that host is quit before any project opens, agent panes
+  resume their conversations, plain shells start again, and the status bar says
+  nothing about another version.
+- Given a shell that outlives its kill at that launch, when the app opens, then
+  the old host is kept for it and the status bar and the dialog's row offer to
+  replace it.
 - Given Update picked while the dialog's own check is still asking GitHub, when
   the check answers, then the download carries on and Update is not offered
   again.

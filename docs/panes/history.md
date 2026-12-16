@@ -70,3 +70,5 @@ One line per merged change: date and why.
   kept in the session (panes-decision-4): the split was fixed at half and the list at number order
 - 2026-12-15 — A second `pnpm install` on a mac no longer leaves panes unable to start a shell:
   a root `postinstall` sets the spawn-helpers' exec bit that the install took off
+- 2026-12-16 — A pane host of another build is replaced at launch even when it holds shells, and
+  every pane starts again by itself, so a rebuild moves the terminals onto it (panes-decision-3)

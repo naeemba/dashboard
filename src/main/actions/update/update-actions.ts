@@ -1,5 +1,5 @@
 import { app, autoUpdater } from 'electron';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, rmSync, statSync, unwatchFile, watchFile } from 'node:fs';
 import path from 'node:path';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import type { Release, UpdateState, UpdateView } from '../../../shared/app/update';
@@ -11,6 +11,7 @@ import { bind, isRefused, registerActions } from '../action';
 import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
 import { updateInstall } from './install';
+import { updateRebuilt } from './rebuilt';
 import { updateRestart } from './restart';
 import { updateTerminals } from './terminals';
 
@@ -29,10 +30,35 @@ type UpdateMain = {
   log(draft: LogDraft): void;
   // The pane host of an older build, kept for its shells (panes-decision-3).
   terminals: { older(): boolean; replace(): Promise<HostReplace> };
+  // The quit's own steps, run without the question, for update.rebuilt's restart.
+  quitUnasked(): void;
 };
 
 // A stalled GitHub costs the check, not a dialog that says "Checking" until it is closed.
 const CHECK_TIMEOUT_MS = 15_000;
+// How often the install is looked at for a build put over it. A rebuild's own steps after its swap take
+// longer than this, but they are only its tidying (scripts/rebuild.sh).
+const INSTALL_POLL_MS = 3_000;
+
+const inode = (folder: string): number | null => statSync(folder, { throwIfNoEntry: false })?.ino ?? null;
+
+// The packaged app's install watched for a build put over it, which restarts the app onto it
+// (update.rebuilt); a development run has no install. Returns what stops the watch: the restart's own
+// quit, and a quit that installs an update, which replaces the install too and relaunches by itself.
+function watchInstall(quitUnasked: () => void): () => void {
+  const resources = process.resourcesPath;
+  const launched = app.isPackaged ? inode(resources) : null;
+  if (launched === null) return () => undefined;
+  const stop = (): void => unwatchFile(resources);
+  const restart = (): void => {
+    stop();
+    app.relaunch();
+    quitUnasked();
+  };
+  const rebuilt = bind(updateRebuilt, { launched, installed: () => inode(resources), restart });
+  watchFile(resources, { interval: INSTALL_POLL_MS, persistent: false }, () => void rebuilt.call({}));
+  return stop;
+}
 
 type Installer = {
   stage(release: Release): Promise<void>;
@@ -146,8 +172,12 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     relaunch: () => (installer ?? unreachable()).relaunch(),
     log: main.log,
   });
+  const stopWatching = watchInstall(main.quitUnasked);
   return {
-    beforeQuit: async () => { await install.call({ quit: true }); },
+    beforeQuit: async () => {
+      stopWatching();
+      await install.call({ quit: true });
+    },
     quitCancelled: () => { void install.call({ quit: false }); },
     pushView,
   };

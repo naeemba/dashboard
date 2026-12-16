@@ -138,7 +138,8 @@ settings, and stays.
 | download | update.download, `actions/update/download.ts` | IPC `update:download` | no |
 | restart | update.restart, `actions/update/restart.ts` | IPC `update:restart` | no |
 | install | update.install, `actions/update/install.ts`; the swap and relaunch pinned in `bypasses.test.ts` | the quit question's answer (`app-window.ts`) | no |
-| terminals | update.terminals, `actions/update/terminals.ts` | IPC `update:terminals` (the dialog's row) | no: the client's own replace, at launch and once a host of another build holds no shell, is part of keeping its connection, as reaching and adopting the host are (`pane-host-client.ts`, panes-decision-3) |
+| terminals | update.terminals, `actions/update/terminals.ts` | IPC `update:terminals` (the dialog's row) | no: the client's own replace, at launch and once a held-up host of another build holds no shell, is part of keeping its connection, as reaching and adopting the host are (`pane-host-client.ts`, panes-decision-3) |
+| rebuilt | update.rebuilt, `actions/update/rebuilt.ts` | the app's own watch on its install (`update-actions.ts`); no channel, key or command word | no |
 
 ### processes
 
@@ -195,6 +196,7 @@ One row per noun.verb, and what it decides that its callers do not.
 | job.cancel | withdraw or stop, only from the project that registered it; who else is told |
 | update.install | Quit swaps the armed update in and relaunches; any other answer forgets it; no relaunch when the swap fails |
 | update.terminals | that the terminals run another version; the old host quit and this build's started, or which shells outlived their kill, or that no host came up |
+| update.rebuilt | that the install's resources folder is another than the one the app started from; the watch stopped, the relaunch asked for and the quit run unasked |
 
 ## The plan
 

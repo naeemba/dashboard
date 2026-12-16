@@ -94,7 +94,39 @@ describe('a pane host of another build', () => {
     expect(lost).toEqual([]);
   });
 
-  it('is kept for the shells it holds, and replaced on asking, ending them and stopping their scopes', async () => {
+  it('is replaced at launch when it holds shells too, each project\'s ended ones taken once for its restore', async () => {
+    const socketPath = socketOf();
+    const key = paneKey('/project', 1);
+    startHost(socketPath, 'old', [key, paneKey('/elsewhere', 1)]);
+    let launched = 0;
+    const stopped: string[] = [];
+    const client = paneHost({
+      socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); },
+      stopScope: (unit) => stopped.push(unit), lost: () => undefined,
+    });
+    await client.ready;
+    expect(launched).toBe(1);
+    expect(client.runsOlderBuild()).toBe(false);
+    expect(stopped).toEqual(['pane-0.scope', 'pane-1.scope']);
+    expect(client.adopt('/project')).toEqual([]);
+    expect(client.endedAtLaunch('/project')).toMatchObject([{ key }]);
+    expect(client.endedAtLaunch('/project')).toEqual([]);
+    expect(client.endedAtLaunch('/elsewhere')).toHaveLength(1);
+  });
+
+  it('keeps at launch the shell that outlives its kill, and gives the rest to the restore', async () => {
+    const socketPath = socketOf();
+    const quick = paneKey('/project', 1);
+    const slow = paneKey('/project', 2);
+    startHost(socketPath, 'old', [quick, slow], slow);
+    const client = paneHost({ socket: socketPath, build: 'new', connectTries: 2, launch: () => undefined, lost: () => undefined });
+    await client.ready;
+    expect(client.runsOlderBuild()).toBe(true);
+    expect(client.endedAtLaunch('/project')).toMatchObject([{ key: quick }]);
+    expect(client.adopt('/project').map(({ survivor }) => survivor.key)).toEqual([slow]);
+  });
+
+  it('kept for the shells it holds, is replaced on asking, ending them and stopping their scopes', async () => {
     const socketPath = socketOf();
     const key = paneKey('/project', 1);
     startHost(socketPath, 'old', [key, paneKey('/elsewhere', 1)]);
@@ -102,7 +134,7 @@ describe('a pane host of another build', () => {
     const lost: string[] = [];
     const stopped: string[] = [];
     const client = paneHost({
-      socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); },
+      socket: socketPath, build: 'new', keepOlder: true, launch: () => { launched += 1; startHost(socketPath, 'new'); },
       stopScope: (unit) => stopped.push(unit), lost: (message) => lost.push(message),
     });
     await client.ready;
@@ -123,7 +155,7 @@ describe('a pane host of another build', () => {
     const key = paneKey('/project', 1);
     startHost(socketPath, 'old', [key]);
     let launched = 0;
-    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
+    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
     await client.ready;
     expect(client.runsOlderBuild()).toBe(true);
     const started = told(client);
@@ -141,7 +173,7 @@ describe('a pane host of another build', () => {
     const socketPath = socketOf();
     const key = paneKey('/project', 1);
     startHost(socketPath, 'old', [key]);
-    const client = paneHost({ socket: socketPath, build: 'new', launch: () => startHost(socketPath, 'new'), lost: () => undefined });
+    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => startHost(socketPath, 'new'), lost: () => undefined });
     await client.ready;
     client.adopt('/project');
     const replacing = client.replace();
@@ -159,7 +191,7 @@ describe('a pane host of another build', () => {
     const socketPath = socketOf();
     startHost(socketPath, 'old', [paneKey('/project', 1)]);
     const lost: string[] = [];
-    const client = paneHost({ socket: socketPath, build: 'new', connectTries: 2, launch: () => undefined, lost: (message) => lost.push(message) });
+    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, connectTries: 2, launch: () => undefined, lost: (message) => lost.push(message) });
     await client.ready;
     const replacing = client.replace();
     const shell = client.spawn(request(paneKey('/project', 2)));
@@ -175,7 +207,7 @@ describe('a pane host of another build', () => {
     const socketPath = socketOf();
     const key = paneKey('/project', 1);
     startHost(socketPath, 'old', [key], true);
-    const client = paneHost({ socket: socketPath, build: 'new', connectTries: 2, launch: () => undefined, lost: () => undefined });
+    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, connectTries: 2, launch: () => undefined, lost: () => undefined });
     await client.ready;
     expect(await client.replace()).toMatchObject({ outcome: 'held-up', survivors: [{ key }] });
     expect(client.runsOlderBuild()).toBe(true);
@@ -188,7 +220,7 @@ describe('a pane host of another build', () => {
     startHost(socketPath, 'old', [paneKey('/gone', 2), slow], slow);
     let launched = 0;
     const client = paneHost({
-      socket: socketPath, build: 'new', connectTries: 2, launch: () => { launched += 1; startHost(socketPath, 'new'); },
+      socket: socketPath, build: 'new', keepOlder: true, connectTries: 2, launch: () => { launched += 1; startHost(socketPath, 'new'); },
       lost: () => undefined,
     });
     await client.ready;
@@ -216,7 +248,7 @@ describe('a pane host of another build', () => {
     // A host in the field, which stays up under the app: the app has to replace it.
     startHost(socketPath, 'old', [kept], false, [failing], true);
     let launched = 0;
-    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
+    const client = paneHost({ socket: socketPath, build: 'new', keepOlder: true, launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
     await client.ready;
     // The spawn is still unanswered when the kill's exit arrives, so that exit leaves it counted and
     // only the spawn's 127 empties the host.

@@ -5,8 +5,9 @@
 //
 // - adopt: the host is this build's.
 // - replace: it is another build's and holds no shells, so nothing is lost by quitting it.
-// - keep-older: it holds shells. They are kept, and the person is told terminals run on another
-//   version, with the updates dialog's row to replace it now.
+// - keep-older: it holds shells. At launch it is replaced all the same, every pane started again
+//   (pane-host-client.ts's replaceAtLaunch); after launch, one a shell held up is kept, and the person
+//   is told terminals run on another version, with the updates dialog's row to replace it now.
 export type HostBuildVerdict = 'adopt' | 'replace' | 'keep-older';
 
 export function hostBuildVerdict(appBuild: string, hostBuild: string | undefined, shells: number): HostBuildVerdict {
