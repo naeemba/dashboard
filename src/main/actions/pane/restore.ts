@@ -108,12 +108,12 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       });
     };
     const started: Promise<{ output: string } | Refused>[] = [];
-    const owed = ports.owedResumes(projectPath);
-    for (const index of owed) {
+    const owedIndexes = ports.owedResumes(projectPath);
+    for (const index of owedIndexes) {
       const id = terminalId(slot, index);
-      const owed = ports.takeResume(projectPath, index, id);
+      const saved = ports.takeResume(projectPath, index, id);
       ports.reserve(id, projectPath);
-      if (owed !== null) started.push(resume(id, index, owed));
+      if (saved !== null) started.push(resume(id, index, saved));
     }
     if (firstPane !== null) {
       const id = terminalId(slot, nextPaneIndex(ports.openPanes(slot)));
@@ -127,7 +127,7 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
     // editor is started by the screen once no kept nvim is said to run.
     for (const { key, args, cwd } of ports.ended(projectPath)) {
       const { index } = paneOfKey(key);
-      if (index === EDITOR_INDEX || !isPlainShell(args) || owed.includes(index)) continue;
+      if (index === EDITOR_INDEX || !isPlainShell(args) || owedIndexes.includes(index)) continue;
       const id = terminalId(slot, index);
       ports.setPaneCommand(id, { args: [], directory: cwd });
       ports.spawn(id);
