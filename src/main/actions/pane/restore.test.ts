@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorktreeEntry } from '../../../shared/app/bridge';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
-import { workersOfSlot } from '../../../shared/panes/terminals';
+import { EDITOR_INDEX, workersOfSlot } from '../../../shared/panes/terminals';
 import { paneKey, type Survivor } from '../../panes/pane-host-protocol';
 import type { PaneShell } from '../../panes/pane-shell';
 import type { PaneConversation } from '../../workers/claude-resume';
@@ -22,15 +22,17 @@ function survivor(index: number): Survivor {
   return { key: paneKey(API, index), pid: 1, file: 'zsh', args: ['claude'], cwd: API, cols: 80, rows: 24, foreground: 'claude', screen: '' };
 }
 
-function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], screens: ScreenBack[] = [], failing: string | null = null) {
+function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], screens: ScreenBack[] = [], failing: string | null = null, ended: Survivor[] = []) {
   const commands = new Map<string, PaneCommand>();
   const dispatched: PaneDispatchInput[] = [];
   const records: WorktreeEntry[] = [];
   const mainsWorkers = new Map<string, string>();
   const listened: string[] = [];
   const names = new Map<string, string>();
+  const spawned: string[] = [];
   const ports: PaneRestorePorts = {
     kept: () => kept.map((each) => ({ survivor: each, shell: {} as PaneShell })),
+    ended: () => ended,
     listenTo: (id) => { listened.push(id); },
     takeResume: (_projectPath, index) => saved.get(index) ?? null,
     owedResumes: () => [...saved.keys()].filter((index) => index > 0 && !kept.some((each) => each.key === paneKey(API, index))),
@@ -45,7 +47,7 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
     hasCommand: (id) => commands.has(id),
     setPaneCommand: (id, command) => { commands.set(id, command); },
     reserve: (id, directory) => { commands.set(id, { args: [], directory }); },
-    spawn: () => undefined,
+    spawn: (id) => { spawned.push(id); },
     openPanes: (slot) => workersOfSlot(commands.keys(), slot),
     dispatch: async (input) => {
       dispatched.push(input);
@@ -53,7 +55,7 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
       return { output: 'started' };
     },
   };
-  return { restore: bind(paneRestore, ports), commands, dispatched, records, mainsWorkers, listened, names };
+  return { restore: bind(paneRestore, ports), commands, dispatched, records, mainsWorkers, listened, names, spawned };
 }
 
 describe('pane.restore', () => {
@@ -70,6 +72,17 @@ describe('pane.restore', () => {
       { id: '2:3', directory: API, resume: MAINS, dispatcherPath: '/work/desk', as: 'terminal', name: null },
     ]);
     expect(records).toEqual([{ ...CARD, pane: 2 }]);
+  });
+
+  it('starts again the plain shells the launch\'s replace ended, leaving agents to their resumes and the editor to the screen', async () => {
+    const shell = (index: number): Survivor => ({ ...survivor(index), args: ['-l'], cwd: `${API}/sub` });
+    const { restore, commands, dispatched, spawned } = restoring(new Map([[2, { session: OURS, directory: API }]]), [], [], null, [
+      shell(1), shell(2), survivor(3), shell(EDITOR_INDEX),
+    ]);
+    await restore.call({ slot: 2, projectPath: API, firstPane: null });
+    expect(spawned).toEqual(['2:1']);
+    expect(commands.get('2:1')).toEqual({ args: [], directory: `${API}/sub` });
+    expect(dispatched.map(({ id }) => id)).toEqual(['2:2']);
   });
 
   it('opens the first pane that was not main\'s in a worker after the rest', async () => {

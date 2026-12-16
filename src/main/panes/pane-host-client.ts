@@ -16,6 +16,9 @@ export type PaneHost = {
   spawn(request: SpawnRequest): PaneShell;
   // Takes back the shells the host kept for this project, each once.
   adopt(projectPath: string): { survivor: Survivor; shell: PaneShell }[];
+  // Takes the kept shells of this project the launch's replace of another build's host ended, each once:
+  // its restore starts a plain shell's pane again (pane.restore).
+  endedAtLaunch(projectPath: string): Survivor[];
   // Takes every kept shell no project has taken back, for the launch to end once its restore is done.
   unclaimed(): Survivor[];
   // Puts kept shells back for a later adopt: a project the session named that has not opened yet.
@@ -66,6 +69,9 @@ export function paneHost(options: {
   connectTries?: number;
   // This app's build stamp, weighed against the host's (host-build.ts). Without it any host is adopted.
   build?: string;
+  // Keeps a host of another build holding shells at launch, as a held-up replace does, for a test of
+  // what follows; the app replaces it (panes-decision-3).
+  keepOlder?: boolean;
   // Where hosts of older protocol versions listen, whose shells are ended (olderHostSockets).
   older?: readonly string[];
   // The scope of a shell an older host kept, stopped once the shell is killed, so what it detached
@@ -76,6 +82,8 @@ export function paneHost(options: {
 }): PaneHost {
   let connection: net.Socket | null = null;
   let kept: Survivor[] = [];
+  // The kept shells the launch's replace ended, until each project's restore takes its own.
+  let ended: Survivor[] = [];
   // The connected host's build stamp, when it said one.
   let hostBuild: string | undefined;
   const shells = new Map<string, HostShell>();
@@ -97,8 +105,8 @@ export function paneHost(options: {
   };
   const liveKeys = (): string[] => [...shells.keys(), ...kept.map(({ key }) => key)];
 
-  // Settles `ready` only once a host of another build holding no shells has been replaced, so no
-  // project adopts from it or spawns in it.
+  // Settles `ready` only once a host of another build has been replaced, so no project adopts from it
+  // or spawns in it.
   async function start(): Promise<void> {
     // Not waited on: an older host has nothing the new one needs.
     for (const older of options.older ?? []) {
@@ -107,17 +115,36 @@ export function paneHost(options: {
       });
     }
     await connect();
-    await replaceIfEmpty();
+    await replaceAtLaunch();
     changed();
   }
+
+  // At launch a host of another build is replaced whatever it holds (panes-decision-3): no project has
+  // adopted from it yet, so each comes back as after a launch with no host, its conversations resumed,
+  // and its plain shells start again from `ended`. A shell that outlives its kill holds the host up and
+  // is kept with the rest of what still runs, as before.
+  async function replaceAtLaunch(): Promise<void> {
+    if (options.keepOlder === true && verdict() === 'keep-older') return;
+    if (!runsOlder()) return;
+    const before = kept;
+    const result = await replaceHost();
+    const survivors = result.outcome === 'held-up' ? result.survivors.map(({ key }) => key) : [];
+    ended = before.filter(({ key }) => !survivors.includes(key));
+  }
+
+  // The survivors of `list` that are this project's, and the rest.
+  const ofProject = (list: Survivor[], projectPath: string): [Survivor[], Survivor[]] => [
+    list.filter((survivor) => paneOfKey(survivor.key).projectPath === projectPath),
+    list.filter((survivor) => paneOfKey(survivor.key).projectPath !== projectPath),
+  ];
 
   // The connected host weighed against this build (host-build.ts); null with no host or no build.
   const verdict = (): HostBuildVerdict | null => (connection === null || options.build === undefined ? null : hostBuildVerdict(options.build, hostBuild, liveKeys().length));
   // Connected to a host that said another build than this app's, or none.
   const runsOlder = (): boolean => verdict() !== null && verdict() !== 'adopt';
 
-  // A host of another build is replaced whenever it holds no shell: at launch, and once the last shell
-  // it held has ended or a spawn in it failed (panes-decision-3). The app decides it, since a host
+  // A host of another build kept after launch, held up by a shell that outlived its kill, is replaced
+  // once the last shell it held has ended or a spawn in it failed (panes-decision-3). The app decides it, since a host
   // exits under a connected app only once it holds nothing after a spawn in it failed, and an older
   // one runs its own idle rule.
   // One held up is tried again on the next exit that leaves it empty: the shell that held it up is kept
@@ -309,9 +336,14 @@ export function paneHost(options: {
       return track(request.key, hostShell(request.key, { pid: 0, cols: request.cols, rows: request.rows, foreground: request.file }, '', send));
     },
     adopt(projectPath) {
-      const taken = kept.filter((survivor) => paneOfKey(survivor.key).projectPath === projectPath);
-      kept = kept.filter((survivor) => !taken.includes(survivor));
+      const [taken, rest] = ofProject(kept, projectPath);
+      kept = rest;
       return taken.map((survivor) => ({ survivor, shell: track(survivor.key, hostShell(survivor.key, survivor, survivor.screen, send)) }));
+    },
+    endedAtLaunch(projectPath) {
+      const [taken, rest] = ofProject(ended, projectPath);
+      ended = rest;
+      return taken;
     },
     unclaimed() {
       const taken = kept;

@@ -180,16 +180,29 @@ say "another version". `hostBuildVerdict` in `host-build.ts` decides:
   started by itself that a shell held up is tried again once that shell ends,
   since the host then holds nothing; a spawn that fails there exits 127 and
   leaves it empty too.
-- Another build holding shells: kept, so no shell or Claude conversation is
-  lost to an update, and the status bar says `Terminals run on another version,
-  and new ones may fail · Ctrl+Shift+G to replace them`. A new terminal starts
-  in the old host, with its old code, so it may fail as in the incident. The
-  updates dialog's row **Replace the terminals on another version** does it
-  (`update.terminals`) on a second Enter, since it ends every terminal and
-  running job. Each pane's shell ends and starts again on this version with
-  Enter, as any ended pane does. Starting them again by itself was turned
-  down: an agent pane would resume its conversation on its own, and the person
-  picked an action that says it ends every terminal.
+- Another build holding shells, at launch: replaced as well, before `ready`
+  settles, and every pane started again by itself (`replaceAtLaunch` in
+  `pane-host-client.ts`). Changed on 2026-12-16, when Benyamin asked for a
+  rebuild to restart the app onto it, terminals included (updates-rule-1):
+  until then the host was kept, so no shell was lost to an update, and the
+  person cleared the warning by hand. Since nothing has adopted from it yet,
+  each project comes back as after a launch with no host: pane.restore resumes
+  each agent's saved conversation through pane.dispatch, and starts a plain
+  shell's pane again where it ran from the shells the replace ended
+  (`endedAtLaunch`). Enter on an ended agent pane runs the command it was
+  first started with, for a new conversation its `--session-id` and first
+  prompt rather than a resume, so the restore's resume path is the one used. Whatever ran in a
+  terminal ends, a running job included; the editor starts again when its view opens. A shell that
+  outlives its kill holds the host up: it is kept with what still runs, adopted as before, and the
+  rest start again.
+- Another build holding shells after launch, a held-up host: kept, and the
+  status bar says `Terminals run on another version, and new ones may fail ·
+  Ctrl+Shift+G to replace them`. A new terminal starts in the old host, with
+  its old code, so it may fail as in the incident. The updates dialog's row
+  **Replace the terminals on another version** does it (`update.terminals`) on
+  a second Enter, since it ends every terminal and running job. Each pane's
+  shell ends and starts again on this version with Enter, as any ended pane
+  does: the person picked an action that says it ends every terminal.
 
 The host being replaced is another build's, so nothing new can be said to it:
 it drops a message it has never heard of. It is quit in what every version
