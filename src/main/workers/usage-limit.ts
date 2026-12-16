@@ -189,6 +189,10 @@ export function usageLimits(ports: UsageLimitPorts): UsageLimits {
     const wait = panes.get(id);
     return wait === undefined || wait.working ? null : limitState(until(wait.resetsAt));
   };
+  // Only a limit on the whole account holds the queue.
+  const holdFor = (read: LimitRead, resetsAt: number): void => {
+    if (read.window === undefined || ACCOUNT_WINDOWS.includes(read.window)) holdUntil = Math.max(holdUntil, resetsAt);
+  };
   const working = (id: string): void => {
     const wait = panes.get(id);
     if (wait === undefined || wait.working) return;
@@ -202,7 +206,7 @@ export function usageLimits(ports: UsageLimitPorts): UsageLimits {
       if (line === null || readAt === null) return false;
       if (!paneWaits) {
         const resetsAt = Math.min(Math.max(readAt, now()), now() + WEEK_MS);
-        if (read.window === undefined || ACCOUNT_WINDOWS.includes(read.window)) holdUntil = Math.max(holdUntil, resetsAt);
+        holdFor(read, resetsAt);
         ports.log(id, `the app's own question ended on the usage limit ("${line}"): the queue held until ${until(resetsAt)}`);
         return true;
       }
@@ -212,7 +216,7 @@ export function usageLimits(ports: UsageLimitPorts): UsageLimits {
       // read twice on a fall-back night): each such wake waits twice as long as the last.
       const resetsAt = Math.min(Math.max(readAt, now() + WAKE_AFTER_MS * (2 ** wakes - 1)), now() + WEEK_MS);
       panes.set(id, { resetsAt, wakes, working: false });
-      if (read.window === undefined || ACCOUNT_WINDOWS.includes(read.window)) holdUntil = Math.max(holdUntil, resetsAt);
+      holdFor(read, resetsAt);
       ports.log(id, `turn ended on the usage limit ("${line}"): \`continue\` at ${until(resetsAt + WAKE_AFTER_MS)}`);
       ports.marked(id, limitState(until(resetsAt)));
       if (prior === undefined) ports.stopped(id, until(resetsAt), line);
