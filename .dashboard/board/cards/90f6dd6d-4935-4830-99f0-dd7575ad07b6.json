@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-16T16:20:29.544Z",
-  "updatedAt": "2026-12-16T16:57:28.775Z",
+  "updatedAt": "2026-12-16T16:58:54.445Z",
   "branch": "a-worker-s-usage-limit-hold-reads-only-a-fr",
   "pullRequest": 645,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-16T16:57:28.775Z",
       "body": "Review loop converged, ready to merge. 2 rounds, 6 findings fixed (1 medium, 2 low, 3 nits), 0 rejected, nothing left open. Commits ba99d89a, 1396cf04, 051f8cc3, 9e793f9b. CI green on the head commit."
+    },
+    {
+      "at": "2026-12-16T16:58:54.363Z",
+      "body": "Pull request #645 merged: A worker's usage-limit hold reads only a fresh limit line and never outlasts 7 days https://github.com/naeemba/dashboard/pull/645"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 548
 }
