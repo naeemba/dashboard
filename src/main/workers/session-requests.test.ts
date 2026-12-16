@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_CHOICE } from '../../shared/workers/worker-choice';
-import type { WorkerStart } from './session-requests';
+import type { WorkerStart } from './session-ports';
 import { readyRequests, project, rowOf } from './session-requests-fixture';
 import { doneReport, PAUSE_CEILING_MS } from '../../shared/workers/done-report';
 import { REPORT_SETTLE_MS, STOP_GRACE_MS } from './stop-notices';

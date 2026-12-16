@@ -6,7 +6,7 @@ import { oneLineCut } from '../../shared/workers/done-report';
 import { stalledState, type Stall } from './stall';
 import { statusText, type PaneStatus } from './status-lines';
 import { answered, refused, type SessionReply } from './session-cli';
-import type { SessionPorts } from './session-requests';
+import type { SessionPorts } from './session-ports';
 import type { ReleasedPanes } from './released-panes';
 
 // What the session command reads back and changes nothing by: `pane list`, `pane status`, `pane

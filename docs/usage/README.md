@@ -39,3 +39,6 @@ or older file means every log is read, as on a first launch.
   first sweep reads them.
 - Given the app ran before, when it launches, then only the logs written since are read, and the
   totals are the ones reading every log gives.
+- Given a session stops on Claude's usage limit, then the workers' pane queue holds until its reset
+  and the session is sent `continue` after it: the state is the workers'
+  ([workers-decision-25](../workers/decisions.md)), read from the CLI's limit line, not these logs.

@@ -248,3 +248,7 @@ One line per merged change: date and why.
   and a worker in a worktree with no codegraph index is told the checkout to run it from: pragma's
   main retyped the same project rules into 16 briefs, leaving the job queue out of 3 and the
   codegraph line out of 9
+- 2026-12-16 — a turn that ends on the usage limit reads `usage limit until <reset>`, tells its
+  main once, holds the pane queue and is sent `continue` after the reset: on 2026-12-15 review loops
+  and workers hit the 5-hour limit, the queue kept starting work into it, and main restarted them by
+  hand

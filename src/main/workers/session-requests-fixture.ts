@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { sessionRequests, type SessionPorts, type WorkerStart } from './session-requests';
+import { sessionRequests } from './session-requests';
+import type { SessionPorts, WorkerStart } from './session-ports';
 import { noticeText } from '../chat/notice-hold';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import { agentAtWorkIn } from '../panes/agent-in-worktree';
@@ -72,6 +73,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
       return { output: '' };
     },
     mark: (id, state) => { marked.push(`${id} ${state}`); },
+    limited: (id, state) => { marked.push(`${id} ${state ?? 'off the limit'}`); },
     turnEnded: (id) => { turnsEnded.push(id); },
     send: async (id, text, dispatcherPath) => {
       typed.push(`${id} ${text}`);

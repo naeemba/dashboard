@@ -49,11 +49,12 @@ describe('flagOf', () => {
 // A flag matched by its exact word reads `--card x` and turns `--card=x` into a word of the prompt:
 // `pane start "fix the login" --card=6392d997` ran in the project's main checkout. Every flag a person
 // or an agent types is read through flags.ts. The command parsers (each noun's `*-cli.ts`) match these
-// by their word, each one no person types a value for: lower a count, never raise it. A flag named in
-// a constant (`_FLAG = '--`) or a `case '--` counts too, or one would pass unseen.
+// by their word, each one no person types a value for: lower a count, never raise it. A flag only the
+// app's own hooks write may be added here; one a person types never is. A flag named in a constant
+// (`_FLAG = '--`) or a `case '--` counts too, or one would pass unseen.
 const HAND_MATCHED: Record<string, number> = {
   'src/main/command/dashboard-cli.ts': 1, // --version, alone
-  'src/main/workers/session-cli.ts': 20, // landed's, --from and the hooks' notify and failed, written by the app
+  'src/main/workers/session-cli.ts': 21, // landed's, --from and the hooks' notify and failed (its --limit too), written by the app
   'src/main/board/board-cli.ts': 1, // --help
 };
 

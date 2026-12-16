@@ -1170,3 +1170,32 @@ the codegraph line in 7. 3 briefs left out the job queue and 9 the codegraph lin
   brief cannot say it, since only the app knows which folder the worker is in.
 - **Not in `.dashboard/README.md`**: naming it there means a new seeded docs version, which
   rewrites that file in every project and pushes it where `.dashboard/` is committed.
+
+## workers-decision-25: A turn that ends on the usage limit waits it out, holding the queue
+
+**A session whose turn ends on Claude's usage limit reads `usage limit until 16:40`, its main is
+told once, the pane queue starts nothing until the reset, and the session is sent `continue` a
+minute after it** (`src/main/workers/usage-limit.ts`). On 2026-12-15 review loops and workers hit
+the 5-hour limit: StopFailure fired 18 times with `rate_limit`, each logged `not resumed`, the
+queue kept starting workers into the same limit, one stopped with 22 files half-edited, and main
+restarted them by hand.
+
+- **The signal is the CLI's limit line, not the error type.** `rate_limit` is also a server
+  limiting requests. The hook carries `You've hit your 5-hour limit · resets 4:40pm (Asia/Tehran)`
+  as `--limit`, read from the input's last message or details, else the last API error in the
+  transcript's tail. Only the whole message counts, so a worker discussing the limit is not one
+  stopped on it. The reset is the next such time in the zone the line names, a weekly one with its
+  date. One door, the StopFailure hook every session carries, covers terminals, screens and main.
+- **Told once, with nothing to answer**: a waking notice would start a turn of main's on the same
+  limit. The several failures a limited session takes in a minute, each task notice a new turn,
+  tell nothing more. A turn begun before the reset leaves the pane on the limit: it fails again.
+- **The hold is the usage cap's gate** (`budget` in the pool's ports), ahead of the cap, so
+  `pane queue`, `pane run`, the notices and the status bar say it with no second path. It is the
+  account's, so it lasts until the latest reset heard of, past a worker let go of meanwhile.
+- **Woken by the minute sweep against the clock**, never a timer of hours: a timer stops while
+  the machine sleeps. A minute past the reset, so a clock ahead of the API's wakes nothing into
+  the limit. A turn begun past the reset, the CLI's own wait or yours, calls it off.
+- **The stall clock stops on the limit** (`stall.ts`'s `over`): hours of silence there are not a
+  stall, and the watchdog's `continue` into the limit is what it would send.
+- **Not kept through a restart**: the first start after one ends on the limit again and puts the
+  state back. A second account through `CLAUDE_CONFIG_DIR` is out of scope.

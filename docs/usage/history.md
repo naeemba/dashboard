@@ -8,3 +8,5 @@ One line per merged change: date and why.
   stalls panes
 - 2026-11-26 — Each log's counts are saved in userData, so a launch reads only the logs written
   since the last run: 36 CPU-seconds down to 0.3
+- 2026-12-16 — A session stopped on the usage limit holds the pane queue until the reset and is
+  resumed after it (workers-decision-25)

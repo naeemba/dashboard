@@ -212,7 +212,7 @@ function nameRow(label: string): HTMLElement {
 // main's name for it, a name you typed.
 function relabel(pane: Pane): void {
   const name = pane.element.querySelector(':scope > .pane-name > span');
-  if (name) name.textContent = paneLabel(pane.index, undefined, paneName(pane));
+  if (name) name.textContent = paneLabel(pane.index, pane.limit, paneName(pane));
 }
 
 // A program's title for the pane, set or cleared, and the frame's name with it. Says whether the name moved.
@@ -356,6 +356,13 @@ export type PageBuilder = {
 export function createPageBuilder(options: PageOptions): PageBuilder {
   options.bridge.onChat((slot, event) => chatsBySlot.get(slot)?.receive(event));
   options.bridge.onPaneMark((id, state) => markersById.get(id)?.(state));
+  // A worker waiting out the usage limit says until when after its name, where a branch would go.
+  options.bridge.onPaneLimit((id, state) => {
+    const pane = panesById.get(id);
+    if (pane === undefined) return;
+    pane.limit = state ?? undefined;
+    relabel(pane);
+  });
   // Once, for every Claude screen: a PDF opened on any of them is the one viewer on screen.
   options.bridge.onViewerDismiss(dismissViewerFromFrame);
   // Once, for every browser screen: main's pushes, and where the web page goes.

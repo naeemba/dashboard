@@ -61,6 +61,8 @@ export type Pane = {
   typedName?: string;
   taskName?: string;
   title?: string;
+  // `usage limit until 16:40` while its worker waits out the usage limit (usage-limit.ts).
+  limit?: string;
   bell: Bell;
   bellTimer?: number;
   lastPrintedAt: number;

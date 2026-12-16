@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SessionPorts } from './session-requests';
+import type { SessionPorts } from './session-ports';
 import { readyRequests, project } from './session-requests-fixture';
 import { lostShellsText } from './watchdog';
 

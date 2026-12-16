@@ -20,7 +20,7 @@ import type { worktreeKeeper } from '../ship/worktree-keeper';
 import { finishedCardIn } from './auto-release';
 import type { PoolPorts } from './pane-pool-ports';
 import { checkRunFolder, holdsWorktree } from './run-folder';
-import type { SessionPorts } from './session-requests';
+import type { SessionPorts } from './session-ports';
 import { projectOfFolder } from './project-of-folder';
 import { paneCardIn } from './status-lines';
 import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
@@ -97,6 +97,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     send: (id, text, dispatcherPath) => pane.send.call({ id, text, dispatcherPath }),
     model: (id, name) => pane.model.call({ id, name }),
     mark: (id, state) => main.sendToRenderer('pane:mark', id, state), turnEnded: (id) => main.browser.turnEnded(id),
+    limited: (id, state) => main.sendToRenderer('pane:limit', id, state),
     tell: main.chats.tell,
     withdraw: (slot, messageId) => { main.chats.withdraw(slot, messageId).catch(() => undefined); },
     cardWorktree(projectPath, cardId) {

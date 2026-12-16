@@ -43,6 +43,7 @@ const bridge: DashboardBridge = {
   addPane: (slot, claude) => ipcRenderer.invoke('pane:add', slot, claude),
   closePane: (slot, index) => ipcRenderer.invoke('pane:close', slot, index),
   onPaneMark: (listener) => ipcRenderer.on('pane:mark', (_event, id, state) => listener(id, state)),
+  onPaneLimit: (listener) => ipcRenderer.on('pane:limit', (_event, id, state) => listener(id, state)),
   onWorkerQueueChange: (listener) => ipcRenderer.on('workers:queue-change', () => listener()),
   onWorkersChange: (listener) => ipcRenderer.on('workers:change', () => listener()),
   onPaneReleased: (listener) => ipcRenderer.on('pane:released', (_event, text) => listener(text)),

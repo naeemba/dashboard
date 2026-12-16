@@ -4,7 +4,7 @@ import { isRefused, wholeCardId } from '../actions/action';
 import { releaseVerdict, type WorkerLook } from './auto-release';
 import { worktreeWithin } from './run-folder';
 import { answered, refused, type SessionReply } from './session-cli';
-import type { SessionPorts } from './session-requests';
+import type { SessionPorts } from './session-ports';
 
 // Which of main's panes work in which worktree, and what `pane finish`, `pane landed` and
 // `pane conflicted` do with the ones on a merged or conflicting branch. The ledger of who claimed and

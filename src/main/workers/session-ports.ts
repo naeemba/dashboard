@@ -1,0 +1,125 @@
+import type { ProjectNamed } from '../projects/project-named';
+import type { RunWords } from './session-cli';
+import type { Refused, WorkerState } from '../../shared/app/bridge';
+import type { PaneStatus } from './status-lines';
+import type { OpenPullRequest } from '../board/merge-request';
+import type { PoolPorts } from './pane-pool-ports';
+import type { MainNotice } from '../chat/notice-hold';
+import type { WorkflowRun } from './watchdog';
+
+// What session-requests.ts is handed by main.ts (session-request-ports.ts), and by its tests' fixture.
+// What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
+// and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
+export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name'> & { directory: string; cardId: string | null; dispatcherPath: string };
+
+export type SessionPorts = {
+  // The open project a folder is in — its checkout or one of its worktrees — or -1.
+  slotOf(directory: string): number;
+  // The open project with exactly this path, or -1: a pane's project, which a folder inside it is not.
+  slotOfProject(projectPath: string): number;
+  projectPath(slot: number): string | undefined;
+  // Every open project's slot and name, the manager's included, in page order.
+  openSlots(): readonly { slot: number; name: string }[];
+  // The project ~/.dashboard/projects.yaml gives that name or aka (project-named.ts's projectNamed).
+  findProject(word: string): ProjectNamed;
+  // project.open's, for a claim's --project: its slot, or why not.
+  openProject(path: string, name: string): Promise<number | Refused>;
+  // The project's open terminals, ascending, main first.
+  openPanes(slot: number): readonly number[];
+  agentIn(id: string): boolean;
+  // What is running in the pane when something is (pane-reading.ts's paneIsBusy), or null.
+  busyWith(id: string): string | null;
+  directoryOf(id: string): string | undefined;
+  // The path of the page whose main dispatched the worker in the pane now, or undefined when it holds
+  // none of main's: one a session run started, or one resumed at launch because the pane held one when
+  // the app quit, its dispatcher read back from session.json. Main clears it the moment that stops
+  // being true — the agent exits, something else is started in the pane, or the pane closes — so
+  // release never kills what somebody else put there afterwards.
+  dispatcherOf(id: string): string | undefined;
+  // pane.open: a fresh worker, a shell in the project, at the lowest number going.
+  open(slot: number): Promise<{ index: number } | Refused>;
+  // pane.dispatch, for a card's or a throwaway's worker as main sets it up. `dispatcherPath` is the page
+  // whose main the worker reports to, saved so a restart starts that main.
+  startWorker(id: string, start: WorkerStart): Promise<{ output: string } | Refused>;
+  // pane.close.
+  close(id: string): Promise<{ output: string } | Refused>;
+  // The text as a screen's prompt, or typed into the pane's shell with Enter after it, handing the pane
+  // to no main (panePrompt, which pane.send ends in).
+  prompt(id: string, text: string): void;
+  // pane.send: the text as a screen's prompt, or typed into the pane's shell with Enter after it. Sent
+  // by the main of `dispatcherPath`; `handed` when the pane's agent became its worker.
+  send(id: string, text: string, dispatcherPath: string): Promise<{ output: string; handed: boolean } | Refused>;
+  // pane.model: the worker moved onto the model named, a screen's session or the terminal's Claude Code.
+  model(id: string, name: string): Promise<{ output: string } | Refused>;
+  mark(id: string, state: WorkerState): void;
+  // The pane's bar says it waits out the usage limit (usage-limit.ts), or no longer does, for null.
+  limited(id: string, state: string | null): void;
+  // The worker ended a turn with nothing left running, its own and not the app's question: the browser
+  // asks it about the tabs it still holds (tab-idle.ts).
+  turnEnded(id: string): void;
+  // A message into that project's main session, queued behind whatever it is doing (chat-decision-7).
+  // Answers with the id `withdraw` takes it back by while it still waits in the queue; an
+  // information-only one is held for the next that wakes main and answers none (notice-hold.ts).
+  tell(slot: number, notice: MainNotice): string;
+  withdraw(slot: number, messageId: string): void;
+  // The worktree a card was shipped into, if it still has one.
+  cardWorktree(projectPath: string, cardId: string): string | undefined;
+  // The worker at work in a worktree, if one is (agent-in-worktree.ts).
+  agentAtWorkIn(worktree: string, except?: string): string | undefined;
+  // A warning is what the answer says beside the path: a base that could not be fetched.
+  // At `from` when given (--from), else a new branch off the base.
+  makeWorktree(projectPath: string, title: string, from?: string): Promise<{ worktreePath: string; warning?: string }>;
+  // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
+  markThrowaway(worktreePath: string): Promise<void>;
+  // Why `run --in` may not start a worker in the folder, or the worktree of the repository it is in,
+  // undefined for a folder of the project's own checkout (run-folder.ts).
+  checkRunFolder(projectPath: string, folder: string): Promise<{ worktree: string | undefined } | Refused>;
+  // Whether the folder is a linked worktree's top, from its `.git` file (run-folder.ts).
+  holdsWorktree(folder: string): boolean;
+  // Whether a throwaway's folder is still there (pane.release).
+  exists(worktreePath: string): boolean;
+  prune(projectPath: string): Promise<void>;
+  unfinished(worktreePath: string): Promise<string | null>;
+  // Whether the branch a worktree is on has a merged pull request (pane finish).
+  merged(worktreePath: string): Promise<boolean>;
+  // The branch a worktree is on, which `pane landed --branch` finds its worker by.
+  branch(worktreePath: string): Promise<string>;
+  removeWorktree(worktreePath: string, projectPath: string): Promise<void>;
+  // What `pane landed` asks of a worker beside what is held here (auto-release.ts): whether its page
+  // puts the keyboard back on it. And the column its card is in when that is Done or Cancelled, which
+  // `pane finish` releases on and `pane list` marks. `fresh` reads it off the disk, for the one
+  // question a `board move` made just before must count in; the rest read the move log's copy.
+  hasKeyboard(id: string): boolean;
+  finishedCard(id: string, read?: { fresh: boolean }): string | null;
+  // `pane status`: the card whose worktree record names the pane, with the column it is in, and the
+  // project's open pull requests, which throws when the forge cannot answer.
+  paneCard(id: string): PaneStatus['card'];
+  openPullRequests(projectPath: string): Promise<readonly OpenPullRequest[]>;
+  // The model the pane's worker was started on, when one was chosen (pane-actions.ts).
+  modelOf(id: string): string | null;
+  // What main called the pane when it started work there (pane-actions.ts), for the label column.
+  taskNameOf(id: string): string | undefined;
+  // A worker closed by `pane landed`, why, and what pane.release answered: logged and shown.
+  released(id: string, reason: string, output: string): void;
+  // What became of the throwaway of a pane that went without a release: logged under its project.
+  threwAway(id: string, said: string, projectPath: string): void;
+  // A line in the log about the pane, under its project: each try turn-failures.ts makes.
+  log(id: string, message: string): void;
+  // What the pane pool (actions/pane/queue.ts) is built on beside what is held here: its file, the
+  // settings and the boards, and the start of a ship or a review.
+  pool: PoolPorts;
+  // settings.workers.stallMinutes, read at each look (stall.ts).
+  stallMinutes(): number;
+  // What the watchdog asks of the machine (watchdog.ts): the session in the pane, or main's in its
+  // slot, interrupted as Escape would; how many shells it runs, null where that cannot be read; and
+  // the workflow run its transcript's session wrote last (watchdog-readings.ts).
+  interrupt(id: string): void;
+  shellsAlive(id: string): number | null;
+  lastWorkflowRun(transcript: string): WorkflowRun | null;
+  // The jobs of the job queue the pane's agent registered and waits on, each named, while they are
+  // queued or running (job-queue.ts's waitingFor).
+  jobsWaiting(pane: string): string[];
+  // Where a path really is (real-path.ts): git lists a throwaway by it, a pane's folder keeps the
+  // spelling its project was opened by.
+  realPath(path: string): string;
+};

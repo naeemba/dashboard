@@ -1,10 +1,10 @@
 import { workerSessionName } from './dispatch';
+import type { SessionPorts } from './session-ports';
 import { sessionWorktrees } from './session-worktrees';
 import { sessionLines } from './session-lines';
 import { failureText } from '../../shared/errors/failure';
 import path from 'node:path';
 import { isInside } from '../panes/shell-directory';
-import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type RunWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId, workerAbout } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
@@ -20,7 +20,7 @@ import { askerName, projectAsked, type Asker } from './cross-project';
 import { releasedPanes } from './released-panes';
 import { briefWarned } from './browser-brief';
 import { stalledState, stallWatch, type Stall } from './stall';
-import { watchdog, type WorkflowRun } from './watchdog';
+import { watchdog } from './watchdog';
 import { worktreeHeldText, type WorktreeHeld } from './worktree-held';
 import { neighboursCaveat, worktreeNeighbours, worktreePrompt, type Neighbour } from './worktree-neighbours';
 import { isTyped, promptSources } from './prompt-source';
@@ -30,132 +30,17 @@ import { paneClaim } from '../actions/pane/claim';
 import { paneRelease } from '../actions/pane/release';
 import type { WorkerLook } from './auto-release';
 import { letGoAndSay, type Throwaway } from '../actions/worktree/throwaway';
-import type { PaneStatus } from './status-lines';
 import { tellWithRow } from './row-notice';
-import type { OpenPullRequest } from '../board/merge-request';
 import { entryAbout, entryTitle, holdsSlot, ordinal, STOP_SETTLE_MS, type RunWork } from './pane-pool';
 import { panePool, type PanePoolActions } from '../actions/pane/queue';
-import type { CardStart, PoolPorts } from './pane-pool-ports';
-import type { MainNotice } from '../chat/notice-hold';
+import type { CardStart } from './pane-pool-ports';
+import { informationOnly } from '../chat/notice-hold';
+import { LIMIT_RESUME_TEXT, limitState, limitText, usageLimits } from './usage-limit';
 
 // What main does with a `session` command: who is asking and what they may touch, against what main.ts
 // hands over. Every change to a pane is a pane action (actions/pane/): claim and release are bound here,
 // on the ledger of who claimed and ran what; open, close, send and dispatch come in bound by main.
 // Nothing here holds a pty or runs git, so the rules can be tested with a fake project behind them.
-
-// What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
-// and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
-export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name'> & { directory: string; cardId: string | null; dispatcherPath: string };
-
-export type SessionPorts = {
-  // The open project a folder is in — its checkout or one of its worktrees — or -1.
-  slotOf(directory: string): number;
-  // The open project with exactly this path, or -1: a pane's project, which a folder inside it is not.
-  slotOfProject(projectPath: string): number;
-  projectPath(slot: number): string | undefined;
-  // Every open project's slot and name, the manager's included, in page order.
-  openSlots(): readonly { slot: number; name: string }[];
-  // The project ~/.dashboard/projects.yaml gives that name or aka (project-named.ts's projectNamed).
-  findProject(word: string): ProjectNamed;
-  // project.open's, for a claim's --project: its slot, or why not.
-  openProject(path: string, name: string): Promise<number | Refused>;
-  // The project's open terminals, ascending, main first.
-  openPanes(slot: number): readonly number[];
-  agentIn(id: string): boolean;
-  // What is running in the pane when something is (pane-reading.ts's paneIsBusy), or null.
-  busyWith(id: string): string | null;
-  directoryOf(id: string): string | undefined;
-  // The path of the page whose main dispatched the worker in the pane now, or undefined when it holds
-  // none of main's: one a session run started, or one resumed at launch because the pane held one when
-  // the app quit, its dispatcher read back from session.json. Main clears it the moment that stops
-  // being true — the agent exits, something else is started in the pane, or the pane closes — so
-  // release never kills what somebody else put there afterwards.
-  dispatcherOf(id: string): string | undefined;
-  // pane.open: a fresh worker, a shell in the project, at the lowest number going.
-  open(slot: number): Promise<{ index: number } | Refused>;
-  // pane.dispatch, for a card's or a throwaway's worker as main sets it up. `dispatcherPath` is the page
-  // whose main the worker reports to, saved so a restart starts that main.
-  startWorker(id: string, start: WorkerStart): Promise<{ output: string } | Refused>;
-  // pane.close.
-  close(id: string): Promise<{ output: string } | Refused>;
-  // The text as a screen's prompt, or typed into the pane's shell with Enter after it, handing the pane
-  // to no main (panePrompt, which pane.send ends in).
-  prompt(id: string, text: string): void;
-  // pane.send: the text as a screen's prompt, or typed into the pane's shell with Enter after it. Sent
-  // by the main of `dispatcherPath`; `handed` when the pane's agent became its worker.
-  send(id: string, text: string, dispatcherPath: string): Promise<{ output: string; handed: boolean } | Refused>;
-  // pane.model: the worker moved onto the model named, a screen's session or the terminal's Claude Code.
-  model(id: string, name: string): Promise<{ output: string } | Refused>;
-  mark(id: string, state: WorkerState): void;
-  // The worker ended a turn with nothing left running, its own and not the app's question: the browser
-  // asks it about the tabs it still holds (tab-idle.ts).
-  turnEnded(id: string): void;
-  // A message into that project's main session, queued behind whatever it is doing (chat-decision-7).
-  // Answers with the id `withdraw` takes it back by while it still waits in the queue; an
-  // information-only one is held for the next that wakes main and answers none (notice-hold.ts).
-  tell(slot: number, notice: MainNotice): string;
-  withdraw(slot: number, messageId: string): void;
-  // The worktree a card was shipped into, if it still has one.
-  cardWorktree(projectPath: string, cardId: string): string | undefined;
-  // The worker at work in a worktree, if one is (agent-in-worktree.ts).
-  agentAtWorkIn(worktree: string, except?: string): string | undefined;
-  // A warning is what the answer says beside the path: a base that could not be fetched.
-  // At `from` when given (--from), else a new branch off the base.
-  makeWorktree(projectPath: string, title: string, from?: string): Promise<{ worktreePath: string; warning?: string }>;
-  // Marks the worktree a throwaway on disk, for the launch's sweep to find (throwaway-marker.ts).
-  markThrowaway(worktreePath: string): Promise<void>;
-  // Why `run --in` may not start a worker in the folder, or the worktree of the repository it is in,
-  // undefined for a folder of the project's own checkout (run-folder.ts).
-  checkRunFolder(projectPath: string, folder: string): Promise<{ worktree: string | undefined } | Refused>;
-  // Whether the folder is a linked worktree's top, from its `.git` file (run-folder.ts).
-  holdsWorktree(folder: string): boolean;
-  // Whether a throwaway's folder is still there (pane.release).
-  exists(worktreePath: string): boolean;
-  prune(projectPath: string): Promise<void>;
-  unfinished(worktreePath: string): Promise<string | null>;
-  // Whether the branch a worktree is on has a merged pull request (pane finish).
-  merged(worktreePath: string): Promise<boolean>;
-  // The branch a worktree is on, which `pane landed --branch` finds its worker by.
-  branch(worktreePath: string): Promise<string>;
-  removeWorktree(worktreePath: string, projectPath: string): Promise<void>;
-  // What `pane landed` asks of a worker beside what is held here (auto-release.ts): whether its page
-  // puts the keyboard back on it. And the column its card is in when that is Done or Cancelled, which
-  // `pane finish` releases on and `pane list` marks. `fresh` reads it off the disk, for the one
-  // question a `board move` made just before must count in; the rest read the move log's copy.
-  hasKeyboard(id: string): boolean;
-  finishedCard(id: string, read?: { fresh: boolean }): string | null;
-  // `pane status`: the card whose worktree record names the pane, with the column it is in, and the
-  // project's open pull requests, which throws when the forge cannot answer.
-  paneCard(id: string): PaneStatus['card'];
-  openPullRequests(projectPath: string): Promise<readonly OpenPullRequest[]>;
-  // The model the pane's worker was started on, when one was chosen (pane-actions.ts).
-  modelOf(id: string): string | null;
-  // What main called the pane when it started work there (pane-actions.ts), for the label column.
-  taskNameOf(id: string): string | undefined;
-  // A worker closed by `pane landed`, why, and what pane.release answered: logged and shown.
-  released(id: string, reason: string, output: string): void;
-  // What became of the throwaway of a pane that went without a release: logged under its project.
-  threwAway(id: string, said: string, projectPath: string): void;
-  // A line in the log about the pane, under its project: each try turn-failures.ts makes.
-  log(id: string, message: string): void;
-  // What the pane pool (actions/pane/queue.ts) is built on beside what is held here: its file, the
-  // settings and the boards, and the start of a ship or a review.
-  pool: PoolPorts;
-  // settings.workers.stallMinutes, read at each look (stall.ts).
-  stallMinutes(): number;
-  // What the watchdog asks of the machine (watchdog.ts): the session in the pane, or main's in its
-  // slot, interrupted as Escape would; how many shells it runs, null where that cannot be read; and
-  // the workflow run its transcript's session wrote last (watchdog-readings.ts).
-  interrupt(id: string): void;
-  shellsAlive(id: string): number | null;
-  lastWorkflowRun(transcript: string): WorkflowRun | null;
-  // The jobs of the job queue the pane's agent registered and waits on, each named, while they are
-  // queued or running (job-queue.ts's waitingFor).
-  jobsWaiting(pane: string): string[];
-  // Where a path really is (real-path.ts): git lists a throwaway by it, a pane's folder keeps the
-  // spelling its project was opened by.
-  realPath(path: string): string;
-};
 
 export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>) & {
   // Every worker a session run started that is still open, in the order they ran, then every other open
@@ -305,6 +190,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     prompts.forget(id);
     pool.forget(id);
     failures.forget(id);
+    limits.forget(id);
     watch.forget(id);
   };
   // Whether the worker is on main's turn: main's, and not on a turn you typed (prompt-source.ts).
@@ -356,6 +242,18 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
       return isMain;
     },
   });
+  // A turn that ended on the usage limit: the pane's bar says so, main's worker's main is told once
+  // with nothing to answer, since a turn of main's own would end on the same limit, and the pane is
+  // sent `continue` once it resets (usage-limit.ts).
+  const limits = usageLimits({
+    log: ports.log,
+    resume: (id) => resumeWith(id, LIMIT_RESUME_TEXT),
+    stopped(id, until, line) {
+      ports.limited(id, limitState(until));
+      if (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id)) ports.tell(mainOf(id), informationOnly(limitText(nameOfPane(id), id, until, line)));
+    },
+    cleared: (id) => ports.limited(id, null),
+  });
   // A notice to the worker's main carrying its `pane status` line (row-notice.ts), and how to take it back.
   const tellRow = (id: string, text: (row: string) => string, slot = mainOf(id)): (() => void) => tellWithRow({
     tell: (said) => ports.tell(slot, said),
@@ -376,6 +274,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
 
   function stateOf(id: string): string {
     if (paneFromId(id).index === MAIN_INDEX) return 'main';
+    const limited = limits.stateOf(id);
+    if (limited !== null) return limited;
     if (!ports.agentIn(id)) {
       const program = ports.busyWith(id);
       return program === null ? 'idle' : `busy ${program}`;
@@ -583,6 +483,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   };
   const pool = panePool(ports.pool.saved, {
     ...ports.pool,
+    // The usage limit holds the queue as the usage cap does, ahead of it: the same gate, notices and line.
+    budget: () => limits.hold() ?? ports.pool.budget(),
     running: holding,
     worker: workerPage,
     holds,
@@ -629,7 +531,11 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (closed) return closed;
     stalls.sign(id, told);
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
-    if (state === 'running') failures.working(id);
+    if (state === 'running') {
+      failures.working(id);
+      limits.working(id);
+    }
+    if (state === 'done') limits.forget(id);
     if (onAppTurn(id, state, told)) return answered('');
     if (told.lastMessage !== undefined) lastMessages.set(id, told.lastMessage);
     if (state === 'running') {
@@ -687,12 +593,17 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   });
 
   // A StopFailure hook's, from any session the app starts, main's included.
-  function turnFailed(id: string, error: string): SessionReply {
+  // One that ended on the usage limit waits it out instead (limits, above), its stall clock stopped:
+  // hours of silence on the limit are neither a stall nor a request unanswered.
+  function turnFailed(id: string, error: string, limit: string | undefined): SessionReply {
     const closed = notOpen(id);
     if (closed) return closed;
     // Not counted as a try: the app's question gets no `continue` (failures, above).
     if (appTurns.has(id)) ports.log(id, `\`${RESUME_TEXT}\` not sent: on the app's own question`);
-    else failures.failed(id, error);
+    else if (limit !== undefined && limits.failed(id, limit)) {
+      failures.forget(id);
+      stalls.over(id);
+    } else failures.failed(id, error);
     return answered('');
   }
 
@@ -702,7 +613,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const command = liveOwnPane(ports, parsed.command, request.paneProject);
     if (isRefused(command)) return refused(command.refused);
     if (command.kind === 'notify') return notify(command.id, command.state, command.waiting, command.told);
-    if (command.kind === 'failed') return turnFailed(command.id, command.error);
+    if (command.kind === 'failed') return turnFailed(command.id, command.error, command.limit);
     const folderSlot = sessionSlot(ports.slotOf, request);
     const slot = askingSlot(command, folderSlot);
     // From outside every project only words that name their target are answered: a claim --project
@@ -797,6 +708,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     // A stall is taken back if the worker speaks again before main reads it, as its stop notice is.
     tellStalls() {
       watch.sweep();
+      if (limits.sweep()) pool.drain();
       return stalls.sweep({
         panes: openPaneIds, silentAtWork, fromUser: prompts.fromUser,
         tellPane: (id, { minutes, tool }) => tellRow(id, (row) => stallNotice(nameOfPane(id), id, minutes, row, tool)),
@@ -811,7 +723,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     },
     mainStopped(slot: number, asked: boolean) {
       const id = terminalId(slot, MAIN_INDEX);
-      if (asked) failures.forget(id);
+      if (asked) {
+        failures.forget(id);
+        limits.forget(id);
+      }
       mainPauses.delete(id);
       transcripts.delete(id);
       stalls.forget(id);
@@ -852,6 +767,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     mainTurn(slot: number, running: boolean) {
       if (running) {
         failures.working(terminalId(slot, MAIN_INDEX));
+        limits.working(terminalId(slot, MAIN_INDEX));
         if (busyMains.has(slot)) return;
         const turn = { overCeiling: false, stop: () => clearTimeout(timer) };
         const timer = setTimeout(() => { turn.overCeiling = true; notices.turnOver(); }, PAUSE_CEILING_MS);
