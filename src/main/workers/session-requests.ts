@@ -247,12 +247,12 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   });
   // A turn that ended on the usage limit: the pane's bar says so, main's worker's main is told once
   // with nothing to answer, since a turn of main's own would end on the same limit, and the pane is
-  // sent `continue` once it resets (usage-limit.ts). The app's own question only holds the queue
-  // (turnFailed); a pane that waits and then takes the question still gets no `continue`, which would
-  // end it as a failed turn's would.
+  // sent `continue` once it resets (usage-limit.ts). A pane on the app's own question is never sent
+  // it: the question's `running` hook marks its wait as working before the turn is the app's (record),
+  // and the question's own end on the limit only holds the queue (turnFailed).
   const limits = usageLimits({
     log: ports.log,
-    resume: (id) => (appTurns.has(id) ? notSentOnAppQuestion(id, LIMIT_RESUME_TEXT) : resumeWith(id, LIMIT_RESUME_TEXT)),
+    resume: (id) => resumeWith(id, LIMIT_RESUME_TEXT),
     stopped(id, until, line) {
       if (paneFromId(id).index !== MAIN_INDEX && mainsWorker(id)) ports.tell(mainOf(id), informationOnly(limitText(nameOfPane(id), id, until, line)));
     },
