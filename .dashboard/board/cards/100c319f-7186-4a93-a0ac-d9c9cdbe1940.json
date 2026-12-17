@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-17T13:25:27.746Z",
-  "updatedAt": "2026-12-17T13:25:48.044Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-12-17T13:26:00.045Z",
+  "branch": "start-task-one-skill-starts-any-ticket-by-p",
+  "column": "Doing",
+  "order": 1
 }
