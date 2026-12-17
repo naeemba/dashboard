@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-17T13:25:27.746Z",
-  "updatedAt": "2026-12-17T13:33:45.668Z",
+  "updatedAt": "2026-12-17T13:54:46.761Z",
   "branch": "start-task-one-skill-starts-any-ticket-by-p",
   "pullRequest": 646,
   "comments": [
     {
       "at": "2026-12-17T13:33:45.627Z",
       "body": "Pull request #646 opened: start-task: one skill starts any ticket by proving it, planning it, then building it https://github.com/naeemba/dashboard/pull/646"
+    },
+    {
+      "at": "2026-12-17T13:54:46.760Z",
+      "body": "Review loop converged in 2 rounds: 6 findings fixed in 948cf169 (report line kept out of ticket text, push + GitLab MR before pr create, docs for hand-typed /work-card, red-test wording, shared PULL_REQUEST_CREATE, rewrap), none rejected. Follow-up c41b1f84: the method cites the commit that introduced a bug only when the history shows it, to match the global git rules. CI green on c41b1f84. Converged, ready to merge — the user merges."
     }
   ],
   "column": "Review",
