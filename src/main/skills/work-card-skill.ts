@@ -15,14 +15,7 @@
 // pull request opens. Off, nothing does, so the agent waits on CI itself.
 import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from './background-runs';
 import { HEAVY_RUNS } from '../jobs/job-cli';
-import { TICKET_METHOD } from './ticket-method';
-
-// Shared with /start-task, which opens its pull request the same way in a Dashboard session.
-export const PULL_REQUEST_CREATE = `open the pull request with \`node
-  "$DASHBOARD_COMMAND" pr create\` and \`gh pr create\`'s flags, never \`gh pr
-  create\` itself: it rides out a GitHub 5xx and prints the branch's pull
-  request when one is open already, where a retry by hand opened a second or
-  met \`a pull request already exists\`.`;
+import { PULL_REQUEST_CREATE, TICKET_METHOD } from './ticket-method';
 
 export const BUMP_VERSION = 'bump-version';
 export const KEEP_VERSION = 'keep-version';

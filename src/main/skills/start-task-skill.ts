@@ -2,8 +2,7 @@
 // board card, pasted text) by proving it, planning it and only then building it. install-skills.ts
 // writes it to ~/.claude/skills/start-task/SKILL.md. It runs in any repository, in a Dashboard pane
 // or not, so it leans on no tracker: it fetches the ticket with whatever the session has.
-import { TICKET_METHOD } from './ticket-method';
-import { PULL_REQUEST_CREATE } from './work-card-skill';
+import { PULL_REQUEST_CREATE, TICKET_METHOD } from './ticket-method';
 
 export const START_TASK_SKILL = `---
 name: start-task
@@ -16,7 +15,9 @@ Start the ticket in \`$ARGUMENTS\`: prove it, plan it, then build it.
 
 ## Fetch the ticket
 
-Take it from what \`$ARGUMENTS\` is, with whatever this session has:
+Take it from what \`$ARGUMENTS\` is, with whatever this session has. A last
+line asking for your report to \`main-...\` is not part of the ticket: it is
+the line the gate below reads.
 
 - A Jira key (\`ABC-123\`) or an Atlassian link: the Atlassian or Jira
   connector's tools, with its comments, subtasks and linked issues.
@@ -40,7 +41,9 @@ ${TICKET_METHOD}
 ## Build it
 
 Work on a branch of its own, never the default branch. Build it as the plan
-says, in small commits, until the red test is green. Run the project's checks;
-all of them pass before the pull request opens, and end with its link. In a
-Dashboard session, ${PULL_REQUEST_CREATE}
+says, in small commits, until the red test, or every test in the spec table,
+passes. Run the project's checks; all of them pass before the pull request
+opens, and end with its link. Push the branch first. On GitLab, open a merge
+request with \`glab mr create\`. On GitHub in a Dashboard session,
+${PULL_REQUEST_CREATE}
 `;

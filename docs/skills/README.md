@@ -81,8 +81,8 @@ It is user-invoked (`disable-model-invocation`), so its description sits in no s
 What a shipped card's agent is started on: `/work-card <card id> bump-version|keep-version <base
 branch> <remote> review-loop|no-review-loop`, then the card's brief ([ship](../ship/README.md)). It
 reads the card and its subtasks from the brief (from `board show` when typed by hand with none) and
-the project's `CLAUDE.md`, plans it with `/start-task`'s method once the in-flight check is done,
-does the work,
+the project's `CLAUDE.md`, plans it with `/start-task`'s method once the in-flight check is done
+(typed by hand, it stops there for the person's go), does the work,
 runs the project's checks and opens the pull request: with `glab mr create` when `<remote>`'s host
 does not name github (ship-decision-5), where it lists open work with `glab mr list`. Its first look
 at the code is a literal `codegraph explore` command run from the project's checkout (whose source
@@ -161,9 +161,9 @@ Folders: `src/main/skills/`.
 - Which skills are installed, and the warning lines: `install-skills.ts`, `install-skills.test.ts`
 - The text of `/adopt-docs`, and the test that it carries this repository's docs rule and index
   preamble: `adopt-docs-skill.ts`, `adopt-docs-skill.test.ts`
-- The text of `/start-task`: `start-task-skill.ts`; the method it shares with `/work-card`:
-  `ticket-method.ts`; `start-task-skill.test.ts` fails when either skill drops the method or its
-  gate's words leave the line a dispatched worker's prompt ends on
+- The text of `/start-task`: `start-task-skill.ts`; the method and pull request sentence it shares
+  with `/work-card`: `ticket-method.ts`; `start-task-skill.test.ts` fails when either skill drops
+  the method or its gate's words leave the line a dispatched worker's prompt ends on
 - The text of `/work-card` and the words a ship passes it: `work-card-skill.ts`; `ship-flow.test.ts`
   pins that a ship asks about the project's path and passes its base, `card-brief.test.ts` the brief
 - The text of `dashboard-browser`, built from the browser tools, the read limit and the browser
