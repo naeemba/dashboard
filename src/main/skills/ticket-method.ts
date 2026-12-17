@@ -19,9 +19,10 @@ step that does not apply is one line saying why: a typo fix has no siblings.
    repository can test it, a failing test that goes red on the bug; elsewhere,
    the command and the output that shows it. A feature: what in the code does
    not do it yet. A bug you cannot show is invalid: stop at the gate.
-3. **Cause**, for a bug: the file and line it goes wrong at, and the commit that
-   brought it in (\`git log -S '<the faulty code>'\`, \`git blame\`), with what that
-   commit meant to do.
+3. **Cause**, for a bug: the file and line it goes wrong at. Look for the
+   commit that brought it in (\`git log -S '<the faulty code>'\`, \`git blame\`)
+   and, when you find it, name it with what it meant to do; when the history
+   does not show it, say so rather than guess one.
 4. **Siblings**, for a bug: every caller of the faulty function and every
    sibling built the same way. One root: one fix, in the shared function. A
    separate bug: a follow-up ticket, named in the plan, never more scope here.
@@ -45,4 +46,5 @@ none, it was typed by hand: show the plan and stop; the build starts on the
 person's go.
 
 The plan carries into the pull request's description: what changed and why,
-the spec table or the bug's cause and commit, and how it was tested.`;
+the spec table or the bug's cause (and the commit that brought it in, when
+known), and how it was tested.`;

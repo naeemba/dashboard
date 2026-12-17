@@ -63,15 +63,15 @@ for the text; no tracker is required.
 
 Its plan, `TICKET_METHOD` in `ticket-method.ts`, makes each question end in an artifact rather than
 an answer: the ticket restated with its comments, subtasks and links; a bug reproduced first, by a
-failing test where the repository can test it; the line a bug goes wrong at and the commit that
-brought it in; every caller and sibling of the faulty function, one fix where they share a root and
-a follow-up ticket where they do not; a feature's spec table, each item with its file and test; the
-helpers searched for and used; two approaches and why one wins; and a refactor the change needs as
-its own first commit. Typed by hand it stops after the plan for the person's go. In a pane whose
-prompt names a main to report to it goes on, unless the ticket is invalid or unclear, and then
-reports why. The build follows the plan in small commits, and the pull request's description carries
-it: what and why, the spec table or the cause, how it was tested. Commit and pull request style is
-left to the person's own rules.
+failing test where the repository can test it; the line a bug goes wrong at and, when the history
+shows it, the commit that brought it in; every caller and sibling of the faulty function, one fix
+where they share a root and a follow-up ticket where they do not; a feature's spec table, each item
+with its file and test; the helpers searched for and used; two approaches and why one wins; and a
+refactor the change needs as its own first commit. Typed by hand it stops after the plan for the
+person's go. In a pane whose prompt names a main to report to it goes on, unless the ticket is
+invalid or unclear, and then reports why. The build follows the plan in small commits, and the pull
+request's description carries it: what and why, the spec table or the cause, how it was tested.
+Commit and pull request style is left to the person's own rules.
 
 It is user-invoked (`disable-model-invocation`), so its description sits in no session's context.
 `/work-card` carries the same method from the same constant (skills-decision-4).
