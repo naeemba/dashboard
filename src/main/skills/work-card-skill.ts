@@ -15,7 +15,14 @@
 // pull request opens. Off, nothing does, so the agent waits on CI itself.
 import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from './background-runs';
 import { HEAVY_RUNS } from '../jobs/job-cli';
-import { TICKET_METHOD } from './start-task-skill';
+import { TICKET_METHOD } from './ticket-method';
+
+// Shared with /start-task, which opens its pull request the same way in a Dashboard session.
+export const PULL_REQUEST_CREATE = `open the pull request with \`node
+  "$DASHBOARD_COMMAND" pr create\` and \`gh pr create\`'s flags, never \`gh pr
+  create\` itself: it rides out a GitHub 5xx and prints the branch's pull
+  request when one is open already, where a retry by hand opened a second or
+  met \`a pull request already exists\`.`;
 
 export const BUMP_VERSION = 'bump-version';
 export const KEEP_VERSION = 'keep-version';
@@ -92,7 +99,7 @@ the brackets in \`list\`: \`git diff --stat $3/$2...<branch>\`. If
 one covers the same files or the same area, say so in a comment on the card,
 naming the card or pull request and the files you both touch.
 
-When your prompt names a main to report to (\`your report to main-...\`),
+When your prompt's last line names a main to report to (\`your report to main-...\`),
 stop there: end your turn with that report, naming the cards or pull
 requests and the files. Main answers in your pane with go on or stop; do
 as it says. When your prompt names no main, nobody would answer:
@@ -196,11 +203,7 @@ ${TICKET_METHOD}
   moves to the next one free, in a commit of its own, which only the
   markdown check needs to see. Run any earlier, and a pull request opened
   while the checks run takes the same id unseen.
-- Push the branch to \`$3\` and open the pull request with \`node
-  "$DASHBOARD_COMMAND" pr create\` and \`gh pr create\`'s flags, never \`gh pr
-  create\` itself: it rides out a GitHub 5xx and prints the branch's pull
-  request when one is open already, where a retry by hand opened a second or
-  met \`a pull request already exists\`. Its \`pr ready\` and \`pr comment\`
+- Push the branch to \`$3\` and ${PULL_REQUEST_CREATE} Its \`pr ready\` and \`pr comment\`
   stand in for \`gh pr ready\` and \`gh pr comment\` the same way. On
   GitLab, \`glab mr create --target-branch $2 --title "<title>" --description
   "<body>" --push=false --yes\`, which the board records the same way.

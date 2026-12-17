@@ -33,7 +33,7 @@ report; a later conflict on the id is the same step again. (2026-11-28)
 ## skills-decision-4: /start-task's method is the one analysis, and /work-card carries it
 
 `/start-task` and `/work-card` both turn a ticket into a plan before any code, from one constant,
-`TICKET_METHOD` in `start-task-skill.ts`, so the method changes in one place. Two user-invoked
+`TICKET_METHOD` in `ticket-method.ts`, so the method changes in one place. Two user-invoked
 skills cannot fire each other, and a pointer to another skill's installed file would break on an
 install without it, so the shared text lives in the code, not in either skill. Each step ends in an
 artifact (a failing test, a line and the commit that brought it in, a spec table, two approaches and

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { reportAsk } from '../../shared/workers/done-report';
 import { mainSessionName } from '../workers/dispatch';
-import { START_TASK_SKILL, TICKET_METHOD } from './start-task-skill';
+import { START_TASK_SKILL } from './start-task-skill';
+import { TICKET_METHOD } from './ticket-method';
 import { WORK_CARD_SKILL } from './work-card-skill';
 
 describe('the start-task skill', () => {

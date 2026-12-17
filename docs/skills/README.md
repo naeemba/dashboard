@@ -61,17 +61,17 @@ card id or pasted text, in any repository, in a Dashboard pane or not. It fetche
 whatever the session has (an Atlassian or Notion connector, `gh`, `glab`, `board show`), else asks
 for the text; no tracker is required.
 
-Its plan, `TICKET_METHOD`, makes each question end in an artifact rather than an answer: the ticket
-restated with its comments, subtasks and links; a bug reproduced first, by a failing test where the
-repository can test it; the line a bug goes wrong at and the commit that brought it in; every
-caller and sibling of the faulty function, one fix where they share a root and a follow-up ticket
-where they do not; a feature's spec table, each item with its file and test; the helpers searched
-for and used; two approaches and why one wins; and a refactor the change needs as its own first
-commit. Typed by hand it stops after the plan for the person's go. In a pane whose prompt names a
-main to report to it goes on, unless the ticket is invalid or unclear, and then reports why. The
-build follows the plan in small commits, and the pull request's description carries it: what and
-why, the spec table or the cause, how it was tested. Commit and pull request style is left to the
-person's own rules.
+Its plan, `TICKET_METHOD` in `ticket-method.ts`, makes each question end in an artifact rather than
+an answer: the ticket restated with its comments, subtasks and links; a bug reproduced first, by a
+failing test where the repository can test it; the line a bug goes wrong at and the commit that
+brought it in; every caller and sibling of the faulty function, one fix where they share a root and
+a follow-up ticket where they do not; a feature's spec table, each item with its file and test; the
+helpers searched for and used; two approaches and why one wins; and a refactor the change needs as
+its own first commit. Typed by hand it stops after the plan for the person's go. In a pane whose
+prompt names a main to report to it goes on, unless the ticket is invalid or unclear, and then
+reports why. The build follows the plan in small commits, and the pull request's description carries
+it: what and why, the spec table or the cause, how it was tested. Commit and pull request style is
+left to the person's own rules.
 
 It is user-invoked (`disable-model-invocation`), so its description sits in no session's context.
 `/work-card` carries the same method from the same constant (skills-decision-4).
@@ -161,9 +161,9 @@ Folders: `src/main/skills/`.
 - Which skills are installed, and the warning lines: `install-skills.ts`, `install-skills.test.ts`
 - The text of `/adopt-docs`, and the test that it carries this repository's docs rule and index
   preamble: `adopt-docs-skill.ts`, `adopt-docs-skill.test.ts`
-- The text of `/start-task` and the method `/work-card` shares, and the test that both carry it and
-  that its gate reads the words a dispatched worker's prompt ends on: `start-task-skill.ts`,
-  `start-task-skill.test.ts`
+- The text of `/start-task`: `start-task-skill.ts`; the method it shares with `/work-card`:
+  `ticket-method.ts`; `start-task-skill.test.ts` fails when either skill drops the method or its
+  gate's words leave the line a dispatched worker's prompt ends on
 - The text of `/work-card` and the words a ship passes it: `work-card-skill.ts`; `ship-flow.test.ts`
   pins that a ship asks about the project's path and passes its base, `card-brief.test.ts` the brief
 - The text of `dashboard-browser`, built from the browser tools, the read limit and the browser
