@@ -29,3 +29,15 @@ numbers the id before the commit that adds it, from the ids on `origin/<base bra
 open pull requests' diffs add (200 at most, 100 on GitLab with `glab mr`), checks again right
 before pushing, after the checks have run, so one opened meanwhile is seen, and names it in its
 report; a later conflict on the id is the same step again. (2026-11-28)
+
+## skills-decision-4: /start-task's method is the one analysis, and /work-card carries it
+
+`/start-task` and `/work-card` both turn a ticket into a plan before any code, from one constant,
+`TICKET_METHOD` in `start-task-skill.ts`, so the method changes in one place. Two user-invoked
+skills cannot fire each other, and a pointer to another skill's installed file would break on an
+install without it, so the shared text lives in the code, not in either skill. Each step ends in an
+artifact (a failing test, a line and the commit that brought it in, a spec table, two approaches and
+why one wins) because a question like "is this the cleanest approach" is answered yes every time.
+The gate reads the report line every dispatched worker is handed: with a main named it goes on
+unless the ticket is invalid or unclear, and typed by hand it stops after the plan for the person's
+go. `/start-task` is user-invoked, so its description costs no session context. (2026-12-17)

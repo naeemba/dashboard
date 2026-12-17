@@ -15,6 +15,7 @@
 // pull request opens. Off, nothing does, so the agent waits on CI itself.
 import { LONG_RUNS, LONGEST_BACKGROUND_RUN } from './background-runs';
 import { HEAVY_RUNS } from '../jobs/job-cli';
+import { TICKET_METHOD } from './start-task-skill';
 
 export const BUMP_VERSION = 'bump-version';
 export const KEEP_VERSION = 'keep-version';
@@ -98,6 +99,12 @@ as it says. When your prompt names no main, nobody would answer:
 go on after the comment. Two cards built side by side on the same files
 conflict after review, and one of them is thrown away.
 
+## Plan it
+
+The card is the ticket; this is the method \`/start-task\` uses.
+
+${TICKET_METHOD}
+
 ## Then do the work
 
 - Before changing a function that already exists, ask what calls it.
@@ -134,7 +141,7 @@ conflict after review, and one of them is thrown away.
         node "$DASHBOARD_COMMAND" docs next-id <feature> <decision|rule>
 
     Name the ids you took in your report to main.
-- Build what the card asks for, following the project's own rules.
+- Build what the card asks for as the plan says, following the project's own rules.
 - A change to what a person runs or sees updates README.md in the same pull request.
 - The version: $1.
   \`${KEEP_VERSION}\`, or anything but \`${BUMP_VERSION}\`, means this project

@@ -9,6 +9,7 @@ logs one warning line and costs only that skill. A dev run (`pnpm start`) instal
 |---|---|---|
 | `/create-task` | Files one card on the project's board, on its default branch | [board](../board/README.md#create-task) |
 | `/adopt-docs` | Moves a repository's docs into the `docs/<feature>/` pattern and opens one pull request | below |
+| `/start-task` | Starts any ticket by proving it, planning it and only then building it | below |
 | `/work-card` | Works a shipped card start to finish in its worktree and opens its pull request | below |
 | `dashboard-browser` | Sends any page read, check or screenshot to the project's browser | [browser](../browser/README.md#the-browser-command) |
 
@@ -53,12 +54,35 @@ changes that text in the same pull request; `CLAUDE.md` says so beside the docs 
 preamble of `docs/README.md` is no longer in that text, word for word (line breaks and indent
 aside), and when the `docs/**/history.md` line of `.gitattributes` is not.
 
+## /start-task
+
+`/start-task <ticket>` starts work on a Jira key, a Notion link, a GitHub or GitLab issue, a board
+card id or pasted text, in any repository, in a Dashboard pane or not. It fetches the ticket with
+whatever the session has (an Atlassian or Notion connector, `gh`, `glab`, `board show`), else asks
+for the text; no tracker is required.
+
+Its plan, `TICKET_METHOD`, makes each question end in an artifact rather than an answer: the ticket
+restated with its comments, subtasks and links; a bug reproduced first, by a failing test where the
+repository can test it; the line a bug goes wrong at and the commit that brought it in; every
+caller and sibling of the faulty function, one fix where they share a root and a follow-up ticket
+where they do not; a feature's spec table, each item with its file and test; the helpers searched
+for and used; two approaches and why one wins; and a refactor the change needs as its own first
+commit. Typed by hand it stops after the plan for the person's go. In a pane whose prompt names a
+main to report to it goes on, unless the ticket is invalid or unclear, and then reports why. The
+build follows the plan in small commits, and the pull request's description carries it: what and
+why, the spec table or the cause, how it was tested. Commit and pull request style is left to the
+person's own rules.
+
+It is user-invoked (`disable-model-invocation`), so its description sits in no session's context.
+`/work-card` carries the same method from the same constant (skills-decision-4).
+
 ## /work-card
 
 What a shipped card's agent is started on: `/work-card <card id> bump-version|keep-version <base
 branch> <remote> review-loop|no-review-loop`, then the card's brief ([ship](../ship/README.md)). It
 reads the card and its subtasks from the brief (from `board show` when typed by hand with none) and
-the project's `CLAUDE.md`, does the work,
+the project's `CLAUDE.md`, plans it with `/start-task`'s method once the in-flight check is done,
+does the work,
 runs the project's checks and opens the pull request: with `glab mr create` when `<remote>`'s host
 does not name github (ship-decision-5), where it lists open work with `glab mr list`. Its first look
 at the code is a literal `codegraph explore` command run from the project's checkout (whose source
@@ -137,6 +161,9 @@ Folders: `src/main/skills/`.
 - Which skills are installed, and the warning lines: `install-skills.ts`, `install-skills.test.ts`
 - The text of `/adopt-docs`, and the test that it carries this repository's docs rule and index
   preamble: `adopt-docs-skill.ts`, `adopt-docs-skill.test.ts`
+- The text of `/start-task` and the method `/work-card` shares, and the test that both carry it and
+  that its gate reads the words a dispatched worker's prompt ends on: `start-task-skill.ts`,
+  `start-task-skill.test.ts`
 - The text of `/work-card` and the words a ship passes it: `work-card-skill.ts`; `ship-flow.test.ts`
   pins that a ship asks about the project's path and passes its base, `card-brief.test.ts` the brief
 - The text of `dashboard-browser`, built from the browser tools, the read limit and the browser
@@ -148,7 +175,8 @@ Folders: `src/main/skills/`.
 ## Scenarios
 
 - Given an installed app, when it launches, then `~/.claude/skills/adopt-docs/SKILL.md`,
-  `~/.claude/skills/dashboard-browser/SKILL.md`, `~/.claude/skills/work-card/SKILL.md` and the
+  `~/.claude/skills/dashboard-browser/SKILL.md`, `~/.claude/skills/start-task/SKILL.md`,
+  `~/.claude/skills/work-card/SKILL.md` and the
   three `/create-task` files are written.
 - Given a `~/.claude/commands/work-card.md`, when a ship starts `/work-card`, then the app's skill
   runs, not that file.
@@ -165,3 +193,8 @@ Folders: `src/main/skills/`.
 - Given a change to the docs rule in `CLAUDE.md` or the preamble of `docs/README.md`, when
   `pnpm test` runs without the same change to `ADOPT_DOCS_SKILL`, then it fails naming the file that
   changed.
+- Given a bug ticket that cannot be reproduced, when `/start-task` or `/work-card` plans it, then it
+  stops before any fix and says why, with the evidence.
+- Given `/start-task` typed by hand, when its plan is written, then it stops for the person's go;
+  given it in a worker whose prompt names a main, then it builds and opens the pull request.
+- Given `TICKET_METHOD` changed, when either skill is installed, then both carry the change.
