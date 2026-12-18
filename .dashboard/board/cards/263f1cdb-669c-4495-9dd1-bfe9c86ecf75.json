@@ -5,8 +5,15 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-12-18T12:52:08.160Z",
-  "updatedAt": "2026-12-18T12:52:20.147Z",
+  "updatedAt": "2026-12-18T13:03:59.942Z",
   "branch": "after-a-release-or-rebuild-the-app-asks-bef",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 647,
+  "comments": [
+    {
+      "at": "2026-12-18T13:03:59.903Z",
+      "body": "Pull request #647 opened: Restart onto a new install only on the person's yes, through dashboard app restart https://github.com/naeemba/dashboard/pull/647"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
