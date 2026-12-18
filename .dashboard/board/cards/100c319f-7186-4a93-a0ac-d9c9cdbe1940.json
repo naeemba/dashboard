@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-17T13:25:27.746Z",
-  "updatedAt": "2026-12-18T11:10:38.049Z",
+  "updatedAt": "2026-12-18T12:00:29.412Z",
   "branch": "start-task-one-skill-starts-any-ticket-by-p",
   "pullRequest": 646,
   "comments": [
@@ -24,6 +24,10 @@
     {
       "at": "2026-12-18T11:10:38.048Z",
       "body": "2026-12-18 rework per the user's review pushed in 8e372086: one /start-task skill; workPrompt (ship/work-prompt.ts) carries the worker-only facts as prose; work-card-skill.ts and ticket-method.ts deleted; installer removes the app-written ~/.claude/skills/work-card; skills-decision-4 rewritten. PR description updated. Not merging: the user reviews."
+    },
+    {
+      "at": "2026-12-18T12:00:29.412Z",
+      "body": "2026-12-18 review loop on the rework (8e372086) stopped short: round 1 fixed 5 findings in b766805c (base branch kept the remote prefix from symbolic-ref; type-check steps go through the job queue; defines a Dashboard session; accepts the 8-char card id; workPrompt pointer named the wrong file), none rejected. Round 2's re-review hit the weekly usage limit, so b766805c is not re-reviewed and no final check ran. No conflicts. PR still a draft, CI not waited on. Open: rerun the loop after the limit resets. Not merging: the user reviews."
     }
   ],
   "column": "Review",
