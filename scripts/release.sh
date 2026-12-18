@@ -5,8 +5,8 @@
 #   scripts/release.sh <bump> --readme-ok     the same, past a README.md the changes since the last tag left alone
 #   scripts/release.sh --resume <run id>      watch a run already started (or finished), install it
 #
-# It never quits, starts or restarts the running app itself (workflow-rule-1): rebuild.sh only swaps
-# the installed build, and the running app restarts onto it by itself (update.rebuilt).
+# It never quits, starts or restarts the running app (workflow-rule-1): rebuild.sh only swaps the
+# installed build, and its last lines tell the agent to ask the person before `dashboard app restart`.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -141,4 +141,4 @@ release=$(retry gh release view "$tag" --json url --jq .url) || release="the Rel
 echo
 echo "Released $tag: $release"
 [ -z "$late" ] || echo "Released without $late, which GitHub gave no runner: the Release retry workflow keeps re-running it, and its files join the release when it builds."
-echo "The running app restarts onto it by itself."
+echo "The running app still runs the build before it: ask the person before restarting, as the lines above say."

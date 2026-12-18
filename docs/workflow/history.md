@@ -203,3 +203,6 @@ One line per merged change: date and why.
 - 2026-12-15 — node-pty's spawn-helpers get their exec bit back after every install, from a root
   `postinstall`: an install on top of another reset them to 0644, and v2.75.1 failed
   `spawn-helper.test.ts` with the side-effects cache already off
+- 2026-12-18 — After `scripts/rebuild.sh` or `scripts/release.sh` the agent asks the person before
+  restarting the app, listing the workers and jobs it would end, and restarts it only on a yes with
+  `dashboard app restart`: 2.78.0's install restarted the app under working agents (workflow-rule-1)

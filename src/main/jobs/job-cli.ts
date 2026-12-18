@@ -10,6 +10,17 @@ import { flagOf, readFlagWords } from '../command/flags';
 // the request as JSON].
 export const JOB_REQUEST = 'job-request';
 
+// Whether the words are a `job list`, a read the app takes across builds (app-handshake.ts). Read by its
+// verb, not its spelling, so a field a later build adds to it is still a list.
+export function isJobListRequest(args: readonly string[]): boolean {
+  if (args[0] !== JOB_REQUEST) return false;
+  try {
+    return (JSON.parse(args[3] ?? '') as { verb?: unknown } | null)?.verb === 'list';
+  } catch {
+    return false;
+  }
+}
+
 // The Bash tool's longest timeout, which a `job run --wait` call is told to set, in milliseconds.
 export const LONGEST_BASH_MS = 600_000;
 

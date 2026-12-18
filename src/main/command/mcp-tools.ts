@@ -216,6 +216,7 @@ export const COMMAND_ONLY: Record<string, string> = {
   'pr create': 'run in Bash, with gh pr create\'s flags',
   'pr ready': 'run in Bash',
   'pr comment': 'run in Bash',
+  'app restart': 'restarts the app every session runs in, only on the person\'s yes in that conversation',
 };
 
 // The key that shows the project's browser, as the keys table binds it before any settings file.

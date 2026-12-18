@@ -766,7 +766,7 @@ table.handle('workers:queue', () => workerAnswers.queued());
 table.handle('workers:unqueue', (_screen, slot: number, queueId: string) => workerAnswers.unqueue(slot, queueId));
 // The manager's queues screen withdraws any project's start as you (pane.unqueue's source 'user').
 registerActions(table, [workerAnswers.pool.unqueue]);
-const answerSession = jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers))));
+const answerSession = updates.requests(jobRequests({ slotOfProject, queue: jobs }, browser.requests(projectRequests({ slotOf: slotOfProject, ...project }, actionRequests(cardActionList, workerAnswers)))));
 // Every answer waits for the pane host: a pane the command opens or runs in before it has said what it
 // kept would get a fresh shell over one it already has. They wait on the scope check too (panesReady),
 // so no pane starts unscoped for being early. project.open waits for the screen host as well.
@@ -791,7 +791,7 @@ async function quitSteps(): Promise<void> {
 }
 
 // The quit update.rebuilt restarts the app with, once it has asked for the relaunch: the quit's steps,
-// unasked.
+// unasked, since the person already said yes to the agent that asked (`dashboard app restart`).
 function quitUnasked(): void {
   void quitSteps().finally(() => {
     liveWindow()?.destroy();

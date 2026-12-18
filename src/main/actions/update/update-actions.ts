@@ -1,17 +1,18 @@
 import { app, autoUpdater } from 'electron';
-import { existsSync, rmSync, statSync, unwatchFile, watchFile } from 'node:fs';
+import { existsSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import type { Release, UpdateState, UpdateView } from '../../../shared/app/update';
 import type { Channels } from '../../app/channels';
 import type { HostReplace } from '../../panes/pane-host-client';
+import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { clearQuarantine, download, swapInto, unpack, verifyStaged } from '../../update/install';
 import { assetFor, CHECK_EVERY_MS, installFolder, LATEST_RELEASE_URL, releaseFolderUrl, stagingFolder, updateRefusal } from '../../update/release';
 import { bind, isRefused, registerActions } from '../action';
 import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
 import { updateInstall } from './install';
-import { updateRebuilt } from './rebuilt';
+import { restartRequests, updateRebuilt } from './rebuilt';
 import { updateRestart } from './restart';
 import { updateTerminals } from './terminals';
 
@@ -30,35 +31,15 @@ type UpdateMain = {
   log(draft: LogDraft): void;
   // The pane host of an older build, kept for its shells (panes-decision-3).
   terminals: { older(): boolean; replace(): Promise<HostReplace> };
-  // The quit's own steps, run without the question, for update.rebuilt's restart.
+  // The quit's own steps, run without the question, for update.rebuilt's restart, which the person
+  // asked for through an agent (`dashboard app restart`).
   quitUnasked(): void;
 };
 
 // A stalled GitHub costs the check, not a dialog that says "Checking" until it is closed.
 const CHECK_TIMEOUT_MS = 15_000;
-// How often the install is looked at for a build put over it. A rebuild's own steps after its swap take
-// longer than this, but they are only its tidying (scripts/rebuild.sh).
-const INSTALL_POLL_MS = 3_000;
 
 const inode = (folder: string): number | null => statSync(folder, { throwIfNoEntry: false })?.ino ?? null;
-
-// The packaged app's install watched for a build put over it, which restarts the app onto it
-// (update.rebuilt); a development run has no install. Returns what stops the watch: the restart's own
-// quit, and a quit that installs an update, which replaces the install too and relaunches by itself.
-function watchInstall(quitUnasked: () => void): () => void {
-  const resources = process.resourcesPath;
-  const launched = app.isPackaged ? inode(resources) : null;
-  if (launched === null) return () => undefined;
-  const stop = (): void => unwatchFile(resources);
-  const restart = (): void => {
-    stop();
-    app.relaunch();
-    quitUnasked();
-  };
-  const rebuilt = bind(updateRebuilt, { launched, installed: () => inode(resources), restart });
-  watchFile(resources, { interval: INSTALL_POLL_MS, persistent: false }, () => void rebuilt.call({}));
-  return stop;
-}
 
 type Installer = {
   stage(release: Release): Promise<void>;
@@ -70,7 +51,13 @@ type Installer = {
 
 // For the window: what a confirmed quit runs, and what a cancelled one forgets. `pushView` tells the
 // window the view again, for the pane host to call when its terminals' version may have changed.
-type UpdateQuit = { beforeQuit(): Promise<void>; quitCancelled(): void; pushView(): void };
+// `requests` puts the restart request in front of the session socket's other answers.
+type UpdateQuit = {
+  beforeQuit(): Promise<void>;
+  quitCancelled(): void;
+  pushView(): void;
+  requests(otherwise: (request: SessionRequest) => Promise<SessionReply>): (request: SessionRequest) => Promise<SessionReply>;
+};
 
 async function latest(): Promise<unknown> {
   const response = await fetch(LATEST_RELEASE_URL, {
@@ -172,13 +159,23 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     relaunch: () => (installer ?? unreachable()).relaunch(),
     log: main.log,
   });
-  const stopWatching = watchInstall(main.quitUnasked);
-  return {
-    beforeQuit: async () => {
-      stopWatching();
-      await install.call({ quit: true });
+  // A development run has no install of its own to restart onto.
+  const resources = process.resourcesPath;
+  let restarting = false;
+  const rebuilt = bind(updateRebuilt, {
+    launched: app.isPackaged ? inode(resources) : null,
+    installed: () => inode(resources),
+    restarting: () => restarting,
+    restart() {
+      restarting = true;
+      app.relaunch();
+      main.quitUnasked();
     },
+  });
+  return {
+    beforeQuit: async () => { await install.call({ quit: true }); },
     quitCancelled: () => { void install.call({ quit: false }); },
     pushView,
+    requests: (otherwise) => restartRequests(rebuilt, otherwise),
   };
 }

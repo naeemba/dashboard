@@ -19,6 +19,7 @@ its own verbs; this feature only picks the program.
 | `browser` | the `browser` program ([browser](../browser/README.md)) | open [--project], tabs, claim, release, go, back, forward, reload, resize, reset, read, screenshot, snapshot, click, type, press, console, network |
 | `job` | the `job` program ([jobs](../jobs/README.md)) | run -- <command>, list, cancel |
 | `feedback` | the `feedback` program ([friction](../friction/README.md)) | [--level] <text>, list [--since] [--level] [--kind] [--project] |
+| `app` | the `app` program, here (`app-cli.ts`, `app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
 
 `pr land <number|url|branch>` lands a pull request; a review worker with merging
 on runs it to land its own (ship-decision-1). It notes the head commit, waits on
@@ -186,8 +187,10 @@ app and leaves that folder alone, so every pane keeps running the app's own
 build until the restart, which copies the new build over it. A copy that fails
 is a warning in the app's log, and the panes run the build's own files. The
 `dashboard` launcher in a terminal still runs the installed build, which a
-rebuild changes; the app refuses it with "restart the app" as before
-(command-decision-12, workers-decision-4).
+rebuild changes; the app refuses it as another build, saying the app needs a
+restart the person agrees to (command-decision-12, workers-decision-4), but for
+`pane list`, `job list` and the other reads, and `app restart`, which it takes
+from any build (updates-decision-2).
 
 ## When it starts the app
 
@@ -212,8 +215,9 @@ writes `session-socket` where the command waits for it. Bare `dashboard` with a
 Every other `board` verb and move, `project list`, `find`, `init`, `add`, `set`
 and `remove` work on
 files and never start it, `pr` needs only gh and `budget` nothing:
-the app already watches each project's `.dashboard` folder. Quitting,
-restarting or replacing the app is never the command's.
+the app already watches each project's `.dashboard` folder. Quitting or
+replacing the app is never the command's, and restarting it only `app restart`'s,
+onto a build installed over it, on the person's yes; it never starts an app.
 
 ## Outside a pane
 
@@ -380,6 +384,9 @@ Folders: `src/main/command/`.
   `mcp-server.test.ts`; stdin, stdout and the child each call runs, `mcp-program.ts`.
   Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `docs` noun: `docs-cli.ts`, `docs-cli.test.ts`, `docs-program.ts`.
+- The `app` noun: `app-cli.ts`, `app-cli.test.ts`, `app-program.ts`; the request the app takes
+  from any build is `APP_RESTART_REQUEST` in `src/main/workers/app-handshake.ts`, answered by
+  `restartRequests` in `src/main/actions/update/rebuilt.ts`.
 - The `workers` noun: `workers-cli.ts`, `workers-cli.test.ts`, `workers-program.ts`;
   `workers.model`, `workers.effort` and `workers.everyModel` are written through settings.workers
   (`src/main/actions/settings/workers.ts`), its port `writeSettingsSection` in

@@ -8,6 +8,7 @@ import { DOCS_USAGE } from './docs-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
+import { APP_USAGE } from './app-cli';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
 // the app's own. One command, `dashboard <noun> <verb> ...`, run from any terminal through the launcher
@@ -22,7 +23,7 @@ import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 // `session` is the old name of `pane`, kept so a skill written against the session command reads
 // the same with `dashboard` in front of it.
 
-export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'mcp';
+export type Noun = 'board' | 'pane' | 'project' | 'pr' | 'docs' | 'budget' | 'workers' | 'browser' | 'job' | 'feedback' | 'mcp' | 'app';
 
 const NOUNS = new Map<string, Noun>([
   ['board', 'board'],
@@ -37,6 +38,7 @@ const NOUNS = new Map<string, Noun>([
   ['job', 'job'],
   ['feedback', 'feedback'],
   ['mcp', 'mcp'],
+  ['app', 'app'],
 ]);
 
 export const DASHBOARD_USAGE = `dashboard — drive the Dashboard app from any terminal
@@ -57,6 +59,7 @@ dispatches into, an editor and a kanban board kept in the project's .dashboard/b
   dashboard job <command>       queue a whole test suite, build, typecheck or lint to the app's machine-wide jobs, from a pane
   dashboard feedback <text>     tell the app what got in your way; feedback list reads what agents and the app recorded
   dashboard mcp                 serve these commands as MCP tools on stdin and stdout
+  dashboard app restart         restart the running app onto the build installed over it, on the person's yes only
   dashboard <noun> --help       what a noun takes
   dashboard --<app flag>        start the app with that flag (--remote), or hand it to the running one
 
@@ -114,6 +117,7 @@ Every Claude screen the app starts has it as the dashboard server. Each tool run
 its words, so it answers and refuses as the command does; a screenshot answers with the picture.
 Outside the app: claude mcp add dashboard -- dashboard mcp. board, project, budget and workers work there;
 pane, browser and job need a pane's environment, but browser proxy does not.`,
+  app: `dashboard ${APP_USAGE}`,
 };
 
 const HELP = new Set(['--help', '-h', 'help']);

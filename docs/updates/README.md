@@ -22,8 +22,7 @@ settings row says. Its rows depend on where the update is:
   then asks to quit. The swap and the relaunch run only once the quit question
   is answered Quit; Cancel leaves the install as it was, the next quit is just a
   quit, and the row is still there. An update restarts the app only when you
-  pick this row; the one restart the app makes on its own is onto a build put
-  over its install (After a rebuild, below).
+  pick this row; nothing restarts it on its own (updates-rule-1).
 - **What's new** shows the release's notes in the what's-new popup; Enter on a
   line opens the release page.
 - **Replace the terminals on another version** is there while the terminals
@@ -46,30 +45,31 @@ restarting.
 
 ### After a rebuild
 
-The packaged app looks at its install's resources folder every three seconds.
-Once it is another folder than the one the app started from, as after
-`scripts/rebuild.sh` or `scripts/release.sh` renames a new build into place,
-the app restarts onto it (`update.rebuilt`): the quit's own steps run without
+`scripts/rebuild.sh` or `scripts/release.sh` renames a new build into place
+and the running app goes on with the build before it (updates-decision-2). The
+script's last lines tell the agent that ran it to ask you whether to restart
+now, naming what a restart ends from `pane list` and `job list`: the workers
+mid-turn, the jobs running or queued. On your yes in that conversation it runs
+`dashboard app restart` (`update.rebuilt`): the quit's own steps run without
 the quit question, so the conversations the next launch resumes are saved, and
-the app opens again from the new install. No channel, key or command word
-reaches the action, so nothing but a new install restarts the app; the
-running-app guard refuses an agent's hand replacement of the install
-(workflow-decision-7). A development run has no install and is never restarted.
+the app opens again from the new install. The app takes that one request from
+the newer command, and refuses it while its install is still the build it runs
+or it is a development run, and a second one while a restart is under way. On
+a no nothing restarts: quit and open the app yourself when it suits you. The
+running-app guard refuses an agent's hand quit, kill or replacement of the
+install (workflow-decision-7).
 
-As the new build opens it finds the old build's pane host still holding the
-shells, quits it and starts its own before any project opens
-(panes-decision-3). Every pane starts again by itself: an agent pane resumes
-its conversation, as after a machine restart, and a plain shell's pane starts
-its shell where it ran. Whatever ran in a terminal ends: a running job, a
-command typed at a prompt, unsaved changes in the editor, and the agent's turn
-under way, which carries on from its next prompt. The editor starts again when
-its view opens. A rebuild run in one of the app's panes ends with that pane: it
-writes the `dashboard` launcher before the swap, so only its tidying is left
-after it.
+As the new build opens, by `dashboard app restart` or a launch of yours, it finds the old build's
+pane host still holding the shells, quits it and starts its own before any project opens
+(panes-decision-3). Every pane starts again by itself: an agent pane resumes its conversation, as
+after a machine restart, and a plain shell's pane starts its shell where it ran. Whatever ran in a
+terminal ends: a running job, a command typed at a prompt, unsaved changes in the editor, and the
+agent's turn under way, which carries on from its next prompt. The editor starts again when its view
+opens.
 
 On Windows the running app holds its install folder, so `scripts/rebuild.sh`
-stops before the swap and nothing restarts. An app built before this change
-has no watch: the first rebuild onto it is restarted by hand.
+stops before the swap. An app from before `dashboard app restart` refuses it as
+another build: quit and open it yourself.
 
 The settings screen's Updates row (`updates.check`, default on) turns the
 launch and six-hourly check off. The key still checks when pressed.
@@ -114,7 +114,8 @@ because Electron's `fs` treats an `.asar` as a folder.
   `update.download`, `update.restart`, `update.install` (what the quit
   question's answer does to an armed update), `update.terminals`
   (`terminals.ts`, the pane host of another build replaced), `update.rebuilt`
-  (`rebuilt.ts`, the restart onto a build put over the install), and
+  (`rebuilt.ts`, the restart onto a build put over the install, which
+  `dashboard app restart` asks for), and
   `update-actions.ts`, the wiring
 - `src/renderer/app/update-view.ts`: the status bar line and the dialog
 
@@ -136,8 +137,13 @@ because Electron's `fs` treats an `.asar` as a folder.
 - Given Restart picked, when the quit question is cancelled, then the install is
   left as it is and a later quit does not restart the app.
 - Given the packaged app running, when `scripts/rebuild.sh` renames a new
-  build into its install, then within seconds the app quits without asking and
-  opens again on the new build.
+  build into its install, then the app keeps running, and the script's last
+  lines tell the agent to ask before `dashboard app restart`.
+- Given a new build installed, when the agent runs `dashboard app restart` on
+  the person's yes, then the app saves what the next launch resumes, quits
+  without asking and opens again on the new build.
+- Given the install still the build the app runs, when `dashboard app restart`
+  runs, then it is refused and nothing restarts.
 - Given the new build opening with the old build's pane host holding shells,
   when it starts, then that host is quit before any project opens, agent panes
   resume their conversations, plain shells start again, and the status bar says

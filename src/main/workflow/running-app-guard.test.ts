@@ -144,6 +144,8 @@ describe('stopsRunningApp', () => {
   it.each([
     'scripts/rebuild.sh',
     'sh scripts/release.sh minor',
+    'node "$DASHBOARD_COMMAND" app restart',
+    'dashboard app restart',
     'pnpm run package',
     'pnpm exec electron-forge make',
     'rm -rf out .vite',

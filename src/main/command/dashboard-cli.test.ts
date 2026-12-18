@@ -29,6 +29,10 @@ describe('routeDashboardCommand', () => {
     expect(routeDashboardCommand(['session', 'claim'])).toEqual({ kind: 'program', noun: 'pane', commandArguments: ['claim'] });
   });
 
+  it('hands app to its own program', () => {
+    expect(routeDashboardCommand(['app', 'restart'])).toEqual({ kind: 'program', noun: 'app', commandArguments: ['restart'] });
+  });
+
   it('gives a noun with no verb to its program, which prints its own usage', () => {
     expect(routeDashboardCommand(['board'])).toEqual({ kind: 'program', noun: 'board', commandArguments: [] });
   });

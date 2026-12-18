@@ -1,4 +1,5 @@
 import { HOOK_VERBS } from '../workers/session-cli';
+import { isRestartRequest } from '../workers/app-handshake';
 
 // Which socket a command asks the app on, starting the app first when none answers. Only commands that
 // need the running app come here (`pane ...`, `project open/close/focus`); the board and the project
@@ -27,9 +28,10 @@ export type ReachPorts = {
 
 export type Reached = { ok: true; socket: string } | { ok: false; message: string };
 
-// A hook (HOOK_VERBS) whose app has quit is answered with the line instead.
+// A hook (HOOK_VERBS) whose app has quit is answered with the line instead. A restart with no app
+// running has nothing to restart: a start would only bring a window up nobody asked for.
 export function mayStartApp(commandArguments: readonly string[]): boolean {
-  return !HOOK_VERBS.includes(commandArguments[0]);
+  return !HOOK_VERBS.includes(commandArguments[0]) && !isRestartRequest(commandArguments);
 }
 
 export const NOT_RUNNING = 'no Dashboard is running — start it with `dashboard`';

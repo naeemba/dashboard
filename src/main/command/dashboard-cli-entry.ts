@@ -12,6 +12,7 @@ import { endQuietlyWhenOutputCloses } from './closed-output';
 import { serveMcp } from './mcp-program';
 import { routeDashboardCommand } from './dashboard-cli';
 import { runPullRequestProgram } from './pull-request-program';
+import { runAppProgram } from './app-program';
 import { appStarter, appStartRefusal } from './start-app';
 
 // The file DASHBOARD_COMMAND names and the `dashboard` launcher runs: `dashboard <noun> <verb> ...`.
@@ -50,6 +51,7 @@ async function run(): Promise<number> {
         case 'job': return runJobProgram(route.commandArguments);
         case 'feedback': return runFeedbackProgram(route.commandArguments);
         case 'mcp': return serveMcp();
+        case 'app': return runAppProgram(route.commandArguments);
       }
   }
 }

@@ -23,9 +23,12 @@ A PreToolUse hook refuses the quit, the kill, `open -a Dashboard` and a hand
 replacement of the installed build (workflow-decision-7). The rule stays here
 for what the hook cannot read: a script of your own that does the same.
 
-`scripts/rebuild.sh` restarts the app too: the app restarts onto a build put
-over its install (updates-rule-1). Run it only when the person asks for a
-rebuild in that conversation (`/rebuild`).
+`scripts/rebuild.sh` and `scripts/release.sh` only install the build: the app
+keeps running the one before it. Then ask the person whether to restart now,
+naming what a restart ends (the workers mid-turn and jobs `pane list` and
+`job list` show), and only on their yes in that conversation run
+`dashboard app restart`, the one door an agent restarts the app through
+(updates-decision-2). On a no, nothing restarts.
 
 ## workflow-rule-2: A decision gets its own module and a test
 
