@@ -5,7 +5,7 @@
   "priority": "urgent",
   "parent": null,
   "createdAt": "2026-12-18T12:52:08.160Z",
-  "updatedAt": "2026-12-18T13:17:28.669Z",
+  "updatedAt": "2026-12-18T13:47:00.538Z",
   "branch": "after-a-release-or-rebuild-the-app-asks-bef",
   "pullRequest": 647,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-18T13:17:28.669Z",
       "body": "Review loop converged, ready to merge. 1 round: one-time restart guard (c90aff7d), app routing test split (255ddc5e), app-cli.ts split (da6113f3). Rejected: switching agent-facing text from the dashboard launcher to node $DASHBOARD_COMMAND (8 files, person-facing output has it unset). CI green on head."
+    },
+    {
+      "at": "2026-12-18T13:47:00.498Z",
+      "body": "Pull request #647 merged: Restart onto a new install only on the person's yes, through dashboard app restart https://github.com/naeemba/dashboard/pull/647"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 550
 }
