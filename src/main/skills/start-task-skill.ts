@@ -1,8 +1,8 @@
 // /start-task, the one command that starts any ticket (a Jira key, a Notion link, a GitHub or GitLab
 // issue, a board card, pasted text) by proving it, planning it and only then building it. A person
-// types it; a shipped card's agent is started on it (workPrompt in ship/ship.ts). install-skills.ts
-// writes it to ~/.claude/skills/start-task/SKILL.md at every launch, so a ship never depends on a file
-// outside the app.
+// types it; a shipped card's agent is started on it (workPrompt in ship/work-prompt.ts).
+// install-skills.ts writes it to ~/.claude/skills/start-task/SKILL.md at every launch, so a ship
+// never depends on a file outside the app.
 //
 // One text for both on purpose (skills-decision-4): what only a dispatched worker needs (the worktree
 // already made, the base and remote, the version policy, the review loop, the cards in flight, the
@@ -34,8 +34,14 @@ the main to report to. That last line is never part of the ticket.
 
 The base branch and its remote are the ones your prompt names. When it names
 none, the remote is \`origin\` when \`git remote\` lists it, else the only
-remote, and the base is that remote's default branch (\`git symbolic-ref
---short refs/remotes/<remote>/HEAD\`). \`<remote>\` and \`<base>\` below are those.
+remote, else the one the local main (then master) tracks. The base is that
+remote's default branch: the name after \`<remote>/\` in \`git symbolic-ref
+--short refs/remotes/<remote>/HEAD\` (when that ref is not set, \`git remote
+set-head <remote> --auto\` sets it first). \`<remote>\` and \`<base>\` below are
+those.
+
+A Dashboard session is one whose environment has \`$DASHBOARD_COMMAND\` set: a
+pane or screen the app started. Every "in a Dashboard session" below means that.
 
 When the host in \`git remote get-url <remote>\` does not name github, the
 project is on GitLab: there a pull request is a merge request, its number the
@@ -50,8 +56,8 @@ named for the ticket. On any other branch, that branch is the task's: stay on it
 
 Take it from what the prompt names, with whatever this session has:
 
-- A board card id (a uuid) in a Dashboard session: when your prompt carries
-  the card as \`board show\` printed it, and its subtasks, that is the ticket.
+- A board card id (a uuid, or its first eight characters) in a Dashboard
+  session: when your prompt carries the card as \`board show\` printed it, and its subtasks, that is the ticket.
   Otherwise \`node "$DASHBOARD_BOARD" show <id>\`, and \`show\` each card under
   \`Subtasks\`. Its title, description, priority and every subtask are the job.
 - A Jira key (\`ABC-123\`) or an Atlassian link: the Atlassian or Jira
@@ -193,8 +199,9 @@ the build starts on their go.
   merge \`<remote>/<base>\` again the same way and take the next free one.
 - When no type errors show after your edits and they changed a type, a
   signature or an import: once those edits are made and before the tests,
-  run the project's type-check alone, and fix what it finds. Once, not after
-  each edit.
+  run the project's type-check alone (in a Dashboard session, register it
+  through the job queue below), and fix what it finds. Once, not after each
+  edit.
 - Run the project's checks: the ones its \`CLAUDE.md\` names, else its test,
   type-check and lint scripts. A project with a \`check\` script that runs them
   all and prints a summary (\`pnpm check\`) is checked with that, once: read the
@@ -207,8 +214,8 @@ the build starts on their go.
 - When the checks list changed files a test leaves partly unrun (a coverage
   line, like \`pnpm check\`'s), each one gets a test for what it leaves
   unrun, or a line in the pull request's body saying why not; run the new
-  test files on their own, then the project's type-check and lint once, not
-  the whole check again.
+  test files on their own, then the project's type-check and lint once
+  (through the job queue in a Dashboard session), not the whole check again.
 - In a Dashboard session: ${LONG_RUNS}
 - When the change adds a docs id, run the id command above a last time right
   before pushing: an id of yours that another pull request has taken since
