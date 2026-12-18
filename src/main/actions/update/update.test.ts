@@ -191,12 +191,17 @@ describe('update.rebuilt', () => {
     expect(installReplaced(7, 8)).toBe(true);
     const restart = vi.fn();
     let now: number | null = 7;
-    const rebuilt = bind(updateRebuilt, { launched: 7, installed: () => now, restart });
+    let restarting = false;
+    const rebuilt = bind(updateRebuilt, { launched: 7, installed: () => now, restarting: () => restarting, restart });
     await expect(rebuilt.call({})).resolves.toEqual({ refused: 'no new build is installed: the install is still the one this app runs' });
     now = 8;
     await expect(rebuilt.call({})).resolves.toEqual({ output: 'restarting onto the build installed over this one' });
     expect(restart).toHaveBeenCalledTimes(1);
-    const development = bind(updateRebuilt, { launched: null, installed: () => 8, restart });
+    // A second yes while the first restart's quit steps run would relaunch a second instance.
+    restarting = true;
+    await expect(rebuilt.call({})).resolves.toEqual({ refused: 'a restart is already under way' });
+    expect(restart).toHaveBeenCalledTimes(1);
+    const development = bind(updateRebuilt, { launched: null, installed: () => 8, restarting: () => false, restart });
     await expect(development.call({})).resolves.toEqual({ refused: 'a development run has no install to restart onto' });
   });
 
@@ -204,7 +209,7 @@ describe('update.rebuilt', () => {
   it('restarts only on the restart request, and hands every other request on', async () => {
     const restart = vi.fn();
     const otherwise = vi.fn(() => Promise.resolve({ ok: true, output: 'listed' }));
-    const answer = restartRequests(bind(updateRebuilt, { launched: 7, installed: () => 8, restart }), otherwise);
+    const answer = restartRequests(bind(updateRebuilt, { launched: 7, installed: () => 8, restarting: () => false, restart }), otherwise);
     await expect(answer({ directory: '/work', args: ['list'] })).resolves.toEqual({ ok: true, output: 'listed' });
     await expect(answer({ directory: '/work', args: [APP_RESTART_REQUEST, 'now'] })).resolves.toEqual({ ok: true, output: 'listed' });
     expect(restart).not.toHaveBeenCalled();

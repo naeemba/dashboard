@@ -161,10 +161,13 @@ export function updateActions(main: UpdateMain): UpdateQuit {
   });
   // A development run has no install of its own to restart onto.
   const resources = process.resourcesPath;
+  let restarting = false;
   const rebuilt = bind(updateRebuilt, {
     launched: app.isPackaged ? inode(resources) : null,
     installed: () => inode(resources),
+    restarting: () => restarting,
     restart() {
+      restarting = true;
       app.relaunch();
       main.quitUnasked();
     },

@@ -54,9 +54,10 @@ mid-turn, the jobs running or queued. On your yes in that conversation it runs
 the quit question, so the conversations the next launch resumes are saved, and
 the app opens again from the new install. The app takes that one request from
 the newer command, and refuses it while its install is still the build it runs
-or it is a development run. On a no nothing restarts: quit and open the app
-yourself when it suits you. The running-app guard refuses an agent's hand
-quit, kill or replacement of the install (workflow-decision-7).
+or it is a development run, and a second one while a restart is under way. On
+a no nothing restarts: quit and open the app yourself when it suits you. The
+running-app guard refuses an agent's hand quit, kill or replacement of the
+install (workflow-decision-7).
 
 As the new build opens, by `dashboard app restart` or a launch of yours, it finds the old build's
 pane host still holding the shells, quits it and starts its own before any project opens

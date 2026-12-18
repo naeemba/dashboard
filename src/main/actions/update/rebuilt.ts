@@ -14,6 +14,8 @@ type UpdateRebuiltPorts = {
   // install; and now, null when nothing is there, as between rebuild.sh's two renames.
   launched: number | null;
   installed(): number | null;
+  // True once restart() ran: Electron starts one instance per app.relaunch() once this one exits.
+  restarting(): boolean;
   restart(): void;
 };
 
@@ -27,6 +29,7 @@ export const updateRebuilt = action<UpdateRebuiltPorts, Record<string, never>, {
   async run(ports) {
     if (ports.launched === null) return { refused: 'a development run has no install to restart onto' };
     if (!installReplaced(ports.launched, ports.installed())) return { refused: 'no new build is installed: the install is still the one this app runs' };
+    if (ports.restarting()) return { refused: 'a restart is already under way' };
     ports.restart();
     return { output: 'restarting onto the build installed over this one' };
   },
