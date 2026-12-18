@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-17T13:25:27.746Z",
-  "updatedAt": "2026-12-17T13:54:46.761Z",
+  "updatedAt": "2026-12-18T10:56:58.408Z",
   "branch": "start-task-one-skill-starts-any-ticket-by-p",
   "pullRequest": 646,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-17T13:54:46.760Z",
       "body": "Review loop converged in 2 rounds: 6 findings fixed in 948cf169 (report line kept out of ticket text, push + GitLab MR before pr create, docs for hand-typed /work-card, red-test wording, shared PULL_REQUEST_CREATE, rewrap), none rejected. Follow-up c41b1f84: the method cites the commit that introduced a bug only when the history shows it, to match the global git rules. CI green on c41b1f84. Converged, ready to merge — the user merges."
+    },
+    {
+      "at": "2026-12-18T10:56:58.408Z",
+      "body": "2026-12-18, the user reviewed #646 and changed the design: one skill, not two. /work-card and /start-task both start a task; even with TICKET_METHOD shared, the rest (find code, in-flight check, build, commits, checks, PR, report) is two copies that drift (PULL_REQUEST_CREATE already had to be extracted). New design: a single /start-task <ticket> that takes a board card id, Jira key, Notion link, GitHub/GitLab issue or pasted text. The app starts card workers with /start-task <card id>; everything only a dispatched worker needs (worktree already made, base branch/remote, version bump, review-loop flag, in-flight list, report-to-main line) comes from the app's prompt, not branches in the skill. /work-card is removed (and uninstalled from ~/.claude/skills by the app). skills-decision-4 is rewritten to record this."
     }
   ],
   "column": "Review",
