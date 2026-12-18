@@ -48,6 +48,8 @@ describe('versionRefusal', () => {
 
   it('lets job list through from another build of the same major version, and no other job request', () => {
     expect(versionRefusal('2.53.0+372685450abc', '2.54.0+aaaaaaaaaaaa', [JOB_REQUEST, '2:3', '/work/crm', '{"verb":"list"}'])).toBeUndefined();
+    expect(versionRefusal('2.53.0+372685450abc', '2.54.0+aaaaaaaaaaaa', [JOB_REQUEST, '2:3', '/work/crm', '{"verb":"list","later":1}'])).toBeUndefined();
+    expect(versionRefusal('2.53.0+372685450abc', '2.54.0+aaaaaaaaaaaa', [JOB_REQUEST, '2:3', '/work/crm', 'not json'])).toContain('needs a restart');
     expect(versionRefusal('2.53.0+372685450abc', '2.54.0+aaaaaaaaaaaa', [JOB_REQUEST, '2:3', '/work/crm', '{"verb":"cancel","id":"j1"}'])).toContain('needs a restart');
   });
 });

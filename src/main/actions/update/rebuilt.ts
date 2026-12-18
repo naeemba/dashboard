@@ -1,5 +1,5 @@
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
-import { APP_RESTART_REQUEST } from '../../workers/app-handshake';
+import { isRestartRequest } from '../../workers/app-handshake';
 import { action, sessionReply, type BoundAction } from '../action';
 
 // The app restarted onto a build installed over it (scripts/rebuild.sh, scripts/release.sh): its
@@ -17,17 +17,16 @@ type UpdateRebuiltPorts = {
   restart(): void;
 };
 
-export function installReplaced(launched: number | null, now: number | null): boolean {
-  return launched !== null && now !== null && now !== launched;
+export function installReplaced(launched: number, now: number | null): boolean {
+  return now !== null && now !== launched;
 }
 
 export const updateRebuilt = action<UpdateRebuiltPorts, Record<string, never>, { output: string }>('update.rebuilt', {
   words: [],
   input: () => ({}),
   async run(ports) {
-    if (!installReplaced(ports.launched, ports.installed())) {
-      return { refused: ports.launched === null ? 'a development run has no install to restart onto' : 'no new build is installed: the install is still the one this app runs' };
-    }
+    if (ports.launched === null) return { refused: 'a development run has no install to restart onto' };
+    if (!installReplaced(ports.launched, ports.installed())) return { refused: 'no new build is installed: the install is still the one this app runs' };
     ports.restart();
     return { output: 'restarting onto the build installed over this one' };
   },
@@ -39,5 +38,5 @@ export function restartRequests(
   rebuilt: BoundAction,
   otherwise: (request: SessionRequest) => Promise<SessionReply>,
 ): (request: SessionRequest) => Promise<SessionReply> {
-  return async (request) => (request.args.length === 1 && request.args[0] === APP_RESTART_REQUEST ? sessionReply(await rebuilt.call({})) : otherwise(request));
+  return async (request) => (isRestartRequest(request.args) ? sessionReply(await rebuilt.call({})) : otherwise(request));
 }

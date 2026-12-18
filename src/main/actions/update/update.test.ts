@@ -188,8 +188,6 @@ describe('update.rebuilt', () => {
     expect(installReplaced(7, 7)).toBe(false);
     // Between rebuild.sh's two renames nothing is there.
     expect(installReplaced(7, null)).toBe(false);
-    // A development run has no install.
-    expect(installReplaced(null, 8)).toBe(false);
     expect(installReplaced(7, 8)).toBe(true);
     const restart = vi.fn();
     let now: number | null = 7;

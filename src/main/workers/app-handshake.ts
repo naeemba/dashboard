@@ -1,5 +1,5 @@
 import type net from 'node:net';
-import { JOB_REQUEST } from '../jobs/job-cli';
+import { isJobListRequest } from '../jobs/job-cli';
 import { HOOK_VERBS } from './session-cli';
 
 // What a command and the app it asks agree on before any answer: that they are the same build, and
@@ -44,19 +44,18 @@ export function unacceptedLine(milliseconds: number): string {
 // after a rebuild the agent lists the running workers and jobs for the person to weigh a restart
 // against (updates-decision-2).
 const ACROSS_BUILDS = ['list', 'report', 'status', 'release'];
-const JOB_LIST = JSON.stringify({ verb: 'list' });
-const readAcrossBuilds = (commandArguments: readonly string[]): boolean => ACROSS_BUILDS.includes(commandArguments[0])
-  || (commandArguments[0] === JOB_REQUEST && commandArguments[3] === JOB_LIST);
+const readAcrossBuilds = (commandArguments: readonly string[]): boolean => ACROSS_BUILDS.includes(commandArguments[0]) || isJobListRequest(commandArguments);
 const major = (version: string) => version.split('.')[0];
 
 // `dashboard app restart`'s whole request, taken from any build: it is sent by the build installed over
 // the running one, to restart onto it (updates-decision-2). One word and never more, so every build
 // that knows it reads it the same.
 export const APP_RESTART_REQUEST = 'app-restart';
+export const isRestartRequest = (commandArguments: readonly string[]): boolean => commandArguments.length === 1 && commandArguments[0] === APP_RESTART_REQUEST;
 
 export function versionRefusal(appVersion: string, commandVersion: unknown, commandArguments: readonly string[]): string | undefined {
   if (commandVersion === appVersion || HOOK_VERBS.includes(commandArguments[0])) return undefined;
-  if (commandArguments.length === 1 && commandArguments[0] === APP_RESTART_REQUEST) return undefined;
+  if (isRestartRequest(commandArguments)) return undefined;
   if (typeof commandVersion === 'string' && major(commandVersion) === major(appVersion) && readAcrossBuilds(commandArguments)) return undefined;
   const command = typeof commandVersion === 'string' ? `v${commandVersion}` : 'an older build';
   return `this command is ${command} and the running Dashboard is v${appVersion} — the app needs a restart: ask the person, and on their yes run \`dashboard app restart\``;
