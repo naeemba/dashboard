@@ -959,7 +959,7 @@ and close to half of its 4G box.
 - **What a worker loses is the type errors Claude Code shows it after an edit.** In 213 new-crm
   worker transcripts, 74 sessions were shown 990 errors, a good share noise from the server's
   inferred project (no test or node types: codes 2593, 2591). The typecheck job finds the real ones;
-  the work-card skill has a worker that saw none register it once, after the edits that touch
+  the start-task skill has a worker that saw none register it once, after the edits that touch
   types and before the tests: after each edit, a six-file change would end its turn six times
   behind other workers' checks.
 - **`workers.languageServers: true`** in the settings file, or the Workers row, gives workers their
@@ -1117,7 +1117,7 @@ typed into each pane, and subagents with a pinned model stayed where they were.
   with `workers.model`. A worker resumed after the setting is cleared resumes on the model it was
   started on, which the session index recorded, with its subagents on their own defaults.
 - **Not covered**: a typed skill or command with `model:` in its frontmatter runs that turn on it,
-  so the work-card skill names no model, only its effort.
+  so the start-task skill names no model, only its effort.
 - **Left out**: remapping `ANTHROPIC_DEFAULT_*_MODEL`, a list of allowed models, and the per-stage
   defaults themselves (the review loop's are the pr-loop repository's).
 

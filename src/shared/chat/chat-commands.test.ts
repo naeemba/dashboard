@@ -91,8 +91,8 @@ describe('resumeRows', () => {
 
 describe('typedCommand', () => {
   it('reads a saved command back as it was typed', () => {
-    expect(typedCommand('<command-message>work-card</command-message>\n<command-name>/work-card</command-name>\n<command-args>abc</command-args>'))
-      .toBe('/work-card abc');
+    expect(typedCommand('<command-message>start-task</command-message>\n<command-name>/start-task</command-name>\n<command-args>abc</command-args>'))
+      .toBe('/start-task abc');
     expect(typedCommand('<command-name>/context</command-name>\n            <command-args></command-args>')).toBe('/context');
   });
   it('keeps arguments that hold a <', () => {

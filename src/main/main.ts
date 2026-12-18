@@ -841,7 +841,7 @@ app.on('ready', () => {
   logStore.log({ level: 'info', kind: 'app', message: `started v${__BUILD_VERSION__}` });
   createWindow();
   // After the window, since nothing on screen needs it: /create-task with its program, /adopt-docs
-  // and /work-card, under ~/.claude, refreshed from this build (install-skills.ts). The installed app
+  // and /start-task, under ~/.claude, refreshed from this build (install-skills.ts). The installed app
   // only: every Claude session on the machine runs that copy, and a dev run from a half-done branch
   // would hand them its program.
   if (app.isPackaged) {

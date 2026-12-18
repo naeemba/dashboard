@@ -6,7 +6,7 @@ import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { readBoard, writeBoard } from '../board/board-store';
 import { shipFlow, type ShipPorts } from './ship-flow';
 import { worktreeHeldText } from '../workers/worktree-held';
-import { BUMP_VERSION, NO_REVIEW_LOOP, REVIEW_LOOP } from '../skills/work-card-skill';
+import { workPrompt } from './work-prompt';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 
@@ -44,8 +44,9 @@ function ports(projectPath: string, worktrees: WorktreeEntry[], autoLoop = () =>
     queue: (_, run) => run(),
     log: (draft) => { logged.push(draft.message); },
   };
-  // The command, the first line: card-brief.test.ts holds what follows it.
-  const commands = () => prompts.map((prompt) => prompt.split('\n')[0]);
+  // The app's part of each prompt, as long as the one expected, cut before the brief:
+  // card-brief.test.ts holds what follows it.
+  const commands = (expected: string) => prompts.map((prompt) => prompt.slice(0, expected.length));
   return { shipCard: shipFlow(flowPorts), asked, prompts, commands, logged };
 }
 
@@ -67,7 +68,8 @@ describe('the prompt a ship starts its agent on', () => {
     const { shipCard, asked, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${REVIEW_LOOP}`]);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, true);
+    expect(commands(opening)).toEqual([opening]);
     expectBranchUntouched(projectPath);
   });
 
@@ -93,7 +95,8 @@ describe('the prompt a ship starts its agent on', () => {
     const { shipCard, asked, commands } = ports(projectPath, [existing]);
     await shipCard(request(projectPath));
     expect(asked).toEqual([projectPath]);
-    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${REVIEW_LOOP}`]);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, true);
+    expect(commands(opening)).toEqual([opening]);
     expectBranchUntouched(worktreePath);
   });
 
@@ -122,7 +125,8 @@ describe('the prompt a ship starts its agent on', () => {
     const projectPath = project('gitlab');
     const { shipCard, commands } = ports(projectPath, []);
     await shipCard(request(projectPath));
-    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk gitlab ${REVIEW_LOOP}`]);
+    const opening = workPrompt('card', true, { remote: 'gitlab', branch: 'trunk' }, true);
+    expect(commands(opening)).toEqual([opening]);
   });
 
   // Off, nothing starts a review that waits on CI, so the worker has to: the setting is read at each
@@ -133,7 +137,8 @@ describe('the prompt a ship starts its agent on', () => {
     const { shipCard, commands } = ports(projectPath, [], () => loop);
     loop = false;
     await shipCard(request(projectPath));
-    expect(commands()).toEqual([`/work-card card ${BUMP_VERSION} trunk origin ${NO_REVIEW_LOOP}`]);
+    const opening = workPrompt('card', true, { remote: 'origin', branch: 'trunk' }, false);
+    expect(commands(opening)).toEqual([opening]);
   });
 
   // Read by git at dispatch, so the agent neither lists Doing and Review nor diffs each branch itself.

@@ -68,7 +68,7 @@ describe('reviewSweep', () => {
     expect(log.removed).toEqual([]);
   });
 
-  // The number lands on the card mid-run: /work-card pushes that commit and keeps going. Take the
+  // The number lands on the card mid-run: /start-task pushes that commit and keeps going. Take the
   // folder then and `git worktree remove` kills the shell before the next push, so a commit that is on
   // the branch never reaches the pull request the review is about to merge.
   it('waits for the agent that opened the pull request to stop working', async () => {
@@ -262,7 +262,7 @@ describe('reviewSweep', () => {
       .toEqual(['No review worktree: uncommitted changes in ship-it (src/a.ts, src/b.ts), waiting for the commit']);
   });
 
-  // The bug this was written for. `/work-card` opens the pull request and keeps going, and a tick
+  // The bug this was written for. `/start-task` opens the pull request and keeps going, and a tick
   // landing while its last fix commit is still being made finds the worktree dirty. Marked for good, the pull request sits in Review with nobody reviewing it
   // until the app restarts — which is a card nobody notices for a day.
   it('tries a dirty worktree again on the next tick, and reviews it once the commit lands', async () => {

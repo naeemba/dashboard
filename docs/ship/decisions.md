@@ -82,7 +82,7 @@ checkout's `FETCH_HEAD`, so relaunching does not reach GitHub each time. `review
 host names github, GitLab otherwise. On GitLab the board follows `glab mr list`, read into gh's
 shape so a merge request is recorded the way a pull request is; the review runs `/mr-loop`, notes
 the head, waits with `glab ci status --wait` and merges with `glab mr merge --sha` on that head;
-`/work-card` opens it with `glab mr create`.** Before 2026-11-24 every step asked gh, so a card
+`/start-task` opens it with `glab mr create`.** Before 2026-11-24 every step asked gh, so a card
 shipped on insta-experiences (GitLab on `git.arr.lan`) was worked and pushed, then `gh pr create`
 answered that no remote points to a GitHub host, and the card sat in Doing with nothing to review.
 Matching "gitlab" in the host was the other rule and was not taken: `git.arr.lan` does not say it.

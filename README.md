@@ -175,8 +175,9 @@ skills for Claude Code, rewriting a file only when this build's copy differs:
   the rest.
 - `~/.claude/skills/start-task/SKILL.md`: the `/start-task <ticket>` command, which takes a Jira
   key, a Notion link, a GitHub or GitLab issue, a board card id or pasted text, proves and plans it,
-  and only then builds it, in any repository. [Skills](docs/skills/README.md#start-task) has the
-  rest.
+  and only then builds it, in any repository. A shipped card's agent is started on it too. An
+  older build's `~/.claude/skills/work-card/` is removed. [Skills](docs/skills/README.md#start-task)
+  has the rest.
 
 The installed app reads `$XDG_CONFIG_HOME/dashboard/.env` (falling back to
 `~/.config/dashboard/.env`) instead of the repo `.env`.

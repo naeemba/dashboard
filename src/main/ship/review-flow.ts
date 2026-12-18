@@ -135,7 +135,7 @@ export type ReviewPorts = {
 // board because the agent in it wrote a broken one.
 //
 // The working copy, and not `git show HEAD:` of the same path: a worktree can be dirty long after the
-// pull request opens — `/work-card` keeps going with the /simplify pass and follow-up commits — so the
+// pull request opens — `/start-task` keeps going with the /simplify pass and follow-up commits — so the
 // swap has to survive that anyway, and a `git show` per in-flight worktree on a five-second timer would
 // cost more than the refusal it spares. swapWorktree is where a dirty worktree is handled.
 //
@@ -350,7 +350,7 @@ export function reviewSweep(ports: ReviewPorts): ReviewSweep {
     // and the sweep finds the card again the moment it is opened.
     const slot = ports.slotOf(entry.projectPath);
     if (slot === -1) return;
-    // The pull request number is not the agent being done. `/work-card` opens the pull request and
+    // The pull request number is not the agent being done. `/start-task` opens the pull request and
     // keeps going — the /simplify pass this repo asks for, a follow-up commit, its own summary — so
     // taking the folder away here kills the shell before `git push` runs and the fix never reaches the
     // pull request the review is about to merge. Nothing is marked, so the sweep picks the card up

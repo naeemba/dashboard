@@ -129,7 +129,7 @@ that moved its project to another page still acts as its own pane. One call,
 a short answer, like `pane` and `board`; `browser --help` prints the verbs.
 Each verb is also a `browser_<verb>` tool on every Claude screen, and
 `browser_screenshot` answers with the picture (docs/command, command-decision-8).
-The server's instructions, main's prompt, the work-card skill and every
+The server's instructions, main's prompt, the start-task skill and every
 worker's own system prompt send every page read or frontend check here rather
 than to Playwright or Claude in Chrome (browser-decision-7), even when a brief
 or the project's docs name one of those; a `pane run`, `start` or `send` whose

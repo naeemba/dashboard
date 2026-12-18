@@ -1,10 +1,9 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  blockingChanges, branchNameFor, changedFiles, oneAtATime, removalChanges, workPrompt, worktreePathFor,
+  blockingChanges, branchNameFor, changedFiles, oneAtATime, removalChanges, worktreePathFor,
   fastForwardFailure,
 } from './ship';
-import { BUMP_VERSION, KEEP_VERSION, NO_REVIEW_LOOP, REVIEW_LOOP } from '../skills/work-card-skill';
 
 const cardId = 'fc2bf7b0-1234-4321-8888-aaaaaaaaaaaa';
 
@@ -158,18 +157,6 @@ describe('oneAtATime', () => {
     const failed = queue('api', async () => { throw new Error('index.lock'); });
     await expect(failed).rejects.toThrow('index.lock');
     await expect(queue('api', async () => 'next')).resolves.toBe('next');
-  });
-});
-
-describe('workPrompt', () => {
-  it('sends the card, the project\'s version word, the base branch, its remote and whether a review starts', () => {
-    expect(workPrompt(cardId, true, { remote: 'origin', branch: 'main' }, true)).toBe(`/work-card ${cardId} ${BUMP_VERSION} main origin ${REVIEW_LOOP}`);
-    expect(workPrompt(cardId, false, { remote: 'gitlab', branch: 'develop' }, false)).toBe(`/work-card ${cardId} ${KEEP_VERSION} develop gitlab ${NO_REVIEW_LOOP}`);
-  });
-
-  // The skill's positional words stay the first line's; the brief is read as the rest of the prompt.
-  it('puts the brief after a blank line', () => {
-    expect(workPrompt(cardId, false, { remote: 'origin', branch: 'main' }, true, 'the card')).toBe(`/work-card ${cardId} ${KEEP_VERSION} main origin ${REVIEW_LOOP}\n\nthe card`);
   });
 });
 

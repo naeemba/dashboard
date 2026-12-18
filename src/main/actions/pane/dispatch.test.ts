@@ -4,7 +4,7 @@ import { NO_CHOICE, type WorkerChoice } from '../../../shared/workers/worker-cho
 import { paneDispatch, paneKind, screenNeedsShell, startChoice, type PaneDispatchInput, type PaneDispatchPorts, type PaneShell } from './dispatch';
 
 const SHIP: PaneDispatchInput = {
-  id: '2:3', projectPath: '/work/api', directory: '/work/api.worktrees/fix', prompt: '/work-card c1',
+  id: '2:3', projectPath: '/work/api', directory: '/work/api.worktrees/fix', prompt: '/start-task c1',
   resume: null, cardId: 'c1', dispatcherPath: null, as: null, choice: NO_CHOICE, name: null,
 };
 const RUN: PaneDispatchInput = { ...SHIP, directory: '/work/api', prompt: 'research the cache', cardId: null, dispatcherPath: '/work/desk' };
@@ -62,7 +62,7 @@ describe('pane.dispatch', () => {
   it('starts a card\'s agent on a screen with its prompt as the first message, before the call settles', () => {
     const { seen, dispatch } = started();
     void dispatch.call(SHIP);
-    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/work-card c1', choice: NO_CHOICE }, 'c1', null]);
+    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/start-task c1', choice: NO_CHOICE }, 'c1', null]);
     expect(seen.terminal).toBeUndefined();
     expect(seen.claimed).toBeNull();
   });

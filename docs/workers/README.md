@@ -642,7 +642,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `--every-model none` clears it, and each stage starts on its own default again: a review loop's
   agents on what its workflow pins. A worker started under it resumes on it; `pane model` switches
   one. A Claude you open by hand keeps Claude Code's own model. A
-  typed skill or command whose frontmatter names a model still runs that turn on it; the work-card
+  typed skill or command whose frontmatter names a model still runs that turn on it; the start-task
   skill names none for that reason. The override costs more by design: Fable is about twice Opus
   on input, output and cache writes, so a week of review-loop agents all on Fable costs about
   twice as much (workers-decision-22).

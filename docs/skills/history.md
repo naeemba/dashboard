@@ -58,6 +58,7 @@ One line per merged change: date and why.
 - 2026-12-09 — the work-card skill and the docs rule `/adopt-docs` writes say to ask `docs next-id`
   before writing a rule or decision, after two parallel workers both wrote the same decision id and
   the one that asked only after writing had to renumber
-- 2026-12-17 — `/start-task` starts any ticket (Jira, Notion, a GitHub or GitLab issue, a board
-  card, pasted text) by proving it and planning it before building it; `/work-card` plans the same
-  way, from the same text, so the two methods cannot drift
+- 2026-12-18 — `/start-task` starts any ticket (Jira, Notion, a GitHub or GitLab issue, a board
+  card, pasted text) by proving it and planning it before building it, and replaces `/work-card`:
+  a shipped card starts on it, with what only a worker needs in the app's prompt, after two skills
+  drifted while sharing their method
