@@ -72,3 +72,6 @@ One line per merged change: date and why.
   a root `postinstall` sets the spawn-helpers' exec bit that the install took off
 - 2026-12-16 — A pane host of another build is replaced at launch even when it holds shells, and
   every pane starts again by itself, so a rebuild moves the terminals onto it (panes-decision-3)
+- 2026-12-18 — A new install no longer restarts the app by itself; the replace of another build's
+  pane host runs at the launch the person chose, `dashboard app restart` or their own
+  (panes-decision-3)

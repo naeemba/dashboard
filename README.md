@@ -144,8 +144,10 @@ To build and install from this checkout instead:
 
 It packages the app and installs it to `/Applications/Dashboard.app` on a mac,
 `~/.local/opt/dashboard` on Linux or `%LOCALAPPDATA%\Programs\Dashboard` on Windows (from Git Bash;
-[Windows setup](docs/app/windows-setup.md)). A running copy sees its install replaced and restarts
-onto the new build by itself within seconds, its terminals with it. On Linux nothing adds a
+[Windows setup](docs/app/windows-setup.md)). A running copy keeps running the build before it: the
+agent that ran the script asks you whether to restart now, naming the workers and jobs a restart
+ends, and on your yes runs `dashboard app restart`, which saves what the next launch resumes and
+opens the new build, its terminals with it. On a no nothing restarts. On Linux nothing adds a
 launcher: run `~/.local/opt/dashboard/Dashboard`, or point a desktop entry of your own at it.
 
 To cut a release, on main with CI green: `scripts/release.sh minor` (or `major`, `patch`;

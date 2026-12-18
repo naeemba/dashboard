@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { APP_RESTART_REQUEST } from '../workers/app-handshake';
 import { launchTimedOut, mayStartApp, NOT_RUNNING, reachApp, type ReachPorts } from './reach-app';
 
 // A clock that moves only when the command sleeps, and an app that starts listening some time after
@@ -65,5 +66,9 @@ describe('mayStartApp', () => {
     expect(mayStartApp(['project', 'open', '/work/crm', 'crm'])).toBe(true);
     expect(mayStartApp(['notify', '2:3', 'done'])).toBe(false);
     expect(mayStartApp(['failed', '2:3', '--project', '/work/crm', '--failure-input'])).toBe(false);
+  });
+
+  it('never starts an app to restart it', () => {
+    expect(mayStartApp([APP_RESTART_REQUEST])).toBe(false);
   });
 });

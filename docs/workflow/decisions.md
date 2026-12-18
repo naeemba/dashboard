@@ -232,8 +232,9 @@ is a `>` or `tee` target (`writtenWords`), into the installed app or a `cgroup.p
 
 `scripts/rebuild.sh`, `scripts/release.sh`, `pnpm run package` and anything into `out/` or `.vite/`
 go through: the hook reads the agent's command, not what a script runs. The scripts only swap the
-installed build, and the running app then restarts onto it by itself (`update.rebuilt`), so an agent
-runs them only when asked (workflow-rule-1). `no-running-app.mjs` still stops a package while an
+installed build; the running app restarts onto it only through `dashboard app restart`, which an
+agent runs on the person's yes in that conversation (workflow-rule-1, updates-decision-2), and the
+hook lets through as the one sanctioned door. `no-running-app.mjs` still stops a package while an
 app runs out of the checkout. Reading the installed build (`ls`, `node "$DASHBOARD_COMMAND"`) goes
 through.
 

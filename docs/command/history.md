@@ -105,3 +105,6 @@ One line per merged change: date and why.
 - 2026-12-09 — the Files list names flags.ts, where a mistyped `--flag` is refused: someone looking
   for that refusal did not find the file. sleep.ts is deleted, unused since the job queue replaced
   the heavy-run wait
+- 2026-12-18 — `dashboard app restart` restarts the app onto a build installed over it, the one door
+  an agent uses, on the person's yes; the app takes it, and `job list`, from a newer command
+  (updates-decision-2)

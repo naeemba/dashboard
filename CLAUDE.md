@@ -49,7 +49,9 @@ Rules a test, lint or CI step holds are not repeated here (workflow-decision-8).
 - **Never quit, kill, restart or replace the running Dashboard app** unless
   asked in the same conversation, including through a script of your own: the
   hook reads only the command line. After a change: run the checks, say the
-  installed app needs a rebuild and restart, stop. (workflow-rule-1)
+  installed app needs a rebuild and restart, stop. After a rebuild or release,
+  ask before restarting; on a yes, `dashboard app restart` is the one door.
+  (workflow-rule-1)
 - **Keyboard first.** Every action is reachable without the mouse; a new choice
   is a row the arrow keys walk, not a button. A click on a row moves the
   selection there, then does what Enter does there. A mouse gesture on one of

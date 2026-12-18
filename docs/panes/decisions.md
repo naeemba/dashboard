@@ -183,7 +183,9 @@ say "another version". `hostBuildVerdict` in `host-build.ts` decides:
 - Another build holding shells, at launch: replaced as well, before `ready`
   settles, and every pane started again by itself (`replaceAtLaunch` in
   `pane-host-client.ts`). Changed on 2026-12-16, when Benyamin asked for a
-  rebuild to restart the app onto it, terminals included (updates-rule-1):
+  rebuild to restart the app onto it, terminals included; since 2026-12-18
+  that restart waits for the person's yes (updates-decision-2), and this
+  replace runs at whichever launch follows:
   until then the host was kept, so no shell was lost to an update, and the
   person cleared the warning by hand. Since nothing has adopted from it yet,
   each project comes back as after a launch with no host: pane.restore resumes

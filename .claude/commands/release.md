@@ -1,14 +1,19 @@
 ---
-description: Cut a Dashboard release with the bump the user names (/release minor), then install it here without restarting the app
+description: Cut a Dashboard release with the bump the user names (/release minor), install it here, then ask before restarting onto it
 argument-hint: <major|minor|patch>
 disable-model-invocation: true
-allowed-tools: Bash(./scripts/release.sh:*)
+allowed-tools: Bash(./scripts/release.sh:*), Bash(dashboard pane list), Bash(dashboard job list)
 model: sonnet
 effort: low
 ---
 
 Run `./scripts/release.sh $ARGUMENTS` from the top of this repository and report what it printed:
-the version, the release URL and "restart the app when ready", or the reason it stopped.
+the version and the release URL, or the reason it stopped.
+
+Once it installed the release, ask the user whether to restart onto it now, and say what a restart
+ends: run `dashboard pane list` and `dashboard job list` and name the workers mid-turn and the jobs
+running or queued. Only on their yes in this conversation run `dashboard app restart`; on a no,
+nothing restarts.
 
 Run it only because the user typed `/release` just now. A release publishes to everyone who
 downloads the app, so it is never chained onto a merge, never started on your own judgement, and

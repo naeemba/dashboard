@@ -27,6 +27,7 @@ describe('routeDashboardCommand', () => {
 
   it('reads session as pane', () => {
     expect(routeDashboardCommand(['session', 'claim'])).toEqual({ kind: 'program', noun: 'pane', commandArguments: ['claim'] });
+    expect(routeDashboardCommand(['app', 'restart'])).toEqual({ kind: 'program', noun: 'app', commandArguments: ['restart'] });
   });
 
   it('gives a noun with no verb to its program, which prints its own usage', () => {

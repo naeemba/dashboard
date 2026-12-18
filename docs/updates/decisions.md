@@ -14,3 +14,31 @@ in. Windows uses Squirrel, which `release.yml` already feeds.
 
 Only the semver is compared. The commit in the stamp moves with every merge, so
 comparing it would offer v2.44.0 to every local build of main past that tag.
+
+## updates-decision-2: A rebuild restarts the app only on the person's yes, through `dashboard app restart`
+
+Decided on 2026-12-18. From 2026-12-16 the app watched its install and
+restarted onto a build put over it within three seconds, unasked. 2.78.0's
+release restarted it under agents at work and ended their running jobs: "that
+was not good, my agents were doing something in the app". The watch is gone.
+The agent that ran `scripts/rebuild.sh` or `scripts/release.sh` asks the person
+instead, listing the workers and jobs a restart ends, and on a yes in that
+conversation runs `dashboard app restart` (`update.rebuilt`): the quit's own
+save steps, then the app opens from the new install.
+
+- **One request word, taken from any build** (`APP_RESTART_REQUEST` in
+  `app-handshake.ts`). The `dashboard` launcher is the new build and the app
+  the old one, and the app refuses a command of another build. The restart is
+  one word with nothing after it, so every build that knows it reads it alike.
+  Electron's second-launch hand-over (`dashboard --restart`) was the other
+  door: it crosses builds too, but answers nothing, so an agent could not tell
+  a refusal from a restart.
+- **Refused unless a new build is installed** (`installReplaced`): the door
+  restarts onto a build, never an app with nothing new to run.
+- **Never starts an app** (`mayStartApp`): with none running there is nothing to
+  restart.
+- **`job list` reads across builds** like `pane list`, so the agent can name the
+  running jobs before the person answers.
+- **Kept from the automatic restart**: at a launch the person chose, a pane
+  host of another build is replaced and every pane comes back
+  (panes-decision-3).

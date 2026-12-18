@@ -1,6 +1,7 @@
 #!/bin/sh
-# Rebuild Dashboard and swap the new build into place. The script never launches or quits the app: the
-# running app sees its install replaced and restarts onto it by itself (update.rebuilt). On a mac that place is
+# Rebuild Dashboard and swap the new build into place. The script never launches, quits or restarts the
+# app: the agent that ran it asks the person, and restarts onto it with `dashboard app restart` only on
+# their yes (workflow-rule-1, updates-decision-2). On a mac that place is
 # /Applications/Dashboard.app; on Linux it is ~/.local/opt/dashboard, whose Dashboard executable a desktop entry of your own can run;
 # on Windows (Git Bash) it is %LOCALAPPDATA%\Programs\Dashboard, beside and apart from a Squirrel install.
 # It stops, before installing or building, if an app is running out of this checkout.
@@ -73,8 +74,6 @@ grep -a -q -F "$stamp" "$staged/$resources/app.asar" || { rm -rf "$staged"; echo
 [ -d "$staged/$resources/app.asar.unpacked" ] || { rm -rf "$staged"; echo "Stopped: the build has no app.asar.unpacked (asar unpacks nothing when the build path holds a dot folder: $repo); $installed is unchanged."; exit 1; }
 # The command bundles run under plain node, where electron is not there to load (scripts/command-bundles.mjs).
 refusal=$(node scripts/command-bundles-step.mjs "$staged/$resources/app.asar.unpacked/.vite/build") || { rm -rf "$staged"; echo "Stopped: $refusal; $installed is unchanged."; exit 1; }
-# Before the swap: the running app restarts onto the new build once it sees it (docs/updates), and a
-# rebuild run in one of its panes ends with that pane, so the swap is the last step that matters.
 # The `dashboard` command for any terminal: no words print its usage, `dashboard <noun> ...` runs the
 # command entry under node (docs/command). Written beside and renamed over, never through: the old
 # launcher was a symlink to the app's executable, and writing through it would overwrite the app.
@@ -112,4 +111,7 @@ fi
 mv "$staged" "$installed" || { [ -d "$previous" ] && mv "$previous" "$installed"; rm -rf "$staged"; echo "Stopped: could not move the new build into $installed; it is as it was before this run."; exit 1; }
 rm -rf "$previous"
 
-echo "Installed $stamp in $installed, and $launcher. A running Dashboard restarts onto it within seconds, its terminals included."
+echo "Installed $stamp in $installed, and $launcher. A running Dashboard still runs the build before it."
+echo "Agent: do not restart it yourself. Ask the person whether to restart onto it now, naming what a restart"
+echo "ends: every agent turn, job and terminal command running, from \`dashboard pane list\` and \`dashboard job list\`."
+echo "Only on their yes in this conversation run \`dashboard app restart\`; on a no, nothing restarts."

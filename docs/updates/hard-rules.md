@@ -1,13 +1,17 @@
 # Updates: hard rules
 
-## updates-rule-1: The app restarts only when the person picks Restart, or onto a rebuild
+## updates-rule-1: The app restarts only when the person asks
 
-**Nothing restarts the app on its own: not a finished download, not a check.**
-workflow-rule-1 keeps agents from restarting the app; this is the other half.
-The person choosing the row is the point. A restart that came by itself would
-kill whatever a pane the app runs itself was doing, in the middle of it.
+**Nothing restarts the app on its own: not a finished download, not a check,
+not a build installed over it.** workflow-rule-1 keeps agents from restarting
+the app; this is the other half. The person choosing is the point. A restart
+that came by itself would kill whatever a pane the app runs itself was doing,
+in the middle of it.
 
-The one exception is a build put over the install (`update.rebuilt`, asked for
-on 2026-12-16): the person who ran `scripts/rebuild.sh` asked for the new
-build, and a warning left to clear by hand was the cost of waiting. Only a new
-install reaches it, never a channel, key or command.
+The person asks by picking Restart in the updates dialog, or by saying yes in
+the conversation of the agent that installed a build, which then sends
+`dashboard app restart` (`update.rebuilt`, updates-decision-2). That command is
+the only door an agent restarts the app through, and it is refused unless a
+new build is installed over the running one. From 2026-12-16 to 2026-12-18 the
+app restarted onto a new install by itself; 2.78.0's release restarted it under
+working agents and ended their jobs.

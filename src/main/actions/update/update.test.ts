@@ -4,7 +4,8 @@ import { bind } from '../action';
 import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
 import { updateInstall } from './install';
-import { installReplaced, updateRebuilt } from './rebuilt';
+import { installReplaced, restartRequests, updateRebuilt } from './rebuilt';
+import { APP_RESTART_REQUEST } from '../../workers/app-handshake';
 import { updateRestart } from './restart';
 import { updateTerminals } from './terminals';
 import { paneKey } from '../../panes/pane-host-protocol';
@@ -187,13 +188,29 @@ describe('update.rebuilt', () => {
     expect(installReplaced(7, 7)).toBe(false);
     // Between rebuild.sh's two renames nothing is there.
     expect(installReplaced(7, null)).toBe(false);
+    // A development run has no install.
+    expect(installReplaced(null, 8)).toBe(false);
     expect(installReplaced(7, 8)).toBe(true);
     const restart = vi.fn();
     let now: number | null = 7;
     const rebuilt = bind(updateRebuilt, { launched: 7, installed: () => now, restart });
-    await expect(rebuilt.call({})).resolves.toEqual({ refused: 'the install is still the build this app started from' });
+    await expect(rebuilt.call({})).resolves.toEqual({ refused: 'no new build is installed: the install is still the one this app runs' });
     now = 8;
-    await expect(rebuilt.call({})).resolves.toEqual({ output: 'a new build was installed: restarting onto it' });
+    await expect(rebuilt.call({})).resolves.toEqual({ output: 'restarting onto the build installed over this one' });
+    expect(restart).toHaveBeenCalledTimes(1);
+    const development = bind(updateRebuilt, { launched: null, installed: () => 8, restart });
+    await expect(development.call({})).resolves.toEqual({ refused: 'a development run has no install to restart onto' });
+  });
+
+  // 2.78.0's install restarted the app under working agents by itself: only the restart request asks.
+  it('restarts only on the restart request, and hands every other request on', async () => {
+    const restart = vi.fn();
+    const otherwise = vi.fn(() => Promise.resolve({ ok: true, output: 'listed' }));
+    const answer = restartRequests(bind(updateRebuilt, { launched: 7, installed: () => 8, restart }), otherwise);
+    await expect(answer({ directory: '/work', args: ['list'] })).resolves.toEqual({ ok: true, output: 'listed' });
+    await expect(answer({ directory: '/work', args: [APP_RESTART_REQUEST, 'now'] })).resolves.toEqual({ ok: true, output: 'listed' });
+    expect(restart).not.toHaveBeenCalled();
+    await expect(answer({ directory: '/work', args: [APP_RESTART_REQUEST] })).resolves.toEqual({ ok: true, output: 'restarting onto the build installed over this one' });
     expect(restart).toHaveBeenCalledTimes(1);
   });
 });
