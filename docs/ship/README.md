@@ -12,7 +12,8 @@ then its pull request moves it (board-decision-6).
 
 Folders: `src/main/ship/`, `src/shared/ship/`, `src/renderer/ship/`.
 
-- Ship: `ship.ts`, `ship-flow.ts`, `card-brief.ts`, `ships-away.ts`, `attach-pane.ts`
+- Ship: `ship.ts`, `ship-flow.ts`, `work-prompt.ts`, `card-brief.ts`, `ships-away.ts`,
+  `attach-pane.ts`
 - Review: `review.ts`, `review-flow.ts`, `review-finished.ts`, `review-restart.ts`,
   `pull-request-ended.ts`, `review-loop-install.ts`;
   the forge, GitHub or GitLab: `src/main/app/forge.ts`
@@ -37,15 +38,15 @@ as `stopped after 5 minutes`), is a warning in the log, with ten lines of what t
 on stdout and stderr from the first that names an error (pnpm says why on stdout, npm at the top of
 stderr above its help); the worktree stays.
 
-The agent is started on
-`/work-card <card id> bump-version|keep-version <base branch> <remote> review-loop|no-review-loop`
-(`workPrompt`), the skill the app installs ([skills](../skills/README.md#work-card)).
-The second word is the project's `bumpVersion` in `projects.yaml`, read at each
-ship, `keep-version` unless it says `true` (projects-decision-1). The third is the
-branch the worktree was cut from, which a bump merges in first, and the fourth the
-remote it is on. The fifth is settings `review.autoLoop`, read at each ship: with
-`no-review-loop` nothing starts a review when the pull request opens, so the agent
-waits on CI itself.
+The agent is started on `/start-task <card id>` (`workPrompt`), the skill a person types for any
+ticket ([skills](../skills/README.md#start-task)), followed by what only a shipped card's agent
+needs, a paragraph each, chosen by the app rather than by the skill (skills-decision-4): that the
+worktree and its branch are made, off `<remote>/<base branch>`, and not to be redone; the version
+policy, the project's `bumpVersion` in `projects.yaml` read at each ship, leave every version alone
+unless it says `true` (projects-decision-1), and how to bump when it does, from the base merged in
+first; settings `review.autoLoop`, read at each ship: on, the app's review waits on CI, so the
+agent reports the number and ends its turn; off, the prompt says nothing and the skill's own wait
+on CI holds; and that whatever stops it before a pull request opens goes in a comment on the card.
 
 After a blank line the prompt carries the card's brief, read at the ship
 (`card-brief.ts`): the card and each subtask as the `board show` command prints them, then every
@@ -157,7 +158,7 @@ Whether its loop already finished is read off the merge request's notes through 
   own and its card file is origin's, so the merge never moves the card (ship-decision-3;
   `ship-flow.test.ts`).
 - Given a project whose `projects.yaml` entry has no `bumpVersion`, when a card ships, then its
-  agent is started on `/work-card <id> keep-version <base> <remote>` and leaves the version alone.
+  agent's prompt says to leave every version alone, and it does.
 - Given a project whose only remote is `gitlab`, when a card ships or `pane run --worktree` runs,
   then the worktree is cut from `gitlab/<base>` rather than refused for having no origin
   (`ship-flow.test.ts`, `make.test.ts`).

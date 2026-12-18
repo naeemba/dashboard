@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createTaskScript } from '../board/create-task-install';
 import { installSkills } from './install-skills';
-import { skillFile } from './skill-folder';
+import { skillFile, skillFolder } from './skill-folder';
 import { temporaryFolder } from '../testing/temporary-folder';
 
 function folder(): string {
@@ -18,13 +18,46 @@ function build(): string {
 }
 
 describe('installSkills', () => {
-  it('writes /adopt-docs, dashboard-browser and /work-card beside /create-task', () => {
+  it('writes /adopt-docs, dashboard-browser and /start-task beside /create-task', () => {
     const home = folder();
     expect(installSkills(home, build())).toEqual([]);
     expect(readFileSync(skillFile(home, 'adopt-docs'), 'utf8')).toMatch(/^---\nname: adopt-docs\n/);
-    expect(readFileSync(skillFile(home, 'work-card'), 'utf8')).toMatch(/^---\nname: work-card\n/);
+    expect(readFileSync(skillFile(home, 'start-task'), 'utf8')).toMatch(/^---\nname: start-task\n/);
     expect(readFileSync(skillFile(home, 'dashboard-browser'), 'utf8')).toMatch(/^---\nname: dashboard-browser\n/);
     expect(existsSync(createTaskScript(home))).toBe(true);
+  });
+
+  // skills-decision-4: /start-task took /work-card's place, so the app's old copy goes.
+  it('removes the /work-card it wrote before, and its folder', () => {
+    const home = folder();
+    mkdirSync(skillFolder(home, 'work-card'), { recursive: true });
+    writeFileSync(skillFile(home, 'work-card'), '---\nname: work-card\ndescription: Work the board card with this id, start to finish\n---\n');
+    expect(installSkills(home, build())).toEqual([]);
+    expect(existsSync(skillFolder(home, 'work-card'))).toBe(false);
+  });
+
+  it('leaves a work-card skill of the person\'s own, and a file of theirs beside the app\'s', () => {
+    const home = folder();
+    const own = '---\nname: work-card\ndescription: my own\n---\n';
+    mkdirSync(skillFolder(home, 'work-card'), { recursive: true });
+    writeFileSync(skillFile(home, 'work-card'), own);
+    installSkills(home, build());
+    expect(readFileSync(skillFile(home, 'work-card'), 'utf8')).toBe(own);
+
+    const other = folder();
+    mkdirSync(skillFolder(other, 'work-card'), { recursive: true });
+    writeFileSync(skillFile(other, 'work-card'), '---\nname: work-card\ndescription: Work the board card with this id\n---\n');
+    writeFileSync(join(skillFolder(other, 'work-card'), 'notes.md'), 'mine');
+    expect(installSkills(other, build())).toEqual([]);
+    expect(existsSync(skillFile(other, 'work-card'))).toBe(false);
+    expect(readFileSync(join(skillFolder(other, 'work-card'), 'notes.md'), 'utf8')).toBe('mine');
+  });
+
+  it('answers a line, never a throw, when the old /work-card cannot be read', () => {
+    const home = folder();
+    // A folder where its SKILL.md would be.
+    mkdirSync(skillFile(home, 'work-card'), { recursive: true });
+    expect(installSkills(home, build())).toEqual([expect.stringMatching(/^work-card not removed: /)]);
   });
 
   it('installs /adopt-docs when /create-task and the board guard fail, and answers one line for each', () => {

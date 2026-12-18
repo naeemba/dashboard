@@ -132,7 +132,7 @@ branch it runs on, whose own ids it would otherwise step past on every run. The 
 `FETCH_HEAD`, which two workers fetching in one repository at once fought over
 (one exit 128). A diff that cannot be read is named on stderr and left out; a
 failed fetch or list exits 1, as does any git, gh or glab call still running
-after a minute. `/work-card` names it where workers ran
+after a minute. `/start-task` names it where workers ran
 `for n in $(gh pr list ...); do gh pr diff $n; done | grep`, 8 calls in 4 of 51
 sessions swept.
 
@@ -236,7 +236,7 @@ it, and a closed pane or project frees it. A crash closes none, so the launch's
 `pane.reap` drops every lease of its own copy whose pane has no live shell.
 The table, `pane-ports.json` beside the settings file, is shared by every copy
 of the app, so a second copy skips the first's ranges; full, a pane gets no
-range rather than a shared one. The work-card and dashboard-browser skills tell
+range rather than a shared one. The start-task and dashboard-browser skills tell
 workers to listen there.
 
 Each pane, screen and main also gets a temporary folder of its own on disk:
@@ -275,7 +275,7 @@ run, since a GitHub outage holds each for minutes of tries.
 Every Claude screen the app starts has the server as `dashboard`, and knows its
 pane the way the command does, from the environment it was started in
 (command-decision-9). A terminal worker (`pane run --terminal`) does not. Main's
-prompt and `/work-card` point at the tools; the tools the command's Bash rules
+prompt and `/start-task` point at the tools; the tools the command's Bash rules
 allow are allowed unasked, and `project add`, `set`, `open`, `close` and `focus`,
 `workers` and `browser_proxy` are asked (command-decision-17). Outside the app:
 `claude mcp add dashboard -- dashboard mcp`.

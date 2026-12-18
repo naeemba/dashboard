@@ -282,10 +282,10 @@ the skill.
 - **Only installs are refused**: `install`, `ci`, `add`, `remove`, `update` and their short forms,
   and a bare `yarn`. Script runs go through: the words differ per manager (`yarn test` runs a
   script, `bun test` is bun's runner, `bun run x.ts` runs a file), and a run writes neither the tree
-  nor the lockfile. `npm version --no-git-tag-version` is how `/work-card` bumps in any project, and
-  `npx` or `npm view` touch neither. Nor do a global install (`-g`, `--global`, `--location=global`,
-  `yarn global`) or a one-off run (`pnpm dlx`, `npm exec`, `yarn dlx`), so those go through in any
-  project.
+  nor the lockfile. `npm version --no-git-tag-version` is how a shipped card's agent bumps in any
+  project, and `npx` or `npm view` touch neither. Nor do a global install (`-g`, `--global`,
+  `--location=global`, `yarn global`) or a one-off run (`pnpm dlx`, `npm exec`, `yarn dlx`), so
+  those go through in any project.
 - **It reads the command's text**, as the other two guards do. A `cd` earlier in the line is
   followed, so `cd storefront && pnpm install` is judged by `storefront/pnpm-lock.yaml`, not the
   root's `package-lock.json` (2026-11-24: new-crm refused it four times); a `cd` inside a `( … )`
@@ -317,8 +317,8 @@ cutting the command into simple commands as the running-app guard does
 - an Edit, Write or NotebookEdit of a file in another worktree of the same repository, the main
   checkout included: the deepest worktree `git worktree list` names for the file against the one for
   the `cwd`. A file outside every worktree goes through, and so does a shell write (`sed -i`, `>`)
-  into another worktree, so `/work-card` keeps "any file outside this worktree". git runs only for a
-  file tool, never for a Bash call.
+  into another worktree, so `/start-task` keeps "any file outside this repository's folder". git
+  runs only for a file tool, never for a Bash call.
 
 It reads the command's text, as the other guards do: a link to a worktree or a
 path built at run time still gets through.
@@ -376,7 +376,7 @@ Outside a repository nothing is refused, and nor is anything where `/proc` canno
 or a process whose folder it hides (another user's). A `vitest` left in watch mode holds the
 worktree until it is stopped: it is a test run holding the memory. `pnpm --filter x test` and a
 script of your own running tests are not read as test commands, and `pnpm -C <dir> test` is judged
-in the hook's `cwd`, not `<dir>`. The `/work-card` skill and the review prompt say it too, though
+in the hook's `cwd`, not `<dir>`. The `/start-task` skill and the review prompt say it too, though
 workflow-decision-8 moves a rule a check holds out of the text: on a mac the guard refuses nothing,
 and it cannot read those commands.
 
@@ -432,7 +432,7 @@ default timeout (`src/main/workflow/heavy-run-wait.ts`):
 - **Nine minutes at most**, under the hook's timeout of ten (`GUARD_TIMEOUT`); then the call starts
   anyway and the agent is told a failure may be load.
 
-The `/work-card` skill and the review prompt tell a worker to rerun only the failed files to tell a
+The `/start-task` skill and the review prompt tell a worker to rerun only the failed files to tell a
 failure from load, never the whole suite. On a mac, with no `/proc`, nothing waits.
 
 ## workflow-decision-15: A test waits on what happens, never on the machine's speed

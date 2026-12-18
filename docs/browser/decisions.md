@@ -202,7 +202,7 @@ So every worker, on a Claude screen or in a terminal, is started with `workerIns
 board instructions and the browser rule, which says it holds even when a brief or the project's
 docs name Claude in Chrome or Playwright; `BOARD_INSTRUCTIONS` alone is no longer exported, so a
 new way to start a worker cannot append it without the rule. The review prompt's own line went:
-its worker carries the rule. The work-card skill keeps its line, because it is also run by hand
+its worker carries the rule. The start-task skill keeps its line, because it is also run by hand
 in a session the app did not start.
 
 Main is warned, not refused: a `pane run`, `start` or `send` whose text names either, or a ship

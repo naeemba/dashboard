@@ -3,7 +3,7 @@ import { DASHBOARD_TOOLS, SERVER_INSTRUCTIONS, toolNamed } from '../command/mcp-
 import { reviewPrompt } from '../ship/review';
 import { mainPrompt } from '../workers/dispatch';
 import { DASHBOARD_BROWSER_SKILL } from './dashboard-browser-skill';
-import { WORK_CARD_SKILL } from './work-card-skill';
+import { START_TASK_SKILL } from './start-task-skill';
 
 // A tool named by hand: bare (`browser_eval`) or in full (`mcp__dashboard__pane_claim`).
 const toolNames = (text: string): string[] =>
@@ -33,8 +33,8 @@ describe('the dashboard-browser skill', () => {
   });
 
   // The other texts that name the server's tools by hand: a renamed tool fails here, not in a worker.
-  it('names only tools the server has, in the work-card skill, the review prompt and main\'s prompt', () => {
-    const texts = [WORK_CARD_SKILL, reviewPrompt('card', 1, '/work/api', true, 'github', '/w/pr-loop.js', 'was ready'), reviewPrompt('card', 1, '/work/api', false, 'github', '/w/pr-loop.js', 'was ready'), mainPrompt('/work/api')];
+  it('names only tools the server has, in the start-task skill, the review prompt and main\'s prompt', () => {
+    const texts = [START_TASK_SKILL, reviewPrompt('card', 1, '/work/api', true, 'github', '/w/pr-loop.js', 'was ready'), reviewPrompt('card', 1, '/work/api', false, 'github', '/w/pr-loop.js', 'was ready'), mainPrompt('/work/api')];
     const named = texts.flatMap(toolNames);
     expect(named).toContain('browser_eval');
     for (const name of named) expect(known).toContain(name);

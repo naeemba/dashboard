@@ -2,7 +2,7 @@
 // server. Here, not in review.ts, so review.ts can hand LONG_RUNS on without the two importing each other.
 export const LONGEST_BACKGROUND_RUN = 'run_in_background, timeout 7200000, the longest allowed';
 
-// Said by the work-card and dashboard-browser skills: left at the 30-minute background default, a dev
+// Said by the start-task and dashboard-browser skills: left at the 30-minute background default, a dev
 // server died mid-session and checks were killed (retro 2026-11-28). And one left running after the
 // report held the worker paused, and the review of its pull request with it (retro 2026-11-30). A
 // worker that found 3000 taken by another worktree's server nearly killed it (retro 2.62.0).

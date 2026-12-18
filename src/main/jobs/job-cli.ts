@@ -38,7 +38,7 @@ the cd before them, quoted whole: job run -- 'cd web && pnpm test && npx eslint 
 or docker compose up without -d, which never end, and a job still running after jobs.ceilingMinutes
 (${DEFAULT_JOB_SETTINGS.ceilingMinutes}) is stopped.`;
 
-// Said by the work-card skill, the review's prompt and every session's system prompt (dispatch.ts):
+// Said by the start-task skill, the review's prompt and every session's system prompt (dispatch.ts):
 // eight panes running their own checks at once took the load to 57-80 on 16 cores and OOM-killed tsc
 // twice (retro 2.62.0), so a heavy run goes to the app's job queue (docs/jobs), and the guard refuses
 // one in an agent's own call (workflow/heavy-runs.ts). HEAVY_RUN_KINDS opens a subagent's line too
