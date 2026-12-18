@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APP_RESTART_REQUEST } from '../workers/app-handshake';
-import { appRequestWords } from './app-program';
+import { appRequestWords } from './app-cli';
 
 describe('appRequestWords', () => {
   it('sends the restart request for `app restart` alone, and nothing for any other words', () => {

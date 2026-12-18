@@ -19,7 +19,7 @@ its own verbs; this feature only picks the program.
 | `browser` | the `browser` program ([browser](../browser/README.md)) | open [--project], tabs, claim, release, go, back, forward, reload, resize, reset, read, screenshot, snapshot, click, type, press, console, network |
 | `job` | the `job` program ([jobs](../jobs/README.md)) | run -- <command>, list, cancel |
 | `feedback` | the `feedback` program ([friction](../friction/README.md)) | [--level] <text>, list [--since] [--level] [--kind] [--project] |
-| `app` | the `app` program, here (`app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
+| `app` | the `app` program, here (`app-cli.ts`, `app-program.ts`) | restart: onto a build installed over the app, only on the person's yes ([updates](../updates/README.md#after-a-rebuild)) |
 
 `pr land <number|url|branch>` lands a pull request; a review worker with merging
 on runs it to land its own (ship-decision-1). It notes the head commit, waits on
@@ -384,9 +384,9 @@ Folders: `src/main/command/`.
   `mcp-server.test.ts`; stdin, stdout and the child each call runs, `mcp-program.ts`.
   Given to every screen in `src/main/chat/chat-sessions.ts`
 - The `docs` noun: `docs-cli.ts`, `docs-cli.test.ts`, `docs-program.ts`.
-- The `app` noun: `app-program.ts`; the request the app takes from any build is
-  `APP_RESTART_REQUEST` in `src/main/workers/app-handshake.ts`, answered by `restartRequests`
-  in `src/main/actions/update/rebuilt.ts`.
+- The `app` noun: `app-cli.ts`, `app-cli.test.ts`, `app-program.ts`; the request the app takes
+  from any build is `APP_RESTART_REQUEST` in `src/main/workers/app-handshake.ts`, answered by
+  `restartRequests` in `src/main/actions/update/rebuilt.ts`.
 - The `workers` noun: `workers-cli.ts`, `workers-cli.test.ts`, `workers-program.ts`;
   `workers.model`, `workers.effort` and `workers.everyModel` are written through settings.workers
   (`src/main/actions/settings/workers.ts`), its port `writeSettingsSection` in

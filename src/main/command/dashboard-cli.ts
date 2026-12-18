@@ -8,7 +8,7 @@ import { DOCS_USAGE } from './docs-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
-import { APP_USAGE } from './app-program';
+import { APP_USAGE } from './app-cli';
 
 // The `dashboard` command's first word: which program the rest of the words go to, or whether they are
 // the app's own. One command, `dashboard <noun> <verb> ...`, run from any terminal through the launcher

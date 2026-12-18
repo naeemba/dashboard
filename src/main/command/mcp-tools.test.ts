@@ -9,7 +9,7 @@ import { JOB_USAGE } from '../jobs/job-cli';
 import { FEEDBACK_USAGE } from '../friction/feedback-cli';
 import { PULL_REQUEST_USAGE } from './pull-request-cli';
 import { DOCS_USAGE } from './docs-cli';
-import { APP_USAGE } from './app-program';
+import { APP_USAGE } from './app-cli';
 import { allowedToolRules, COMMAND_ONLY, DASHBOARD_TOOLS, inputSchema, toolArguments, toolNamed } from './mcp-tools';
 
 const named = (name: string) => {
