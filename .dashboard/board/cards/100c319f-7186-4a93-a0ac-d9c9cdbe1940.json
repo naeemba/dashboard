@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-17T13:25:27.746Z",
-  "updatedAt": "2026-12-18T10:56:58.408Z",
+  "updatedAt": "2026-12-18T11:10:38.049Z",
   "branch": "start-task-one-skill-starts-any-ticket-by-p",
   "pullRequest": 646,
   "comments": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-12-18T10:56:58.408Z",
       "body": "2026-12-18, the user reviewed #646 and changed the design: one skill, not two. /work-card and /start-task both start a task; even with TICKET_METHOD shared, the rest (find code, in-flight check, build, commits, checks, PR, report) is two copies that drift (PULL_REQUEST_CREATE already had to be extracted). New design: a single /start-task <ticket> that takes a board card id, Jira key, Notion link, GitHub/GitLab issue or pasted text. The app starts card workers with /start-task <card id>; everything only a dispatched worker needs (worktree already made, base branch/remote, version bump, review-loop flag, in-flight list, report-to-main line) comes from the app's prompt, not branches in the skill. /work-card is removed (and uninstalled from ~/.claude/skills by the app). skills-decision-4 is rewritten to record this."
+    },
+    {
+      "at": "2026-12-18T11:10:38.048Z",
+      "body": "2026-12-18 rework per the user's review pushed in 8e372086: one /start-task skill; workPrompt (ship/work-prompt.ts) carries the worker-only facts as prose; work-card-skill.ts and ticket-method.ts deleted; installer removes the app-written ~/.claude/skills/work-card; skills-decision-4 rewritten. PR description updated. Not merging: the user reviews."
     }
   ],
   "column": "Review",
