@@ -57,7 +57,8 @@ named for the ticket. On any other branch, that branch is the task's: stay on it
 Take it from what the prompt names, with whatever this session has:
 
 - A board card id (a uuid, or its first eight characters) in a Dashboard
-  session: when your prompt carries the card as \`board show\` printed it, and its subtasks, that is the ticket.
+  session: when your prompt carries the card as \`board show\` printed it, and
+  its subtasks, that is the ticket.
   Otherwise \`node "$DASHBOARD_BOARD" show <id>\`, and \`show\` each card under
   \`Subtasks\`. Its title, description, priority and every subtask are the job.
 - A Jira key (\`ABC-123\`) or an Atlassian link: the Atlassian or Jira
