@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.78.0 (2026-12-18)
+
+### What's new
+
+- start-task: one skill starts any ticket by proving it, planning it and only then building it
+
+### What's Changed
+* Start every ticket, shipped cards included, with one /start-task by @naeemba in https://github.com/naeemba/dashboard/pull/646
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.77.0...v2.78.0
+
 ## v2.77.0 (2026-12-16)
 
 ### What's new
