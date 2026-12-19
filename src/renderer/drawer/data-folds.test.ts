@@ -108,13 +108,19 @@ describe('folding', () => {
   });
 
   it('opens on a link\'s line, the closed folds holding it opened and the others left closed', () => {
-    expect(revealedLine(view, new Set([1, 5, 6]), 8)).toEqual({ line: 7, closed: new Set([1]) });
-    expect(revealedLine(view, new Set([1]), 2)).toEqual({ line: 1, closed: new Set([1]) });
+    expect(revealedLine(view, new Set([1, 5, 6]), 8)).toEqual({ line: 7, closed: new Set([1]), row: 6 });
+    expect(revealedLine(view, new Set([1]), 2)).toEqual({ line: 1, closed: new Set([1]), row: 1 });
+  });
+
+  it('starts the keys on the fold the line heads or sits in, else the first fold', () => {
+    expect(revealedLine(view, new Set(), 8).row).toBe(6);
+    expect(revealedLine(view, new Set(), 6).row).toBe(5);
+    expect(revealedLine(view, new Set(), 1).row).toBe(1);
   });
 
   it('opens at the top with no line, one past the end, or a pretty-printed JSON doc', () => {
     const closed = new Set([1]);
-    for (const line of [undefined, 0, 12]) expect(revealedLine(view, closed, line)).toEqual({ line: null, closed });
+    for (const line of [undefined, 0, 12]) expect(revealedLine(view, closed, line)).toEqual({ line: null, closed, row: 1 });
     expect(revealedLine(dataView('{"a":1}', 'json'), closed, 1).line).toBeNull();
   });
 

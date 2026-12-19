@@ -20,7 +20,7 @@ export function dataOverlay(
   const hasFolds = view.folds.size > 0;
   const target = revealedLine(view, startClosed(view), line);
   let closed = target.closed;
-  let current: DataRow | null = edit === null ? (view.folds.keys().next().value ?? null) : 'edit';
+  let current: DataRow | null = edit === null ? target.row : 'edit';
 
   const keysLine = dataKeysLine(hasFolds, edit !== null) + (extra === undefined ? '' : ` · ${extra.binding} ${extra.label}`);
   const top = edit === null ? keysRow(keysLine) : editRow(name, keysLine);
@@ -119,7 +119,7 @@ export function dataOverlay(
   if (target.line !== null) mark(lineElement(target.line));
 }
 
-// Centred, after draw's highlight has scrolled the top row into sight; the mark is a fading
+// Centred, after draw's highlight has scrolled the keys' row into sight; the mark is a fading
 // background, so nothing is left to take down.
 function mark(item: HTMLElement): void {
   item.scrollIntoView({ block: 'center' });
