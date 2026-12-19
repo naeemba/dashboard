@@ -32,7 +32,7 @@ export type SessionList = { rows: SessionRecord[]; more: boolean };
 export const SESSION_PAGE_SIZE = 50;
 
 // The drawer's tools, in the order its strip shows them, each with the key that opens the drawer on it
-// (drawer-actions.ts makes the key rows). A new tool is a row here, a look in drawer-tools.ts and what
+// (drawer-actions.ts makes the key rows). A new tool is a row here, and its look in TOOL_LOOKS and what
 // it lists in drawer-view.ts.
 export const DRAWER_TOOLS = [
   { id: 'sessions', label: 'Sessions', key: 'Ctrl+Shift+S' },

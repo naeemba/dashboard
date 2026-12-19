@@ -96,7 +96,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   as plain text under one line saying where reading it failed.
 - Given a YAML or JSON file over 500,000 characters, when it opens, then it is
   shown as written, unhighlighted and with nothing to fold, under one line
-  saying it is too large to fold.
+  saying it is too large to highlight; so is any other text file that size.
 - Given the viewer on a markdown file, when you press the arrows or the Page
   keys, then the file scrolls; when you press Escape or click the dark margin,
   then the viewer goes and the keyboard is back in the drawer's filter.

@@ -74,7 +74,7 @@ describe('dataView', () => {
     const view = dataView(`{"a": [${'1,'.repeat(FOLD_SIZE_LIMIT / 2)}1]}`, 'json');
     expect(view.folds.size).toBe(0);
     expect(view.lines).toHaveLength(1);
-    expect(view.failure).toMatch(/^Too large to fold/);
+    expect(view.failure).toBe('Too large to highlight: shown as written.');
   });
 
   it('reads every document of a multi-document YAML file', () => {

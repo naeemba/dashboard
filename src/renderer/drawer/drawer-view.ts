@@ -219,7 +219,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     box.value = '';
     setShown(true);
     draw();
-    load(true);
+    // The files are read only for Explorer: git and a list of thousands are not worth it for Sessions.
+    load(tool === 'explorer');
   }
 
   function open(page: Page): void {
@@ -270,6 +271,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       box.value = '';
       highlighted = 0;
       draw();
+      if (tool === 'explorer' && files.length === 0) load(true, false);
       return box.focus();
     }
     const page = ports.page();
@@ -302,7 +304,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const open = toggledFolders(foldersOpen(projectPath), folder);
     openFolders.set(projectPath, open);
     draw();
-    if (open.has(folder)) load(true, false);
+    // A project's files are all read at once; only the manager's page reads a folder as it opens.
+    if (open.has(folder) && !isProjectPage(shownFor)) load(true, false);
   }
 
   // Left and Right in the tree: a folder opened or closed, or the highlight stepped in or out.

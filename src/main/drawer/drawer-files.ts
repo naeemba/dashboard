@@ -5,6 +5,7 @@ import { imageDataUrl, type ImageType } from '../../shared/chat/chat-transcript'
 import { fileLanguage, type FileEntry, type ViewerReply } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 import { projectFiles } from '../app/git';
+import { formatSize } from '../../shared/ship/git-worktrees';
 import { writtenPath } from '../projects/projects-first';
 import { isInside } from '../panes/shell-directory';
 
@@ -56,7 +57,7 @@ async function managerFolder(roots: readonly string[], folder: string): Promise<
     const file = path.join(directory, entry.name);
     const isFolder = entry.isSymbolicLink() ? await stat(file).then((found) => found.isDirectory(), () => null) : entry.isDirectory();
     if (isFolder === null) return [];
-    return [isFolder ? { path: file, name: rowName(root, file), folder: true } : { path: file, name: rowName(root, file) }];
+    return [{ path: file, name: rowName(root, file), ...(isFolder && { folder: true as const }) }];
   }));
   return rows.flat();
 }
@@ -144,8 +145,6 @@ export const VIEWER_SIZE_LIMIT = 2 * 1024 * 1024;
 // A NUL in a file's first bytes makes it binary, the test git itself uses.
 const BINARY_PROBE = 8000;
 
-const megabytes = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-
 // A file for the viewer, by what it holds: an image, the text, or why it cannot be shown. A memory
 // file the session's measure named (measured-memory.ts) is read too, wherever it is, as text with no
 // images: only the file itself was named, not its folder.
@@ -157,7 +156,7 @@ export async function readForViewer(
   if (root === null && memory.has(file)) return { text: await readFile(file, 'utf8'), images: {} };
   if (root === null) return { refused: readRefusal(projectPath, roots) };
   const { size } = await stat(file);
-  if (size > VIEWER_SIZE_LIMIT) return { unshown: `This file is ${megabytes(size)}, more than the ${megabytes(VIEWER_SIZE_LIMIT)} the viewer shows.` };
+  if (size > VIEWER_SIZE_LIMIT) return { unshown: `This file is ${formatSize(size)}, more than the ${formatSize(VIEWER_SIZE_LIMIT)} the viewer shows.` };
   const bytes = await readFile(file);
   const mediaType = IMAGE_TYPES[path.extname(file).toLowerCase()];
   if (mediaType !== undefined) return { image: imageDataUrl({ mediaType, data: bytes.toString('base64') }) };

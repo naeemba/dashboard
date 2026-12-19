@@ -110,7 +110,7 @@ export const FOLD_SIZE_LIMIT = 500_000;
 export function dataView(text: string, language: string): DataView {
   const plain = (failure: string): DataView => ({ lines: text.split('\n').map(escapeHtml), folds: new Map(), failure, numbered: true });
   const kind = language === 'yaml' || language === 'json' ? language : null;
-  if (text.length > FOLD_SIZE_LIMIT) return plain(kind === null ? 'Too large to highlight: shown as written.' : 'Too large to fold: shown as written.');
+  if (text.length > FOLD_SIZE_LIMIT) return plain('Too large to highlight: shown as written.');
   if (kind === null) return { lines: splitLines(highlightCode(text, language)), folds: new Map(), failure: null, numbered: true };
   let shown = text;
   if (kind === 'json') {
