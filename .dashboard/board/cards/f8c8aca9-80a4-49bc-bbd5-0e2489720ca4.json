@@ -1,0 +1,11 @@
+{
+  "id": "f8c8aca9-80a4-49bc-bbd5-0e2489720ca4",
+  "title": "screenshot.mjs can type a prompt and set the window width, so a PR can show the Claude screen mid-task",
+  "notes": "The task-panel card (714fe711) could not take its before/after screenshots: screenshot.mjs presses key chords only, so the demo's main never starts background tasks, and the window is always weston's 1920x1080, so there is no narrow width. Wanted: a --type <text> step (Input.insertText, as run() in demo-instance.mjs does) and a --width <px>.",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-19T18:26:57.363Z",
+  "updatedAt": "2026-12-19T18:26:57.364Z",
+  "column": "Backlog",
+  "order": 8
+}

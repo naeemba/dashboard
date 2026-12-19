@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:10:58.232Z",
-  "updatedAt": "2026-12-19T16:10:58.232Z",
-  "column": "Backlog",
-  "order": 10
+  "updatedAt": "2026-12-19T18:09:31.537Z",
+  "branch": "the-drawer-becomes-an-activity-bar-sessions",
+  "column": "Doing",
+  "order": 3
 }
