@@ -501,9 +501,10 @@ board there does not parse, and when it cannot tell which branch on the remote i
   it under the month of that move. A retitle renames the file, and a card that did not change is
   never rewritten (`board-files.test.ts`).
 - Given two cards whose ids start with the same eight characters, when the board writes, then both
-  files are named by the full id; given a title with accents, punctuation, no ASCII letters or more
-  than 60 characters, then its slug is the ASCII words, cut at a word, or the id alone
-  (`board-files.test.ts`).
+  files are named by the full id; given two cards whose names still come out the same, then the
+  second is named by the full id alone, then the full id and `.2`, `.3` until one is free; given a
+  title with accents, punctuation, no ASCII letters or more than 60 characters, then its slug is the
+  ASCII words, cut at a word, or the id alone (`board-files.test.ts`).
 - Given a card file that does not parse, or parses to something that is not an object, when the
   board saves a change it read with a look, then that file is still there with its bytes; when the
   board next reads, it is set aside as `<id>.json.broken` (`<id>.json.2.broken` if that name is
