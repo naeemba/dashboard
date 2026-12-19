@@ -177,7 +177,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     visible: () => visible,
     grab: selectCard,
     // A drag ends in dragend and no mouseup, so without forgetting the press the card you dragged stays
-    // recorded, and the next press that starts off a card and releases over it opens its title box —
+    // recorded, and the next press that starts off a card and releases over it opens its window —
     // the gesture the press pairing in renderCard exists to refuse.
     ended: () => { pressed = null; render(); },
     move: moveThenAsk,
@@ -483,7 +483,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     // press it again. The card released over is on screen either way.
     // Paired with the press, because mouseup is dispatched on whatever is under the pointer when the
     // button comes up and bubbles: press on a column heading to select its text, drag down onto the
-    // first card, let go, and without this the card's title box opens with the text selected.
+    // first card, let go, and without this the card's window opens with the text selected.
     item.addEventListener('mousedown', () => { pressed = card.id; });
     item.addEventListener('mouseup', (event) => {
       const onThisCard = pressed === card.id;
