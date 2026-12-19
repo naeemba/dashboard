@@ -14,7 +14,7 @@ import { editRow } from './doc-viewer';
 // `line`, a file link's (1-based), opens the viewer on it centred and marks it a moment.
 export type ViewerKey = { binding: string; label: string; run(): void };
 export function dataOverlay(
-  name: string, text: string, language: string, edit: (() => void) | null, extra?: ViewerKey, line?: number,
+  name: string, text: string, language: string, edit: (() => void) | null, { extra, line }: { extra?: ViewerKey; line?: number } = {},
 ): void {
   const view = dataView(text, language);
   const hasFolds = view.folds.size > 0;

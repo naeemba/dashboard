@@ -111,7 +111,7 @@ export function createLogView(options: LogOptions): LogView {
     const entry = shown[selected];
     if (entry === undefined) return;
     dataOverlay('', JSON.stringify(shownEntry(entry)), 'json', null, {
-      binding: options.binding('log-copy'), label: 'copies', run: () => copyEntry(entry),
+      extra: { binding: options.binding('log-copy'), label: 'copies', run: () => copyEntry(entry) },
     });
   }
 

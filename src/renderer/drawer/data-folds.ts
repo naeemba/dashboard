@@ -166,13 +166,19 @@ export function revealedLine(
 ): { line: number | null; closed: ReadonlySet<number> } {
   const at = (line ?? 0) - 1;
   if (!view.numbered || at < 0 || at >= view.lines.length) return { line: null, closed };
-  const holding = new Set([...view.folds.values()].filter((fold) => fold.header < at && at <= fold.to).map((fold) => fold.header));
-  return { line: at, closed: new Set([...closed].filter((header) => !holding.has(header))) };
+  const opened = new Set(closed);
+  for (const fold of holdingFolds(view, at)) opened.delete(fold.header);
+  return { line: at, closed: opened };
+}
+
+// The folds a line sits inside, outermost first, in the doc's order.
+function holdingFolds(view: DataView, line: number): Fold[] {
+  return [...view.folds.values()].filter((fold) => fold.header < line && line <= fold.to);
 }
 
 // The fold a line sits inside, innermost first: the last in the doc's order that holds it.
 export function enclosingHeader(view: DataView, line: number): number | null {
-  return [...view.folds.values()].filter((fold) => fold.header < line && line <= fold.to).at(-1)?.header ?? null;
+  return holdingFolds(view, line).at(-1)?.header ?? null;
 }
 
 // What an unmodified key does in the viewer; the viewer hands a modified key back before asking

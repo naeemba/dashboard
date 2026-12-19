@@ -17,7 +17,7 @@ describe('fileParts', () => {
       'See ',
       { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', folder: '/p', line: 55 },
       ' and ',
-      { text: '/tmp/cg-index.log', file: '/tmp/cg-index.log', folder: null, line: undefined },
+      { text: '/tmp/cg-index.log', file: '/tmp/cg-index.log', folder: null },
       '.',
     ]);
   });

@@ -27,7 +27,7 @@ export function fileOverlay(
   }
   const language = fileLanguage(file);
   if (language === 'markdown') return docOverlay(name, reply.text, reply.images, edit, openLink);
-  dataOverlay(name, reply.text, language, edit, undefined, line);
+  dataOverlay(name, reply.text, language, edit, { line });
 }
 
 // A file link on the Claude screen in the viewer, read only, as a file of `folder`: main reads a file
