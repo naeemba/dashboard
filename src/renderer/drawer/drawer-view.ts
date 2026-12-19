@@ -263,7 +263,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   }
 
   function toggle(pressed?: DrawerToolId): void {
-    const next = drawerToggle(isOpen, tool, pressed ?? null);
+    // A drawer concealed on a project whose folder has gone counts as closed, so the key reaches the report.
+    const next = drawerToggle(isOpen && shownFor !== null, tool, pressed ?? null);
     if (next === 'close') return close();
     tool = pressed ?? tool;
     dress();
@@ -377,7 +378,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const row = rows[highlighted];
     const pressed = DRAWER_TOOLS.find((each) => matchesBinding(event, ports.binding(drawerToolAction(each.id))))?.id;
     const isToggle = matchesBinding(event, ports.binding('project-drawer'));
-    const action = drawerKey(event.key, isModified(event), isToggle, pressed !== undefined, row, box.value !== '');
+    const action = drawerKey(event.key, row, { modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '' });
     if (action === 'ignore') return;
     event.preventDefault();
     switch (action) {
