@@ -33,7 +33,7 @@ export function chosenRemote(remotes: readonly string[], defaultUpstreams: reado
 // longest, for a remote whose name has a `/`), else a branch on the project's remote. A branch
 // called `origin/x` on origin is read as x on origin; there is no telling the two apart.
 export function baseNamed(value: string, remotes: readonly string[]): { remote: string | null; branch: string } {
-  const remote = remotes.filter((name) => value.startsWith(`${name}/`) && value.length > name.length + 1)
-    .reduce<string | null>((longest, name) => (longest === null || name.length > longest.length ? name : longest), null);
-  return remote === null ? { remote, branch: value } : { remote, branch: value.slice(remote.length + 1) };
+  const remote = [...remotes].sort((one, other) => other.length - one.length)
+    .find((name) => value.startsWith(`${name}/`) && value.length > name.length + 1);
+  return remote === undefined ? { remote: null, branch: value } : { remote, branch: value.slice(remote.length + 1) };
 }

@@ -1,12 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { useGitTestEnvironment } from '../board/create-task-git-fixture';
+import { git, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { baseBranch, baseBranchNow, setBase } from './base-branch';
 
 useGitTestEnvironment();
-
-const git = (folder: string, ...words: string[]): string => execFileSync('git', words, { cwd: folder, encoding: 'utf8' }).trim();
 
 // A bare repository with a main and a develop branch, standing in for a remote.
 function remoteWithDevelop(): string {
