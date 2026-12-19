@@ -157,6 +157,16 @@ wherever it sits, a message you sent, a tool's output and a /btw answer included
 web one, and the next on each press while that entry stays selected; a link
 inside a folded tool call or message waits until it is unfolded.
 
+A file path in a message (`src/main/main.ts:42`, `docs/jobs/decisions.md`,
+`/tmp/cg-index.log`) is a link when it names a file, found by the same rule a
+terminal pane's paths are (`file-links.ts`). A relative path is looked for in the
+screen's own folder, a worker's worktree on its screen, and a finished worker's
+report in main's thread looks in that worker's worktree first. A path naming no
+file, and a secret file (`.env*`, credentials), stays plain text. A click, Alt+G
+on its entry, or Alt+O's letters open the file in the drawer's viewer. For now
+the viewer opens only what it opens from the drawer, a doc under `docs/`, and
+opens it at its top; anything else shows why it was refused.
+
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own
 background work for thirty minutes is told as paused, not stopped.
@@ -294,19 +304,17 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 
 - Main's half: `chat-sessions.ts` (each session's start and end),
   `chat-preferences.ts` (what is relayed, how choices survive a restart, which
-  conversation a session opens on), `chat-channels.ts` (what a screen reads of
-  the session), `claude-process.ts` (the CLI it starts, in its systemd scope),
-  `chat-commands.ts`, `chat-permission.ts`,
+  conversation a session opens on), `chat-file-find.ts` (which paths in a
+  message name files), `chat-channels.ts` (what a screen reads of the session), `claude-process.ts`
+  (the CLI it starts, in its systemd scope), `chat-commands.ts`, `chat-permission.ts`,
   `chat-elicitation.ts`, `chat-transcript.ts`, `chat-pdf.ts`, `chat-notices.ts`,
-  `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session
-  gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
-  the page's remembered one with its cut, or a worker screen's own),
-  `mid-turns.ts` (which slots are mid-turn, the refusal's state),
-  `slot-endings.ts` (a prompt held behind the slot's last session's end),
-  `resume-failure.ts` (whether a failure before init forgets the conversation),
-  `notice-hold.ts` (which notices wake main, and the information-only ones held
-  for the next that does; `held-notices.ts` in shared builds their block),
-  `src/main/actions/session/chat-rename.ts` (what /rename renames)
+  `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session gets `--chrome`),
+  `slot-conversation.ts` (where a slot's conversation lives: the page's remembered one with its cut,
+  or a worker screen's own), `mid-turns.ts` (which slots are mid-turn, the refusal's state),
+  `slot-endings.ts` (a prompt held behind the slot's last session's end), `resume-failure.ts`
+  (whether a failure before init forgets the conversation), `notice-hold.ts` (which notices wake
+  main, and the information-only ones held for the next that does; `held-notices.ts` in shared
+  builds their block), `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
   `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
@@ -319,7 +327,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-attachments.ts`, `chat-attachment-keys.ts`, `chat-line-editing.ts`,
   `chat-mcp.ts`, `chat-mcp-view.ts`, `chat-queue.ts`,
   `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`,
-  `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`,
+  `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`, `chat-file-links.ts`,
   `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`,
   `chat-usage.ts` (the usage popup's rows, with `chat-usage.test.ts`),
   `chat-usage-view.ts`, `src/shared/settings/budget-cap.ts` (the cap the
@@ -415,6 +423,12 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   on its own project's page, and on a pane no longer open says so and goes
   nowhere. Pane numbers are reused, so a link to a pane closed and opened again
   lands on whatever holds that number now.
+- Given a message names `docs/jobs/decisions.md` and the project has that file,
+  when it is drawn, then the path is a link, and a click, Alt+G on its entry or
+  the letter Alt+O puts over it opens the file in the drawer's viewer; a path
+  naming no file, or a `.env` file, stays plain text.
+- Given a worker's finished report in main's thread names a file its worktree
+  added, when it is drawn, then the path links to the worktree's copy.
 - Given Claude has answered, when the foot is drawn, then beside the meters it
   says `warm 42m` in green, an hour or five minutes from the last reply that
   wrote or read the prompt cache by the tier that reply's session last wrote;

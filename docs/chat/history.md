@@ -102,3 +102,6 @@ One line per merged change: date and why.
   `shell command`, its command line over its output; a finished one says its exit code and last
   line. A click beside a sheet opened from the strip or the agents list closes it: it reopened the
   list, which read as a second popup, and the row showed only the raw command and `local bash`
+- 2026-12-19 — A file path in a Claude screen's message is a link to the file in the drawer's
+  viewer, by click, Alt+G or Alt+O's letters: paths were named all the time and could not be opened
+  from there

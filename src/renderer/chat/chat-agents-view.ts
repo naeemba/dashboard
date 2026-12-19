@@ -24,7 +24,7 @@ export type AgentsView = {
   update(): void;
 };
 
-type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
+type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
 
 export function createAgentsView(transcript: () => Transcript, say: Say, back: () => void): AgentsView {
   let listChanged: (() => void) | null = null;
@@ -108,6 +108,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
       if (index !== -1) select(index);
       screenClick(event, {
         openPdf: say.openPdf,
+        openFile: say.openFile,
         openExternal: (url) => say.bridge.openExternal(url),
         openJobLog: (id, log) => showJobLog(say.bridge, id, log, say),
         goToPane: (pane) => {

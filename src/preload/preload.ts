@@ -115,6 +115,7 @@ const bridge: DashboardBridge = {
   chatHistory: (slot) => ipcRenderer.invoke('chat-history:read', slot),
   chatSessions: (slot) => ipcRenderer.invoke('chat-sessions:read', slot),
   readPdf: (slot, file) => ipcRenderer.invoke('pdf:read', slot, file),
+  findChatFiles: (slot, paths, folder) => ipcRenderer.invoke('chat-files:find', slot, paths, folder),
   onViewerDismiss: (listener) => ipcRenderer.on('viewer:dismiss', () => listener()),
   chatResume: (slot, sessionId) => ipcRenderer.invoke('chat:resume', slot, sessionId),
   chatBranch: (slot, title) => ipcRenderer.invoke('chat:branch', slot, title),
