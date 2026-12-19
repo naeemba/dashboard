@@ -185,6 +185,21 @@ describe('the folder', () => {
     expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['../../escape']);
   });
 
+  // Id `a` titled `b` and id `a-b` with no ASCII title both come out `a-b.md`, the fallback included.
+  it('keeps both cards when one card\'s name, and its fallback, is the other\'s', () => {
+    const path = project();
+    const base = startingBoard().columns[1].cards[0];
+    writeBoard(path, { columns: [{ name: 'Todo', cards: [{ ...base, id: 'a', title: 'b' }, { ...base, id: 'a-b', title: 'ض' }] }] });
+    expect(readdirSync(cardsFolder(path)).sort()).toEqual(['a-b.2.md', 'a-b.md']);
+    expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['a', 'a-b']);
+  });
+
+  it('names a card whose id cuts through a surrogate pair at eight', () => {
+    const path = project();
+    writeBoard(path, { columns: [{ name: 'Todo', cards: [{ ...startingBoard().columns[1].cards[0], id: 'a😀😀😀😀' }] }] });
+    expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['a😀😀😀😀']);
+  });
+
   it('sets a card file that does not parse aside on a read, and leaves it alone on a look', () => {
     const path = project();
     writeBoard(path, startingBoard());

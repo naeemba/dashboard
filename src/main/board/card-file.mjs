@@ -39,13 +39,15 @@ export function cardFileName(id) {
 // slug: ASCII words, accents dropped, so a name is the same on every file system (macOS stores
 // accented names decomposed), cut at a word to SLUG_LENGTH; a title with no ASCII letter gives the
 // id alone. `fullId` names it by the whole id instead, for two cards sharing their first eight
-// characters (shortIdClashes), so neither name depends on which came first. The slug is the rule of
-// src/shared/app/slug.ts, written again here because this file is plain JavaScript.
+// characters (shortIdClashes), so neither name depends on which came first. `copy` is for a name another
+// card already took: the whole id with no slug, then `.<copy>` after it from 2 on, until one is free.
+// The card name's slug is its own rule: a change to session or branch slugs must not rename card files.
 const SHORT_ID_LENGTH = 8;
 const SLUG_LENGTH = 60;
 
 export function shortId(id) {
-  return id.slice(0, SHORT_ID_LENGTH);
+  // By code point: a cut through a surrogate pair is a string encodeURIComponent throws on.
+  return Array.from(id).slice(0, SHORT_ID_LENGTH).join('');
 }
 
 function slugOf(title) {
@@ -55,9 +57,10 @@ function slugOf(title) {
   return words.slice(0, lastBreak > 0 ? lastBreak : SLUG_LENGTH);
 }
 
-export function markdownCardPath(card, fullId, titled = true) {
-  const slug = titled ? slugOf(card.title) : '';
-  const name = `${encodeURIComponent(fullId ? card.id : shortId(card.id))}${slug === '' ? '' : `-${slug}`}${MARKDOWN_SUFFIX}`;
+export function markdownCardPath(card, fullId, copy) {
+  const slug = copy === undefined ? slugOf(card.title) : '';
+  const suffix = copy > 1 ? `.${copy}` : '';
+  const name = `${encodeURIComponent(fullId || copy !== undefined ? card.id : shortId(card.id))}${slug === '' ? '' : `-${slug}`}${suffix}${MARKDOWN_SUFFIX}`;
   return `${card.finishedAt === undefined ? CARDS_FOLDER : `${ARCHIVE_FOLDER}/${card.finishedAt.slice(0, 7)}`}/${name}`;
 }
 

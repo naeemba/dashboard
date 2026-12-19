@@ -441,11 +441,13 @@ on a tie the Markdown one, which a conversion writes before it removes the JSON;
 then the first by path. The next write removes the other.
 
 **The name.** The slug is the title's ASCII words, lower case, accents dropped,
-cut at a word under 60 characters; a title with no ASCII letter gives the short
+cut at a word to at most 60 characters; a title with no ASCII letter gives the short
 id alone. ASCII so the name is the same on every file system: macOS stores
 accented names decomposed. Two cards sharing their first eight characters are
 both named by the full id, so neither name depends on which card was written
-first. The name is `card-file.mjs`'s, with the format.
+first. A name another card already took, which only hand-written ids reach, is
+the full id alone, then the full id and `.2`, `.3` until one is free. The name
+is `card-file.mjs`'s, with the format.
 
 **When it finished.** The archive month comes from `finishedAt`, which only the
 card's file holds: the writer sets it for a card in Done or Cancelled, from the

@@ -78,7 +78,7 @@ export function isCardSetAside(folder: string, id: string): boolean {
 }
 
 // What a pass over a folder parsed and wrote, for the next pass to reuse. Parsing the YAML of every
-// card is most of a read: about 60 ms on this repository's 635 cards, against 6 for the same cards as
+// card is most of a read: about 65 ms on this repository's 635 cards, against 6 for the same cards as
 // JSON, and writing it is about as much again; the app reads the board on every change it watches.
 // `parsed` is a file's record by its path while its bytes stay the same, `written` a card's page by
 // its id while its fields stay the same. Each pass keeps only what it used, so a renamed or deleted
@@ -220,10 +220,12 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
       const storedCard: StoredCard = {
         ...card, column: column.name, order: orders[index], finishedAt: finished ? finishedAtOf(card, previous.get(card.id)?.card, now) : undefined,
       };
-      const path = markdownCardPath(storedCard, clashing.has(card.id));
-      // Two names come out the same only for hand-written ids of other lengths; the full id alone,
-      // unique on a board, keeps the second card from writing over the first.
-      wanted.set(wanted.has(path) ? markdownCardPath(storedCard, true, false) : path, writtenCard(memo.written, written, storedCard));
+      // Two names come out the same only for hand-written ids of other lengths. The full id alone can
+      // still be a name another card took (id `a` titled `b` and id `a-b` titled in Persian), so the
+      // copy counts up until the name is free and no card writes over another.
+      let path = markdownCardPath(storedCard, clashing.has(card.id));
+      for (let copy = 1; wanted.has(path); copy += 1) path = markdownCardPath(storedCard, true, copy);
+      wanted.set(path, writtenCard(memo.written, written, storedCard));
     });
   }
 
