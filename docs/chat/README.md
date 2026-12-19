@@ -158,16 +158,16 @@ wherever it sits, a message you sent, a tool's output and a /btw answer included
 web one, and the next on each press while that entry stays selected; a link
 inside a folded tool call or message waits until it is unfolded.
 
-A file path in a message (`src/main/main.ts:42`, `docs/jobs/decisions.md`,
-`/tmp/cg-index.log`) is a link when it names a file, found by the same rule a
-terminal pane's paths are (`file-links.ts`). A relative path is looked for in the
-screen's own folder, a worker's worktree on its screen, and a finished worker's
-report in main's thread looks in that worker's worktree first. A path naming no
-file, and a secret file (`.env*`, credentials), stays plain text. A click, Alt+G
-on its entry, or Alt+O's letters open the file in the drawer's viewer, read
-only, as a file of the folder it was found in, and at its top: the viewer has
-no way to scroll to a `:line` yet. A file outside every folder the screen knows
-(`/tmp/cg-index.log`) links but is refused, with the viewer's reason.
+A file path in a message, in the main log or an agent's conversation (`src/main/main.ts:42`,
+`docs/jobs/decisions.md`, `/tmp/cg-index.log`) is a link when it names a file, found by the same
+rule a terminal pane's paths are (`file-links.ts`). A relative path is looked for in the screen's
+own folder, a worker's worktree on its screen, and a finished worker's report in main's thread looks
+in that worker's worktree first. A path naming no file, and a secret file (`.env*`, credentials),
+stays plain text; one named before its file was written links on a later mention. A click, Alt+G on
+its entry, or Alt+O's letters open the file in the drawer's viewer, read only, as a file of the
+folder it was found in, and at its top: the viewer has no way to scroll to a `:line` yet. A file
+outside every folder the screen knows (`/tmp/cg-index.log`) links but is refused, with the viewer's
+reason.
 
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own

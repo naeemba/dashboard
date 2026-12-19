@@ -5,6 +5,7 @@ import type { ChatEntry, Transcript } from '../../shared/chat/chat-transcript';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { foldOf, redrawEntries, type DrawnEntry } from './chat-entries';
 import { screenClick } from './chat-screen-click';
+import { watchFileLinks } from './chat-file-links';
 import { nearBottom } from './chat-scroll';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay, viewerOverlay, type ClosedBy } from '../app/overlay';
@@ -78,6 +79,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     title.textContent = `${taskName(task)} · ${task.kind}`;
     log.append(title);
     let drawn: DrawnEntry[] = [];
+    watchFileLinks(log, (paths, folder) => say.bridge.findChatFiles(say.slot, paths, folder), () => drawn);
     let drawnList: ChatEntry[] = [];
     let selected: number | null = null;
 
