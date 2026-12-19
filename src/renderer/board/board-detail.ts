@@ -30,6 +30,8 @@ export type CardDetailOptions = {
   // else — so the dialog hands each change straight out rather than batching them until it closes.
   // This must apply the change before it returns, or the next read sees the board from before it.
   onChange(change: Change): void;
+  // Opened from the card's comment count: the trail is what was asked for, so it is what shows first.
+  atComments?: boolean;
 };
 
 // The line under the card's title: what it is, what it belongs to, what it is in flight as, and how
@@ -52,11 +54,12 @@ export function cardMeta(board: Board, card: Card, now?: number): string {
   ].filter((part): part is string => part !== null).join(' · ');
 }
 
-// What the dialog leaves behind: the card to select, and whether the key that closed it was the one
-// asking to comment. The trail is read here and written on the board, so `c` in here is a way out
-// rather than a box of its own — two comment boxes committing on different keys is the thing this
-// avoids.
-export type CardDetailClose = { selection: Selection; comment: boolean };
+// What the dialog leaves behind: the card to select, and the box the key that closed it asked for on
+// the board. The trail and the title are read here and written on the board, so `c` and `t` in here
+// are ways out rather than boxes of their own — two boxes committing on different keys is the thing
+// this avoids.
+export type CardDetailEdit = 'comment' | 'title';
+export type CardDetailClose = { selection: Selection; edit: CardDetailEdit | null };
 
 // `closed` resolves when the dialog goes; `redraw` is how the owner tells it the board underneath has
 // changed, since the dialog reads the live board but has no way to hear a write.
@@ -80,10 +83,11 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // board. Clamped into range on every render, so it reads as 0 on a card with no children.
     let highlighted = 0;
     let adding = false;
+    let scrollToComments = options.atComments === true;
 
-    function close(selection: Selection, comment = false): void {
+    function close(selection: Selection, edit: CardDetailEdit | null = null): void {
       remove();
-      resolve({ selection, comment });
+      resolve({ selection, edit });
     }
 
     // Where the highlight goes when this closes: the card it was opened on, wherever a write has
@@ -209,7 +213,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
       const footer = document.createElement('p');
       footer.className = 'card-detail-footer';
-      footer.textContent = 'Arrows walk the subtasks. Enter goes to one. n adds one. c comments. Escape closes.';
+      footer.textContent = 'Arrows walk the subtasks. Enter goes to one. n adds one. t renames. c comments. Escape closes.';
       parts.push(footer);
 
       // A write landing while you are naming a subtask redraws this dialog under you, and
@@ -219,6 +223,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
       dialog.replaceChildren(...parts);
       list.children[highlighted]?.scrollIntoView({ block: 'nearest' });
+      // Once, on the first draw: a redraw from a write landing must not pull you back up the trail.
+      if (scrollToComments) dialog.querySelector('.card-detail-comment')?.scrollIntoView({ block: 'start' });
+      scrollToComments = false;
       if (!box) return dialog.focus();
       // Nothing to carry means this is the box `n` just asked for, which comes up empty.
       if (carried) putEditBack(box, carried);
@@ -258,7 +265,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           return render();
         case 'c':
           event.preventDefault();
-          return close(openedAt(board), true);
+          return close(openedAt(board), 'comment');
+        case 't':
+          event.preventDefault();
+          return close(openedAt(board), 'title');
       }
     });
 

@@ -34,8 +34,9 @@ app keeps for you and shows when you open the card.
 A card also keeps a comment trail. The description is the one field you edit in
 place; everything said about the card as the work goes on is appended to the
 trail instead, so an agent recording what it found cannot take out what you
-wrote. The card says how many there are, opening it reads them oldest first, and
-c writes one — from the board or from the card.
+wrote. The card says how many there are, opening it reads them oldest first, a
+click on that count opens the card scrolled to them, and c writes one — from
+the board or from the card.
 
 Backlog is where a card waits until somebody picks it; Todo holds only what has
 been picked. Every board gets Backlog in front of Todo, and the board command
@@ -194,8 +195,10 @@ as s does.
 The mouse moves a card too: drag one to another column or to another row in its
 own column and it does what Shift with an arrow does, the drop into Ship
 included. A line along a card says where the one you are holding would land. A
-click on a card moves the selection onto it and opens its title, which is what
-Enter does there.
+click on a card moves the selection onto it and opens it, which is what Enter
+does there: a window with its notes, its parent, its subtasks and its comment
+trail. t edits the title, on the board or in that window; no click opens a
+title box, so a stray key after one cannot retype a title (board-decision-10).
 
 The manager has one of these too, and it is every open project's board at once,
 one under the other, below a board of the manager's own. That first one is for
@@ -436,6 +439,9 @@ board there does not parse, and when it cannot tell which branch on the remote i
   between the two writes, then the board reads again and shows the second rename.
 - Given a card with subtasks, when you blank its title, then it is refused and the status bar says
   to delete it with `d`.
+- Given a card, when you click it or press Enter on it, then its window opens and its title is
+  as it was; a click on its comment count opens the window at the trail, and t opens its title
+  box, from the board or the window.
 - Given you deleted a card, when you undo, then it comes back where it was.
 - Given a card in Doing, when you press `d`, then it moves to Cancelled with no question; `d` on it
   there asks, and Enter deletes it for good.
