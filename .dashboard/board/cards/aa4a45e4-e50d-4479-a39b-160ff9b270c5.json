@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T18:11:48.560Z",
-  "updatedAt": "2026-12-19T18:11:48.561Z",
-  "column": "Backlog",
-  "order": 8
+  "updatedAt": "2026-12-19T18:12:09.622Z",
+  "branch": "the-claude-screen-s-user-message-spans-the",
+  "column": "Doing",
+  "order": 6
 }
