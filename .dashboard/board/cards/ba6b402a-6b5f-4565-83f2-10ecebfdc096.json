@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:30:12.701Z",
-  "updatedAt": "2026-12-19T18:33:54.615Z",
+  "updatedAt": "2026-12-19T18:37:05.818Z",
+  "branch": "the-board-writes-cards-as-markdown-named-id",
   "comments": [
     {
       "at": "2026-12-19T18:32:14.464Z",
@@ -16,6 +17,6 @@
       "body": "Stacked PR: open it with --base the-board-reads-cards-stored-as-markdown-wi (step 1's branch), not main, so the review sees only step 2. Don't wait for step 1's review; merge step 1's branch in again whenever it gets fixes. GitHub retargets the PR to main once step 1 merges."
     }
   ],
-  "column": "Backlog",
-  "order": 10
+  "column": "Doing",
+  "order": 7
 }
