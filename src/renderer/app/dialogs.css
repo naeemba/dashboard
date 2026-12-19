@@ -330,6 +330,13 @@
   white-space: nowrap;
 }
 
+/* The letters a query matched, on a row that marks them: the quick-open box's file names and folders. */
+.search-list mark {
+  background: none;
+  color: var(--blue);
+  font-weight: 700;
+}
+
 .search-list li.highlighted .search-detail,
 .whats-new-list li.highlighted .search-detail,
 .anchored-list li.highlighted .search-detail {

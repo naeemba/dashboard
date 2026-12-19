@@ -41,10 +41,27 @@ keys sit where `=`, `-` and `0` are on a US keyboard. On a German layout the
 key printed `+` is `]`'s, which is the next-project key; on French AZERTY `-` is
 `6`'s. Rebind them on the settings screen.
 
+### Quick open
+
+Ctrl+P on a project's page opens a box over it that finds one of the project's
+files by name: what git sees, the tracked files and the untracked ones it does
+not ignore. The query's letters match in order, spaces ignored; a match inside
+the file's own name comes before one that needs its folder, then the tighter
+match, then the shorter path. Each row is the name, its folder dim after it,
+with the matched letters marked; the box shows the best 100. The arrows walk the
+rows, Enter opens the file, Escape closes the box and gives the keyboard back to
+the page. On the manager's page the key does nothing: it has no project files.
+
+Ctrl+P is global, so a focused shell or nvim does not get it (keys-decision-6).
+The box takes sources: files are the one source now, and a palette of commands
+or cards is another entry in the list it is given (`QuickOpenSource`).
+
 ## Files
 
 Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
+- Quick open: `src/shared/app/file-match.ts` (the matching and ranking),
+  `src/renderer/app/quick-open.ts` (the box and its file source)
 - Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
   `window-zoom-actions.ts` (its rows)
 - Pane layout: `pane-layout-actions.ts` (the zoom, grow, shrink and move keys'
@@ -67,6 +84,8 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 - Given Caps Lock is on, when you press a dialog's letter key (`d`, `n`, `a`, `x`, a file hint),
   then it acts as the lower-case letter: every dialog reads it through `caselessKey` in
   `shortcuts.ts`.
+- Given a project's page, when you press Ctrl+P, type `pag` and press Enter, then `page.ts` opens
+  ahead of `pager-setup/index.ts`; Escape instead puts the keyboard back where it was.
 - Given any screen, when you press Ctrl+H, then it lists the keys that screen hears and a blurb of
   at most 60 words saying what it is.
 - Given you hold Ctrl, Cmd or Alt, when no key follows, then the strip names every key that modifier

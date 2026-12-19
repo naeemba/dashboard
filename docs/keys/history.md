@@ -22,3 +22,5 @@ One line per merged change: date and why.
 - 2026-12-14 — Cmd+=, Cmd+- and Cmd+0 (Ctrl off macOS) zoom the whole window, kept as the settings
   file's `zoom` line: there was only Alt+F's pane zoom and the terminals' font size
   (keys-decision-5)
+- 2026-12-19 — Ctrl+P opens a quick-open box that finds a project file by name, the first source
+  of a palette to grow; Ctrl+P is taken from shells and nvim (keys-decision-6)

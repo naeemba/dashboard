@@ -69,6 +69,7 @@ import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
 import { namePane } from './panes/name-pane';
+import { fileSource, quickOpen } from './app/quick-open';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
 import { followJobs } from './chat/chat-job-view';
@@ -582,6 +583,15 @@ function openScrollback(page: Page): void {
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
 
+// Ctrl+P: a project's files in the quick-open box. The two calls given it, the file list and the way to
+// open one, are the seam the drawer's Explorer fills; Escape gives the keyboard back to the page.
+function openQuickOpen(page: Page): void {
+  if (!isProjectPage(page)) return;
+  bridge.chatFiles(page.slot)
+    .then((files) => quickOpen([fileSource(files, (path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }))]))
+    .then((open) => (open ? open() : showPage(activeIndex)), (error: unknown) => showError('file', `Could not list the files: ${failureText(error)}`));
+}
+
 function report(task: Promise<void>): void {
   task.then(
     // Clears its own message and no one else's: a project that opens says nothing about a board that
@@ -627,6 +637,7 @@ function apply(action: Action): void {
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle();
+  if (action.kind === 'quick-open') return openQuickOpen(pages[activeIndex]);
   if (action.kind === 'window-zoom') {
     const zoom = nextZoom(settings.zoom, action.direction);
     const said = `Zoom ${Math.round(zoom * 100)}%`;

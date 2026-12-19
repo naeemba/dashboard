@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fuzzyScore, ranked } from './fuzzy';
+import { fuzzyScore, markedRuns, ranked } from './fuzzy';
 
 describe('fuzzyScore', () => {
   it('matches letters in order with gaps between them', () => {
@@ -33,5 +33,18 @@ describe('ranked', () => {
     expect(ranked(['ab-long', 'ab'], (each) => each, 'ab', shorter)).toEqual(['ab', 'ab-long']);
     expect(ranked(['ab-long', 'ab'], (each) => each, '', shorter)).toEqual(['ab', 'ab-long']);
     expect(ranked(['xaxb', 'ab-long', 'ab'], (each) => each, 'ab', shorter)).toEqual(['ab', 'ab-long', 'xaxb']);
+  });
+});
+
+describe('markedRuns', () => {
+  it('cuts the text where it turns from marked to not', () => {
+    expect(markedRuns('page.ts', [0, 1, 5])).toEqual([
+      { text: 'pa', marked: true }, { text: 'ge.', marked: false }, { text: 't', marked: true }, { text: 's', marked: false },
+    ]);
+  });
+
+  it('is one plain run with nothing marked, and nothing for no text', () => {
+    expect(markedRuns('a/b', [])).toEqual([{ text: 'a/b', marked: false }]);
+    expect(markedRuns('', [0])).toEqual([]);
   });
 });

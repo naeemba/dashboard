@@ -1,7 +1,7 @@
 import { icon, type IconName } from './icons';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
-import type { SearchRow } from '../../shared/app/fuzzy';
+import { markedRuns, type SearchRow } from '../../shared/app/fuzzy';
 import type { ClosedBy } from '../../shared/app/closed-by';
 export type { ClosedBy };
 
@@ -214,16 +214,26 @@ export function promptOverlay(
   });
 }
 
+// The text with its marked runs each in a <mark>.
+function markedText(text: string, places: number[]): (string | HTMLElement)[] {
+  return markedRuns(text, places).map((run) => {
+    if (!run.marked) return run.text;
+    const mark = document.createElement('mark');
+    mark.textContent = run.text;
+    return mark;
+  });
+}
+
 // One row of a list on a sheet: its icon, its name, and a dimmer detail after it. The search dialogs'
 // rows and what's new's are this; each caller adds its own highlight and click.
-export function searchRowElement(glyph: IconName, nameText: string, detailText: string): HTMLLIElement {
+export function searchRowElement(glyph: IconName, nameText: string, detailText: string, marks?: SearchRow<unknown>['marks']): HTMLLIElement {
   const item = document.createElement('li');
   const name = document.createElement('span');
   name.className = 'search-name';
-  name.textContent = nameText;
+  name.append(...markedText(nameText, marks?.name ?? []));
   const detail = document.createElement('span');
   detail.className = 'search-detail';
-  detail.textContent = detailText;
+  detail.append(...markedText(detailText, marks?.detail ?? []));
   item.append(icon(glyph), name, detail);
   return item;
 }
@@ -280,7 +290,7 @@ export function searchOverlay<Choice>(options: {
     box.focus();
 
     function renderRow(row: SearchRow<Choice>, index: number): HTMLElement {
-      const item = searchRowElement(options.glyph(row), row.name, row.detail);
+      const item = searchRowElement(options.glyph(row), row.name, row.detail, row.marks);
       if (index === highlighted) item.classList.add('highlighted');
       if (row.className) item.classList.add(row.className);
       item.addEventListener('click', () => finish(row.choice));

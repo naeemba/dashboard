@@ -22,6 +22,7 @@ export type Action =
   | { kind: 'project-picker' }
   | { kind: 'project-last' }
   | { kind: 'project-drawer' }
+  | { kind: 'quick-open' }
   | { kind: 'help' }
   | { kind: 'settings' }
   | { kind: 'worktrees' }
@@ -258,6 +259,14 @@ export const ACTIONS: readonly ActionEntry[] = [
     name: 'project-drawer', description: "Open or close the drawer of this page's docs and Claude sessions",
     group: 'projects', scope: 'global',
     action: { kind: 'project-drawer' }, mac: 'Ctrl+Shift+D', other: 'Ctrl+Shift+D',
+  },
+  // Global, so Ctrl+P opens the box from a focused shell or nvim too, at the cost of their own Ctrl+P:
+  // the shell's previous command (Up does the same) and nvim's up a line and previous completion (k and
+  // Up). keys-decision-6 says why the box wins.
+  {
+    name: 'quick-open', description: "Find one of this project's files by name and open it",
+    group: 'projects', scope: 'global',
+    action: { kind: 'quick-open' }, mac: 'Ctrl+P', other: 'Ctrl+P',
   },
   {
     name: 'help', description: 'Open this dialog', group: 'app', scope: 'global',

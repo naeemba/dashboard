@@ -39,9 +39,23 @@ export type SearchRow<Choice> = {
   // The row's own class, on top of the list's. Only a row that is not one of the things being
   // searched needs one — the picker's line that opens a folder dialog.
   className?: string;
+  // The letters the query matched, by place in the name and in the detail, drawn marked.
+  marks?: { name: number[]; detail: number[] };
 };
 
 // A list ranked by what is typed, the one a setting is on now marked, as /effort's and the foot's sheets show it.
 export function markedRows<Choice>(choices: Choice[], current: Choice | undefined, label: (choice: Choice) => string, query: string, detail: (choice: Choice) => string = () => ''): SearchRow<Choice>[] {
   return ranked(choices, label, query).map((choice) => ({ name: `${choice === current ? '● ' : ''}${label(choice)}`, detail: detail(choice), choice }));
+}
+
+// The text cut where it turns from marked to not, so a run of matched letters is drawn as one mark.
+export function markedRuns(text: string, places: readonly number[]): { text: string; marked: boolean }[] {
+  const marked = new Set(places);
+  const runs: { text: string; marked: boolean }[] = [];
+  for (let index = 0; index < text.length; index += 1) {
+    const last = runs[runs.length - 1];
+    if (last?.marked === marked.has(index)) last.text += text[index];
+    else runs.push({ text: text[index], marked: marked.has(index) });
+  }
+  return runs;
 }
