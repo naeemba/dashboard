@@ -5,8 +5,9 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:30:12.701Z",
-  "updatedAt": "2026-12-19T19:21:41.142Z",
+  "updatedAt": "2026-12-19T19:22:21.998Z",
   "branch": "the-board-writes-cards-as-markdown-named-id",
+  "pullRequest": 662,
   "comments": [
     {
       "at": "2026-12-19T18:32:14.464Z",
@@ -23,8 +24,12 @@
     {
       "at": "2026-12-19T19:21:41.142Z",
       "body": "Built on step 1's branch, with its review fixes merged in. The writer writes every card as Markdown at cards/<id8>-<slug>.md or archive/<YYYY-MM>/ by a finishedAt kept only in the file, and its first write converts the JSON. Real-git tests pass: the old JSON branch merges with main's conversion both ways, and two branches each archiving a different card merge cleanly. Measured on 635 cards: a Markdown read took 65 ms against 6 ms for JSON, and a write that changed nothing took 94 ms. A per-folder parse/serialize memo brings these to 5 ms and 11 ms. cardsAt's git show per card takes 1.2 s per ref; left as it is. pnpm check passes (6104 tests)."
+    },
+    {
+      "at": "2026-12-19T19:22:21.917Z",
+      "body": "Pull request #662 opened: Write cards as Markdown named by short id and title, archive finished ones by month https://github.com/naeemba/dashboard/pull/662"
     }
   ],
-  "column": "Doing",
-  "order": 7
+  "column": "Review",
+  "order": 10
 }
