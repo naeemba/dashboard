@@ -76,6 +76,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   Enter, then it is shown highlighted as the language its extension (or, with
   none, its name) names, each line numbered; a language the highlighter does not
   know is shown as plain text, numbered.
+- Given a file link with a line on the Claude screen (`src/main.ts:42`), when you
+  click it, then the viewer opens on that line, centred, with the folds that
+  hid it opened, and lights it a moment; a markdown file, a pretty-printed JSON
+  one or a line past the end opens at the top.
 - Given a `.png`, `.jpg`, `.gif` or `.webp` file, when you press Enter, then the
   viewer shows the image, no wider than the window.
 - Given a binary file, or one over 2 MB, when you press Enter, then the viewer

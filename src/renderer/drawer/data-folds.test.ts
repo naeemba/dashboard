@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allToggled, dataKey, dataKeysLine, dataStep, dataView, enclosingHeader, FOLD_SIZE_LIMIT, OPEN_LINE_LIMIT, shownLines, splitLines, startClosed, walkedRows } from './data-folds';
+import { allToggled, dataKey, dataKeysLine, dataStep, dataView, enclosingHeader, FOLD_SIZE_LIMIT, OPEN_LINE_LIMIT, revealedLine, shownLines, splitLines, startClosed, walkedRows } from './data-folds';
 
 const YAML = [
   '# projects',      // 0
@@ -105,6 +105,17 @@ describe('folding', () => {
   it('closes all while any is open, and opens all once every one is closed', () => {
     expect(allToggled(view, new Set([1]))).toEqual(new Set([1, 5, 6]));
     expect(allToggled(view, allToggled(view, new Set()))).toEqual(new Set());
+  });
+
+  it('opens on a link\'s line, the closed folds holding it opened and the others left closed', () => {
+    expect(revealedLine(view, new Set([1, 5, 6]), 8)).toEqual({ line: 7, closed: new Set([1]) });
+    expect(revealedLine(view, new Set([1]), 2)).toEqual({ line: 1, closed: new Set([1]) });
+  });
+
+  it('opens at the top with no line, one past the end, or a pretty-printed JSON doc', () => {
+    const closed = new Set([1]);
+    for (const line of [undefined, 0, 12]) expect(revealedLine(view, closed, line)).toEqual({ line: null, closed });
+    expect(revealedLine(dataView('{"a":1}', 'json'), closed, 1).line).toBeNull();
   });
 
   it('finds the innermost fold a line sits in', () => {

@@ -2,7 +2,7 @@ import { icon } from '../app/icons';
 import { viewerOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
-import { dataKey, dataKeysLine, dataStep, dataView, shownLines, startClosed, type DataRow } from './data-folds';
+import { dataKey, dataKeysLine, dataStep, dataView, revealedLine, shownLines, startClosed, type DataRow } from './data-folds';
 import { editRow } from './doc-viewer';
 
 // A text file, highlighted and its lines numbered, on the sheet the markdown viewer uses; a YAML or JSON
@@ -11,13 +11,15 @@ import { editRow } from './doc-viewer';
 // A folds or unfolds them all. A click on a fold line moves the highlight there and folds it, as Enter
 // does (conventions-rule-1). What folds, what is open and what each key does is data-folds.ts's.
 // `extra` is a key of the caller's that the viewer hears and names on its keys line: `<binding> <label>`.
+// `line`, a file link's (1-based), opens the viewer on it centred and marks it a moment.
 export type ViewerKey = { binding: string; label: string; run(): void };
 export function dataOverlay(
-  name: string, text: string, language: string, edit: (() => void) | null, extra?: ViewerKey,
+  name: string, text: string, language: string, edit: (() => void) | null, extra?: ViewerKey, line?: number,
 ): void {
   const view = dataView(text, language);
   const hasFolds = view.folds.size > 0;
-  let closed: ReadonlySet<number> = startClosed(view);
+  const target = revealedLine(view, startClosed(view), line);
+  let closed = target.closed;
   let current: DataRow | null = edit === null ? (view.folds.keys().next().value ?? null) : 'edit';
 
   const keysLine = dataKeysLine(hasFolds, edit !== null) + (extra === undefined ? '' : ` · ${extra.binding} ${extra.label}`);
@@ -114,6 +116,15 @@ export function dataOverlay(
     if (edit !== null) editing();
   });
   draw();
+  if (target.line !== null) mark(lineElement(target.line));
+}
+
+// Centred, after draw's highlight has scrolled the top row into sight; the mark is a fading
+// background, so nothing is left to take down.
+function mark(item: HTMLElement): void {
+  item.scrollIntoView({ block: 'center' });
+  item.classList.add('marked');
+  item.addEventListener('animationend', () => item.classList.remove('marked'), { once: true });
 }
 
 // The file's own line number, which a fold leaves as it was.

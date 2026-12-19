@@ -158,6 +158,18 @@ export function allToggled(view: DataView, closed: ReadonlySet<number>): Set<num
   return new Set(headers.some((header) => !closed.has(header)) ? headers : []);
 }
 
+// A link's line (1-based, `main.ts:42`) in the viewer: its index, and the folds that hid it opened.
+// Null when the view does not draw the file's own lines (JSON, pretty-printed) or the file is shorter,
+// and the viewer opens at the top as it would with no line.
+export function revealedLine(
+  view: DataView, closed: ReadonlySet<number>, line: number | undefined,
+): { line: number | null; closed: ReadonlySet<number> } {
+  const at = (line ?? 0) - 1;
+  if (!view.numbered || at < 0 || at >= view.lines.length) return { line: null, closed };
+  const holding = new Set([...view.folds.values()].filter((fold) => fold.header < at && at <= fold.to).map((fold) => fold.header));
+  return { line: at, closed: new Set([...closed].filter((header) => !holding.has(header))) };
+}
+
 // The fold a line sits inside, innermost first: the last in the doc's order that holds it.
 export function enclosingHeader(view: DataView, line: number): number | null {
   return [...view.folds.values()].filter((fold) => fold.header < line && line <= fold.to).at(-1)?.header ?? null;
