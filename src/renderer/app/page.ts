@@ -5,6 +5,7 @@ import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, Project, WorkerState, WorktreeEntry } from '../../shared/app/bridge';
 import { createChatView, type ChatView } from '../chat/chat-view';
+import { openInViewer } from '../drawer/open-in-viewer';
 import type { CommandView } from '../manager/command-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
@@ -630,6 +631,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       onNotice: (message) => options.onNotice(`chat:${key}`, message),
       onWaiting: options.onChanged,
       showEditor: () => options.showEditor(page),
+      openFile: (file, folder) => openInViewer(options.bridge, folder ?? page.project.path, file, (message) => options.onNotice(`chat:${key}`, message)),
       withdrawKey: () => options.settings().keys['claude-workers-withdraw'] ?? null,
       goToPane(id) {
         if (panesById.has(id)) options.goToPane(id);

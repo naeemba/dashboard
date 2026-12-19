@@ -12,3 +12,5 @@
   terminal (workers-decision-8)
 - 2026-11-29 — A refused doc read names the folders and kinds it checked, built from the roots
   and `DOC_KIND_NAMES` rather than a copy (errors-rule-1)
+- 2026-12-19 — The drawer is a strip of tools, Sessions and an Explorer of every file git sees;
+  the viewer opens any file (drawer-decision-6)

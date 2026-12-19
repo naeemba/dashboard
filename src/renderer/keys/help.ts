@@ -53,9 +53,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
   claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and job cards the unfold key '
-    + 'opens. Paste keys copy a paste box, rich or markdown. A slash lists commands, @ files. The '
-    + 'task key enters the task panel, the workers key lists workers. The foot shows usage and cache '
-    + 'warmth; the context and usage keys list them.',
+    + 'opens. File paths open in the viewer. Paste keys copy a paste box, rich or markdown. A slash lists '
+    + 'commands, @ files. The task key enters the task panel, the workers key lists workers. The foot '
+    + 'shows usage and cache warmth.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. The refresh key reads the four '
     + 'cards above the strip now rather than at the next half hour.',
@@ -64,8 +64,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',
   projects: 'The first tab is the manager; every tab after it is a project, dragged to reorder. '
     + 'Worker shells run in a pane host outside the app, so a quit or crash leaves them running. The close '
-    + 'key takes a project away, refused while a worker runs something. The drawer lists the '
-    + 'project\'s docs, YAML and JSON foldable, and its conversations.',
+    + 'key takes a project away, refused while a worker runs something. Drawer tools: Sessions, its '
+    + 'conversations; Explorer, its files, each opening in a viewer.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',

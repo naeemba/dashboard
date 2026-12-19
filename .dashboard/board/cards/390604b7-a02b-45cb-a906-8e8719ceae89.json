@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-13T15:46:03.701Z",
-  "updatedAt": "2026-12-19T20:19:27.936Z",
-  "column": "Todo",
-  "order": 0
+  "updatedAt": "2026-12-19T20:25:20.282Z",
+  "branch": "rtl-blocks-in-the-chat-a-rtl-fence-like-pas",
+  "column": "Doing",
+  "order": 1
 }

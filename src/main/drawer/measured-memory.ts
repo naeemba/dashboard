@@ -1,5 +1,5 @@
 // The memory files the latest measure of each project's session named: its CLAUDE.md files and the
-// memory files Claude Code loaded. The context popup opens them in the doc viewer, so docs:read takes
+// memory files Claude Code loaded. The context popup opens them in the doc viewer, so files:read takes
 // exactly these paths besides its own roots, and nothing else; a measure replaces what the one before
 // it named, so a file the session dropped stops opening.
 const named = new Map<string, ReadonlySet<string>>();
