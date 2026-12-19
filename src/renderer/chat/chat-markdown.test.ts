@@ -88,6 +88,13 @@ describe('the direction of drawn text', () => {
     expect(html).toContain('<blockquote dir="auto">');
   });
 
+  it('directs only the outermost block, so a loose list and a quote take their direction from their text', () => {
+    const html = renderMarkdown('- مورد یک\n\n- مورد دو\n\n> نقل\n>\n> دوم');
+    expect(html).toContain('<ul dir="auto">\n<li><p>مورد یک</p>');
+    expect(html).toContain('<blockquote dir="auto">\n<p>نقل</p>');
+    expect(html.match(/dir=/g)).toHaveLength(2);
+  });
+
   it('leaves a code block and the text in it alone', () => {
     const html = renderMarkdown('```html\n<p>hi</p>\n```');
     expect(html).not.toContain('dir=');

@@ -72,16 +72,16 @@ const marked = new Marked({
   },
 });
 
-// The opening tag of a block of prose that names no direction yet. Raw HTML in the text is escaped,
-// so a `<` here is always a tag the renderer wrote. A list item takes its list's: `dir="auto"` skips
-// a child that names its own, so items that each did left their list with no letter to go by, laid
-// out left to right with every bullet past the right edge.
-const PROSE_BLOCK = /<(p|h[1-6]|ul|ol|blockquote|table)(?=[\s>])(?![^>]*\sdir=)/g;
+// The opening tag of a block of prose, at the start of one top-level block's HTML. Only the outermost
+// block is given a direction, and what it holds inherits it: `dir="auto"` skips a child that names
+// its own, so a list whose items, or a loose list's paragraphs, each did had no letter left to go by,
+// laid out left to right with every bullet past the right edge.
+const PROSE_BLOCK = /^<(p|h[1-6]|ul|ol|blockquote|table)(?=[\s>])/;
 
-// Each block of prose given a direction. `auto` lays a paragraph out by its first strong letter, so
-// one in Persian reads right to left with its punctuation on the left, without any fence; an rtl
-// paste box gives `rtl` to every block, which a paragraph opening on a Latin word needs
-// (chat-decision-21). A block already directed keeps its own: an rtl box inside a message.
+// Each top-level block of prose given a direction. `auto` lays a paragraph out by its first strong
+// letter, so one in Persian reads right to left with its punctuation on the left, without any fence;
+// an rtl paste box gives `rtl` to every block, which a paragraph opening on a Latin word needs
+// (chat-decision-21). The box itself is a `div`, so its own blocks keep the direction it gave them.
 function directed(html: string, direction: TextDirection): string {
   return html.replace(PROSE_BLOCK, `<$1 dir="${direction}"`);
 }
@@ -95,7 +95,7 @@ export function renderMarkdown(
   marked.walkTokens(tokens, (token) => {
     if (token.type === 'image' && Object.hasOwn(images, token.href)) token.href = images[token.href];
   });
-  return directed(marked.parser(tokens), direction);
+  return tokens.map((token) => directed(marked.parser([token]), direction)).join('');
 }
 
 // A click on a link in rendered markdown opens it in the browser, never in the window.

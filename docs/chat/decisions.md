@@ -496,8 +496,10 @@ order around it.
   first letter (`src/renderer/app/index.css`), so inside an rtl box that is turned off for
   `isolate`, and outside one `dir="auto"` is the exception to that file's "the alignment stays
   put": a Persian paragraph is aligned right.
-- **On the list, not its items.** `dir="auto"` skips a child naming its own direction, so items that
-  each did left their list with no letter to go by: laid out left to right, every bullet past the
-  right edge.
+- **On the outermost block, not what it holds.** `dir="auto"` skips a child naming its own
+  direction, so a list whose items, or a loose list's paragraphs, each did had no letter left to go
+  by: laid out left to right, every bullet past the right edge. Each top-level block is rendered on
+  its own and only its opening tag is directed. A Persian block is pushed to the right edge of the
+  entry, which stays left to right, so it lines up with the list under it.
 - **Every screen at once.** The direction is added where markdown becomes HTML, so main's chat,
   workers' screens, a /btw answer, a streaming reply and the docs viewer all get it.
