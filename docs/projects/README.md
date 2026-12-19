@@ -140,21 +140,24 @@ asks again with the close itself, so a pane that took an agent while the
 question was up still stops it.
 
 The drawer, the button at the left of the tabs or its key, opens on the left of
-a project's page and pushes the panes aside. It lists two things: the markdown
-under the project's docs/ folder as a tree, and the Claude conversations the app
-started for it — main, every worker, every card's agent — newest first, fifty at
-a time with a Load more row at the bottom. Type to filter both, which finds a
-doc inside a closed folder too; the arrows walk the rows, Right opens a folder
-and Left closes it, and Enter on a folder does either. Enter on a doc shows it
-rendered, full screen: the arrows scroll it, Enter on its Edit row opens it in
-the project's nvim, Escape goes back to the drawer. Enter on a session resumes
-it in a new worker pane, in the folder it ran in, and is refused while it still
-runs somewhere. F2 renames a session. Escape or the key again closes the drawer,
-and closed it takes no room at all; open, it stays open on every tab and lists
-the page in front. On the manager's page the button is there too and the drawer
-lists the markdown under ~/.dashboard and ~/.claude, a folder read when you open
-it, so the filter finds only what is in the folders opened; a doc there has no
-Edit row, since the manager has no nvim. The sessions are the manager's own.
+a project's page and pushes the panes aside. A strip down its left edge holds
+its tools, each with its own key and its icon a click away. Sessions lists the
+Claude conversations the app started for the project — main, every worker,
+every card's agent — newest first, fifty at a time with a Load more row at the
+bottom; Enter resumes one in a new worker pane, in the folder it ran in, refused
+while it still runs somewhere, and F2 renames it. Explorer lists every file git
+sees as a tree, never a secrets file such as `.env`. Type to filter the tool
+shown, which finds a file inside a closed folder too; the arrows walk the rows,
+Right opens a folder and Left closes it, and Enter on a folder does either.
+Enter on a file shows it full screen: markdown rendered, other text highlighted
+with its lines numbered, an image as itself; the arrows scroll it, Enter on its
+Edit row opens it in the project's nvim, Escape goes back to the drawer. Escape
+or the key again closes the drawer, and closed it takes no room at all; open, it
+stays open on every tab and lists the page in front. On the manager's page the
+button is there too and Explorer lists the files under ~/.dashboard and
+~/.claude, a folder read when you open it, so the filter finds only what is in
+the folders opened; a file there has no Edit row, since the manager has no nvim.
+The sessions are the manager's own.
 
 The project list has one more row at the bottom, Connect to a host: another
 Dashboard, on another machine, that has a port and a token in its settings.

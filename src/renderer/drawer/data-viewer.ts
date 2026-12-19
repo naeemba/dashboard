@@ -3,20 +3,20 @@ import { viewerOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { dataKey, dataKeysLine, dataStep, dataView, shownLines, startClosed, type DataRow } from './data-folds';
-import type { DataKind } from '../../shared/drawer/drawer';
 import { editRow } from './doc-viewer';
 
-// A YAML or JSON doc, highlighted, on the sheet the markdown viewer uses, with every object and array
-// that spans lines foldable. The rows the arrows walk are the Edit row, when there is one, and the lines
-// that fold; Enter edits on the first and folds or unfolds on the others, Right and Left unfold and fold,
+// A text file, highlighted and its lines numbered, on the sheet the markdown viewer uses; a YAML or
+// JSON one with every object and array that spans lines foldable, and JSON, drawn pretty-printed,
+// unnumbered. The rows the arrows walk are the Edit row, when there is one, and the lines that fold;
+// Enter edits on the first and folds or unfolds on the others, Right and Left unfold and fold,
 // A folds or unfolds them all. A click on a fold line moves the highlight there and folds it, as Enter
 // does (conventions-rule-1). What folds, what is open and what each key does is data-folds.ts's.
 // `extra` is a key of the caller's that the viewer hears and names on its keys line: `<binding> <label>`.
 export type ViewerKey = { binding: string; label: string; run(): void };
 export function dataOverlay(
-  name: string, text: string, kind: DataKind, edit: (() => void) | null, extra?: ViewerKey,
+  name: string, text: string, language: string, edit: (() => void) | null, extra?: ViewerKey,
 ): void {
-  const view = dataView(text, kind);
+  const view = dataView(text, language);
   const hasFolds = view.folds.size > 0;
   let closed: ReadonlySet<number> = startClosed(view);
   let current: DataRow | null = edit === null ? (view.folds.keys().next().value ?? null) : 'edit';
@@ -49,6 +49,7 @@ export function dataOverlay(
     code.innerHTML = view.lines[line];
     const folded = document.createElement('span');
     folded.className = 'data-folded';
+    if (view.numbered) item.append(lineNumber(line));
     item.append(marker, code, folded);
     if (view.folds.has(line)) {
       item.classList.add('foldable');
@@ -114,6 +115,14 @@ export function dataOverlay(
     if (edit !== null) editing();
   });
   draw();
+}
+
+// The file's own line number, which a fold leaves as it was.
+function lineNumber(line: number): HTMLElement {
+  const number = document.createElement('span');
+  number.className = 'data-number';
+  number.textContent = String(line + 1);
+  return number;
 }
 
 // The manager's viewer has no Edit row, so the keys line stands alone where it would be.

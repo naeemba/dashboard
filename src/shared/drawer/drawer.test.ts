@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { docKind } from './drawer';
+import { fileLanguage } from './drawer';
 
-describe('docKind', () => {
-  it('names markdown, YAML and JSON by extension, any case, and nothing else', () => {
-    expect(['a/README.md', 'p.YAML', 'p.yml', '.claude/settings.json', 'shot.png', 'Makefile', 'a.md/x'].map(docKind))
-      .toEqual(['markdown', 'yaml', 'yaml', 'json', null, null, null]);
+describe('fileLanguage', () => {
+  it('names a file by its extension, any case, and one with none by its whole name', () => {
+    expect(['a/README.md', 'p.YAML', 'p.yml', '.claude/settings.json', 'src/main.ts', 'Makefile', '.gitignore', 'a.md/x'].map(fileLanguage))
+      .toEqual(['markdown', 'yaml', 'yaml', 'json', 'ts', 'makefile', 'gitignore', 'x']);
   });
 });

@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:11:16.106Z",
-  "updatedAt": "2026-12-19T19:07:59.433Z",
+  "updatedAt": "2026-12-19T20:32:29.568Z",
   "branch": "file-paths-in-the-claude-screen-s-messages",
   "pullRequest": 655,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-19T19:07:59.433Z",
       "body": "Review loop converged in 3 rounds, ready to merge. Round 1 fixed 5 findings: null-answered paths are now asked again, file links work in the agent conversation log, secrets are judged relative to the folder the file was found in, and two nits. Round 2 fixed 1: a call's null path is asked again once its result is drawn. Nothing rejected and nothing open. The updated base (#653) merged in cleanly as 0db72466; the shared holdsSecrets predicate covers .envrc here too. Scope unchanged."
+    },
+    {
+      "at": "2026-12-19T20:32:29.528Z",
+      "body": "Pull request #655 merged: File paths in the Claude screen's messages open the file in the viewer https://github.com/naeemba/dashboard/pull/655"
     }
   ],
-  "column": "Review",
-  "order": 4
+  "column": "Done",
+  "order": 560
 }

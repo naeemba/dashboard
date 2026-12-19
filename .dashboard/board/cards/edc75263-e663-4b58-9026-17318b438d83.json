@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:10:58.232Z",
-  "updatedAt": "2026-12-19T18:53:29.958Z",
+  "updatedAt": "2026-12-19T20:29:27.247Z",
   "branch": "the-drawer-becomes-an-activity-bar-sessions",
   "pullRequest": 653,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-19T18:53:29.958Z",
       "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 7 (submodule folders listed as files, silent tool switch on a hidden drawer, .envrc missed by the secrets rule, superseded decisions marked, 3 nits); round 2 fixed 2 (folder-symlink message wording, unexported DrawerKeyFlags). Nothing open, no conflicts, CI green on the head commit. Still owed by hand: the narrow/wide window check in the app."
+    },
+    {
+      "at": "2026-12-19T20:29:27.218Z",
+      "body": "Pull request #653 merged: The drawer becomes a strip of tools: Sessions, and an Explorer of every project file https://github.com/naeemba/dashboard/pull/653"
     }
   ],
-  "column": "Review",
-  "order": 2
+  "column": "Done",
+  "order": 558.5
 }

@@ -120,7 +120,7 @@ describe('mapShortcut', () => {
     expect(mapShortcut(key({ code: 'Backspace', metaKey: true, ctrlKey: true }), mac, 'terminals')).toBeNull();
     expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true }), mac)).toEqual({ kind: 'project-picker' });
     expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true, altKey: true }), mac)).toBeNull();
-    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true, shiftKey: true }), mac)).toBeNull();
+    expect(mapShortcut(key({ code: 'KeyS', ctrlKey: true, metaKey: true }), mac)).toBeNull();
   });
 
   it('leaves an unbound combination alone, so copy, paste and the window switcher still work', () => {

@@ -20,7 +20,7 @@ import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
 import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
-import { matchesBinding, type KeyInput } from '../shared/keys/binding';
+import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
 import { escapeDrag } from './panes/pane-arrangement-view';
 import { failureText } from '../shared/errors/failure';
@@ -130,7 +130,7 @@ let activeIndex = 0;
 const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
-  isToggle: (event) => matchesBinding(event, settings.keys['project-drawer'] ?? null),
+  binding: (name) => settings.keys[name] ?? null,
   // The viewer's Edit: a doc opens where a path a pane printed opens, the project's nvim.
   openDoc: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }),
   report: (message) => showError('drawer', message),
@@ -652,7 +652,7 @@ function apply(action: Action): void {
   if (action.kind === 'settings') return showSettings();
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
-  if (action.kind === 'project-drawer') return drawer.toggle();
+  if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
   if (action.kind === 'window-zoom') {
     const zoom = nextZoom(settings.zoom, action.direction);
     const said = `Zoom ${Math.round(zoom * 100)}%`;

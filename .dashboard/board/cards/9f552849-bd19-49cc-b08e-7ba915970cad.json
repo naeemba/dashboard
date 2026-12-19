@@ -5,7 +5,14 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-19T19:25:08.439Z",
-  "updatedAt": "2026-12-19T20:19:34.964Z",
-  "column": "Todo",
-  "order": 1
+  "updatedAt": "2026-12-19T20:26:21.205Z",
+  "branch": "background-task-test-fixture-does-not-match",
+  "comments": [
+    {
+      "at": "2026-12-19T20:26:21.205Z",
+      "body": "Stopped before a PR: depends on #652. The fixture fix (listing with no tool_use_id, description 'Land pull request 635' on both messages) fails on main: call stays null, because main's merged() in src/shared/chat/chat-tasks.ts drops the tool_use_id the task_started brings. Only #652 (ea111061) carries it. The fixture change belongs in #652 itself (it is that PR's review comment, same file, the test just above ea111061's), or here once #652 is merged."
+    }
+  ],
+  "column": "Doing",
+  "order": 3
 }

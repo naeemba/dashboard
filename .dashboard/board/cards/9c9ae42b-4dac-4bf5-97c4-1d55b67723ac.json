@@ -5,7 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-14T12:57:50.850Z",
-  "updatedAt": "2026-12-19T20:19:40.783Z",
-  "column": "Todo",
-  "order": 4
+  "updatedAt": "2026-12-19T20:35:33.490Z",
+  "branch": "settings-saves-from-the-window-can-put-back",
+  "pullRequest": 666,
+  "comments": [
+    {
+      "at": "2026-12-19T20:35:33.435Z",
+      "body": "Pull request #666 opened: Tell the window about settings main saves on its own https://github.com/naeemba/dashboard/pull/666"
+    }
+  ],
+  "column": "Review",
+  "order": 13
 }
