@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-19T18:43:28.294Z",
-  "updatedAt": "2026-12-19T20:19:42.539Z",
-  "column": "Todo",
-  "order": 5
+  "updatedAt": "2026-12-19T20:26:42.653Z",
+  "branch": "the-prompt-box-s-file-list-ranks-files-apar",
+  "column": "Doing",
+  "order": 4
 }
