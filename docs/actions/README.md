@@ -127,7 +127,10 @@ Neither door holds any of the logic; each only asks.
 - **settings.write** (`settings:write`, launch's host token, a remote join
   saving its address): the settings' one writer. Keeps the change as main's
   live copy with the shell it picks, then writes the file; a pane already
-  running keeps its shell. The launch tidy (`tidySettingsFile`,
+  running keeps its shell. A save main makes on its own (launch's host token,
+  a remote join) is told to the window even when refused, since its copy is
+  what its next save writes whole; the screen's own `settings:write` is not
+  echoed back. The launch tidy (`tidySettingsFile`,
   `settings-store.ts`) still rewrites the file's own lines outside it.
 - **settings.cap** and **settings.pace** (`dashboard budget --cap`, `--pace`):
   the budget limit written into settings.json from outside the app, every other
@@ -255,7 +258,8 @@ Folder: `src/main/actions/`.
   when it is refused
 - `session/conversation-ports.ts` — what reset, resume, branch and rewind ask of
   the session: the slot's conversation, never which kind of slot it is
-- `settings/settings-actions.ts` — main's wiring: settings.write and the screen's `settings:write`
+- `settings/settings-actions.ts` — main's wiring: settings.write, the screen's `settings:write`, and
+  telling the window of main's own saves
 - `settings/write.ts`, `settings/adopt.ts`, `settings/budget.ts`
 - `src/shared/board/column-entry.ts` — the transition table
 
