@@ -157,10 +157,10 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
       return { id: card.id, previous: was?.column === column.name ? storedOrder(was.order) : undefined };
     }));
     column.cards.forEach((card, index) => {
-      const stored = { ...card, column: column.name, order: orders[index] };
+      const storedCard = { ...card, column: column.name, order: orders[index] };
       const path = previous.get(card.id)?.path;
-      if (path !== undefined && isMarkdownCardPath(path)) wanted.set(path, cardToMarkdown(stored));
-      else wanted.set(`${CARDS_FOLDER}/${cardFileName(card.id)}`, `${JSON.stringify(stored, null, 2)}\n`);
+      if (path !== undefined && isMarkdownCardPath(path)) wanted.set(path, cardToMarkdown(storedCard));
+      else wanted.set(`${CARDS_FOLDER}/${cardFileName(card.id)}`, `${JSON.stringify(storedCard, null, 2)}\n`);
     });
   }
 
