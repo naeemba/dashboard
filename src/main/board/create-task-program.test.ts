@@ -154,7 +154,7 @@ describe('runCreateTask', () => {
   it('names a remote it cannot find a default branch on', async () => {
     const checkout = clone(remote(), true);
     expect(await run(checkout, '--title', 'x', '--remote', 'nope')).toEqual({
-      code: 1, stdout: '', stderr: 'create-task: cannot work out which branch on nope is the main one; name it with `dashboard project set <project> --base <branch>`\n',
+      code: 1, stdout: '', stderr: 'create-task: cannot work out which branch on nope is the main one; name it with `dashboard project set <project> --base <branch>` (or <remote>/<branch>)\n',
     });
   });
 
