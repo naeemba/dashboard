@@ -73,8 +73,8 @@ right](docs/screenshots/terminals.png)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
-  on, `dashboard pr land` merges it once CI is green, and merges again when only board commits moved
-  the base meanwhile; a failed check is printed as the failing tests, each said to be in the diff or
+  on, `dashboard pr land` merges it once CI is green, and starts over when another merge moved the
+  base under it; a failed check is printed as the failing tests, each said to be in the diff or
   not. Agents edit the board only through the `board` command. Enter or a click opens a card's
   window, with its subtasks and comments; t renames it.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)

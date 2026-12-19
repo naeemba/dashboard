@@ -29,7 +29,10 @@ moved head is waited on from the start, after a line `the head moved from <old> 
 the wait; waiting on <new>`, and the verdict names the commit whose checks it watched. Then it runs
 `gh pr merge --merge --match-head-commit <sha>`. No checks reported, or checks that all skipped
 (`SKIPPED` or `NEUTRAL`, which `gh pr checks` passes), is asked once more a minute later; a check
-still queued or running once the watch ends is watched again a minute on. The minute after no
+still queued or running once the watch ends is watched again a minute on, and so is a workflow run
+on the head that reported no check yet (`gh run list --commit <sha>` says it is not completed): a
+run queued behind a busy self-hosted runner reports none until a runner takes it, and was refused as
+CI that never started. The minute after no
 checks reported is skipped on a ready pull request where nothing is coming (`nothingToStart`): no
 workflow would run on the change, no outside service reported on the merged pull requests, and the
 head commit is over a minute old, so a service installed since those merged has had its minute. A
@@ -51,13 +54,11 @@ Anything else is refused, since CI that never started on the commit is not a pas
 (command-decision-7, command-decision-14); a workflow that should have run is named in the
 refusal. A merge call that fails is read back from the pull request: merged at the noted commit is
 reported merged (the merge went through and only gh's answer was lost). One GitHub refused with
-`Base branch was modified`, because a board write committed to the base between the land's read
-of it and the merge, is merged again 10 seconds on, at most `BASE_MOVED_TRIES` times, when every
-file the base changed since (GitHub's compare from the base commit read just before the merge) is
-under `.dashboard/`, which never changes what CI tested (`base-moved.ts`); a base that gained
-anything else, was rewritten, or could not be compared stops the land as before, the refusal naming
-why. The pull request's `baseRefOid` is not that commit: it is the base at the last push, so code
-main gained during the checks would stop a land that, with no race, merges it in anyway.
+`Base branch was modified`, because another land or a board write committed to the base just
+before the merge, starts the land over 10 seconds on, at most `BASE_MOVED_TRIES` times, after a line
+`main moved under the merge of <sha>; waiting on 12 again`: the head read again, waited on (at
+once, when its checks already passed) and merged, as for a moved head (`base-moved.ts`,
+command-decision-18).
 A network error on any gh call, `error connecting to api.github.com` and a TLS handshake timeout
 among them, is tried again for about four minutes, each wait longer (`RETRY_WAITS_MS`), and is
 never read as a failed check (only gh's own lines are read, never a check row's description); one
@@ -81,25 +82,30 @@ there. Both `pr wait` and `pr land` then resolve it without an agent (`pushClean
 tree is committed onto the head with the base as second parent (`git commit-tree`, no checkout
 touched), pushed to the branch with a lease on the head it merged, so git refuses a branch anybody
 pushed to since or a fork's branch the project's remote lacks, and the new head waited on as after
-a hand-off, printing `merged origin/main into fix-it cleanly at <sha> and pushed it`. The verdict
-after it, a conflict's files too, ends `a merge of main was pushed to fix-it, so pull fix-it before
-pushing to it again`, since it is the only line the session reads. A clean merge that could not be
-pushed ends `GitHub says it conflicts with main, but git merges it cleanly — …`, never `git could
-not name the files`.
-`pr wait <n>` is the same wait, retries and conflict check without the merge, ending `checks
-passed on <sha>`; both refuse a draft no checks start on, since a repository's CI may skip one, and
-wait on a draft whose checks run, as this repository's do; a worker waiting on
-its own pull request's CI runs it instead of a `sleep` and `gh run view` loop, which died on a TLS
-timeout. The wait is as long as CI takes: main runs it in the background at
-the longest timeout, and runs it again if that limit stops it. Once merged, the checkout on the base
+a hand-off, printing `merged origin/main into fix-it cleanly at <sha> and pushed it`. A land that
+met the conflict only once the head's checks had passed (GitHub refused the merge) merges that
+pushed merge without waiting on its checks, when its first parent is the head they passed on: its
+verdict ends `its checks passed on <sha>, before main was merged into it`. Waiting on them again put
+the head at the back of a one-runner queue each time main moved, and two lands ran out at two hours
+(command-decision-18). A base whose rules require the checks on every head refuses that merge, and
+the land waits on them. The verdict after it, a conflict's files too, ends
+`a merge of main was pushed to fix-it, so pull fix-it before pushing to it again`, since it is the
+only line the session reads. A clean merge that could not be pushed ends
+`GitHub says it conflicts with main, but git merges it cleanly — …`, never
+`git could not name the files`. `pr wait <n>` is the same wait, retries and conflict check without
+the merge, ending `checks passed on <sha>`; both refuse a draft no checks start on, since a
+repository's CI may skip one, and wait on a draft whose checks run, as this repository's do; a
+worker waiting on its own pull request's CI runs it instead of a `sleep` and `gh run view` loop,
+which died on a TLS timeout. The wait is as long as CI takes: main runs it in the background at the
+longest timeout, and runs it again if that limit stops it. Once merged, the checkout on the base
 branch, the project's folder or whichever worktree of its repository has it (`git worktree list`),
-fetches the base's remote and merges `<remote>/<base>` `--ff-only`, as a ship does, when no
-tracked file outside `.dashboard/` is changed there (`blockingChanges`, as a ship reads it); a
-second line says it was fast-forwarded, or why not, naming the changed files, above the verdict,
-and never fails the land, not even when git cannot run. A flag where the pull request goes
-(`pr land --help`) never reaches gh as the pull request. It is a merge by whoever runs it, so
-`review.autoMerge` does not gate it, and it is not in the rules the app allows every session
-(command-decision-5). It needs gh, never the app.
+fetches the base's remote and merges `<remote>/<base>` `--ff-only`, as a ship does, when no tracked
+file outside `.dashboard/` is changed there (`blockingChanges`, as a ship reads it); a second line
+says it was fast-forwarded, or why not, naming the changed files, above the verdict, and never fails
+the land, not even when git cannot run. A flag where the pull request goes (`pr land --help`) never
+reaches gh as the pull request. It is a merge by whoever runs it, so `review.autoMerge` does not
+gate it, and it is not in the rules the app allows every session (command-decision-5). It needs gh,
+never the app.
 
 `pr create`, `pr ready <n> [--undo]` and `pr comment <n> --body <text>` (or `--body-file <file>`,
 `-F`, `-` for standard input, as gh reads it) are gh's verbs made safe
@@ -371,9 +377,10 @@ Folders: `src/main/command/`.
   `pull-request-program.ts`; the one read of a pull request's head (its state, base, checks and
   whether GitHub says it conflicts) that `ready`, `wait` and `land` share, with a pull request's
   place from its url and the gh words for its changed files: `pull-request-head.ts`;
-  whether a base that moved under a land gained only board commits, so it merges again:
-  `base-moved.ts`, `base-moved.test.ts`; whether a workflow would start on the pull request, when
-  no check did: `workflow-triggers.ts`, `workflow-triggers.test.ts`; what a failed check prints (its
+  a merge refused because the base moved under it, which starts the land over:
+  `base-moved.ts`, `base-moved.test.ts`; a land's clean merge of the base merged without waiting on
+  CI again: `clean-merge-land.test.ts`; whether a workflow would start on the pull request, when no
+  check did: `workflow-triggers.ts`, `workflow-triggers.test.ts`; what a failed check prints (its
   name and link, its job's log lines naming a test, each test file in the diff or not):
   `failed-checks.ts`, `failed-checks.test.ts`; `create`, `ready` and `comment`:
   `pull-request-write-cli.ts`, `pull-request-write-cli.test.ts`; which gh answers are lost and how
@@ -451,9 +458,16 @@ Folders: `src/main/command/`.
   pull request is merged at the noted commit, when `pr land` reads it back, then it prints
   `merged 12 at <sha>`; still open, it tries the merge again, waiting longer each time, as long as
   `RETRY_WAITS_MS` lasts.
-- Given a board comment commits to main between `pr land 12`'s read of main and its merge, when
-  GitHub refuses the merge with `Base branch was modified`, then it merges again and prints `merged
-  12 at <sha>`; had main gained `src/a.ts` instead, it stops, naming `src/a.ts`, and exits 1.
+- Given another land merges into main just before `pr land 12` merges, when GitHub refuses the
+  merge with `Base branch was modified`, then it prints `main moved under the merge of <sha>;
+  waiting on 12 again`, reads and waits on the head again, and prints `merged 12 at <sha>`.
+- Given `pr land 12`'s checks passed and GitHub then calls it conflicting on a `history.md` that
+  `merge=union` merges cleanly, when the land pushes that merge, then it merges it without waiting
+  on CI again and prints `merged 12 at <merge>, its checks passed on <sha>, before main was merged
+  into it`.
+- Given a workflow run on the head is queued behind the only runner and no check is reported, when
+  `pr wait 12` asks again a minute on, then it keeps waiting until the run reports, never `no
+  checks reported … a minute on`.
 - Given a check fails, when `pr land` waits on it, then nothing is merged and it prints each failing
   check's name and link, its job's log lines naming a test or an assertion, and `<file>: in the
   diff` or `not in the diff` for each test file they name, never gh's repeated status table; the
