@@ -39,10 +39,11 @@ a move is only a move.
 Everything else edits the board's files alone. add prints the new card's id: ship or move it once
 add has answered, with that id, never in the same batch of calls.
 
-A board git tracks is read and written on the default branch of the project's remote (origin when
-there is one, else the only remote, else the one the local main, then master, tracks), from the
-project or any worktree, and the project's checkout is brought up to it. Offline, it is written here, with a warning. So no git pull, commit or push is
-needed before or after a board command: it does its own.
+A board git tracks is read and written on the default branch of the project's remote (the one
+\`project set --base <remote>/<branch>\` named, else origin when there is one, else the only
+remote, else the one the local main, then master, tracks), from the project or any worktree, and
+the project's checkout is brought up to it. Offline, it is written here, with a warning. So no git
+pull, commit or push is needed before or after a board command: it does its own.
 
 A card that will not be done is kept, not deleted: \`board move <id> Cancelled\` puts it in the
 Cancelled column after Done, which starts nothing.

@@ -96,8 +96,8 @@ describe('project add, set and remove', () => {
 
   // A GitLab project cut from develop, whose remote has no HEAD set, main or master.
   it('hands --base to the program as the project\'s folder and branch, beside any file change', () => {
-    expect(edit(['set', 'mandala', '--base', 'develop'])).toEqual({ ok: true, output: '', base: { folder: '/screensaver', branch: 'develop' } });
-    expect(edit(['set', 'crm', '--site', 'x', '--base', 'develop'])).toMatchObject({ ok: true, output: 'changed new-crm in projects.yaml', file: expect.stringContaining('site: x'), base: { folder: '/crm', branch: 'develop' } });
+    expect(edit(['set', 'mandala', '--base', 'develop'])).toEqual({ ok: true, output: '', base: { folder: '/screensaver', value: 'develop' } });
+    expect(edit(['set', 'crm', '--site', 'x', '--base', 'develop'])).toMatchObject({ ok: true, output: 'changed new-crm in projects.yaml', file: expect.stringContaining('site: x'), base: { folder: '/crm', value: 'develop' } });
     expect(edit(['set', 'crm', '--base', ' '])).toEqual({ ok: false, message: '--base needs a branch name' });
     expect(edit(['set', 'nobody', '--base', 'develop'])).toMatchObject({ ok: false, message: expect.stringContaining('no project is called nobody') });
   });
