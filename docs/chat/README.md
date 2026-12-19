@@ -164,9 +164,10 @@ terminal pane's paths are (`file-links.ts`). A relative path is looked for in th
 screen's own folder, a worker's worktree on its screen, and a finished worker's
 report in main's thread looks in that worker's worktree first. A path naming no
 file, and a secret file (`.env*`, credentials), stays plain text. A click, Alt+G
-on its entry, or Alt+O's letters open the file in the drawer's viewer. For now
-the viewer opens only what it opens from the drawer, a doc under `docs/`, and
-opens it at its top; anything else shows why it was refused.
+on its entry, or Alt+O's letters open the file in the drawer's viewer, read
+only, as a file of the folder it was found in, and at its top: the viewer has
+no way to scroll to a `:line` yet. A file outside every folder the screen knows
+(`/tmp/cg-index.log`) links but is refused, with the viewer's reason.
 
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own

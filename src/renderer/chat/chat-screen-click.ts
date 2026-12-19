@@ -5,7 +5,7 @@ import { imageOverlay } from '../app/overlay';
 
 export type ScreenClicks = {
   openPdf(tile: HTMLElement): void; goToPane(id: string): void; openExternal(url: string): void; openJobLog(id: string, log: string): void;
-  openFile(file: string, line?: number): void;
+  openFile(file: string, folder: string | null, line?: number): void;
 };
 
 // What a click on a conversation does, the main log's and an agent's alike: an image opens full size
@@ -30,7 +30,7 @@ export function screenClick(event: MouseEvent, clicks: ScreenClicks): void {
   if (file) {
     event.preventDefault();
     const line = file.dataset.line;
-    return clicks.openFile(file.dataset.file ?? '', line === undefined ? undefined : Number(line));
+    return clicks.openFile(file.dataset.file ?? '', file.dataset.folder ?? null, line === undefined ? undefined : Number(line));
   }
   const pane = target?.closest<HTMLElement>(`.${PANE_LINK}`);
   const link = target?.closest('a');

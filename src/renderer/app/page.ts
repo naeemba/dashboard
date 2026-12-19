@@ -631,7 +631,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       onNotice: (message) => options.onNotice(`chat:${key}`, message),
       onWaiting: options.onChanged,
       showEditor: () => options.showEditor(page),
-      openFile: (file, line) => openInViewer(options.bridge, page.project.path, file, line, (message) => options.onNotice(`chat:${key}`, message)),
+      openFile: (file, folder, line) => openInViewer(options.bridge, folder ?? page.project.path, file, line, (message) => options.onNotice(`chat:${key}`, message)),
       withdrawKey: () => options.settings().keys['claude-workers-withdraw'] ?? null,
       goToPane(id) {
         if (panesById.has(id)) options.goToPane(id);

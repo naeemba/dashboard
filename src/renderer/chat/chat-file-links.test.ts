@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import type { ChatFile } from '../../shared/app/bridge';
 import { doneReport } from '../../shared/workers/done-report';
 import { fileParts, reportFolder } from './chat-file-links';
 
 describe('fileParts', () => {
-  const files: Record<string, string> = {
-    'src/main/workers/project-brief.ts': '/p/src/main/workers/project-brief.ts',
-    '/tmp/cg-index.log': '/tmp/cg-index.log',
+  const files: Record<string, ChatFile> = {
+    'src/main/workers/project-brief.ts': { file: '/p/src/main/workers/project-brief.ts', folder: '/p' },
+    '/tmp/cg-index.log': { file: '/tmp/cg-index.log', folder: null },
   };
-  const found = (path: string): string | null => files[path] ?? null;
+  const found = (path: string): ChatFile | null => files[path] ?? null;
 
   it('links each path that names a file, with its line, and leaves the rest as text', () => {
     expect(fileParts('See src/main/workers/project-brief.ts:55 and /tmp/cg-index.log.', found)).toEqual([
       'See ',
-      { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', line: 55 },
+      { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', folder: '/p', line: 55 },
       ' and ',
-      { text: '/tmp/cg-index.log', file: '/tmp/cg-index.log' },
+      { text: '/tmp/cg-index.log', file: '/tmp/cg-index.log', folder: null },
       '.',
     ]);
   });
