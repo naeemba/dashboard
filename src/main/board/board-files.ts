@@ -63,14 +63,14 @@ function cardFolders(folder: string): string[] {
 // Whether this card's file has been set aside: the card is off the board because its file broke, not
 // because anybody deleted it, and putting the file back brings it back.
 //
-// A Markdown card is found by its name's start, its id's first eight characters: the full id is inside
-// the file, which broke. Two cards sharing those eight would both read as set aside, a chance of one in
-// four billion for two random ids.
+// A Markdown card is found by its name's start, its id's first eight characters and the `-` before the
+// slug: the full id is inside the file, which broke. Two cards sharing those eight would both read as set
+// aside, a chance of one in four billion for two random ids.
 export function isCardSetAside(folder: string, id: string): boolean {
   if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
   const start = encodeURIComponent(id.slice(0, 8));
   return cardFolders(folder).some((path) =>
-    namesIn(folder, path).some((name) => name.startsWith(start) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
+    namesIn(folder, path).some((name) => name.startsWith(`${start}-`) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
 }
 
 // Null when the folder holds no board: a project still on board.json, or with no board at all.

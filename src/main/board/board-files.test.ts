@@ -327,6 +327,7 @@ describe('Markdown cards', () => {
     expect(readBoard(path).brokenFiles).toEqual([`${file}.broken`]);
     expect(isCardSetAside(boardFolderPath(path), id)).toBe(true);
     expect(isCardSetAside(boardFolderPath(path), 'deadbee0-0000-4000-8000-000000000000')).toBe(false);
+    expect(isCardSetAside(boardFolderPath(path), 'dead')).toBe(false);
   });
 });
 
