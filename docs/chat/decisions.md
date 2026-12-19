@@ -478,11 +478,11 @@ the notices around it.
 
 **Every paragraph, heading, list, quote and table Claude writes carries `dir="auto"`, so one whose
 first strong letter is Persian, Arabic or Hebrew is laid out right to left with no fence. A fenced
-block tagged `rtl <label>` is a paste box (chat-decision-20) whose blocks all carry `dir="rtl"`, in
-a Persian face a size up, and whose rich copy names `dir="rtl"` on every block
-(`src/renderer/chat/chat-markdown.ts`, `chat-direction.css`).** Persian text was laid out left to
-right: a full stop landed on the right, and a Latin word or number inside a sentence scrambled the
-order around it.
+block tagged `rtl <label>` is a paste box (chat-decision-20) whose top-level blocks carry
+`dir="rtl"`, in a Persian face a size up, and whose rich copy names `dir="rtl"` on each top-level
+block (`src/renderer/chat/chat-markdown.ts`, `chat-direction.css`).** Persian text was laid out left
+to right: a full stop landed on the right, and a Latin word or number inside a sentence scrambled
+the order around it.
 
 - **Auto first, the fence for what auto gets wrong.** `dir="auto"` reads the first strong letter, so
   "Docker روی سرور نصب شد." lays out left to right; inside an rtl box the same line reads right to

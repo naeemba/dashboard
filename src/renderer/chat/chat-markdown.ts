@@ -80,7 +80,7 @@ const PROSE_BLOCK = /^<(p|h[1-6]|ul|ol|blockquote|table)(?=[\s>])/;
 
 // Each top-level block of prose given a direction. `auto` lays a paragraph out by its first strong
 // letter, so one in Persian reads right to left with its punctuation on the left, without any fence;
-// an rtl paste box gives `rtl` to every block, which a paragraph opening on a Latin word needs
+// an rtl paste box gives `rtl` to each top-level block, and what that block holds inherits it, which a paragraph opening on a Latin word needs
 // (chat-decision-21). The box itself is a `div`, so its own blocks keep the direction it gave them.
 function directed(html: string, direction: TextDirection): string {
   return html.replace(PROSE_BLOCK, `<$1 dir="${direction}"`);

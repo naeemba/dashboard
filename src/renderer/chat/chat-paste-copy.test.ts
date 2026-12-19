@@ -12,10 +12,16 @@ describe('pasteClipboard', () => {
     expect(copied['text/plain']).toBe(part);
   });
 
-  it('names right to left on every block of an rtl box, so it pastes that way', () => {
+  it('names right to left on each top-level block of an rtl box, so it pastes that way', () => {
     const html = pasteClipboard('Docker نصب شد.\n\n- مورد', 'copy-rich', 'rtl')['text/html'];
     expect(html).toContain('<p dir="rtl">Docker نصب شد.</p>');
     expect(html).toContain('<ul dir="rtl">\n<li>مورد</li>');
+  });
+
+  it('names right to left on a loose list of an rtl box, its paragraphs inheriting it', () => {
+    const html = pasteClipboard('- یک\n\n- دو', 'copy-rich', 'rtl')['text/html'];
+    expect(html).toContain('<ul dir="rtl">\n<li><p>یک</p>');
+    expect(html.match(/dir=/g)).toHaveLength(1);
   });
 
   it('puts the markdown alone on the clipboard as markdown', () => {

@@ -101,7 +101,7 @@ describe('the direction of drawn text', () => {
     expect(html).not.toContain('<p>');
   });
 
-  it('draws an rtl block right to left, every block in it, inside a message that keeps auto', () => {
+  it('draws an rtl block right to left, each top-level block in it, inside a message that keeps auto', () => {
     const html = renderMarkdown('Here it is.\n\n```rtl Summary\nDocker روی سرور نصب شد.\n\n- مورد\n```');
     expect(html).toContain('<p dir="auto">Here it is.</p>');
     expect(html).toContain('<div class="chat-paste-body" dir="rtl"><p dir="rtl">Docker روی سرور نصب شد.</p>');
