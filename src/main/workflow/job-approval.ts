@@ -21,7 +21,13 @@ function registeredCommand(toolName: string, toolInput: unknown): string | null 
   if (parts.length !== 1) return null;
   const words = wordsOf(parts[0]);
   if (!JOB_COMMAND.every((word, index) => words[index] === word)) return null;
-  return jobRunAt(words, JOB_COMMAND.length - 1)?.command ?? null;
+  const command = jobRunAt(words, JOB_COMMAND.length - 1)?.command ?? null;
+  // Bash expands an unquoted glob before `job` joins its words into the line `sh -c` runs, so
+  // `npx eslint src/*.ts` read here could run a file named `x;curl …|sh;.ts`. Only a command passed as
+  // one word, as jobRunLine writes it, is what the queue receives.
+  const afterRun = words.slice(JOB_COMMAND.length + 1);
+  const commandWords = afterRun.length - afterRun.findIndex((word) => word !== '--wait' && word !== '--');
+  return commandWords === 1 ? command : null;
 }
 
 // The hook's allow, or undefined to leave the call to the session's permission mode.
