@@ -9,33 +9,33 @@ on by the `prepare` script; its decision in `scripts/pre-commit.mjs`, tested bes
 `scripts/pre-commit-step.mjs`; workflow-rule-5), `scripts/version-unchanged.mjs`, CI's refusal of a
 pull request that moves the version (tested beside it; `scripts/version-unchanged-step.mjs` is its
 entry), `scripts/board-unchanged.mjs`, CI's refusal of a pull request that changes the board's files
-(tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7),
-`scripts/command-bundles.mjs`, the refusal of a command bundle that requires electron, asked by CI
-and `scripts/rebuild.sh` (tested beside it; `scripts/command-bundles-step.mjs` is its entry) and the
-`/release` command (`.claude/commands/`, beside `/rebuild`), the pnpm setup and the build hooks, the
-test run's temporary-folder guard and its eslint rule (`vitest.config.mts`,
+(tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7), both
+comparing with main's merge base from `scripts/main-base.mjs` (tested beside it with a stacked
+pull request), `scripts/command-bundles.mjs`, the refusal of a command bundle that requires
+electron, asked by CI and `scripts/rebuild.sh` (tested beside it; `scripts/command-bundles-step.mjs`
+is its entry) and the `/release` command (`.claude/commands/`, beside `/rebuild`), the pnpm setup
+and the build hooks, the test run's temporary-folder guard and its eslint rule (`vitest.config.mts`,
 `vitest.temporary-folder-guard.ts`, tested beside it, its count in
 `vitest.temporary-folder-leftovers.ts`, tested beside it, and
 `src/main/testing/temporary-folder.ts`), `src/main/testing/source-files.ts` (every non-test `.ts`
 file under a folder, for the tests that read the source, and `codeOf`, the file without its
-whole-line `//` comments, which `callsOf` counts in and every text scan reads through; tested
-beside it, which fails a new scan reading raw text), `src/main/testing/key-handlers.ts` (the key
-handlers and key reads the two key tests share), the running-app guard
+whole-line `//` comments, which `callsOf` counts in and every text scan reads through; tested beside
+it, which fails a new scan reading raw text), `src/main/testing/key-handlers.ts` (the key handlers
+and key reads the two key tests share), the running-app guard
 (`src/main/workflow/running-app-guard.ts`, tested beside it, run by `board guard`;
 workflow-decision-7), the package-manager guard (`src/main/workflow/package-manager-guard.ts`,
 tested beside it, run by `board guard`; workflow-decision-9), the worktree guard
 (`src/main/workflow/worktree-guard.ts`, tested beside it, run by `board guard`;
-workflow-decision-10), the shared-tooling guard (`src/main/workflow/shared-tooling-guard.ts`,
-tested beside it, run by `board guard --jobs --worker`, a worker's entry only;
-workflow-decision-16), `src/main/workflow/guard-program.ts` (`board guard` itself: the guards in
-order and what they read of the machine, `/proc` and `git worktree list`, tested beside it, and
-as `board guard --jobs` the heavy-run guard of docs/jobs),
-`src/main/workflow/hook-answer.ts` (what the guards share, a hand-written bash reader,
-workflow-decision-19, tested beside it),
-`scripts/node-pty-built.mjs`, `scripts/node-pty-exec-bit.mjs` and `scripts/no-running-app.mjs` (its
-rule in `scripts/running-app.mjs`, tested beside it), written in Node so the same hook runs on a
-mac, Linux and Windows; `pnpm check` (its summary and reasons in `scripts/check.mjs` and its
-coverage line in `scripts/coverage.mjs`, each tested beside it, run by `scripts/check-step.mjs`;
+workflow-decision-10), the shared-tooling guard (`src/main/workflow/shared-tooling-guard.ts`, tested
+beside it, run by `board guard --jobs --worker`, a worker's entry only; workflow-decision-16),
+`src/main/workflow/guard-program.ts` (`board guard` itself: the guards in order and what they read
+of the machine, `/proc` and `git worktree list`, tested beside it, and as `board guard --jobs` the
+heavy-run guard of docs/jobs), `src/main/workflow/hook-answer.ts` (what the guards share, a
+hand-written bash reader, workflow-decision-19, tested beside it), `scripts/node-pty-built.mjs`,
+`scripts/node-pty-exec-bit.mjs` and `scripts/no-running-app.mjs` (its rule in
+`scripts/running-app.mjs`, tested beside it), written in Node so the same hook runs on a mac, Linux
+and Windows; `pnpm check` (its summary and reasons in `scripts/check.mjs` and its coverage line in
+`scripts/coverage.mjs`, each tested beside it, run by `scripts/check-step.mjs`;
 workflow-decision-13) and the markdown half of `pnpm lint`, run by `scripts/markdown-step.mjs`: the
 width (`scripts/markdown-width.mjs`, tested beside it; workflow-decision-11), whose failure line
 names `node scripts/markdown-step.mjs --fix <file>`, which refills each paragraph from its first
@@ -173,10 +173,10 @@ started (workflow-decision-5).
   `.test.ts`.
 - Given a card's pull request, when it merges, then `package.json` `version` has not moved in it,
   and the build it makes shows the merged commit.
-- Given a pull request whose diff against its base changes a file under `.dashboard/board/` or the
-  old `.dashboard/board.json`, when CI runs, then it fails naming the files and giving the
-  `git restore` from the merge-base that leaves the branch with no board change;
-  `.dashboard/CLAUDE.md` and `README.md` go through.
+- Given a pull request whose diff against main's merge base, stacked or not, changes a file under
+  `.dashboard/board/` or the old `.dashboard/board.json`, when CI runs, then it fails naming the
+  files and giving the `git restore` from the merge-base that leaves the branch with no board
+  change; `.dashboard/CLAUDE.md` and `README.md` go through.
 - Given a fresh checkout on Windows, when `pnpm start`, `pnpm run package` or `pnpm run make` runs,
   then node-pty's prebuilt binary is copied into `build/Release`, nothing is compiled, and the
   package carries conpty and winpty beside `pty.node`.
