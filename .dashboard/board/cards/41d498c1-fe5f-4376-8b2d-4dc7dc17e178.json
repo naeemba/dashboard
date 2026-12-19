@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T16:10:49.514Z",
-  "updatedAt": "2026-12-19T16:10:49.514Z",
-  "column": "Backlog",
-  "order": 9
+  "updatedAt": "2026-12-19T16:31:58.579Z",
+  "branch": "job-run-takes-any-heavy-command-one-it-does",
+  "column": "Doing",
+  "order": 1
 }
