@@ -13,6 +13,13 @@ describe('shortCommand', () => {
     expect(shortCommand('pnpm dev')).toBe('pnpm dev');
   });
 
+  it('reads quotes and escapes as bash does, and names what a loop or test leads into', () => {
+    expect(shortCommand("grep -q 'don'\\''t' build.log || pnpm build")).toBe('pnpm build');
+    expect(shortCommand('for f in a b; do pnpm test $f; done')).toBe('pnpm test $f');
+    expect(shortCommand('[[ -f out.log ]] && pnpm build')).toBe('pnpm build');
+    expect(shortCommand('sleep 5 2>&1')).toBe('sleep 5 2>&1');
+  });
+
   it('keeps at most four words', () => {
     expect(shortCommand('pnpm vitest run src/a.test.ts src/b.test.ts')).toBe('pnpm vitest run src/a.test.ts');
   });
