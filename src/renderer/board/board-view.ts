@@ -369,10 +369,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!input) return;
     input.focus();
     // A title, a branch and a pull request number are opened to replace, so they come up selected and
-    // one keystroke retypes them — only ever from the key that asks for that box: a click opens the
-    // card's window instead, so a stray key after one cannot wipe a title (board-decision-10). A
-    // description is opened to add a line to, and selecting it would let that keystroke wipe what is
-    // already there; a comment box comes up empty, so there is nothing to select either way.
+    // one keystroke retypes them, so no click may open one (board-decision-10). A description is
+    // opened to add a line to, and selecting it would let that keystroke wipe what is already there;
+    // a comment box comes up empty, so there is nothing to select either way.
     if (MULTILINE.includes(field)) input.setSelectionRange(input.value.length, input.value.length);
     else input.select();
   }
