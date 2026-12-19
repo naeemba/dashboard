@@ -1,11 +1,11 @@
 {
   "id": "e7a4e63b-8f68-49b0-a328-3d68f260f459",
-  "title": "Research: how the board's card files should be stored, named and laid out",
+  "title": "o",
   "notes": "The user finds .dashboard/board/cards/ unreadable on GitHub (https://github.com/naeemba/dashboard/tree/main/.dashboard/board/cards). It holds 625 files named `<uuid>.json`: 570 Done, 43 Cancelled, 10 Backlog, 2 Doing. Each card's notes are escaped JSON strings, so a card is hard to read as a page too.\n\nConstraint: board-decision-1 (docs/board/decisions.md) moved from one board.json to one file per card because the single file was in 82 of 115 conflicted merges. Any design must keep branches that each touch their own card from conflicting. The app and the `board` command both write the board, only through board.ts and board-store.ts (board-rule-1). Cards move columns often, card branches carry their card's file, and the app pushes board changes to origin/main.\n\nResearch, no code changes:\n1. Similar projects that keep a kanban, issues or tasks as files in a git repository: git-bug, git-issue, Backlog.md, kanban-md / markdown kanban tools, Obsidian Kanban, TaskWarrior's git sync, Fossil's tickets, Dendron, Jekyll/Hugo-style content folders, ADR tooling, and others you find. For each: file format, naming, folder layout, how it avoids merge conflicts, how it archives finished items, how it reads on GitHub, and its downsides.\n2. Options for this board: file format (JSON vs Markdown with front matter vs YAML), file naming (id, slug, number, date), folder layout (flat, per column, archive of finished cards, per month), a generated index or README and whether it brings back conflicts, how comments are stored, and a migration from the 625 current files that doesn't break branches in flight.\n3. A recommendation with its trade-offs, and what changes in board.ts, board-store.ts, the board command and the docs.\n\nReport as a comment on this card, with sources (URLs) for every claim about another project.",
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:39:10.406Z",
-  "updatedAt": "2026-12-19T16:45:00.956Z",
+  "updatedAt": "2026-12-19T18:12:47.953Z",
   "comments": [
     {
       "at": "2026-12-19T16:45:00.956Z",
