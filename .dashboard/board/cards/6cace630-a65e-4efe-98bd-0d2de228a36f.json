@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T15:59:53.263Z",
-  "updatedAt": "2026-12-19T20:19:44.763Z",
-  "column": "Todo",
-  "order": 6
+  "updatedAt": "2026-12-19T20:25:32.011Z",
+  "branch": "project-set-base-can-name-the-remote-not-on",
+  "column": "Doing",
+  "order": 2
 }
