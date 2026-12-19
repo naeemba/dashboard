@@ -19,6 +19,8 @@ const STARTS_PROCESSES = [
   'src/main/processes/spawn-scoped.ts',
   // The app started from the `dashboard` command, which is the app, not an agent.
   'src/main/command/start-app.ts',
+  // The app started again by its own restart on Linux, which is the app, not an agent.
+  'src/main/update/relaunch.ts',
   // Git, nvim's remote calls, ps and lsof, an update's unpacking, the login shell's PATH, the systemd
   // user environment's SSH agent: each ends in seconds.
   'src/main/app/git.ts',
