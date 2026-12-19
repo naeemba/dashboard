@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T16:00:01.097Z",
-  "updatedAt": "2026-12-19T16:19:21.452Z",
+  "updatedAt": "2026-12-19T16:30:21.197Z",
   "branch": "a-restart-onto-a-new-build-leaves-sudo-work",
   "pullRequest": 648,
   "comments": [
     {
       "at": "2026-12-19T16:19:21.421Z",
       "body": "Pull request #648 opened: Restart on Linux without the no-new-privileges flag, so sudo works https://github.com/naeemba/dashboard/pull/648"
+    },
+    {
+      "at": "2026-12-19T16:30:21.197Z",
+      "body": "Review loop: floor-addressed after 2 rounds, CI green on head. Round 1 fixed relaunch.ts to wait for the old process to die rather than pipe EOF (298c499d) and to inherit stdout/stderr (eaa9abbb); rejected the CodeQL shell-injection alerts (the -c script is constant, the path and args are separate argv entries). Round 2 found nothing above low. Still open (low): relaunch.test.ts:14 kills the old app and the polling shell only on the happy path, so a failed run leaves node and /bin/sh behind. The fixer couldn't install deps in the worktree, so it skipped that fix and never ran the final local check; CI covers it. Hand check from the card still owed: after dashboard app restart, NoNewPrivs reads 0 in a pane and sudo -v works. Ready to merge once that check passes."
     }
   ],
   "column": "Review",
