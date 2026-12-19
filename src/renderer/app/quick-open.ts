@@ -1,6 +1,7 @@
 import { rankFiles } from './file-match';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { searchOverlay } from './overlay';
+import type { FileEntry } from '../../shared/drawer/drawer';
 
 // One kind of thing the quick-open box finds: the rows it has for what is typed, each row's choice
 // the way to open it. Files are the one source now; a palette of commands or cards is another source
@@ -11,12 +12,14 @@ export type QuickOpenSource = (query: string) => SearchRow<() => void>[];
 // many; enough to scroll, and a long list means the query needs another letter, not more rows.
 const ROW_LIMIT = 100;
 
-// A project's files by name: the name leads, its folder dim after it, the matched letters marked.
-export function fileSource(files: readonly string[], open: (path: string) => void): QuickOpenSource {
-  return (query) => rankFiles(files, query, ROW_LIMIT).map((match) => ({
+// A project's files by name: the name leads, its folder dim after it, the matched letters marked. A
+// file is matched by its name in the project, the Explorer's row name.
+export function fileSource(files: readonly FileEntry[], open: (file: FileEntry) => void): QuickOpenSource {
+  const byName = new Map(files.filter((file) => !file.folder).map((file) => [file.name, file]));
+  return (query) => rankFiles([...byName.keys()], query, ROW_LIMIT).map((match) => ({
     name: match.name,
     detail: match.folder,
-    choice: () => open(match.path),
+    choice: () => open(byName.get(match.path) as FileEntry),
     marks: { name: match.nameMarks, detail: match.folderMarks },
   }));
 }

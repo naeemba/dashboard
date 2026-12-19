@@ -44,13 +44,14 @@ key printed `+` is `]`'s, which is the next-project key; on French AZERTY `-` is
 ### Quick open
 
 Ctrl+P on a project's page opens a box over it that finds one of the project's
-files by name: what git sees, the tracked files and the untracked ones it does
-not ignore. The query's letters match in order, spaces ignored; a match inside
-the file's own name comes before one that needs its folder, then the tighter
-match, then the shorter path. Each row is the name, its folder dim after it,
-with the matched letters marked; the box shows the best 100. The arrows walk the
-rows, Enter opens the file, Escape closes the box and gives the keyboard back to
-the page. On the manager's page the key does nothing: it has no project files.
+files by name: the drawer's Explorer list, what git sees less the files that
+hold secrets (docs/drawer). The query's letters match in order, spaces ignored;
+a match inside the file's own name comes before one that needs its folder, then
+the tighter match, then the shorter path. Each row is the name, its folder dim
+after it, with the matched letters marked; the box shows the best 100. The
+arrows walk the rows, Enter opens the file in the Explorer's viewer, its Edit
+row to nvim, and Escape closes the box or the viewer and gives the keyboard
+back to the page. On the manager's page the key does nothing.
 
 Ctrl+P is global, so a focused shell or nvim does not get it (keys-decision-6).
 The box takes sources: files are the one source now, and a palette of commands

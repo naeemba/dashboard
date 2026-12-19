@@ -39,7 +39,8 @@ type DrawerPorts = {
 };
 
 // `toggle` with a tool does what drawerToggle says; with none it opens on the last tool or closes.
-type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void };
+// `view` opens a file in the drawer's viewer from outside it: the quick-open box's Enter.
+type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void; view(page: Page, file: FileEntry): void };
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };
 
@@ -320,13 +321,13 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // rendered, any other text highlighted, YAML and JSON foldable, an image as itself, and a binary or
   // oversized file as a line saying so. Escape there brings the keyboard back to the filter box; Edit
   // puts the drawer away and opens the file in nvim. The manager's page has no nvim, so its viewer has
-  // no Edit.
-  function read(page: Page, file: FileEntry): void {
+  // no Edit. Off the drawer, `view`'s way in, it shows whether the drawer is open or not.
+  function read(page: Page, file: FileEntry, fromDrawer = true): void {
     ports.bridge.readForViewer(page.project.path, file.path).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
-        if (shownFor !== page) return;
-        const edit = isProjectPage(page) ? () => { close(); ports.openDoc(page, file.path); } : null;
+        if (fromDrawer && shownFor !== page) return;
+        const edit = isProjectPage(page) ? () => { if (fromDrawer) close(); ports.openDoc(page, file.path); } : null;
         view(file, reply, edit);
       },
       (error: unknown) => ports.report(`Could not read ${file.name}: ${failureText(error)}`),
@@ -399,6 +400,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     button,
     element,
     toggle,
+    view: (page, file) => read(page, file, false),
     // Asked on every redraw of the title row: once another page is in front, the open drawer lists it.
     render() {
       const front = ports.page();

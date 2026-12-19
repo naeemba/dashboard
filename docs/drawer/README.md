@@ -8,7 +8,8 @@ files as a tree, every file git sees, or on the manager's page the files under
 its own key. Open, the drawer pushes the page to its right; closed, it takes no
 room. A file opens in a full-screen viewer: markdown rendered, YAML and JSON
 highlighted with every object and array foldable, any other text highlighted
-with its lines numbered, an image as itself.
+with its lines numbered, an image as itself. Quick open (Ctrl+P, docs/keys) opens a file
+in the same viewer through the drawer's `view`, with the drawer open or not.
 
 ## Files
 
