@@ -77,7 +77,7 @@ Now:
   the queue knows and the `cd` before them is allowed with no auto mode
   verdict, the `--jobs` guard answering allow (`job-approval.ts`) when the
   command is one single-quoted word, as bash expands an unquoted glob; any other
-  (`codegraph index .`, `pnpm check && git push`) is left to auto mode's
+  (an index build, `pnpm check && git push`) is left to auto mode's
   review of the call, which reads the quoted command. Approved, it runs in the
   queue under its slots and memory; denied, it is what running it directly
   would have been. A light check of no kind the queue knows (`python3

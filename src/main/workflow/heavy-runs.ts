@@ -410,9 +410,8 @@ export function leavesScope(command: string): boolean {
 // (`--filter=web`) is not before it. No flag anywhere names code to load (`--config=…`, `=./x.mjs`,
 // `=data:…`) or a flag of its own (`--node-options=--require=…`); any other value is the program's
 // choice of what to check (`--reporter=dot`, `-count=1`).
-// A job run of anything else waits on auto mode's verdict (job-approval.ts): an allow skips the
-// classifier and the guards read only the outer line, so a job holding `git push --force` would run
-// unjudged.
+// Only these register with no auto mode verdict (jobs-decision-16): the guards read only the outer
+// line, so a job holding `git push --force` would run unjudged.
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
 const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= but a heap, which is dropped (on Linux'
@@ -488,8 +487,6 @@ export function missingFolder(command: string, folder: string, exists: (path: st
   return null;
 }
 
-// The first reading of a command's bare text that is a heavy run, past the skipped programs: as
-// written, its first heavy reading that starts at no flag or number.
 const heavyReading = (bare: string) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
 
 // The heavy runs of a command line and the `cd`s before them, as a tree of the `( … )` subshells they
@@ -704,8 +701,8 @@ const runAfter = (after: string, body: boolean) => (after === ''
   ? ''
   : `Run \`${after}\`${body ? ', with its heredoc body as you wrote it,' : ''} only once the job has ended, never before it. `);
 
-// Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
-// guard's refusal (heavyRunGuard) reads this. The line is read with its literal variables
+// Why a command line is no call of its own, worded for the agent, or undefined when it runs there.
+// The line is read with its literal variables
 // substituted (withLiterals), and the lines it hands back are too: only here, as a literal assignment
 // is a command of its own, so loneHeavyRun and onlyChecks never take a line holding one. A heredoc's
 // body is text a command reads, so it is dropped before anything reads the line (withoutHeredocBodies):

@@ -114,7 +114,7 @@ describe('allowedToolRules', () => {
     expect(allowedToolRules().filter((rule) => rule.includes('project_'))).toEqual(['mcp__dashboard__project_list', 'mcp__dashboard__project_find']);
   });
 
-  // The `--jobs` guard allows a known check, and auto mode judges any other command (jobs-decision-16).
+  // An allow rule would skip auto mode's verdict on a command that is no known check (jobs-decision-16).
   it('leaves job_run to the guard and auto mode', () => {
     expect(allowedToolRules()).not.toContain('mcp__dashboard__job_run');
     expect(allowedToolRules()).toContain('mcp__dashboard__job_list');

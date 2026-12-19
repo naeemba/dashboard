@@ -1,8 +1,5 @@
-// Which job registrations run with no auto mode verdict (jobs-decision-16). The `--jobs` entry
-// answers allow for a call that registers only a check the queue knows and its cd (onlyChecks): a lone
-// `job run` line in Bash, or the job_run tool. Any other registration gets no answer here, so auto
-// mode's review of the call, which sees the quoted command, decides it as it would the command run
-// directly; the queue takes whatever that review lets through but a run that never ends.
+// Only a known check registers with no auto mode verdict; any other job run gets no answer, so auto
+// mode judges the call as it would the command run directly (jobs-decision-16).
 
 import { hookDecision, simpleCommands, textField, wordsAt, wordsOf } from './hook-answer';
 import { onlyChecks, withoutHeap } from './heavy-runs';
@@ -22,11 +19,8 @@ function registeredCommand(toolName: string, toolInput: unknown): string | null 
   const words = wordsOf(parts[0]);
   if (!JOB_COMMAND.every((word, index) => words[index] === word)) return null;
   const command = jobRunAt(words, JOB_COMMAND.length - 1)?.command ?? null;
-  // Bash expands an unquoted glob before `job` joins its words into the line `sh -c` runs, so
-  // `npx eslint src/*.ts` read here could run a file named `x;curl …|sh;.ts`. Only a command passed as
-  // one single-quoted word, as jobRunLine writes it, is what the queue receives: `'pnpm check '*` is one
-  // word too, its glob outside the quotes. The command job read being the last word alone is that one
-  // word, whatever flags `job run` learns.
+  // Bash expands a glob outside quotes (`src/*.ts`, `'pnpm check '*`) before the queue's `sh -c` runs
+  // the line, so a file named `x;curl …|sh;.ts` would run unjudged: allow one single-quoted last word only.
   const singleQuoted = /^'[^']*'$/.test(wordsAt(parts[0]).at(-1)?.word ?? '');
   return command === words.at(-1) && singleQuoted ? command : null;
 }

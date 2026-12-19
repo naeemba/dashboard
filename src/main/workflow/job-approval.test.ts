@@ -19,7 +19,6 @@ describe('jobRunApproval', () => {
     expect(approves(JOB_RUN_TOOL, { command: 'pnpm test' })).toBe(true);
   });
 
-  // main's `codegraph index` for new-crm, killed at its pane's 4G cap in its own call (2026-12-19).
   it.each([
     'node "$DASHBOARD_COMMAND" job run -- \'codegraph index .\'',
     'node "$DASHBOARD_COMMAND" job run -- \'pnpm check && git push --force origin main\'',

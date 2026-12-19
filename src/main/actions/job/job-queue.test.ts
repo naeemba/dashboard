@@ -248,8 +248,7 @@ describe('the run-time ceiling', () => {
     expect(saved().jobs).toEqual([]);
   });
 
-  // main's `codegraph index` for new-crm was killed at its pane's 4G cap in its own call (2026-12-19). A
-  // call registering one that is no known check had auto mode's verdict (jobs-decision-16).
+  // Auto mode judged the call that registered it (jobs-decision-16).
   it.each(['codegraph index .', 'pnpm check && git push --force origin main', 'python3 tech_news.py --check'])('registers %s, no check it knows', async (command) => {
     const { run, saved } = queueWith();
     expect(await run(command)).toEqual({ output: expect.stringMatching(/^registered job j1/) });

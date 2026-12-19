@@ -144,7 +144,7 @@ export type FrictionRecorder = {
 // (jobs-decision-11), but a workflow subagent's, which waits on its job in a call of its own
 // (jobs-decision-10). The plain refusal stands when the app is not asked or does not take it. Every
 // refusal is recorded in the friction log, worded as the agent read it. A job run of a check the queue
-// knows that every guard lets through is answered allow (job-approval.ts).
+// knows that every guard lets through is answered allow (jobs-decision-16).
 export async function hookAnswer(
   inputText: string, boardVariable: string | undefined, programPath: string,
   machine: GuardMachine & KilledMachine & JobRegistration & WorktreeHolder & FrictionRecorder,

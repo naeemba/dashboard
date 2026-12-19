@@ -73,8 +73,7 @@ const appCommandPermissions = (userData: string) => ({
     'Bash(node "$DASHBOARD_COMMAND" session *)',
     // Every verb, claim included: a claim of your tab is undone with the revoke key (docs/browser).
     'Bash(node "$DASHBOARD_COMMAND" browser *)',
-    // `job run` is not here: the `--jobs` guard allows one of a check the queue knows, and leaves any
-    // other to auto mode, which reads the quoted command (job-approval.ts, jobs-decision-16).
+    // No `job run`: an allow would skip auto mode's verdict on a command that is no known check (jobs-decision-16).
     'Bash(node "$DASHBOARD_COMMAND" job list)',
     'Bash(node "$DASHBOARD_COMMAND" job cancel *)',
     // The files `browser screenshot` and `browser eval` print the path of, outside every session's folder.

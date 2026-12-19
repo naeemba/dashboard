@@ -177,8 +177,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     optionalWord('server', 'with set: socks5://, socks4://, http:// or https:// and host:port, like socks5://127.0.0.1:1080'),
     { ...word('hosts', 'with set: each host to send through it; *.x is x and every host under it', 'strings'), required: false }], false),
 
-  // Not allowed here: the `--jobs` guard allows one of a check the queue knows, and leaves any other to
-  // auto mode (workflow/job-approval.ts, jobs-decision-16).
+  // Not allowed here: an allow would skip auto mode's verdict on a command that is no known check (jobs-decision-16).
   tool('job run', 'Register a whole test suite, build, typecheck or lint, or any other heavy command that ends, with the app\'s machine-wide queue, to run in this session\'s folder; answers its id at once. End your turn: its result is typed into this session. A subagent runs `job run --wait` in Bash instead', [
     word('command', 'the command, as you would type it in Bash')], false),
   tool('job list', 'The job queue: running, queued with why each waits, the latest done', []),

@@ -204,8 +204,7 @@ function runInput(raw: Record<string, unknown>): RunInput | Refused {
   if (command === '') return { refused: NO_COMMAND };
   if (!isFilledText(folder) || !isFilledText(pane) || !isFilledText(paneProject)) return { refused: 'job run runs only in a pane the app opened' };
   if (!isRecord(environment)) return { refused: 'the job was not one the app could read' };
-  // Any other command is taken: a call registering one that is no known check had auto mode's verdict
-  // (workflow/job-approval.ts, jobs-decision-16).
+  // No onlyChecks here: auto mode judged the call of any command that is no known check (jobs-decision-16).
   if (startsForever(command)) return { refused: NEVER_ENDS };
   return { command, folder, environment: textValues(environment), asker: { pane, paneProject, gone: false, ...(raw.wait === true && { waits: true }) } };
 }

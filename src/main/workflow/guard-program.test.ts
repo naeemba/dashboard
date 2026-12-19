@@ -149,7 +149,7 @@ describe('board guard', () => {
     expect(asked).toEqual([]);
   });
 
-  // jobs-decision-16: a known check registers unjudged; `codegraph index .` waits on auto mode's verdict.
+  // jobs-decision-16
   it('allows a job run of a known check only as the entry of a session the app started', async () => {
     const call = (command: string) => JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: `node "$DASHBOARD_COMMAND" job run -- '${command}'` }, cwd: '/p' });
     expect(JSON.parse(await hookAnswer(call('pnpm check'), '/app/board.js', 'board.js', nothing, undefined, true)).hookSpecificOutput.permissionDecision).toBe('allow');
