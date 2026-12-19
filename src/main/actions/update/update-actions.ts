@@ -7,6 +7,7 @@ import type { Channels } from '../../app/channels';
 import type { HostReplace } from '../../panes/pane-host-client';
 import type { SessionReply, SessionRequest } from '../../workers/session-cli';
 import { clearQuarantine, download, swapInto, unpack, verifyStaged } from '../../update/install';
+import { relaunchDetached } from '../../update/relaunch';
 import { assetFor, CHECK_EVERY_MS, installFolder, LATEST_RELEASE_URL, releaseFolderUrl, stagingFolder, updateRefusal } from '../../update/release';
 import { bind, isRefused, registerActions } from '../action';
 import { scheduledCheck, updateCheck } from './check';
@@ -95,6 +96,12 @@ const squirrel: Installer = {
   relaunch: () => autoUpdater.quitAndInstall(),
 };
 
+// Electron's own relaunch everywhere but Linux, where it leaves sudo refused in every terminal (updates-rule-2).
+function relaunch(): void {
+  if (process.platform === 'linux') relaunchDetached(process.execPath, process.argv.slice(1));
+  else app.relaunch();
+}
+
 // Linux and macOS: the zip into the user data folder, unpacked beside the install, the zip then
 // deleted, and swapped in on the restart. `installed` is already known to be an install.
 function zipInstaller(installed: string): Installer {
@@ -117,7 +124,7 @@ function zipInstaller(installed: string): Installer {
       await swapInto(staged, installed, staging, release.version, process.platform);
       if (process.platform === 'darwin') await clearQuarantine(installed);
     },
-    relaunch: () => app.relaunch(),
+    relaunch,
   };
 }
 
@@ -168,7 +175,7 @@ export function updateActions(main: UpdateMain): UpdateQuit {
     restarting: () => restarting,
     restart() {
       restarting = true;
-      app.relaunch();
+      relaunch();
       main.quitUnasked();
     },
   });

@@ -47,7 +47,7 @@ const BYPASSES: { call: string; allowed: Record<string, number> }[] = [
   // The install swapped and the app restarted: the definition and update.install's ports, nowhere else,
   // and update.rebuilt's restart onto a build installed over the app.
   { call: 'swapInto(', allowed: { 'src/main/actions/update/update-actions.ts': 1, 'src/main/update/install.ts': 1 } },
-  { call: 'app.relaunch(', allowed: { 'src/main/actions/update/update-actions.ts': 2 } },
+  { call: 'app.relaunch(', allowed: { 'src/main/actions/update/update-actions.ts': 1 } },
   { call: 'quitAndInstall(', allowed: { 'src/main/actions/update/update-actions.ts': 1 } },
   // A browser tab's view: made only by browser.open's port, and handed to nothing but the browser
   // actions' ports (browser-views.ts).
