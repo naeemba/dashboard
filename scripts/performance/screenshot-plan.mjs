@@ -1,7 +1,7 @@
 // The parts of screenshot.mjs that decide something: its arguments, the files a run writes, the tree
 // pushed to the screenshots branch and the link a pull request shows. Pinned by screenshot-plan.test.mjs.
 
-export const USAGE = 'usage: screenshot.mjs <out.png> [key ...] [--theme default|mocha|both] [--settle <seconds>] [--push <name>]';
+export const USAGE = 'usage: screenshot.mjs <out.png> [key | --type <text> | --wait <seconds> ...] [--width <px>] [--theme default|mocha|both] [--settle <seconds>] [--push <name>]';
 
 // Catppuccin Mocha as its alacritty theme writes it (github.com/catppuccin/alacritty, mocha.toml).
 export const MOCHA = {
@@ -15,13 +15,15 @@ export const MOCHA = {
 
 const THEMES = { default: ['default'], mocha: ['mocha'], both: ['default', 'mocha'] };
 
+// Keys, typed text and waits are steps, run in the order given: `--type "a prompt" Enter --wait 20`
+// sends a prompt and shoots the screen twenty seconds into the answer.
 export function parseArguments(argv) {
-  const options = { out: undefined, chords: [], themes: THEMES.both, settle: 10, push: undefined };
+  const options = { out: undefined, steps: [], width: undefined, themes: THEMES.both, settle: 10, push: undefined };
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
     if (!argument.startsWith('--')) {
       if (options.out === undefined) options.out = argument;
-      else options.chords.push(argument);
+      else options.steps.push({ press: argument });
       continue;
     }
     const value = argv[++index];
@@ -29,6 +31,9 @@ export function parseArguments(argv) {
     if (argument === '--theme' && THEMES[value]) options.themes = THEMES[value];
     else if (argument === '--settle' && Number(value) >= 0) options.settle = Number(value);
     else if (argument === '--push') options.push = value;
+    else if (argument === '--type') options.steps.push({ type: value });
+    else if (argument === '--wait' && Number(value) >= 0) options.steps.push({ wait: Number(value) });
+    else if (argument === '--width' && Number.isInteger(Number(value)) && Number(value) > 0) options.width = Number(value);
     else throw new Error(`${argument} ${value} is not an option\n${USAGE}`);
   }
   if (!options.out?.endsWith('.png')) throw new Error(USAGE);

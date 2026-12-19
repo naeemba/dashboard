@@ -209,3 +209,6 @@ One line per merged change: date and why.
 - 2026-12-19 — CI's board, version and README checks compare a pull request with main's merge base,
   not its own base: a stacked pull request (#654 on #653's branch) failed on main's newer card
   files, carried in by its merge of main (workflow-rule-7, workflow-rule-3)
+- 2026-12-19 — The screenshot script types text, waits and lays the window out narrower
+  (`--type`, `--wait`, `--width`): with keys alone the demo's main never started a task, and
+  every shot was 1920 wide

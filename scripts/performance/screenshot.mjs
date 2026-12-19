@@ -1,16 +1,14 @@
 // A pull request's pictures of the app in one command: stages the screenshot demo (stage-screenshots.sh)
-// in a new folder, runs it on a headless weston, presses the keys given, shoots the window under the
-// default theme and Catppuccin Mocha, optionally pushes the pictures to the orphan branch
-// screenshots/<name>, and tears down only what it started. Never the installed app (workflow-rule-1):
-// the demo has its own HOME, user data, compositor and ports, and it refuses to start while anything
-// answers on the demo's ports. docs/performance/README.md has the details.
-// usage: node scripts/performance/screenshot.mjs <out.png> [key ...] [--theme default|mocha|both]
-//          [--settle <seconds>] [--push <name>]
+// in a new folder, runs it on a headless weston, runs the steps given (keys, typed text, waits), shoots
+// the window under the default theme and Catppuccin Mocha, optionally pushes the pictures to the orphan
+// branch screenshots/<name>, and tears down only what it started. Never the installed app
+// (workflow-rule-1): the demo has its own HOME, user data, compositor and ports, and it refuses to start
+// while anything answers on the demo's ports. docs/performance/README.md has the details.
 /* global process, console, setTimeout, Buffer, URL */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { keys, retry, wait, withInstance } from './demo-instance.mjs';
+import { press, retry, wait, withInstance } from './demo-instance.mjs';
 import { MOCHA, parseArguments, rawUrl, shotFiles, treeLines } from './screenshot-plan.mjs';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -31,7 +29,15 @@ const shots = shotFiles(options.out, options.themes);
 
 try {
   await withInstance(demo, { launcher: 'stage-screenshots.sh', session: null, chats: null, settle: options.settle * 1000 }, async ({ page }) => {
-    await keys(page, ...options.chords);
+    // Weston's window is always 1920 wide; the page is laid out narrower instead, and 0 keeps the
+    // window's own height and scale.
+    if (options.width) await page.send('Emulation.setDeviceMetricsOverride', { width: options.width, height: 0, deviceScaleFactor: 0, mobile: false });
+    for (const step of options.steps) {
+      if ('wait' in step) { await wait(step.wait * 1000); continue; }
+      if ('press' in step) await press(page, step.press);
+      else await page.send('Input.insertText', { text: step.type });
+      await wait(300);
+    }
     await wait(500);
     const settingsFile = path.join(demo, 'home/.config/dashboard/settings.json');
     for (const { theme, file } of shots) {
