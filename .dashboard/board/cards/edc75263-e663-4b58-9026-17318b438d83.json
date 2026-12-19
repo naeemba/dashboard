@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:10:58.232Z",
-  "updatedAt": "2026-12-19T18:09:31.537Z",
+  "updatedAt": "2026-12-19T18:31:17.824Z",
   "branch": "the-drawer-becomes-an-activity-bar-sessions",
-  "column": "Doing",
-  "order": 3
+  "pullRequest": 653,
+  "comments": [
+    {
+      "at": "2026-12-19T18:31:17.784Z",
+      "body": "Pull request #653 opened: The drawer becomes a strip of tools: Sessions, and an Explorer of every project file https://github.com/naeemba/dashboard/pull/653"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
