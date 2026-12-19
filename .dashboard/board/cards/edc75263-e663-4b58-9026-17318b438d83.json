@@ -1,0 +1,11 @@
+{
+  "id": "edc75263-e663-4b58-9026-17318b438d83",
+  "title": "The drawer becomes an activity bar: Sessions and an Explorer of every project file, any file opening in the viewer",
+  "notes": "The user wants the left drawer to work like VS Code's side bar: a narrow nav strip at the far left with one item per tool, and the panel beside it showing the chosen tool. For now it has two tools, and more will be added later, so a tool is one row in a list, not hard-coded.\n\n1. **Sessions:** the Claude conversations the drawer lists today, behaving as now (resume, F2 rename, Load more).\n2. **Explorer:** every file of the project as a tree, not only docs/ markdown, YAML and JSON. It lists what git sees (tracked plus untracked files that are not ignored), so node_modules and build output stay out. A file with a leading dot that holds secrets (`.env*`, `.credentials.json`) is still never listed or read; keep the existing rule's intent. The filter, folder open and close, and the arrow keys behave as the docs tree's do today.\n\nThe doc viewer opens any text file: markdown rendered and YAML or JSON folded as today, and any other text file shown highlighted by its language with line numbers. An image is shown as an image. A binary or oversized file gets a line saying it can't be shown. The Edit row still opens it in nvim.\n\nThe manager page keeps its `.dashboard` and `.claude` roots in Explorer.\n\nKeyboard first (conventions-rule-1): every tool in the strip is reachable by key, Ctrl+Shift+D still opens the drawer, and each tool has its own key (actions.ts rows, help.ts and the blurbs updated, keys-rule-2).\n\nDone when: both tools work by keyboard and mouse, the tool list is data, and the docs/drawer README, its scenarios and a decision record the new shape. Check by hand in the app at a narrow and a wide window. Screenshots in the PR via scripts/performance/screenshot.mjs.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-19T16:10:58.232Z",
+  "updatedAt": "2026-12-19T16:10:58.232Z",
+  "column": "Backlog",
+  "order": 10
+}
