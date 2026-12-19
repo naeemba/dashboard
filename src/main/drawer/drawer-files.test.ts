@@ -5,6 +5,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fileOrder, holdsSecrets, imageUrls, listFiles, readForViewer, readScope, VIEWER_SIZE_LIMIT } from './drawer-files';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { useGitTestEnvironment } from '../board/create-task-git-fixture';
+
+useGitTestEnvironment();
 
 const project = path.resolve('/p');
 

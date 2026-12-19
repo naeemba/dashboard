@@ -231,7 +231,11 @@
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .drawer[hidden],
+.drawer-tools[hidden],
+.drawer-tool[hidden],
+.drawer-panel[hidden],
 .drawer-row[hidden],
+.doc-viewer-image[hidden],
 .doc-viewer-dialog[hidden],
 .data-line[hidden] {
   display: none;
