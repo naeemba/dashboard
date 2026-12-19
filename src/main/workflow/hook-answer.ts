@@ -3,7 +3,7 @@ import path, { dirname, join } from 'node:path';
 import { isRecord } from '../../shared/app/is-record';
 import { ansiQuoteEnd, dequoted, isPid, opensAnsiQuote, simpleCommands, wordsAt, wordsOf } from '../../shared/shell/shell-words';
 
-export { dequoted, pipelines, simpleCommands, wordsAt, wordsOf } from '../../shared/shell/shell-words';
+export { pipelines, simpleCommands, wordsAt, wordsOf } from '../../shared/shell/shell-words';
 
 // What the PreToolUse guards that `board guard` runs share (board-guard.ts, running-app-guard.ts,
 // package-manager-guard.ts, worktree-guard.ts, heavy-runs.ts): a field of the tool's input, the

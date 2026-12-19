@@ -5,7 +5,7 @@
 
 // Bash's blanks, where a word ends: space and tab, and newline, which ends the command too. A form feed
 // or vertical tab is part of a word, so `echo hi<form feed>#; rm x` runs the rm.
-export const BLANK = /[ \t\n]/;
+const BLANK = /[ \t\n]/;
 
 // The index of the `'` closing a `$'…'` whose body starts at `start`, or the text's length when none
 // does: inside it a `\` escapes the next character, so `$'it\'s'` is one quote.
