@@ -39,7 +39,7 @@ type DrawerPorts = {
 };
 
 // `toggle` with a tool does what drawerToggle says; with none it opens on the last tool or closes.
-// `view` opens a file in the drawer's viewer from outside it: the quick-open box's Enter.
+// `view` opens a file in the viewer whether the drawer is open or not.
 type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void; view(page: Page, file: FileEntry): void };
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };

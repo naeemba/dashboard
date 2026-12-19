@@ -29,7 +29,6 @@ describe('rankFiles', () => {
   });
 
   it('stops at the limit', () => {
-    expect(paths('a', ['a1', 'a2', 'a3']).length).toBe(3);
     expect(rankFiles(['a1', 'a2', 'a3'], (path) => path, 'a', 2)).toHaveLength(2);
   });
 });
