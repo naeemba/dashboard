@@ -64,12 +64,13 @@ back to the box, as it does once the last one is gone (to a waiting permission
 ask instead, when one is open). A click on an image, or the image key, shows
 it full size: the selected entry's first one, or with nothing selected the first
 one attached. Write @ and a path to point Claude at a file; @ opens a list of
-the project's files that narrows as you type, and Tab or Enter puts the one
-picked in the box. A PDF mentioned that way shows as a [PDF File] tile with its
-name, and so does one Claude reads, once its Read call is unfolded; a click or
-the image key opens it in the built-in PDF viewer, Escape puts it away, and one
-missing or over 5 MB says so on the tile. Up and Down on the box's first or last
-line bring back the prompts sent before, the stash key empties the box and Up
+the project's files that narrows as you type, ranked as quick open ranks them
+(docs/keys), and Tab or Enter puts the one picked in the box. A PDF mentioned
+that way shows as a [PDF File] tile with its name, and so does one Claude
+reads, once its Read call is unfolded; a click or the image key opens it in the
+built-in PDF viewer, Escape puts it away, and one missing or over 5 MB says so
+on the tile. Up and Down on the box's first or last line bring back the prompts
+sent before, the stash key empties the box and Up
 brings the draft back first (the last 10 stashed), and the history key searches
 every prompt sent in the project's 20 most recent conversations, the terminal's
 too, and puts the one picked in the box. After a turn Claude may suggest what
