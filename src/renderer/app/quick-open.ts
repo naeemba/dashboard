@@ -2,19 +2,15 @@ import { rankFiles } from './file-match';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { searchOverlay } from './overlay';
 import type { FileEntry } from '../../shared/drawer/drawer';
+import { failureText } from '../../shared/errors/failure';
 
-// One kind of thing the quick-open box finds: the rows it has for what is typed, each row's choice
-// the way to open it. Files are the one source now; a palette of commands or cards is another source
-// in the list the box is given, not another dialog.
-export type QuickOpenSource = (query: string) => SearchRow<() => void>[];
-
-// ponytail: the box draws every row it is given on each keystroke, so a source answers at most this
-// many; enough to scroll, and a long list means the query needs another letter, not more rows.
+// ponytail: the box draws every row it is given on each keystroke, so it shows at most this many;
+// enough to scroll, and a long list means the query needs another letter, not more rows.
 const ROW_LIMIT = 100;
 
 // A project's files by name: the name leads, its folder dim after it, the matched letters marked. A
 // file is matched by its name in the project, the Explorer's row name.
-export function fileSource(files: readonly FileEntry[], open: (file: FileEntry) => void): QuickOpenSource {
+export function fileRows(files: readonly FileEntry[], open: (file: FileEntry) => void): (query: string) => SearchRow<() => void>[] {
   const listed = files.filter((file) => !file.folder);
   return (query) => rankFiles(listed, (file) => file.name, query, ROW_LIMIT).map((match) => ({
     name: match.name,
@@ -24,14 +20,31 @@ export function fileSource(files: readonly FileEntry[], open: (file: FileEntry) 
   }));
 }
 
-// The box over the page: arrows walk the rows, Enter answers the highlighted row's way to open it, and
-// Escape answers undefined, so the caller gives the keyboard back to where it was.
-export function quickOpen(sources: readonly QuickOpenSource[]): Promise<(() => void) | undefined> {
+// What the list says with no row in it: the files still coming, none at all, or none for the query.
+export function emptyLine(files: readonly FileEntry[] | undefined): string {
+  if (files === undefined) return 'Listing the files…';
+  return files.some((file) => !file.folder) ? 'No file matches.' : 'No files git sees here';
+}
+
+// The box over the page, open from the keypress on so what is typed lands in it rather than in the
+// pane, and filled when the list arrives: arrows walk the rows, Enter answers the highlighted row's way
+// to open it, and Escape answers undefined, so the caller gives the keyboard back to where it was.
+export function quickOpen(listing: Promise<readonly FileEntry[]>, open: (file: FileEntry) => void): Promise<(() => void) | undefined> {
+  let rows: (query: string) => SearchRow<() => void>[] = () => [];
+  let empty = emptyLine(undefined);
   return searchOverlay({
     name: 'quick-open',
     placeholder: 'Find a file by name',
-    rows: (query) => sources.flatMap((source) => source(query)),
-    empty: 'No file matches.',
+    rows: (query) => rows(query),
+    empty: () => empty,
     glyph: () => 'editor',
+    watch: (changed) => {
+      let closed = false;
+      listing.then(
+        (files) => { rows = fileRows(files, open); empty = emptyLine(files); },
+        (error: unknown) => { empty = `Could not list the files: ${failureText(error)}`; },
+      ).then(() => { if (!closed) changed(); });
+      return () => { closed = true; };
+    },
   });
 }

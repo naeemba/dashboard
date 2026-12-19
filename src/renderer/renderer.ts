@@ -69,7 +69,7 @@ import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
 import { namePane } from './panes/name-pane';
-import { fileSource, quickOpen } from './app/quick-open';
+import { quickOpen } from './app/quick-open';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
 import { followJobs } from './chat/chat-job-view';
@@ -587,9 +587,8 @@ const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...status
 // viewer. The keyboard goes back to the page first, so Escape in the viewer returns it there.
 function openQuickOpen(page: Page): void {
   if (!isProjectPage(page)) return;
-  bridge.listFiles(page.project.path, [])
-    .then((files) => quickOpen([fileSource(files, (file) => drawer.view(page, file))]))
-    .then((open) => { showPage(activeIndex); open?.(); }, (error: unknown) => showError('file', `Could not list the files: ${failureText(error)}`));
+  quickOpen(bridge.listFiles(page.project.path, []), (file) => drawer.view(page, file))
+    .then((open) => { showPage(activeIndex); open?.(); });
 }
 
 function report(task: Promise<void>): void {

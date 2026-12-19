@@ -214,7 +214,6 @@ export function promptOverlay(
   });
 }
 
-// The text with its marked runs each in a <mark>.
 function markedText(text: string, places: number[]): (string | HTMLElement)[] {
   return markedRuns(text, places).map((run) => {
     if (!run.marked) return run.text;
@@ -257,8 +256,9 @@ export function searchOverlay<Choice>(options: {
   placeholder: string;
   rows: (query: string) => SearchRow<Choice>[];
   // What the list says when nothing matched. A dialog whose list always has a row in it leaves it
-  // out, rather than carrying a sentence nothing can show.
-  empty?: string;
+  // out, rather than carrying a sentence nothing can show. Asked at each draw when the sentence
+  // depends on more than the rows, a list still coming in.
+  empty?: string | (() => string);
   // The icon each row leads with, by what the row is.
   glyph: (row: SearchRow<Choice>) => IconName;
   // For a list that changes while it is open: called once with the way to ask for the rows again,
@@ -308,7 +308,7 @@ export function searchOverlay<Choice>(options: {
       if (rows.length === 0 && options.empty !== undefined) {
         const said = document.createElement('li');
         said.className = 'search-empty';
-        said.textContent = options.empty;
+        said.textContent = typeof options.empty === 'function' ? options.empty() : options.empty;
         list.append(said);
       }
       list.children[highlighted]?.scrollIntoView({ block: 'nearest' });

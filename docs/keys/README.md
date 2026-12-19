@@ -54,15 +54,16 @@ row to nvim, and Escape closes the box or the viewer and gives the keyboard
 back to the page. On the manager's page the key does nothing.
 
 Ctrl+P is global, so a focused shell or nvim does not get it (keys-decision-6).
-The box takes sources: files are the one source now, and a palette of commands
-or cards is another entry in the list it is given (`QuickOpenSource`).
+The box opens at once and fills when the list arrives, so what is typed right
+after Ctrl+P lands in it, not in the pane; until then it says it is listing the
+files, and a folder git sees no file in says so.
 
 ## Files
 
 Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
 - Quick open: `src/renderer/app/file-match.ts` (the matching and ranking),
-  `src/renderer/app/quick-open.ts` (the box and its file source)
+  `src/renderer/app/quick-open.ts` (the box and its file rows)
 - Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
   `window-zoom-actions.ts` (its rows)
 - Pane layout: `pane-layout-actions.ts` (the zoom, grow, shrink and move keys'
