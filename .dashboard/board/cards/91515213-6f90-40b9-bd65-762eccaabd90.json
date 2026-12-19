@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T19:03:19.280Z",
-  "updatedAt": "2026-12-19T19:11:19.242Z",
+  "updatedAt": "2026-12-19T19:17:35.501Z",
   "branch": "the-review-brief-passes-pr-loop-the-pr-numb",
   "pullRequest": 661,
   "comments": [
     {
       "at": "2026-12-19T19:11:19.207Z",
       "body": "Pull request #661 opened: Pass pr-loop the bare pull request number in the review brief https://github.com/naeemba/dashboard/pull/661"
+    },
+    {
+      "at": "2026-12-19T19:17:35.501Z",
+      "body": "Review loop converged in 1 round with no findings; CI green on the head commit. Converged, ready to merge. Note: this review's own brief still passed args \"661\" quoted and pr-loop refused it once (installed app predates this fix); a rebuild picks the fix up."
     }
   ],
   "column": "Review",
