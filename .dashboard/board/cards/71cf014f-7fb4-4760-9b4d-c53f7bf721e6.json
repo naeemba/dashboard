@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-19T18:43:28.294Z",
-  "updatedAt": "2026-12-19T20:55:18.933Z",
+  "updatedAt": "2026-12-19T21:08:18.549Z",
   "branch": "the-prompt-box-s-file-list-ranks-files-apar",
   "pullRequest": 669,
   "comments": [
@@ -16,8 +16,16 @@
     {
       "at": "2026-12-19T20:55:18.852Z",
       "body": "Pull request #669 opened: Rank the @ file list through quick open's rankFiles https://github.com/naeemba/dashboard/pull/669"
+    },
+    {
+      "at": "2026-12-19T21:08:13.273Z",
+      "body": "Converged, ready to merge. Review loop: 1 round, 2 nits fixed (0f23f5226: comment and chat-decision-4 point at rankFiles; 7a3fe43c6: test title matches its assertions), none rejected or open. Merged main in (9a719ae60, clean) after GitHub reported a conflict; CI green on the head."
+    },
+    {
+      "at": "2026-12-19T21:08:18.498Z",
+      "body": "Pull request #669 merged: Rank the @ file list through quick open's rankFiles https://github.com/naeemba/dashboard/pull/669"
     }
   ],
-  "column": "Review",
-  "order": 16
+  "column": "Done",
+  "order": 571
 }
