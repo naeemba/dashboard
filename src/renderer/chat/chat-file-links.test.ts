@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatFile } from '../../shared/app/bridge';
 import { doneReport } from '../../shared/workers/done-report';
+import { fileLinksIn } from '../nvim/file-links';
 import { fileParts, reportFolder } from './chat-file-links';
 
 describe('fileParts', () => {
@@ -8,10 +9,11 @@ describe('fileParts', () => {
     'src/main/workers/project-brief.ts': { file: '/p/src/main/workers/project-brief.ts', folder: '/p' },
     '/tmp/cg-index.log': { file: '/tmp/cg-index.log', folder: null },
   };
-  const found = (path: string): ChatFile | null => files[path] ?? null;
+  const known = (path: string): ChatFile | null => files[path] ?? null;
+  const parts = (text: string, found: (path: string) => ChatFile | null | undefined = known) => fileParts(text, fileLinksIn(text), found);
 
   it('links each path that names a file, with its line, and leaves the rest as text', () => {
-    expect(fileParts('See src/main/workers/project-brief.ts:55 and /tmp/cg-index.log.', found)).toEqual([
+    expect(parts('See src/main/workers/project-brief.ts:55 and /tmp/cg-index.log.')).toEqual([
       'See ',
       { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', folder: '/p', line: 55 },
       ' and ',
@@ -21,8 +23,8 @@ describe('fileParts', () => {
   });
 
   it('leaves a path that names no file, or one not yet asked about, as plain text', () => {
-    expect(fileParts('docs/jobs/decisions.md is gone', found)).toEqual(['docs/jobs/decisions.md is gone']);
-    expect(fileParts('src/a.ts', () => undefined)).toEqual(['src/a.ts']);
+    expect(parts('docs/jobs/decisions.md is gone')).toEqual(['docs/jobs/decisions.md is gone']);
+    expect(parts('src/a.ts', () => undefined)).toEqual(['src/a.ts']);
   });
 });
 

@@ -11,11 +11,11 @@ import { isInside } from '../panes/shell-directory';
 // Each found file comes with the folder of `folders` it is in, null for none: the viewer reads a file
 // only inside the folder it is handed, so a worktree's file is opened as the worktree's.
 export async function findChatFiles(
-  paths: readonly string[], folders: readonly (string | undefined)[], home: string,
+  paths: readonly string[], folders: readonly string[], home: string,
 ): Promise<(ChatFile | null)[]> {
   return Promise.all(paths.map(async (filePath) => {
     const file = await firstFile(fileCandidates(filePath, folders, home));
     if (file === undefined || holdsSecrets(file)) return null;
-    return { file, folder: folders.find((folder) => folder !== undefined && isInside(file, folder)) ?? null };
+    return { file, folder: folders.find((folder) => isInside(file, folder)) ?? null };
   }));
 }

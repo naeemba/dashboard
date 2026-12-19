@@ -21,7 +21,7 @@ describe('findChatFiles', () => {
 
   it('takes an absolute path as it is', async () => {
     const file = path.join(project, 'src', 'a.ts');
-    expect(await findChatFiles([file], [undefined, project], '/home/me')).toEqual([{ file, folder: project }]);
+    expect(await findChatFiles([file], [project], '/home/me')).toEqual([{ file, folder: project }]);
     expect(await findChatFiles([file], [worktree], '/home/me')).toEqual([{ file, folder: null }]);
   });
 });
