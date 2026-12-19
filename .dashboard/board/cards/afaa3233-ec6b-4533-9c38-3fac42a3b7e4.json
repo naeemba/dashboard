@@ -5,15 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T15:59:45.468Z",
-  "updatedAt": "2026-12-19T20:38:18.873Z",
+  "updatedAt": "2026-12-19T20:55:38.775Z",
   "branch": "pr-land-and-pr-wait-survive-a-moved-base-an",
   "pullRequest": 667,
   "comments": [
     {
       "at": "2026-12-19T20:38:18.815Z",
       "body": "Pull request #667 opened: pr land survives a moved base and a re-merge, pr wait a queued run https://github.com/naeemba/dashboard/pull/667"
+    },
+    {
+      "at": "2026-12-19T20:55:38.745Z",
+      "body": "Pull request #667 merged: pr land survives a moved base and a re-merge, pr wait a queued run https://github.com/naeemba/dashboard/pull/667"
     }
   ],
-  "column": "Review",
-  "order": 14
+  "column": "Done",
+  "order": 567
 }
