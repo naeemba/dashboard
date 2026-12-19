@@ -1,53 +1,38 @@
-// A project file found by what is typed, the way an editor's quick-open finds one: the query's letters
-// in order, spaces ignored. A match inside the file's own name beats one that needs the folder, so
-// `page` finds page.ts before app/pager-setup.ts; then the tighter span, then the shorter path. The
-// marks are the matched letters' places in the name and in the folder, for the box to draw.
-export type FileMatch = { path: string; name: string; folder: string; nameMarks: number[]; folderMarks: number[] };
+import { fuzzyPlaces } from '../../shared/app/fuzzy';
 
-type Scored = FileMatch & { inName: boolean; span: number };
+// A project file found by what is typed, the way an editor's quick-open finds one: fuzzy.ts's match,
+// on the file's path in the project. A match inside the file's own name beats one that needs the
+// folder, so `page` finds page.ts before app/pager-setup.ts; then the tighter span, then the shorter
+// path. The marks are the matched letters' places in the name and in the folder, for the box to draw.
+export type FileMatch<Item> = { item: Item; name: string; folder: string; nameMarks: number[]; folderMarks: number[] };
 
-// Where the query's letters fall in the text, or null when they do not all appear in order. Forward
-// first, taking each letter as early as it comes, which finds where the shortest match can end; then
-// back from that end, taking each letter as late as it comes, which pulls the start in, so `ts` on
-// `tests/setup.ts` marks the `.ts` rather than the `t` of `tests` and the `s` of `setup`.
-function matchedPlaces(text: string, query: string): number[] | null {
-  const haystack = text.toLowerCase();
-  const places: number[] = [];
-  let index = -1;
-  for (const character of query) {
-    index = haystack.indexOf(character, index + 1);
-    if (index === -1) return null;
-    places.push(index);
-  }
-  for (let letter = query.length - 2; letter >= 0; letter -= 1) {
-    places[letter] = haystack.lastIndexOf(query[letter], places[letter + 1] - 1);
-  }
-  return places;
+type Scored<Item> = { item: Item; path: string; slash: number; places: number[]; inName: boolean };
+
+function scored<Item>(item: Item, path: string, query: string): Scored<Item> | null {
+  const slash = path.lastIndexOf('/');
+  const inName = fuzzyPlaces(path.slice(slash + 1), query);
+  const places = inName?.map((place) => place + slash + 1) ?? fuzzyPlaces(path, query);
+  return places && { item, path, slash, places, inName: inName !== null };
 }
 
-function scored(path: string, query: string): Scored | null {
-  const slash = path.lastIndexOf('/');
-  const name = path.slice(slash + 1);
-  const folder = slash === -1 ? '' : path.slice(0, slash);
-  const inName = matchedPlaces(name, query);
-  const places = inName ?? matchedPlaces(path, query)?.map((place) => place - slash - 1);
-  if (!places) return null;
+const span = (places: number[]): number => (places.length === 0 ? 0 : places[places.length - 1] - places[0]);
+
+// The marks are built for the rows kept, not for every file that matched.
+function shown<Item>({ item, path, slash, places }: Scored<Item>): FileMatch<Item> {
   return {
-    path, name, folder,
-    nameMarks: places.filter((place) => place >= 0),
-    folderMarks: places.filter((place) => place < 0).map((place) => place + slash + 1),
-    inName: inName !== null,
-    span: places[places.length - 1] - places[0],
+    item,
+    name: path.slice(slash + 1),
+    folder: slash === -1 ? '' : path.slice(0, slash),
+    nameMarks: places.filter((place) => place > slash).map((place) => place - slash - 1),
+    folderMarks: places.filter((place) => place < slash),
   };
 }
 
-// The best `limit` of `paths` for the query, best first. With nothing typed, the first `limit` as given.
-export function rankFiles(paths: readonly string[], typed: string, limit: number): FileMatch[] {
-  const query = typed.toLowerCase().replace(/\s+/g, '');
-  const matches = query === ''
-    ? paths.slice(0, limit).map((path) => scored(path, '') as Scored)
-    : paths.map((path) => scored(path, query)).filter((match): match is Scored => match !== null)
-      .sort((one, other) => Number(other.inName) - Number(one.inName) || one.span - other.span || one.path.length - other.path.length)
-      .slice(0, limit);
-  return matches.map(({ path, name, folder, nameMarks, folderMarks }) => ({ path, name, folder, nameMarks, folderMarks }));
+// The best `limit` of `items` for the query, best first; with nothing typed, the first `limit` as given.
+export function rankFiles<Item>(items: readonly Item[], pathOf: (item: Item) => string, query: string, limit: number): FileMatch<Item>[] {
+  if (query.trim() === '') return items.slice(0, limit).map((item) => shown({ item, path: pathOf(item), slash: pathOf(item).lastIndexOf('/'), places: [], inName: true }));
+  return items.map((item) => scored(item, pathOf(item), query)).filter((match): match is Scored<Item> => match !== null)
+    .sort((one, other) => Number(other.inName) - Number(one.inName) || span(one.places) - span(other.places) || one.path.length - other.path.length)
+    .slice(0, limit)
+    .map(shown);
 }

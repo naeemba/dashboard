@@ -1,16 +1,30 @@
 // Subsequence matching, the rule every fuzzy finder uses: the query matches when its letters appear in
-// order, not necessarily together. The score is the span the match covers, so the tightest match wins.
+// order, not necessarily together, case and spaces aside. The score is the span the match covers, so
+// the tightest match wins.
 export function fuzzyScore(text: string, query: string): number | null {
+  const places = fuzzyPlaces(text, query);
+  if (places === null) return null;
+  return places.length === 0 ? 0 : places[places.length - 1] - places[0];
+}
+
+// Where the query's letters fall in the text, or null when they do not all appear in order. Forward
+// first, taking each letter as early as it comes, which finds where the shortest match can end; then
+// back from that end, taking each letter as late as it comes, which pulls the start in, so `ts` on
+// `tests/setup.ts` lands on the `.ts` rather than the `t` of `tests` and the `s` of `setup`.
+export function fuzzyPlaces(text: string, query: string): number[] | null {
   const haystack = text.toLowerCase();
-  let start = -1;
+  const letters = query.toLowerCase().replace(/\s+/g, '');
+  const places: number[] = [];
   let index = -1;
-  for (const character of query.toLowerCase()) {
-    if (character === ' ') continue;
+  for (const character of letters) {
     index = haystack.indexOf(character, index + 1);
     if (index === -1) return null;
-    if (start === -1) start = index;
+    places.push(index);
   }
-  return index - start;
+  for (let letter = letters.length - 2; letter >= 0; letter -= 1) {
+    places[letter] = haystack.lastIndexOf(letters[letter], places[letter + 1] - 1);
+  }
+  return places;
 }
 
 // The items whose text matches the query, best first; all of them in their own order for an empty
@@ -54,8 +68,9 @@ export function markedRuns(text: string, places: readonly number[]): { text: str
   const runs: { text: string; marked: boolean }[] = [];
   for (let index = 0; index < text.length; index += 1) {
     const last = runs[runs.length - 1];
-    if (last?.marked === marked.has(index)) last.text += text[index];
-    else runs.push({ text: text[index], marked: marked.has(index) });
+    const isMarked = marked.has(index);
+    if (last?.marked === isMarked) last.text += text[index];
+    else runs.push({ text: text[index], marked: isMarked });
   }
   return runs;
 }

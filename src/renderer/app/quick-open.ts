@@ -15,11 +15,11 @@ const ROW_LIMIT = 100;
 // A project's files by name: the name leads, its folder dim after it, the matched letters marked. A
 // file is matched by its name in the project, the Explorer's row name.
 export function fileSource(files: readonly FileEntry[], open: (file: FileEntry) => void): QuickOpenSource {
-  const byName = new Map(files.filter((file) => !file.folder).map((file) => [file.name, file]));
-  return (query) => rankFiles([...byName.keys()], query, ROW_LIMIT).map((match) => ({
+  const listed = files.filter((file) => !file.folder);
+  return (query) => rankFiles(listed, (file) => file.name, query, ROW_LIMIT).map((match) => ({
     name: match.name,
     detail: match.folder,
-    choice: () => open(byName.get(match.path) as FileEntry),
+    choice: () => open(match.item),
     marks: { name: match.nameMarks, detail: match.folderMarks },
   }));
 }
