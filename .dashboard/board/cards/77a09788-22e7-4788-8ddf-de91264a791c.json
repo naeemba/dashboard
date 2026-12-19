@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:29:58.647Z",
-  "updatedAt": "2026-12-19T18:31:28.963Z",
+  "updatedAt": "2026-12-19T18:58:18.391Z",
   "branch": "the-board-reads-cards-stored-as-markdown-wi",
-  "column": "Doing",
+  "pullRequest": 658,
+  "comments": [
+    {
+      "at": "2026-12-19T18:58:18.347Z",
+      "body": "Pull request #658 opened: The board reads cards stored as Markdown with YAML front matter, beside JSON https://github.com/naeemba/dashboard/pull/658"
+    }
+  ],
+  "column": "Review",
   "order": 6
 }
