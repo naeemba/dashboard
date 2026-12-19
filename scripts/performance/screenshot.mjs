@@ -1,11 +1,9 @@
 // A pull request's pictures of the app in one command: stages the screenshot demo (stage-screenshots.sh)
-// in a new folder, runs it on a headless weston, presses the keys given, shoots the window under the
-// default theme and Catppuccin Mocha, optionally pushes the pictures to the orphan branch
-// screenshots/<name>, and tears down only what it started. Never the installed app (workflow-rule-1):
-// the demo has its own HOME, user data, compositor and ports, and it refuses to start while anything
-// answers on the demo's ports. docs/performance/README.md has the details.
-// usage: node scripts/performance/screenshot.mjs <out.png> [key | --type <text> | --wait <seconds> ...]
-//          [--width <px>] [--theme default|mocha|both] [--settle <seconds>] [--push <name>]
+// in a new folder, runs it on a headless weston, runs the steps given (keys, typed text, waits), shoots
+// the window under the default theme and Catppuccin Mocha, optionally pushes the pictures to the orphan
+// branch screenshots/<name>, and tears down only what it started. Never the installed app
+// (workflow-rule-1): the demo has its own HOME, user data, compositor and ports, and it refuses to start
+// while anything answers on the demo's ports. docs/performance/README.md has the details.
 /* global process, console, setTimeout, Buffer, URL */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
