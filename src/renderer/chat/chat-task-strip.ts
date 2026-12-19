@@ -1,7 +1,7 @@
 import './chat-tasks.css';
 import { piece } from './chat-foot-view';
 import type { FinishedTask } from '../../shared/chat/chat-agents';
-import { keptRow, movedRow, nextRow, taskPanel, type Panel, type PanelRow } from './chat-task-panel';
+import { keptRow, movedRow, nextRow, picksBelowFold, taskPanel, type Panel, type PanelRow } from './chat-task-panel';
 import { pickedTask, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
 import { caselessKey, isModified } from '../keys/shortcuts';
 
@@ -23,7 +23,7 @@ export type TaskStrip = {
   holdsKeyboard(): boolean;
 };
 
-const STATE_GLYPHS: Record<PanelRow['state'], string> = { running: '●', done: '✓', failed: '✗', stopped: '■' };
+const STATE_GLYPHS: Record<PanelRow['state'], string> = { running: '●', done: '✓', failed: '✗', stopped: '■', ended: '?' };
 const TICK_MS = 1000;
 
 export function createTaskStrip(open: (task: ChatTask) => void, back: () => void): TaskStrip {
@@ -39,7 +39,7 @@ export function createTaskStrip(open: (task: ChatTask) => void, back: () => void
   let finished: readonly FinishedTask[] = [];
   let selected: string | null = null;
   let unfolded = false;
-  let panel: Panel = taskPanel([], [], 0, false, null);
+  let panel: Panel = taskPanel([], [], 0, false);
   // The row set last built: a tick that only moves the clocks writes their text, so a row's tooltip
   // stays up under the pointer.
   let built = '';
@@ -71,7 +71,7 @@ export function createTaskStrip(open: (task: ChatTask) => void, back: () => void
   }
 
   function draw(): void {
-    panel = taskPanel(running, finished, Date.now(), unfolded, selected);
+    panel = taskPanel(running, finished, Date.now(), unfolded);
     selected = keptRow(panel.ids, selected);
     element.hidden = panel.rows.length === 0;
     if (element.hidden && holdsKeyboard()) back();
@@ -102,6 +102,7 @@ export function createTaskStrip(open: (task: ChatTask) => void, back: () => void
   }
 
   function pick(id: string | null): void {
+    if (picksBelowFold(panel, id)) unfolded = true;
     selected = id;
     draw();
     mark();

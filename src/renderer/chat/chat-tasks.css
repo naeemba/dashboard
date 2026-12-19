@@ -59,7 +59,8 @@
   color: var(--red);
 }
 
-.chat-task.stopped .chat-task-state {
+.chat-task.stopped .chat-task-state,
+.chat-task.ended .chat-task-state {
   color: var(--muted);
 }
 

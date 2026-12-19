@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyTaskMessage, type ChatTasks } from '../../shared/chat/chat-tasks';
 import type { FinishedTask } from '../../shared/chat/chat-agents';
-import { ENDED_SHOWN_MS, keptRow, movedRow, nextRow, taskPanel } from './chat-task-panel';
+import { ENDED_SHOWN_MS, keptRow, movedRow, nextRow, picksBelowFold, taskPanel } from './chat-task-panel';
 
 const COMMAND = 'while pgrep -f x >/dev/null; do sleep 60; done; node "$DASHBOARD_COMMAND" pr land 1598 2>&1 | tail -3';
 const shell = (id: string, description = COMMAND) => ({ type: 'system', subtype: 'task_started', task_id: id, task_type: 'local_bash', description });
@@ -10,25 +10,31 @@ const ended = (id: string, status: string, exitCode?: number): FinishedTask => (
 
 describe('taskPanel', () => {
   it('leads a shell command\'s row with its command in a few words, the whole line in its tooltip, and its time', () => {
-    const [row] = taskPanel(running('a'), [], 125_000, false, null).rows;
+    const [row] = taskPanel(running('a'), [], 125_000, false).rows;
     expect(row).toMatchObject({ name: 'pr land 1598', command: COMMAND, state: 'running', stateText: 'running', elapsed: '2m05s' });
   });
 
   it('keeps an ended task a minute with how it ended, then lets it go', () => {
-    const finished = [ended('ok', 'completed', 0), ended('bad', 'failed', 3), ended('cut', 'killed')];
-    const panel = taskPanel([], finished, 40_000, false, null);
-    expect(panel.header).toBe('Tasks · 0 running · 3 ended');
-    expect(panel.rows.map((each) => [each.state, each.stateText, each.elapsed])).toEqual([['done', 'done', '30s'], ['failed', 'exit 3', '30s'], ['stopped', 'stopped', '30s']]);
-    expect(taskPanel([], finished, 30_000 + ENDED_SHOWN_MS + 1, false, null).rows).toEqual([]);
+    const finished = [ended('ok', 'completed', 0), ended('bad', 'failed', 3), ended('cut', 'killed'), ended('gone', 'ended')];
+    const panel = taskPanel([], finished, 40_000, false);
+    expect(panel.header).toBe('Tasks · 0 running · 4 ended');
+    expect(panel.rows.map((each) => [each.state, each.stateText, each.elapsed])).toEqual([['done', 'done', '30s'], ['failed', 'exit 3', '30s'], ['stopped', 'stopped', '30s'], ['ended', 'ended', '30s']]);
+    expect(taskPanel([], finished, 30_000 + ENDED_SHOWN_MS + 1, false).rows).toEqual([]);
   });
 
-  it('folds past four rows to three and a count of the rest, unless unfolded or picked below the fold', () => {
+  it('folds past four rows to three and a count of the rest, unless unfolded', () => {
     const tasks = running('a', 'b', 'c', 'd', 'e');
-    const panel = (unfolded: boolean, selected: string | null) => taskPanel(tasks, [], 0, unfolded, selected);
-    expect([panel(false, null).rows.length, panel(false, null).hidden]).toEqual([3, 2]);
-    expect(panel(true, null).rows).toHaveLength(5);
-    expect(panel(false, 'd').rows).toHaveLength(5);
-    expect(taskPanel(running('a', 'b', 'c', 'd'), [], 0, false, null).hidden).toBe(0);
+    const folded = taskPanel(tasks, [], 0, false);
+    expect([folded.rows.length, folded.hidden]).toEqual([3, 2]);
+    expect(taskPanel(tasks, [], 0, true).rows).toHaveLength(5);
+    expect(taskPanel(running('a', 'b', 'c', 'd'), [], 0, false).hidden).toBe(0);
+  });
+
+  it('unfolds when the pick moves to a row the fold hides, and only then', () => {
+    const tasks = running('a', 'b', 'c', 'd', 'e');
+    const folded = taskPanel(tasks, [], 0, false);
+    expect(['c', 'd', null, 'gone'].map((id) => picksBelowFold(folded, id))).toEqual([false, true, false, false]);
+    expect(picksBelowFold(taskPanel(tasks, [], 0, true), 'd')).toBe(false);
   });
 });
 

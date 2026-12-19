@@ -179,9 +179,11 @@ background shell command's row leads with its Bash call's description, or, with
 none, its command in a few words (`pr land 1598` for a wait loop around
 `node "$DASHBOARD_COMMAND" pr land 1598 2>&1 | tail -3`); the whole line is its
 tooltip and heads its output. A task that ends stays a minute marked done (✓),
-failed (✗, with a shell command's exit code) or stopped, then leaves. Past four
+failed (✗, with a shell command's exit code), stopped, or ended (?) when the session never said
+how, then leaves. Past four
 rows the panel shows the first three and `+N more`, which a click unfolds, as
-does moving the pick below them; it folds again once the keyboard leaves it. It
+does moving the pick below them; it stays open while the keyboard is in it and folds again once
+the keyboard leaves it. It
 lists only what started while the screen was open, since a saved session keeps
 none of it. The task key takes the keyboard into the panel and picks a row, the
 next each press and none after the last, back in the box; there Up and Down walk

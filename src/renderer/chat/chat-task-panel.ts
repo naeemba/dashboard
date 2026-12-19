@@ -6,13 +6,12 @@ import { taskCommand, taskDetail, taskName, taskOrder, type ChatTask, type ChatT
 // The panel over the box listing Claude's tasks (chat-task-strip.ts draws it): a header counting them,
 // then a row a task, each with what it is, how it stands and how long it has run. A task that ended
 // stays a minute with how it ended, so a command that failed is seen failing, not just gone. Past
-// FOLDED_ROWS + 1 rows it shows the first FOLDED_ROWS and a `+N more` row, until it is unfolded or
-// the pick moves below the fold.
+// FOLDED_ROWS + 1 rows it shows the first FOLDED_ROWS and a `+N more` row, until it is unfolded.
 
 const FOLDED_ROWS = 3;
 export const ENDED_SHOWN_MS = 60_000;
 
-type TaskState = 'running' | 'done' | 'failed' | 'stopped';
+type TaskState = 'running' | 'done' | 'failed' | 'stopped' | 'ended';
 
 export type PanelRow = {
   id: string;
@@ -30,11 +29,13 @@ export type PanelRow = {
 
 export type Panel = { header: string; rows: PanelRow[]; hidden: number; ids: string[] };
 
-// How an ended task finished: a shell command by its exit code when the session gave one.
+// How an ended task finished: a shell command by its exit code when the session gave one. Only
+// `completed` is done: `ended` means the session never said how (it exited, or the task left the
+// live set before its notification), so it is not drawn as a success.
 function endedState(task: FinishedTask): { state: TaskState; text: string } {
   if (task.status === 'killed' || task.status === 'stopped') return { state: 'stopped', text: 'stopped' };
   if (task.status === 'failed' || (task.exitCode ?? 0) !== 0) return { state: 'failed', text: task.exitCode === undefined ? 'failed' : `exit ${task.exitCode}` };
-  return { state: 'done', text: 'done' };
+  return task.status === 'completed' ? { state: 'done', text: 'done' } : { state: 'ended', text: 'ended' };
 }
 
 function row(task: ChatTask, depth: number, state: { state: TaskState; text: string }, milliseconds: number): PanelRow {
@@ -45,15 +46,21 @@ function row(task: ChatTask, depth: number, state: { state: TaskState; text: str
   };
 }
 
-export function taskPanel(running: ChatTasks, finished: readonly FinishedTask[], now: number, unfolded: boolean, selected: string | null): Panel {
+export function taskPanel(running: ChatTasks, finished: readonly FinishedTask[], now: number, unfolded: boolean): Panel {
   const live = taskOrder(running).map(({ task, depth }) => row(task, depth, { state: 'running', text: 'running' }, now - task.startedAt));
   const recent = finished
     .filter((task) => now - task.endedAt <= ENDED_SHOWN_MS)
     .map((task) => row(task, 0, endedState(task), task.endedAt - task.startedAt));
   const rows = [...live, ...recent];
-  const folds = !unfolded && rows.length > FOLDED_ROWS + 1 && rows.findIndex((each) => each.id === selected) < FOLDED_ROWS;
+  const folds = !unfolded && rows.length > FOLDED_ROWS + 1;
   const header = ['Tasks', `${live.length} running`, ...(recent.length > 0 ? [`${recent.length} ended`] : [])].join(' · ');
   return { header, rows: folds ? rows.slice(0, FOLDED_ROWS) : rows, hidden: folds ? rows.length - FOLDED_ROWS : 0, ids: rows.map((each) => each.id) };
+}
+
+// Whether picking `id` unfolds the panel: it is a row the fold hides. The panel then stays unfolded
+// until the keyboard leaves it, so moving the pick back above the fold does not fold it under the keys.
+export function picksBelowFold(panel: Panel, id: string | null): boolean {
+  return panel.hidden > 0 && id !== null && panel.ids.indexOf(id) >= panel.rows.length;
 }
 
 // The row the task key picks next: the first with none picked, then each in turn, then none again
