@@ -61,14 +61,17 @@ when it has one, and the review prompt carries it too with the background-run ru
 (`previewRecipe` in `../workers/project-brief.ts`, ship-decision-11). A recipe past 6,000
 characters ends at its last whole line that fits and names the file that holds the rest.
 
-The remote is not always origin: it is origin when there is one, else the only
-remote, else the one the local main (then master) tracks (`chosenRemote`). Never
-the checked-out branch's upstream, so trying a branch from another remote does not
-move the board and the base there. The base is that remote's
-`HEAD`, else main, else master (`baseBranch`). A project whose base is none of
-those names it with `dashboard project set <name> --base <branch>`, which sets
-`<remote>/HEAD`. The worktree is cut from `<remote>/<base>`, and the board's sync
-and `pr land`'s fast-forward use the same remote.
+The remote is not always origin: it is the one `project set --base
+<remote>/<branch>` named (kept as `dashboard.remote` in the project's git config),
+else origin when there is one, else the only remote, else the one the local main
+(then master) tracks (`chosenRemote`). Never the checked-out branch's upstream,
+so trying a branch from another remote does not move the board and the base
+there. The base is that remote's `HEAD`, else main, else master (`baseBranch`).
+A project whose base is none of those names it with `dashboard project set
+<name> --base <branch>`, which sets `<remote>/HEAD`, or `--base
+<remote>/<branch>` for a base on another remote. The worktree is cut from
+`<remote>/<base>`, and the board's sync, the forge's pull request lookups and
+`pr land`'s fast-forward use the same remote.
 
 The review agent is started on `reviewPrompt`. Whether it may merge is
 `landsPullRequest`, read at each review start: the project's `autoMerge` in

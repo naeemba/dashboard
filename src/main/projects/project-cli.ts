@@ -25,7 +25,8 @@ export const PROJECT_USAGE = `project — the projects in ~/.dashboard/projects.
                         --aka adds names, --deploy adds or changes one deploy by its name,
                         --site and --about replace, --clear takes aka, site, about or deploy away;
                         --base names the branch work is cut from, as <remote>/HEAD in the
-                        project's git, for a remote whose HEAD, main or master is not it
+                        project's git, for a remote whose HEAD, main or master is not it;
+                        --base <remote>/<branch> also makes that remote the project's
   project remove <name> take the project out of the file
   project open <name>   open it in the app, the way the project picker does, with its main session
   project close <name>  close it, refused while any of its panes is running something
@@ -43,8 +44,9 @@ export const APP_VERBS: readonly string[] = ['open', 'close', 'focus'];
 // `file` is what to write to the file before printing the output: over the file read when there was
 // one, and never over one when there was not (init, or add with no file yet). `ask`, from open close and focus, is what to ask the
 // app: [PROJECT_REQUEST, verb, folder, name].
-// `base` is set's --base: the branch to set the folder's <remote>/HEAD to, which project-program.ts
-// does before writing the file, so a branch git refuses leaves the file as it was too.
+// `base` is set's --base: the branch, or <remote>/<branch>, to set the folder's <remote>/HEAD to,
+// which project-program.ts does before writing the file, so a branch git refuses leaves the file as
+// it was too.
 export type ProjectBase = { folder: string; branch: string };
 
 export type ProjectAnswer =

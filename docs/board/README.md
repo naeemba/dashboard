@@ -237,8 +237,9 @@ it merges main, so that merge has nothing in its way (board-decision-8).
 
 A board git tracks is the default branch's, wherever it is written from
 (board-decision-5). The remote is the project's own, the one its work is cut
-from: origin when there is one, else the only remote, else the one the local
-main tracks (`chosenRemote`, ship README). Every write, from the screen, card.move, the review sweep
+from: the one `project set --base` named, else origin when there is one, else
+the only remote, else the one the local main tracks (`chosenRemote`, ship README).
+Every write, from the screen, card.move, the review sweep
 or the `board` command, goes through `syncBoard` in `board-sync-git.ts`, whose fetch, commit and
 push are `publishBoard`'s in `board-publish-git.ts`, which `/create-task` shares:
 
