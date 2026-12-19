@@ -73,10 +73,10 @@ const appCommandPermissions = (userData: string) => ({
     'Bash(node "$DASHBOARD_COMMAND" session *)',
     // Every verb, claim included: a claim of your tab is undone with the revoke key (docs/browser).
     'Bash(node "$DASHBOARD_COMMAND" browser *)',
-    // Registering a heavy run is the way the guard sends one: refused in its own call, then asked here,
-    // would leave a worker no way to run its checks. Allowed unjudged, so job run takes nothing but checks
-    // and their cd (onlyChecks, jobs-decision-6).
-    'Bash(node "$DASHBOARD_COMMAND" job *)',
+    // `job run` is not here: the `--jobs` guard allows one of a check the queue knows, and leaves any
+    // other to auto mode, which reads the quoted command (job-approval.ts, jobs-decision-16).
+    'Bash(node "$DASHBOARD_COMMAND" job list)',
+    'Bash(node "$DASHBOARD_COMMAND" job cancel *)',
     // The files `browser screenshot` and `browser eval` print the path of, outside every session's folder.
     browserFileReadRule(userData),
     'Bash(node "$DASHBOARD_BOARD" *)',

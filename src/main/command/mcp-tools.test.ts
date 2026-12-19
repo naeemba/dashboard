@@ -113,4 +113,10 @@ describe('allowedToolRules', () => {
     expect(allowedToolRules()).toContain('mcp__dashboard__browser_screenshot');
     expect(allowedToolRules().filter((rule) => rule.includes('project_'))).toEqual(['mcp__dashboard__project_list', 'mcp__dashboard__project_find']);
   });
+
+  // The `--jobs` guard allows a known check, and auto mode judges any other command (jobs-decision-16).
+  it('leaves job_run to the guard and auto mode', () => {
+    expect(allowedToolRules()).not.toContain('mcp__dashboard__job_run');
+    expect(allowedToolRules()).toContain('mcp__dashboard__job_list');
+  });
 });

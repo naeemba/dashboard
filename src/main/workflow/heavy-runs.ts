@@ -410,8 +410,9 @@ export function leavesScope(command: string): boolean {
 // (`--filter=web`) is not before it. No flag anywhere names code to load (`--config=…`, `=./x.mjs`,
 // `=data:…`) or a flag of its own (`--node-options=--require=…`); any other value is the program's
 // choice of what to check (`--reporter=dot`, `-count=1`).
-// The job run door refuses anything else (job-queue.ts): its allow rule skips auto mode's classifier
-// and the guards read only the outer line, so a job holding `git push --force` would run unjudged.
+// A job run of anything else waits on auto mode's verdict (job-approval.ts): an allow skips the
+// classifier and the guards read only the outer line, so a job holding `git push --force` would run
+// unjudged.
 // ponytail: a program named by a path (`node ./x/vitest.mjs`) still counts, as a file the agent
 // wrote; so does the package.json script `pnpm check` runs, which no reading of the line can judge.
 const JOB_HOLDS = 'no other command, redirect, $( ), sudo, env or xargs, no NODE_OPTIONS= but a heap, which is dropped (on Linux'
@@ -704,8 +705,7 @@ const runAfter = (after: string, body: boolean) => (after === ''
   : `Run \`${after}\`${body ? ', with its heredoc body as you wrote it,' : ''} only once the job has ended, never before it. `);
 
 // Why a command line is no call of its own, worded for the agent, or undefined when it runs there: the
-// guard's refusal (heavyRunGuard) and job run's of a line it does not take (jobRunRefusal) both read
-// this, so the two never answer one command apart. The line is read with its literal variables
+// guard's refusal (heavyRunGuard) reads this. The line is read with its literal variables
 // substituted (withLiterals), and the lines it hands back are too: only here, as a literal assignment
 // is a command of its own, so loneHeavyRun and onlyChecks never take a line holding one. A heredoc's
 // body is text a command reads, so it is dropped before anything reads the line (withoutHeredocBodies):
@@ -742,7 +742,7 @@ function heavyRunAdvice(written: string, subagent: boolean): string | undefined 
   const opens = opening(rest, tripped(command));
   if (!onlyChecks(heavy)) {
     return `${opens} A whole test suite, build, typecheck or lint runs in the app's job queue, never in your`
-      + ` own call, and job run takes only checks and the cd before them: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
+      + ` own call, and job run runs unjudged only checks and the cd before them: ${JOB_HOLDS}. Drop that from \`${heavy}\` (cd to a`
       + ` folder in a call of its own first), then register the rest with ${register('<command>')}`;
   }
   if (startsRootedRun(command)) {
@@ -766,21 +766,6 @@ export function heavyRunGuard(toolName: string, toolInput: unknown, subagent = f
   const advice = heavyRunAdvice(textField(toolInput, 'command').trim(), subagent);
   return advice === undefined ? undefined : hookRefusal(advice);
 }
-
-// Whether any command of a line, read as heavyReading reads it, runs a check the queue knows (runsCheck).
-const holdsKnownCheck = (command: string) => anyCommand(command, (bare) => heavyReading(withoutHeap(bare), runsCheck) !== undefined);
-
-// Why job run refuses a line onlyChecks does not take: the guard's own refusal of that line, or, for a
-// line the guard lets through, that it runs in the agent's own call, worded for a command the queue
-// knows of no kind apart: `python3 tech_news.py --check` was told about targeted runs, 14 times in a
-// day (2026-12-06).
-export const jobRunRefusal = (command: string, subagent: boolean) => heavyRunAdvice(command, subagent)
-  ?? (holdsKnownCheck(command)
-    ? 'Nothing on this line is a whole test suite, build, typecheck or lint, and job run takes only checks and the cd'
-      + ` before them: files, a filter or up to ${MOST_FOLDERS} folders are a targeted run (\`npx vitest run src/a.test.ts\`),`
-      + ' which runs in your own call.'
-    : `\`${cutShown(command)}\` is not a whole suite, build, typecheck or lint the job queue knows (such as`
-      + ' `pnpm test`, `tsc`, `eslint .`, `cargo test`, `pytest`): run it in your own call.');
 
 // What a subagent is told as it starts (the SubagentStart hook, guard-program.ts): the worker's line
 // on heavy runs (HEAVY_RUNS) never reaches a subagent's prompt, and 15 of 26 refusals in a day were

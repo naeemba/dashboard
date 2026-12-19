@@ -73,12 +73,14 @@ Now:
   A pipe to `tail` reads the run's output and is not named. The edit never runs with
   only the check refused: the hook answers for the whole call
   (jobs-decision-13).
-- **`job run` refuses in the guard's words** (`jobRunRefusal`): a line it does
-  not take gets the guard's own refusal of it, or, when the guard lets it
-  through (`sed -i … && npx vitest run a.test.ts`), that it runs in the agent's
-  own call. A command of no kind it knows (`python3 tech_news.py --check`) is
-  told it is not a whole suite, build, typecheck or lint the queue knows
-  (jobs-decision-14).
+- **`job run` takes any command that ends** (jobs-decision-16): one of checks
+  the queue knows and the `cd` before them is allowed with no auto mode
+  verdict, the `--jobs` guard answering allow (`job-approval.ts`); any other
+  (`codegraph index .`, `pnpm check && git push`) is left to auto mode's
+  review of the call, which reads the quoted command. Approved, it runs in the
+  queue under its slots and memory; denied, it is what running it directly
+  would have been. A light check of no kind the queue knows (`python3
+  tech_news.py --check`) still runs in the agent's own call.
 - **A subagent is told the queue as it starts**: the `--jobs` entry also hears
   `SubagentStart` and adds the heavy-run line, with `job run --wait`, to the
   subagent's context, as a worker's own prompt never reaches it (review and
@@ -103,12 +105,12 @@ Now:
   temporary folder of its own, removed when it ends (command-decision-15), and
   answers at once with the job's id and place. The agent ends its turn. The same
   command again in the same folder answers the job already registered
-  (jobs-decision-5). It takes only checks it knows and the `cd` before them
-  (jobs-decision-6): a whole run, or a targeted one of a runner, linter or
-  script, alone or beside a whole one (`vitest related --run` and 60 files)
-  (jobs-decision-14), with a `VAR=value` before the program but never
-  `NODE_OPTIONS`, whose refusal names the heap each job has on Linux and how
-  to set one (jobs-decision-8); one that sets only a heap is dropped instead.
+  (jobs-decision-5). It runs unjudged only checks it knows and the `cd` before
+  them (jobs-decision-6, jobs-decision-16): a whole run, or a targeted one of a
+  runner, linter or script, alone or beside a whole one (`vitest related --run`
+  and 60 files) (jobs-decision-14), with a `VAR=value` before the program but
+  never `NODE_OPTIONS` but a heap (jobs-decision-8); one that sets only a heap
+  is dropped. Anything else waits on auto mode's verdict.
   A `cd`, before the first run, to a folder that is not there is tried from the
   worktree's top, where the job then starts, and refused when not there either
   (jobs-decision-9). The check
@@ -178,6 +180,8 @@ own Bash does.
 - `src/main/workflow/heavy-runs.ts`: what a heavy run is (`runsHeavy`, the one
   predicate) and the guard's refusal; `guard-program.ts` sends a lone run to
   the queue itself.
+- `src/main/workflow/job-approval.ts`: which `job run` calls the `--jobs` guard
+  allows unjudged. Tested beside it.
 - `src/shared/settings/job-settings.ts`: the `jobs` settings.
 - `src/shared/jobs/listed-job.ts`: a job as `job list` reads it, for the
   manager's queues section.
