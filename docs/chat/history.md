@@ -102,3 +102,5 @@ One line per merged change: date and why.
   `shell command`, its command line over its output; a finished one says its exit code and last
   line. A click beside a sheet opened from the strip or the agents list closes it: it reopened the
   list, which read as a second popup, and the row showed only the raw command and `local bash`
+- 2026-12-19 — A message you sent runs the whole width of its box: held to the reading width, it
+  left the box empty on its right, and a Persian one, aligned right of that width, sat mid-box
