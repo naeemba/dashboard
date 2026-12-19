@@ -207,5 +207,5 @@ One line per merged change: date and why.
   restarting the app, listing the workers and jobs it would end, and restarts it only on a yes with
   `dashboard app restart`: 2.78.0's install restarted the app under working agents (workflow-rule-1)
 - 2026-12-19 — The release notes read the board's cards at the last tag in JSON and Markdown alike,
-  with the app's own reader, and the release job installs packages for it without the token: the
+  with the app's own reader, in a read-only release job with no token, since it runs packages: the
   board's move to Markdown would otherwise list every Done card as new (board-decision-11)

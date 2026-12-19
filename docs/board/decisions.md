@@ -431,9 +431,9 @@ never undoes a newer build's conversion. Card ba6b402a writes Markdown and
 converts the JSON. The format is `card-file.mjs`, plain JavaScript, because the
 release notes read cards at the last tag with the same code (`cards-at.mjs`): a
 second copy of the parser would drift, and the first release after the move
-would list every Done card as new. The release job installs packages for it
-with `--ignore-scripts`, and neither that step nor the one reading cards gets the
-token.
+would list every Done card as new. The release reads them in a job of its own,
+read-only and with no token, installing packages with `--ignore-scripts`: no
+package's code runs where the push does.
 
 **Not taken.** A folder per column: every move would be a rename, many times a
 day, and renaming a column would rename every card in it. A generated index

@@ -2,7 +2,8 @@
 //
 //   node scripts/release-notes-step.mjs changelog <tag> <date> <notes file>    rewrites CHANGELOG.md
 //   node scripts/release-notes-step.mjs body <repository> <tag> <notes file> <late legs> <asset name>...    prints the body
-//   node scripts/release-notes-step.mjs whats-new <previous tag> <notes file>    puts the Done cards on top
+//   node scripts/release-notes-step.mjs done-cards <previous tag>    prints the cards that reached Done since, as JSON
+//   node scripts/release-notes-step.mjs whats-new <cards file> <notes file>    puts those cards on top of the notes
 /* global process, console */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,16 +21,18 @@ if (step === 'changelog') {
 } else if (step === 'body') {
   const [repository, tag, notesFile, lateLegs, ...assetNames] = rest;
   process.stdout.write(releaseBody(readFileSync(notesFile, 'utf8'), assetNames, repository, tag, lateLegs));
-} else if (step === 'whats-new') {
-  const [previousTag, notesFile] = rest;
+} else if (step === 'done-cards') {
+  const [previousTag] = rest;
   // Loaded here, not above: it needs the yaml package, which only the job running this step installs.
   const { cardsAt } = await import('./cards-at.mjs');
-  // HEAD's cards are the checkout's: the release has changed only package.json since it was checked out.
   const cards = cardsReachedDone(cardsAt(previousTag, boardFolder, git), cardsAt('HEAD', boardFolder, git));
-  writeFileSync(notesFile, notesWithWhatsNew(readFileSync(notesFile, 'utf8'), cards));
+  process.stdout.write(JSON.stringify(cards.map(({ title }) => ({ title }))));
+} else if (step === 'whats-new') {
+  const [cardsFile, notesFile] = rest;
+  writeFileSync(notesFile, notesWithWhatsNew(readFileSync(notesFile, 'utf8'), JSON.parse(readFileSync(cardsFile, 'utf8'))));
 } else {
   console.error(
-    'Usage: release-notes-step.mjs changelog <tag> <date> <notes file> | body <repository> <tag> <notes file> <late legs> <asset>... | whats-new <previous tag> <notes file>',
+    'Usage: release-notes-step.mjs changelog <tag> <date> <notes file> | body <repository> <tag> <notes file> <late legs> <asset>... | done-cards <previous tag> | whats-new <cards file> <notes file>',
   );
   process.exit(1);
 }
