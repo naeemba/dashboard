@@ -160,9 +160,9 @@ export function allToggled(view: DataView, closed: ReadonlySet<number>): Set<num
 
 // A link's line (1-based, `main.ts:42`) in the viewer: its index, the folds that hid it opened, and
 // the fold row the keys start on: the line's own fold, the one it sits in, or the last one above it,
-// so the first arrow or Enter acts where the viewer opened, not on the first fold at the top. Line null when the view does
-// not draw the file's own lines (JSON, pretty-printed) or the file is shorter, and the viewer opens
-// at the top as it would with no line.
+// so the first arrow or Enter acts where the viewer opened, not on the first fold at the top.
+// Line null when the view does not draw the file's own lines (JSON, pretty-printed) or the file is
+// shorter, and the viewer opens at the top as it would with no line.
 export function revealedLine(
   view: DataView, closed: ReadonlySet<number>, line: number | undefined,
 ): { line: number | null; closed: ReadonlySet<number>; row: number | null } {
