@@ -20,7 +20,8 @@ export function relaunchCommand(
 // Starts this app again with its own arguments once it exits.
 export function relaunchDetached(): void {
   const command = relaunchCommand(process.pid, process.execPath, process.argv.slice(1));
-  const child = spawn(command.command, command.args, { detached: true, stdio: ['pipe', 'ignore', 'ignore'] });
+  // The new app writes to the same journal or terminal as this one, as app.relaunch() left it.
+  const child = spawn(command.command, command.args, { detached: true, stdio: ['pipe', 'inherit', 'inherit'] });
   // A shell that failed to start leaves the quit going on unrestarted, rather than a throw in main.
   child.on('error', () => undefined);
   child.unref();
