@@ -17,7 +17,7 @@ describe('mentionAt', () => {
 
 describe('fileRows', () => {
   const files = ['src/chat-view.ts', 'src/deep/folder/chat/view.test.ts', 'README.md', 'src/chat.css'];
-  it('puts the tightest match first, then the shorter path, and with nothing typed keeps git\'s order', () => {
+  it('puts a match in the name first, and with nothing typed keeps git\'s order', () => {
     expect(fileRows(files, 'chatview')).toEqual(['src/chat-view.ts', 'src/deep/folder/chat/view.test.ts']);
     expect(fileRows(files, '')).toEqual(files);
   });
