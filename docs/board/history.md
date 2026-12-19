@@ -98,3 +98,7 @@ One line per merged change: date and why.
 - 2026-12-06 — `board <command> --help` prints that command's usage, the offline warning prints
   only over a write, and `board show` takes several ids and `--brief`: `board add --help` was
   refused with a warning about a write that never happened, and six cards in full came to 28KB
+- 2026-12-19 — The board reads cards kept as Markdown pages with YAML front matter, in `cards/` and
+  in `archive/<YYYY-MM>/`, beside the JSON ones, and writes back a Markdown card as Markdown: a
+  release that can read the new format has to reach every machine before one writes it
+  (board-decision-11)

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { addCard, allCards, emptyBoard, moveCardById, type Board } from '../../shared/board/board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, boardFolderPath, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
 import { isCardSetAside } from './board-files';
+import { cardToMarkdown, type StoredCard } from './card-file.mjs';
 import { git, useGitTestEnvironment, writeLegacyBoard } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 
@@ -222,6 +223,110 @@ describe('the folder', () => {
     const read = readBoard(path).board;
     expect(titles(read, 'Backlog')).toEqual(['by hand']);
     expect(cardId(read, 'by hand')).toBe('by-hand');
+  });
+});
+
+// Markdown cards beside JSON (board-decision-11): read in both folders, one card per id, a broken one
+// set aside, and a write that keeps each card in the format it found it in.
+describe('Markdown cards', () => {
+  const DONE_AT = '2026-12-19T16:45:00.956Z';
+
+  function markdownCard(fields: Partial<StoredCard> & { id: string; title: string }): StoredCard {
+    return { notes: '', priority: 'medium', parent: null, column: 'Backlog', order: 1, ...fields };
+  }
+
+  // A card file in the board folder, at a path relative to it.
+  function put(path: string, relative: string, text: string): string {
+    const file = join(path, BOARD_FOLDER_PATH, relative);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, text);
+    return file;
+  }
+
+  function cardOf(board: Board, title: string) {
+    return allCards(board).find((card) => card.title === title);
+  }
+
+  it('reads JSON in cards/, Markdown in cards/ and in every archive month, beside each other', () => {
+    const path = project();
+    writeBoard(path, startingBoard());
+    put(path, 'cards/0a0a0a0a-open.md', cardToMarkdown(markdownCard({ id: '0a0a0a0a-1', title: 'open', column: 'Doing', order: 99, notes: 'Notes.' })));
+    put(path, 'archive/2026-12/0b0b0b0b-finished.md', cardToMarkdown(markdownCard({
+      id: '0b0b0b0b-1', title: 'finished', column: 'Done', comments: [{ at: DONE_AT, body: 'Merged.' }],
+    })));
+    put(path, 'archive/README.md', 'not a month');
+
+    const read = readBoard(path).board;
+    expect(titles(read, 'Todo')).toEqual(['one', 'two', 'three']);
+    expect(titles(read, 'Doing')).toEqual(['four', 'five', 'open']);
+    expect(titles(read, 'Done')).toEqual(['finished']);
+    expect(cardOf(read, 'open')?.notes).toBe('Notes.');
+    expect(cardOf(read, 'finished')?.comments).toEqual([{ at: DONE_AT, body: 'Merged.' }]);
+  });
+
+  // The newer copy wins, by updatedAt as card merging judges it; on a tie the Markdown one, which a
+  // conversion writes before it removes the JSON. Either way one card, never two.
+  it('reads one card from an id in both formats: the one changed last, and the Markdown one on a tie', () => {
+    const path = project();
+    const board = startingBoard();
+    writeBoard(path, board);
+    const one = cardOf(board, 'one');
+    if (!one) throw new Error('no card one');
+    const copy = (title: string, updatedAt: string | undefined) =>
+      put(path, `cards/${one.id.slice(0, 8)}-one.md`, cardToMarkdown({ ...one, title, updatedAt, column: 'Done', order: 1 }));
+
+    copy('newer', '9999-01-01T00:00:00.000Z');
+    expect(titles(readBoard(path).board, 'Done')).toEqual(['newer']);
+    expect(allCards(readBoard(path).board)).toHaveLength(5);
+    copy('older', '0000-01-01T00:00:00.000Z');
+    expect(titles(readBoard(path).board, 'Todo')).toEqual(['one', 'two', 'three']);
+    copy('tied', one.updatedAt);
+    expect(titles(readBoard(path).board, 'Done')).toEqual(['tied']);
+  });
+
+  it('writes a Markdown card back as Markdown where it is, a new card as JSON, and removes the copy that lost', () => {
+    const path = project();
+    const board = startingBoard();
+    writeBoard(path, board);
+    const one = cardOf(board, 'one');
+    if (!one) throw new Error('no card one');
+    const archived = `archive/2026-12/${one.id.slice(0, 8)}-one.md`;
+    const file = put(path, archived, cardToMarkdown({ ...one, column: 'Done', order: 1 }));
+
+    const read = readBoard(path).board;
+    const moved = moveCardById(read, one.id, columnIndex(read, 'Todo'));
+    if (!moved) throw new Error('no move');
+    const next = withCard(moved, columnIndex(moved, 'Backlog'), 'new');
+    const snapshot = writeBoard(path, next);
+
+    expect(snapshot).toBe(boardSnapshot(path));
+    const written = readFileSync(file, 'utf8');
+    expect(written).toMatch(/\ncolumn: Todo\n/);
+    expect(readdirSync(cardsFolder(path))).not.toContain(`${one.id}.json`);
+    expect(readdirSync(cardsFolder(path))).toContain(`${cardId(next, 'new')}.json`);
+    expect(readdirSync(cardsFolder(path)).filter((name) => name.endsWith('.md'))).toEqual([]);
+    expect(readBoard(path).board).toEqual(next);
+
+    writeBoard(path, next);
+    expect(readFileSync(file, 'utf8')).toBe(written);
+  });
+
+  it('sets a Markdown card that does not parse aside on a read, as a JSON one, and keeps it through a save after a look', () => {
+    const path = project();
+    writeBoard(path, startingBoard());
+    const id = 'deadbeef-0000-4000-8000-000000000000';
+    const file = put(path, 'archive/2026-12/deadbeef-broken.md', '---\nid: [unclosed\n---\n');
+
+    const looked = peekBoard(path) ?? emptyBoard();
+    expect(allCards(looked)).toHaveLength(5);
+    writeBoard(path, withCard(looked, 1, 'new'));
+    expect(readFileSync(file, 'utf8')).toBe('---\nid: [unclosed\n---\n');
+    expect(readBoard(path, false).brokenFiles).toEqual([file]);
+    expect(isCardSetAside(boardFolderPath(path), id)).toBe(false);
+
+    expect(readBoard(path).brokenFiles).toEqual([`${file}.broken`]);
+    expect(isCardSetAside(boardFolderPath(path), id)).toBe(true);
+    expect(isCardSetAside(boardFolderPath(path), 'deadbee0-0000-4000-8000-000000000000')).toBe(false);
   });
 });
 

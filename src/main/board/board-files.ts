@@ -3,13 +3,18 @@ import { join } from 'node:path';
 import { orMissing, readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
-import { isRecord } from '../../shared/app/is-record';
 import type { Column } from '../../shared/board/board';
 import { cardOrders, storedOrder } from './card-order';
+import { ARCHIVE_FOLDER, CARDS_FOLDER, cardFromFile, cardToMarkdown, isCardPath, isMarkdownCardPath, newestCards, type CardFile } from './card-file.mjs';
 
 // The board as files on disk: `.dashboard/board/columns.json` for the columns and their order, and one
-// `.dashboard/board/cards/<id>.json` per card, holding the card, its column and its place in it. What a
-// card means is board-store.ts's; this file only knows where the bytes go.
+// file per card, holding the card, its column and its place in it. What a card means is board-store.ts's;
+// this file only knows where the bytes go, and card-file.mjs what they say.
+//
+// A card is read from `cards/<id>.json`, `cards/<id8>-<slug>.md` or `archive/<YYYY-MM>/<id8>-<slug>.md`
+// (board-decision-11). A new card is written as JSON. A card already in Markdown is written back as
+// Markdown where it is, so this build never makes a file an older one cannot read, and never turns a
+// newer one's Markdown back into JSON.
 //
 // One file per card because one file for the whole board was in 82 of 115 conflicted merges: every
 // card branch rewrote it. Now a branch that adds a card adds a file, and one that moves a card rewrites
@@ -17,9 +22,9 @@ import { cardOrders, storedOrder } from './card-order';
 // merge with no conflict. columns.json changes only when a column is added, renamed or moved.
 
 export const BOARD_FOLDER = 'board';
-const CARDS_FOLDER = 'cards';
 const COLUMNS_FILE = 'columns.json';
 const CARD_SUFFIX = '.json';
+const MARKDOWN_BROKEN_SUFFIX = `.md${BROKEN_SUFFIX}`;
 // What the folder holds, before board-store.ts decides what any of it means. `text` is every byte that
 // was read, for the ids a card written without one is given — the same for the same files. brokenFiles
 // is every file that did not parse: where this read set it aside, or, without salvage, where it still is.
@@ -36,25 +41,32 @@ function cardFileName(id: string): string {
   return `${encodeURIComponent(id)}${CARD_SUFFIX}`;
 }
 
-// The card files, in name order so a snapshot of the same files is the same string. Only `.json`: the
-// temporary file replaceFile writes beside each one, and a `.broken` one set aside, are not cards.
-function cardFileNames(cardsFolder: string): string[] {
-  return (orMissing(() => readdirSync(cardsFolder)) ?? []).filter((name) => name.endsWith(CARD_SUFFIX)).sort();
+// The card files, by path relative to the folder and in path order, so a snapshot of the same files is
+// the same string.
+function cardFilePaths(folder: string): string[] {
+  return cardFolders(folder)
+    .flatMap((path) => (orMissing(() => readdirSync(join(folder, path))) ?? []).map((name) => `${path}/${name}`))
+    .filter(isCardPath)
+    .sort();
 }
 
-// A card file read back: the record, with the id the file name carries when the file has none of its own.
-// Throws for a file that is not one — not JSON, or JSON that is not an object — so a reader sets it aside
-// and a writer leaves it where it is, both for the same files.
-function storedCard(name: string, text: string): Record<string, unknown> {
-  const value: unknown = JSON.parse(text);
-  if (!isRecord(value)) throw new Error(`${name} is not a card`);
-  return typeof value.id === 'string' ? value : { ...value, id: decodeURIComponent(name.slice(0, -CARD_SUFFIX.length)) };
+// `cards` and every month under `archive`: only folders, so a stray file in `archive` is not read as one.
+function cardFolders(folder: string): string[] {
+  const months = orMissing(() => readdirSync(join(folder, ARCHIVE_FOLDER), { withFileTypes: true })) ?? [];
+  return [CARDS_FOLDER, ...months.filter((entry) => entry.isDirectory()).map((entry) => `${ARCHIVE_FOLDER}/${entry.name}`)];
 }
 
 // Whether this card's file has been set aside: the card is off the board because its file broke, not
 // because anybody deleted it, and putting the file back brings it back.
+//
+// A Markdown card is found by its name's start, its id's first eight characters: the full id is inside
+// the file, which broke. Two cards sharing those eight would both read as set aside, a chance of one in
+// four billion for two random ids.
 export function isCardSetAside(folder: string, id: string): boolean {
-  return existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`));
+  if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
+  const start = encodeURIComponent(id.slice(0, 8));
+  return cardFolders(folder).some((path) =>
+    (orMissing(() => readdirSync(join(folder, path))) ?? []).some((name) => name.startsWith(start) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
 }
 
 // Null when the folder holds no board: a project still on board.json, or with no board at all.
@@ -65,11 +77,12 @@ export function isCardSetAside(folder: string, id: string): boolean {
 // a write that gets committed, and brokenFiles names it there. Every read without salvage names it
 // again, which is what a writer refusing on it needs: a rename would leave the next read clean and the
 // tracked file gone, and `git add -A` would commit the card as deleted.
+//
+// Two files with one id are one card, and newestCards picks which (card-file.mjs says why).
 export function readBoardFolder(folder: string, salvage: boolean): StoredBoard | null {
-  const cardsFolder = join(folder, CARDS_FOLDER);
-  const names = cardFileNames(cardsFolder);
+  const paths = cardFilePaths(folder);
   const columnsText = readText(join(folder, COLUMNS_FILE));
-  if (columnsText === null && names.length === 0) return null;
+  if (columnsText === null && paths.length === 0) return null;
   const brokenFiles: string[] = [];
   function setAside(file: string): void {
     if (!salvage) {
@@ -89,19 +102,19 @@ export function readBoardFolder(folder: string, salvage: boolean): StoredBoard |
       setAside(join(folder, COLUMNS_FILE));
     }
   }
-  const cards: Record<string, unknown>[] = [];
+  const files: CardFile[] = [];
   let text = columnsText ?? '';
-  for (const name of names) {
-    const cardText = readText(join(cardsFolder, name));
+  for (const path of paths) {
+    const cardText = readText(join(folder, path));
     if (cardText === null) continue;
-    text += `\0${name}\0${cardText}`;
+    text += `\0${path}\0${cardText}`;
     try {
-      cards.push(storedCard(name, cardText));
+      files.push({ path, card: cardFromFile(path, cardText) });
     } catch {
-      setAside(join(cardsFolder, name));
+      setAside(join(folder, path));
     }
   }
-  return { columns, cards, text, brokenFiles };
+  return { columns, cards: newestCards(files).map((file) => file.card), text, brokenFiles };
 }
 
 // What the folder holds, as one string, for the watcher to compare against what the app last wrote.
@@ -113,8 +126,7 @@ function snapshotOf(columnsText: string | null, cards: readonly (readonly [strin
 }
 
 export function boardFolderSnapshot(folder: string): string | null {
-  const cardsFolder = join(folder, CARDS_FOLDER);
-  const cards = cardFileNames(cardsFolder).map((name) => [name, readText(join(cardsFolder, name)) ?? ''] as const);
+  const cards = cardFilePaths(folder).map((path) => [path, readText(join(folder, path)) ?? ''] as const);
   return snapshotOf(readText(join(folder, COLUMNS_FILE)), cards);
 }
 
@@ -126,42 +138,43 @@ export function boardFolderSnapshot(folder: string): string | null {
 // write was handed, because peekBoard skipped it, and that absence is not a deletion: removing it would
 // take the card and its bytes both, with nothing set aside and nothing said.
 export function writeBoardFolder(folder: string, columns: readonly Column[]): string {
-  const cardsFolder = join(folder, CARDS_FOLDER);
   const onDisk = new Map<string, string>();
-  const previous = new Map<string, { column: unknown; order: unknown }>();
-  const removable = new Set<string>();
-  for (const name of cardFileNames(cardsFolder)) {
-    const text = readText(join(cardsFolder, name));
+  const stored: CardFile[] = [];
+  for (const path of cardFilePaths(folder)) {
+    const text = readText(join(folder, path));
     if (text === null) continue;
-    onDisk.set(name, text);
+    onDisk.set(path, text);
     try {
-      const card = storedCard(name, text);
-      previous.set(card.id as string, { column: card.column, order: card.order });
-      removable.add(name);
+      stored.push({ path, card: cardFromFile(path, text) });
     } catch {
       // A file that does not parse has no place to keep; the card it was is rewritten below if it is on the board.
     }
   }
+  const previous = new Map(newestCards(stored).map((file) => [file.card.id, file]));
+  const removable = new Set(stored.map((file) => file.path));
 
   const wanted = new Map<string, string>();
   for (const column of columns) {
     const orders = cardOrders(column.cards.map((card) => {
-      const was = previous.get(card.id);
+      const was = previous.get(card.id)?.card;
       return { id: card.id, previous: was?.column === column.name ? storedOrder(was.order) : undefined };
     }));
     column.cards.forEach((card, index) => {
-      wanted.set(cardFileName(card.id), `${JSON.stringify({ ...card, column: column.name, order: orders[index] }, null, 2)}\n`);
+      const stored = { ...card, column: column.name, order: orders[index] };
+      const path = previous.get(card.id)?.path;
+      if (path !== undefined && isMarkdownCardPath(path)) wanted.set(path, cardToMarkdown(stored));
+      else wanted.set(`${CARDS_FOLDER}/${cardFileName(card.id)}`, `${JSON.stringify(stored, null, 2)}\n`);
     });
   }
 
-  for (const [name, text] of wanted) {
-    if (onDisk.get(name) !== text) replaceFile(join(cardsFolder, name), text);
+  for (const [path, text] of wanted) {
+    if (onDisk.get(path) !== text) replaceFile(join(folder, path), text);
   }
   const columnsText = `${JSON.stringify({ columns: columns.map((column) => column.name) }, null, 2)}\n`;
   const columnsFile = join(folder, COLUMNS_FILE);
   if (readText(columnsFile) !== columnsText) replaceFile(columnsFile, columnsText);
-  for (const name of removable) {
-    if (!wanted.has(name)) rmSync(join(cardsFolder, name), { force: true });
+  for (const path of removable) {
+    if (!wanted.has(path)) rmSync(join(folder, path), { force: true });
   }
   return snapshotOf(columnsText, [...wanted].sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))) ?? '';
 }
