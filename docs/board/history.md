@@ -102,5 +102,9 @@ One line per merged change: date and why.
   in `archive/<YYYY-MM>/`, beside the JSON ones, and writes back a Markdown card as Markdown: a
   release that can read the new format has to reach every machine before one writes it
   (board-decision-11)
+- 2026-12-19 — The board writes every card as a Markdown page named by its short id and title,
+  files Done and Cancelled cards under `archive/<YYYY-MM>/` by the month they finished, and its
+  first write converts the JSON cards: `cards/` was 625 uuid names, unreadable on GitHub
+  (board-decision-11)
 - 2026-12-19 — Enter and a click open a card's window and t edits its title: a click opened the
   title box selected, and the next key typed replaced the title (board-decision-10)

@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addCard, allCards, emptyBoard, moveCardById, type Board } from '../../shared/board/board';
+import { addCard, allCards, cardById, emptyBoard, moveCardById, type Board, type Card } from '../../shared/board/board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, boardFolderPath, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
-import { isCardSetAside } from './board-files';
-import { cardToMarkdown, type StoredCard } from './card-file.mjs';
+import { isCardSetAside, shortId } from './board-files';
+import { cardToMarkdown, isCardPath, type StoredCard } from './card-file.mjs';
 import { git, useGitTestEnvironment, writeLegacyBoard } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 
@@ -19,6 +19,14 @@ function project(): string {
 
 function cardsFolder(projectPath: string): string {
   return join(projectPath, BOARD_FOLDER_PATH, 'cards');
+}
+
+// Every card file in the board folder, by path relative to it, in path order.
+function cardFiles(projectPath: string): string[] {
+  return readdirSync(join(projectPath, BOARD_FOLDER_PATH), { recursive: true, encoding: 'utf8' })
+    .map((path) => path.replaceAll('\\', '/'))
+    .filter(isCardPath)
+    .sort();
 }
 
 function titles(board: Board, column: string): string[] {
@@ -37,6 +45,26 @@ function cardId(board: Board, title: string): string {
   const card = allCards(board).find((candidate) => candidate.title === title);
   if (!card) throw new Error(`no card ${title}`);
   return card.id;
+}
+
+// A card file in the board folder, at a path relative to it.
+function put(path: string, relative: string, text: string): string {
+  const file = join(path, BOARD_FOLDER_PATH, relative);
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, text);
+  return file;
+}
+
+// The board the old writer left: columns.json and one `cards/<id>.json` per card.
+function writeJsonBoard(path: string, board: Board): void {
+  writeBoard(path, { columns: board.columns.map((column) => ({ ...column, cards: [] })) });
+  mkdirSync(cardsFolder(path), { recursive: true });
+  for (const column of board.columns) {
+    column.cards.forEach((card, index) => writeFileSync(
+      join(cardsFolder(path), `${card.id}.json`),
+      `${JSON.stringify({ ...card, column: column.name, order: index + 1 }, null, 2)}\n`,
+    ));
+  }
 }
 
 // A project whose folder board has no cards yet, for a test that writes its own card files by hand:
@@ -70,7 +98,7 @@ describe('the move off board.json', () => {
     writeBoard(path, before);
 
     expect(existsSync(join(path, BOARD_FILE_PATH))).toBe(false);
-    expect(readdirSync(cardsFolder(path))).toHaveLength(allCards(before).length);
+    expect(cardFiles(path)).toHaveLength(allCards(before).length);
     expect(readBoard(path).board).toEqual(before);
     expect(allCards(before).length).toBeGreaterThan(100);
   });
@@ -115,7 +143,7 @@ describe('the folder', () => {
     writeBoard(path, moved);
 
     const changed = readdirSync(cardsFolder(path)).filter((name) => readFileSync(join(cardsFolder(path), name), 'utf8') !== files[name]);
-    expect(changed).toEqual([`${cardId(board, 'one')}.json`]);
+    expect(changed).toEqual([`${shortId(cardId(board, 'one'))}-one.md`]);
     expect(titles(readBoard(path).board, 'Doing')).toEqual(['four', 'five', 'one']);
   });
 
@@ -145,14 +173,15 @@ describe('the folder', () => {
     writeBoard(path, board);
     const gone = cardId(board, 'two');
     writeBoard(path, { columns: board.columns.map((column) => ({ ...column, cards: column.cards.filter((card) => card.id !== gone) })) });
-    expect(readdirSync(cardsFolder(path))).not.toContain(`${gone}.json`);
+    expect(cardFiles(path)).not.toContain(`cards/${shortId(gone)}-two.md`);
+    expect(cardFiles(path)).toHaveLength(4);
   });
 
   // Copying a card's file is the obvious way to make a similar card by hand, and the id comes with it.
   it('names a card file by an id that cannot leave the folder', () => {
     const path = project();
     writeBoard(path, { columns: [{ name: 'Todo', cards: [{ ...startingBoard().columns[1].cards[0], id: '../../escape' }] }] });
-    expect(readdirSync(cardsFolder(path))).toEqual(['..%2F..%2Fescape.json']);
+    expect(readdirSync(cardsFolder(path))).toEqual(['..%2F..%2Fes-one.md']);
     expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['../../escape']);
   });
 
@@ -235,14 +264,6 @@ describe('Markdown cards', () => {
     return { notes: '', priority: 'medium', parent: null, column: 'Backlog', order: 1, ...fields };
   }
 
-  // A card file in the board folder, at a path relative to it.
-  function put(path: string, relative: string, text: string): string {
-    const file = join(path, BOARD_FOLDER_PATH, relative);
-    mkdirSync(join(file, '..'), { recursive: true });
-    writeFileSync(file, text);
-    return file;
-  }
-
   function cardOf(board: Board, title: string) {
     return allCards(board).find((card) => card.title === title);
   }
@@ -273,7 +294,7 @@ describe('Markdown cards', () => {
     const one = cardOf(board, 'one');
     if (!one) throw new Error('no card one');
     const copy = (title: string, updatedAt: string | undefined) =>
-      put(path, `cards/${one.id.slice(0, 8)}-one.md`, cardToMarkdown({ ...one, title, updatedAt, column: 'Done', order: 1 }));
+      put(path, `cards/${one.id}.json`, JSON.stringify({ ...one, title, updatedAt, column: 'Done', order: 1 }));
 
     copy('newer', '9999-01-01T00:00:00.000Z');
     expect(titles(readBoard(path).board, 'Done')).toEqual(['newer']);
@@ -281,34 +302,8 @@ describe('Markdown cards', () => {
     copy('older', '0000-01-01T00:00:00.000Z');
     expect(titles(readBoard(path).board, 'Todo')).toEqual(['one', 'two', 'three']);
     copy('tied', one.updatedAt);
-    expect(titles(readBoard(path).board, 'Done')).toEqual(['tied']);
-  });
-
-  it('writes a Markdown card back as Markdown where it is, a new card as JSON, and removes the copy that lost', () => {
-    const path = project();
-    const board = startingBoard();
-    writeBoard(path, board);
-    const one = cardOf(board, 'one');
-    if (!one) throw new Error('no card one');
-    const archived = `archive/2026-12/${one.id.slice(0, 8)}-one.md`;
-    const file = put(path, archived, cardToMarkdown({ ...one, column: 'Done', order: 1 }));
-
-    const read = readBoard(path).board;
-    const moved = moveCardById(read, one.id, columnIndex(read, 'Todo'));
-    if (!moved) throw new Error('no move');
-    const next = withCard(moved, columnIndex(moved, 'Backlog'), 'new');
-    const snapshot = writeBoard(path, next);
-
-    expect(snapshot).toBe(boardSnapshot(path));
-    const written = readFileSync(file, 'utf8');
-    expect(written).toMatch(/\ncolumn: Todo\n/);
-    expect(readdirSync(cardsFolder(path))).not.toContain(`${one.id}.json`);
-    expect(readdirSync(cardsFolder(path))).toContain(`${cardId(next, 'new')}.json`);
-    expect(readdirSync(cardsFolder(path)).filter((name) => name.endsWith('.md'))).toEqual([]);
-    expect(readBoard(path).board).toEqual(next);
-
-    writeBoard(path, next);
-    expect(readFileSync(file, 'utf8')).toBe(written);
+    expect(titles(readBoard(path).board, 'Todo')).toEqual(['one', 'two', 'three']);
+    expect(titles(readBoard(path).board, 'Done')).toEqual([]);
   });
 
   it('sets a Markdown card that does not parse aside on a read, as a JSON one, and keeps it through a save after a look', () => {
@@ -327,6 +322,124 @@ describe('Markdown cards', () => {
     expect(readBoard(path).brokenFiles).toEqual([`${file}.broken`]);
     expect(isCardSetAside(boardFolderPath(path), id)).toBe(true);
     expect(isCardSetAside(boardFolderPath(path), 'deadbee0-0000-4000-8000-000000000000')).toBe(false);
+  });
+});
+
+// Where the writer puts each card (board-decision-11): `cards/<id8>-<slug>.md` while it is open, and
+// `archive/<YYYY-MM>/<id8>-<slug>.md` from the month it finished, which its file keeps as finishedAt.
+describe('where a card is written', () => {
+  const NOVEMBER = '2026-11-03T10:00:00.000Z';
+
+  function read(path: string, relative: string): string {
+    return readFileSync(join(path, BOARD_FOLDER_PATH, relative), 'utf8');
+  }
+
+  function moved(board: Board, id: string, column: string): Board {
+    const next = moveCardById(board, id, columnIndex(board, column));
+    if (!next) throw new Error('no move');
+    return next;
+  }
+
+  function edited(board: Board, id: string, fields: Partial<Card>): Board {
+    return { columns: board.columns.map((column) => ({ ...column, cards: column.cards.map((card) => (card.id === id ? { ...card, ...fields } : card)) })) };
+  }
+
+  it('writes an open card in cards/ and a finished one in the month it finished, by its short id and title', () => {
+    const path = project();
+    const board = startingBoard();
+    const two = cardId(board, 'two');
+    const next = moved(board, two, 'Done');
+    writeBoard(path, next);
+
+    const month = cardById(next, two)?.updatedAt?.slice(0, 7);
+    expect(cardFiles(path)).toContain(`archive/${month}/${shortId(two)}-two.md`);
+    expect(cardFiles(path)).toContain(`cards/${shortId(cardId(board, 'one'))}-one.md`);
+    expect(cardFiles(path).filter((file) => file.startsWith('archive/'))).toHaveLength(1);
+    expect(read(path, `archive/${month}/${shortId(two)}-two.md`)).toMatch(/\nfinishedAt: \d{4}-\d{2}-/);
+    expect(readBoard(path).board).toEqual(next);
+  });
+
+  it('keeps a finished card in its month through a later edit, and stamps a new one after it comes back', () => {
+    const path = project();
+    const id = 'c0ffee00-0000-4000-8000-000000000000';
+    writeBoard(path, emptyBoard());
+    put(path, 'archive/2026-11/c0ffee00-shipped.md', cardToMarkdown({
+      id, title: 'shipped', notes: '', priority: 'medium', parent: null, column: 'Done', order: 1, updatedAt: NOVEMBER, finishedAt: NOVEMBER,
+    }));
+
+    writeBoard(path, edited(readBoard(path).board, id, { notes: 'A late note.', updatedAt: '2027-01-02T00:00:00.000Z' }));
+    expect(cardFiles(path)).toEqual(['archive/2026-11/c0ffee00-shipped.md']);
+    expect(read(path, 'archive/2026-11/c0ffee00-shipped.md')).toContain(`finishedAt: ${NOVEMBER}`);
+
+    const reopened = moved(readBoard(path).board, id, 'Doing');
+    writeBoard(path, reopened);
+    expect(cardFiles(path)).toEqual(['cards/c0ffee00-shipped.md']);
+    expect(read(path, 'cards/c0ffee00-shipped.md')).not.toContain('finishedAt');
+
+    const again = moved(readBoard(path).board, id, 'Cancelled');
+    writeBoard(path, again);
+    const month = allCards(again)[0].updatedAt?.slice(0, 7);
+    expect(cardFiles(path)).toEqual([`archive/${month}/c0ffee00-shipped.md`]);
+  });
+
+  it('renames a retitled card\'s file, and never rewrites a card that did not change', () => {
+    const path = project();
+    const board = startingBoard();
+    writeBoard(path, board);
+    const one = cardId(board, 'one');
+    const untouched = `cards/${shortId(cardId(board, 'two'))}-two.md`;
+    const before = statSync(join(path, BOARD_FOLDER_PATH, untouched)).ino;
+
+    writeBoard(path, edited(board, one, { title: 'One, renamed!' }));
+
+    expect(cardFiles(path)).toContain(`cards/${shortId(one)}-one-renamed.md`);
+    expect(cardFiles(path)).not.toContain(`cards/${shortId(one)}-one.md`);
+    expect(cardFiles(path)).toHaveLength(5);
+    expect(statSync(join(path, BOARD_FOLDER_PATH, untouched)).ino).toBe(before);
+  });
+
+  it('names both cards by their full id when their first eight characters are the same', () => {
+    const path = project();
+    const card = startingBoard().columns[1].cards[0];
+    const first = 'abcdef12-1111-4000-8000-000000000000';
+    const second = 'abcdef12-2222-4000-8000-000000000000';
+    const board = { columns: [{ name: 'Todo', cards: [{ ...card, id: first, title: 'first' }, { ...card, id: second, title: 'second' }] }] };
+    writeBoard(path, board);
+    expect(cardFiles(path)).toEqual([`cards/${first}-first.md`, `cards/${second}-second.md`]);
+    expect(allCards(readBoard(path).board).map((entry) => entry.id)).toEqual([first, second]);
+  });
+
+  it('slugs a title to ASCII words, cut at a word, and leaves a title without any to the id', () => {
+    const path = project();
+    const card = startingBoard().columns[1].cards[0];
+    const long = 'The board writes cards as Markdown named after their id and title, archived by month';
+    writeBoard(path, { columns: [{ name: 'Todo', cards: [
+      { ...card, id: '00000001-a', title: 'Café: "résumé" — 2 notes & a `code`' },
+      { ...card, id: '00000002-a', title: long },
+      { ...card, id: '00000003-a', title: 'کارت تازه' },
+    ] }] });
+    expect(cardFiles(path)).toEqual([
+      'cards/00000001-cafe-resume-2-notes-a-code.md',
+      'cards/00000002-the-board-writes-cards-as-markdown-named-after-their-id-and.md',
+      'cards/00000003.md',
+    ]);
+  });
+
+  it('converts a board of JSON cards in one write, finished ones to the month of their last change', () => {
+    const path = project();
+    let board = startingBoard();
+    const two = cardId(board, 'two');
+    board = edited(moved(board, two, 'Done'), two, { updatedAt: NOVEMBER });
+    writeJsonBoard(path, board);
+    const before = readBoard(path).board;
+
+    writeBoard(path, before);
+
+    expect(cardFiles(path).filter((file) => file.endsWith('.json'))).toEqual([]);
+    expect(cardFiles(path)).toHaveLength(5);
+    expect(cardFiles(path)).toContain(`archive/2026-11/${shortId(two)}-two.md`);
+    expect(read(path, `archive/2026-11/${shortId(two)}-two.md`)).toContain(`finishedAt: ${NOVEMBER}`);
+    expect(readBoard(path).board).toEqual(before);
   });
 });
 
@@ -385,6 +498,47 @@ describe('merging two branches', () => {
     expect(titles(merged, 'Review')).toEqual(['one']);
     expect(titles(merged, 'Done')).toEqual(['three']);
     expect(titles(merged, 'Doing')).toEqual(['four', 'five']);
+  });
+
+  it('merges two branches that each archived a different card', () => {
+    const path = repository(startingBoard());
+    onBranch(path, 'first', (board) => moved(board, 'one', 'Done'));
+    onBranch(path, 'second', (board) => moved(board, 'four', 'Cancelled'));
+
+    const merged = mergeBoth(path);
+
+    expect(titles(merged, 'Done')).toEqual(['one']);
+    expect(titles(merged, 'Cancelled')).toEqual(['four']);
+    expect(cardFiles(path).filter((file) => file.startsWith('archive/'))).toHaveLength(2);
+  });
+
+  // The conversion lands on main while branches cut before it still hold the JSON cards, unchanged
+  // from where they left main. Merging either way takes main's renames with nobody asked.
+  it('merges a branch holding the old JSON cards with main\'s conversion, either way', () => {
+    const path = project();
+    git(path, 'init', '--quiet', '-b', 'main');
+    writeJsonBoard(path, startingBoard());
+    git(path, 'add', '-A', '--', ...BOARD_PATHSPECS);
+    git(path, 'commit', '--quiet', '-m', 'JSON cards');
+    git(path, 'checkout', '--quiet', '-b', 'in-flight');
+    writeFileSync(join(path, 'work.txt'), 'work\n');
+    git(path, 'add', 'work.txt');
+    git(path, 'commit', '--quiet', '-m', 'work');
+    git(path, 'checkout', '--quiet', 'main');
+    const before = readBoard(path).board;
+    writeBoard(path, before);
+    git(path, 'add', '-A', '--', ...BOARD_PATHSPECS);
+    git(path, 'commit', '--quiet', '-m', 'convert');
+
+    git(path, 'checkout', '--quiet', '-b', 'main-into-branch', 'in-flight');
+    git(path, 'merge', '--quiet', '--no-edit', 'main');
+    expect(readBoard(path).board).toEqual(before);
+    expect(cardFiles(path).filter((file) => file.endsWith('.json'))).toEqual([]);
+
+    git(path, 'checkout', '--quiet', 'main');
+    git(path, 'merge', '--quiet', '--no-edit', 'in-flight');
+    expect(readBoard(path).board).toEqual(before);
+    expect(cardFiles(path).filter((file) => file.endsWith('.json'))).toEqual([]);
   });
 
   // The first write of a board still kept in board.json happens on one branch; the other branch is

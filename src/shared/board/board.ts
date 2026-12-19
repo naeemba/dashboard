@@ -211,7 +211,11 @@ export function isWaitingColumn(board: Board, index: number): boolean {
 // Whether cards in this column are finished: Done and Cancelled, by name. The one rule the subtask bar,
 // the manager's counts and its stalled panes all ask, so they cannot disagree about a column.
 export function isFinishedColumn(board: Board, index: number): boolean {
-  const name = board.columns[index]?.name ?? '';
+  return isFinishedColumnName(board.columns[index]?.name ?? '');
+}
+
+// The same rule for a caller holding a column's name: board-files.ts archives these cards' files.
+export function isFinishedColumnName(name: string): boolean {
   return isColumnNamed(name, DONE_COLUMN) || isColumnNamed(name, CANCELLED_COLUMN);
 }
 
