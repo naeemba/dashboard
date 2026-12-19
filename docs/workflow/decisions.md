@@ -137,7 +137,8 @@ commands live.
 - "What's new" comes from the board, not the pull requests: a card's title says what changed for a
   person, a pull request title often says how. A card reached `Done` since the last release when it
   is in `Done` in the checkout and was not at the last stable tag other than this release's own
-  (`git show <tag>:.dashboard/board/cards/...`). Cards carry no move history, and the column at two
+  (`git show <tag>:.dashboard/board/...`, JSON and Markdown cards alike, by the app's own reader:
+  board-decision-11). Cards carry no move history, and the column at two
   commits is the same answer without one. Cards are listed by `updatedAt`, the nearest a card file
   has to when it moved. Subtasks are part of their parent's line. The workflow writes the list, so
   the script, the command and the Actions tab give the same notes.

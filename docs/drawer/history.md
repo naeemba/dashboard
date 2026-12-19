@@ -14,3 +14,5 @@
   and `DOC_KIND_NAMES` rather than a copy (errors-rule-1)
 - 2026-12-19 — The drawer is a strip of tools, Sessions and an Explorer of every file git sees;
   the viewer opens any file (drawer-decision-6)
+- 2026-12-19 — A file link naming a line opens the viewer on it, centred and lit a moment: it
+  opened at the top, and the line a report pointed at had to be found by scrolling

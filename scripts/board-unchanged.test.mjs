@@ -17,6 +17,12 @@ describe('boardRefusal', () => {
     expect(boardRefusal(['.dashboard/board.json'], 'main')).toContain('files: .dashboard/board.json.');
   });
 
+  // It matches the folder, so the Markdown cards and their archive are refused with no change here.
+  it('refuses a Markdown card and an archived one', () => {
+    const cards = ['.dashboard/board/cards/c335c842-a-card.md', '.dashboard/board/archive/2026-12/c335c843-done.md'];
+    expect(boardRefusal(cards, 'main')).toContain(`files: ${cards.join(', ')}.`);
+  });
+
   it('refuses a card file, naming it and saying how to restore the board from the merge-base', () => {
     expect(boardRefusal(['src/main/main.ts', '.dashboard/board/cards/c335c842.json'], 'main')).toBe(
       "This pull request changes the board's files: .dashboard/board/cards/c335c842.json. Every board write lands on main by itself, so a branch's copy is a stale one (workflow-rule-7). Leave the board to main: git fetch origin && git restore --source=\"$(git merge-base HEAD origin/main)\" --staged --worktree -- '.dashboard/board*' && git commit -m \"Leave the board to main\"",
