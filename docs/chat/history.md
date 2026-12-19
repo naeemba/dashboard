@@ -106,3 +106,5 @@ One line per merged change: date and why.
   its name (a short form of a nameless command), state and clock, an ended task shown a minute
   with its exit code, folded past four rows, and walked with the arrows once the task key enters
   it; four raw command lines pressed against the box read as a wall of shell
+- 2026-12-19 — A message you sent runs the whole width of its box: held to the reading width, it
+  left the box empty on its right, and a Persian one, aligned right of that width, sat mid-box
