@@ -5,13 +5,17 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-14T12:57:50.850Z",
-  "updatedAt": "2026-12-19T20:35:33.490Z",
+  "updatedAt": "2026-12-19T20:57:10.990Z",
   "branch": "settings-saves-from-the-window-can-put-back",
   "pullRequest": 666,
   "comments": [
     {
       "at": "2026-12-19T20:35:33.435Z",
       "body": "Pull request #666 opened: Tell the window about settings main saves on its own https://github.com/naeemba/dashboard/pull/666"
+    },
+    {
+      "at": "2026-12-19T20:57:10.990Z",
+      "body": "Review loop: converged, ready to merge. 1 round; 2 docs-only nits addressed (bd8ccd61b README wording on main's own saves, 5cfb05f14 actions README documents the push to the window). Nothing rejected, nothing open, no conflicts with main. CI green on the head commit."
     }
   ],
   "column": "Review",
