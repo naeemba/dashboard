@@ -112,9 +112,11 @@ describe('folding', () => {
     expect(revealedLine(view, new Set([1]), 2)).toEqual({ line: 1, closed: new Set([1]), row: 1 });
   });
 
-  it('starts the keys on the fold the line heads or sits in, else the first fold', () => {
+  it('starts the keys on the fold the line heads or sits in, else the last shown one above it', () => {
     expect(revealedLine(view, new Set(), 8).row).toBe(6);
     expect(revealedLine(view, new Set(), 6).row).toBe(5);
+    expect(revealedLine(view, new Set(), 10).row).toBe(6);
+    expect(revealedLine(view, new Set([5]), 10).row).toBe(5);
     expect(revealedLine(view, new Set(), 1).row).toBe(1);
   });
 
