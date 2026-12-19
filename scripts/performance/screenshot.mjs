@@ -35,9 +35,9 @@ try {
     // window's own height and scale.
     if (options.width) await page.send('Emulation.setDeviceMetricsOverride', { width: options.width, height: 0, deviceScaleFactor: 0, mobile: false });
     for (const step of options.steps) {
-      if (step.press) await press(page, step.press);
-      else if (step.type !== undefined) await page.send('Input.insertText', { text: step.type });
-      else await wait(step.wait * 1000);
+      if ('wait' in step) { await wait(step.wait * 1000); continue; }
+      if ('press' in step) await press(page, step.press);
+      else await page.send('Input.insertText', { text: step.type });
       await wait(300);
     }
     await wait(500);
