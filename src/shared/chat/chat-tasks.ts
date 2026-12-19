@@ -78,16 +78,19 @@ function kindOf(message: Record<string, unknown>): string {
 
 // A later message about a listed task fills in what it names. A task started in the background joins
 // background_tasks_changed before its task_started, so the row first carries only the task_type, and
-// the task_started's workflow or agent name, or a new parent, has to reach it afterwards.
+// the task_started's workflow or agent name, a new parent, or the tool call that started it (which
+// background_tasks_changed leaves out, and whose description names a shell command's row) has to
+// reach it afterwards.
 function merged(task: ChatTask, message: Record<string, unknown>): ChatTask {
   const description = text(message.description) || task.description;
+  const toolUseId = task.toolUseId ?? (text(message.tool_use_id) || null);
   const kind = text(message.subagent_type) || text(message.workflow_name) || task.kind;
   const parent = text(message.parent_task_id) || task.parent;
   const agent = task.agent || isAgent(message);
   const output = task.output || hasOutput(message);
   const workflow = task.workflow ?? workflowOf(message);
-  if (description === task.description && kind === task.kind && parent === task.parent && agent === task.agent && output === task.output && workflow === task.workflow) return task;
-  return { ...task, description, kind, parent, agent, output, workflow };
+  if (description === task.description && kind === task.kind && parent === task.parent && agent === task.agent && output === task.output && workflow === task.workflow && toolUseId === task.toolUseId) return task;
+  return { ...task, description, kind, parent, agent, output, workflow, toolUseId };
 }
 
 function started(tasks: ChatTasks, message: Record<string, unknown>, now: number): ChatTasks {
