@@ -98,7 +98,7 @@ const squirrel: Installer = {
 
 // Electron's own relaunch everywhere but Linux, where it leaves sudo refused in every terminal (updates-rule-2).
 function relaunch(): void {
-  if (process.platform === 'linux') relaunchDetached(process.execPath, process.argv.slice(1));
+  if (process.platform === 'linux') relaunchDetached();
   else app.relaunch();
 }
 

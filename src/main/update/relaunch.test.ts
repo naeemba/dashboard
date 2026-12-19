@@ -1,16 +1,17 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsSuite } from '../testing/windows-skips';
 import { relaunchCommand } from './relaunch';
 
-describe.skipIf(process.platform === 'win32')('relaunchCommand', () => {
+posixCommandsSuite('relaunchCommand', () => {
   it('starts the app with its arguments only once the one restarting it has exited', async () => {
     const marker = join(temporaryFolder('relaunch-'), 'started');
     const command = relaunchCommand(process.execPath, ['-e', `require('fs').writeFileSync(${JSON.stringify(marker)}, process.argv[1])`, 'second']);
     const child = spawn(command.command, command.args, { stdio: ['pipe', 'ignore', 'ignore'] });
-    const exited = new Promise((resolve) => child.on('exit', resolve));
+    const exited = new Promise((resolve) => child.once('exit', resolve));
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(existsSync(marker)).toBe(false);
     // What the restarting app's exit does to the pipe.

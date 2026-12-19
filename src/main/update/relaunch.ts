@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 // The restart onto a new build on Linux, in place of Electron's app.relaunch() (updates-rule-2): that one
 // starts its relauncher through Chromium's LaunchProcess, which sets PR_SET_NO_NEW_PRIVS on it, and the
@@ -11,11 +11,11 @@ export function relaunchCommand(execPath: string, args: readonly string[]): { co
   return { command: '/bin/sh', args: ['-c', WAIT_THEN_EXEC, 'relaunch', execPath, ...args] };
 }
 
-// Held so the pipe's write end stays open until this process exits, whatever the collector does.
-let waiting: ChildProcess | null = null;
-
-export function relaunchDetached(execPath: string, args: readonly string[]): void {
-  const command = relaunchCommand(execPath, args);
-  waiting = spawn(command.command, command.args, { detached: true, stdio: ['pipe', 'ignore', 'ignore'] });
-  waiting.unref();
+// Starts this app again with its own arguments once it exits.
+export function relaunchDetached(): void {
+  const command = relaunchCommand(process.execPath, process.argv.slice(1));
+  const child = spawn(command.command, command.args, { detached: true, stdio: ['pipe', 'ignore', 'ignore'] });
+  // A shell that failed to start leaves the quit going on unrestarted, rather than a throw in main.
+  child.on('error', () => undefined);
+  child.unref();
 }
