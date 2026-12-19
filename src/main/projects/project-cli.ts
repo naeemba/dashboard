@@ -20,7 +20,7 @@ export const PROJECT_USAGE = `project — the projects in ~/.dashboard/projects.
   project init          write a first projects.yaml from the open and recent projects, never over one
   project add <path> [--name <n>] [--aka a,b] [--site <url>] [--about "<line>"]
                         list a folder, under its name or name-2; refused when listed already
-  project set <name> [--aka a,b] [--site <url>] [--about "<line>"] [--base <branch>]
+  project set <name> [--aka a,b] [--site <url>] [--about "<line>"] [--base [<remote>/]<branch>]
                      [--deploy name=<n>,role=<r>,address=<a>]... [--clear <field>]...
                         --aka adds names, --deploy adds or changes one deploy by its name,
                         --site and --about replace, --clear takes aka, site, about or deploy away;
@@ -47,7 +47,7 @@ export const APP_VERBS: readonly string[] = ['open', 'close', 'focus'];
 // `base` is set's --base: the branch, or <remote>/<branch>, to set the folder's <remote>/HEAD to,
 // which project-program.ts does before writing the file, so a branch git refuses leaves the file as
 // it was too.
-export type ProjectBase = { folder: string; branch: string };
+export type ProjectBase = { folder: string; value: string };
 
 export type ProjectAnswer =
   | { ok: true; output: string; file?: string; base?: ProjectBase }
@@ -164,13 +164,13 @@ function projectEdit(
   if ('message' in read) return { ok: false, message: read.message };
   // --base is no field of the file but the project's git (base-branch.ts), so it is taken out here.
   const fileFlags = read.flags.filter(([flag]) => flag !== 'base');
-  const branch = read.flags.findLast(([flag]) => flag === 'base')?.[1].trim();
+  const value = read.flags.findLast(([flag]) => flag === 'base')?.[1].trim();
   let base: ProjectBase | undefined;
-  if (branch !== undefined) {
-    if (branch === '') return { ok: false, message: '--base needs a branch name' };
+  if (value !== undefined) {
+    if (value === '') return { ok: false, message: '--base needs a branch name' };
     const named = projectNamed(text, filePath, target, home);
     if (!named.ok) return named;
-    base = { folder: named.path, branch };
+    base = { folder: named.path, value };
     if (fileFlags.length === 0) return { ok: true, output: '', base };
   }
 

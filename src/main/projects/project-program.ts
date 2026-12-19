@@ -34,8 +34,8 @@ export async function runProjectProgram(commandArguments: readonly string[]): Pr
     if ('ask' in answer) return await askRunningApp(answer.ask);
     const lines = answer.ok && answer.output !== '' ? [answer.output] : [];
     if (answer.ok && answer.base !== undefined) {
-      const { folder } = answer.base;
-      const { remote, branch } = await setBase(folder, answer.base.branch);
+      const { folder, value } = answer.base;
+      const { remote, branch } = await setBase(folder, value);
       lines.push(`${remote}/HEAD is ${remote}/${branch} in ${folder}: work there is cut from ${branch}`);
     }
     if (answer.ok && answer.file !== undefined && text !== null) replaceFile(filePath, answer.file);
