@@ -104,3 +104,5 @@ One line per merged change: date and why.
   list, which read as a second popup, and the row showed only the raw command and `local bash`
 - 2026-12-19 — A message you sent runs the whole width of its box: held to the reading width, it
   left the box empty on its right, and a Persian one, aligned right of that width, sat mid-box
+- 2026-12-20 — Persian, Arabic and Hebrew text reads right to left: each paragraph by its first
+  letter, and a ```rtl paste box drawn and copied right to left (chat-decision-21)

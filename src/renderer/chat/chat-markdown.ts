@@ -1,6 +1,6 @@
 import hljs from 'highlight.js/lib/common';
 import { Marked, type Tokens } from 'marked';
-import { pasteLabel } from '../../shared/chat/chat-paste';
+import { pasteBlock, type TextDirection } from '../../shared/chat/chat-paste';
 
 // What Claude writes, as HTML the chat pane can put on screen. Everything that arrives here is text a
 // model produced from files, web pages and tool output nobody has read, so the HTML it is allowed to
@@ -47,11 +47,12 @@ const marked = new Marked({
     html: ({ text }: Tokens.HTML | Tokens.Tag) => escapeHtml(text),
     code: ({ text, lang }: Tokens.Code) => {
       // A paste block is a box of drawn markdown, its source kept for its copy buttons (chat-decision-20).
-      const label = pasteLabel(lang);
-      if (label !== null) {
+      const paste = pasteBlock(lang);
+      if (paste !== null) {
+        const { label, direction } = paste;
         return `<div class="chat-paste" data-source="${escapeHtml(text)}"><div class="chat-paste-head">`
           + `<span class="chat-paste-label">${escapeHtml(label)}</span></div>`
-          + `<div class="chat-paste-body">${renderMarkdown(text)}</div></div>`;
+          + `<div class="chat-paste-body" dir="${direction}">${renderMarkdown(text, {}, direction)}</div></div>`;
       }
       const language = lang?.split(/\s/)[0];
       return `<pre class="chat-code"><code class="hljs">${highlightCode(text, language)}</code></pre>`;
@@ -71,14 +72,30 @@ const marked = new Marked({
   },
 });
 
+// The opening tag of a block of prose that names no direction yet. Raw HTML in the text is escaped,
+// so a `<` here is always a tag the renderer wrote. A list item takes its list's: `dir="auto"` skips
+// a child that names its own, so items that each did left their list with no letter to go by, laid
+// out left to right with every bullet past the right edge.
+const PROSE_BLOCK = /<(p|h[1-6]|ul|ol|blockquote|table)(?=[\s>])(?![^>]*\sdir=)/g;
+
+// Each block of prose given a direction. `auto` lays a paragraph out by its first strong letter, so
+// one in Persian reads right to left with its punctuation on the left, without any fence; an rtl
+// paste box gives `rtl` to every block, which a paragraph opening on a Latin word needs
+// (chat-decision-21). A block already directed keeps its own: an rtl box inside a message.
+function directed(html: string, direction: TextDirection): string {
+  return html.replace(PROSE_BLOCK, `<$1 dir="${direction}"`);
+}
+
 // `images` carries an image a doc points at by address, as a data URL, so the text is drawn as written
 // and only an image marked reads as one is swapped, never a code sample of one.
-export function renderMarkdown(text: string, images: Readonly<Record<string, string>> = {}): string {
+export function renderMarkdown(
+  text: string, images: Readonly<Record<string, string>> = {}, direction: TextDirection = 'auto',
+): string {
   const tokens = marked.lexer(text);
   marked.walkTokens(tokens, (token) => {
     if (token.type === 'image' && Object.hasOwn(images, token.href)) token.href = images[token.href];
   });
-  return marked.parser(tokens);
+  return directed(marked.parser(tokens), direction);
 }
 
 // A click on a link in rendered markdown opens it in the browser, never in the window.

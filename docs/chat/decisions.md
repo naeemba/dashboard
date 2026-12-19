@@ -473,3 +473,31 @@ the notices around it.
 - **A /btw answer gets the buttons too.** Main's session answers /btw and is told to write paste
   blocks, so the sheet draws its boxes with both buttons (`chat-btw-view.ts`). The paste keys are
   the screen's and not heard in the sheet; Tab reaches the buttons and Space presses one.
+
+## chat-decision-21: Right-to-left text is drawn by its first letter, and an rtl fence is a paste box
+
+**Every paragraph, heading, list, quote and table Claude writes carries `dir="auto"`, so one whose
+first strong letter is Persian, Arabic or Hebrew is laid out right to left with no fence. A fenced
+block tagged `rtl <label>` is a paste box (chat-decision-20) whose blocks all carry `dir="rtl"`, in
+a Persian face a size up, and whose rich copy names `dir="rtl"` on every block
+(`src/renderer/chat/chat-markdown.ts`, `chat-direction.css`).** Persian text was laid out left to
+right: a full stop landed on the right, and a Latin word or number inside a sentence scrambled the
+order around it.
+
+- **Auto first, the fence for what auto gets wrong.** `dir="auto"` reads the first strong letter, so
+  "Docker روی سرور نصب شد." lays out left to right; inside an rtl box the same line reads right to
+  left. The fence also carries the direction into what is pasted.
+- **One kind with an option, not a second kind.** An rtl box is a paste box: the same buttons, keys
+  and /btw sheet, and the agent rule gains one sentence. `paste <label> rtl` was not taken: the
+  label is free text, and the tag says more in less.
+- **`dir`, not `unicode-bidi: plaintext`.** Plaintext lays each line out by its own first letter,
+  which turns that Persian sentence opening on "Docker" left to right in the very box written to
+  stop it. A code block in the box stays left to right. The app lays every element out by its own
+  first letter (`src/renderer/app/index.css`), so inside an rtl box that is turned off for
+  `isolate`, and outside one `dir="auto"` is the exception to that file's "the alignment stays
+  put": a Persian paragraph is aligned right.
+- **On the list, not its items.** `dir="auto"` skips a child naming its own direction, so items that
+  each did left their list with no letter to go by: laid out left to right, every bullet past the
+  right edge.
+- **Every screen at once.** The direction is added where markdown becomes HTML, so main's chat,
+  workers' screens, a /btw answer, a streaming reply and the docs viewer all get it.

@@ -10,7 +10,7 @@ describe('renderMarkdown', () => {
 
   it('draws a pipe table as a table', () => {
     const html = renderMarkdown('| a | b |\n|---|---|\n| 1 | 2 |');
-    expect(html).toContain('<table>');
+    expect(html).toContain('<table dir="auto">');
     expect(html).toContain('<td>1</td>');
   });
 
@@ -69,12 +69,36 @@ describe('a paste block in a message', () => {
   it('is drawn as a box headed by its label, its markdown drawn and its source kept for the copy', () => {
     const html = renderMarkdown(message);
     expect(html).toContain('<div class="chat-paste-head"><span class="chat-paste-label">Summary</span></div>');
-    expect(html).toContain('<h2>Steps</h2>');
+    expect(html).toContain('<h2 dir="auto">Steps</h2>');
     expect(html).toContain('data-source="## Steps');
     expect(html).not.toContain('chat-code');
   });
 
   it('keeps a fence with any other tag a code block', () => {
     expect(renderMarkdown('```ts\nconst a = 1;\n```')).toContain('class="chat-code"');
+  });
+});
+
+describe('the direction of drawn text', () => {
+  it('lets every block of prose take its direction from its first strong letter', () => {
+    const html = renderMarkdown('# سلام\n\nیک پاراگراف.\n\n- مورد\n\n> نقل');
+    expect(html).toContain('<h1 dir="auto">');
+    expect(html).toContain('<p dir="auto">');
+    expect(html).toContain('<ul dir="auto">\n<li>');
+    expect(html).toContain('<blockquote dir="auto">');
+  });
+
+  it('leaves a code block and the text in it alone', () => {
+    const html = renderMarkdown('```html\n<p>hi</p>\n```');
+    expect(html).not.toContain('dir=');
+    expect(html).not.toContain('<p>');
+  });
+
+  it('draws an rtl block right to left, every block in it, inside a message that keeps auto', () => {
+    const html = renderMarkdown('Here it is.\n\n```rtl Summary\nDocker روی سرور نصب شد.\n\n- مورد\n```');
+    expect(html).toContain('<p dir="auto">Here it is.</p>');
+    expect(html).toContain('<div class="chat-paste-body" dir="rtl"><p dir="rtl">Docker روی سرور نصب شد.</p>');
+    expect(html).toContain('<ul dir="rtl">\n<li>');
+    expect(html).toContain('<span class="chat-paste-label">Summary</span>');
   });
 });
