@@ -5,7 +5,13 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:30:12.701Z",
-  "updatedAt": "2026-12-19T18:30:12.701Z",
+  "updatedAt": "2026-12-19T18:32:14.464Z",
+  "comments": [
+    {
+      "at": "2026-12-19T18:32:14.464Z",
+      "body": "Owner's go on 2026-12-19 to build it now while they're away. Branch from step 1's branch (the-board-reads-cards-stored-as-markdown-wi) once it has pushed its reader and serializer, merging it in again as it changes (merge, never rebase). Open the PR stacked on step 1's PR and say at the top: merge only after step 1 is merged and in a release."
+    }
+  ],
   "column": "Backlog",
   "order": 10
 }
