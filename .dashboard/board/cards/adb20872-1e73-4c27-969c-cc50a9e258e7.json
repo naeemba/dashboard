@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-15T12:16:08.336Z",
-  "updatedAt": "2026-12-19T20:28:26.064Z",
+  "updatedAt": "2026-12-19T20:29:26.638Z",
   "branch": "hidden-workers-corner-buttons-stay-clickabl",
   "comments": [
     {
@@ -13,6 +13,6 @@
       "body": "Stopped before a pull request: already fixed on main. Commit 1bbee3d1 (#638, 2026-12-15) gave '.workers > .pane, .main-chat' 'isolation: isolate' (src/renderer/app/index.css:704-707, its comment names the zoomed pane). Each pane is now its own stacking context, so a hidden worker's .pane-controls (z-index 4) stacks inside its pane, under the zoomed pane (z-index 1). Checked with the real index.css in the project's browser: zoomed view, elementFromPoint at a hidden worker's fold button. With the isolation it hits the zoomed pane. With isolation: auto on that worker it hits the hidden button, which is the bug. No change needed. Issue #640 can be closed against #638."
     }
   ],
-  "column": "Doing",
-  "order": 5
+  "column": "Done",
+  "order": 559
 }
