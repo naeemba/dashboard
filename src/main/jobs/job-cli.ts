@@ -44,8 +44,10 @@ it, or told to the project's main once that pane is another agent's. Never wait,
 The same command again in the same folder answers the job already registered; one worktree runs one
 job at a time. ${DEFAULT_JOB_SETTINGS.slots} jobs run at once by default (settings jobs.slots), a heavy run outside the queue
 counted as one, and a further one starts only while the load is under jobs.loadPerCore per core
-(${DEFAULT_JOB_SETTINGS.loadPerCore}) and jobs.memoryGigabytes (${DEFAULT_JOB_SETTINGS.memoryGigabytes}) of memory is available. run takes only checks it knows and
-the cd before them, quoted whole: job run -- 'cd web && pnpm test && npx eslint src/a.ts'. It refuses a server, a watcher
+(${DEFAULT_JOB_SETTINGS.loadPerCore}) and jobs.memoryGigabytes (${DEFAULT_JOB_SETTINGS.memoryGigabytes}) of memory is available. run takes the command
+quoted whole: job run -- 'cd web && pnpm test && npx eslint src/a.ts'. One of checks it knows and the cd before them
+runs with no auto mode verdict; any other heavy command (job run -- 'codegraph index .') is judged by auto mode
+first, as it would be run directly. It refuses a server, a watcher
 or docker compose up without -d, which never end, and a job still running after jobs.ceilingMinutes
 (${DEFAULT_JOB_SETTINGS.ceilingMinutes}) is stopped.`;
 
@@ -62,8 +64,9 @@ export const HEAVY_RUN_KINDS = 'A whole test suite, build, typecheck or lint (`p
 export const MOST_FOLDERS = 3;
 export const LIGHT_RUNS = `Test files, a filter or up to ${MOST_FOLDERS} folders (never \`.\` or \`src\`) still run in your own call:`
   + ' that is how to tell a failure from load. A `NAME=literal` set as a command of its own earlier on the line is read as its value; one set by `$( )` is not. An edit on'
-  + ' the line of a refused run does not run either: run it in a call of its own first. A check of no kind the queue'
-  + ' knows (`python3 x.py --check`) runs in your own call too: job run refuses it.';
+  + ' the line of a refused run does not run either: run it in a call of its own first. A light check of no kind the queue'
+  + ' knows (`python3 x.py --check`) runs in your own call too; a heavy command of no kind it knows (`codegraph index .`)'
+  + ' goes to job run all the same, where auto mode judges the call.';
 
 export const HEAVY_RUNS = `${HEAVY_RUN_KINDS}: register it with`
   + ' `node "$DASHBOARD_COMMAND" job run -- \'<command>\'`'

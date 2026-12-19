@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { heavyPart, heavyRunGuard, jobRunLine, jobRunRefusal, leavesScope, loneHeavyRun, missingFolder, onlyChecks, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
+import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, loneHeavyRun, missingFolder, onlyChecks, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
 
 describe('startsHeavyRun', () => {
@@ -647,30 +647,5 @@ describe('heavyRunGuard', () => {
     'cd `pwd`/web && pnpm test'])('names what job run would refuse in %s, rather than a line it refuses', (command) => {
     expect(reason(command)).toContain('Drop that from');
     expect(reason(command)).not.toContain(`job run -- '${heavyPart(command)}'`);
-  });
-});
-
-describe('jobRunRefusal', () => {
-  it.each([
-    'pnpm check && git push --force origin main',
-    'pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d',
-    'T=$(git diff --name-only) && npx vitest run $T',
-    'for f in a.test.ts b.test.ts; do npx vitest run $f; done',
-    'sudo pnpm check',
-  ])('is the guard\'s refusal of %s, word for word', (command) => {
-    expect(jobRunRefusal(command, false)).toBe(heavyRunGuard('Bash', { command })?.hookSpecificOutput.permissionDecisionReason);
-  });
-
-  it.each(['T=lib/payees && npx vitest run $T lib/balance', 'sed -i s/a/b/ x.ts && npx vitest run src/a.test.ts'])(
-    'sends %s, which the guard lets through, back to the agent\'s own call as a targeted run', (command) => {
-      expect(heavyRunGuard('Bash', { command })).toBeUndefined();
-      expect(jobRunRefusal(command, false)).toContain('are a targeted run');
-    });
-
-  // 14 review subagents of tech-news-channel sent its only check here and were told of targeted runs (2026-12-06).
-  it.each(['python3 tech_news.py --check', 'make test'])('tells %s, a command of no kind it knows, to run in the agent\'s own call', (command) => {
-    expect(heavyRunGuard('Bash', { command })).toBeUndefined();
-    expect(jobRunRefusal(command, false)).toBe(`\`${command}\` is not a whole suite, build, typecheck or lint the job queue knows`
-      + ' (such as `pnpm test`, `tsc`, `eslint .`, `cargo test`, `pytest`): run it in your own call.');
   });
 });

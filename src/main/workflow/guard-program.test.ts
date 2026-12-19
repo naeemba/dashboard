@@ -149,6 +149,14 @@ describe('board guard', () => {
     expect(asked).toEqual([]);
   });
 
+  // jobs-decision-16
+  it('allows a job run of a known check only as the entry of a session the app started', async () => {
+    const call = (command: string) => JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: `node "$DASHBOARD_COMMAND" job run -- '${command}'` }, cwd: '/p' });
+    expect(JSON.parse(await hookAnswer(call('pnpm check'), '/app/board.js', 'board.js', nothing, undefined, true)).hookSpecificOutput.permissionDecision).toBe('allow');
+    expect(await hookAnswer(call('pnpm check'), '/app/board.js', 'board.js', nothing, undefined)).toBe('');
+    expect(await hookAnswer(call('codegraph index .'), '/app/board.js', 'board.js', nothing, undefined, true)).toBe('');
+  });
+
   it('records a refusal both entries make once, from the plain entry', async () => {
     const recorded: unknown[] = [];
     const machine = { ...nothing, record: (entry: unknown) => { recorded.push(entry); } };

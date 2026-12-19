@@ -43,10 +43,12 @@ export function resolveWord(word: string, base: string, platform = process.platf
   return path.win32.resolve(base, expanded.replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`));
 }
 
-// A refusal as a PreToolUse hook prints it on stdout.
-export function hookRefusal(reason: string) {
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision: 'deny' as const, permissionDecisionReason: reason } };
+// A PreToolUse hook's decision as it prints it on stdout.
+export function hookDecision<Decision extends 'allow' | 'deny'>(permissionDecision: Decision, reason: string) {
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision, permissionDecisionReason: reason } };
 }
+
+export const hookRefusal = (reason: string) => hookDecision('deny', reason);
 
 // Bash's blanks, where a word ends: space and tab, and newline, which ends the command too. A form feed
 // or vertical tab is part of a word, so `echo hi<form feed>#; rm x` runs the rm.
@@ -184,7 +186,7 @@ export function dequoted(word: string): string {
 
 // Each word of `text` as written, and the index it starts at, cut at blanks outside quotes and escapes.
 // A piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`).
-function wordsAt(text: string): { start: number; word: string }[] {
+export function wordsAt(text: string): { start: number; word: string }[] {
   const starts = [0];
   const pieces = cutOutsideQuotes(text, (index) => {
     if (!BLANK.test(text[index])) return 0;

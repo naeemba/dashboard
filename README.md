@@ -61,8 +61,10 @@ right](docs/screenshots/terminals.png)
   pytest or compose file); elsewhere main, workers and subagents are told their checks run in their
   own call. A loop running the suite once per file counts as the whole run; test files, a filter or
   up to three folders (never `.` or `src`) still run in the call, and `job run` takes one alone or
-  beside a whole run, but refuses a command of no kind it knows. A refusal names what tripped it and
-  prints the line to queue. A job shows on the Claude screen as a live card.
+  beside a whole run. Any other command that ends but is too heavy for the agent's own call, such
+  as building a large index, goes to the queue too: a known check registers with no verdict,
+  anything else waits on auto mode's, as it would run directly. A refusal names what tripped it
+  and prints the line to queue. A job shows on the Claude screen as a live card.
   [Jobs](docs/jobs/README.md)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on

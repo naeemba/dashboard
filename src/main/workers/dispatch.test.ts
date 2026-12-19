@@ -165,7 +165,6 @@ describe('appSessionSettings', () => {
     writeFileSync(path.join(node, 'package.json'), '{}');
     expect(workerInstructions(node, node)).toContain(HEAVY_RUNS);
     expect(mainPrompt(node)).toContain(HEAVY_RUNS);
-    expect(JSON.stringify(appSessionSettings(USER_DATA, 'worker', {}).permissions.allow)).toContain('job *');
   });
 
   // A proxy set from a page a worker read would send every project's signed-in browser through it.
@@ -177,7 +176,13 @@ describe('appSessionSettings', () => {
     expect(permissions.allow).toContain('Bash(node "$DASHBOARD_COMMAND" browser *)');
   });
 
-  // tech-news-channel's only check is `python3 tech_news.py --check`, which job run refuses (2026-12-06).
+  // An allow rule matches a prefix and skips the classifier: a `job *` one would run any command unjudged (jobs-decision-16).
+  it('leaves job run to the guard and auto mode, and allows the queue read and a cancel', () => {
+    const { permissions } = appSessionSettings(USER_DATA, 'main', {});
+    expect(permissions.allow.filter((rule) => rule.includes(' job'))).toEqual([
+      'Bash(node "$DASHBOARD_COMMAND" job list)', 'Bash(node "$DASHBOARD_COMMAND" job cancel *)']);
+  });
+
   it('tells main and a worker of a project with no check the queue knows that its checks run in their own call', () => {
     const python = temporaryFolder('dispatch-');
     writeFileSync(path.join(python, 'tech_news.py'), '');

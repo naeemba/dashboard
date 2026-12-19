@@ -6,6 +6,7 @@ import { namedEditRefusal, worktreeGuard, type WorktreeList } from './worktree-g
 import { fromSubagent, heavyRunGuard, loneHeavyRun, registeredRefusal, subagentStartAnswer, unregisteredRefusal } from './heavy-runs';
 import { FILE_FIELDS, textField, type hookRefusal } from './hook-answer';
 import { jobWaitGuard } from './job-wait-guard';
+import { jobRunApproval } from './job-approval';
 import type { FrictionKind } from '../../shared/friction/friction-entry';
 import { paneContext, recordFriction } from '../friction/friction-log';
 import { appUserDataFolder, installedUserDataFolder } from '../command/app-address';
@@ -142,7 +143,8 @@ export type FrictionRecorder = {
 // A lone whole run that every other guard lets through is registered by the guard itself
 // (jobs-decision-11), but a workflow subagent's, which waits on its job in a call of its own
 // (jobs-decision-10). The plain refusal stands when the app is not asked or does not take it. Every
-// refusal is recorded in the friction log, worded as the agent read it.
+// refusal is recorded in the friction log, worded as the agent read it. A job run of a check the queue
+// knows that every guard lets through is answered allow (jobs-decision-16).
 export async function hookAnswer(
   inputText: string, boardVariable: string | undefined, programPath: string,
   machine: GuardMachine & KilledMachine & JobRegistration & WorktreeHolder & FrictionRecorder,
@@ -154,6 +156,8 @@ export async function hookAnswer(
   // is that project's (knowsChecks), and `src/main` holds no package.json.
   if (input.hook_event_name === 'SubagentStart') return jobs ? subagentStartAnswer(startFolder ?? (typeof input.cwd === 'string' ? input.cwd : '.')) : '';
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
+  const approval = jobs && refusal === null ? jobRunApproval(String(input.tool_name), input.tool_input) : undefined;
+  if (approval !== undefined) return JSON.stringify(approval);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
   // A registration the queue refused is already in the log, as job-refused, from main (job-queue.ts).
   // The `--jobs` entry never runs alone: the settings that carry it carry the plain entry too, which

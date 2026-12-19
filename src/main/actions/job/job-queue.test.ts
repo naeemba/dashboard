@@ -5,7 +5,6 @@ import { jobLog } from '../../jobs/job-command';
 import type { SavedJobs } from '../../jobs/job-store';
 import type { Job, MachineReading } from '../../jobs/jobs';
 import { jobQueue, type JobQueuePorts } from './job-queue';
-import { jobRunLine } from '../../workflow/heavy-runs';
 import type { FrictionDraft } from '../../../shared/friction/friction-entry';
 
 const PROJECT = '/work/app';
@@ -249,11 +248,11 @@ describe('the run-time ceiling', () => {
     expect(saved().jobs).toEqual([]);
   });
 
-  it('refuses a command beside the heavy run, which its allow rule would run unjudged', async () => {
-    const { queue, saved } = queueWith();
-    expect(await queue.run.call({ command: 'pnpm check && git push --force origin main', folder: '/work/app', environment: {}, pane: '1:2', paneProject: PROJECT }))
-      .toEqual({ refused: expect.stringContaining(`Register it with ${jobRunLine('pnpm check')}`) });
-    expect(saved().jobs).toEqual([]);
+  // Auto mode judged the call that registered it (jobs-decision-16).
+  it.each(['codegraph index .', 'pnpm check && git push --force origin main', 'python3 tech_news.py --check'])('registers %s, no check it knows', async (command) => {
+    const { run, saved } = queueWith();
+    expect(await run(command)).toEqual({ output: expect.stringMatching(/^registered job j1/) });
+    expect(saved().jobs.map((job) => job.command)).toEqual([command]);
   });
 
   // Refused by job run on 2026-12-06, a chain four times in 71 s and `vitest related` twice: a targeted
@@ -262,17 +261,6 @@ describe('the run-time ceiling', () => {
     'pnpm lint src/main && cd ../backend && npx eslint src/a.ts src/b.ts', 'npx vitest related --run src/a.ts src/b.ts'])('registers %s', async (command) => {
     const { run } = queueWith();
     expect(await run(command)).toEqual({ output: expect.stringMatching(/^registered job j1/) });
-  });
-
-  // Refused by job run on 2026-12-06 (ab08740d, 1d330cf3, 405c01ec): each answered as the guard answers it.
-  it.each([
-    ['python3 tech_news.py --check', 'is not a whole suite, build, typecheck or lint the job queue knows'],
-    ['sed -i s/a/b/ x.ts && npx vitest run src/a.test.ts', 'runs in your own call'],
-    ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', 'Nothing on this line ran, `pnpm install --frozen-lockfile` included'],
-    ['pnpm install --frozen-lockfile && vitest run src/a src/b src/c src/d', `Register it with ${jobRunLine('vitest run src/a src/b src/c src/d')}`],
-  ])('refuses %s in the guard\'s words', async (command, words) => {
-    const { run } = queueWith();
-    expect(await run(command)).toEqual({ refused: expect.stringContaining(words) });
   });
 
   it('refuses a cd to a folder that is not there from where it was registered, rather than a job that ends at once', async () => {
@@ -296,7 +284,6 @@ describe('the run-time ceiling', () => {
     await run("cd web && NODE_OPTIONS='--max-old-space-size=12288' npx tsc --noEmit");
     expect(saved().jobs.map((job) => job.command)).toEqual(['pnpm check', 'cd web && npx tsc --noEmit']);
     expect(await run('export NODE_OPTIONS=--max-old-space-size=6144')).toMatchObject({ refused: expect.stringContaining('needs a command') });
-    expect(await run('NODE_OPTIONS=--require=./x.js pnpm check')).toEqual({ refused: expect.stringContaining('Drop that from') });
   });
 });
 
