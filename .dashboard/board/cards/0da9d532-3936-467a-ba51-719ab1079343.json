@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T18:39:11.394Z",
-  "updatedAt": "2026-12-19T19:07:19.954Z",
+  "updatedAt": "2026-12-19T19:24:33.233Z",
   "branch": "a-file-link-with-line-opens-the-viewer-scro",
   "pullRequest": 660,
   "comments": [
     {
       "at": "2026-12-19T19:07:19.885Z",
       "body": "Pull request #660 opened: A file link naming a line opens the viewer on it, centred and marked https://github.com/naeemba/dashboard/pull/660"
+    },
+    {
+      "at": "2026-12-19T19:24:33.233Z",
+      "body": "Review loop converged, ready to merge after its base: 3 rounds. They made the keyboard row start on the link's line fold, or on the last fold above a top-level line, and fixed one comment-width nit. Nothing was rejected and no person is blocking. Merged the updated base file-paths-in-the-claude-screen-s-messages (#655, with #653's fixes) as cc30e18f with no conflicts. Drawer, chat and main/drawer tests pass (235) and the typecheck passes. On CI, readme and windows pass. The 'checks' job fails on the board-files guard (the stacked-PR diff includes .dashboard/board from the base), which card 9452d092 is to fix. Its test and lint steps did not run in CI."
     }
   ],
   "column": "Review",
