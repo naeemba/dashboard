@@ -50,7 +50,8 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 - Pane layout: `pane-layout-actions.ts` (the zoom, grow, shrink and move keys'
   rows; what they change is in `docs/panes/README.md`)
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),
-  `list-section-actions.ts` (the queues and feedback sections' rows), `modes.ts`
+  `notes-actions.ts` (the notes screen's), `list-section-actions.ts` (the queues and feedback
+  sections' rows), `modes.ts`
 - Keystrokes: `binding.ts`, `shortcuts.ts`, `lookup.ts` (which action a key is,
   shared so main asks it about a web page's keys), `src/main/browser/browser-keys.ts`,
   `keycaps.ts`, `test-key.ts`, `screen-view.ts` (which view answers a key the renderer
