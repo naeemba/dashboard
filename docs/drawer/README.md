@@ -54,9 +54,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   it lands on.
 - Given Explorer on a project page, then it lists every file git sees, tracked
   or untracked and not ignored, so node_modules and build output stay out; a
-  folder that is not a repository lists none, with a line saying so.
-- Given a project with `.env`, `.env.local`, `.npmrc` or a `.credentials.json`,
-  then Explorer never lists it and the viewer refuses to read it; nor anything
+  folder that is not a repository lists none, with a line saying so. An
+  untracked repository inside the project is left out; a submodule is a row
+  whose viewer says it is a folder with nothing to show.
+- Given a project with `.env`, `.env.local`, `.envrc`, `.npmrc` or a
+  `.credentials.json`, then Explorer never lists it and the viewer refuses to read it; nor anything
   under `.git`. Other dotfiles, `.gitignore` or `.github/`, are listed.
 - Given Explorer with an empty filter, then the files are a tree: the files at
   its top, each folder's README first, then its folders, closed; a folder opened
