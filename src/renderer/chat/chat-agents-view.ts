@@ -5,6 +5,7 @@ import type { ChatEntry, Transcript } from '../../shared/chat/chat-transcript';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { foldOf, redrawEntries, type DrawnEntry } from './chat-entries';
 import { screenClick } from './chat-screen-click';
+import { watchFileLinks } from './chat-file-links';
 import { nearBottom } from './chat-scroll';
 import type { ChatViewOptions } from './chat-view';
 import { searchOverlay, viewerOverlay, type ClosedBy } from '../app/overlay';
@@ -24,7 +25,7 @@ export type AgentsView = {
   update(): void;
 };
 
-type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
+type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane' | 'openFile'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
 
 export function createAgentsView(transcript: () => Transcript, say: Say, back: () => void): AgentsView {
   let listChanged: (() => void) | null = null;
@@ -78,6 +79,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     title.textContent = `${taskName(task)} · ${task.kind}`;
     log.append(title);
     let drawn: DrawnEntry[] = [];
+    watchFileLinks(log, (paths, folder) => say.bridge.findChatFiles(say.slot, paths, folder), () => drawn);
     let drawnList: ChatEntry[] = [];
     let selected: number | null = null;
 
@@ -108,6 +110,7 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
       if (index !== -1) select(index);
       screenClick(event, {
         openPdf: say.openPdf,
+        openFile: say.openFile,
         openExternal: (url) => say.bridge.openExternal(url),
         openJobLog: (id, log) => showJobLog(say.bridge, id, log, say),
         goToPane: (pane) => {

@@ -158,6 +158,18 @@ wherever it sits, a message you sent, a tool's output and a /btw answer included
 web one, and the next on each press while that entry stays selected; a link
 inside a folded tool call or message waits until it is unfolded.
 
+A file path in a message, in the main log or an agent's conversation (`src/main/main.ts:42`,
+`docs/jobs/decisions.md`, `/tmp/cg-index.log`) is a link when it names a file, found by the same
+rule a terminal pane's paths are (`file-links.ts`). A relative path is looked for in the screen's
+own folder, a worker's worktree on its screen, and a finished worker's report in main's thread looks
+in that worker's worktree first. A path naming no file, and a secret file (`.env*`, credentials),
+stays plain text; one named before its file was written links on a later mention, and a call's own
+path links once the call is drawn with its result, so a Write's new file does. A click, Alt+G on
+its entry, or Alt+O's letters open the file in the drawer's viewer, read only, as a file of the
+folder it was found in, and at its top: the viewer has no way to scroll to a `:line` yet. A file
+outside every folder the screen knows (`/tmp/cg-index.log`) links but is refused, with the viewer's
+reason.
+
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own
 background work for thirty minutes is told as paused, not stopped.
@@ -170,15 +182,26 @@ on the pane and Escape closes it. Under them it lists the starts this main queue
 pool, in the order they start, each with its place in the whole queue; the withdraw key (D) takes
 the highlighted one out, as `pane unqueue` does, and the status bar says what that answered. The
 count says `· 2 queued` beside the workers, and shows with only queued starts too.
-Above the working line, a strip lists the
+Above the working line, the task panel lists the
 agents, workflows and background commands Claude has running, each under the one
-that started it, with its tool calls, tokens, time and last tool so far; a task
-leaves the strip when it ends. It lists only what started while the screen was
-open, since a saved session keeps none of it. A background shell command's row
-leads with its Bash call's description, not the command line, and is tagged
-`shell command`. The task key picks a row in the
-strip, the next each press and none after the last; a click picks the row and
-opens its agent's conversation, a workflow's panel, or a command's output. The stop key stops the
+that started it, under a header counting them (`Tasks · 3 running · 1 ended`).
+Each row leads with what the task is, then its kind, tool calls, tokens and last
+tool, then how it stands and how long it has run, on a clock that ticks. A
+background shell command's row leads with its Bash call's description, or, with
+none, its command in a few words (`pr land 1598` for a wait loop around
+`node "$DASHBOARD_COMMAND" pr land 1598 2>&1 | tail -3`); the whole line is its
+tooltip and heads its output. A task that ends stays a minute marked done (✓),
+failed (✗, with a shell command's exit code), stopped, or ended (?) when the session never said
+how, then leaves. Past four
+rows the panel shows the first three and `+N more`, which a click unfolds, as
+does moving the pick below them; it stays open while the keyboard is in it and folds again once
+the keyboard leaves it. It
+lists only what started while the screen was open, since a saved session keeps
+none of it. The task key takes the keyboard into the panel and picks a row, the
+next each press and none after the last, back in the box; there Up and Down walk
+the rows, Enter opens the picked one and Escape goes back to the box. A click
+picks the row and opens its agent's conversation, a workflow's panel, or a
+command's output. The stop key stops the
 picked task, and the background key sends it to the background so the turn goes on without waiting
 for it; with no row picked, the background key sends every foreground task there, as Ctrl+B does in
 the terminal.
@@ -197,7 +220,7 @@ it, and Enter opens that agent's whole conversation over the screen, its prompt,
 thinking, tool calls and their output, drawn like the main one and kept up while
 it runs. Up and Down walk its entries, Enter unfolds the one picked, and Escape
 goes back to the list; the list's Escape gives the keyboard back to the box. A
-click beside any sheet opened from the list or the strip closes it and opens
+click beside any sheet opened from the list or the task panel closes it and opens
 nothing, the keyboard back in the box (`afterSheet`), as a click beside the
 context popup closes every level (chat-decision-14). A
 click in it does what it does in the main log: an image or PDF opens over it,
@@ -206,16 +229,16 @@ has said nothing yet opens empty and fills as it goes; only the last 20 agents'
 conversations are kept, besides any still running, and a session that ends lists
 what it was running as ended. Enter on a workflow opens its panel, whose Escape
 comes back to the list (chat-decision-15). Enter on a background shell command or
-a Monitor, or a click on its strip row, opens its output in the same sheet,
+a Monitor, or a click on its panel row, opens its output in the same sheet,
 under the command line it runs: the last 8 KiB it printed, escape codes gone, followed live while it
 runs with the last lines in view, and Escape goes back to the list. An ended one whose output is
 gone says so, naming the task; any other kind, an MCP call say, says it has nothing to show
 (chat-decision-17).
 
-A running workflow's strip row also carries a bar and how many of its agents
+A running workflow's panel row also carries a bar and how many of its agents
 have ended of those started, `▰▰▰▱▱▱▱▱▱▱ 3/10 agents`, beside its tokens and
 elapsed time. The workflow key (Alt+P) opens the picked workflow, or the first
-one in the strip with none picked, as does a click on its row: its phases, each
+one in the task panel with none picked, as does a click on its row: its phases, each
 marked done (✓), running (●) or not started (○) with its agents ended of
 started, and under the picked phase its agents with their model, tool calls,
 tokens and time. The arrows walk the phases and a last row, Stop the workflow,
@@ -295,32 +318,31 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 
 - Main's half: `chat-sessions.ts` (each session's start and end),
   `chat-preferences.ts` (what is relayed, how choices survive a restart, which
-  conversation a session opens on), `chat-channels.ts` (what a screen reads of
-  the session), `claude-process.ts` (the CLI it starts, in its systemd scope),
-  `chat-commands.ts`, `chat-permission.ts`,
+  conversation a session opens on), `chat-file-find.ts` (which paths in a
+  message name files), `chat-channels.ts` (what a screen reads of the session), `claude-process.ts`
+  (the CLI it starts, in its systemd scope), `chat-commands.ts`, `chat-permission.ts`,
   `chat-elicitation.ts`, `chat-transcript.ts`, `chat-pdf.ts`, `chat-notices.ts`,
-  `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session
-  gets `--chrome`), `slot-conversation.ts` (where a slot's conversation lives:
-  the page's remembered one with its cut, or a worker screen's own),
-  `mid-turns.ts` (which slots are mid-turn, the refusal's state),
-  `slot-endings.ts` (a prompt held behind the slot's last session's end),
-  `resume-failure.ts` (whether a failure before init forgets the conversation),
-  `notice-hold.ts` (which notices wake main, and the information-only ones held
-  for the next that does; `held-notices.ts` in shared builds their block),
-  `src/main/actions/session/chat-rename.ts` (what /rename renames)
+  `chat-export-target.ts`, `chat-start.ts`, `chat-chrome.ts` (whether a session gets `--chrome`),
+  `slot-conversation.ts` (where a slot's conversation lives: the page's remembered one with its cut,
+  or a worker screen's own), `mid-turns.ts` (which slots are mid-turn, the refusal's state),
+  `slot-endings.ts` (a prompt held behind the slot's last session's end), `resume-failure.ts`
+  (whether a failure before init forgets the conversation), `notice-hold.ts` (which notices wake
+  main, and the information-only ones held for the next that does; `held-notices.ts` in shared
+  builds their block), `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
   `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
   `chat-stamp.ts`, `chat-screen-click.ts`
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
   `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-tasks.ts`,
-  `chat-task-strip.ts`, `chat-task-commands.ts`, `chat-agents.ts`,
+  `chat-task-strip.ts`, `chat-task-panel.ts`, `short-command.ts`,
+  `chat-task-commands.ts`, `chat-agents.ts`,
   `chat-agents-view.ts`, `task-output-tail.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
   `chat-rewind-view.ts`, `chat-screen-commands.ts`, `chat-screen-dispatch.ts`,
   `chat-attachments.ts`, `chat-attachment-keys.ts`, `chat-line-editing.ts`,
   `chat-mcp.ts`, `chat-mcp-view.ts`, `chat-queue.ts`,
   `chat-queue-view.ts`, `chat-btw-view.ts`, `chat-hooks.ts`, `chat-export.ts`,
-  `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`,
+  `chat-export-view.ts`, `chat-workers-view.ts`, `chat-pane-links.ts`, `chat-file-links.ts`,
   `chat-context.ts`, `chat-context-levels.ts`, `chat-context-view.ts`,
   `chat-usage.ts` (the usage popup's rows, with `chat-usage.test.ts`),
   `chat-usage-view.ts`, `src/shared/settings/budget-cap.ts` (the cap the
@@ -416,6 +438,12 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   on its own project's page, and on a pane no longer open says so and goes
   nowhere. Pane numbers are reused, so a link to a pane closed and opened again
   lands on whatever holds that number now.
+- Given a message names `docs/jobs/decisions.md` and the project has that file,
+  when it is drawn, then the path is a link, and a click, Alt+G on its entry or
+  the letter Alt+O puts over it opens the file in the drawer's viewer; a path
+  naming no file, or a `.env` file, stays plain text.
+- Given a worker's finished report in main's thread names a file its worktree
+  added, when it is drawn, then the path links to the worktree's copy.
 - Given Claude has answered, when the foot is drawn, then beside the meters it
   says `warm 42m` in green, an hour or five minutes from the last reply that
   wrote or read the prompt cache by the tier that reply's session last wrote;
@@ -518,22 +546,26 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   hit, when the session says so, then a notice line in the thread says the error
   and the wait, or which limit and when it resets; the same limit line shows
   once.
-- Given Claude has a task running, when you pick its row in the strip with Alt+T
-  and press Alt+X, then the session stops it; Alt+B sends it to the background
-  instead, and with no row picked Alt+B backgrounds every foreground task.
+- Given Claude has a task running, when you pick its row in the task panel with
+  Alt+T and press Alt+X, then the session stops it; Alt+B sends it to the
+  background instead, and with no row picked Alt+B backgrounds every foreground
+  task. Up and Down walk the panel's rows, Enter opens one, Escape is the box.
+- Given five background commands, when the panel draws, then it shows three
+  rows and `+2 more`, each row its name, state and time, and a failed one
+  `✗ … exit 1` for a minute after it ends.
 - Given Claude ran an agent, when its call is on screen, then the call's line
   reads `Agent List X11 and read hostname 3 tools · 33.1K tokens · 5s`, counting
   while the agent runs and kept after it ends or the conversation is read back.
 - Given a workflow is running, when you press Alt+P, then a panel lists its
   phases with their marks and counts and the picked phase's agents with model,
   tokens and time; Up and Down walk the phases, Enter on Stop the workflow stops
-  it, and Escape goes back to the box; a click on the workflow's strip row opens
+  it, and Escape goes back to the box; a click on the workflow's panel row opens
   the same panel, whose Escape goes to the Alt+A list.
 - Given an agent is running or has finished this conversation, when you press
   Alt+A, then a list shows it, running ones first, finished ones with
   `completed`, their count and the first line of their report; Enter opens its
   conversation, which grows as the agent works, Escape goes back to the list,
-  and a click on its strip row opens the same view (chat-decision-15).
+  and a click on its panel row opens the same view (chat-decision-15).
 - Given a background shell command or a Monitor is running or has finished this
   conversation, when you press Alt+A and Enter on it, then its output shows over
   the screen and grows while it runs, the last lines in view, under its command

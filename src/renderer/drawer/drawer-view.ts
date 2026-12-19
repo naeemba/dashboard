@@ -2,7 +2,7 @@ import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
-import { DRAWER_TOOLS, FILE_LIST_EMPTY, fileLanguage, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList, type ViewerReply } from '../../shared/drawer/drawer';
+import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { promptOverlay } from '../app/overlay';
@@ -10,8 +10,7 @@ import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { drawerToolAction } from '../../shared/keys/drawer-actions';
-import { dataOverlay } from './data-viewer';
-import { docOverlay, sheetOverlay } from './doc-viewer';
+import { fileOverlay } from './open-in-viewer';
 import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
@@ -329,29 +328,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
         if ('refused' in reply) return ports.report(reply.refused);
         if (fromDrawer && shownFor !== page) return;
         const edit = isProjectPage(page) ? () => { if (fromDrawer) close(); ports.openDoc(page, file.path); } : null;
-        view(file, reply, edit);
+        fileOverlay(file.name, file.path, reply, edit, (url) => ports.bridge.openExternal(url));
       },
       (error: unknown) => ports.report(`Could not read ${file.name}: ${failureText(error)}`),
     );
-  }
-
-  function view(file: FileEntry, reply: Exclude<ViewerReply, { refused: string }>, edit: (() => void) | null): void {
-    if ('image' in reply) {
-      const image = document.createElement('img');
-      image.className = 'doc-viewer-image';
-      image.src = reply.image;
-      image.alt = file.name;
-      return sheetOverlay(file.name, image, edit);
-    }
-    if ('unshown' in reply) {
-      const line = document.createElement('p');
-      line.className = 'data-viewer-failure';
-      line.textContent = reply.unshown;
-      return sheetOverlay(file.name, line, edit);
-    }
-    const language = fileLanguage(file.path);
-    if (language === 'markdown') return docOverlay(file.name, reply.text, reply.images, edit, (url) => ports.bridge.openExternal(url));
-    dataOverlay(file.name, reply.text, language, edit);
   }
 
   function rename(row: DrawerRow): void {

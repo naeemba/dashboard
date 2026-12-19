@@ -24,6 +24,7 @@ import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
 import { createCacheClock } from './chat-cache-clock';
 import { screenClick } from './chat-screen-click';
+import { watchFileLinks } from './chat-file-links';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
 import {
   afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, type ChatEvent, type ImageType, type Transcript,
@@ -63,6 +64,8 @@ export type ChatViewOptions = {
   onWaiting(): void;
   // Puts the page's nvim in front, starting it if it is not running: the editor key's last step.
   showEditor(): void;
+  // A file link: the file main found, in the viewer, read as a file of `folder` (the project's when null).
+  openFile(file: string, folder: string | null): void;
   // A pane link or a workers popup row: lands on that pane's page and focuses it, or says it is closed.
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
@@ -131,7 +134,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   foot.className = 'chat-foot';
   const workflows = createWorkflowView(() => transcript, (task) => stopTask(options, slot, task), () => focus());
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
-  const tasks = createTaskStrip(agents.open);
+  const tasks = createTaskStrip(agents.open, () => focus());
   const queue = createQueueStrip();
   element.append(log, queue.element, tasks.element, activity, ask.element, menu.element, attachments.element, prompt, foot);
 
@@ -267,7 +270,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     drawWorking();
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
-    tasks.render(transcript.tasks);
+    tasks.render(transcript.tasks, transcript.finished);
     agents.update();
     workflows.update();
     queue.render(transcript.queued);
@@ -490,7 +493,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // attached, or a PDF's tile (chat-screen-click.ts).
   element.addEventListener('click', (event) => screenClick(event, {
     openPdf, goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, options),
+    openFile: options.openFile,
   }));
+  watchFileLinks(log, (paths, folder) => bridge.findChatFiles(slot, paths, folder), () => drawn);
 
   // A click on an entry moves the selection there; a tool call's own summary unfolds it, which is what
   // the unfold key does on a selected one.
@@ -701,8 +706,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
       }
       // Escape closes an open command list first, as in Claude Code. Otherwise always sent: this screen
       // may not know of a turn another one started, and interrupting an idle session does nothing.
-      // Escape on a selected thumbnail goes back to the screen, the ask first.
-      if (command === 'interrupt' && attachments.selecting()) focus();
+      // Escape on a selected thumbnail, or in the task panel, goes back to the screen, the ask first.
+      if (command === 'interrupt' && (attachments.selecting() || tasks.holdsKeyboard())) focus();
       else if (command === 'interrupt' && menu.open()) menu.update('', []);
       else if (command === 'interrupt') bridge.chatInterrupt(slot);
       if (command === 'attachments' && !attachments.select()) options.onNotice('No image is attached to the prompt.');

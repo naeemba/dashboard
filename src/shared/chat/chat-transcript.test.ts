@@ -5,6 +5,7 @@ import {
 import { doneReport } from '../workers/done-report';
 import { heldNoticesText } from './held-notices';
 import { KEPT_CONVERSATIONS } from './chat-agents';
+import { taskName } from './chat-tasks';
 
 // A worker's `pane status` line, as a notice carries it.
 const ROW = '2:1\tterminal 2\tdone\t/work/api';
@@ -132,6 +133,17 @@ describe('applyMessage', () => {
       { type: 'system', subtype: 'task_started', task_id: 'bg', tool_use_id: 'b1', task_type: 'local_bash', description: command },
     ]);
     expect(transcript.tasks[0]).toMatchObject({ kind: 'shell command', description: command, call: { description: 'Land pull request 635', command } });
+  });
+
+  // The order the session sends them in: the listing names no call, only the task_started after it.
+  it('names a background shell command by its whole description when only its task_started names the call', () => {
+    const description = 'Print the date every second for ten minutes';
+    const transcript = fold([
+      assistant([{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command: 'for i in $(seq 600); do date; sleep 1; done', description, run_in_background: true } }]),
+      { type: 'system', subtype: 'background_tasks_changed', tasks: [{ task_id: 'bg', task_type: 'local_bash', description }] },
+      { type: 'system', subtype: 'task_started', task_id: 'bg', tool_use_id: 'b1', task_type: 'local_bash', description, is_backgrounded: true },
+    ]);
+    expect(taskName(transcript.tasks[0])).toBe(description);
   });
 
   it('keeps the count a progress message leaves out at the one the Agent call shows', () => {

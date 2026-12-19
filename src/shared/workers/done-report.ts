@@ -127,14 +127,15 @@ export function isDoneReport(text: string): boolean {
 }
 
 // A finished worker's notice as doneReport wrote it, in its parts: the worker, its pane, its `pane
-// status` row and its report. Read back here beside the wording, so the screen's fold of it
+// status` row, the folder that row names (its fourth field, status-lines.ts paneRow) and its report.
+// Read back here beside the wording, so the screen's fold of it
 // (report-line.ts) cannot drift from what is sent. Any other notice is null.
 const FINISHED_NOTICE = new RegExp(`^(\\S+) in pane (${PANE_ID_SOURCE}) \\(${PANE_ADDRESS.source}\\) `
   + `${escape(FINISHED)} ${escape(ROW)}(.*)\\. ${escape(REPORT)}[^\\n]*\\n\\n([\\s\\S]*)$`);
 
-export function finishedReport(text: string): { name: string; pane: string; row: string; report: string } | null {
+export function finishedReport(text: string): { name: string; pane: string; row: string; folder: string; report: string } | null {
   const found = FINISHED_NOTICE.exec(text);
   if (found === null) return null;
   const [, name, pane, , row, report] = found;
-  return { name, pane, row, report };
+  return { name, pane, row, folder: row.split('\t')[3] ?? '', report };
 }

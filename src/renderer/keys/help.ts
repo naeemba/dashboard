@@ -52,10 +52,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'how it exited and the last line it printed; the other key types it into a free shell in each, '
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
-  claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and live job cards the unfold key '
-    + 'opens. The paste keys copy a paste box, rich or markdown. A slash lists commands, @ files. The '
-    + 'workers key lists workers and queued starts. The foot shows usage and cache warmth; the context '
-    + 'and usage keys list them.',
+  claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and job cards the unfold key '
+    + 'opens. File paths open in the viewer. Paste keys copy a paste box, rich or markdown. A slash lists '
+    + 'commands, @ files. The task key enters the task panel, the workers key lists workers. The foot '
+    + 'shows usage and cache warmth.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. The refresh key reads the four '
     + 'cards above the strip now rather than at the next half hour.',

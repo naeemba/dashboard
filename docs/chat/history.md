@@ -102,5 +102,12 @@ One line per merged change: date and why.
   `shell command`, its command line over its output; a finished one says its exit code and last
   line. A click beside a sheet opened from the strip or the agents list closes it: it reopened the
   list, which read as a second popup, and the row showed only the raw command and `local bash`
+- 2026-12-19 — The strip over the box becomes a task panel: a header counting the tasks, each row
+  its name (a short form of a nameless command), state and clock, an ended task shown a minute
+  with its exit code, folded past four rows, and walked with the arrows once the task key enters
+  it; four raw command lines pressed against the box read as a wall of shell
+- 2026-12-19 — A file path in a Claude screen's message is a link to the file in the drawer's
+  viewer, by click, Alt+G or Alt+O's letters: paths were named all the time and could not be opened
+  from there
 - 2026-12-19 — A message you sent runs the whole width of its box: held to the reading width, it
   left the box empty on its right, and a Persian one, aligned right of that width, sat mid-box

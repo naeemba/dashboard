@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T15:59:53.263Z",
-  "updatedAt": "2026-12-19T20:25:32.011Z",
+  "updatedAt": "2026-12-19T20:31:21.979Z",
   "branch": "project-set-base-can-name-the-remote-not-on",
-  "column": "Doing",
-  "order": 2
+  "pullRequest": 664,
+  "comments": [
+    {
+      "at": "2026-12-19T20:31:21.943Z",
+      "body": "Pull request #664 opened: project set --base <remote>/<branch> makes that remote the project's https://github.com/naeemba/dashboard/pull/664"
+    }
+  ],
+  "column": "Review",
+  "order": 11
 }
