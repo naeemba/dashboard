@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:37:21.213Z",
-  "updatedAt": "2026-12-19T18:47:20.342Z",
+  "updatedAt": "2026-12-19T19:34:41.546Z",
   "branch": "ci-s-board-check-passes-a-stacked-pull-requ",
   "pullRequest": 657,
   "comments": [
     {
       "at": "2026-12-19T18:47:20.304Z",
       "body": "Pull request #657 opened: CI's board, version and README checks compare with main's merge base, not the PR's base https://github.com/naeemba/dashboard/pull/657"
+    },
+    {
+      "at": "2026-12-19T19:34:41.546Z",
+      "body": "Review loop converged, ready to merge: 4 rounds, 10 findings addressed, none rejected or open; CI green on c96f2dde. The scope grew within the card's own ask: the README check (pnpm readme and CI) and coverage.mjs now also use main's merge base through a shared scripts/main-base.mjs, and on a stacked PR they read only the PR's own files."
     }
   ],
   "column": "Review",

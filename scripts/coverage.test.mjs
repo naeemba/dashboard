@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_REFS, coverageLines, coveredFile, filesChangedAgainstMain, mergeBase } from './coverage.mjs';
+import { coverageLines, coveredFile, filesChangedAgainstMain } from './coverage.mjs';
 
 const counts = (covered, total) => ({ covered, total, skipped: 0, pct: 0 });
 const file = (lines, branches) => ({ lines, branches, statements: lines, functions: counts(1, 1) });
@@ -32,15 +32,6 @@ describe('coverageLines', () => {
 
   it('says when vitest wrote no report for code that changed', () => {
     expect(coverageLines(undefined, ['src/a.ts'], '/repo')).toEqual(['coverage   no report: vitest wrote none']);
-  });
-});
-
-describe('mergeBase', () => {
-  it("takes origin's main before the local one, and nothing when neither has a base", () => {
-    expect(BASE_REFS).toEqual(['origin/main', 'main']);
-    expect(mergeBase([{ status: 0, stdout: 'abc\n' }, { status: 0, stdout: 'old\n' }])).toBe('abc');
-    expect(mergeBase([{ status: 128, stdout: '' }, { status: 0, stdout: 'old\n' }])).toBe('old');
-    expect(mergeBase([{ status: 128, stdout: '' }, { status: 128, stdout: '' }])).toBeUndefined();
   });
 });
 

@@ -197,7 +197,7 @@ type ForgeSteps = { start: string[]; close: string[]; wait: string[]; land: stri
 
 // pr-loop.js's args: the number alone, or with the first round at re-review.
 function loopArguments(pullRequest: number, rereview: boolean): string {
-  return rereview ? JSON.stringify({ pr: String(pullRequest), startAt: 'rereview' }) : `"${pullRequest}"`;
+  return rereview ? JSON.stringify({ pr: String(pullRequest), startAt: 'rereview' }) : String(pullRequest);
 }
 
 // Every mark either way goes through `pr ready`, never gh's own: it refuses marking ready a pull request

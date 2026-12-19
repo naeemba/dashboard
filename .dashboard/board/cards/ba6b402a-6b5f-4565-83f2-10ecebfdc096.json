@@ -5,8 +5,9 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:30:12.701Z",
-  "updatedAt": "2026-12-19T18:37:49.608Z",
+  "updatedAt": "2026-12-19T19:42:55.445Z",
   "branch": "the-board-writes-cards-as-markdown-named-id",
+  "pullRequest": 662,
   "comments": [
     {
       "at": "2026-12-19T18:32:14.464Z",
@@ -19,8 +20,20 @@
     {
       "at": "2026-12-19T18:37:49.607Z",
       "body": "Not started: step 1's branch (the-board-reads-cards-stored-as-markdown-wi, card 77a09788) has pushed nothing on 2026-12-19: no origin branch, no commits off main locally, its worktree clean. Comment #1 says to branch from it once its reader and serializer (cardToMarkdown) are pushed, and this card's writer, conversion and tests all build on them in board-files.ts, the file step 1 changes. Ready to start on a go once step 1 has pushed. Plan: cardFilePath(card, takenId8s) gives cards/<id8>-<slug>.md, or archive/<YYYY-MM of finishedAt>/... for Done/Cancelled, and the full id when 8 characters clash. finishedAt is stamped by the board-store move into Done/Cancelled and cleared on the way out. writeBoardFolder walks cards/ and archive/*/ for both .json and .md, writes changed bytes at the new path first, then removes every parsed file the board no longer wants there, so old JSON is converted in the same write. Real-git tests in board-files.test.ts: old JSON branch against main's conversion, both ways, and two branches each archiving a different card. board-guard tests cover archive/."
+    },
+    {
+      "at": "2026-12-19T19:21:41.142Z",
+      "body": "Built on step 1's branch, with its review fixes merged in. The writer writes every card as Markdown at cards/<id8>-<slug>.md or archive/<YYYY-MM>/ by a finishedAt kept only in the file, and its first write converts the JSON. Real-git tests pass: the old JSON branch merges with main's conversion both ways, and two branches each archiving a different card merge cleanly. Measured on 635 cards: a Markdown read took 65 ms against 6 ms for JSON, and a write that changed nothing took 94 ms. A per-folder parse/serialize memo brings these to 5 ms and 11 ms. cardsAt's git show per card takes 1.2 s per ref; left as it is. pnpm check passes (6104 tests)."
+    },
+    {
+      "at": "2026-12-19T19:22:21.917Z",
+      "body": "Pull request #662 opened: Write cards as Markdown named by short id and title, archive finished ones by month https://github.com/naeemba/dashboard/pull/662"
+    },
+    {
+      "at": "2026-12-19T19:42:55.445Z",
+      "body": "Review loop converged in 2 rounds, ready to merge (after step 1 is merged and in a release). Round 1 fixed a clash fallback name that could overwrite another card's file, shortId splitting surrogate pairs (encodeURIComponent threw), two comments and a docs number mismatch. Round 2 made isCardSetAside match full-id and .2 fallback names, with a test, and listed the fallback in the README. Nothing rejected or open. CI green on the head commit. The card's ask and design are unchanged."
     }
   ],
-  "column": "Doing",
-  "order": 7
+  "column": "Review",
+  "order": 10
 }

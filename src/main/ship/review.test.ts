@@ -171,7 +171,7 @@ describe('reviewPrompt', () => {
   });
 
   it('names the pull request to run the loop against', () => {
-    expect(prompt).toContain('/.claude/workflows/pr-loop.js` and args `"12"`');
+    expect(prompt).toContain('/.claude/workflows/pr-loop.js` and args `12`');
   });
 
   // A restart on the threads its loop already posted (review-restart.ts).
@@ -267,7 +267,7 @@ describe('reviewPrompt', () => {
     const reporting = reviewPrompt(CARD, 12, '/work/api', false, 'github', WORKFLOW, 'was ready');
 
     it('runs the loop and waits for CI, and never merges', () => {
-      expect(reporting).toContain('args `"12"`');
+      expect(reporting).toContain('args `12`');
       expect(reporting).toContain('pr wait 12');
       expect(reporting).not.toContain('gh pr merge');
       expect(reporting).not.toContain('pr land');
