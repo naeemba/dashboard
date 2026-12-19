@@ -206,6 +206,10 @@ One line per merged change: date and why.
 - 2026-12-18 — After `scripts/rebuild.sh` or `scripts/release.sh` the agent asks the person before
   restarting the app, listing the workers and jobs it would end, and restarts it only on a yes with
   `dashboard app restart`: 2.78.0's install restarted the app under working agents (workflow-rule-1)
+- 2026-12-19 — The bash reader's cutting of a line into commands and words (`simpleCommands`,
+  `wordsOf`, `cutOutsideQuotes`, `dequoted`) moved from `hook-answer.ts` to
+  `src/shared/shell/shell-words.ts`, so the chat's task rows name a command with the guards' reader
+  instead of a weaker copy of it
 - 2026-12-19 — CI's board, version and README checks compare a pull request with main's merge base,
   not its own base: a stacked pull request (#654 on #653's branch) failed on main's newer card
   files, carried in by its merge of main (workflow-rule-7, workflow-rule-3)

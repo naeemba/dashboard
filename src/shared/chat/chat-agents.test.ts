@@ -112,6 +112,12 @@ describe('agentRows', () => {
     expect(finished[0].exitCode).toBe(3);
   });
 
+  it('stamps when a task ended, and keeps that time when its notification comes after', () => {
+    const updated = finishedAfter([], fold([bash]).tasks, [], { type: 'system', subtype: 'task_updated', task_id: 'b', patch: { status: 'failed' } }, 5_000);
+    const notified = finishedAfter(updated, [], [], { type: 'system', subtype: 'task_notification', task_id: 'b', status: 'failed', summary: 'failed with exit code 3' }, 9_000);
+    expect([notified[0].endedAt, notified[0].exitCode]).toEqual([5_000, 3]);
+  });
+
   it('keeps a finished Monitor\'s summary, with no exit code or last line', () => {
     const monitor = { ...bash, task_id: 'm', task_type: 'monitor_mcp', description: 'Watch the build' };
     const finished = finishedAfter([], fold([monitor]).tasks, [], {
