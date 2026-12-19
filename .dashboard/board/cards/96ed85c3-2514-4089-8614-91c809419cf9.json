@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:11:16.106Z",
-  "updatedAt": "2026-12-19T16:11:16.106Z",
-  "column": "Backlog",
-  "order": 12
+  "updatedAt": "2026-12-19T18:10:08.137Z",
+  "branch": "file-paths-in-the-claude-screen-s-messages",
+  "column": "Doing",
+  "order": 5
 }
