@@ -51,6 +51,12 @@
   max-width: 76ch;
 }
 
+/* A block sits by its parent's direction, and the entry stays left to right, so a Persian paragraph
+   would end mid-screen while the list under it starts at the right edge. */
+.chat-log :is(p, blockquote, h1, h2, h3, h4, h5, h6):dir(rtl) {
+  margin-left: auto;
+}
+
 .chat-entry.selected {
   border-left-color: var(--blue);
   background: var(--hover);
