@@ -15,7 +15,10 @@ highlighted with a copy button in each block's corner (the copy key copies the s
 first block, then the next on each press; a tool call's or message's blocks only while it is
 unfolded), a part written for pasting elsewhere (a fenced block tagged `paste <label>`) as a box
 headed by its label with Copy as rich text and MD as markdown beside it, which Alt+Shift+C and
-Alt+Shift+M press on the selected message's boxes in turn (chat-decision-20), a command run with !
+Alt+Shift+M press on the selected message's boxes in turn (chat-decision-20); one tagged `rtl
+<label>` is the same box drawn and copied right to left, and every other paragraph, heading or list
+takes its direction from its first letter, so a Persian one reads right to left unfenced
+(chat-decision-21), a command run with !
 as the line typed and a block of what it printed, a message Claude Code put in the conversation
 itself — an agent finishing, a subagent's report — as one folded line that a click or the unfold key
 opens, a worker's finished report folded the same way to its worker, pane, standing and first
@@ -601,6 +604,11 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   pastes formatted, headings, lists and code as drawn; a plain-text field gets
   the markdown. MD (Alt+Shift+M) copies the box's markdown alone, for Notion and
   Slack. With a message selected that has no paste box, the keys say so.
+- Given Claude answered in Persian, when the answer is drawn, then each
+  paragraph and list whose first letter is Persian reads right to left, its
+  full stop on the left; a ```rtl Summary block is a box laid out right to left
+  even where a line opens on a Latin word, and its Copy pastes right to left
+  into Google Docs.
 - Given Claude is streaming a long reply with tables, code blocks and links,
   when it finishes, then it is drawn exactly as a reply that arrived at once;
   while it streams, only the text after the last paragraph break outside a code

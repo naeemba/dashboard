@@ -68,7 +68,8 @@ body {
 
    Order only: the alignment stays put, so five columns of cards still line up down their left edge.
    The boxes you type into carry dir="auto" instead, which turns the box round as well, the way a text
-   field does in any browser. */
+   field does in any browser, and so does the markdown the chat draws: a Persian answer's paragraph
+   is aligned right (chat-decision-21). */
 body *:not(.xterm, .xterm *) {
   unicode-bidi: plaintext;
 }

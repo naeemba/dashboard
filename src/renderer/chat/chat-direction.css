@@ -1,0 +1,23 @@
+/* An rtl paste box (chat-decision-21). Its blocks carry dir="rtl", which lays them out right to left
+   and right-aligned; this gives them a face drawn for Persian and Arabic, a size up from the chat's,
+   since their letters run small beside Latin at the same size. A code block in it stays left to
+   right: a command read backwards is a different command.
+
+   The app lays every element out by its own first letter (index.css), which would turn a line in the
+   box that opens on a Latin word, "Docker روی سرور نصب شد.", left to right: the very line the fence
+   is written for. Inside the box a block's direction is the box's. Only blocks: an inline `code` or
+   link isolated in rtl turns `pasteBlock()` into `()pasteBlock`, so it keeps its own first letter. */
+.chat-paste-body[dir='rtl'] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, th, td) {
+  unicode-bidi: isolate;
+}
+
+.chat-paste-body[dir='rtl'] {
+  font-family: Vazirmatn, 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, var(--ui-font);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.chat-paste-body[dir='rtl'] pre {
+  direction: ltr;
+  text-align: left;
+}

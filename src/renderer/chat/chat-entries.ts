@@ -15,6 +15,10 @@ import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results'
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
 import { copyPaste, type PasteCopy } from './chat-paste-copy';
+import '@fontsource/vazirmatn/arabic-400.css';
+import '@fontsource/vazirmatn/arabic-600.css';
+import '@fontsource/vazirmatn/arabic-700.css';
+import './chat-direction.css';
 
 // One entry of the conversation as DOM. What it draws was decided in chat-transcript.ts, chat-tools.ts
 // and chat-markdown.ts; this only builds the elements.
@@ -110,8 +114,9 @@ export const PASTE_FACES: Record<PasteCopy, { className: string; title: string; 
 // blocks never lands on them; the paste keys walk these. The /btw sheet draws its answer's with it too.
 export function withPasteCopy(box: HTMLElement): void {
   const source = box.dataset.source ?? '';
+  const direction = box.querySelector<HTMLElement>('.chat-paste-body')?.dir === 'rtl' ? 'rtl' : 'auto';
   box.querySelector('.chat-paste-head')?.append(...Object.entries(PASTE_FACES).map(([as, { className, title, face }]) =>
-    copyButton(className, title, () => document.createTextNode(face), () => copyPaste(source, as as PasteCopy))));
+    copyButton(className, title, () => document.createTextNode(face), () => copyPaste(source, as as PasteCopy, direction))));
 }
 
 // Markdown drawn into an element, each code block with its copy button and each paste box with its two.
