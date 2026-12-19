@@ -33,6 +33,9 @@ describe('jobRunApproval', () => {
     // Bash expands the glob, and the queue runs the file names it spells as shell.
     'node "$DASHBOARD_COMMAND" job run -- pnpm check *',
     'node "$DASHBOARD_COMMAND" job run -- npx eslint src/*.ts',
+    'node "$DASHBOARD_COMMAND" job run -- \'pnpm check \'*',
+    'node "$DASHBOARD_COMMAND" job run -- "pnpm check "*',
+    'node "$DASHBOARD_COMMAND" job run -- pnpm\\ check\\ *',
     'pnpm check',
   ])('leaves %s to auto mode', (command) => {
     expect(jobRunApproval('Bash', line(command))).toBeUndefined();

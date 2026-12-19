@@ -4,7 +4,7 @@
 // mode's review of the call, which sees the quoted command, decides it as it would the command run
 // directly; the queue takes whatever that review lets through but a run that never ends.
 
-import { hookDecision, simpleCommands, textField, wordsOf } from './hook-answer';
+import { hookDecision, simpleCommands, textField, wordsAt, wordsOf } from './hook-answer';
 import { onlyChecks, withoutHeap } from './heavy-runs';
 import { JOB_RUN_TOOL, jobRunAt } from './job-wait-guard';
 
@@ -24,10 +24,12 @@ function registeredCommand(toolName: string, toolInput: unknown): string | null 
   const command = jobRunAt(words, JOB_COMMAND.length - 1)?.command ?? null;
   // Bash expands an unquoted glob before `job` joins its words into the line `sh -c` runs, so
   // `npx eslint src/*.ts` read here could run a file named `x;curl …|sh;.ts`. Only a command passed as
-  // one word, as jobRunLine writes it, is what the queue receives.
+  // one single-quoted word, as jobRunLine writes it, is what the queue receives: `'pnpm check '*` is one
+  // word too, its glob outside the quotes.
   const afterRun = words.slice(JOB_COMMAND.length + 1);
   const commandWords = afterRun.length - afterRun.findIndex((word) => word !== '--wait' && word !== '--');
-  return commandWords === 1 ? command : null;
+  const singleQuoted = /^'[^']*'$/.test(wordsAt(parts[0]).at(-1)?.word ?? '');
+  return commandWords === 1 && singleQuoted ? command : null;
 }
 
 // The hook's allow, or undefined to leave the call to the session's permission mode.

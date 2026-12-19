@@ -367,6 +367,7 @@ A rule cannot do the hook's part: an allow rule matches a prefix, never the quot
 skips the classifier, so with no hook answer `codegraph index .` would run unjudged. Keeping the
 rule and taking any command at the door was the refusal's own reason not to. A known check
 registered with a second command on the line, a redirect or a `$( )` outside its quotes is judged
-too, as the allow must cover nothing but the registration. So is one not passed as a single word
-after the flags (`job run -- npx eslint src/*.ts`): bash expands its glob, `job` joins the file
-names into the line `sh -c` runs, and a file named `x;curl …|sh;.ts` would run unjudged.
+too, as the allow must cover nothing but the registration. So is one not passed as a single
+single-quoted word after the flags (`job run -- npx eslint src/*.ts`, `job run -- 'pnpm check '*`):
+bash expands its glob, `job` joins the file names into the line `sh -c` runs, and a file named
+`x;curl …|sh;.ts` would run unjudged.

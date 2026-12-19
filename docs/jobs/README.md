@@ -76,7 +76,7 @@ Now:
 - **`job run` takes any command that ends** (jobs-decision-16): one of checks
   the queue knows and the `cd` before them is allowed with no auto mode
   verdict, the `--jobs` guard answering allow (`job-approval.ts`) when the
-  command is one quoted word, as bash expands an unquoted glob; any other
+  command is one single-quoted word, as bash expands an unquoted glob; any other
   (`codegraph index .`, `pnpm check && git push`) is left to auto mode's
   review of the call, which reads the quoted command. Approved, it runs in the
   queue under its slots and memory; denied, it is what running it directly

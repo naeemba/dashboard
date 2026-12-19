@@ -186,7 +186,7 @@ export function dequoted(word: string): string {
 
 // Each word of `text` as written, and the index it starts at, cut at blanks outside quotes and escapes.
 // A piece that is only line continuations is no word: bash takes it out (`npx \<newline>  vitest`).
-function wordsAt(text: string): { start: number; word: string }[] {
+export function wordsAt(text: string): { start: number; word: string }[] {
   const starts = [0];
   const pieces = cutOutsideQuotes(text, (index) => {
     if (!BLANK.test(text[index])) return 0;
