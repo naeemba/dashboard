@@ -176,7 +176,8 @@ describe('appSessionSettings', () => {
     expect(permissions.allow).toContain('Bash(node "$DASHBOARD_COMMAND" browser *)');
   });
 
-  // A rule allows before any hook is heard, so a `job *` one would run `codegraph index .` unjudged (jobs-decision-16).
+  // An allow rule matches a prefix and skips the classifier, so with no hook answer a `job *` one would
+  // run `codegraph index .` unjudged (jobs-decision-16).
   it('leaves job run to the guard and auto mode, and allows the queue read and a cancel', () => {
     const { permissions } = appSessionSettings(USER_DATA, 'main', {});
     expect(permissions.allow.filter((rule) => rule.includes(' job'))).toEqual([
