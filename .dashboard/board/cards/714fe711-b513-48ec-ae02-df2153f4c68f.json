@@ -5,13 +5,25 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T18:12:31.796Z",
-  "updatedAt": "2026-12-19T18:28:21.468Z",
+  "updatedAt": "2026-12-19T19:29:52.549Z",
   "branch": "the-claude-screen-s-running-tasks-list-abov",
   "pullRequest": 652,
   "comments": [
     {
       "at": "2026-12-19T18:28:21.429Z",
       "body": "Pull request #652 opened: Show Claude's running tasks as a panel with names, states and clocks https://github.com/naeemba/dashboard/pull/652"
+    },
+    {
+      "at": "2026-12-19T19:02:33.465Z",
+      "body": "Review loop on #652 converged, ready to merge: 2 rounds, 7 findings fixed, 0 rejected, nothing open; main merged in (cf477228, merged automatically); CI green on the head commit."
+    },
+    {
+      "at": "2026-12-19T19:20:45.285Z",
+      "body": "Before/after screenshots (900 px and 1920, demo main with four background tasks) added to #652's description, taken with #659's screenshot.mjs from scratch worktrees; nothing committed to the branch. They show a possible bug: a Bash description over four words is cut ('Print the date every'), since it seems to go through shortCommand's four-word cap instead of call.description."
+    },
+    {
+      "at": "2026-12-19T19:29:52.549Z",
+      "body": "Rows now show the Bash call's whole description, with only an overflow cut by CSS ellipsis. ea111061 carries task_started's tool_use_id onto a task that background_tasks_changed listed first. 3b861b71 shortens only a read command. Tests pin both. After shots retaken. Re-review: all 3 earlier threads verified and resolved; 1 medium found and fixed (3b861b71); 1 low out-of-scope fixture issue went to #663 and card 9f552849."
     }
   ],
   "column": "Review",
