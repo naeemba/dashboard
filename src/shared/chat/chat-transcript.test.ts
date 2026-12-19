@@ -135,7 +135,6 @@ describe('applyMessage', () => {
     expect(transcript.tasks[0]).toMatchObject({ kind: 'shell command', description: 'Land pull request 635', call: { description: 'Land pull request 635', command } });
   });
 
-  // The order the session sends them in: the listing names no call, only the task_started after it.
   it('names a background shell command by its whole description when only its task_started names the call', () => {
     const description = 'Print the date every second for ten minutes';
     const transcript = fold([
