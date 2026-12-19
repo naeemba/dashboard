@@ -41,6 +41,16 @@ describe('listFiles', () => {
     ]);
   });
 
+  it('leaves out an untracked repository inside the project, which git names as a folder', async () => {
+    const project = temporaryFolder('drawer-files-');
+    execFileSync('git', ['init', '-q'], { cwd: project });
+    mkdirSync(path.join(project, 'nested'));
+    execFileSync('git', ['init', '-q'], { cwd: path.join(project, 'nested') });
+    writeFileSync(path.join(project, 'nested', 'a.md'), '');
+    writeFileSync(path.join(project, 'b.md'), '');
+    expect(await listFiles(project, [], [])).toEqual([{ path: path.join(project, 'b.md'), name: 'b.md' }]);
+  });
+
   it('lists nothing for a folder that is not a repository', async () => {
     const project = temporaryFolder('drawer-files-');
     writeFileSync(path.join(project, 'a.md'), '');
@@ -80,7 +90,7 @@ describe('listFiles', () => {
 
 describe('holdsSecrets', () => {
   it('names .env and its variants, credentials files, password dotfiles and anything under .git', () => {
-    for (const name of ['.env', '.env.local', 'app/.ENV.production', '.credentials.json', '.git-credentials', '.npmrc', '.netrc', '.git/config', 'a/.env/b.txt']) {
+    for (const name of ['.env', '.env.local', 'app/.ENV.production', '.credentials.json', '.git-credentials', '.envrc', '.npmrc', '.netrc', '.git/config', 'a/.env/b.txt']) {
       expect(holdsSecrets(name)).toBe(true);
     }
     for (const name of ['.gitignore', '.github/workflows/ci.yml', 'env.ts', 'docs/.environment-notes.md', '.claude/settings.json', 'src/credentials.ts']) {
@@ -147,6 +157,12 @@ describe('readForViewer', () => {
     expect(await readForViewer(project, path.join(project, 'docs', 'README.md'), []))
       .toEqual({ text: '# Docs ![a](a.png) ![b](gone.png)', images: { 'a.png': pngUrl } });
     expect(await readForViewer(project, path.join(project, '.env'), [])).toHaveProperty('refused');
+  });
+
+  it('says a folder, a submodule row, has nothing to show', async () => {
+    const project = temporaryFolder('drawer-read-');
+    mkdirSync(path.join(project, 'sub'));
+    expect(await readForViewer(project, path.join(project, 'sub'), [])).toHaveProperty('unshown');
   });
 
   it('reads any other text as it is, with no images looked for', async () => {
