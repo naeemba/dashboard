@@ -191,7 +191,7 @@
 
 .board-parent { margin: 0 0 6px; }
 .board-flight { margin: 8px 0 0; font-family: var(--mono-font); }
-.board-comments { margin: 8px 0 0; }
+.board-comments { margin: 8px 0 0; cursor: pointer; }
 
 .board-card p .icon svg {
   width: 12px;

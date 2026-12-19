@@ -144,7 +144,7 @@ export function openSettings(
       list.children[selected]?.scrollIntoView({ block: 'nearest' });
     }
 
-    // Enter opens a box in the row, Escape commits — the same gesture the board uses for a card title.
+    // Enter opens a box in the row, Escape commits — the same gesture `t` makes on a card title.
     // Enter commits too: unlike a card description there is never a newline to type here.
     function startEditing(row: EditableRow): void {
       const input = document.createElement('input');

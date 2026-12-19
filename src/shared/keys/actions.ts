@@ -447,9 +447,14 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'board', scope: 'board', action: { kind: 'board-detach' }, mac: 'Shift+Tab', other: 'Shift+Tab',
   },
   {
+    name: 'board-open', description: 'Open the card: its notes, its parent, its subtasks, its comments',
+    group: 'board', scope: 'board', action: { kind: 'board-open' }, mac: 'Enter', other: 'Enter',
+  },
+  // Not Enter, which a click shares (conventions-rule-1): a title box that opened from a click came up
+  // selected, and the next key typed replaced the title (board-decision-10).
+  {
     name: 'board-edit-title', description: "Edit the card's title",
-    group: 'board', scope: 'board', action: { kind: 'board-edit', field: 'title' },
-    mac: 'Enter', other: 'Enter',
+    group: 'board', scope: 'board', action: { kind: 'board-edit', field: 'title' }, mac: 'T', other: 'T',
   },
   {
     name: 'board-edit-notes', description: "Edit the card's description",
@@ -466,10 +471,6 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'board-comment', description: 'Add a comment to the card',
     group: 'board', scope: 'board', action: { kind: 'board-edit', field: 'comment' }, mac: 'C', other: 'C',
-  },
-  {
-    name: 'board-open', description: 'Open the card: its notes, its parent, its subtasks',
-    group: 'board', scope: 'board', action: { kind: 'board-open' }, mac: 'O', other: 'O',
   },
   {
     name: 'board-search', description: 'Find a card by its title, or by something written on it',

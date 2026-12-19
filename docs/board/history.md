@@ -98,3 +98,5 @@ One line per merged change: date and why.
 - 2026-12-06 — `board <command> --help` prints that command's usage, the offline warning prints
   only over a write, and `board show` takes several ids and `--brief`: `board add --help` was
   refused with a warning about a write that never happened, and six cards in full came to 28KB
+- 2026-12-19 — Enter and a click open a card's window and t edits its title: a click opened the
+  title box selected, and the next key typed replaced the title (board-decision-10)

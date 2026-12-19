@@ -5,8 +5,19 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:29:58.647Z",
-  "updatedAt": "2026-12-19T18:31:28.963Z",
+  "updatedAt": "2026-12-19T19:17:13.508Z",
   "branch": "the-board-reads-cards-stored-as-markdown-wi",
-  "column": "Doing",
+  "pullRequest": 658,
+  "comments": [
+    {
+      "at": "2026-12-19T18:58:18.347Z",
+      "body": "Pull request #658 opened: The board reads cards stored as Markdown with YAML front matter, beside JSON https://github.com/naeemba/dashboard/pull/658"
+    },
+    {
+      "at": "2026-12-19T19:17:13.508Z",
+      "body": "Review loop converged in 1 round, ready to merge. 5 low/nit findings all fixed (release.yml cards step now fails on a node error; set-aside .md.broken prefix match needs the trailing dash; comments naming the wrong job/reader corrected; file suffixes spelled only in card-file.mjs; shadowing variable renamed). Nothing left open; CI green on the head commit. No change to what the card asked for or its design."
+    }
+  ],
+  "column": "Review",
   "order": 6
 }

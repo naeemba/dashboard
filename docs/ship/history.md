@@ -117,3 +117,6 @@ One line per merged change: date and why.
   prompt, and the work-card skill has the worker check a UI change by it in a browser: on
   ledger-cli-ui three sessions rebuilt a throwaway stack by hand and 5 of 12 workers shipped a UI
   change nobody saw
+- 2026-12-19 — The review brief passes pr-loop.js the pull request number bare (args `652`), not
+  in quotes: the agent passed the quotes through and pr-loop.js refused every plain review's first
+  start, each worker retrying with the bare number
