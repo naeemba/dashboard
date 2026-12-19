@@ -111,3 +111,5 @@ One line per merged change: date and why.
   from there
 - 2026-12-19 — A message you sent runs the whole width of its box: held to the reading width, it
   left the box empty on its right, and a Persian one, aligned right of that width, sat mid-box
+- 2026-12-20 — The @ file list ranks through quick open's rankFiles: on its own ranking it put
+  page/a.ts above src/app/page.ts for `page`, where Ctrl+P put the file named page first

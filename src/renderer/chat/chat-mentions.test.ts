@@ -17,9 +17,12 @@ describe('mentionAt', () => {
 
 describe('fileRows', () => {
   const files = ['src/chat-view.ts', 'src/deep/folder/chat/view.test.ts', 'README.md', 'src/chat.css'];
-  it('puts the tightest match first, then the shorter path', () => {
+  it('puts the tightest match first, then the shorter path, and with nothing typed keeps git\'s order', () => {
     expect(fileRows(files, 'chatview')).toEqual(['src/chat-view.ts', 'src/deep/folder/chat/view.test.ts']);
-    expect(fileRows(files, '')).toEqual(['README.md', 'src/chat.css', 'src/chat-view.ts', 'src/deep/folder/chat/view.test.ts']);
+    expect(fileRows(files, '')).toEqual(files);
+  });
+  it('ranks as quick open does: a match in the name beats a shorter path matched through its folder', () => {
+    expect(fileRows(['page/a.ts', 'src/app/page.ts'], 'page')).toEqual(['src/app/page.ts', 'page/a.ts']);
   });
   it('drops what does not match and shows at most 50', () => {
     expect(fileRows(files, 'zzz')).toEqual([]);
