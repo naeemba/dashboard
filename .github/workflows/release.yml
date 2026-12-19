@@ -54,7 +54,8 @@ jobs:
           # and comparing a release with itself gives empty notes.
           previous=$(git tag --list 'v*' --sort=-v:refname --merged HEAD | grep -v -- - | head -n 1 || true)
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
-          echo "cards=$(node scripts/release-notes-step.mjs done-cards "$previous")" >> "$GITHUB_OUTPUT"
+          cards=$(node scripts/release-notes-step.mjs done-cards "$previous")
+          echo "cards=$cards" >> "$GITHUB_OUTPUT"
 
   prepare:
     needs: cards

@@ -1,9 +1,9 @@
 import { parse, stringify } from 'yaml';
 
 // A card file's bytes and the record they hold, in either format (board-decision-11). Plain JavaScript
-// so scripts/release-notes-step.mjs reads cards at a tag with this same code: a second copy of the
+// so scripts/cards-at.mjs reads cards at a tag with this same code: a second copy of the
 // format there would drift, and the first release after it did would list every Done card as new.
-// Where the files sit on disk, and which one is written, is board-files.ts's.
+// Listing, reading and writing the files, and when a card finished, is board-files.ts's.
 //
 // - `cards/<id>.json`: the format every card was written in until board-decision-11, read forever.
 // - `cards/<id8>-<slug>.md` for an open card and `archive/<YYYY-MM>/<id8>-<slug>.md` for a finished
@@ -13,7 +13,7 @@ import { parse, stringify } from 'yaml';
 export const CARDS_FOLDER = 'cards';
 export const ARCHIVE_FOLDER = 'archive';
 const JSON_SUFFIX = '.json';
-const MARKDOWN_SUFFIX = '.md';
+export const MARKDOWN_SUFFIX = '.md';
 
 // Paths relative to the board folder, always with `/`. Anything else beside them (the temporary file
 // replaceFile writes, a `.broken` one set aside, a README) is not a card.
@@ -25,6 +25,47 @@ export function isCardPath(path) {
 
 function isMarkdownCardPath(path) {
   return path.endsWith(MARKDOWN_SUFFIX);
+}
+
+// The id goes through encodeURIComponent, so a hand-written id with a `/` in it names a file in this
+// folder and never one somewhere else. cardFromFile decodes it.
+export function cardFileName(id) {
+  return `${encodeURIComponent(id)}${JSON_SUFFIX}`;
+}
+
+// A Markdown card's path: `cards/` while it is open, `archive/<YYYY-MM>/` from the month in its
+// finishedAt. The name says which card it is to a person reading the folder; the reader goes by the id
+// inside. The id's first eight characters, the short id the board command takes, then the title as a
+// slug: ASCII words, accents dropped, so a name is the same on every file system (macOS stores
+// accented names decomposed), cut at a word to SLUG_LENGTH; a title with no ASCII letter gives the
+// id alone. `fullId` names it by the whole id instead, for two cards sharing their first eight
+// characters (shortIdClashes), so neither name depends on which came first. The slug is the rule of
+// src/shared/app/slug.ts, written again here because this file is plain JavaScript.
+const SHORT_ID_LENGTH = 8;
+const SLUG_LENGTH = 60;
+
+export function shortId(id) {
+  return id.slice(0, SHORT_ID_LENGTH);
+}
+
+function slugOf(title) {
+  const words = title.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (words.length <= SLUG_LENGTH) return words;
+  const lastBreak = words.lastIndexOf('-', SLUG_LENGTH);
+  return words.slice(0, lastBreak > 0 ? lastBreak : SLUG_LENGTH);
+}
+
+export function markdownCardPath(card, fullId, titled = true) {
+  const slug = titled ? slugOf(card.title) : '';
+  const name = `${encodeURIComponent(fullId ? card.id : shortId(card.id))}${slug === '' ? '' : `-${slug}`}${MARKDOWN_SUFFIX}`;
+  return `${card.finishedAt === undefined ? CARDS_FOLDER : `${ARCHIVE_FOLDER}/${card.finishedAt.slice(0, 7)}`}/${name}`;
+}
+
+// The ids among `ids` whose first eight characters another one shares.
+export function shortIdClashes(ids) {
+  const counts = new Map();
+  for (const id of ids) counts.set(shortId(id), (counts.get(shortId(id)) ?? 0) + 1);
+  return new Set(ids.filter((id) => counts.get(shortId(id)) > 1));
 }
 
 function isRecord(value) {

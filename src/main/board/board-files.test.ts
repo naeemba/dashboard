@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { addCard, allCards, cardById, emptyBoard, moveCardById, type Board, type Card } from '../../shared/board/board';
 import { BOARD_FILE_PATH, BOARD_FOLDER_PATH, BOARD_PATHSPECS, boardFolderPath, boardSnapshot, peekBoard, readBoard, writeBoard } from './board-store';
-import { isCardSetAside, shortId } from './board-files';
-import { cardToMarkdown, isCardPath, type StoredCard } from './card-file.mjs';
+import { isCardSetAside } from './board-files';
+import { cardToMarkdown, isCardPath, shortId, type StoredCard } from './card-file.mjs';
 import { git, useGitTestEnvironment, writeLegacyBoard } from './create-task-git-fixture';
 import { temporaryFolder } from '../testing/temporary-folder';
 
@@ -322,6 +322,11 @@ describe('Markdown cards', () => {
     expect(readBoard(path).brokenFiles).toEqual([`${file}.broken`]);
     expect(isCardSetAside(boardFolderPath(path), id)).toBe(true);
     expect(isCardSetAside(boardFolderPath(path), 'deadbee0-0000-4000-8000-000000000000')).toBe(false);
+
+    // A card whose title gave no slug is named by its short id alone.
+    put(path, 'cards/feedbeef.md.broken', '');
+    expect(isCardSetAside(boardFolderPath(path), 'feedbeef-0000-4000-8000-000000000000')).toBe(true);
+    expect(isCardSetAside(boardFolderPath(path), 'dead')).toBe(false);
   });
 });
 

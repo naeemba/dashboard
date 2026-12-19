@@ -9,6 +9,11 @@ export type CardFile = { path: string; card: CardRecord };
 
 export declare const CARDS_FOLDER: string;
 export declare const ARCHIVE_FOLDER: string;
+export declare const MARKDOWN_SUFFIX: string;
+export declare function cardFileName(id: string): string;
+export declare function shortId(id: string): string;
+export declare function markdownCardPath(card: StoredCard, fullId: boolean, titled?: boolean): string;
+export declare function shortIdClashes(ids: readonly string[]): Set<string>;
 export declare function isCardPath(path: string): boolean;
 export declare function cardFromFile(path: string, text: string): CardRecord;
 export declare function newestCards<File extends CardFile>(files: readonly File[]): File[];

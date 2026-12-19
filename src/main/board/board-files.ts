@@ -3,10 +3,9 @@ import { join } from 'node:path';
 import { orMissing, readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
-import { slug } from '../../shared/app/slug';
 import { isFinishedColumnName, type Card, type Column } from '../../shared/board/board';
 import { cardOrders, storedOrder } from './card-order';
-import { ARCHIVE_FOLDER, CARDS_FOLDER, cardFromFile, cardToMarkdown, isCardPath, newestCards, type CardFile, type CardRecord, type StoredCard } from './card-file.mjs';
+import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFile, cardToMarkdown, isCardPath, markdownCardPath, newestCards, shortIdClashes, shortId, type CardFile, type CardRecord, type StoredCard } from './card-file.mjs';
 
 // The board as files on disk: `.dashboard/board/columns.json` for the columns and their order, and one
 // file per card, holding the card, its column and its place in it. What a card means is board-store.ts's;
@@ -23,7 +22,7 @@ import { ARCHIVE_FOLDER, CARDS_FOLDER, cardFromFile, cardToMarkdown, isCardPath,
 
 export const BOARD_FOLDER = 'board';
 const COLUMNS_FILE = 'columns.json';
-const MARKDOWN_BROKEN_SUFFIX = `.md${BROKEN_SUFFIX}`;
+const MARKDOWN_BROKEN_SUFFIX = `${MARKDOWN_SUFFIX}${BROKEN_SUFFIX}`;
 // What the folder holds, before board-store.ts decides what any of it means. `text` is every byte that
 // was read, for the ids a card written without one is given — the same for the same files. brokenFiles
 // is every file that did not parse: where this read set it aside, or, without salvage, where it still is.
@@ -33,46 +32,6 @@ export type StoredBoard = {
   text: string;
   brokenFiles: string[];
 };
-
-// A file name says which card it is to a person reading the folder; the reader goes by the id inside.
-// The id's first eight characters, the short id the board command takes, then the title as a slug:
-// ASCII only, so a name is the same on every file system, and cut at a word to SLUG_LENGTH. A
-// title with no ASCII letter in it gives the id alone. Two cards sharing their first eight characters
-// both use their full id instead (`clashing`), so neither name depends on which card came first. The
-// id goes through encodeURIComponent, so a hand-written id with a `/` in it names a file in this
-// folder and never one somewhere else.
-const SHORT_ID_LENGTH = 8;
-const SLUG_LENGTH = 60;
-
-function slugOf(title: string): string {
-  const words = slug(title.normalize('NFKD').replace(/\p{M}/gu, ''));
-  if (words.length <= SLUG_LENGTH) return words;
-  const lastBreak = words.lastIndexOf('-', SLUG_LENGTH);
-  return words.slice(0, lastBreak > 0 ? lastBreak : SLUG_LENGTH);
-}
-
-export function shortId(id: string): string {
-  return id.slice(0, SHORT_ID_LENGTH);
-}
-
-// An open card's file is in `cards`, a finished one's in the month it finished.
-function cardFilePath(card: StoredCard, key: string, slug: string): string {
-  const name = `${encodeURIComponent(key)}${slug === '' ? '' : `-${slug}`}.md`;
-  return `${card.finishedAt === undefined ? CARDS_FOLDER : `${ARCHIVE_FOLDER}/${card.finishedAt.slice(0, 7)}`}/${name}`;
-}
-
-function clashingShortIds(columns: readonly Column[]): Set<string> {
-  const seen = new Set<string>();
-  const clashing = new Set<string>();
-  for (const column of columns) {
-    for (const card of column.cards) {
-      const key = shortId(card.id);
-      if (seen.has(key)) clashing.add(key);
-      seen.add(key);
-    }
-  }
-  return clashing;
-}
 
 // When a finished card finished, kept in its file so its archive month never moves: a later edit ages
 // updatedAt, not this. The file's own finishedAt when it has one; else the card's updatedAt, which the
@@ -108,14 +67,14 @@ function cardFolders(folder: string): string[] {
 // Whether this card's file has been set aside: the card is off the board because its file broke, not
 // because anybody deleted it, and putting the file back brings it back.
 //
-// A Markdown card is found by its name's start, its id's first eight characters: the full id is inside
-// the file, which broke. Two cards sharing those eight would both read as set aside, a chance of one in
-// four billion for two random ids.
+// A Markdown card is found by its name's start, its id's first eight characters and the `-` before the
+// slug: the full id is inside the file, which broke. Two cards sharing those eight would both read as set
+// aside, a chance of one in four billion for two random ids.
 export function isCardSetAside(folder: string, id: string): boolean {
-  if (existsSync(join(folder, CARDS_FOLDER, `${encodeURIComponent(id)}.json${BROKEN_SUFFIX}`))) return true;
+  if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
   const start = encodeURIComponent(shortId(id));
-  return cardFolders(folder).some((path) =>
-    namesIn(folder, path).some((name) => name.startsWith(start) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
+  return cardFolders(folder).some((path) => namesIn(folder, path).some((name) =>
+    (name.startsWith(`${start}-`) || name === `${start}${MARKDOWN_BROKEN_SUFFIX}`) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
 }
 
 // What a pass over a folder parsed and wrote, for the next pass to reuse. Parsing the YAML of every
@@ -249,7 +208,7 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
   const removable = new Set(stored.map((file) => file.path));
 
   const wanted = new Map<string, string>();
-  const clashing = clashingShortIds(columns);
+  const clashing = shortIdClashes(columns.flatMap((column) => column.cards.map((card) => card.id)));
   const now = new Date().toISOString();
   for (const column of columns) {
     const orders = cardOrders(column.cards.map((card) => {
@@ -258,13 +217,13 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
     }));
     const finished = isFinishedColumnName(column.name);
     column.cards.forEach((card, index) => {
-      const stored: StoredCard = {
+      const storedCard: StoredCard = {
         ...card, column: column.name, order: orders[index], finishedAt: finished ? finishedAtOf(card, previous.get(card.id)?.card, now) : undefined,
       };
-      const path = cardFilePath(stored, clashing.has(shortId(card.id)) ? card.id : shortId(card.id), slugOf(card.title));
+      const path = markdownCardPath(storedCard, clashing.has(card.id));
       // Two names come out the same only for hand-written ids of other lengths; the full id alone,
       // unique on a board, keeps the second card from writing over the first.
-      wanted.set(wanted.has(path) ? cardFilePath(stored, card.id, '') : path, writtenCard(memo.written, written, stored));
+      wanted.set(wanted.has(path) ? markdownCardPath(storedCard, true, false) : path, writtenCard(memo.written, written, storedCard));
     });
   }
 

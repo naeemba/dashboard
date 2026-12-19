@@ -6,8 +6,8 @@ import { cardFromFile, isCardPath, newestCards } from '../src/main/board/card-fi
 // board folder at the ref is an empty board; any other failure (a tag missing from the clone) throws,
 // so a release never lists every Done card.
 //
-// Its own file because card-file.mjs needs the yaml package, which only the release job that writes the
-// notes installs: release-notes.mjs is also run where no package is.
+// Its own file because card-file.mjs needs the yaml package, which only the release workflow's cards job
+// installs: release-notes.mjs also runs where no package is.
 export function cardsAt(ref, boardFolder, git) {
   if (!ref) return [];
   try {
