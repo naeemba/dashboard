@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:30:12.701Z",
-  "updatedAt": "2026-12-19T19:22:21.998Z",
+  "updatedAt": "2026-12-19T19:42:55.445Z",
   "branch": "the-board-writes-cards-as-markdown-named-id",
   "pullRequest": 662,
   "comments": [
@@ -28,6 +28,10 @@
     {
       "at": "2026-12-19T19:22:21.917Z",
       "body": "Pull request #662 opened: Write cards as Markdown named by short id and title, archive finished ones by month https://github.com/naeemba/dashboard/pull/662"
+    },
+    {
+      "at": "2026-12-19T19:42:55.445Z",
+      "body": "Review loop converged in 2 rounds, ready to merge (after step 1 is merged and in a release). Round 1 fixed a clash fallback name that could overwrite another card's file, shortId splitting surrogate pairs (encodeURIComponent threw), two comments and a docs number mismatch. Round 2 made isCardSetAside match full-id and .2 fallback names, with a test, and listed the fallback in the README. Nothing rejected or open. CI green on the head commit. The card's ask and design are unchanged."
     }
   ],
   "column": "Review",
