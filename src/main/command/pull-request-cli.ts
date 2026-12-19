@@ -12,7 +12,7 @@ import { isWriteVerb, onePullRequest, parseWriteCommand, type ParsedWrite, WRITE
 import { type GitHubPorts, isNetworkError, lines, type ProgramAnswer, retried, RETRY_MINUTES, RETRY_WAITS_MS } from './gh-answer';
 import { checksRunning, onlySkipped } from '../board/pull-request-status';
 import { workflowRuns } from './workflow-triggers';
-import { baseMoved, baseMovedPast, BASE_MOVED_TRIES, BASE_MOVED_WAIT_MS } from './base-moved';
+import { baseMoved, BASE_MOVED_TRIES, BASE_MOVED_WAIT_MS } from './base-moved';
 import { changedFilesWords, conflictAnswer, type ConflictAnswer, conflicting, type Conflicts, pullRequestPlace, type PullRequestPlace, readHead, stateAndHead } from './pull-request-head';
 import { failedChecks } from './failed-checks';
 
@@ -35,7 +35,8 @@ merging nothing. A head that moved during the watch, which follows the head, is 
 the start, after a line \`the head moved from <old> to <new> during the wait; waiting on <new>\`.
 land waits the same, then merges that commit: gh pr merge --merge --match-head-commit <sha>, so a
 push after the wait is refused rather than merged unchecked. A check still queued once the watch
-ends is watched again a minute on. No checks reported a minute after asking, or only skipped ones,
+ends is watched again a minute on, and so is a workflow run on the head that has reported no check
+yet (queued behind a busy runner). No checks reported a minute after asking, or only skipped ones,
 which are no run, is refused on a draft, since a repository's CI may skip one. On a ready one
 it passes in a repository whose recently merged pull requests reported no check (unless its own
 checks skipped, which is CI), or whose checks all came from
@@ -46,13 +47,13 @@ one with no checks is not kept the minute where nothing is coming: no workflow r
 no outside service reported on the merged pull requests, and its head commit is over a minute old.
 A pull request GitHub says conflicts with its base is refused at once, naming the files, since CI
 does not run on it. A merge call that fails is checked against the pull request: merged at that
-commit is merged. One refused because the base branch moved is merged again ${BASE_MOVED_WAIT_MS / 1000}
-seconds on, at most ${BASE_MOVED_TRIES} times, when every file the base changed since the land read
-it, just before the merge, is under .dashboard/ (board writes); a base that gained anything else
-stops the land, naming the files.
+commit is merged. One refused because the base branch moved (another land merged) starts the land
+over ${BASE_MOVED_WAIT_MS / 1000} seconds on, at most ${BASE_MOVED_TRIES} times: the head read again,
+waited on, merged.
 A conflict git merges cleanly (GitHub ignores a merge driver in .gitattributes) is merged and
 pushed to the branch by wait and land themselves, printing \`merged <remote>/<base> into <branch>
-cleanly at <sha>\`. A land that finds a real conflict sends /pr-conflicts to the agent
+cleanly at <sha>\`. A land whose checks had passed merges that merge without waiting on CI again,
+since it adds only what the base gained. A land that finds a real conflict sends /pr-conflicts to the agent
 working its branch (pane conflicted), prints \`sent /pr-conflicts <n> to <pane>\`. Either then waits
 for a new head commit and starts over, at most ${HAND_OFFS} times and ${NEW_HEAD_WAIT_MS / 60_000}
 minutes of waiting in all; a real conflict on a wait, or a land with no agent on the branch, stops
@@ -169,18 +170,21 @@ const checkCounts = (answer: ProgramAnswer) => answer.output.trim().split(' ');
 // detail comes first and its verdict last, so the last line is always the one to read. moved is a line
 // per head the wait started over from, printed before the verdict.
 // noChecks is why nothing had to run: a repository with no CI, or no workflow that runs on the change.
-type Passed = { ok: true; sha: string; base: string; branch: string; url: string; noChecks?: string; moved?: string };
+// checkedBelow is the head the land's clean merge of the base went onto, whose checks passed: this one's
+// are not waited on (command-decision-18).
+type Passed = { ok: true; sha: string; base: string; branch: string; url: string; noChecks?: string; moved?: string; checkedBelow?: string };
 type Checked = Passed | LandAnswer;
 
-// The line a wait that started over prints before whatever the new head's wait says.
-const movedFrom = (from: string, to: string, checked: Checked): Checked => ({ ...checked, moved: `the head moved from ${from} to ${to} during the wait; waiting on ${to}\n${checked.moved ?? ''}` });
+// A line a wait that started over prints before whatever the new wait says.
+const saidFirst = <T extends { moved?: string }>(line: string, answer: T): T => ({ ...answer, moved: `${line}\n${answer.moved ?? ''}` });
+const movedFrom = (from: string, to: string, checked: Checked): Checked => saidFirst(`the head moved from ${from} to ${to} during the wait; waiting on ${to}`, checked);
 
 // What wait and land do once the checks passed, with the heads the wait moved through kept for the verdict.
-async function onceChecked(ports: CheckPorts, target: string, then: (passed: Passed) => LandAnswer | Promise<LandAnswer>): Promise<LandAnswer> {
-  const checked = await checksPassed(ports, target);
+async function onceChecked(ports: CheckPorts, target: string, then: (passed: Passed) => LandAnswer | Promise<LandAnswer>, checkedBelow?: string): Promise<LandAnswer> {
+  const checked = await checksPassed(ports, target, { checkedBelow });
   if (!('sha' in checked)) return checked;
   const answer = await then(checked);
-  return checked.moved === undefined ? answer : { ...answer, moved: checked.moved };
+  return checked.moved === undefined ? answer : { ...answer, moved: `${checked.moved}${answer.moved ?? ''}` };
 }
 
 // What `pr wait` and `pr land` tell the pane pool around their wait on the checks (workers-decision-11):
@@ -199,18 +203,40 @@ async function slotGivenBack<T>(ports: CheckPorts, wait: () => Promise<T>): Prom
   }
 }
 
-// A head already read (the one a moved wait read last) is not asked for again. waitedOnSkipped: the
-// minute after a head whose checks all skipped has been waited out once already.
-async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAnswer, waitedOnSkipped = false): Promise<Checked> {
+// How checksPassed goes on. read: a head already read (the one a moved wait read last), not asked for
+// again. waitedOnSkipped: the minute after a head whose checks all skipped has been waited out once
+// already. checkedBelow: onceChecked's.
+type Going = { read?: ProgramAnswer; waitedOnSkipped?: boolean; checkedBelow?: string };
+
+// Whether `sha` is a merge whose first parent is `below`: the clean merge pushCleanMerge pushed onto it,
+// and nothing pushed since.
+async function mergedOnto(ports: GitHubPorts, pull: PullRequestPlace | undefined, sha: string, below: string | undefined): Promise<boolean> {
+  if (pull === undefined || below === undefined) return false;
+  const parent = await patiently(ports, ['api', '--hostname', pull.host, `repos/${pull.name}/commits/${sha}`, '-q', '.parents[0].sha']);
+  return parent.ok && parent.output.trim() === below;
+}
+
+// A workflow run on the head that has not finished. One queued behind a busy runner reports no check
+// until a runner takes it: seen, new-crm's one self-hosted runner, refused as CI that never started.
+async function runWaiting(ports: GitHubPorts, pull: PullRequestPlace | undefined, sha: string): Promise<boolean> {
+  if (pull === undefined) return false;
+  const waiting = await patiently(ports, ['run', 'list', '--repo', `${pull.host}/${pull.name}`, '--commit', sha, '--json', 'status', '-q', '[.[] | select(.status != "completed")] | length']);
+  return waiting.ok && /^[1-9]/.test(waiting.output.trim());
+}
+
+async function checksPassed(ports: CheckPorts, target: string, going: Going = {}): Promise<Checked> {
+  const { read, waitedOnSkipped = false, checkedBelow } = going;
   const head = read ?? await patiently(ports, stateAndHead(target));
   if (isNetworkError(head)) return lost(head, `reading ${target}`);
   if (!head.ok) return head;
   const { state, sha, base, url, branch, draft } = readHead(head);
   if (state !== 'OPEN') return { ok: false, output: `pull request ${target} is ${state.toLowerCase()}, not open` };
-  // CI does not run on a pull request that conflicts: waiting on it would end in "no checks reported".
-  if (conflicting(head)) return conflictAnswer(target, { base, sha, branch });
-  const watch = () => patiently(ports, ['pr', 'checks', target, '--watch']);
   const pull = pullRequestPlace(url);
+  const unwatched = await mergedOnto(ports, pull, sha, checkedBelow);
+  // CI does not run on a pull request that conflicts: waiting on it would end in "no checks reported".
+  if (conflicting(head)) return conflictAnswer(target, { base, sha, branch, ...(unwatched ? { checked: true } : {}) });
+  if (unwatched) return { ok: true, sha, base, branch, url, checkedBelow };
+  const watch = () => patiently(ports, ['pr', 'checks', target, '--watch']);
   // Answered once, to the first watch reporting none or to whyNoneRan, whichever comes first.
   const asked = pull === undefined ? undefined : {
     recentChecks: readUntilAnswered(() => patiently(ports, recentCheckCount(`${pull.host}/${pull.name}`))),
@@ -238,17 +264,17 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   if (isNetworkError(after)) return lost(after, `reading ${target} after its checks`);
   if (!after.ok) return after;
   const { sha: now } = readHead(after);
-  if (now !== sha) return movedFrom(sha, now, await checksPassed(ports, target, after));
+  if (now !== sha) return movedFrom(sha, now, await checksPassed(ports, target, { read: after }));
   // A run queued after the watch ended (pr ready, then land at once) is waited on, never passed. gh's
   // watch may end at once while it stays queued, so a pause comes first, or the re-watch spins.
   if (checks.ok && checksRunning(headRollup(after))) {
     await slotGivenBack(ports, () => ports.wait(NO_CHECKS_WAIT_MS));
-    return checksPassed(ports, target, after, waitedOnSkipped);
+    return checksPassed(ports, target, { read: after, waitedOnSkipped });
   }
   const skipped = checks.ok && headChecksSkipped(after);
   if (skipped && !waitedOnSkipped) {
     await slotGivenBack(ports, () => ports.wait(NO_CHECKS_WAIT_MS));
-    return checksPassed(ports, target, after, true);
+    return checksPassed(ports, target, { read: after, waitedOnSkipped: true });
   }
   if (!checks.ok && !none) {
     const failed = pull === undefined ? undefined : await failedChecks(ports, pull, target);
@@ -258,6 +284,14 @@ async function checksPassed(ports: CheckPorts, target: string, read?: ProgramAns
   // Still none a minute on is a repository without CI on pull requests, CI that never started on this
   // commit, a change no workflow's filters take, or a pull request that came to conflict after the first look.
   if (conflicting(after)) return conflictAnswer(target, { base, sha, branch });
+  // A run that is there but has reported nothing is asked after each minute until it ends, then the
+  // head is waited on from the start, its checks reported by then.
+  if (none && await runWaiting(ports, pull, sha)) {
+    await slotGivenBack(ports, async () => {
+      do await ports.wait(NO_CHECKS_WAIT_MS); while (await runWaiting(ports, pull, sha));
+    });
+    return checksPassed(ports, target, { waitedOnSkipped });
+  }
   // Still skipped a minute on is no run, judged as none is: never a pass on its own (command-decision-14).
   const nothing = `${skipped ? 'only skipped checks' : NO_CHECKS} on ${sha}`;
   // Some repositories' CI skips a draft and some runs on it, so only a draft with no checks is refused.
@@ -318,20 +352,24 @@ export type HandOff = (conflicts: Conflicts, target: string) => Promise<boolean>
 type Resolvers = { cleanMerge?: HandOff; agent?: HandOff };
 
 // A land tries the clean merge first and hands the agent only a real conflict.
-export const landPullRequest = (ports: CheckPorts, target: string, resolvers: Resolvers = {}): Promise<LandAnswer> => resolvingConflicts(ports, target, () => landOnce(ports, target), resolvers);
+export const landPullRequest = (ports: CheckPorts, target: string, resolvers: Resolvers = {}): Promise<LandAnswer> => resolvingConflicts(ports, target, (checkedBelow) => landOnce(ports, target, checkedBelow), resolvers);
 
 // A conflict handed off is waited out: once its merge is pushed (a new head, or the pull request no
 // longer open) the wait or land starts over. Nobody took it, NEW_HEAD_WAIT_MS spent waiting, or
-// HAND_OFFS spent, and the conflict is the answer, as without a hand-off.
-async function resolvingConflicts(ports: CheckPorts, target: string, attempt: () => Promise<LandAnswer>, { cleanMerge, agent }: Resolvers): Promise<LandAnswer> {
+// HAND_OFFS spent, and the conflict is the answer, as without a hand-off. A clean merge pushed onto a
+// head whose checks passed hands the next attempt that head, so a land merges it without waiting on CI
+// again (command-decision-18).
+async function resolvingConflicts(ports: CheckPorts, target: string, attempt: (checkedBelow?: string) => Promise<LandAnswer>, { cleanMerge, agent }: Resolvers): Promise<LandAnswer> {
   const budget = { left: NEW_HEAD_WAIT_MS };
   let pushedMerge: Conflicts | undefined;
+  let checkedBelow: string | undefined;
   for (let handedOff = 0; ; handedOff += 1) {
-    const answer = await attempt();
+    const answer = await attempt(checkedBelow);
     const { conflicts } = answer;
     if (conflicts === undefined || handedOff === HAND_OFFS || conflicts.branch === '' || budget.left <= 0) return pullFirst(answer, pushedMerge);
     const merged = (await cleanMerge?.(conflicts, target)) === true;
     if (merged) pushedMerge = conflicts;
+    checkedBelow = merged && conflicts.checked === true ? conflicts.sha : undefined;
     const handed = merged || (await agent?.(conflicts, target)) === true;
     if (!handed || !(await newHead(ports, target, conflicts.sha, budget))) return pullFirst(answer, pushedMerge);
   }
@@ -359,40 +397,25 @@ async function newHead(ports: GitHubPorts, target: string, sha: string, budget: 
   return false;
 }
 
-const landOnce = (ports: CheckPorts, target: string) => onceChecked(ports, target, async (passed) => mergeChecked(ports, target, { ...passed, baseSha: await baseBeforeMerge(ports, passed) }));
+// tries: how many times the land has started over on a moved base.
+const landOnce = (ports: CheckPorts, target: string, checkedBelow?: string, tries = 0): Promise<LandAnswer> =>
+  onceChecked(ports, target, (passed) => mergeChecked(ports, target, passed, tries), checkedBelow);
 
-// The base's commit read just before the merge, which a merge refused on a moved base compares from.
-// Not the pull request's baseRefOid: that is the base at its last push, so it would count code main
-// gained during the checks, which a merge with no race takes in anyway. '' when gh could not say.
-async function baseBeforeMerge(ports: GitHubPorts, { url, base }: Passed): Promise<string> {
-  const place = pullRequestPlace(url);
-  if (place === undefined) return '';
-  const tip = await retried(ports, ['api', '--hostname', place.host, `repos/${place.name}/commits/${encodeURIComponent(base)}`, '-q', '.sha']);
-  return tip.ok ? tip.output.trim() : '';
-}
-
-type MergeReady = Passed & { baseSha: string };
-
-async function mergeChecked(ports: CheckPorts, target: string, passed: MergeReady, tries = 0): Promise<LandAnswer> {
-  const { sha, base, branch, noChecks } = passed;
+async function mergeChecked(ports: CheckPorts, target: string, passed: Passed, tries: number): Promise<LandAnswer> {
+  const { sha, base, branch, noChecks, checkedBelow } = passed;
   const merged = await mergeAt(ports, target, sha);
-  if (merged.conflicting === true) return conflictAnswer(target, { base, sha, branch });
+  // The checks passed on this head, or on the one below it: a clean merge of the base needs none of its own.
+  if (merged.conflicting === true) return conflictAnswer(target, { base, sha, branch, checked: true });
   if (isNetworkError(merged)) return { ok: false, output: `${merged.output}\n\nlost gh's answer merging ${target} at ${sha}; it may have merged, check before running it again` };
   if (baseMoved(merged) && tries < BASE_MOVED_TRIES) {
-    const why = await whyNotMergeAgain(ports, target, passed);
-    if (why !== undefined) return { ok: false, output: `${merged.output}\n\n${why}; gh refused to merge ${target} at ${sha}` };
     await ports.wait(BASE_MOVED_WAIT_MS);
-    return mergeChecked(ports, target, passed, tries + 1);
+    return saidFirst(`${base} moved under the merge of ${sha}; waiting on ${target} again`, await landOnce(ports, target, checkedBelow, tries + 1));
   }
+  // Refused unwatched (a base whose rules require the checks on every head): its checks are waited on.
+  if (!merged.ok && checkedBelow !== undefined) return landOnce(ports, target, undefined, tries);
   if (!merged.ok) return { ok: false, output: `${merged.output}\n\ngh refused to merge ${target} at ${sha}` };
-  return { ok: true, output: `merged ${target} at ${sha}${noChecks === undefined ? '' : `, ${noChecks}`}`, base, branch };
-}
-
-// A base moved only by board commits is merged onto again (base-moved.ts); anything else stops the land.
-async function whyNotMergeAgain(ports: GitHubPorts, target: string, { url, baseSha, base }: MergeReady): Promise<string | undefined> {
-  const place = pullRequestPlace(url);
-  if (place === undefined || baseSha === '') return `${base} moved since the land read it, and gh gave no repository or base commit for ${target} to compare`;
-  return baseMovedPast(ports, place, baseSha, base);
+  const why = checkedBelow === undefined ? noChecks : `its checks passed on ${checkedBelow}, before ${base} was merged into it`;
+  return { ok: true, output: `merged ${target} at ${sha}${why === undefined ? '' : `, ${why}`}`, base, branch };
 }
 
 // What a land prints before its verdict: the app's answer to `pane landed` for the branch it merged, a

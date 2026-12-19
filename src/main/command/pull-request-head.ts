@@ -4,8 +4,9 @@
 import type { ProgramAnswer } from './gh-answer';
 
 // A conflicting pull request's base and head, for the files it conflicts on (conflictLine), and the
-// head branch whose worker is handed the conflict (HandOff).
-export type Conflicts = { base: string; sha: string; branch: string };
+// head branch whose worker is handed the conflict (HandOff). checked: a land found every check passed
+// on that head, or on the head it merged the base into, before GitHub refused it as conflicting.
+export type Conflicts = { base: string; sha: string; branch: string; checked?: true };
 // An answer that may be a conflict, printed as the files (pull-request-program.ts).
 export type ConflictAnswer = ProgramAnswer & { conflicts?: Conflicts };
 
