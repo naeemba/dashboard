@@ -60,7 +60,7 @@ or cards is another entry in the list it is given (`QuickOpenSource`).
 
 Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
-- Quick open: `src/shared/app/file-match.ts` (the matching and ranking),
+- Quick open: `src/renderer/app/file-match.ts` (the matching and ranking),
   `src/renderer/app/quick-open.ts` (the box and its file source)
 - Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
   `window-zoom-actions.ts` (its rows)

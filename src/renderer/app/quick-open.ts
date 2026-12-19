@@ -1,4 +1,4 @@
-import { rankFiles } from '../../shared/app/file-match';
+import { rankFiles } from './file-match';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { searchOverlay } from './overlay';
 
