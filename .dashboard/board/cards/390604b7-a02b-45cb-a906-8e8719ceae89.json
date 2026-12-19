@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-13T15:46:03.701Z",
-  "updatedAt": "2026-12-19T20:35:20.235Z",
+  "updatedAt": "2026-12-19T20:59:07.720Z",
   "branch": "rtl-blocks-in-the-chat-a-rtl-fence-like-pas",
   "pullRequest": 665,
   "comments": [
     {
       "at": "2026-12-19T20:35:20.194Z",
       "body": "Pull request #665 opened: Draw Persian, Arabic and Hebrew text right to left, with an rtl paste box https://github.com/naeemba/dashboard/pull/665"
+    },
+    {
+      "at": "2026-12-19T20:59:07.720Z",
+      "body": "Review loop converged, ready to merge. 3 rounds, 8 fixes, none rejected, nothing left open: rtl paragraphs and tables now sit at the right edge; only the outermost block gets a direction (so loose lists work); only blocks inside an rtl box are isolated; Vazirmatn weights are imported; the docs and comments now match. Merged main to clear a README.md conflict (84162a756). CI is green on the head commit."
     }
   ],
   "column": "Review",
