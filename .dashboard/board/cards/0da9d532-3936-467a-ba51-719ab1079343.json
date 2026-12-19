@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T18:39:11.394Z",
-  "updatedAt": "2026-12-19T19:00:10.625Z",
+  "updatedAt": "2026-12-19T19:07:19.954Z",
   "branch": "a-file-link-with-line-opens-the-viewer-scro",
-  "column": "Doing",
-  "order": 9
+  "pullRequest": 660,
+  "comments": [
+    {
+      "at": "2026-12-19T19:07:19.885Z",
+      "body": "Pull request #660 opened: A file link naming a line opens the viewer on it, centred and marked https://github.com/naeemba/dashboard/pull/660"
+    }
+  ],
+  "column": "Review",
+  "order": 8
 }
