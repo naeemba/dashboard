@@ -17,12 +17,12 @@ import { isInside } from '../panes/shell-directory';
 // time, as each is opened, never walked. Each root is named by its folder's name and what is in it by
 // its path from there: `.claude/rules/naming.md`.
 
-// A name that may hold a secret: `.env` and its variants, a credentials file (~/.claude/.credentials.json
+// A name that may hold a secret: `.env` and its variants (direnv's `.envrc` too), a credentials file (~/.claude/.credentials.json
 // is Claude Code's login), the dotfiles that keep a registry's or a database's password, and anything
 // under .git, whose config can carry a token in a remote's address. Such a file, or a folder of that
 // name, is never listed and never read. `name` is the path from a root, so the folders above the root
 // are not judged.
-const SECRET_NAME = /^\.(env(\..*)?|.*credentials.*|netrc|npmrc|pypirc|pgpass)$/i;
+const SECRET_NAME = /^\.(env(rc|\..*)?|.*credentials.*|netrc|npmrc|pypirc|pgpass)$/i;
 export const holdsSecrets = (name: string): boolean => name.split(/[\\/]/).some((part) => part === '.git' || SECRET_NAME.test(part));
 
 const rowName = (root: string, file: string): string => path.relative(path.dirname(root), file).split(path.sep).join('/');
@@ -36,9 +36,12 @@ export function fileOrder(one: string, other: string): number {
 
 // A project's files: git's tracked ones and the untracked it does not ignore (projectFiles), so
 // node_modules and build output stay out. A file git lists twice, in a merge's conflict, is one row.
+// An untracked repository inside the project comes back as its folder, `nested/`, and is dropped: a
+// row has to be a file. A submodule, or a link to a folder, comes back with no slash and stays; the
+// viewer says what it is.
 async function projectEntries(projectPath: string): Promise<FileEntry[]> {
   return [...new Set(await projectFiles(projectPath))]
-    .filter((name) => !holdsSecrets(name))
+    .filter((name) => !name.endsWith('/') && !holdsSecrets(name))
     .sort(fileOrder)
     .map((name) => ({ path: path.join(projectPath, name), name }));
 }
@@ -155,7 +158,9 @@ export async function readForViewer(
   // A memory file inside the roots is a file like any other and keeps its images.
   if (root === null && memory.has(file)) return { text: await readFile(file, 'utf8'), images: {} };
   if (root === null) return { refused: readRefusal(projectPath, roots) };
-  const { size } = await stat(file);
+  const stats = await stat(file);
+  if (stats.isDirectory()) return { unshown: 'This is a folder, a submodule or a link to one, so it has nothing to show.' };
+  const { size } = stats;
   if (size > VIEWER_SIZE_LIMIT) return { unshown: `This file is ${formatSize(size)}, more than the ${formatSize(VIEWER_SIZE_LIMIT)} the viewer shows.` };
   const bytes = await readFile(file);
   const mediaType = IMAGE_TYPES[path.extname(file).toLowerCase()];

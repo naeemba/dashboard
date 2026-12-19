@@ -104,13 +104,15 @@ repository), and a broken link is left out. The filter searches
 only what has been read, which keeps it bounded: a doc in a folder never opened
 is not found. A search that walks `~/.claude` on each keystroke is what this
 avoids. Opening a folder in a project reads its docs/ again too, one path for
-both pages; docs/ is small.
+both pages; docs/ is small. drawer-decision-6 replaced this: a project's files are
+read once, and only the manager's page reads a folder again as it opens.
 
 `docs:read` asked from the manager page takes markdown under those two folders
 only, and its images only from the same folder (`docScope`); anything else is
 refused as a value (errors-rule-2). The check is on the path as given, not on
 where a link points, because `~/.claude` files are often links into a dotfiles
-repository.
+repository. drawer-decision-6 replaced this channel with `files:read`, which
+takes any file under those folders that holds no secrets (`readScope`).
 
 The one other file `docs:read` takes is a memory file the context popup opens, and only one the
 latest context measure named (chat-decision-14).
@@ -162,7 +164,8 @@ roots and the same refusal: `docKind` in `src/shared/drawer/drawer.ts` names a
 doc by its extension, `docScope` refuses anything else, and the viewer picks how
 to draw a file from the same answer. A file whose name starts with a dot is
 never a doc, so `~/.claude/.credentials.json`, Claude Code's login, is neither
-listed nor read.
+listed nor read. drawer-decision-6 replaced `docKind`, `docScope` and the
+dotfile rule with `fileLanguage`, `readScope` and `holdsSecrets`.
 
 **JSON is pretty-printed and then read as YAML.** JSON is a subset of YAML, so
 the `yaml` package's node ranges give the folds of both from one walk, and
@@ -221,7 +224,7 @@ manager's page keeps its two roots, read a folder at a time
 (drawer-decision-3), now listing every file in them.
 
 **The secrets rule narrows from every dotfile to the ones that hold secrets**:
-`.env` and its variants, any `.…credentials…` file, `.netrc`, `.npmrc`,
+`.env` and its variants, `.envrc` among them, any `.…credentials…` file, `.netrc`, `.npmrc`,
 `.pypirc`, `.pgpass`, and anything under `.git`, whose config can carry a token
 in a remote's address (`holdsSecrets` in `drawer-files.ts`). Hiding every
 dotfile would have hidden `.github/` and `.gitignore`, which are the project.

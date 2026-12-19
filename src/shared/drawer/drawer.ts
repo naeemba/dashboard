@@ -44,7 +44,7 @@ const LANGUAGE_NAMES: Record<string, string> = { md: 'markdown', yml: 'yaml' };
 
 // What the viewer draws a text file as, by its name: `markdown` rendered, `yaml` and `json` foldable,
 // anything else highlighted as the language its extension names to highlight.js, or with none its
-// whole name, so a Makefile or a Dockerfile still reads as one. A name highlight.js does not know is
+// whole name, so a Makefile still reads as one. A name highlight.js does not know is
 // drawn as plain text.
 export function fileLanguage(file: string): string {
   const name = baseName(file).toLowerCase();
