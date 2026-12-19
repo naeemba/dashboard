@@ -163,7 +163,8 @@ A file path in a message, in the main log or an agent's conversation (`src/main/
 rule a terminal pane's paths are (`file-links.ts`). A relative path is looked for in the screen's
 own folder, a worker's worktree on its screen, and a finished worker's report in main's thread looks
 in that worker's worktree first. A path naming no file, and a secret file (`.env*`, credentials),
-stays plain text; one named before its file was written links on a later mention. A click, Alt+G on
+stays plain text; one named before its file was written links on a later mention, and a call's own
+path links once the call is drawn with its result, so a Write's new file does. A click, Alt+G on
 its entry, or Alt+O's letters open the file in the drawer's viewer, read only, as a file of the
 folder it was found in. A path naming a line (`main.ts:42`) opens on it, centred and lit a moment,
 in a text file; rendered markdown and pretty-printed JSON open at the top. A file

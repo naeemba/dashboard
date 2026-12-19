@@ -104,32 +104,32 @@ describe('drawerKey', () => {
   const fileRow: DrawerRow = { kind: 'file', file: files[0], depth: 0, label: 'README.md' };
 
   it("closes on the drawer's own key even though it is modified, and on Escape", () => {
-    expect(drawerKey('D', true, true, false, fileRow, false)).toBe('close');
-    expect(drawerKey('Escape', false, false, false, fileRow, false)).toBe('close');
+    expect(drawerKey('D', fileRow, { modified: true, isToggle: true, isTool: false, filtering: false })).toBe('close');
+    expect(drawerKey('Escape', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('close');
   });
 
   it("hands a tool's key, modified, to drawerToggle", () => {
-    expect(drawerKey('F', true, false, true, fileRow, false)).toBe('tool');
+    expect(drawerKey('F', fileRow, { modified: true, isToggle: false, isTool: true, filtering: false })).toBe('tool');
   });
 
   it('leaves every other modified key alone, and keeps Tab from leaving the drawer', () => {
-    expect(drawerKey('ArrowDown', true, false, false, fileRow, false)).toBe('ignore');
-    expect(drawerKey('Tab', true, false, false, fileRow, false)).toBe('swallow');
+    expect(drawerKey('ArrowDown', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false })).toBe('ignore');
+    expect(drawerKey('Tab', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false })).toBe('swallow');
   });
 
   it('walks with the arrows, acts on Enter, and renames only a session', () => {
-    expect(drawerKey('ArrowDown', false, false, false, fileRow, false)).toBe('next');
-    expect(drawerKey('ArrowUp', false, false, false, fileRow, false)).toBe('previous');
-    expect(drawerKey('Enter', false, false, false, fileRow, false)).toBe('act');
-    expect(drawerKey('Enter', false, false, false, undefined, false)).toBe('swallow');
-    expect(drawerKey('F2', false, false, false, sessionRow, false)).toBe('rename');
-    expect(drawerKey('F2', false, false, false, fileRow, false)).toBe('ignore');
+    expect(drawerKey('ArrowDown', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('next');
+    expect(drawerKey('ArrowUp', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('previous');
+    expect(drawerKey('Enter', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('act');
+    expect(drawerKey('Enter', undefined, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('swallow');
+    expect(drawerKey('F2', sessionRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('rename');
+    expect(drawerKey('F2', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('ignore');
   });
 
   it('walks the tree with Left and Right, and leaves them to the caret while filtering', () => {
-    expect(drawerKey('ArrowLeft', false, false, false, fileRow, false)).toBe('left');
-    expect(drawerKey('ArrowRight', false, false, false, fileRow, false)).toBe('right');
-    expect(drawerKey('ArrowRight', false, false, false, fileRow, true)).toBe('ignore');
+    expect(drawerKey('ArrowLeft', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('left');
+    expect(drawerKey('ArrowRight', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('right');
+    expect(drawerKey('ArrowRight', fileRow, { modified: false, isToggle: false, isTool: false, filtering: true })).toBe('ignore');
   });
 });
 

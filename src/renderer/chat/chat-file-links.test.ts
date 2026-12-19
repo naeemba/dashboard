@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChatFile } from '../../shared/app/bridge';
 import { doneReport } from '../../shared/workers/done-report';
 import { fileLinksIn } from '../nvim/file-links';
-import { fileParts, reportFolder } from './chat-file-links';
+import { callDone, fileParts, reportFolder } from './chat-file-links';
 
 describe('fileParts', () => {
   const files: Record<string, ChatFile> = {
@@ -39,5 +39,15 @@ describe('reportFolder', () => {
   it('answers null for any other entry', () => {
     expect(reportFolder({ kind: 'notice', text: 'Stopped.' })).toBeNull();
     expect(reportFolder(undefined)).toBeNull();
+  });
+});
+
+describe('callDone', () => {
+  it('is true only for a call drawn with its result', () => {
+    const call = { kind: 'tool' as const, id: 't1', name: 'Write', input: { file_path: '/p/a.md' }, result: null };
+    expect(callDone(call)).toBe(false);
+    expect(callDone({ ...call, result: { text: '', images: [], isError: false } })).toBe(true);
+    expect(callDone({ kind: 'notice', text: 'Stopped.' })).toBe(false);
+    expect(callDone(undefined)).toBe(false);
   });
 });

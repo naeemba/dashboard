@@ -5,9 +5,10 @@ import { matchesBinding } from '../../shared/keys/binding';
 import { dataKey, dataKeysLine, dataStep, dataView, revealedLine, shownLines, startClosed, type DataRow } from './data-folds';
 import { editRow } from './doc-viewer';
 
-// A text file, highlighted and its lines numbered, on the sheet the markdown viewer uses; a YAML or JSON
-// one with every object and array that spans lines foldable, and JSON, drawn pretty-printed, unnumbered. The rows the arrows walk are the Edit row, when there is one, and the lines
-// that fold; Enter edits on the first and folds or unfolds on the others, Right and Left unfold and fold,
+// A text file, highlighted and its lines numbered, on the sheet the markdown viewer uses; a YAML or
+// JSON one with every object and array that spans lines foldable, and JSON, drawn pretty-printed,
+// unnumbered. The rows the arrows walk are the Edit row, when there is one, and the lines that fold;
+// Enter edits on the first and folds or unfolds on the others, Right and Left unfold and fold,
 // A folds or unfolds them all. A click on a fold line moves the highlight there and folds it, as Enter
 // does (conventions-rule-1). What folds, what is open and what each key does is data-folds.ts's.
 // `extra` is a key of the caller's that the viewer hears and names on its keys line: `<binding> <label>`.

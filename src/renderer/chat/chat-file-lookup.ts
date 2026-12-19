@@ -8,7 +8,8 @@ export type Known = (path: string) => ChatFile | null;
 export const MISSING_FOR = 5000;
 
 // Main's answers for the paths of a Claude screen, asked per path. A found file is kept; a path asked
-// about is not asked again while main answers; a path naming no file is asked again after MISSING_FOR.
+// about is not asked again while main answers; a path naming no file is asked again after MISSING_FOR,
+// or at once when `recheck`: a call drawn with its result may have just written the file it names.
 // `answered` gets the answers at once when every path is known, else when main has answered.
 export function fileLookup(find: FindFiles, now: () => number = Date.now) {
   const found = new Map<string, ChatFile>();
@@ -16,10 +17,11 @@ export function fileLookup(find: FindFiles, now: () => number = Date.now) {
   const asking = new Map<string, Promise<unknown>>();
   const key = (folder: string | null, path: string): string => `${folder ?? ''}\n${path}`;
 
-  return (paths: readonly string[], folder: string | null, answered: (known: Known) => void): void => {
+  return (paths: readonly string[], folder: string | null, answered: (known: Known) => void, recheck = false): void => {
     const time = now();
     missing.forEach((at, each) => { if (time - at >= MISSING_FOR) missing.delete(each); });
     const unique = [...new Set(paths)];
+    if (recheck) unique.forEach((each) => missing.delete(key(folder, each)));
     const asked = unique.filter((each) => [found, missing, asking].every((map) => !map.has(key(folder, each))));
     if (asked.length > 0) {
       const answer = find(asked, folder).then((files) => asked.forEach((each, place) => {
