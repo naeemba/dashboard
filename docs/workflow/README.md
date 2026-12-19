@@ -77,8 +77,9 @@ end of it.
 `pnpm readme` (`scripts/readme-step.mjs`) is the README workflow's check asked before the push
 (workflow-decision-20): `pullRequestReadmeRefusal` on the files the branch changes against main,
 committed or not (`filesChangedAgainstMain`, the coverage line's list too), and the labels
-`gh pr view` finds on its pull request, so a `readme-ok` label passes it here too. It fails with the
-message CI would print.
+`gh pr view` finds on its pull request, so a `readme-ok` label passes it here too. With a pull
+request found, it asks, as CI does, only of the files its own commits change and its uncommitted
+ones, so a stacked branch is not refused for its base's. It fails with the message CI would print.
 
 The coverage line counts the code under `src/` and `scripts/` that the branch changed against
 main (its merge base with `origin/main`, else `main`, plus untracked files), tests aside, and lists
@@ -136,28 +137,26 @@ screen or manager tab, the help dialog, a command verb or MCP tool, or the insta
 that range touched `README.md`: it lists those pull requests and what made each one user-facing.
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
 nothing (workflow-decision-18). The README workflow asks the same of each pull request, on the
-files it changes itself: against main's merge base and its own base branch both, so a stacked one
-answers for its own files, not its stack's. The README is written before the merge: add the
-`readme-ok` label to one that needs none
-(workflow-decision-20). It waits
-while CI is still running on that commit, and stops as soon as a run has failed. It dispatches
-Release with the bump, watches the run, and once the release is published stops if an app is running
-out of this checkout (`scripts/no-running-app.mjs`, before anything there is rewritten), then pulls
-main, runs `pnpm install --frozen-lockfile`, the three checks and `scripts/rebuild.sh`, which stops
-unless the installed `app.asar` carries the new `<version>+<commit>` stamp and has its
-`app.asar.unpacked` beside it, and prints the version,
-the release URL and that the running app still runs the build before it: the agent asks the
-person, naming the workers and jobs a restart ends, and runs `dashboard app restart` only on
-their yes (updates-decision-2). A
-leg GitHub gave no runner (cancelled with no step run, as the macOS leg was in four releases to
-2026-12-03) does not hold the release back: the publish job publishes without it, its download line
-says "coming shortly", and release.sh installs and names the leg still retrying. The Release retry
-workflow re-runs such a leg every few minutes until a runner takes it, capped by the repository
-variables `RELEASE_RETRY_ATTEMPTS` (10) and `RELEASE_RETRY_HOURS` (6), and the re-run uploads its
-files and rewrites the download list (workflow-decision-17). A mac's update check finds the release
-only once its zip is there; Linux and Windows update at once. Any other failed leg stops it with
-the leg's name and leaves the release a draft; re-run the failed jobs in the Actions tab, then
-`scripts/release.sh --resume <run id>` watches that run and installs it; a
+files its own commits change, those on neither main nor its base branch, merges left out
+(`filesCommittedOnlyOnHead`), so a stacked one answers for its own files, not its stack's. The
+README is written before the merge: add the `readme-ok` label to one that needs none
+(workflow-decision-20). It waits while CI is still running on that commit, and stops as soon as a
+run has failed. It dispatches Release with the bump, watches the run, and once the release is
+published stops if an app is running out of this checkout (`scripts/no-running-app.mjs`, before
+anything there is rewritten), then pulls main, runs `pnpm install --frozen-lockfile`, the three
+checks and `scripts/rebuild.sh`, which stops unless the installed `app.asar` carries the new
+`<version>+<commit>` stamp and has its `app.asar.unpacked` beside it, and prints the version, the
+release URL and that the running app still runs the build before it: the agent asks the person,
+naming the workers and jobs a restart ends, and runs `dashboard app restart` only on their yes
+(updates-decision-2). A leg GitHub gave no runner (cancelled with no step run, as the macOS leg was
+in four releases to 2026-12-03) does not hold the release back: the publish job publishes without
+it, its download line says "coming shortly", and release.sh installs and names the leg still
+retrying. The Release retry workflow re-runs such a leg every few minutes until a runner takes it,
+capped by the repository variables `RELEASE_RETRY_ATTEMPTS` (10) and `RELEASE_RETRY_HOURS` (6), and
+the re-run uploads its files and rewrites the download list (workflow-decision-17). A mac's update
+check finds the release only once its zip is there; Linux and Windows update at once. Any other
+failed leg stops it with the leg's name and leaves the release a draft; re-run the failed jobs in
+the Actions tab, then `scripts/release.sh --resume <run id>` watches that run and installs it; a
 resume expects `origin/main` to be ahead by the release commit the run pushed and fast-forwards to
 it. It polls the run rather than trusting `gh run watch`, retries every GitHub read, and every stop
 prints `Stopped:` with what to run next (workflow-decision-6). Release → Run workflow in the Actions

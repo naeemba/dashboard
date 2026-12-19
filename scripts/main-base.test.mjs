@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { git as gitIn, useGitTestEnvironment } from '../src/main/board/create-task-git-fixture';
 import { temporaryFolder } from '../src/main/testing/temporary-folder';
-import { fileAtMainBase, filesChangedSinceMain, filesThePullRequestChanges } from './main-base.mjs';
+import { BASE_REFS, fileAtMainBase, filesChangedSinceMain, filesThePullRequestChanges, mergeBase } from './main-base.mjs';
 
 useGitTestEnvironment();
 
@@ -22,19 +22,23 @@ const commit = (file, text) => {
 
 // The stack #654 failed on: quick-open is stacked on explorer, main moves a card and cuts a release,
 // quick-open merges main and explorer does not, and CI checks out quick-open merged into explorer.
+// Explorer and main each add a key to keys.ts, a file quick-open never touches.
 function stackedPullRequest(quickOpenCommits = () => {}) {
   folder = temporaryFolder('main-base-');
   git('init', '-q', '-b', 'main');
   commit('package.json', '{ "version": "1.0.0" }');
   commit(card, '{ "column": "Doing" }');
+  commit('src/keys.ts', 'first\nsecond\nthird\n');
   git('switch', '-q', '-c', 'explorer');
   commit('src/explorer.ts', 'explorer');
+  commit('src/keys.ts', 'explorer key\nsecond\nthird\n');
   git('switch', '-q', '-c', 'quick-open');
   commit('src/quick-open.ts', 'quick open');
   quickOpenCommits();
   git('switch', '-q', 'main');
   commit(card, '{ "column": "Done" }');
   commit('package.json', '{ "version": "1.1.0" }');
+  commit('src/keys.ts', 'first\nsecond\nmain key\n');
   git('switch', '-q', 'quick-open');
   git('merge', '-q', '--no-edit', 'main');
   git('switch', '-q', '--detach', 'explorer');
@@ -49,10 +53,10 @@ describe('a stacked pull request', () => {
   });
 
   it('changes no board file against main', () => {
-    expect(filesChangedSinceMain('main', folder)).toEqual(['src/explorer.ts', 'src/quick-open.ts']);
+    expect(filesChangedSinceMain('main', folder)).toEqual(['src/explorer.ts', 'src/keys.ts', 'src/quick-open.ts']);
   });
 
-  it('changes only its own file for the README check, which reads its label alone', () => {
+  it('changes only its own file for the README check, which reads its label alone, not one its base and main both changed', () => {
     expect(filesThePullRequestChanges('main', folder)).toEqual(['src/quick-open.ts']);
   });
 
@@ -69,4 +73,13 @@ it('still names a card the stacked pull request changes itself', () => {
 it('fails loudly in CI when main was not fetched, rather than answering no files', () => {
   stackedPullRequest();
   expect(() => filesChangedSinceMain('origin/main', folder)).toThrow('No merge base with origin/main');
+});
+
+describe('mergeBase', () => {
+  it("takes origin's main before the local one, and nothing when neither has a base", () => {
+    expect(BASE_REFS).toEqual(['origin/main', 'main']);
+    expect(mergeBase([{ status: 0, stdout: 'abc\n' }, { status: 0, stdout: 'old\n' }])).toBe('abc');
+    expect(mergeBase([{ status: 128, stdout: '' }, { status: 0, stdout: 'old\n' }])).toBe('old');
+    expect(mergeBase([{ status: 128, stdout: '' }, { status: 128, stdout: '' }])).toBeUndefined();
+  });
 });

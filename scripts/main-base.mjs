@@ -26,12 +26,19 @@ const namesChanged = (from, cwd) => git(cwd, 'diff', '--name-only', '-z', from, 
 
 export const filesChangedSinceMain = (mainReference, cwd) => namesChanged(mainBase(mainReference, cwd), cwd);
 
-// The files a pull request's merge commit changes itself: changed against main's merge base and
-// against its base branch too. The first alone counts a stacked pull request's base branch's files as
-// its own; the second alone, main's newer files its merge of main carried in.
-export function filesThePullRequestChanges(mainReference, cwd) {
-  const againstBase = new Set(namesChanged('HEAD^1', cwd));
-  return filesChangedSinceMain(mainReference, cwd).filter((file) => againstBase.has(file));
+// The files a branch's own commits change: those on HEAD that none of `excluded` reaches, merges left
+// out, as the release's `changesFromLog` leaves them out. A diff cannot answer this for a stacked pull
+// request: a file its base branch and main both changed differs from main's merge base and from the
+// base branch alike, though the pull request never touched it.
+export function filesCommittedOnlyOnHead(excluded, cwd) {
+  const log = git(cwd, 'log', '--no-merges', '--no-renames', '--name-only', '--format=', 'HEAD',
+    ...excluded.map((reference) => `^${reference}`));
+  return [...new Set(log.split('\n').filter(Boolean))];
 }
+
+// The files a pull request's merge commit (HEAD^1 its base branch) changes itself, for the README
+// check, whose label is read from that pull request alone.
+export const filesThePullRequestChanges = (mainReference, cwd) =>
+  filesCommittedOnlyOnHead([mainReference, 'HEAD^1'], cwd);
 
 export const fileAtMainBase = (mainReference, file, cwd) => git(cwd, 'show', `${mainBase(mainReference, cwd)}:${file}`);

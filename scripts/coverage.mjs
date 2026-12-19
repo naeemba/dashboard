@@ -16,13 +16,17 @@ export const coveredFile = (file) => /^(src|scripts)\/.+\.(ts|mjs)$/.test(file)
 // runs git with its arguments and answers spawnSync's result; none when no main is found.
 // `diffArguments` go to `git diff` (`--diff-filter=d`).
 export function filesChangedAgainstMain(git, ...diffArguments) {
-  const base = mergeBase(BASE_REFS.map((ref) => git('merge-base', 'HEAD', ref)));
-  if (base === undefined) return [];
-  return [
-    ...git('diff', '--name-only', ...diffArguments, base).stdout.split('\n'),
-    ...git('ls-files', '--others', '--exclude-standard').stdout.split('\n'),
-  ].filter(Boolean);
+  const base = mainMergeBase(git);
+  return base === undefined ? [] : filesChangedSince(base, git, ...diffArguments);
 }
+
+export const mainMergeBase = (git) => mergeBase(BASE_REFS.map((ref) => git('merge-base', 'HEAD', ref)));
+
+// The files changed since `commit`, committed or not, untracked ones too.
+export const filesChangedSince = (commit, git, ...diffArguments) => [
+  ...git('diff', '--name-only', ...diffArguments, commit).stdout.split('\n'),
+  ...git('ls-files', '--others', '--exclude-standard').stdout.split('\n'),
+].filter(Boolean);
 
 // Each changed file a test leaves partly unrun, from vitest's json-summary (absolute paths, undefined
 // when vitest wrote none), with the line that heads them.

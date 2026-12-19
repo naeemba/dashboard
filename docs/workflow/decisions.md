@@ -613,9 +613,11 @@ requiring electron, so every `dashboard` and `board` call failed; the guard afte
 `scripts/rebuild.sh`, after the release.
 
 - The README check runs on each pull request, in its own workflow (`readme.yml`), on the files the
-  merge commit changes itself, against main's merge base and its base branch both
-  (`filesThePullRequestChanges`), since the label is read from that pull request alone, with the
-  same idea of user-facing as the release (`pullRequestReadmeRefusal` beside `readmeRefusal`). The
+  pull request's own commits change, those on neither main nor its base branch, merges left out
+  (`filesThePullRequestChanges`), since the label is read from that pull request alone. A diff
+  against both would still count a file the base branch and main both changed. `pnpm readme` asks
+  the same of the branch's commits and its uncommitted files. It has the same idea of user-facing
+  as the release (`pullRequestReadmeRefusal` beside `readmeRefusal`). The
   `readme-ok` label is `--readme-ok`'s twin and passes it. Its own workflow so adding the label
   re-runs a check that installs nothing, not the whole CI.
 - It fails rather than warns: a warning shows to nobody, and a worker reads only the verdict. A
