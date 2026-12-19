@@ -206,3 +206,6 @@ One line per merged change: date and why.
 - 2026-12-18 — After `scripts/rebuild.sh` or `scripts/release.sh` the agent asks the person before
   restarting the app, listing the workers and jobs it would end, and restarts it only on a yes with
   `dashboard app restart`: 2.78.0's install restarted the app under working agents (workflow-rule-1)
+- 2026-12-19 — The screenshot script types text, waits and lays the window out narrower
+  (`--type`, `--wait`, `--width`): with keys alone the demo's main never started a task, and
+  every shot was 1920 wide
