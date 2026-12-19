@@ -1,18 +1,18 @@
 import { ranked } from '../../shared/app/fuzzy';
 import { baseName } from '../../shared/app/base-name';
-import type { DocEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
+import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 
 // What the drawer lists and what a key does in it. drawer-view.ts puts it on screen; every rule with a
 // branch is here so it has a test.
 
-// One line the arrows walk. Each list's heading is drawn by the view and is not a row: there is
+// One line the arrows walk. The tool's heading is drawn by the view and is not a row: there is
 // nothing to press Enter on.
-// A doc's depth and label are where it sits in the tree, its file name; filtered, the list is flat and
-// the label is its whole path: under docs/, or on the manager's page from the home folder.
+// A file's depth and label are where it sits in the tree, its file name; filtered, the list is flat and
+// the label is its whole path: from the project's folder, or on the manager's page from the home folder.
 export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean }
-  | { kind: 'doc'; doc: DocEntry; depth: number; label: string }
+  | { kind: 'file'; file: FileEntry; depth: number; label: string }
   | { kind: 'session'; session: SessionRecord }
   | { kind: 'more' };
 
@@ -24,15 +24,15 @@ export function sessionDetail(session: SessionRecord, projectPath: string): stri
   return session.directory === projectPath ? 'project' : baseName(session.directory);
 }
 
-// The docs as a tree: at each level its files, in the order they came (each folder's README first),
-// then its folders by name, an open one followed by what is in it. A folder is one a doc's path runs
+// The files as a tree: at each level its files, in the order they came (each folder's README first),
+// then its folders by name, an open one followed by what is in it. A folder is one a file's path runs
 // through or one listed as a folder, which the manager's page lists before reading what is in it.
-export function docTree(docs: readonly DocEntry[], open: ReadonlySet<string>): DrawerRow[] {
+export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>): DrawerRow[] {
   const rows: DrawerRow[] = [];
   function walk(prefix: string, depth: number): void {
-    const inside = docs.filter((doc) => doc.name.startsWith(prefix)).map((doc) => ({ doc, rest: doc.name.slice(prefix.length) }));
-    for (const { doc, rest } of inside) if (!rest.includes('/') && doc.folder !== true) rows.push({ kind: 'doc', doc, depth, label: rest });
-    const folders = [...new Set(inside.filter(({ doc, rest }) => rest.includes('/') || doc.folder === true).map(({ rest }) => rest.split('/')[0]))];
+    const inside = files.filter((file) => file.name.startsWith(prefix)).map((file) => ({ file, rest: file.name.slice(prefix.length) }));
+    for (const { file, rest } of inside) if (!rest.includes('/') && file.folder !== true) rows.push({ kind: 'file', file, depth, label: rest });
+    const folders = [...new Set(inside.filter(({ file, rest }) => rest.includes('/') || file.folder === true).map(({ rest }) => rest.split('/')[0]))];
     for (const name of folders.sort((one, other) => one.localeCompare(other))) {
       const folder = prefix + name;
       rows.push({ kind: 'folder', path: folder, name, depth, open: open.has(folder) });
@@ -43,20 +43,31 @@ export function docTree(docs: readonly DocEntry[], open: ReadonlySet<string>): D
   return rows;
 }
 
-// The docs, then the sessions, each narrowed to what the filter matches, then Load more when older
-// sessions are left. Filtering, the docs are a flat list of every match, closed folders' files
-// included; on the manager's page that is the files of the folders read so far, so the search never
-// walks ~/.claude. Load more stays while filtering: the filter only searches the rows loaded so far,
-// and the row is how to search further back.
+// What the chosen tool lists, narrowed to what the filter matches.
+//
+// Explorer: the tree, or filtering a flat list of every match, closed folders' files included; on the
+// manager's page that is the files of the folders read so far, so the search never walks ~/.claude.
+//
+// Sessions: the newest first, then Load more when older ones are left. Load more stays while
+// filtering: the filter only searches the rows loaded so far, and the row is how to search further back.
 export function drawerRows(
-  docs: readonly DocEntry[], open: ReadonlySet<string>, sessions: SessionList, query: string, projectPath: string,
+  tool: DrawerToolId, files: readonly FileEntry[], open: ReadonlySet<string>, sessions: SessionList, query: string, projectPath: string,
 ): DrawerRow[] {
-  const docRows = query === ''
-    ? docTree(docs, open)
-    : ranked(docs.filter((doc) => doc.folder !== true), (doc) => doc.name, query).map((doc): DrawerRow => ({ kind: 'doc', doc, depth: 0, label: doc.name }));
+  if (tool === 'explorer') {
+    if (query === '') return fileTree(files, open);
+    return ranked(files.filter((file) => file.folder !== true), (file) => file.name, query).map((file): DrawerRow => ({ kind: 'file', file, depth: 0, label: file.name }));
+  }
   const sessionRows = ranked(sessions.rows, (session) => `${session.label} ${sessionDetail(session, projectPath)}`, query)
     .map((session): DrawerRow => ({ kind: 'session', session }));
-  return [...docRows, ...sessionRows, ...(sessions.more ? [{ kind: 'more' } as const] : [])];
+  return [...sessionRows, ...(sessions.more ? [{ kind: 'more' } as const] : [])];
+}
+
+// What a tool's key or a click on it in the strip does: opens the drawer on that tool, shows it in the
+// open drawer, or closes the drawer when that tool is the one showing. The drawer's own key, which
+// names no tool, opens it on the tool it last showed or closes it.
+export function drawerToggle(isOpen: boolean, shown: DrawerToolId, pressed: DrawerToolId | null): 'open' | 'switch' | 'close' {
+  if (!isOpen) return 'open';
+  return pressed === null || pressed === shown ? 'close' : 'switch';
 }
 
 // The folders open once `folder` is opened or closed. Closing one closes every folder inside it too,
@@ -73,7 +84,7 @@ export function toggledFolders(open: ReadonlySet<string>, folder: string): Set<s
 export function treeStep(rows: readonly DrawerRow[], index: number, key: 'left' | 'right'): { toggle: string | null; highlight: number } {
   const row = rows[index];
   const stay = { toggle: null, highlight: index };
-  if (row === undefined || (row.kind !== 'folder' && row.kind !== 'doc')) return stay;
+  if (row === undefined || (row.kind !== 'folder' && row.kind !== 'file')) return stay;
   if (key === 'right') {
     if (row.kind !== 'folder') return stay;
     if (!row.open) return { toggle: row.path, highlight: index };
@@ -89,14 +100,17 @@ export function treeStep(rows: readonly DrawerRow[], index: number, key: 'left' 
   return stay;
 }
 
-type DrawerKey = 'close' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
+type DrawerKey = 'close' | 'tool' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
 
-// What a keystroke in the drawer does. The drawer's own key closes it, read before the modifier guard
-// because it is a modified key (keys-rule-1); so is Tab, which would drop focus into the pane behind.
-// F2 renames only a session: a doc's name is its path. Left and Right walk the tree only while the
-// filter is empty: with text in it the docs are a flat list and the arrows move the caret.
-export function drawerKey(key: string, modified: boolean, isToggle: boolean, row: DrawerRow | undefined, filtering: boolean): DrawerKey {
+// What a keystroke in the drawer does. The drawer's own key closes it and a tool's key does what
+// drawerToggle says, both read before the modifier guard because they are modified keys (keys-rule-1);
+// so is Tab, which would drop focus into the pane behind. F2 renames only a session: a file's name is
+// its path. Left and Right walk the tree only while the filter is empty: with text in it the files are
+// a flat list and the arrows move the caret.
+type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean };
+export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering }: DrawerKeyFlags): DrawerKey {
   if (isToggle) return 'close';
+  if (isTool) return 'tool';
   if (key === 'Tab') return 'swallow';
   if (modified) return 'ignore';
   switch (key) {
