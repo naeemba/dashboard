@@ -20,7 +20,7 @@ import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
 import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
-import { matchesBinding, type KeyInput } from '../shared/keys/binding';
+import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
 import { escapeDrag } from './panes/pane-arrangement-view';
 import { failureText } from '../shared/errors/failure';
@@ -132,7 +132,7 @@ let activeIndex = 0;
 const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
-  isToggle: (event) => matchesBinding(event, settings.keys['project-drawer'] ?? null),
+  binding: (name) => settings.keys[name] ?? null,
   // The viewer's Edit: a doc opens where a path a pane printed opens, the project's nvim.
   openDoc: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }),
   report: (message) => showError('drawer', message),
@@ -583,13 +583,13 @@ function openScrollback(page: Page): void {
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
 
-// Ctrl+P: a project's files in the quick-open box. The two calls given it, the file list and the way to
-// open one, are the seam the drawer's Explorer fills; Escape gives the keyboard back to the page.
+// Ctrl+P: a project's files in the quick-open box, the Explorer's list, and Enter opens one in its
+// viewer. The keyboard goes back to the page first, so Escape in the viewer returns it there.
 function openQuickOpen(page: Page): void {
   if (!isProjectPage(page)) return;
-  bridge.chatFiles(page.slot)
-    .then((files) => quickOpen([fileSource(files, (path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }))]))
-    .then((open) => (open ? open() : showPage(activeIndex)), (error: unknown) => showError('file', `Could not list the files: ${failureText(error)}`));
+  bridge.listFiles(page.project.path, [])
+    .then((files) => quickOpen([fileSource(files, (file) => drawer.view(page, file))]))
+    .then((open) => { showPage(activeIndex); open?.(); }, (error: unknown) => showError('file', `Could not list the files: ${failureText(error)}`));
 }
 
 function report(task: Promise<void>): void {
@@ -636,7 +636,7 @@ function apply(action: Action): void {
   if (action.kind === 'settings') return showSettings();
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
-  if (action.kind === 'project-drawer') return drawer.toggle();
+  if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
   if (action.kind === 'quick-open') return openQuickOpen(pages[activeIndex]);
   if (action.kind === 'window-zoom') {
     const zoom = nextZoom(settings.zoom, action.direction);

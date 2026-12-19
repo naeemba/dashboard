@@ -16,6 +16,16 @@ const YAML = [
 ].join('\n');
 
 describe('dataView', () => {
+  it('draws any other language highlighted with nothing to fold, and numbers every file but pretty-printed JSON', () => {
+    const code = dataView('const a = 1;\n// b', 'ts');
+    expect(code.lines).toHaveLength(2);
+    expect(code.lines[0]).toContain('hljs-keyword');
+    expect([code.folds.size, code.failure, code.numbered]).toEqual([0, null, true]);
+    expect(dataView('a <b>', 'unknown-language').lines).toEqual(['a &#60;b&#62;']);
+    expect([dataView('a: 1', 'yaml').numbered, dataView('{"a":1}', 'json').numbered, dataView('{', 'json').numbered]).toEqual([true, false, true]);
+    expect(dataView('x'.repeat(FOLD_SIZE_LIMIT + 1), 'ts').failure).toBe('Too large to highlight: shown as written.');
+  });
+
   it('folds every YAML mapping and sequence that spans lines, under the line naming it, never the root', () => {
     expect([...dataView(YAML, 'yaml').folds.values()]).toEqual([
       { header: 1, to: 4 },
@@ -64,7 +74,7 @@ describe('dataView', () => {
     const view = dataView(`{"a": [${'1,'.repeat(FOLD_SIZE_LIMIT / 2)}1]}`, 'json');
     expect(view.folds.size).toBe(0);
     expect(view.lines).toHaveLength(1);
-    expect(view.failure).toMatch(/^Too large to fold/);
+    expect(view.failure).toBe('Too large to highlight: shown as written.');
   });
 
   it('reads every document of a multi-document YAML file', () => {

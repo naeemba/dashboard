@@ -195,3 +195,44 @@ Watch for: highlight.js leaves a span open across a line break (a block
 scalar), so `splitLines` closes and reopens it at each line; a fold that hides
 half a span would otherwise colour the lines after it.
 
+
+## drawer-decision-6: A strip of tools, and an Explorer of every file git sees
+
+The drawer was one list, docs on top and sessions under them, and the docs were
+only markdown, YAML and JSON under `docs/`. **It is now a side bar of tools**: a
+strip of icons down its left edge and the chosen tool's panel beside it,
+Sessions and Explorer for now. A tool is a row of `DRAWER_TOOLS` in
+`src/shared/drawer/drawer.ts`: the strip, the per-tool keys
+(`drawer-actions.ts` makes a `project-drawer-<tool>` row from each) and the help
+dialog all read the list, so a new tool is a row there, its look in
+`drawer-view.ts` and what it lists. One panel shows at a time, so each tool has
+the whole height, and Ctrl+Shift+D opens the drawer on the tool it last showed.
+A tool's key opens the drawer on it, or switches to it, or closes the drawer
+when it is the one showing, which is what a click on its icon does too.
+Ctrl+Shift+S and Ctrl+Shift+F, since Ctrl+Shift+E is the browser's revoke key.
+
+**Explorer lists what git sees**, through the same `projectFiles` the Claude
+screen's `@` list uses: tracked files and the untracked ones git does not
+ignore, so node_modules and build output stay out without a list of our own. A
+folder that is not a repository lists nothing rather than walking a disk.
+Walking the folder with readdir and our own ignore list was the other way; it
+would have listed what `.gitignore` already says is not the project. The
+manager's page keeps its two roots, read a folder at a time
+(drawer-decision-3), now listing every file in them.
+
+**The secrets rule narrows from every dotfile to the ones that hold secrets**:
+`.env` and its variants, any `.…credentials…` file, `.netrc`, `.npmrc`,
+`.pypirc`, `.pgpass`, and anything under `.git`, whose config can carry a token
+in a remote's address (`holdsSecrets` in `drawer-files.ts`). Hiding every
+dotfile would have hidden `.github/` and `.gitignore`, which are the project.
+The viewer reads any file inside the page's folders that is not one of those;
+the channel still refuses any other path.
+
+**The viewer opens any file.** Markdown and foldable YAML and JSON are as
+before. Any other text goes through the data viewer with no folds, highlighted
+by highlight.js's common grammars under the file's extension, or its name for a
+`Makefile`, with its lines numbered; pretty-printed JSON is the one view left
+unnumbered, since its lines are not the file's. Main says what a file is before
+the renderer draws it: an image by extension comes back as a data URL, a file
+with a NUL in its first 8000 bytes (git's test) or over 2 MB comes back as one
+line saying so, and the Edit row stays on all of them.

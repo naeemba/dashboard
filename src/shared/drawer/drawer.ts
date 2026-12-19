@@ -1,8 +1,9 @@
 import type { OpenProjects } from '../app/bridge';
+import { baseName } from '../app/base-name';
 import type { PaneKind } from '../panes/pane-kind';
 import type { WorkerChoice } from '../workers/worker-choice';
 
-// What the drawer on a project's page lists, as main sends it: the project's docs and the Claude
+// What the drawer on a project's page lists, as main sends it: the project's files and the Claude
 // conversations the app started for it. Both sides name these, so they live here.
 
 // One Claude conversation the app started, from its own record of it rather than from Claude Code's
@@ -30,29 +31,40 @@ export type SessionList = { rows: SessionRecord[]; more: boolean };
 // How many rows the drawer asks for at first, and how many more each Load more adds.
 export const SESSION_PAGE_SIZE = 50;
 
-// The files the drawer lists and the viewer reads, by extension: markdown it renders, YAML and JSON it
-// shows formatted and foldable. Main refuses a read of anything else, and the viewer picks how to draw
-// a file from the same answer, so the two cannot disagree on what a doc is.
-export type DocKind = 'markdown' | 'yaml' | 'json';
-// The kinds the data viewer draws, highlighted and foldable.
-export type DataKind = Exclude<DocKind, 'markdown'>;
-const DOC_KINDS: Record<string, DocKind> = { '.md': 'markdown', '.yaml': 'yaml', '.yml': 'yaml', '.json': 'json' };
-// Each kind as a sentence names it, so a refusal lists the kinds docKind reads rather than a copy.
-export const DOC_KIND_NAMES: Record<DocKind, string> = { markdown: 'markdown', yaml: 'YAML', json: 'JSON' };
+// The drawer's tools, in the order its strip shows them, each with the key that opens the drawer on it
+// (drawer-actions.ts makes the key rows). A new tool is a row here, and its look in TOOL_LOOKS and what
+// it lists in drawer-view.ts.
+export const DRAWER_TOOLS = [
+  { id: 'sessions', label: 'Sessions', key: 'Ctrl+Shift+S' },
+  { id: 'explorer', label: 'Explorer', key: 'Ctrl+Shift+F' },
+] as const;
+export type DrawerToolId = (typeof DRAWER_TOOLS)[number]['id'];
 
-export function docKind(file: string): DocKind | null {
-  const extension = /\.[^./\\]+$/.exec(file.toLowerCase())?.[0];
-  return extension === undefined ? null : DOC_KINDS[extension] ?? null;
+const LANGUAGE_NAMES: Record<string, string> = { md: 'markdown', yml: 'yaml' };
+
+// What the viewer draws a text file as, by its name: `markdown` rendered, `yaml` and `json` foldable,
+// anything else highlighted as the language its extension names to highlight.js, or with none its
+// whole name, so a Makefile or a Dockerfile still reads as one. A name highlight.js does not know is
+// drawn as plain text.
+export function fileLanguage(file: string): string {
+  const name = baseName(file).toLowerCase();
+  const language = /\.([^.]+)$/.exec(name)?.[1] ?? name;
+  return LANGUAGE_NAMES[language] ?? language;
 }
 
-// A doc file the drawer lists: where it is, and the path the row prints, under the project's docs/
-// or, on the manager's page, under the home folder. `folder` marks a folder the manager's tree lists
-// before anything in it is read; a project's folders are read off its docs' paths.
-export type DocEntry = { path: string; name: string; folder?: true };
+// A file the Explorer lists: where it is, and the path the row prints, from the project's folder or,
+// on the manager's page, from the home folder. `folder` marks a folder the manager's tree lists before
+// anything in it is read; a project's folders are read off its files' paths.
+export type FileEntry = { path: string; name: string; folder?: true };
 
-// A doc's text for the viewer with its images carried inline as data URLs, by the address the doc
-// gives each, or why it was not read (errors-rule-2).
-export type DocReply = { text: string; images: Record<string, string> } | { refused: string };
+// What the viewer shows of a file: its text, with a markdown file's images carried inline as data
+// URLs by the address the file gives each; an image as a data URL; why it cannot be shown, binary or
+// too large; or why it was not read (errors-rule-2).
+export type ViewerReply =
+  | { text: string; images: Record<string, string> }
+  | { image: string }
+  | { unshown: string }
+  | { refused: string };
 
 // A refusal answered as a value (errors-rule-2); null is the thing having happened.
 export type DrawerReply = { refused: string } | null;
