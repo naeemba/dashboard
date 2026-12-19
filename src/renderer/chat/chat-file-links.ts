@@ -36,7 +36,14 @@ export function reportFolder(entry: DrawnEntry['entry'] | undefined): string | n
   return finishedReport(entry.text)?.folder || null;
 }
 
+// A call drawn with its result may have just written a file its summary names, so a "no such file"
+// main gave while it streamed is asked again.
+export function callDone(entry: DrawnEntry['entry'] | undefined): boolean {
+  return entry?.kind === 'tool' && entry.result !== null;
+}
+
 type Found = { node: Text; links: FileLink[] };
+type Group = { folder: string | null; recheck: boolean; found: Found[] };
 
 // Every text added to `log` from now on, read for paths. An entry is redrawn as it streams, so main's
 // answers are kept (chat-file-lookup.ts), and a text replaced while main was answering is let go. A
@@ -63,7 +70,7 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
   }
 
   new MutationObserver((records) => {
-    const byFolder = new Map<string | null, Found[]>();
+    const groups = new Map<string, Group>();
     for (const record of records) {
       for (const added of record.addedNodes) {
         if ((added instanceof Element ? added : added.parentElement)?.closest('a')) continue;
@@ -74,14 +81,17 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
         });
         if (found.length === 0) continue;
         // One look for the entry per added block, not per text in it.
-        const folder = reportFolder(entries().find((each) => each.element.contains(added))?.entry);
-        const group = byFolder.get(folder) ?? [];
-        group.push(...found);
-        byFolder.set(folder, group);
+        const entry = entries().find((each) => each.element.contains(added))?.entry;
+        const folder = reportFolder(entry);
+        const recheck = callDone(entry);
+        const name = `${recheck}\n${folder ?? ''}`;
+        const group = groups.get(name) ?? { folder, recheck, found: [] };
+        group.found.push(...found);
+        groups.set(name, group);
       }
     }
-    byFolder.forEach((found, folder) => lookup(
-      found.flatMap(({ links }) => links.map((each) => each.path)), folder, (known) => found.forEach((each) => link(each, known)),
+    groups.forEach(({ folder, recheck, found }) => lookup(
+      found.flatMap(({ links }) => links.map((each) => each.path)), folder, (known) => found.forEach((each) => link(each, known)), recheck,
     ));
   }).observe(log, { childList: true, subtree: true });
 }

@@ -13,7 +13,7 @@ describe('fileLookup', () => {
       return Promise.resolve(paths.map((each) => (exists.has(each) ? { ...file, file: `/p/${each}` } : null)));
     };
     const look = fileLookup(find, () => time);
-    const answers = (paths: string[]) => new Promise<Known>((resolve) => look(paths, '/p', resolve));
+    const answers = (paths: string[], recheck = false) => new Promise<Known>((resolve) => look(paths, '/p', resolve, recheck));
     return { asked, answers, wait: (milliseconds: number) => { time += milliseconds; } };
   }
 
@@ -35,6 +35,15 @@ describe('fileLookup', () => {
     exists.add('docs/export.md');
     wait(MISSING_FOR);
     expect((await answers(['docs/export.md']))('docs/export.md')).toEqual({ ...file, file: '/p/docs/export.md' });
+    expect(asked).toHaveLength(2);
+  });
+
+  it('asks again about a path answered null when its call is drawn with its result, inside MISSING_FOR', async () => {
+    const exists = new Set<string>();
+    const { asked, answers } = lookup(exists);
+    expect((await answers(['docs/export.md']))('docs/export.md')).toBeNull();
+    exists.add('docs/export.md');
+    expect((await answers(['docs/export.md'], true))('docs/export.md')).toEqual({ ...file, file: '/p/docs/export.md' });
     expect(asked).toHaveLength(2);
   });
 });
