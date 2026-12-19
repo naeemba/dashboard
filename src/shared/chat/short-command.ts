@@ -25,7 +25,10 @@ const baseName = (word: string): string => word.split('/').filter(Boolean).at(-1
 // given as its script, and its flags left out. Empty for a command that names nothing worth saying.
 function namingWords(command: string): string[] {
   // A `case`'s first branch shares its piece with the pattern: `case $1 in a) make` names `make`.
-  const words = wordsOf(command.replace(/^\s*case\b[^)]*\)/, '')).map((word) => word.replace(/^[({]+/, '')).filter((word) => word !== '' && !isRedirection(word));
+  // A redirection's target written as its own word (`> test.log`) goes with it.
+  const words = wordsOf(command.replace(/^\s*case\b[^)]*\)/, ''))
+    .map((word) => word.replace(/^[({]+/, ''))
+    .filter((word, index, all) => word !== '' && !isRedirection(word) && !/^\d*[<>]+$/.test(all[index - 1] ?? ''));
   // A bare number is the tail of a `2>&1`, which the splitter cuts at its `&`.
   if (CONDITIONS.has(words[0]) || /^\d+$/.test(words[0] ?? '')) return [];
   while (words.length > 0 && (LEADS.has(words[0]) || isAssignment(words[0]))) words.shift();

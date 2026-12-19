@@ -19,6 +19,7 @@ describe('shortCommand', () => {
     expect(shortCommand('[[ -f out.log ]] && pnpm build')).toBe('pnpm build');
     expect(shortCommand('case $1 in a) make;; esac')).toBe('make');
     expect(shortCommand('sleep 5 2>&1')).toBe('sleep 5 2>&1');
+    expect(shortCommand('pnpm test > test.log 2>&1')).toBe('pnpm test');
   });
 
   it('keeps at most four words', () => {
