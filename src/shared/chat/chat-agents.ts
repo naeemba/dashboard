@@ -13,7 +13,8 @@ import { isShellCommand, messageUsage, taskDetail, taskName, taskOrder, type Age
 // left the set of background tasks without one. A shell command's notification also gives its exit
 // code, in its summary, and the last line it printed, which main reads off its output file
 // (task-output-tail.ts); either is missing when the notification has not come or did not say.
-export type FinishedTask = ChatTask & { status: string; exitCode?: number; lastLine?: string };
+// `endedAt` is when it left the running tasks, in ms.
+export type FinishedTask = ChatTask & { status: string; endedAt: number; exitCode?: number; lastLine?: string };
 
 // How many agents' whole conversations the transcript keeps, the newest started: each holds its tools'
 // output, and a session that runs agents all day would hold every one of them for nobody.
@@ -133,11 +134,12 @@ function summaryOf(message: Record<string, unknown>): string {
 // The finished list after one task message, newest first. `running` and `after` are the strip's tasks
 // before and after the message (applyTaskMessage). A task the message ended joins the list; the
 // notification that follows an update's end fills in the final count and report.
-export function finishedAfter(finished: FinishedTask[], running: ChatTasks, after: ChatTasks, message: Record<string, unknown>): FinishedTask[] {
+export function finishedAfter(finished: FinishedTask[], running: ChatTasks, after: ChatTasks, message: Record<string, unknown>, now = Date.now()): FinishedTask[] {
   const left = running.filter((task) => !after.some((still) => still.id === task.id));
   const summary = summaryOf(message);
-  const closing = (task: ChatTask): FinishedTask => ({
+  const closing = (task: ChatTask | FinishedTask): FinishedTask => ({
     ...task, ...(messageUsage(message, task) ?? {}), summary: summary || task.summary, status: statusOf(message),
+    endedAt: 'endedAt' in task ? task.endedAt : now,
     ...(isShellCommand(task) && { exitCode: exitCodeOf(text(message.summary)), lastLine: text(message.last_line) || undefined }),
   });
   if (left.length > 0) return [...left.map(closing).reverse(), ...finished];

@@ -728,13 +728,13 @@ export const ACTIONS: readonly ActionEntry[] = [
     name: 'claude-attachments', description: 'Select the images attached to the prompt: the arrows walk them, Delete or Backspace removes one, Enter shows it, Escape goes back',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'attachments' }, mac: 'Alt+D', other: 'Alt+D',
   },
-  // The task strip's keys. Ctrl+B, the terminal's background key, is the board's mode key here (chat-decision-5).
+  // The task panel's keys. Ctrl+B, the terminal's background key, is the board's mode key here (chat-decision-5).
   {
-    name: 'claude-task-select', description: 'Pick the next running task in the strip, or none after the last',
+    name: 'claude-task-select', description: 'Pick the next row in the task panel, where the arrows walk and Enter opens; none after the last',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'task-select' }, mac: 'Alt+T', other: 'Alt+T',
   },
   {
-    name: 'claude-task-stop', description: 'Stop the task picked in the strip',
+    name: 'claude-task-stop', description: 'Stop the task picked in the task panel',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'task-stop' }, mac: 'Alt+X', other: 'Alt+X',
   },
   {

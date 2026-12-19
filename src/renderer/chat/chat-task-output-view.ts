@@ -1,5 +1,5 @@
 import { followAfter, readTaskOutput, type FinishedTask, type OutputRead, type TaskOutputRead } from '../../shared/chat/chat-agents';
-import { taskName, type ChatTask } from '../../shared/chat/chat-tasks';
+import { taskCommand, taskName, type ChatTask } from '../../shared/chat/chat-tasks';
 import { failureText } from '../../shared/errors/failure';
 import { viewerOverlay, type ClosedBy } from '../app/overlay';
 import { nearBottom } from './chat-scroll';
@@ -17,7 +17,7 @@ export type OutputPorts = {
 
 // A background shell command's or a Monitor's output over the screen, the end the session keeps, asked
 // again each second while the task runs so it follows the command with its last lines in view, and
-// once more after it ends, under the command it runs when its row is named for its call's description.
+// once more after it ends, under the whole command line it runs, which its row says in a few words.
 // Escape closes it. What one read shows and whether to ask again are
 // readTaskOutput's and followAfter's; this keeps the sheet and the timer.
 export async function openTaskOutput(task: ChatTask | FinishedTask, ports: OutputPorts): Promise<void> {
@@ -38,7 +38,7 @@ export async function openTaskOutput(task: ChatTask | FinishedTask, ports: Outpu
   title.textContent = `${name} · ${task.kind}`;
   const output = document.createElement('pre');
   output.className = 'chat-task-output';
-  const command = task.call?.command;
+  const command = taskCommand(task);
   const commandLine = command ? [Object.assign(document.createElement('pre'), { className: 'chat-task-command', textContent: `$ ${command}` })] : [];
   sheet.append(title, ...commandLine, output);
 
