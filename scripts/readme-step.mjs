@@ -19,10 +19,14 @@ const pullRequest = () => {
   return found.status === 0 ? JSON.parse(found.stdout) : undefined;
 };
 
-const refusal = branchReadmeRefusal(filesChangedAgainstMain(git), pullRequest, (base) => [
-  ...filesCommittedOnlyOnHead([mainMergeBase(git), `origin/${base}`]),
-  ...filesChangedSince('HEAD', git),
-]);
+// A file put back to the base branch's version is not the branch's own, as in CI's check.
+const ownFiles = (base) => {
+  const sinceBase = new Set(filesChangedSince(`origin/${base}`, git));
+  return [...filesCommittedOnlyOnHead([mainMergeBase(git), `origin/${base}`]), ...filesChangedSince('HEAD', git)]
+    .filter((file) => sinceBase.has(file));
+};
+
+const refusal = branchReadmeRefusal(filesChangedAgainstMain(git), pullRequest, ownFiles);
 if (refusal) {
   console.error(refusal);
   process.exit(1);

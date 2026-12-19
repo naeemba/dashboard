@@ -79,6 +79,14 @@ it('leaves out a file the pull request changed and put back', () => {
   expect(filesThePullRequestChanges('main', folder)).toEqual(['src/quick-open.ts']);
 });
 
+it('leaves out a file its base branch changed and the pull request changed and put back', () => {
+  stackedPullRequest(() => {
+    commit('src/explorer.ts', 'quick open edit');
+    commit('src/explorer.ts', 'explorer');
+  });
+  expect(filesThePullRequestChanges('main', folder)).toEqual(['src/quick-open.ts']);
+});
+
 it('fails loudly in CI when main was not fetched, rather than answering no files', () => {
   stackedPullRequest();
   expect(() => filesChangedSinceMain('origin/main', folder)).toThrow('No merge base with origin/main');

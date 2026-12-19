@@ -139,8 +139,8 @@ that range touched `README.md`: it lists those pull requests and what made each 
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
 nothing (workflow-decision-18). The README workflow asks the same of each pull request, on the
 files its own commits change, those on neither main nor its base branch, merges left out
-(`filesCommittedOnlyOnHead`) and still changed against main, so a stacked one answers for its own
-files, not its stack's, and a change a later commit put back does not count. The
+(`filesCommittedOnlyOnHead`) and still changed against main and its base branch, so a stacked one
+answers for its own files, not its stack's, and a change a later commit put back does not count. The
 README is written before the merge: add the `readme-ok` label to one that needs none
 (workflow-decision-20). It waits while CI is still running on that commit, and stops as soon as a
 run has failed. It dispatches Release with the bump, watches the run, and once the release is
