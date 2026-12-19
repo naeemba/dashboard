@@ -55,7 +55,7 @@ describe('a review whose agent ends at work', () => {
   it('is restarted from the first round when no thread is posted yet', async () => {
     const { sweep, log } = await reviewing('none');
     await sweep.agentEnded('0:0', KILLED);
-    expect(log.started[1].prompt).toContain('args `"12"`');
+    expect(log.started[1].prompt).toContain('args `12`');
   });
 
   it('stops at the second death and tells main', async () => {

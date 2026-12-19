@@ -150,9 +150,9 @@ const readmeOkLabel = 'readme-ok';
 // How pullRequestReadmeRefusal opens, which scripts/check.mjs finds it by in `pnpm readme`'s output.
 export const README_UNCHANGED = 'README.md is unchanged';
 
-// Why a pull request, by the files it changes against its base and the labels it carries, waits on
-// README.md, or '' when it need not: the release's question (readmeRefusal) asked before the merge,
-// where the README is cheapest to write. Asked by .github/workflows/readme.yml.
+// Why a pull request, by the files it changes itself since main's merge base and the labels it
+// carries, waits on README.md, or '' when it need not: the release's question (readmeRefusal) asked
+// before the merge, where the README is cheapest to write. Asked by .github/workflows/readme.yml.
 export function pullRequestReadmeRefusal(files, labels) {
   if (labels.includes(readmeOkLabel) || files.includes('README.md')) return '';
   const kinds = userFacingKinds(files);
@@ -161,4 +161,16 @@ export function pullRequestReadmeRefusal(files, labels) {
     `${README_UNCHANGED}, and this pull request changes what a person sees or runs (${kinds.join(', ')}). ` +
     `Update README.md here, or add the ${readmeOkLabel} label if it needs nothing (the release still asks, and --readme-ok answers it there).`
   );
+}
+
+// `pnpm readme`'s answer, the one CI would give: `pullRequest()` (labels and base branch, undefined
+// with none) and `ownFiles(base)` (the files the branch's own commits and its uncommitted changes
+// touch) are asked only when `stackFiles`, what it changes against main, holds a user-facing file.
+// A README.md the base branch changed does not count for this branch, and neither does a file its
+// commits changed and put back, so `ownFiles` is narrowed to `stackFiles`.
+export function branchReadmeRefusal(stackFiles, pullRequest, ownFiles) {
+  if (pullRequestReadmeRefusal(stackFiles.filter((file) => file !== 'README.md'), []) === '') return '';
+  const found = pullRequest();
+  if (found === undefined) return pullRequestReadmeRefusal(stackFiles, []);
+  return pullRequestReadmeRefusal(ownFiles(found.base).filter((file) => stackFiles.includes(file)), found.labels);
 }

@@ -70,9 +70,10 @@ it told nothing apart anyway. Leave `version` alone in a card's pull request;
 move it only when cutting a release.
 
 CI enforces it: on a pull request, `scripts/version-unchanged.mjs` compares the
-merge commit's `version` with its base's and fails the run when they differ,
-naming both. A branch behind a release passes, since its merge takes the base's
-number. Release's own commit goes straight to main, where the step is skipped.
+merge commit's `version` with main's merge base's and fails the run when they
+differ, naming both. A branch behind a release passes, since its merge takes the
+base's number; so does a stacked one that merged a release its base has not.
+Release's own commit goes straight to main, where the step is skipped.
 
 ## workflow-rule-4: A test's folder comes from temporaryFolder()
 
@@ -138,10 +139,13 @@ Card files leaked into 12+ pull request diffs over 30 sessions; the 60 merged on
 carried their own card, from when a worker moved it in its branch.
 
 CI enforces it: on a pull request, `scripts/board-unchanged.mjs` lists the files the merge commit
-changes against its base and fails the run when any is under `.dashboard/board/` or is the old
-`board.json` (still read, so a stale copy brings back deleted cards), naming them and giving the
+changes against main's merge base (`scripts/main-base.mjs`), whatever the pull request's own base,
+and fails the run when any is under `.dashboard/board/` or is the old `board.json` (still read, so
+a stale copy brings back deleted cards), naming them and giving the
 `git restore` from the merge-base that leaves the branch with no board change. Restoring from
 `origin/main` instead leaves a copy of main's board as of the fetch, which conflicts the next time
 main moves one of those cards. `git log` shows no pull request that needed one; the seeded
 `.dashboard/CLAUDE.md` and `README.md` are changed by pull requests on purpose (#317) and sit
-outside the folder, so nothing is exempt.
+outside the folder, so nothing is exempt. It compared with the pull request's base until #654,
+stacked on #653's branch: main's newer card files, carried in by the stack's merge of main, read as
+the pull request's own, and the hint said to leave the board to the feature branch.

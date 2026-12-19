@@ -5,7 +5,8 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-14T12:57:50.850Z",
-  "updatedAt": "2026-12-14T12:57:50.850Z",
-  "column": "Backlog",
-  "order": 4
+  "updatedAt": "2026-12-19T20:31:28.468Z",
+  "branch": "settings-saves-from-the-window-can-put-back",
+  "column": "Doing",
+  "order": 5
 }
