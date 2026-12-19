@@ -15,3 +15,16 @@ the only door an agent restarts the app through, and it is refused unless a
 new build is installed over the running one. From 2026-12-16 to 2026-12-18 the
 app restarted onto a new install by itself; 2.78.0's release restarted it under
 working agents and ended their jobs.
+
+## updates-rule-2: On Linux a restart never goes through app.relaunch()
+
+**The app restarts itself on Linux through a detached shell it spawns, which
+waits for it to exit and then starts it again (`src/main/update/relaunch.ts`),
+never through Electron's `app.relaunch()`.** Electron starts its relauncher
+through Chromium's `LaunchProcess`, which sets `PR_SET_NO_NEW_PRIVS` on it, and
+the new app inherits the flag, as does every pane host, shell and agent it
+starts. After 2.78.0's restart (2026-12-18), `sudo` failed in every terminal of
+the app: "The 'no new privileges' flag is set, which prevents sudo from running
+as root." The flag is inherited and cannot be cleared: an app started that way
+keeps it through every restart it makes, and only a quit and a launch from
+outside the app clears it.

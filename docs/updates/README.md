@@ -22,7 +22,9 @@ settings row says. Its rows depend on where the update is:
   then asks to quit. The swap and the relaunch run only once the quit question
   is answered Quit; Cancel leaves the install as it was, the next quit is just a
   quit, and the row is still there. An update restarts the app only when you
-  pick this row; nothing restarts it on its own (updates-rule-1).
+  pick this row; nothing restarts it on its own (updates-rule-1). On Linux the
+  relaunch is a shell the app spawns, so `sudo` still works in its terminals
+  afterwards (updates-rule-2).
 - **What's new** shows the release's notes in the what's-new popup; Enter on a
   line opens the release page.
 - **Replace the terminals on another version** is there while the terminals

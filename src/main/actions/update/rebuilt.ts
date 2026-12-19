@@ -14,7 +14,7 @@ type UpdateRebuiltPorts = {
   // install; and now, null when nothing is there, as between rebuild.sh's two renames.
   launched: number | null;
   installed(): number | null;
-  // True once restart() ran: Electron starts one instance per app.relaunch() once this one exits.
+  // True once restart() ran: each relaunch starts one instance once this one exits.
   restarting(): boolean;
   restart(): void;
 };
