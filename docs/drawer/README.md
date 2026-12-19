@@ -66,8 +66,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   again steps to its first row. Given an open folder, when you press Left or
   Enter, then it closes; Left on a row inside one steps to that folder.
 - Given a file inside a closed folder, when you type part of its path, then it
-  is listed, flat, by its whole path; Left and Right move the caret in the
-  filter.
+  is listed, flat, by its whole path, in quick open's order (`file-match.ts`,
+  docs/keys); Left and Right move the caret in the filter.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown, full screen, over the drawer: tables, highlighted
   code, and images the file points at inside the project.
