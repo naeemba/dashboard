@@ -19,7 +19,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Lists and resume: `drawer-files.ts` (the Explorer's files, the viewer's read,
   the secrets rule), `drawer-ipc.ts`, `drawer.ts`, `measured-memory.ts` (the
   memory files the context popup may open)
-- On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`, `drawer.css`
+- On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
+  `open-in-viewer.ts` (a read file shown by kind, and the Claude screen's file
+  links opened through it), `drawer.css`
 - Text other than markdown: `data-folds.ts` (lines, folds, keys),
   `data-viewer.ts` (also the manager log's entry popup, which hands it a copy
   key)

@@ -412,7 +412,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   // Alt+O, for open, in the Alt family with the other pane keys. The cost in the pane is whatever the
   // shell does with Esc O, the same cost Alt+F and Alt+N already pay.
   {
-    name: 'terminal-file-hints', description: 'Open a file path on the pane in nvim',
+    name: 'terminal-file-hints', description: 'Open a file path on the pane in nvim, or one on a Claude screen in the viewer',
     group: 'terminals', scope: 'terminals',
     action: { kind: 'terminal-file-hints' }, mac: 'Alt+O', other: 'Alt+O',
   },
@@ -690,7 +690,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   },
   // Alt+G, for go. Alt+L would read better, but this screen also hears the terminals' Alt+L to the workers.
   {
-    name: 'claude-link', description: 'Follow the selected entry\'s next link: a pane link lands on the pane, a web link opens in the browser',
+    name: 'claude-link', description: 'Follow the selected entry\'s next link: a pane link lands on the pane, a file link opens in the viewer, a web link opens in the browser',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'link' }, mac: 'Alt+G', other: 'Alt+G',
   },
   {
