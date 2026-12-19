@@ -300,6 +300,9 @@ given (`LIGHT_RUNS`) says the same.
 
 ## jobs-decision-14: job run takes a targeted run it knows, and a project with no known check is told so
 
+Its refusal of a line beside a targeted run, and its answer to a command of no kind the queue knows,
+were replaced on 2026-12-19 by jobs-decision-16.
+
 Asked by the retro of 2026-12-06 to 2026-12-07, from the session logs and the friction log. Three
 refusals ran in circles. `npx tsc --noEmit -p . && npx eslint features/budgets/BudgetsView.test.tsx`
 was refused four times in 71 s, by the guard and then three times by job run (one an identical
