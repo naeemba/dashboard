@@ -40,7 +40,7 @@ export function settingsActions(table: Channels, main: SettingsWritePorts & Sett
   const save = (settings: Settings): void => {
     void write.call({ settings }).then((answer) => {
       if (isRefused(answer)) main.warn(answer.refused);
-      main.tell(settings, isRefused(answer) ? main.pickShell(settings) : answer.shellCommand);
+      main.tell(settings, main.pickShell(settings));
     });
   };
   return { write, save };

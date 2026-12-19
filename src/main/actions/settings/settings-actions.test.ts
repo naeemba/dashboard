@@ -18,9 +18,11 @@ describe('settingsActions', () => {
     const handlers = new Map<string, (screen: unknown, settings: unknown) => Promise<unknown>>();
     const table = { handle: (channel: string, handler: never) => { handlers.set(channel, handler); } } as unknown as Channels;
     const warned: string[] = [];
+    const told: unknown[] = [];
     const doors = settingsActions(table, {
       file, isMac: false, current: () => defaultSettings(false), warn: (message) => { warned.push(message); },
-      writeFile: (next) => writeSettings(file, next, false), pickShell: () => 'zsh', keep: () => {}, tell: () => {},
+      writeFile: (next) => writeSettings(file, next, false), pickShell: () => 'zsh', keep: () => {},
+      tell: (settings) => { told.push(settings); },
     });
     const refused = `${file} not written: it links to ${join(folder, 'gone', 'settings.json')}, whose folder is not there`;
 
@@ -29,6 +31,8 @@ describe('settingsActions', () => {
     doors.save(defaultSettings(false));
     await new Promise((resolve) => setImmediate(resolve));
     expect(warned).toEqual([`${refused}; the change holds until the app restarts`]);
+    // Refused, it still holds in this run, so the window's copy follows it.
+    expect(told).toEqual([defaultSettings(false)]);
   });
 
   // A joined screen's address is saved by main, not the window: untold, the window's next save (a zoom
