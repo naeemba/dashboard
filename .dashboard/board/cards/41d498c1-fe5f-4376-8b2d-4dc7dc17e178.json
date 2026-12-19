@@ -1,0 +1,11 @@
+{
+  "id": "41d498c1-fe5f-4376-8b2d-4dc7dc17e178",
+  "title": "job run takes any heavy command; one it does not know as a check is judged by auto mode, not pre-approved",
+  "notes": "Today `job run` refuses anything that is not a suite, build, typecheck or lint it knows (\"not a whole suite, build, typecheck or lint the job queue knows ... run it in your own call\"). So a heavy one-off command has no door: the agent runs it in its own Bash call, under its session's memory cap. On 2026-12-19 main ran `codegraph index` for new-crm that way, the kernel killed it at main's 4G scope cap (3.3G), and the index was left truncated. Friction entry from main-dashboard, same day.\n\nThe refusal exists for a real reason (jobs-decision-6): the `job` command is allowed with no auto mode verdict (dispatch.ts), so the queue must not run an arbitrary line minutes later with nobody judging it (`job run -- 'pnpm check && git push --force origin main'`).\n\nThe user agreed on this design:\n- A command the queue knows as a check (`runsHeavy` and `onlyChecks` as today) stays pre-approved, exactly as now.\n- Any other command is accepted too, but that `job run` call is not pre-approved: it goes through auto mode's normal review of the Bash call, which sees the quoted command. Approved, it runs in the queue under the queue's memory and load budget (jobs.memoryGigabytes, slots). Denied, it is what running it directly would have been.\n- The never-ending runs jobs-decision-6 refuses (dev servers, watchers) stay refused.\n- The refusal text and the main and worker instructions (\"A check of no kind the queue knows ... runs in your own call too: job run refuses it\") change to send heavy unknown commands to the queue.\n\nDone when: `job run -- 'codegraph index .'` is accepted and runs as a job; a known check is still allowed with no verdict; an unknown command's call is left to auto mode (test the decision in the module that makes it); the docs (docs/jobs decisions and README, and the system prompt lines) say so. Record it as a new jobs decision.\n\nAfter it ships, main re-runs new-crm's `codegraph index` through the queue.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-19T16:10:49.514Z",
+  "updatedAt": "2026-12-19T16:10:49.514Z",
+  "column": "Backlog",
+  "order": 9
+}
