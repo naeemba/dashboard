@@ -70,6 +70,15 @@ it('still names a card the stacked pull request changes itself', () => {
   expect(filesChangedSinceMain('main', folder)).toContain('.dashboard/board/cards/0f879bd4.json');
 });
 
+it('leaves out a file the pull request changed and put back', () => {
+  stackedPullRequest(() => {
+    commit('src/help.ts', 'a row');
+    git('rm', '-q', 'src/help.ts');
+    git('commit', '-q', '-m', 'revert');
+  });
+  expect(filesThePullRequestChanges('main', folder)).toEqual(['src/quick-open.ts']);
+});
+
 it('fails loudly in CI when main was not fetched, rather than answering no files', () => {
   stackedPullRequest();
   expect(() => filesChangedSinceMain('origin/main', folder)).toThrow('No merge base with origin/main');

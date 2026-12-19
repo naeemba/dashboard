@@ -37,8 +37,11 @@ export function filesCommittedOnlyOnHead(excluded, cwd) {
 }
 
 // The files a pull request's merge commit (HEAD^1 its base branch) changes itself, for the README
-// check, whose label is read from that pull request alone.
-export const filesThePullRequestChanges = (mainReference, cwd) =>
-  filesCommittedOnlyOnHead([mainReference, 'HEAD^1'], cwd);
+// check, whose label is read from that pull request alone. Only those it still changes against main:
+// the log also lists a file one commit changed and a later one put back.
+export function filesThePullRequestChanges(mainReference, cwd) {
+  const changed = new Set(filesChangedSinceMain(mainReference, cwd));
+  return filesCommittedOnlyOnHead([mainReference, 'HEAD^1'], cwd).filter((file) => changed.has(file));
+}
 
 export const fileAtMainBase = (mainReference, file, cwd) => git(cwd, 'show', `${mainBase(mainReference, cwd)}:${file}`);
