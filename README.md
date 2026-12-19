@@ -284,8 +284,10 @@ launch.
 The board is a folder in the project, `.dashboard/board/`, one file per card, with a `README.md` and
 a `CLAUDE.md` describing the format; the notes sit beside it in `.dashboard/notes.md`. Committing
 them is your call — nothing touches `.gitignore`. Every change is written straight to disk; there is
-no save key. A card file that no longer parses is set aside as `<id>.json.broken` and the status bar
-says so.
+no save key. A card is a Markdown page with YAML front matter that reads on GitHub, named by its
+short id and title, with finished ones under `archive/<YYYY-MM>/`; a card kept as JSON by an older
+build is read, and converted on the next write. A card file that no longer parses is
+set aside under its own name plus `.broken` and the status bar says so.
 
 A `.dashboard/worker-brief.md` you write is added to the instructions of every worker started in the
 project, for the rules each brief would otherwise repeat (the shell, the package manager, what

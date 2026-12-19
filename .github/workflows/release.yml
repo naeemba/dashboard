@@ -28,7 +28,37 @@ permissions:
   contents: write
 
 jobs:
+  # The board cards that reached Done since the last release. Read with the yaml package
+  # (board-decision-11), so in a job of its own: no token, read-only, no credentials left in the clone,
+  # and nothing it runs can reach the steps that push.
+  cards:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      previous: ${{ steps.cards.outputs.previous }}
+      cards: ${{ steps.cards.outputs.cards }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # Every tag, to find the last release.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - id: cards
+        run: |
+          # The last release that is not a pre-release, so a release's notes cover every pull request
+          # since the one before it, rc tags included. Only one this commit descends from: a re-run after
+          # the push finds this release's own tag in the clone, on the release commit after this one,
+          # and comparing a release with itself gives empty notes.
+          previous=$(git tag --list 'v*' --sort=-v:refname --merged HEAD | grep -v -- - | head -n 1 || true)
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          cards=$(node scripts/release-notes-step.mjs done-cards "$previous")
+          echo "cards=$cards" >> "$GITHUB_OUTPUT"
+
   prepare:
+    needs: cards
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -61,15 +91,15 @@ jobs:
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - id: notes
         name: Write the notes
+        env:
+          PREVIOUS: ${{ needs.cards.outputs.previous }}
+          CARDS: ${{ needs.cards.outputs.cards }}
         run: |
-          # The last release that is not a pre-release, so a release's notes cover every pull request
-          # since the one before it, rc tags included. Never this release's own tag: a re-run after the
-          # push finds it in the clone, and comparing a release with itself gives empty notes.
-          previous=$(git tag --list 'v*' --sort=-v:refname | grep -v -- - | grep -vxF "$TAG" | head -n 1 || true)
           gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
-            ${previous:+-f previous_tag_name="$previous"} --jq .body > "$RUNNER_TEMP/notes.md"
+            ${PREVIOUS:+-f previous_tag_name="$PREVIOUS"} --jq .body > "$RUNNER_TEMP/notes.md"
           # The titles of the board cards that reached Done since that release, above GitHub's list.
-          node scripts/release-notes-step.mjs whats-new "$previous" "$RUNNER_TEMP/notes.md"
+          printf '%s' "$CARDS" > "$RUNNER_TEMP/cards.json"
+          node scripts/release-notes-step.mjs whats-new "$RUNNER_TEMP/cards.json" "$RUNNER_TEMP/notes.md"
           { echo 'notes<<END_OF_NOTES'; cat "$RUNNER_TEMP/notes.md"; echo END_OF_NOTES; } >> "$GITHUB_OUTPUT"
       - name: Commit and tag the release
         if: github.event_name == 'workflow_dispatch'

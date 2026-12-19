@@ -5,7 +5,8 @@ Settled questions. Read the entry before re-litigating it.
 ## board-decision-1: One file per card
 
 **The board is `.dashboard/board/`: `columns.json` lists the columns in order,
-and `cards/<id>.json` holds one card with its `column` and its `order`.**
+and `cards/<id>.json` holds one card with its `column` and its `order`.** A card's file is
+named and kept as board-decision-11 says; `cards/<id>.json` is read forever.
 `board.json` was in 82 of 115 conflicted merges (`docs/review/2026-11-01.md`
 W1): every card branch rewrote the one file, so two branches each moving their
 own card conflicted on it. Now adding a card adds a file and moving one rewrites
@@ -398,3 +399,95 @@ still comes up selected, but only from t, which asks for exactly that box, and
 o, the window's old key, is gone so the window has one key. What it costs: a
 rename is t, not Enter, and the window is one keystroke further from a rename
 than the old box was.
+
+## board-decision-11: A card is a Markdown page named for its title, a finished one archived by month
+
+Amends board-decision-1's `cards/<id>.json`. The research, with a source for
+every claim about another project, is the first comment on card e7a4e63b.
+
+**Where.** An open card is `cards/<id8>-<slug>.md`; a Done or Cancelled one is
+`archive/<YYYY-MM>/<id8>-<slug>.md`, by the month it finished. `<id8>` is the
+id's first eight characters, the short id people already type, so a name finds
+by prefix. The card is the `id` in the file, never its name: a slug left stale
+by a retitle is cosmetic. `cards/` was 625 files named by uuid, 613 of them
+finished, unreadable as a GitHub listing and a month from its 1,000-file cap.
+
+**What.** YAML front matter holding every field but the notes and the comments,
+in a fixed order (id, title, column, order, priority, parent, branch,
+pullRequest, createdAt, updatedAt, finishedAt, then any other by name), written by `yaml`
+with `lineWidth: 0`: the same card is always the same bytes, so a write still
+skips every unchanged card by comparing them. Then the notes, then each comment
+under a line `<!-- comment <at> -->`, with one blank line either side. GitHub
+draws the front matter as a table and hides the marker.
+
+**The marker rule.** Notes and comments are text, never read as Markdown: only
+a line that is exactly a marker splits them. A line of text that would read as
+a marker, or as one escaped (any number of `\` before it), is written with one
+`\` more and read with one fewer, so any text comes back as it was. An `at` that
+is not a plain timestamp goes in as a JSON string with `>` escaped. The blank
+lines are the writer's: it adds exactly one and the reader takes exactly one,
+so a note that starts or ends blank keeps it. Text is kept byte for byte, `\r`
+included. A file whose front matter opens with a CRLF line is one a Windows
+checkout converted (`core.autocrlf`, in a project with no `.gitattributes` for
+it), and is read as the LF file it was written as. A
+`## Comments` heading, the research's first idea, was rejected: a note may hold
+one. A lone UTF-16 surrogate, which is not text, is written as U+FFFD in a note
+and kept escaped in the front matter.
+
+**Two files, one id.** A write stopped between a card's new file and its old
+one's removal, or a branch bringing back a file main replaced, leaves two. The
+one with the later `updatedAt` is the card, as card merging judges (board-merge.ts);
+on a tie the Markdown one, which a conversion writes before it removes the JSON;
+then the first by path. The next write removes the other.
+
+**The name.** The slug is the title's ASCII words, lower case, accents dropped,
+cut at a word to at most 60 characters; a title with no ASCII letter gives the short
+id alone. ASCII so the name is the same on every file system: macOS stores
+accented names decomposed. Two cards sharing their first eight characters are
+both named by the full id, so neither name depends on which card was written
+first. A name another card already took, which only hand-written ids reach, is
+the full id alone, then the full id and `.2`, `.3` until one is free. The name
+is `card-file.mjs`'s, with the format.
+
+**When it finished.** The archive month comes from `finishedAt`, which only the
+card's file holds: the writer sets it for a card in Done or Cancelled, from the
+file's own `finishedAt`, else the card's `updatedAt` (the move into Done stamps
+it), else `createdAt`, else now, and drops it for an open card. So an edit to a
+finished card, which ages `updatedAt`, leaves it in its month, and a card that
+comes back out and finishes again files under its new month. A card finished
+before the field existed gets its last change's month on conversion. The board
+in memory never holds it, so a card taken out of Done cannot carry an old one
+back in.
+
+**One release reads before any writes.** The build that brings the reader
+(card 77a09788) writes a new card as JSON and a card it found in Markdown back
+as Markdown where it is, so it makes no file an older build cannot read and
+never undoes a newer build's conversion. The next (card ba6b402a) writes every
+card as Markdown at its path on every write, so its first write converts the
+whole board in one commit, through the same publish to origin's main as any
+board change, and removes the JSON after the Markdown is written. A branch cut
+before it holds the JSON unchanged, and merges with the conversion either way
+with no conflict. The format is `card-file.mjs`, plain JavaScript, because the
+release notes read cards at the last tag with the same code (`cards-at.mjs`): a
+second copy of the parser would drift, and the first release after the move
+would list every Done card as new. The release reads them in a job of its own,
+read-only and with no token, installing packages with `--ignore-scripts`: no
+package's code runs where the push does.
+
+**Not taken.** A folder per column: every move would be a rename, many times a
+day, and renaming a column would rename every card in it. A generated index
+page: a whole-board file again, the thing board-decision-1 removed; it is safe
+only written on origin's tip, a main that refuses pushes would keep it
+uncommitted, and the slugged `cards/` listing already reads as a list. A
+sequential number in the name: two branches take the same one (Backlog.md,
+kanban-md and log4brains all pay for it). One file per comment: three times the
+files, and comments already merge through `rebaseBoardChange`, not git.
+
+**Speed.** Parsing YAML for 635 cards took a read 65 ms, against 6 ms for the
+same cards as JSON, and writing them all as YAML a write about as long. So
+`board-files.ts` keeps each file's parsed card while its bytes stay the same,
+and each card's page while its fields stay the same: a read in the app is back
+to 5 ms and a write that changes one card to 11 ms. A `board` command, a new
+process, pays the cold cost once. The release notes read a ref's cards with one
+`git show` per card, 1.2 s for 635 cards in a job that runs twice per release:
+left as it is.
