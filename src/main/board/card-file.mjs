@@ -3,7 +3,7 @@ import { parse, stringify } from 'yaml';
 // A card file's bytes and the record they hold, in either format (board-decision-11). Plain JavaScript
 // so scripts/cards-at.mjs reads cards at a tag with this same code: a second copy of the
 // format there would drift, and the first release after it did would list every Done card as new.
-// Where the files sit on disk, and which one is written, is board-files.ts's.
+// Listing, reading and writing the files is board-files.ts's.
 //
 // - `cards/<id>.json`: the format every card was written in until board-decision-11, read forever.
 // - `cards/<id8>-<slug>.md` for an open card and `archive/<YYYY-MM>/<id8>-<slug>.md` for a finished
@@ -13,7 +13,7 @@ import { parse, stringify } from 'yaml';
 export const CARDS_FOLDER = 'cards';
 export const ARCHIVE_FOLDER = 'archive';
 const JSON_SUFFIX = '.json';
-const MARKDOWN_SUFFIX = '.md';
+export const MARKDOWN_SUFFIX = '.md';
 
 // Paths relative to the board folder, always with `/`. Anything else beside them (the temporary file
 // replaceFile writes, a `.broken` one set aside, a README) is not a card.
@@ -25,6 +25,12 @@ export function isCardPath(path) {
 
 export function isMarkdownCardPath(path) {
   return path.endsWith(MARKDOWN_SUFFIX);
+}
+
+// The id goes through encodeURIComponent, so a hand-written id with a `/` in it names a file in this
+// folder and never one somewhere else. cardFromFile decodes it.
+export function cardFileName(id) {
+  return `${encodeURIComponent(id)}${JSON_SUFFIX}`;
 }
 
 function isRecord(value) {

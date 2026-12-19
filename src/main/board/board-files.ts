@@ -5,7 +5,7 @@ import { replaceFile } from '../app/replace-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
 import type { Column } from '../../shared/board/board';
 import { cardOrders, storedOrder } from './card-order';
-import { ARCHIVE_FOLDER, CARDS_FOLDER, cardFromFile, cardToMarkdown, isCardPath, isMarkdownCardPath, newestCards, type CardFile } from './card-file.mjs';
+import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFile, cardToMarkdown, isCardPath, isMarkdownCardPath, newestCards, type CardFile } from './card-file.mjs';
 
 // The board as files on disk: `.dashboard/board/columns.json` for the columns and their order, and one
 // file per card, holding the card, its column and its place in it. What a card means is board-store.ts's;
@@ -23,8 +23,7 @@ import { ARCHIVE_FOLDER, CARDS_FOLDER, cardFromFile, cardToMarkdown, isCardPath,
 
 export const BOARD_FOLDER = 'board';
 const COLUMNS_FILE = 'columns.json';
-const CARD_SUFFIX = '.json';
-const MARKDOWN_BROKEN_SUFFIX = `.md${BROKEN_SUFFIX}`;
+const MARKDOWN_BROKEN_SUFFIX = `${MARKDOWN_SUFFIX}${BROKEN_SUFFIX}`;
 // What the folder holds, before board-store.ts decides what any of it means. `text` is every byte that
 // was read, for the ids a card written without one is given — the same for the same files. brokenFiles
 // is every file that did not parse: where this read set it aside, or, without salvage, where it still is.
@@ -34,12 +33,6 @@ export type StoredBoard = {
   text: string;
   brokenFiles: string[];
 };
-
-// The id goes through encodeURIComponent, so a hand-written id with a `/` in it names a file in this
-// folder and never one somewhere else.
-function cardFileName(id: string): string {
-  return `${encodeURIComponent(id)}${CARD_SUFFIX}`;
-}
 
 // The card files, by path relative to the folder and in path order, so a snapshot of the same files is
 // the same string.
