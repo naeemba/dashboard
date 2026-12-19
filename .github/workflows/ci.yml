@@ -12,23 +12,23 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@v4
         with:
           # The version and board checks compare with main's merge base, which needs main's history: a
-          # stacked pull request's first parent is another branch (scripts/main-base.mjs).
-          fetch-depth: 0
+          # stacked pull request's first parent is another branch (scripts/main-base.mjs). Commits and
+          # trees are enough; the one blob read, package.json, is fetched when asked.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 2 }}
+          filter: blob:none
       # workflow-rule-3, before the install; the runner's own node is enough.
       - name: Refuse a moved version
         if: github.event_name == 'pull_request'
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: node scripts/version-unchanged-step.mjs "$DEFAULT_BRANCH"
       # workflow-rule-7: every board write lands on main by itself, so a card file here leaked in.
       - name: Refuse the board's files
         if: github.event_name == 'pull_request'
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: node scripts/board-unchanged-step.mjs "$DEFAULT_BRANCH"
       # Version from packageManager; before setup-node, whose pnpm cache needs it.
       - uses: pnpm/action-setup@v4

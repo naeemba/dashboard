@@ -1,5 +1,4 @@
-// CI's way into board-unchanged.mjs, run on the pull request's merge commit with the repository's
-// default branch, where every board write lands, whatever the pull request's own base:
+// CI's way into board-unchanged.mjs, run on the pull request's merge commit:
 //   node scripts/board-unchanged-step.mjs "$DEFAULT_BRANCH"
 /* global process, console */
 import { boardRefusal } from './board-unchanged.mjs';

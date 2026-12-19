@@ -134,8 +134,9 @@ too when a pull request merged since the last release tag changed a key or actio
 screen or manager tab, the help dialog, a command verb or MCP tool, or the install, and nothing in
 that range touched `README.md`: it lists those pull requests and what made each one user-facing.
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
-nothing (workflow-decision-18). The README workflow asks the same of each pull request, so the
-README is written before the merge: add the `readme-ok` label to one that needs none
+nothing (workflow-decision-18). The README workflow asks the same of each pull request, on the
+files it changes against main's merge base as `pnpm readme` does, so the README is written before
+the merge: add the `readme-ok` label to one that needs none
 (workflow-decision-20). It waits
 while CI is still running on that commit, and stops as soon as a run has failed. It dispatches
 Release with the bump, watches the run, and once the release is published stops if an app is running

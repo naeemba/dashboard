@@ -1,16 +1,17 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { git as gitIn, useGitTestEnvironment } from '../src/main/board/create-task-git-fixture';
 import { temporaryFolder } from '../src/main/testing/temporary-folder';
-import { filesChangedSinceMain, mainBase } from './main-base.mjs';
+import { fileAtMainBase, filesChangedSinceMain } from './main-base.mjs';
+
+useGitTestEnvironment();
 
 const card = '.dashboard/board/cards/c335c842.json';
 let folder = '';
-const git = (...args) =>
-  execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: folder, encoding: 'utf8' }).trim();
+const git = (...args) => gitIn(folder, ...args);
 const write = (file, text) => {
-  mkdirSync(join(folder, file, '..'), { recursive: true });
+  mkdirSync(dirname(join(folder, file)), { recursive: true });
   writeFileSync(join(folder, file), text);
 };
 const commit = (file, text) => {
@@ -52,7 +53,7 @@ describe('a stacked pull request', () => {
   });
 
   it('stands on main\'s release, so its version is unmoved', () => {
-    expect(git('show', `${mainBase('main', folder)}:package.json`)).toBe('{ "version": "1.1.0" }');
+    expect(fileAtMainBase('main', 'package.json', folder)).toBe('{ "version": "1.1.0" }');
   });
 });
 
