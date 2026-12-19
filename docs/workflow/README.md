@@ -166,9 +166,9 @@ prints `Stopped:` with what to run next (workflow-decision-6). Release → Run w
 tab still works by hand; the install afterwards is then yours.
 
 The notes open with "What's new": the titles of the board cards (subtasks left out) that are in
-`Done` now and were not at the last release tag, read from `.dashboard/board/cards/`. GitHub's pull
-request list follows. The workflow writes them, so they are the same whichever way the run was
-started (workflow-decision-5).
+`Done` now and were not at the last release tag, read from `.dashboard/board/` in either card format
+(board-decision-11). GitHub's pull request list follows. The workflow writes them, so they are the
+same whichever way the run was started (workflow-decision-5).
 
 ## Scenarios
 

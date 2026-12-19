@@ -216,3 +216,6 @@ One line per merged change: date and why.
 - 2026-12-19 — The screenshot script types text, waits and lays the window out narrower
   (`--type`, `--wait`, `--width`): with keys alone the demo's main never started a task, and
   every shot was 1920 wide
+- 2026-12-19 — The release notes read the board's cards at the last tag in JSON and Markdown alike,
+  with the app's own reader, in a read-only release job with no token, since it runs packages: the
+  board's move to Markdown would otherwise list every Done card as new (board-decision-11)

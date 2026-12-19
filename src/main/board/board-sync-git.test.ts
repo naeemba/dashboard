@@ -254,12 +254,12 @@ describe('syncBoard', () => {
   // would delete the card on main for everyone.
   it('publishes nothing from a checkout with a board file that does not parse, in place or set aside', async () => {
     const { bare, checkout } = project();
-    writeFileSync(join(checkout, BOARD_FOLDER_PATH, 'cards', 'a.json'), '<<<<<<< HEAD\n{');
+    writeFileSync(join(checkout, BOARD_FOLDER_PATH, 'cards', 'a-card-a.md'), '<<<<<<< HEAD\n---');
     const inPlace = await syncBoard(checkout);
-    expect(!inPlace.synced && inPlace.reason).toMatch(/do not parse \(\.dashboard\/board\/cards\/a\.json\)/);
+    expect(!inPlace.synced && inPlace.reason).toMatch(/do not parse \(\.dashboard\/board\/cards\/a-card-a\.md\)/);
     openBoard(checkout);
     const setAside = await syncBoard(checkout);
-    expect(!setAside.synced && setAside.reason).toMatch(/do not parse \(\.dashboard\/board\/cards\/a\.json\)/);
+    expect(!setAside.synced && setAside.reason).toMatch(/do not parse \(\.dashboard\/board\/cards\/a-card-a\.md\)/);
     expect(columns(boardOn(bare))).toEqual({ a: 'Todo', b: 'Todo' });
   });
 

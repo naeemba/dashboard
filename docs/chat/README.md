@@ -166,7 +166,8 @@ in that worker's worktree first. A path naming no file, and a secret file (`.env
 stays plain text; one named before its file was written links on a later mention, and a call's own
 path links once the call is drawn with its result, so a Write's new file does. A click, Alt+G on
 its entry, or Alt+O's letters open the file in the drawer's viewer, read only, as a file of the
-folder it was found in, and at its top: the viewer has no way to scroll to a `:line` yet. A file
+folder it was found in. A path naming a line (`main.ts:42`) opens on it, centred and lit a moment,
+in a text file; rendered markdown and pretty-printed JSON open at the top. A file
 outside every folder the screen knows (`/tmp/cg-index.log`) links but is refused, with the viewer's
 reason.
 

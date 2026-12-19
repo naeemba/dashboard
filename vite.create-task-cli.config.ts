@@ -6,6 +6,8 @@ import mainConfig from './vite.main.config';
 export default mergeConfig(
   mainConfig,
   defineConfig({
+    // Every package bundled in, also in an SSR build: the installed copy has no node_modules beside it.
+    ssr: { noExternal: true },
     build: {
       lib: {
         entry: 'src/main/board/create-task-cli-entry.ts',

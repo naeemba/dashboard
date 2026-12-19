@@ -83,7 +83,7 @@ describe('runCreateTask', () => {
     expect(git(bare, 'log', '-1', '--format=%s', 'main')).toBe('board: add "Fix the thing"');
     // main was still on board.json: the one commit moves it into the folder, old file and all.
     expect(git(bare, 'show', '--name-status', '--format=', 'main').split('\n').sort()).toEqual([
-      `A\t${BOARD_FOLDER_PATH}/cards/${card.id}.json`,
+      `A\t${BOARD_FOLDER_PATH}/cards/${card.id.slice(0, 8)}-fix-the-thing.md`,
       `A\t${BOARD_FOLDER_PATH}/columns.json`,
       `D\t${BOARD_FILE_PATH}`,
     ]);

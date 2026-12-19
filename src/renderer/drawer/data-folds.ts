@@ -158,9 +158,38 @@ export function allToggled(view: DataView, closed: ReadonlySet<number>): Set<num
   return new Set(headers.some((header) => !closed.has(header)) ? headers : []);
 }
 
+// A link's line (1-based, `main.ts:42`) in the viewer: its index, the folds that hid it opened, and
+// the fold row the keys start on: the line's own fold, the one it sits in, or the last one above it,
+// so the first arrow or Enter acts where the viewer opened, not on the first fold at the top.
+// Line null when the view does not draw the file's own lines (JSON, pretty-printed) or the file is
+// shorter, and the viewer opens at the top as it would with no line.
+export function revealedLine(
+  view: DataView, closed: ReadonlySet<number>, line: number | undefined,
+): { line: number | null; closed: ReadonlySet<number>; row: number | null } {
+  const first = view.folds.keys().next().value ?? null;
+  const at = (line ?? 0) - 1;
+  if (!view.numbered || at < 0 || at >= view.lines.length) return { line: null, closed, row: first };
+  const opened = new Set(closed);
+  for (const fold of holdingFolds(view, at)) opened.delete(fold.header);
+  return { line: at, closed: opened, row: view.folds.has(at) ? at : (enclosingHeader(view, at) ?? foldAbove(view, opened, at) ?? first) };
+}
+
+// For a line outside every fold, a top-level key below some blocks: the last fold above it still in
+// sight, so the keys start near the line rather than back at the top of the file.
+function foldAbove(view: DataView, closed: ReadonlySet<number>, line: number): number | null {
+  const above = [...view.folds.keys()].filter((header) => header < line).at(-1);
+  const row = above === undefined ? null : inSight(view, closed, above);
+  return typeof row === 'number' ? row : null;
+}
+
+// The folds a line sits inside, outermost first, in the doc's order.
+function holdingFolds(view: DataView, line: number): Fold[] {
+  return [...view.folds.values()].filter((fold) => fold.header < line && line <= fold.to);
+}
+
 // The fold a line sits inside, innermost first: the last in the doc's order that holds it.
 export function enclosingHeader(view: DataView, line: number): number | null {
-  return [...view.folds.values()].filter((fold) => fold.header < line && line <= fold.to).at(-1)?.header ?? null;
+  return holdingFolds(view, line).at(-1)?.header ?? null;
 }
 
 // What an unmodified key does in the viewer; the viewer hands a modified key back before asking
