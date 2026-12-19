@@ -151,16 +151,16 @@ export function applyTaskMessage(tasks: ChatTasks, message: Record<string, unkno
   }
 }
 
-// The name a task's row leads with: what its call said it does, then the session's description of it,
-// then its kind. A shell command's description is its command line, said in a few words here.
+// The name a task's row leads with: what its call said it does, then its call's command in a few
+// words, then the session's description of it, whole, then its kind. Only a command is shortened:
+// with no call read, the session's description may be the call's own description, a sentence.
 export function taskName(task: ChatTask): string {
   if (task.call?.description) return task.call.description;
-  const command = taskCommand(task);
-  return (command && shortCommand(command)) || task.description || task.kind;
+  return (task.call?.command && shortCommand(task.call.command)) || task.description || task.kind;
 }
 
-// The command line a shell command runs: its call's, else the session's description, which names a
-// shell task by its command. Empty for any other kind.
+// The command line a shell command runs: its call's, else the session's description, which is the
+// command only when the call gave no description of its own. Empty for any other kind.
 export function taskCommand(task: ChatTask): string {
   return task.call?.command || (isShellCommand(task) ? task.description : '');
 }

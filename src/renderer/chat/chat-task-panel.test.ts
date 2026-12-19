@@ -5,13 +5,22 @@ import { ENDED_SHOWN_MS, keptRow, movedRow, nextRow, picksBelowFold, taskPanel }
 
 const COMMAND = 'while pgrep -f x >/dev/null; do sleep 60; done; node "$DASHBOARD_COMMAND" pr land 1598 2>&1 | tail -3';
 const shell = (id: string, description = COMMAND) => ({ type: 'system', subtype: 'task_started', task_id: id, task_type: 'local_bash', description });
-const running = (...ids: string[]): ChatTasks => ids.reduce<ChatTasks>((tasks, id) => applyTaskMessage(tasks, shell(id), 0), []);
+// Each with its Bash call read, as the transcript reads it once task_started names the call: one that
+// gave no description, so the session describes the task by its command.
+const running = (...ids: string[]): ChatTasks => ids.reduce<ChatTasks>((tasks, id) => applyTaskMessage(tasks, shell(id), 0), [])
+  .map((task) => ({ ...task, call: { description: '', command: COMMAND } }));
 const ended = (id: string, status: string, exitCode?: number): FinishedTask => ({ ...running(id)[0], status, endedAt: 30_000, exitCode });
 
 describe('taskPanel', () => {
   it('leads a shell command\'s row with its command in a few words, the whole line in its tooltip, and its time', () => {
     const [row] = taskPanel(running('a'), [], 125_000, false).rows;
     expect(row).toMatchObject({ name: 'pr land 1598', command: COMMAND, state: 'running', stateText: 'running', elapsed: '2m05s' });
+  });
+
+  it('leads a shell command\'s row with the session\'s description whole when its call is not read', () => {
+    const description = 'Print the date every second for ten minutes';
+    const [row] = taskPanel(applyTaskMessage([], shell('a', description), 0), [], 0, false).rows;
+    expect(row.name).toBe(description);
   });
 
   it('keeps an ended task a minute with how it ended, then lets it go', () => {
