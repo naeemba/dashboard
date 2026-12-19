@@ -45,12 +45,12 @@ export async function runPullRequestProgram(commandArguments: readonly string[])
       return written.ok ? 0 : 1;
     }
     // What resolves a conflict is said at once, since the wait then goes on for the new head.
-    const said = ({ handed, line }: { handed: boolean; line: string }) => {
-      if (line !== '') process.stdout.write(`${line}\n`);
-      return handed;
+    const said = <T extends { line: string }>(answer: T) => {
+      if (answer.line !== '') process.stdout.write(`${answer.line}\n`);
+      return answer;
     };
-    const cleanMerge = async (conflicts: Conflicts) => said(await pushCleanMerge(git, project.project, await remote(), conflicts));
-    const agent = async ({ branch }: Conflicts, target: string) => said(await askConflicted(branch, target, project.project));
+    const cleanMerge = async (conflicts: Conflicts) => said(await pushCleanMerge(git, project.project, await remote(), conflicts)).merge;
+    const agent = async ({ branch }: Conflicts, target: string) => said(await askConflicted(branch, target, project.project)).handed;
     // A worker waiting only on CI gives its slot back meanwhile; main's own run changes nothing.
     const slot = { giveBack: () => askCiSlot('wait', project.project), reclaim: () => askCiSlot('resume', project.project) };
     const answer = parsed.verb === 'land'

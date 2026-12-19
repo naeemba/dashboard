@@ -600,13 +600,13 @@ describe('pushCleanMerge', () => {
 
   it('commits the clean tree onto the head with the base as second parent and pushes it to the branch', async () => {
     const { asked, git } = gitAnswering({ ok: true, output: '' }, { ok: true, output: treeId }, { ok: true, output: 'fed987\n' }, { ok: true, output: '' });
-    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toEqual({ handed: true, line: 'merged origin/main into fix-it cleanly at fed987 and pushed it; pull fix-it before pushing to it again' });
+    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toEqual({ merge: 'fed987', line: 'merged origin/main into fix-it cleanly at fed987 and pushed it; pull fix-it before pushing to it again' });
     expect(asked.slice(2)).toEqual([`commit-tree ${treeId} -p abc123 -p origin/main -m Merge origin/main into fix-it`, '-c core.hooksPath=/dev/null push --force-with-lease=refs/heads/fix-it:abc123 origin fed987:refs/heads/fix-it']);
   });
 
   it('leaves a real conflict alone', async () => {
     const { asked, git } = gitAnswering({ ok: true, output: '' }, { ok: false, output: `${treeId}\nsrc/a.ts` });
-    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toEqual({ handed: false, line: '' });
+    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toEqual({ line: '' });
     expect(asked).toHaveLength(2);
   });
 
@@ -614,14 +614,14 @@ describe('pushCleanMerge', () => {
   // elsewhere or not at all: the lease is refused.
   it('says a refused push, and hands nothing', async () => {
     const { git } = gitAnswering({ ok: true, output: '' }, { ok: true, output: treeId }, { ok: true, output: 'fed987' }, { ok: false, output: '! [rejected] fix-it (stale info)' });
-    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toEqual({ handed: false, line: 'git merges origin/main into fix-it cleanly, but the push failed: ! [rejected] fix-it (stale info)' });
+    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toEqual({ line: 'git merges origin/main into fix-it cleanly, but the push failed: ! [rejected] fix-it (stale info)' });
     const silent = gitAnswering({ ok: true, output: '' }, { ok: true, output: treeId }, { ok: true, output: 'fed987' }, { ok: false, output: '' });
     expect(await pushCleanMerge(silent.git, '/project', 'origin', conflicts)).toMatchObject({ line: expect.stringContaining('the push failed: no answer') });
   });
 
   it('says a failed commit without pushing', async () => {
     const { asked, git } = gitAnswering({ ok: true, output: '' }, { ok: true, output: treeId }, { ok: false, output: 'Please tell me who you are.' });
-    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toMatchObject({ handed: false, line: expect.stringContaining('committing the merge failed: Please tell me who you are.') });
+    expect(await pushCleanMerge(git, '/project', 'origin', conflicts)).toMatchObject({ line: expect.stringContaining('committing the merge failed: Please tell me who you are.') });
     expect(asked).toHaveLength(3);
   });
 });
@@ -633,16 +633,17 @@ describe('resolving a conflict', () => {
     const asked: string[] = [];
     return { asked, handOff: async ({ sha }: { sha: string }) => { asked.push(sha); return taken; } };
   };
+  const cleanMerge = (pushed: boolean) => async () => (pushed ? 'def456' : undefined);
 
   it('waits on the head a clean merge pushed', async () => {
     const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: true, output: '' }] });
-    expect(await waitOnPullRequest(github.ports, '12', resolver(true).handOff)).toEqual({ ok: true, output: 'checks passed on def456', pull: 'a merge of main was pushed to fix-it, so pull fix-it before pushing to it again' });
+    expect(await waitOnPullRequest(github.ports, '12', cleanMerge(true))).toEqual({ ok: true, output: 'checks passed on def456', pull: 'a merge of main was pushed to fix-it, so pull fix-it before pushing to it again' });
   });
 
   // The verdict is the only line read: a failed check after the merge still says to pull first.
   it('says to pull in a failed verdict after a clean merge', async () => {
     const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: false, output: 'test\tfail' }] });
-    expect(await waitOnPullRequest(github.ports, '12', resolver(true).handOff)).toMatchObject({ output: expect.stringContaining('a check failed on def456'), pull: expect.stringContaining('so pull fix-it') });
+    expect(await waitOnPullRequest(github.ports, '12', cleanMerge(true))).toMatchObject({ output: expect.stringContaining('a check failed on def456'), pull: expect.stringContaining('so pull fix-it') });
   });
 
   // A real conflict after the clean merge prints its files as the verdict, which still says to pull first.
@@ -650,21 +651,21 @@ describe('resolving a conflict', () => {
     const again = { ok: true, output: 'OPEN def456 main CONFLICTING https://github.com/acme/api/pull/12 fix-it false' };
     const github = fakeGitHub({ 'pr view': [branchConflicting, again, again] });
     let merges = 0;
-    const once = async () => (merges += 1) === 1;
+    const once = async () => ((merges += 1) === 1 ? 'def456' : undefined);
     expect(await waitOnPullRequest(github.ports, '12', once)).toMatchObject({ conflicts: { sha: 'def456' }, pull: expect.stringContaining('so pull fix-it') });
   });
 
   it('lands a clean merge without asking the agent', async () => {
     const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     const agent = resolver(true);
-    expect(await landPullRequest(github.ports, '12', { cleanMerge: resolver(true).handOff, agent: agent.handOff })).toMatchObject({ ok: true, output: 'merged 12 at def456' });
+    expect(await landPullRequest(github.ports, '12', { cleanMerge: cleanMerge(true), agent: agent.handOff })).toMatchObject({ ok: true, output: 'merged 12 at def456' });
     expect(agent.asked).toEqual([]);
   });
 
   it('hands the agent a conflict git could not merge cleanly', async () => {
     const github = fakeGitHub({ 'pr view': [branchConflicting, pushed, pushed, pushed], 'pr checks': [{ ok: true, output: '' }], 'pr merge': [{ ok: true, output: '' }] });
     const agent = resolver(true);
-    expect(await landPullRequest(github.ports, '12', { cleanMerge: resolver(false).handOff, agent: agent.handOff })).toMatchObject({ ok: true });
+    expect(await landPullRequest(github.ports, '12', { cleanMerge: cleanMerge(false), agent: agent.handOff })).toMatchObject({ ok: true });
     expect(agent.asked).toEqual(['abc123']);
   });
 });

@@ -363,10 +363,11 @@ merges would have gone through.
 
 A clean merge of the base that a land pushes after the head's checks passed (GitHub calls a
 `merge=union` file conflicting, git merges it) is merged without waiting on its own checks, when
-its first parent is the head they passed on. It adds only what main gained and the union of lines
-in files git merges by rule. Waiting on its checks put the head at the back of new-crm's one-runner
-queue each time main moved, so #1578's lands ran out at two hours twice. A head that conflicts
-before any check ran is still waited on, and a base whose rules require checks on every head
-refuses the merge, after which the land waits on them. Serializing lands in the app was the
-alternative for the first case and was passed over: it slows every land to one at a time to avoid a
-refusal that a retry handles.
+the head is still the very commit it pushed: a merge anybody else pushed onto the same head is
+waited on, as is the merge of a head that had no checks to pass. It adds only what main gained and
+the union of lines in files git merges by rule. Waiting on its checks put the head at the back of
+new-crm's one-runner queue each time main moved, so #1578's lands ran out at two hours twice. A head
+that conflicts before any check ran is still waited on, and a base whose rules require checks on
+every head refuses the merge, after which the land waits on them. Serializing lands in the app was
+the alternative for the first case and was passed over: it slows every land to one at a time to
+avoid a refusal that a retry handles.

@@ -84,7 +84,7 @@ touched), pushed to the branch with a lease on the head it merged, so git refuse
 pushed to since or a fork's branch the project's remote lacks, and the new head waited on as after
 a hand-off, printing `merged origin/main into fix-it cleanly at <sha> and pushed it`. A land that
 met the conflict only once the head's checks had passed (GitHub refused the merge) merges that
-pushed merge without waiting on its checks, when its first parent is the head they passed on: its
+pushed merge without waiting on its checks, while the head is still the commit it pushed: its
 verdict ends `its checks passed on <sha>, before main was merged into it`. Waiting on them again put
 the head at the back of a one-runner queue each time main moved, and two lands ran out at two hours
 (command-decision-18). A base whose rules require the checks on every head refuses that merge, and

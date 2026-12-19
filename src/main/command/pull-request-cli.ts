@@ -175,13 +175,17 @@ const checkCounts = (answer: ProgramAnswer) => answer.output.trim().split(' ');
 type Passed = { ok: true; sha: string; base: string; branch: string; url: string; noChecks?: string; moved?: string; checkedBelow?: string };
 type Checked = Passed | LandAnswer;
 
+// A clean merge the land pushed (merge) onto a head whose checks passed (checked). That merge, and only
+// that commit, is merged without waiting on its checks (command-decision-18).
+type PushedOnChecked = { merge: string; checked: string };
+
 // A line a wait that started over prints before whatever the new wait says.
 const saidFirst = <T extends { moved?: string }>(line: string, answer: T): T => ({ ...answer, moved: `${line}\n${answer.moved ?? ''}` });
 const movedFrom = (from: string, to: string, checked: Checked): Checked => saidFirst(`the head moved from ${from} to ${to} during the wait; waiting on ${to}`, checked);
 
 // What wait and land do once the checks passed, with the heads the wait moved through kept for the verdict.
-async function onceChecked(ports: CheckPorts, target: string, then: (passed: Passed) => LandAnswer | Promise<LandAnswer>, checkedBelow?: string): Promise<LandAnswer> {
-  const checked = await checksPassed(ports, target, { checkedBelow });
+async function onceChecked(ports: CheckPorts, target: string, then: (passed: Passed) => LandAnswer | Promise<LandAnswer>, pushedOnChecked?: PushedOnChecked): Promise<LandAnswer> {
+  const checked = await checksPassed(ports, target, { pushedOnChecked });
   if (!('sha' in checked)) return checked;
   const answer = await then(checked);
   return checked.moved === undefined ? answer : { ...answer, moved: `${checked.moved}${answer.moved ?? ''}` };
@@ -205,16 +209,8 @@ async function slotGivenBack<T>(ports: CheckPorts, wait: () => Promise<T>): Prom
 
 // How checksPassed goes on. read: a head already read (the one a moved wait read last), not asked for
 // again. waitedOnSkipped: the minute after a head whose checks all skipped has been waited out once
-// already. checkedBelow: onceChecked's.
-type Going = { read?: ProgramAnswer; waitedOnSkipped?: boolean; checkedBelow?: string };
-
-// Whether `sha` is a merge whose first parent is `below`: the clean merge pushCleanMerge pushed onto it,
-// and nothing pushed since.
-async function mergedOnto(ports: GitHubPorts, pull: PullRequestPlace | undefined, sha: string, below: string | undefined): Promise<boolean> {
-  if (pull === undefined || below === undefined) return false;
-  const parent = await patiently(ports, ['api', '--hostname', pull.host, `repos/${pull.name}/commits/${sha}`, '-q', '.parents[0].sha']);
-  return parent.ok && parent.output.trim() === below;
-}
+// already.
+type Going = { read?: ProgramAnswer; waitedOnSkipped?: boolean; pushedOnChecked?: PushedOnChecked };
 
 // A workflow run on the head that has not finished. One queued behind a busy runner reports no check
 // until a runner takes it: seen, new-crm's one self-hosted runner, refused as CI that never started.
@@ -225,17 +221,18 @@ async function runWaiting(ports: GitHubPorts, pull: PullRequestPlace | undefined
 }
 
 async function checksPassed(ports: CheckPorts, target: string, going: Going = {}): Promise<Checked> {
-  const { read, waitedOnSkipped = false, checkedBelow } = going;
+  const { read, waitedOnSkipped = false, pushedOnChecked } = going;
   const head = read ?? await patiently(ports, stateAndHead(target));
   if (isNetworkError(head)) return lost(head, `reading ${target}`);
   if (!head.ok) return head;
   const { state, sha, base, url, branch, draft } = readHead(head);
   if (state !== 'OPEN') return { ok: false, output: `pull request ${target} is ${state.toLowerCase()}, not open` };
   const pull = pullRequestPlace(url);
-  const unwatched = await mergedOnto(ports, pull, sha, checkedBelow);
+  // A head anybody pushed since, even a merge onto the same checked head, is waited on.
+  const checkedBelow = pushedOnChecked?.merge === sha ? pushedOnChecked.checked : undefined;
   // CI does not run on a pull request that conflicts: waiting on it would end in "no checks reported".
-  if (conflicting(head)) return conflictAnswer(target, { base, sha, branch, ...(unwatched ? { checked: true } : {}) });
-  if (unwatched) return { ok: true, sha, base, branch, url, checkedBelow };
+  if (conflicting(head)) return conflictAnswer(target, { base, sha, branch, ...(checkedBelow === undefined ? {} : { checked: true }) });
+  if (checkedBelow !== undefined) return { ok: true, sha, base, branch, url, checkedBelow };
   const watch = () => patiently(ports, ['pr', 'checks', target, '--watch']);
   // Answered once, to the first watch reporting none or to whyNoneRan, whichever comes first.
   const asked = pull === undefined ? undefined : {
@@ -341,36 +338,37 @@ async function whyNoneRan(target: string, asked: Asked | undefined, skipped: boo
 }
 
 // A wait resolves only a conflict git merges cleanly; a real one is its verdict, for the session that ran it.
-export const waitOnPullRequest = (ports: CheckPorts, target: string, cleanMerge?: HandOff): Promise<LandAnswer> => resolvingConflicts(ports, target, () => waitOnce(ports, target), { cleanMerge });
+export const waitOnPullRequest = (ports: CheckPorts, target: string, cleanMerge?: CleanMerge): Promise<LandAnswer> => resolvingConflicts(ports, target, () => waitOnce(ports, target), { cleanMerge });
 
 const waitOnce = (ports: CheckPorts, target: string) => onceChecked(ports, target, ({ sha, noChecks }) =>
   ({ ok: true, output: noChecks === undefined ? `checks passed on ${sha}` : `no checks to wait on at ${sha}, ${noChecks}` }));
 
-// Who resolves a conflict while the wait goes on: true when a merge of the base was pushed for it
-// (pushCleanMerge), or an agent on the branch was sent /pr-conflicts.
+// Who resolves a conflict while the wait goes on: the merge of the base pushed for it (pushCleanMerge),
+// undefined when none was, or true when an agent on the branch was sent /pr-conflicts.
+export type CleanMerge = (conflicts: Conflicts, target: string) => Promise<string | undefined>;
 export type HandOff = (conflicts: Conflicts, target: string) => Promise<boolean>;
-type Resolvers = { cleanMerge?: HandOff; agent?: HandOff };
+type Resolvers = { cleanMerge?: CleanMerge; agent?: HandOff };
 
 // A land tries the clean merge first and hands the agent only a real conflict.
-export const landPullRequest = (ports: CheckPorts, target: string, resolvers: Resolvers = {}): Promise<LandAnswer> => resolvingConflicts(ports, target, (checkedBelow) => landOnce(ports, target, checkedBelow), resolvers);
+export const landPullRequest = (ports: CheckPorts, target: string, resolvers: Resolvers = {}): Promise<LandAnswer> => resolvingConflicts(ports, target, (pushedOnChecked) => landOnce(ports, target, pushedOnChecked), resolvers);
 
 // A conflict handed off is waited out: once its merge is pushed (a new head, or the pull request no
 // longer open) the wait or land starts over. Nobody took it, NEW_HEAD_WAIT_MS spent waiting, or
 // HAND_OFFS spent, and the conflict is the answer, as without a hand-off. A clean merge pushed onto a
-// head whose checks passed hands the next attempt that head, so a land merges it without waiting on CI
+// head whose checks passed is handed to the next attempt, so a land merges it without waiting on CI
 // again (command-decision-18).
-async function resolvingConflicts(ports: CheckPorts, target: string, attempt: (checkedBelow?: string) => Promise<LandAnswer>, { cleanMerge, agent }: Resolvers): Promise<LandAnswer> {
+async function resolvingConflicts(ports: CheckPorts, target: string, attempt: (pushedOnChecked?: PushedOnChecked) => Promise<LandAnswer>, { cleanMerge, agent }: Resolvers): Promise<LandAnswer> {
   const budget = { left: NEW_HEAD_WAIT_MS };
   let pushedMerge: Conflicts | undefined;
-  let checkedBelow: string | undefined;
+  let pushedOnChecked: PushedOnChecked | undefined;
   for (let handedOff = 0; ; handedOff += 1) {
-    const answer = await attempt(checkedBelow);
+    const answer = await attempt(pushedOnChecked);
     const { conflicts } = answer;
     if (conflicts === undefined || handedOff === HAND_OFFS || conflicts.branch === '' || budget.left <= 0) return pullFirst(answer, pushedMerge);
-    const merged = (await cleanMerge?.(conflicts, target)) === true;
-    if (merged) pushedMerge = conflicts;
-    checkedBelow = merged && conflicts.checked === true ? conflicts.sha : undefined;
-    const handed = merged || (await agent?.(conflicts, target)) === true;
+    const merge = await cleanMerge?.(conflicts, target);
+    if (merge !== undefined) pushedMerge = conflicts;
+    pushedOnChecked = merge !== undefined && conflicts.checked === true ? { merge, checked: conflicts.sha } : undefined;
+    const handed = merge !== undefined || (await agent?.(conflicts, target)) === true;
     if (!handed || !(await newHead(ports, target, conflicts.sha, budget))) return pullFirst(answer, pushedMerge);
   }
 }
@@ -398,18 +396,19 @@ async function newHead(ports: GitHubPorts, target: string, sha: string, budget: 
 }
 
 // tries: how many times the land has started over on a moved base.
-const landOnce = (ports: CheckPorts, target: string, checkedBelow?: string, tries = 0): Promise<LandAnswer> =>
-  onceChecked(ports, target, (passed) => mergeChecked(ports, target, passed, tries), checkedBelow);
+const landOnce = (ports: CheckPorts, target: string, pushedOnChecked?: PushedOnChecked, tries = 0): Promise<LandAnswer> =>
+  onceChecked(ports, target, (passed) => mergeChecked(ports, target, passed, tries, pushedOnChecked), pushedOnChecked);
 
-async function mergeChecked(ports: CheckPorts, target: string, passed: Passed, tries: number): Promise<LandAnswer> {
+async function mergeChecked(ports: CheckPorts, target: string, passed: Passed, tries: number, pushedOnChecked: PushedOnChecked | undefined): Promise<LandAnswer> {
   const { sha, base, branch, noChecks, checkedBelow } = passed;
   const merged = await mergeAt(ports, target, sha);
-  // The checks passed on this head, or on the one below it: a clean merge of the base needs none of its own.
-  if (merged.conflicting === true) return conflictAnswer(target, { base, sha, branch, checked: true });
+  // The checks passed on this head, or on the one below it: a clean merge of the base needs none of its
+  // own. A head with no checks had none to pass, so its clean merge is waited on as any other head.
+  if (merged.conflicting === true) return conflictAnswer(target, { base, sha, branch, ...(noChecks === undefined ? { checked: true } : {}) });
   if (isNetworkError(merged)) return { ok: false, output: `${merged.output}\n\nlost gh's answer merging ${target} at ${sha}; it may have merged, check before running it again` };
   if (baseMoved(merged) && tries < BASE_MOVED_TRIES) {
     await ports.wait(BASE_MOVED_WAIT_MS);
-    return saidFirst(`${base} moved under the merge of ${sha}; waiting on ${target} again`, await landOnce(ports, target, checkedBelow, tries + 1));
+    return saidFirst(`${base} moved under the merge of ${sha}; waiting on ${target} again`, await landOnce(ports, target, pushedOnChecked, tries + 1));
   }
   // Refused unwatched (a base whose rules require the checks on every head): its checks are waited on.
   if (!merged.ok && checkedBelow !== undefined) return landOnce(ports, target, undefined, tries);
@@ -482,13 +481,14 @@ const cleanTree = (mergeTree: ProgramAnswer) => mergeTree.ok && TREE_ID.test(mer
 // GitHub calls a pull request CONFLICTING that git merges cleanly when .gitattributes merges a file
 // its own way (docs/**/history.md is merge=union, which GitHub ignores). That merge needs no agent:
 // the clean tree is committed onto the head with the base as second parent (commit-tree, no checkout
-// touched) and pushed to the branch, refused unless the branch is still at the head merged. handed is false and the
-// line empty on a real conflict, which goes to the agent or the verdict as before.
-export async function pushCleanMerge(git: GitPort, folder: string, remote: string, conflicts: Conflicts): Promise<{ handed: boolean; line: string }> {
+// touched) and pushed to the branch, refused unless the branch is still at the head merged. merge is
+// the commit pushed, none when nothing was; the line is empty on a real conflict, which goes to the
+// agent or the verdict as before.
+export async function pushCleanMerge(git: GitPort, folder: string, remote: string, conflicts: Conflicts): Promise<{ merge?: string; line: string }> {
   const { base, sha, branch } = conflicts;
   const tree = cleanTree(await mergedTree(git, folder, remote, conflicts));
-  if (tree === undefined) return { handed: false, line: '' };
-  const failed = (doing: string, answer: ProgramAnswer) => ({ handed: false, line: `git merges ${remote}/${base} into ${branch} cleanly, but ${doing} failed: ${answer.output.trim() || 'no answer'}` });
+  if (tree === undefined) return { line: '' };
+  const failed = (doing: string, answer: ProgramAnswer) => ({ line: `git merges ${remote}/${base} into ${branch} cleanly, but ${doing} failed: ${answer.output.trim() || 'no answer'}` });
   const commit = await caught(git(folder, ['commit-tree', tree, '-p', sha, '-p', `${remote}/${base}`, '-m', `Merge ${remote}/${base} into ${branch}`]));
   if (!commit.ok) return failed('committing the merge', commit);
   const merge = commit.output.trim();
@@ -497,7 +497,7 @@ export async function pushCleanMerge(git: GitPort, folder: string, remote: strin
   // branch name the project's remote lacks or has as another branch (its main).
   const pushed = await caught(git(folder, [...NO_HOOKS, 'push', `--force-with-lease=refs/heads/${branch}:${sha}`, remote, `${merge}:refs/heads/${branch}`]));
   if (!pushed.ok) return failed('the push', pushed);
-  return { handed: true, line: `merged ${remote}/${base} into ${branch} cleanly at ${merge} and pushed it; pull ${branch} before pushing to it again` };
+  return { merge, line: `merged ${remote}/${base} into ${branch} cleanly at ${merge} and pushed it; pull ${branch} before pushing to it again` };
 }
 
 // The words for git to merge the head into the base without touching any checkout: exit 1 and the
