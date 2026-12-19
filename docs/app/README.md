@@ -150,8 +150,9 @@ its own side. `eslint.config.test.ts` pins each of those.
 - Project files: `dashboard-folder.ts` (the `.dashboard` name and which folder holds it),
   `project-files-ipc.ts`, `git.ts`,
   `default-branch.ts` (which branch on a remote is its default, for the ship and
-  `/create-task` alike, and which remote a project's is: origin, else the
-  only remote, else the one the local main tracks), `base-branch.ts` (the two asked of
+  `/create-task` alike, and which remote a project's is: the one
+  `project set --base <remote>/<branch>` named, else origin, else the only remote, else the one
+  the local main tracks), `base-branch.ts` (the two asked of
   a folder, for the ship, a dispatched worktree, the board's sync and seeded docs)
 - Log: `log-entry.ts`, `log-error.ts`, `log-ipc.ts`, `log-store.ts`, `rotating-file.ts` (the
   rotation and unended-line check it shares with the friction log)

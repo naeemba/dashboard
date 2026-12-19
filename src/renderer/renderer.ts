@@ -56,7 +56,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, setTypedName, showMode, showNotesPage, typedNames, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, showMode, showNotesPage, typedNames, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -68,6 +68,8 @@ import { nextSectionMode } from '../shared/manager/manager-sections';
 import { actionByName } from '../shared/keys/actions';
 import { reportBoardWrites } from './board/board-writes';
 import { createJumps } from './panes/jumps';
+import { namePane } from './panes/name-pane';
+import { quickOpen } from './app/quick-open';
 import { editFocusedBox } from './chat/chat-line-editing';
 import { allWorkers } from './chat/chat-workers-view';
 import { followJobs } from './chat/chat-job-view';
@@ -581,31 +583,12 @@ function openScrollback(page: Page): void {
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
 
-// Naming the focused pane. What you type wins over the title the program in it sets, and an empty box
-// clears it back to following the title — the overlay's two answers, kept apart here: null is a cancel
-// and changes nothing.
-//
-// The grid's five only, and nothing here enforces that: the action's scope does. `terminals` names the
-// one view the editor is not on, so the key cannot be pressed while the editor has the keyboard.
-function namePane(page: Page): void {
-  const pane = focusedPane(page);
-  if (!pane) return;
-  // The placeholder is what the pane is called with no name of yours, so you can see what you are
-  // overriding — and, on a pane already saying something useful, that there is nothing worth typing.
-  void promptOverlay(
-    'Name this pane',
-    pane.typedName ?? '',
-    paneName({ taskName: pane.taskName, title: pane.title }) ?? 'unnamed',
-    'Enter names it. An empty box goes back to the name main gave it, else the title. Escape keeps what it has.',
-  ).then((answer) => {
-    // Stored as typed and trimmed on the way out, by paneName, which is where every name arrives.
-    if (answer !== null) setTypedName(pane, answer);
-    // The keyboard goes back to the pane whichever way the dialog went: the sheet that held it has been
-    // removed, so without this the keystrokes land on <body> and typing in the pane does nothing.
-    // showPage redraws the status on its way through, and that redraw writes the session file, which is
-    // what makes the name last a restart.
-    showPage(activeIndex);
-  });
+// Ctrl+P: a project's files in the quick-open box, the Explorer's list, and Enter opens one in its
+// viewer. The keyboard goes back to the page first, so Escape in the viewer returns it there.
+function openQuickOpen(page: Page): void {
+  if (!isProjectPage(page)) return;
+  quickOpen(bridge.listFiles(page.project.path, []), (file) => drawer.view(page, file))
+    .then((open) => { showPage(activeIndex); open?.(); });
 }
 
 function report(task: Promise<void>): void {
@@ -653,6 +636,7 @@ function apply(action: Action): void {
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle(action.tool);
+  if (action.kind === 'quick-open') return openQuickOpen(pages[activeIndex]);
   if (action.kind === 'window-zoom') {
     const zoom = nextZoom(settings.zoom, action.direction);
     const said = `Zoom ${Math.round(zoom * 100)}%`;
@@ -700,7 +684,7 @@ function apply(action: Action): void {
     case 'terminal-add': return addPane(page);
     case 'terminal-add-claude': return addPane(page, true);
     case 'terminal-scrollback': return openScrollback(page);
-    case 'terminal-name': return namePane(page);
+    case 'terminal-name': return namePane(page, () => showPage(activeIndex));
     case 'terminal-file-hints': return showNotice('file', showFileHints(page, openFileLink));
     // Straight to the focused shell: onData already routes it to the pty.
     case 'terminal-input': return focusedPane(page)?.terminal.input(action.data);

@@ -335,10 +335,11 @@ function skillOf(entries: ChatEntry[], id: unknown): string | undefined {
 function withTasks(transcript: Transcript, message: Record<string, unknown>): Transcript {
   // A task's call is looked for only when a message may list it for the first time, so one whose call
   // is not on screen is not looked for again on every count that follows.
-  const applied = applyTaskMessage(transcript.tasks, message);
+  const now = Date.now();
+  const applied = applyTaskMessage(transcript.tasks, message, now);
   const listing = message.subtype === 'task_started' || message.subtype === 'background_tasks_changed';
   const tasks = listing && applied !== transcript.tasks ? withCalls(applied, (id) => callInput(transcript.entries, id)) : applied;
-  const finished = finishedAfter(transcript.finished, transcript.tasks, tasks, message);
+  const finished = finishedAfter(transcript.finished, transcript.tasks, tasks, message, now);
   const call = text(message.tool_use_id);
   // A count the message leaves out stays the one the call shows.
   const counted = (entry: ToolEntry): ToolEntry => {
@@ -526,7 +527,7 @@ export function applyEvent(transcript: Transcript, event: ChatEvent): Transcript
     // The tasks and the queued prompts went with the process that held them, and the next one never
     // reports their end: the tasks move to the finished list as ended, so an agent's conversation is
     // still listed.
-    const finished = [...transcript.tasks.map((task) => ({ ...task, status: 'ended' })).reverse(), ...transcript.finished];
+    const finished = [...transcript.tasks.map((task) => ({ ...task, status: 'ended', endedAt: Date.now() })).reverse(), ...transcript.finished];
     return { ...transcript, ...IDLE, tasks: [], finished, queued: [], entries: [...transcript.entries, { kind: 'notice', text: said }] };
   }
   return transcript;

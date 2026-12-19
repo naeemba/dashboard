@@ -8,7 +8,8 @@ files as a tree, every file git sees, or on the manager's page the files under
 its own key. Open, the drawer pushes the page to its right; closed, it takes no
 room. A file opens in a full-screen viewer: markdown rendered, YAML and JSON
 highlighted with every object and array foldable, any other text highlighted
-with its lines numbered, an image as itself.
+with its lines numbered, an image as itself. Quick open (Ctrl+P, docs/keys) opens a file
+in the same viewer through the drawer's `view`, with the drawer open or not.
 
 ## Files
 
@@ -69,8 +70,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   again steps to its first row. Given an open folder, when you press Left or
   Enter, then it closes; Left on a row inside one steps to that folder.
 - Given a file inside a closed folder, when you type part of its path, then it
-  is listed, flat, by its whole path; Left and Right move the caret in the
-  filter.
+  is listed, flat, by its whole path, in quick open's order (`file-match.ts`,
+  docs/keys); Left and Right move the caret in the filter.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown, full screen, over the drawer: tables, highlighted
   code, and images the file points at inside the project.
@@ -78,6 +79,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   Enter, then it is shown highlighted as the language its extension (or, with
   none, its name) names, each line numbered; a language the highlighter does not
   know is shown as plain text, numbered.
+- Given a file link with a line on the Claude screen (`src/main.ts:42`), when you
+  click it, then the viewer opens on that line, centred, with the folds that
+  hid it opened, and lights it a moment; the arrows and Enter start on the fold
+  the line heads or sits in, else the last one shown above it. A markdown file,
+  a pretty-printed JSON one or a line past the end opens at the top.
 - Given a `.png`, `.jpg`, `.gif` or `.webp` file, when you press Enter, then the
   viewer shows the image, no wider than the window.
 - Given a binary file, or one over 2 MB, when you press Enter, then the viewer

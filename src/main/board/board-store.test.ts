@@ -256,7 +256,7 @@ describe('parseBoard', () => {
   it('writes nothing for the fields a card does not have', () => {
     const projectPath = project();
     writeBoard(projectPath, parseBoard('{"columns":[{"name":"Todo","cards":[{"id":"1","title":"a"}]}]}'));
-    const written = readFileSync(join(projectPath, BOARD_FOLDER_PATH, 'cards', '1.json'), 'utf8');
+    const written = readFileSync(join(projectPath, BOARD_FOLDER_PATH, 'cards', '1-a.md'), 'utf8');
     expect(written).not.toContain('createdAt');
     expect(written).not.toContain('pullRequest');
   });

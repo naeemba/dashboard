@@ -33,8 +33,11 @@ the main to report to. That last line is never part of the ticket.
 ## Where you work
 
 The base branch and its remote are the ones your prompt names. When it names
-none, the remote is \`origin\` when \`git remote\` lists it, else the only
-remote, else the one the local main (then master) tracks. The base is that
+none, the remote is the project's own (\`chosenRemote\` in the app): the one
+\`git config --get dashboard.remote\` prints when \`git remote\` lists it
+(\`project set --base <remote>/<branch>\` keeps it there), else \`origin\` when
+\`git remote\` lists it, else the only remote, else the one the local main
+(then master) tracks. The base is that
 remote's default branch: the name after \`<remote>/\` in \`git symbolic-ref
 --short refs/remotes/<remote>/HEAD\` (when that ref is not set, \`git remote
 set-head <remote> --auto\` sets it first). \`<remote>\` and \`<base>\` below are

@@ -330,6 +330,13 @@
   white-space: nowrap;
 }
 
+/* A query's matched letters, on a row that marks them. */
+.search-list mark {
+  background: none;
+  color: var(--blue);
+  font-weight: 700;
+}
+
 .search-list li.highlighted .search-detail,
 .whats-new-list li.highlighted .search-detail,
 .anchored-list li.highlighted .search-detail {

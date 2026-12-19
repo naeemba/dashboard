@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:11:06.116Z",
-  "updatedAt": "2026-12-19T19:08:34.466Z",
+  "updatedAt": "2026-12-19T20:50:30.753Z",
   "branch": "ctrl-p-opens-a-quick-open-box-that-finds-a",
   "pullRequest": 654,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-19T19:08:34.466Z",
       "body": "Review loop converged in 2 rounds: 12 findings addressed, 0 rejected (tightest fuzzy match, box opens before the file list answers, Explorer ranks through rankFiles, tests and dedups). Base #653 with its fixes merged in cleanly (875c0447). CI: readme and windows pass; the checks job stops at the stacked-PR board-files bug (card 9452d092) before its other steps run, so I ran pnpm check locally: test, typecheck, lint and readme all pass. Ready to merge once #653 lands."
+    },
+    {
+      "at": "2026-12-19T20:50:30.689Z",
+      "body": "Pull request #654 merged: Ctrl+P opens a quick-open box that finds a project file by name https://github.com/naeemba/dashboard/pull/654"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 566
 }

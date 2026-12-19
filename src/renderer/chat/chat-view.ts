@@ -64,8 +64,9 @@ export type ChatViewOptions = {
   onWaiting(): void;
   // Puts the page's nvim in front, starting it if it is not running: the editor key's last step.
   showEditor(): void;
-  // A file link: the file main found, in the viewer, read as a file of `folder` (the project's when null).
-  openFile(file: string, folder: string | null): void;
+  // A file link: the file main found, in the viewer, read as a file of `folder` (the project's when null),
+  // on the link's line when it names one.
+  openFile(file: string, folder: string | null, line?: number): void;
   // A pane link or a workers popup row: lands on that pane's page and focuses it, or says it is closed.
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
@@ -134,7 +135,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   foot.className = 'chat-foot';
   const workflows = createWorkflowView(() => transcript, (task) => stopTask(options, slot, task), () => focus());
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
-  const tasks = createTaskStrip(agents.open);
+  const tasks = createTaskStrip(agents.open, () => focus());
   const queue = createQueueStrip();
   element.append(log, queue.element, tasks.element, activity, ask.element, menu.element, attachments.element, prompt, foot);
 
@@ -270,7 +271,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     drawWorking();
     const placeholder = transcript.suggestion ?? PLACEHOLDER;
     if (prompt.placeholder !== placeholder) prompt.placeholder = placeholder;
-    tasks.render(transcript.tasks);
+    tasks.render(transcript.tasks, transcript.finished);
     agents.update();
     workflows.update();
     queue.render(transcript.queued);
@@ -706,8 +707,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
       }
       // Escape closes an open command list first, as in Claude Code. Otherwise always sent: this screen
       // may not know of a turn another one started, and interrupting an idle session does nothing.
-      // Escape on a selected thumbnail goes back to the screen, the ask first.
-      if (command === 'interrupt' && attachments.selecting()) focus();
+      // Escape on a selected thumbnail, or in the task panel, goes back to the screen, the ask first.
+      if (command === 'interrupt' && (attachments.selecting() || tasks.holdsKeyboard())) focus();
       else if (command === 'interrupt' && menu.open()) menu.update('', []);
       else if (command === 'interrupt') bridge.chatInterrupt(slot);
       if (command === 'attachments' && !attachments.select()) options.onNotice('No image is attached to the prompt.');

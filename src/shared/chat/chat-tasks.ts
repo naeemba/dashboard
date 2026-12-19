@@ -1,5 +1,6 @@
 import { isRecord, stringOrEmpty as text } from '../app/is-record';
 import { formatTokens } from '../usage/usage';
+import { shortCommand } from './short-command';
 import { NO_PROGRESS, workflowBar, workflowProgress, type WorkflowProgress } from './chat-workflow';
 
 // The agents, workflows and background commands Claude has running, as the strip over the box lists
@@ -32,6 +33,9 @@ export type ChatTask = {
   // description names the task's row, and its command, which the session names the task by, shows in
   // the output viewer. Null for any other task, or one whose call is not on screen.
   call: { description: string; command: string } | null;
+  // When this screen first heard of it, in ms: the session gives a task no start time, so one running
+  // when the screen opened counts from then.
+  startedAt: number;
 };
 
 export type ChatTasks = readonly ChatTask[];
@@ -74,19 +78,22 @@ function kindOf(message: Record<string, unknown>): string {
 
 // A later message about a listed task fills in what it names. A task started in the background joins
 // background_tasks_changed before its task_started, so the row first carries only the task_type, and
-// the task_started's workflow or agent name, or a new parent, has to reach it afterwards.
+// the task_started's workflow or agent name, a new parent, or the tool call that started it (which
+// background_tasks_changed leaves out, and whose description names a shell command's row) has to
+// reach it afterwards.
 function merged(task: ChatTask, message: Record<string, unknown>): ChatTask {
   const description = text(message.description) || task.description;
+  const toolUseId = task.toolUseId ?? (text(message.tool_use_id) || null);
   const kind = text(message.subagent_type) || text(message.workflow_name) || task.kind;
   const parent = text(message.parent_task_id) || task.parent;
   const agent = task.agent || isAgent(message);
   const output = task.output || hasOutput(message);
   const workflow = task.workflow ?? workflowOf(message);
-  if (description === task.description && kind === task.kind && parent === task.parent && agent === task.agent && output === task.output && workflow === task.workflow) return task;
-  return { ...task, description, kind, parent, agent, output, workflow };
+  if (description === task.description && kind === task.kind && parent === task.parent && agent === task.agent && output === task.output && workflow === task.workflow && toolUseId === task.toolUseId) return task;
+  return { ...task, description, kind, parent, agent, output, workflow, toolUseId };
 }
 
-function started(tasks: ChatTasks, message: Record<string, unknown>): ChatTasks {
+function started(tasks: ChatTasks, message: Record<string, unknown>, now: number): ChatTasks {
   const id = text(message.task_id);
   if (!id || quiet(message)) return tasks;
   if (tasks.some((task) => task.id === id)) {
@@ -96,7 +103,7 @@ function started(tasks: ChatTasks, message: Record<string, unknown>): ChatTasks 
   return [...tasks, {
     id, description: text(message.description), kind: kindOf(message), parent: text(message.parent_task_id) || null,
     backgrounded: message.is_backgrounded === true, toolUseId: text(message.tool_use_id) || null, agent: isAgent(message), output: hasOutput(message), tools: 0, tokens: 0, seconds: 0, lastTool: null, summary: null,
-    workflow: workflowOf(message), call: null,
+    workflow: workflowOf(message), call: null, startedAt: now,
   }];
 }
 
@@ -117,18 +124,19 @@ function ended(tasks: ChatTasks, id: unknown): ChatTasks {
 
 // background_tasks_changed is the whole set of live background tasks, so a background task missing
 // from it has ended, and one there that the strip never saw start (a resumed one) is added.
-function replaced(tasks: ChatTasks, listed: unknown): ChatTasks {
+function replaced(tasks: ChatTasks, listed: unknown, now: number): ChatTasks {
   const live = Array.isArray(listed) ? listed.filter(isRecord) : [];
   const ids = new Set(live.map((entry) => text(entry.task_id)));
   let next: ChatTasks = tasks.filter((task) => !task.backgrounded || ids.has(task.id));
-  for (const entry of live) next = started(next, { ...entry, is_backgrounded: true });
+  for (const entry of live) next = started(next, { ...entry, is_backgrounded: true }, now);
   return next.map((task) => (ids.has(task.id) ? { ...task, backgrounded: true } : task));
 }
 
-// The tasks after one system message, or the same list when the message is not about tasks.
-export function applyTaskMessage(tasks: ChatTasks, message: Record<string, unknown>): ChatTasks {
+// The tasks after one system message, or the same list when the message is not about tasks. `now`
+// stamps a task heard of for the first time.
+export function applyTaskMessage(tasks: ChatTasks, message: Record<string, unknown>, now = Date.now()): ChatTasks {
   switch (message.subtype) {
-    case 'task_started': return started(tasks, message);
+    case 'task_started': return started(tasks, message, now);
     case 'task_progress': return progressed(tasks, message);
     case 'task_updated': {
       const patch = isRecord(message.patch) ? message.patch : {};
@@ -138,15 +146,23 @@ export function applyTaskMessage(tasks: ChatTasks, message: Record<string, unkno
         : tasks;
     }
     case 'task_notification': return ended(tasks, message.task_id);
-    case 'background_tasks_changed': return replaced(tasks, message.tasks);
+    case 'background_tasks_changed': return replaced(tasks, message.tasks, now);
     default: return tasks;
   }
 }
 
-// The name a task's row leads with: what its call said it does, then the session's description of it,
-// then its kind.
+// The name a task's row leads with: what its call said it does, then its call's command in a few
+// words, then the session's description of it, whole, then its kind. Only a command is shortened:
+// with no call read, the session's description may be the call's own description, a sentence.
 export function taskName(task: ChatTask): string {
-  return task.call?.description || task.description || task.kind;
+  if (task.call?.description) return task.call.description;
+  return (task.call?.command && shortCommand(task.call.command)) || task.description || task.kind;
+}
+
+// The command line a shell command runs: its call's, else the session's description, which is the
+// command only when the call gave no description of its own. Empty for any other kind.
+export function taskCommand(task: ChatTask): string {
+  return task.call?.command || (isShellCommand(task) ? task.description : '');
 }
 
 // The tasks with each shell command's or Monitor's call read, by `inputOf`, which answers the input of
@@ -192,20 +208,6 @@ export function usageParts(usage: AgentUsage): string[] {
   return parts;
 }
 
-// The row the task key picks next, in the strip's order: the first with none picked, then each in
-// turn, then none again after the last, so the key also lets go of the strip.
-export function nextTaskSelection(tasks: ChatTasks, selected: string | null): string | null {
-  const ids = taskOrder(tasks).map(({ task }) => task.id);
-  const at = selected === null ? -1 : ids.indexOf(selected);
-  return ids[at + 1] ?? null;
-}
-
-// The pick kept when the strip gets new tasks: let go once nothing is running, so a pick whose task
-// ended refuses only while other tasks still run, never for the rest of the pane's life.
-export function keptSelection(tasks: ChatTasks, selected: string | null): string | null {
-  return tasks.length === 0 ? null : selected;
-}
-
 // The picked task; 'ended' once it has left the strip, so a key meant for it never falls back to
 // acting on every task; null with none picked. The task key walks on from an ended one.
 export function pickedTask(tasks: ChatTasks, selected: string | null): ChatTask | 'ended' | null {
@@ -220,7 +222,7 @@ export type StopTarget = { kind: 'one'; taskId: string } | { kind: 'refused'; re
 
 // What the stop key does: stops the picked task, and nothing with none picked.
 export function stopTarget(task: ChatTask | 'ended' | null): StopTarget {
-  if (task === null) return { kind: 'refused', reason: 'No task picked. The task key picks one in the strip over the box.' };
+  if (task === null) return { kind: 'refused', reason: 'No task picked. The task key picks one in the task panel over the box.' };
   if (task === 'ended') return { kind: 'refused', reason: TASK_ENDED };
   return { kind: 'one', taskId: task.id };
 }

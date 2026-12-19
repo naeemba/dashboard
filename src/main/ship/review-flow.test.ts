@@ -212,7 +212,7 @@ describe('reviewSweep', () => {
     const { entry, projectPath } = flight(12);
     const [first, ...rest] = boardWithCard(null).columns;
     writeBoard(projectPath, { columns: [{ ...first, cards: [...first.cards, { ...first.cards[0], id: 'b0a1' }] }, ...rest] });
-    writeFileSync(join(projectPath, BOARD_FOLDER_PATH, 'cards', `${CARD}.json`), '{ "id": ');
+    writeFileSync(join(projectPath, BOARD_FOLDER_PATH, 'cards', `${CARD.slice(0, 8)}-ship-it.md`), '---\nid: [\n---\n');
     const { ports: made, log } = ports(entry);
     const sweep = sweepWith(made);
     await sweep.run();

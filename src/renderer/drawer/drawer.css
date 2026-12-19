@@ -200,6 +200,18 @@
   border-radius: 4px;
 }
 
+/* The line a file link named, lit as the viewer opens on it and faded out. */
+.data-line.marked {
+  animation: data-line-marked 2s ease-out;
+}
+
+@keyframes data-line-marked {
+  from,
+  40% {
+    background: color-mix(in srgb, var(--yellow) 35%, transparent);
+  }
+}
+
 .data-line.foldable {
   cursor: pointer;
 }

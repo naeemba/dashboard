@@ -57,6 +57,10 @@ export function fileLanguage(file: string): string {
 // anything in it is read; a project's folders are read off its files' paths.
 export type FileEntry = { path: string; name: string; folder?: true };
 
+// What a project's file list says with no row: no file at all, or none for the query. The Explorer and
+// quick open list the same files, so they say it the same way.
+export const FILE_LIST_EMPTY = { empty: 'No files git sees here', unmatched: 'No file matches' };
+
 // What the viewer shows of a file: its text, with a markdown file's images carried inline as data
 // URLs by the address the file gives each; an image as a data URL; why it cannot be shown, binary or
 // too large; or why it was not read (errors-rule-2).

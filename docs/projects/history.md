@@ -24,3 +24,6 @@ One line per merged change: date and why.
   which failed the repository's husky hook, so 13 of 16 briefs said to commit with --no-verify
 - 2026-12-15 — Project tabs reorder by dragging them, a line showing where they land: the move
   keys were the only way, and a mouse reaching for a tab expects to drag it
+- 2026-12-19 — `project set --base <remote>/<branch>` also makes that remote the project's: one
+  whose work lives on `gitlab` beside a dead `github-deprecated` could not pick it, so every ship
+  fetched the dead remote and cut its worktree from a stale base

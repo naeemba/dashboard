@@ -5,15 +5,23 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T15:59:53.263Z",
-  "updatedAt": "2026-12-19T20:31:21.979Z",
+  "updatedAt": "2026-12-19T20:49:11.906Z",
   "branch": "project-set-base-can-name-the-remote-not-on",
   "pullRequest": 664,
   "comments": [
     {
       "at": "2026-12-19T20:31:21.943Z",
       "body": "Pull request #664 opened: project set --base <remote>/<branch> makes that remote the project's https://github.com/naeemba/dashboard/pull/664"
+    },
+    {
+      "at": "2026-12-19T20:48:25.041Z",
+      "body": "Pull request #664 merged: project set --base <remote>/<branch> makes that remote the project's https://github.com/naeemba/dashboard/pull/664"
+    },
+    {
+      "at": "2026-12-19T20:49:11.906Z",
+      "body": "Review loop converged in 2 rounds, CI green on the head commit: ready to merge. Fixed: chosenRemote's rule restated in prose missed the named remote (90d5d7056); --base still called a branch in ProjectBase/synopsis/help (47912dfcf). Nothing open."
     }
   ],
-  "column": "Review",
-  "order": 11
+  "column": "Done",
+  "order": 564
 }

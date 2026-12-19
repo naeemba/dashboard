@@ -26,6 +26,12 @@ describe('drawerRows', () => {
     const rows = drawerRows('explorer', files, none, { rows: [], more: false }, 'decisions', PROJECT);
     expect(rows).toEqual([{ kind: 'file', file: files[1], depth: 0, label: 'docs/decisions.md' }]);
   });
+
+  it('ranks a match in the file name above one that needs the folder', () => {
+    const twoPages = [{ path: '/w/app/pager-setup/index.ts', name: 'app/pager-setup/index.ts' }, { path: '/w/src/app/page.ts', name: 'src/app/page.ts' }];
+    expect(drawerRows('explorer', twoPages, none, { rows: [], more: false }, 'page', PROJECT).map((row) => row.kind === 'file' && row.label))
+      .toEqual(['src/app/page.ts', 'app/pager-setup/index.ts']);
+  });
 });
 
 describe('drawerToggle', () => {

@@ -13,16 +13,18 @@ right](docs/screenshots/terminals.png)
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
-  A file path in a message is a link: a click, or Alt+O's letters, opens it in the drawer's viewer.
-  A background command is listed by what its call says it does, with its exit code and last line
-  once it ends, and its command line over its output. It runs with the project's own CLAUDE.md,
-  settings, skills, hooks and MCP servers. A notice that only says something began or waits (a
-  review started or held, a queued start started) wakes no turn of its own: main reads it with the
-  next report, result or message you type. Text written for pasting elsewhere, a ticket's Summary or
-  a QA guide, is a box of its own with Copy (rich text, pastes formatted into Jira) and MD
-  (markdown, for Notion and Slack) on top, which Alt+Shift+C and Alt+Shift+M press on the selected
-  message. A Persian, Arabic or Hebrew paragraph reads right to left, and such a box (```rtl)
-  is drawn and copied that way. [Chat](docs/chat/README.md)
+  A file path in a message is a link: a click, or Alt+O's letters, opens it in the drawer's viewer,
+  on the line it names (`main.ts:42`).
+  Its running tasks sit in a panel over the box, a row each with what it is, how it stands and its
+  clock; a background command is named by what its call says it does, or its command in a few
+  words, with its exit code once it ends and its command line over its output. It runs with the
+  project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
+  something began or waits (a review started or held, a queued start started) wakes no turn of its
+  own: main reads it with the next report, result or message you type. Text written for pasting
+  elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text, pastes
+  formatted into Jira) and MD (markdown, for Notion and Slack) on top, which Alt+Shift+C and
+  Alt+Shift+M press on the selected message. A Persian, Arabic or Hebrew paragraph reads right to
+  left, and such a box (```rtl) is drawn and copied that way. [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
   its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool
@@ -40,7 +42,8 @@ right](docs/screenshots/terminals.png)
   it; `pane model` switches one). `pane model <id> <name>` (the `pane_model` tool) moves a running
   worker onto another model without losing its conversation; a restart puts it back on the model it
   started on. `pane start --worktree` gives a worker a throwaway worktree, removed with its pane,
-  cut off the base or, with `--from <ref>`, at a branch to work on or a commit; every worktree the
+  cut off the base (`dashboard project set <name> --base <remote>/<branch>` names one on any
+  remote) or, with `--from <ref>`, at a branch to work on or a commit; every worktree the
   app makes runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A
   worker's pane is named for its task, on its bar, the status bar and `pane list`:
   `pane start --name <words>`, else a shipped card's title, else its prompt's first words. A worker
@@ -218,6 +221,7 @@ Mod is Cmd on macOS, Ctrl on Linux and Windows.
 | Notes mode | Ctrl+Shift+N |
 | Browser mode | Ctrl+Shift+B |
 | Open the project list | Ctrl+S |
+| Find a project file by name | Ctrl+P |
 | Settings | Ctrl+, |
 | Jump to project N | Ctrl+1..9 |
 | Zoom the whole window in, out, back to 100% (kept across restarts) | Mod+=, Mod+-, Mod+0 |
@@ -284,8 +288,10 @@ launch.
 The board is a folder in the project, `.dashboard/board/`, one file per card, with a `README.md` and
 a `CLAUDE.md` describing the format; the notes sit beside it in `.dashboard/notes.md`. Committing
 them is your call — nothing touches `.gitignore`. Every change is written straight to disk; there is
-no save key. A card file that no longer parses is set aside as `<id>.json.broken` and the status bar
-says so.
+no save key. A card is a Markdown page with YAML front matter that reads on GitHub, named by its
+short id and title, with finished ones under `archive/<YYYY-MM>/`; a card kept as JSON by an older
+build is read, and converted on the next write. A card file that no longer parses is
+set aside under its own name plus `.broken` and the status bar says so.
 
 A `.dashboard/worker-brief.md` you write is added to the instructions of every worker started in the
 project, for the rules each brief would otherwise repeat (the shell, the package manager, what
