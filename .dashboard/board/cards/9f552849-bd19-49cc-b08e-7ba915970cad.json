@@ -5,7 +5,7 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-19T19:25:08.439Z",
-  "updatedAt": "2026-12-19T20:50:18.713Z",
+  "updatedAt": "2026-12-19T20:58:58.163Z",
   "branch": "background-task-test-fixture-does-not-match",
   "pullRequest": 668,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-19T20:50:18.666Z",
       "body": "Pull request #668 opened: Give the background-command test the listing the session really sends https://github.com/naeemba/dashboard/pull/668"
+    },
+    {
+      "at": "2026-12-19T20:58:58.163Z",
+      "body": "Converged, ready to merge. The review loop ran 1 round with one nit: the comment 'The order the session sends them in' also described the test above it once that test took the real shape. Fixed in 99d918575. CI is green on the head commit and nothing is open."
     }
   ],
   "column": "Review",
