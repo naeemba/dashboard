@@ -112,6 +112,8 @@ export function createMeasures(
       return say(`Could not read ${file}: ${failureText(error)}`);
     }
     if ('refused' in reply) return say(reply.refused);
+    if ('unshown' in reply) return say(reply.unshown);
+    if (!('text' in reply)) return say(`${file} is an image, not a memory file`);
     const { text, images } = reply;
     await new Promise<void>((resolve) => docOverlay(file, text, images, null, (url) => bridge.openExternal(url), resolve));
   }

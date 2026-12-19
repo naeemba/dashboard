@@ -1,18 +1,58 @@
-/* The drawer of a project's docs and sessions, on the left of #pages. Open, every page after it in
-   #pages starts where it ends, so the grid is narrower and the panes are measured again (drawer-view.ts
-   asks); closed it is display: none and the pages have the whole width. */
+/* The drawer of a page's tools, on the left of #pages: the strip of tools, then the chosen tool's
+   panel. Open, every page after it in #pages starts where it ends, so the grid is narrower and the
+   panes are measured again (drawer-view.ts asks); closed it is display: none and the pages have the
+   whole width. */
 #pages {
-  --drawer-width: min(340px, 40%);
+  --drawer-width: min(380px, 45%);
 }
 
 .drawer {
   position: absolute;
   inset: 0 auto 0 0;
   display: flex;
-  flex-direction: column;
   width: var(--drawer-width);
   background: var(--surface-raised);
   border-right: 1px solid var(--line);
+}
+
+/* One button per tool, its icon alone, down the drawer's left edge; the chosen one lit. */
+.drawer-tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 4px;
+  border-right: 1px solid var(--line);
+}
+
+.drawer-tool {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.drawer-tool:hover {
+  background: var(--hover);
+}
+
+.drawer-tool.active {
+  background: var(--tint);
+  color: var(--text-strong);
+}
+
+/* min-width: 0, so a long file name ellipsizes rather than widening the panel past the drawer. */
+.drawer-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .drawer:not([hidden]) ~ .page {
@@ -131,7 +171,14 @@
   max-width: 100%;
 }
 
-/* A YAML or JSON doc in the same viewer, one element per line so a fold hides whole lines. Keys take
+/* An image file on its own, no larger than the sheet. */
+.doc-viewer-image {
+  display: block;
+  max-width: 100%;
+  margin: 8px auto;
+}
+
+/* Any other text file in the same viewer, one element per line so a fold hides whole lines. Keys take
    blue here so they read apart from the strings, which share green with them on the Claude screen. */
 .data-viewer-text,
 .data-viewer-failure {
@@ -160,6 +207,16 @@
 .data-fold {
   flex: none;
   width: 20px;
+}
+
+/* A line's own number, kept out of a selection so a copied block is the file's text alone. */
+.data-number {
+  flex: none;
+  min-width: 3.5em;
+  padding-right: 12px;
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
 }
 
 .data-fold,

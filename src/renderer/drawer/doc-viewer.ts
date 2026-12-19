@@ -17,6 +17,12 @@ export function docOverlay(
   body.className = 'chat-text doc-viewer-text';
   body.innerHTML = renderMarkdown(text, images);
   openLinksOutside(body, openLink);
+  sheetOverlay(name, body, edit, closed);
+}
+
+// What the viewer shows with no keys of its own, on the same sheet under the same Edit row: an image,
+// or the line saying why a file is not shown.
+export function sheetOverlay(name: string, body: HTMLElement, edit: (() => void) | null, closed?: () => void): void {
   const shown = document.createElement('div');
   if (edit === null) {
     shown.append(body);

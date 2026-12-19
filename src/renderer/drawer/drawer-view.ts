@@ -2,29 +2,32 @@ import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
-import { docKind, SESSION_PAGE_SIZE, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
+import { DRAWER_TOOLS, fileLanguage, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList, type ViewerReply } from '../../shared/drawer/drawer';
 import { isProjectPage } from '../../shared/manager/manager';
-import { icon, iconOnlyButton } from '../app/icons';
+import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { promptOverlay } from '../app/overlay';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
+import { matchesBinding } from '../../shared/keys/binding';
+import { drawerToolAction } from '../../shared/keys/drawer-actions';
 import { dataOverlay } from './data-viewer';
-import { docOverlay } from './doc-viewer';
-import { drawerFollows, drawerKey, drawerRows, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
+import { docOverlay, sheetOverlay } from './doc-viewer';
+import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
 
-// The drawer on the left of a page: the project's docs as a tree and the Claude sessions the app started
-// for it, or on the manager's page the docs under its roots (drawer-ipc.ts) and the manager's own.
-// Open, it pushes the page to its right and the panes are measured again; closed it takes no room.
-// It is opened and closed by its button in the title row, beside the tabs, or by its key.
-// A doc opens in the full-screen viewer (doc-viewer.ts), over the drawer, which is still there after.
-// Every rule with a branch is drawer-rows.ts's; this is the DOM.
+// The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
+// DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
+// app started for the page; Explorer the project's files as a tree, or on the manager's page the files
+// under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the panes are measured
+// again; closed it takes no room. It is opened and closed by its button in the title row, beside the
+// tabs, by its key, or by a tool's key. A file opens in the full-screen viewer, over the drawer, which
+// is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
 type DrawerPorts = {
   bridge: Pick<DashboardBridge, 'listFiles' | 'readForViewer' | 'listSessions' | 'renameSession' | 'resumeSession' | 'openExternal'>;
   // The page in front, the manager's included, or null on a project whose folder has gone.
   page(): Page | null;
-  // Whether a keystroke is the drawer's own key, as the settings bind it now.
-  isToggle(event: KeyboardEvent): boolean;
+  // What the settings bind an action to now, so the drawer hears its own key and each tool's.
+  binding(name: string): string | null;
   openDoc(page: Page, path: string): void;
   report(message: string): void;
   // The page's width changed, opening or closing the drawer: its panes are measured again.
@@ -35,9 +38,22 @@ type DrawerPorts = {
   resumed(page: Page, index: number, open: OpenProjects): void;
 };
 
-type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(): void; render(): void };
+// `toggle` with a tool does what drawerToggle says; with none it opens on the last tool or closes.
+type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void };
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };
+
+// How each tool looks in the strip and its panel. Its label and key are DRAWER_TOOLS's.
+const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
+  sessions: {
+    icon: 'claude', filter: 'Filter sessions', empty: 'No sessions started here yet', unmatched: 'No session matches',
+    keys: '↑↓ choose · Enter resumes · F2 renames · Escape closes',
+  },
+  explorer: {
+    icon: 'folder', filter: 'Filter files', empty: 'No files git sees here', unmatched: 'No file matches',
+    keys: '↑↓ choose · ←→ fold · Enter opens · Escape closes',
+  },
+};
 
 export function createDrawer(ports: DrawerPorts): Drawer {
   const element = document.createElement('div');
@@ -45,15 +61,25 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   element.hidden = true;
   const box = document.createElement('input');
   box.className = 'search-input drawer-filter';
-  // A doc or a session renamed in Persian is typed right to left, and the box turns round to match.
+  // A file or a session renamed in Persian is typed right to left, and the box turns round to match.
   box.dir = 'auto';
-  box.placeholder = 'Filter docs and sessions';
   const list = document.createElement('ul');
   list.className = 'drawer-list';
   const keys = document.createElement('p');
   keys.className = 'drawer-keys';
-  keys.textContent = '↑↓ choose · ←→ fold · Enter opens · F2 renames a session · Escape closes';
-  element.append(box, list, keys);
+  const panel = document.createElement('div');
+  panel.className = 'drawer-panel';
+  panel.append(box, list, keys);
+  // A click on a tool does what its key does (conventions-rule-1).
+  const toolButtons = DRAWER_TOOLS.map((tool) => {
+    const toolButton = iconOnlyButton('drawer-tool', TOOL_LOOKS[tool.id].icon, tool.label, () => toggle(tool.id));
+    toolButton.dataset.tool = tool.id;
+    return toolButton;
+  });
+  const strip = document.createElement('nav');
+  strip.className = 'drawer-tools';
+  strip.append(...toolButtons);
+  element.append(strip, panel);
   // A click anywhere in the drawer, on a row, a heading or empty space, leaves the keyboard in the box,
   // so the arrows, Enter and Escape still work after Load more or a refused resume. A click in the box
   // itself still places the caret.
@@ -62,15 +88,17 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   });
 
   // Only the icon, and on every page, the manager's too, so the title row does not move between tabs.
-  const button = iconOnlyButton('project drawer-toggle', 'drawer', 'Docs & sessions', () => toggle());
+  const button = iconOnlyButton('project drawer-toggle', 'drawer', 'Sessions & files', () => toggle());
   // A click leaves the keyboard where it was until the drawer takes it.
   button.addEventListener('mousedown', (event) => event.preventDefault());
 
   // Open or closed is one value for the whole app, not each page's (drawer-decision-4): open, it stays
   // open on every tab until it is closed. Not kept across a restart.
   let isOpen = false;
+  // The tool the drawer shows, kept while it is closed, so its key opens it where it was left.
+  let tool: DrawerToolId = DRAWER_TOOLS[0].id;
   let shownFor: Page | null = null;
-  let docs: FileEntry[] = [];
+  let files: FileEntry[] = [];
   // The folders opened in each page's tree, by their path as the rows name it, by the page's path. Kept
   // while the drawer is closed, so it opens on the tree as it was left there.
   const openFolders = new Map<string, ReadonlySet<string>>();
@@ -81,9 +109,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let items: HTMLElement[] = [];
   let highlighted = 0;
   // Each load is numbered, so an answer that arrives after the drawer moved to another page, or after a
-  // newer load of the same list, is dropped. The docs and the sessions count apart: a folder opened while
+  // newer load of the same list, is dropped. The files and the sessions count apart: a folder opened while
   // Load more is in flight must not lose its rows to the sessions' answer, nor the other way round.
-  let docLoads = 0;
+  let fileLoads = 0;
   let sessionLoads = 0;
 
   function heading(text: string, empty: boolean, emptyText: string): HTMLElement[] {
@@ -109,9 +137,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (row.kind === 'folder') {
       name.textContent = row.name;
       item.append(icon(row.open ? 'collapse' : 'expand'), icon('folder'), name);
-    } else if (row.kind === 'doc') {
+    } else if (row.kind === 'file') {
       name.textContent = row.label;
-      item.append(icon('notes'), name);
+      item.append(icon('file'), name);
     } else if (row.kind === 'session') {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);
@@ -132,17 +160,12 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   function draw(): void {
     if (shownFor === null) return;
     const projectPath = shownFor.project.path;
-    rows = drawerRows(docs, foldersOpen(projectPath), sessions, box.value, projectPath);
+    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath);
     highlighted = clampIndex(highlighted, rows.length - 1);
     items = rows.map((row, index) => rowElement(row, index, projectPath));
-    const docCount = rows.filter((row) => row.kind === 'doc' || row.kind === 'folder').length;
-    const filtering = box.value !== '';
-    list.replaceChildren(
-      ...heading('Docs', docCount === 0, filtering ? 'No doc matches' : 'No docs/ folder here'),
-      ...items.slice(0, docCount),
-      ...heading('Sessions', rows.length === docCount, filtering ? 'No session matches' : 'No sessions started here yet'),
-      ...items.slice(docCount),
-    );
+    const look = TOOL_LOOKS[tool];
+    const label = DRAWER_TOOLS.find((each) => each.id === tool)?.label ?? tool;
+    list.replaceChildren(...heading(label, rows.length === 0, box.value === '' ? look.empty : look.unmatched), ...items);
     items[highlighted]?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -155,16 +178,16 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   }
 
   // What the drawer lists, read again: on opening it both, on Load more and a rename the sessions, on
-  // opening a folder the docs, which the manager's page reads a folder at a time.
-  function load(withDocs: boolean, withSessions = true): void {
+  // opening a folder the files, which the manager's page reads a folder at a time.
+  function load(withFiles: boolean, withSessions = true): void {
     const page = shownFor;
     if (page === null) return;
     const failed = (error: unknown): void => ports.report(`Could not read the drawer: ${failureText(error)}`);
-    if (withDocs) {
-      const ticket = ++docLoads;
+    if (withFiles) {
+      const ticket = ++fileLoads;
       ports.bridge.listFiles(page.project.path, [...foldersOpen(page.project.path)]).then((next) => {
-        if (ticket !== docLoads) return;
-        docs = next;
+        if (ticket !== fileLoads) return;
+        files = next;
         draw();
       }, failed);
     }
@@ -189,7 +212,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // it open. Only opening takes the keyboard; after a tab switch it stays where the switch put it.
   function show(page: Page): void {
     shownFor = page;
-    docs = [];
+    files = [];
     sessions = NO_SESSIONS;
     count = SESSION_PAGE_SIZE;
     highlighted = 0;
@@ -210,10 +233,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // project whose folder has gone.
   function conceal(): void {
     shownFor = null;
-    docLoads += 1;
+    fileLoads += 1;
     sessionLoads += 1;
     setShown(false);
-    docs = [];
+    files = [];
     sessions = NO_SESSIONS;
     rows = [];
     items = [];
@@ -231,8 +254,24 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     ports.closed();
   }
 
-  function toggle(): void {
-    if (isOpen) return close();
+  // The strip and the panel dressed for the tool now chosen.
+  function dress(): void {
+    for (const toolButton of toolButtons) toolButton.classList.toggle('active', toolButton.dataset.tool === tool);
+    box.placeholder = TOOL_LOOKS[tool].filter;
+    keys.textContent = TOOL_LOOKS[tool].keys;
+  }
+
+  function toggle(pressed?: DrawerToolId): void {
+    const next = drawerToggle(isOpen, tool, pressed ?? null);
+    if (next === 'close') return close();
+    tool = pressed ?? tool;
+    dress();
+    if (next === 'switch') {
+      box.value = '';
+      highlighted = 0;
+      draw();
+      return box.focus();
+    }
     const page = ports.page();
     if (page === null) return ports.report('This project\'s folder has gone, so the drawer has nothing to list');
     open(page);
@@ -246,7 +285,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       return load(false);
     }
     if (row.kind === 'folder') return fold(row.path);
-    if (row.kind === 'doc') return read(page, row.doc);
+    if (row.kind === 'file') return read(page, row.file);
     ports.bridge.resumeSession(page.slot, row.session.id).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
@@ -274,22 +313,40 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     fold(folder);
   }
 
-  // The doc, read now so it is shown as it is on the disk, in the viewer over the drawer: markdown
-  // rendered, YAML and JSON highlighted and foldable. Escape there brings the keyboard back to the
-  // filter box; Edit puts the drawer away and opens the file in nvim. The manager's page has no nvim,
-  // so its viewer has no Edit.
-  function read(page: Page, doc: FileEntry): void {
-    ports.bridge.readForViewer(page.project.path, doc.path).then(
+  // The file, read now so it is shown as it is on the disk, in the viewer over the drawer: markdown
+  // rendered, any other text highlighted, YAML and JSON foldable, an image as itself, and a binary or
+  // oversized file as a line saying so. Escape there brings the keyboard back to the filter box; Edit
+  // puts the drawer away and opens the file in nvim. The manager's page has no nvim, so its viewer has
+  // no Edit.
+  function read(page: Page, file: FileEntry): void {
+    ports.bridge.readForViewer(page.project.path, file.path).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
         if (shownFor !== page) return;
-        const edit = isProjectPage(page) ? () => { close(); ports.openDoc(page, doc.path); } : null;
-        const kind = docKind(doc.path);
-        if (kind === 'yaml' || kind === 'json') return dataOverlay(doc.name, reply.text, kind, edit);
-        docOverlay(doc.name, reply.text, reply.images, edit, (url) => ports.bridge.openExternal(url));
+        const edit = isProjectPage(page) ? () => { close(); ports.openDoc(page, file.path); } : null;
+        view(file, reply, edit);
       },
-      (error: unknown) => ports.report(`Could not read ${doc.name}: ${failureText(error)}`),
+      (error: unknown) => ports.report(`Could not read ${file.name}: ${failureText(error)}`),
     );
+  }
+
+  function view(file: FileEntry, reply: Exclude<ViewerReply, { refused: string }>, edit: (() => void) | null): void {
+    if ('image' in reply) {
+      const image = document.createElement('img');
+      image.className = 'doc-viewer-image';
+      image.src = reply.image;
+      image.alt = file.name;
+      return sheetOverlay(file.name, image, edit);
+    }
+    if ('unshown' in reply) {
+      const line = document.createElement('p');
+      line.className = 'data-viewer-failure';
+      line.textContent = reply.unshown;
+      return sheetOverlay(file.name, line, edit);
+    }
+    const language = fileLanguage(file.path);
+    if (language === 'markdown') return docOverlay(file.name, reply.text, reply.images, edit, (url) => ports.bridge.openExternal(url));
+    dataOverlay(file.name, reply.text, language, edit);
   }
 
   function rename(row: DrawerRow): void {
@@ -315,12 +372,15 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   });
   element.addEventListener('keydown', (event) => {
     const row = rows[highlighted];
-    const action = drawerKey(event.key, isModified(event), ports.isToggle(event), row, box.value !== '');
+    const pressed = DRAWER_TOOLS.find((each) => matchesBinding(event, ports.binding(drawerToolAction(each.id))))?.id;
+    const isToggle = matchesBinding(event, ports.binding('project-drawer'));
+    const action = drawerKey(event.key, isModified(event), isToggle, pressed !== undefined, row, box.value !== '');
     if (action === 'ignore') return;
     event.preventDefault();
     switch (action) {
       case 'swallow': return;
       case 'close': return close();
+      case 'tool': return toggle(pressed);
       case 'next':
       case 'previous':
         if (rows.length === 0) return;
