@@ -281,9 +281,9 @@ What a row opens is decided in `chat-context-levels.ts` on the row's stable key 
 a file's path, a tool's server), never on its English name, and a row that would open an empty list,
 the skills row from a CLI that names none, opens nothing.
 
-A memory file opens in the drawer's doc viewer. Memory files live outside the roots `docs:read`
+A memory file opens in the drawer's doc viewer. Memory files live outside the roots `files:read`
 takes (`~/.claude/CLAUDE.md`, a project's own `CLAUDE.md`, an auto-memory folder), so main keeps the
-paths the latest measure of each project's session named (`measured-memory.ts`) and `docs:read`
+paths the latest measure of each project's session named (`measured-memory.ts`) and `files:read`
 reads exactly those as well, as text with no images: only the file was named, not its folder. A
 widening to the folders would let the channel read any markdown beside them.
 

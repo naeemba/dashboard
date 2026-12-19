@@ -1,10 +1,9 @@
 import { isCollection, isMap, isSeq, LineCounter, parseAllDocuments, type ParsedNode } from 'yaml';
-import type { DataKind } from '../../shared/drawer/drawer';
 import { failureText } from '../../shared/errors/failure';
 import { escapeHtml, highlightCode } from '../chat/chat-markdown';
 import { caselessKey } from '../keys/shortcuts';
 
-// A YAML or JSON doc for the viewer: its lines highlighted, which of them fold and what is open. The
+// A text file for the viewer: its lines highlighted, which of them fold and what is open. The
 // DOM is data-viewer.ts's; every rule with a branch is here.
 //
 // JSON is pretty-printed with a two-space indent and read again as YAML, which it is a subset of, so
@@ -19,8 +18,9 @@ type Fold = { header: number; to: number };
 
 // The doc as drawn: one line of HTML per line, and its folds by header line, in the order of the doc.
 // A doc that does not parse is its text as written, with no folds, and `failure` saying where reading
-// it stopped.
-export type DataView = { lines: string[]; folds: ReadonlyMap<number, Fold>; failure: string | null };
+// it stopped. `numbered` when the lines are the file's as written, so their numbers are its own; JSON
+// is drawn pretty-printed, and numbering its lines would name lines the file does not have.
+export type DataView = { lines: string[]; folds: ReadonlyMap<number, Fold>; failure: string | null; numbered: boolean };
 
 // The keys line of a viewer with an Edit row and nothing to fold; the markdown viewer's too.
 export const EDIT_SCROLL_KEYS = 'Enter edits · ↑↓ scroll · Escape closes';
@@ -105,9 +105,13 @@ const firstLine = (message: string): string => message.split('\n')[0];
 // pretty-printing, parsing and highlighting a few megabytes holds the window for seconds.
 export const FOLD_SIZE_LIMIT = 500_000;
 
-export function dataView(text: string, kind: DataKind): DataView {
-  const plain = (failure: string): DataView => ({ lines: text.split('\n').map(escapeHtml), folds: new Map(), failure });
-  if (text.length > FOLD_SIZE_LIMIT) return plain('Too large to fold: shown as written.');
+// Only YAML and JSON fold. Any other language is drawn highlighted, by the name highlight.js knows it
+// by (fileLanguage), with nothing to fold; one it does not know is drawn as plain text.
+export function dataView(text: string, language: string): DataView {
+  const plain = (failure: string): DataView => ({ lines: text.split('\n').map(escapeHtml), folds: new Map(), failure, numbered: true });
+  const kind = language === 'yaml' || language === 'json' ? language : null;
+  if (text.length > FOLD_SIZE_LIMIT) return plain('Too large to highlight: shown as written.');
+  if (kind === null) return { lines: splitLines(highlightCode(text, language)), folds: new Map(), failure: null, numbered: true };
   let shown = text;
   if (kind === 'json') {
     try {
@@ -127,7 +131,7 @@ export function dataView(text: string, kind: DataKind): DataView {
       if (!folds.has(fold.header)) folds.set(fold.header, fold);
     }
   }
-  return { lines: splitLines(highlightCode(shown, kind)), folds, failure: null };
+  return { lines: splitLines(highlightCode(shown, kind)), folds, failure: null, numbered: kind === 'yaml' };
 }
 
 // The headers of the folds that start closed: all of them in a long doc, none in a short one.

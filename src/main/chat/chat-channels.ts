@@ -17,6 +17,7 @@ import { recordWeeklyUsage } from '../usage/weekly-usage-file';
 import { nameMemoryFiles } from '../drawer/measured-memory';
 import { fileCandidates } from '../nvim/file-open';
 import { exportTarget } from './chat-export-target';
+import { findChatFiles } from './chat-file-find';
 import { sessionToMeasure } from './chat-start';
 import { onScreen, type SlotConversation } from './slot-conversation';
 import { resumeRefusal } from '../actions/session/resume';
@@ -213,6 +214,12 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
     if (refused !== null) return { refused };
     return { data: (await readFile(absolute)).toString('base64') };
   });
+
+  // The files the paths in the screen's messages name (chat-file-find.ts), a worker report's `folder`
+  // before the session's own. A page with no folder has none.
+  handle('chat-files:find', [], (_slot, projectPath, paths: string[], folder: string | null) => (
+    findChatFiles(paths, folder === null ? [projectPath] : [folder, projectPath], homedir())
+  ));
 
   // The prompts /rewind lists. Refused on main's worker screen, and under a running turn, before
   // either sheet opens, as session.rewind would refuse after them.

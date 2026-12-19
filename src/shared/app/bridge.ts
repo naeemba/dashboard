@@ -28,7 +28,7 @@ import type { FileLink } from '../panes/links';
 import type { DispatchedWorker } from '../workers/worker-roster';
 import type { ListedJob } from '../jobs/listed-job';
 import type { QueueStanding } from '../workers/worker-roster';
-import type { DocEntry, DocReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
+import type { FileEntry, ViewerReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
 import type { UpdateView } from './update';
 import type { FrictionEntry } from '../friction/friction-entry';
@@ -150,6 +150,9 @@ export type ProjectClose = { slot: number; name: string; names: PaneName[]; only
 // The settings and the shell main resolved from them, as it answers a read and pushes a change.
 export type LoadedSettings = { settings: Settings; shellCommand: string };
 
+// A path in a Claude screen's message found as a file, with the folder it was found in, if any.
+export type ChatFile = { file: string; folder: string | null };
+
 export type DashboardBridge = {
   platform: string;
   getRecentProjects(): Promise<Project[]>;
@@ -193,11 +196,11 @@ export type DashboardBridge = {
   openScrollback(slot: number, index: number, text: string): Promise<Handover>;
   // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how.
   openFile(slot: number, index: number, link: FileLink): Promise<Handover>;
-  // The drawer: the project's docs and one of them read for its viewer, the newest `count` of the
+  // The drawer: the project's files and one of them read for its viewer, the newest `count` of the
   // Claude conversations the app started for it, a rename, and a resume into a new worker pane.
   // `open` is the folders the tree has open, which the manager's page reads one at a time.
-  listDocs(projectPath: string, open: readonly string[]): Promise<DocEntry[]>;
-  readDoc(projectPath: string, file: string): Promise<DocReply>;
+  listFiles(projectPath: string, open: readonly string[]): Promise<FileEntry[]>;
+  readForViewer(projectPath: string, file: string): Promise<ViewerReply>;
   listSessions(projectPath: string, count: number): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;
   resumeSession(slot: number, id: string): Promise<ResumeReply>;
@@ -424,6 +427,8 @@ export type DashboardBridge = {
   tickFriction(id: string, handled: boolean): Promise<Triage>;
   // A PDF the conversation names, read by main for the viewer, or why it was not.
   readPdf(slot: number, file: string): Promise<PdfRead>;
+  // The file each path names, looked for in `folder` and then the screen's own; null for none or a secret.
+  findChatFiles(slot: number, paths: string[], folder: string | null): Promise<(ChatFile | null)[]>;
   // Escape pressed while the PDF viewer has the keyboard, which only main hears (app-window.ts).
   onViewerDismiss(listener: () => void): void;
   onChat(listener: (slot: number, event: ChatEvent) => void): void;
