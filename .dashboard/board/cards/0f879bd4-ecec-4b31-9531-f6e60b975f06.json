@@ -5,7 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:11:06.116Z",
-  "updatedAt": "2026-12-19T16:11:06.116Z",
-  "column": "Backlog",
-  "order": 11
+  "updatedAt": "2026-12-19T18:10:44.875Z",
+  "branch": "ctrl-p-opens-a-quick-open-box-that-finds-a",
+  "comments": [
+    {
+      "at": "2026-12-19T18:10:44.875Z",
+      "body": "Stopped before building: the dependency is not in yet. The Explorer card (edc75263, Doing, no commits off origin/main) owns the three things this box opens onto: (1) the Explorer file list with its secret-dotfile filter (today only projectFiles in src/main/app/git.ts, with no .env filter); (2) a read of any project file (today docs:read / readDoc in src/main/drawer/docs-list.ts refuses anything outside docs/, e.g. src/main.ts); (3) the viewer for any text file (doc-viewer.ts only renders markdown, data-viewer.ts only YAML/JSON). Built now, Enter on src/main.ts would be refused with nothing shown, or I would write a second reader and viewer in drawer-view.ts/doc-viewer.ts/docs-list.ts that the Explorer branch is about to rewrite. Start this card once the Explorer PR merges; the matcher module and the Ctrl+P action row can then reuse its list IPC and its open-file call."
+    }
+  ],
+  "column": "Doing",
+  "order": 4
 }

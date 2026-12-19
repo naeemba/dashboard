@@ -54,7 +54,7 @@ export type ChatViewOptions = {
   bridge: DashboardBridge;
   slot: number;
   projectName: string;
-  // Where main reads a memory file from for the context popup (docs:read).
+  // Where main reads a memory file from for the context popup (files:read).
   projectPath: string;
   // The id the notification carries back, so a click on it lands on this screen.
   paneId: string;

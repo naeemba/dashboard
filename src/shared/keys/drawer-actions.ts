@@ -1,0 +1,21 @@
+import type { ActionEntry } from './actions';
+import { DRAWER_TOOLS, type DrawerToolId } from '../drawer/drawer';
+
+// The drawer's keys, in a file of their own because actions.ts is past its 600-line ceiling; ACTIONS
+// spreads them in after project-close. One opens or closes the drawer on the tool it last showed, and
+// each tool in DRAWER_TOOLS has a row of its own, so a new tool gets its key with nothing added here.
+export const drawerToolAction = (tool: DrawerToolId): string => `project-drawer-${tool}`;
+
+export const DRAWER_ACTIONS: ActionEntry[] = [
+  // Shift for the reason worktrees gives: bare Ctrl+D is end-of-file in every shell.
+  {
+    name: 'project-drawer', description: "Open or close the drawer of this page's sessions and files",
+    group: 'projects', scope: 'global',
+    action: { kind: 'project-drawer' }, mac: 'Ctrl+Shift+D', other: 'Ctrl+Shift+D',
+  },
+  ...DRAWER_TOOLS.map((tool): ActionEntry => ({
+    name: drawerToolAction(tool.id), description: `Open the drawer on ${tool.label}, or close it there`,
+    group: 'projects', scope: 'global',
+    action: { kind: 'project-drawer', tool: tool.id }, mac: tool.key, other: tool.key,
+  })),
+];

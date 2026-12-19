@@ -1,0 +1,11 @@
+{
+  "id": "ba6b402a-6b5f-4565-83f2-10ecebfdc096",
+  "title": "The board writes cards as Markdown named <id8>-<slug>.md, finished ones archived by month, and converts the old JSON cards",
+  "notes": "Step 2 of 2 of the board file redesign. It starts only once step 1 (card 77a09788, the reader and the serializer) is merged and in a release, so every machine can read the new format before anything writes it. Read the research in the first comment on card e7a4e63b and step 1's decision entry.\n\n- writeBoardFolder writes each card with cardToMarkdown to `cards/<id8>-<slug>.md`, or to `archive/<YYYY-MM>/<id8>-<slug>.md` when its column is Done or Cancelled. The month is when the card finished; store a finishedAt field so it never shifts. On a clash of the 8-character id, the name uses the full id.\n- A card whose path changes (retitle, archive, back out of the archive when a pull request closes unmerged) is written at its new path before its old file is removed, the same order as today, so a stopped write leaves the card at least once. An unchanged card's file is never rewritten (byte compare).\n- Conversion: the first write by this build converts every old `cards/<uuid>.json` in one commit through the existing publish to origin's main, then deletes the old files. Prove with real git in board-files.test.ts:\n  - a branch holding the old JSON unchanged merges with main's conversion cleanly, both ways;\n  - two branches each archiving a different card merge cleanly.\n- Other projects convert on their next board write. Check board-guard.ts tests cover archive/.\n- Docs: the board README lines naming cards/<id>.json, docs/workflow README and decisions for the release notes, and the comment at the top of board-files.ts.\nThe owner's bar: clean, carefully designed, no flaws.",
+  "priority": "high",
+  "parent": null,
+  "createdAt": "2026-12-19T18:30:12.701Z",
+  "updatedAt": "2026-12-19T18:30:12.701Z",
+  "column": "Backlog",
+  "order": 10
+}
