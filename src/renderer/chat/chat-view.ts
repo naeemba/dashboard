@@ -24,6 +24,7 @@ import { createMeasures } from './chat-context-view';
 import { followWorkers, showWorkers } from './chat-workers-view';
 import { createCacheClock } from './chat-cache-clock';
 import { screenClick } from './chat-screen-click';
+import { watchFileLinks } from './chat-file-links';
 import { workingLine, type ChatMeasure, type FootState } from '../../shared/chat/chat-status';
 import {
   afterReset, applyEvent, EMPTY_TRANSCRIPT, preferencesOf, turnTokens, withEarlier, type ChatEvent, type ImageType, type Transcript,
@@ -53,7 +54,7 @@ export type ChatViewOptions = {
   bridge: DashboardBridge;
   slot: number;
   projectName: string;
-  // Where main reads a memory file from for the context popup (docs:read).
+  // Where main reads a memory file from for the context popup (files:read).
   projectPath: string;
   // The id the notification carries back, so a click on it lands on this screen.
   paneId: string;
@@ -63,6 +64,8 @@ export type ChatViewOptions = {
   onWaiting(): void;
   // Puts the page's nvim in front, starting it if it is not running: the editor key's last step.
   showEditor(): void;
+  // A file link: the file main found, in the viewer, read as a file of `folder` (the project's when null).
+  openFile(file: string, folder: string | null): void;
   // A pane link or a workers popup row: lands on that pane's page and focuses it, or says it is closed.
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
@@ -490,7 +493,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // attached, or a PDF's tile (chat-screen-click.ts).
   element.addEventListener('click', (event) => screenClick(event, {
     openPdf, goToPane: options.goToPane, openExternal: (url) => bridge.openExternal(url), openJobLog: (id, log) => showJobLog(bridge, id, log, options),
+    openFile: options.openFile,
   }));
+  watchFileLinks(log, (paths, folder) => bridge.findChatFiles(slot, paths, folder), () => drawn);
 
   // A click on an entry moves the selection there; a tool call's own summary unfolds it, which is what
   // the unfold key does on a selected one.

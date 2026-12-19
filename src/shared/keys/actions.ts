@@ -6,6 +6,8 @@ import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
 import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 import type { ZoomDirection } from '../app/zoom';
 import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
+import { DRAWER_ACTIONS } from './drawer-actions';
+import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 
 // The readline keys of the Claude screen's boxes; chat-line-editing.ts holds what each does.
@@ -20,7 +22,7 @@ export type Action =
   | { kind: 'project-move'; index: number }
   | { kind: 'project-picker' }
   | { kind: 'project-last' }
-  | { kind: 'project-drawer' }
+  | { kind: 'project-drawer'; tool?: DrawerToolId }
   | { kind: 'help' }
   | { kind: 'settings' }
   | { kind: 'worktrees' }
@@ -252,12 +254,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'projects', scope: 'global',
     action: { kind: 'project-close' }, mac: 'Ctrl+Q', other: 'Ctrl+Q',
   },
-  // Shift for the reason worktrees below gives: bare Ctrl+D is end-of-file in every shell.
-  {
-    name: 'project-drawer', description: "Open or close the drawer of this page's docs and Claude sessions",
-    group: 'projects', scope: 'global',
-    action: { kind: 'project-drawer' }, mac: 'Ctrl+Shift+D', other: 'Ctrl+Shift+D',
-  },
+  ...DRAWER_ACTIONS,
   {
     name: 'help', description: 'Open this dialog', group: 'app', scope: 'global',
     action: { kind: 'help' }, mac: 'Ctrl+H', other: 'Ctrl+H',
@@ -415,7 +412,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   // Alt+O, for open, in the Alt family with the other pane keys. The cost in the pane is whatever the
   // shell does with Esc O, the same cost Alt+F and Alt+N already pay.
   {
-    name: 'terminal-file-hints', description: 'Open a file path on the pane in nvim',
+    name: 'terminal-file-hints', description: 'Open a file path on the pane in nvim, or one on a Claude screen in the viewer',
     group: 'terminals', scope: 'terminals',
     action: { kind: 'terminal-file-hints' }, mac: 'Alt+O', other: 'Alt+O',
   },
@@ -693,7 +690,7 @@ export const ACTIONS: readonly ActionEntry[] = [
   },
   // Alt+G, for go. Alt+L would read better, but this screen also hears the terminals' Alt+L to the workers.
   {
-    name: 'claude-link', description: 'Follow the selected entry\'s next link: a pane link lands on the pane, a web link opens in the browser',
+    name: 'claude-link', description: 'Follow the selected entry\'s next link: a pane link lands on the pane, a file link opens in the viewer, a web link opens in the browser',
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'link' }, mac: 'Alt+G', other: 'Alt+G',
   },
   {

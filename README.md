@@ -13,6 +13,7 @@ right](docs/screenshots/terminals.png)
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
+  A file path in a message is a link: a click, or Alt+O's letters, opens it in the drawer's viewer.
   A background command is listed by what its call says it does, with its exit code and last line
   once it ends, and its command line over its output. It runs with the project's own CLAUDE.md,
   settings, skills, hooks and MCP servers. A notice that only says something began or waits (a
@@ -76,6 +77,10 @@ right](docs/screenshots/terminals.png)
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
+- **The drawer.** A side bar on the left of every page, Ctrl+Shift+D, with a strip of tools:
+  Sessions (Ctrl+Shift+S) lists the Claude conversations the app started, to resume or rename;
+  Explorer (Ctrl+Shift+F) lists every file git sees, never a `.env`, and opens any of them full
+  screen, markdown rendered, code highlighted, an image as itself. [Drawer](docs/drawer/README.md)
 - **The browser.** A web browser per project with its own sign-ins, so a site signed in once stays
   signed in for that project, with back, forward and reload buttons beside the address bar. Your
   tabs come back after a restart, the first time the project's browser is shown. Agents
