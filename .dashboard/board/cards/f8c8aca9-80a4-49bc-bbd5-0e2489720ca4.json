@@ -5,8 +5,15 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-19T18:26:57.363Z",
-  "updatedAt": "2026-12-19T18:54:44.674Z",
+  "updatedAt": "2026-12-19T19:02:18.750Z",
   "branch": "screenshot-mjs-can-type-a-prompt-and-set-th",
-  "column": "Doing",
-  "order": 8
+  "pullRequest": 659,
+  "comments": [
+    {
+      "at": "2026-12-19T19:02:18.710Z",
+      "body": "Pull request #659 opened: The screenshot script types text, waits and narrows the page https://github.com/naeemba/dashboard/pull/659"
+    }
+  ],
+  "column": "Review",
+  "order": 7
 }
