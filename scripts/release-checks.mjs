@@ -150,9 +150,9 @@ const readmeOkLabel = 'readme-ok';
 // How pullRequestReadmeRefusal opens, which scripts/check.mjs finds it by in `pnpm readme`'s output.
 export const README_UNCHANGED = 'README.md is unchanged';
 
-// Why a pull request, by the files it changes against its base and the labels it carries, waits on
-// README.md, or '' when it need not: the release's question (readmeRefusal) asked before the merge,
-// where the README is cheapest to write. Asked by .github/workflows/readme.yml.
+// Why a pull request, by the files it changes itself since main's merge base and the labels it
+// carries, waits on README.md, or '' when it need not: the release's question (readmeRefusal) asked
+// before the merge, where the README is cheapest to write. Asked by .github/workflows/readme.yml.
 export function pullRequestReadmeRefusal(files, labels) {
   if (labels.includes(readmeOkLabel) || files.includes('README.md')) return '';
   const kinds = userFacingKinds(files);

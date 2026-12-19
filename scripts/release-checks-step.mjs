@@ -17,7 +17,7 @@ import {
   runOutcome,
   runnerlessLegs,
 } from './release-checks.mjs';
-import { filesChangedSinceMain } from './main-base.mjs';
+import { filesThePullRequestChanges } from './main-base.mjs';
 
 // A log of a range can outgrow one argument, so it is read here.
 const gitLog = (range) => execFileSync('git', [...logArguments, range], { encoding: 'utf8' });
@@ -28,8 +28,8 @@ if (step === 'main' && rest.length === 4) {
 } else if (step === 'readme' && rest.length === 1) {
   process.stdout.write(readmeRefusal(changesFromLog(gitLog(`${rest[0]}..HEAD`)), rest[0]));
 } else if (step === 'readme-pr' && rest.length === 2) {
-  // Run on the pull request's merge commit with the repository's default branch.
-  process.stdout.write(pullRequestReadmeRefusal(filesChangedSinceMain(`origin/${rest[1]}`), JSON.parse(rest[0])));
+  // Only the pull request's own files: the readme-ok label is read from it alone, not its stack.
+  process.stdout.write(pullRequestReadmeRefusal(filesThePullRequestChanges(`origin/${rest[1]}`), JSON.parse(rest[0])));
 } else if (step === 'run' && rest.length === 1) {
   process.stdout.write(runOutcome(JSON.parse(rest[0])));
 } else if (step === 'ci' && rest.length === 1) {

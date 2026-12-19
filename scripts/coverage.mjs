@@ -5,18 +5,12 @@
 // It also holds the list of files the branch changes against main, which `pnpm readme`
 // (scripts/readme-step.mjs) reads too.
 import { label, plural, relativePath } from './check.mjs';
+import { BASE_REFS, mergeBase } from './main-base.mjs';
 
 // The code a test could cover: the TypeScript and Node scripts under src/ and scripts/, not a test or
 // a declaration.
 export const coveredFile = (file) => /^(src|scripts)\/.+\.(ts|mjs)$/.test(file)
   && !/\.test\.(ts|mjs)$/.test(file) && !file.endsWith('.d.ts');
-
-// What main is: the local main of a worktree is as old as the worktree, so origin's comes first.
-export const BASE_REFS = ['origin/main', 'main'];
-
-// The merge base, from `git merge-base HEAD <ref>` run for each of BASE_REFS in turn: the first that
-// found one, or undefined when none did.
-export const mergeBase = (results) => results.find(({ status }) => status === 0)?.stdout.trim();
 
 // The files the branch changes against main, committed or not, untracked ones too, by `git`, which
 // runs git with its arguments and answers spawnSync's result; none when no main is found.

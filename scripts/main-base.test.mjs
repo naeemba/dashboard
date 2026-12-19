@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { git as gitIn, useGitTestEnvironment } from '../src/main/board/create-task-git-fixture';
 import { temporaryFolder } from '../src/main/testing/temporary-folder';
-import { fileAtMainBase, filesChangedSinceMain } from './main-base.mjs';
+import { fileAtMainBase, filesChangedSinceMain, filesThePullRequestChanges } from './main-base.mjs';
 
 useGitTestEnvironment();
 
@@ -52,6 +52,10 @@ describe('a stacked pull request', () => {
     expect(filesChangedSinceMain('main', folder)).toEqual(['src/explorer.ts', 'src/quick-open.ts']);
   });
 
+  it('changes only its own file for the README check, which reads its label alone', () => {
+    expect(filesThePullRequestChanges('main', folder)).toEqual(['src/quick-open.ts']);
+  });
+
   it('stands on main\'s release, so its version is unmoved', () => {
     expect(fileAtMainBase('main', 'package.json', folder)).toBe('{ "version": "1.1.0" }');
   });
@@ -60,4 +64,9 @@ describe('a stacked pull request', () => {
 it('still names a card the stacked pull request changes itself', () => {
   stackedPullRequest(() => commit('.dashboard/board/cards/0f879bd4.json', '{ "column": "Review" }'));
   expect(filesChangedSinceMain('main', folder)).toContain('.dashboard/board/cards/0f879bd4.json');
+});
+
+it('fails loudly in CI when main was not fetched, rather than answering no files', () => {
+  stackedPullRequest();
+  expect(() => filesChangedSinceMain('origin/main', folder)).toThrow('No merge base with origin/main');
 });

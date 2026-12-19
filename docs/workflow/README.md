@@ -10,11 +10,12 @@ on by the `prepare` script; its decision in `scripts/pre-commit.mjs`, tested bes
 pull request that moves the version (tested beside it; `scripts/version-unchanged-step.mjs` is its
 entry), `scripts/board-unchanged.mjs`, CI's refusal of a pull request that changes the board's files
 (tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7), both
-comparing with main's merge base from `scripts/main-base.mjs` (tested beside it with a stacked
-pull request), `scripts/command-bundles.mjs`, the refusal of a command bundle that requires
-electron, asked by CI and `scripts/rebuild.sh` (tested beside it; `scripts/command-bundles-step.mjs`
-is its entry) and the `/release` command (`.claude/commands/`, beside `/rebuild`), the pnpm setup
-and the build hooks, the test run's temporary-folder guard and its eslint rule (`vitest.config.mts`,
+comparing with main's merge base from `scripts/main-base.mjs`, the one place that finds it, for
+`pnpm check` and `pnpm readme` too (tested beside it with a stacked pull request),
+`scripts/command-bundles.mjs`, the refusal of a command bundle that requires electron, asked by CI
+and `scripts/rebuild.sh` (tested beside it; `scripts/command-bundles-step.mjs` is its entry) and the
+`/release` command (`.claude/commands/`, beside `/rebuild`), the pnpm setup and the build hooks, the
+test run's temporary-folder guard and its eslint rule (`vitest.config.mts`,
 `vitest.temporary-folder-guard.ts`, tested beside it, its count in
 `vitest.temporary-folder-leftovers.ts`, tested beside it, and
 `src/main/testing/temporary-folder.ts`), `src/main/testing/source-files.ts` (every non-test `.ts`
@@ -135,8 +136,9 @@ screen or manager tab, the help dialog, a command verb or MCP tool, or the insta
 that range touched `README.md`: it lists those pull requests and what made each one user-facing.
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
 nothing (workflow-decision-18). The README workflow asks the same of each pull request, on the
-files it changes against main's merge base as `pnpm readme` does, so the README is written before
-the merge: add the `readme-ok` label to one that needs none
+files it changes itself: against main's merge base and its own base branch both, so a stacked one
+answers for its own files, not its stack's. The README is written before the merge: add the
+`readme-ok` label to one that needs none
 (workflow-decision-20). It waits
 while CI is still running on that commit, and stops as soon as a run has failed. It dispatches
 Release with the bump, watches the run, and once the release is published stops if an app is running

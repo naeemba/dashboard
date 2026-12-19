@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_REFS, coverageLines, coveredFile, filesChangedAgainstMain, mergeBase } from './coverage.mjs';
+import { coverageLines, coveredFile, filesChangedAgainstMain } from './coverage.mjs';
+import { BASE_REFS, mergeBase } from './main-base.mjs';
 
 const counts = (covered, total) => ({ covered, total, skipped: 0, pct: 0 });
 const file = (lines, branches) => ({ lines, branches, statements: lines, functions: counts(1, 1) });
