@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:16:28.162Z",
-  "updatedAt": "2026-12-19T18:36:38.207Z",
+  "updatedAt": "2026-12-19T18:39:21.548Z",
   "branch": "a-click-or-enter-on-a-board-card-opens-the",
   "pullRequest": 651,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-19T18:36:38.207Z",
       "body": "Review loop converged, ready to merge. 1 round: one low finding (comments in board-view.ts and settings-view.ts still said a click opens the title box) fixed in d6a05792. Nothing open, CI green on the head commit. Still to do by hand: the window opens from a click, Enter and the comment count, and t renames."
+    },
+    {
+      "at": "2026-12-19T18:39:21.466Z",
+      "body": "Pull request #651 merged: Enter and a click open a card's window; t edits its title https://github.com/naeemba/dashboard/pull/651"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 555
 }
