@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { ChatFile } from '../../shared/app/bridge';
 import { holdsSecrets } from '../drawer/drawer-files';
 import { fileCandidates, firstFile } from '../nvim/file-open';
@@ -15,7 +16,11 @@ export async function findChatFiles(
 ): Promise<(ChatFile | null)[]> {
   return Promise.all(paths.map(async (filePath) => {
     const file = await firstFile(fileCandidates(filePath, folders, home));
-    if (file === undefined || holdsSecrets(file)) return null;
-    return { file, folder: folders.find((folder) => isInside(file, folder)) ?? null };
+    if (file === undefined) return null;
+    const folder = folders.find((each) => isInside(file, each));
+    // Judged from the folder it is in, as the drawer judges a path from its root: a project under a
+    // `.env.d` folder still has its files.
+    if (holdsSecrets(folder === undefined ? file : path.relative(folder, file))) return null;
+    return { file, folder: folder ?? null };
   }));
 }

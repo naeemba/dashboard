@@ -24,4 +24,11 @@ describe('findChatFiles', () => {
     expect(await findChatFiles([file], [project], '/home/me')).toEqual([{ file, folder: project }]);
     expect(await findChatFiles([file], [worktree], '/home/me')).toEqual([{ file, folder: null }]);
   });
+
+  it('judges a secret from the folder the file is in, not the folders above it', async () => {
+    const nested = path.join(temporaryFolder('chat-file-find-parent-'), '.env.d', 'api');
+    mkdirSync(path.join(nested, 'src'), { recursive: true });
+    writeFileSync(path.join(nested, 'src', 'a.ts'), '');
+    expect(await findChatFiles(['src/a.ts'], [nested], '/home/me')).toEqual([{ file: path.join(nested, 'src', 'a.ts'), folder: nested }]);
+  });
 });
