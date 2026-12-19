@@ -37,7 +37,8 @@ export function fileOrder(one: string, other: string): number {
 // A project's files: git's tracked ones and the untracked it does not ignore (projectFiles), so
 // node_modules and build output stay out. A file git lists twice, in a merge's conflict, is one row.
 // An untracked repository inside the project comes back as its folder, `nested/`, and is dropped: a
-// row has to be a file. A submodule comes back with no slash and stays; the viewer says what it is.
+// row has to be a file. A submodule, or a link to a folder, comes back with no slash and stays; the
+// viewer says what it is.
 async function projectEntries(projectPath: string): Promise<FileEntry[]> {
   return [...new Set(await projectFiles(projectPath))]
     .filter((name) => !name.endsWith('/') && !holdsSecrets(name))
@@ -158,7 +159,7 @@ export async function readForViewer(
   if (root === null && memory.has(file)) return { text: await readFile(file, 'utf8'), images: {} };
   if (root === null) return { refused: readRefusal(projectPath, roots) };
   const stats = await stat(file);
-  if (stats.isDirectory()) return { unshown: 'This is a folder git tracks as a submodule, so it has nothing to show.' };
+  if (stats.isDirectory()) return { unshown: 'This is a folder, a submodule or a link to one, so it has nothing to show.' };
   const { size } = stats;
   if (size > VIEWER_SIZE_LIMIT) return { unshown: `This file is ${formatSize(size)}, more than the ${formatSize(VIEWER_SIZE_LIMIT)} the viewer shows.` };
   const bytes = await readFile(file);
