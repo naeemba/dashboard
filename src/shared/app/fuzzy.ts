@@ -3,11 +3,11 @@
 // the tightest match wins.
 export function fuzzyScore(text: string, query: string): number | null {
   const places = fuzzyPlaces(text, query);
-  if (places === null) return null;
-  return places.length === 0 ? 0 : spanOf(places);
+  return places === null ? null : spanOf(places);
 }
 
-const spanOf = (places: readonly number[]): number => places[places.length - 1] - places[0];
+// The width a match covers, first matched letter to last; 0 for the empty query's match.
+export const spanOf = (places: readonly number[]): number => (places.length === 0 ? 0 : places[places.length - 1] - places[0]);
 
 // Where the query's letters fall in the text, or null when they do not all appear in order. Each place
 // the first letter occurs is tried as a start, taking every later letter as early as it comes, and the

@@ -1,4 +1,4 @@
-import { fuzzyPlaces } from '../../shared/app/fuzzy';
+import { fuzzyPlaces, spanOf } from '../../shared/app/fuzzy';
 
 // A project file found by what is typed, the way an editor's quick-open finds one: fuzzy.ts's match,
 // on the file's path in the project. A match inside the file's own name beats one that needs the
@@ -15,8 +15,6 @@ function scored<Item>(item: Item, path: string, query: string): Scored<Item> | n
   return places && { item, path, slash, places, inName: inName !== null };
 }
 
-const span = (places: number[]): number => (places.length === 0 ? 0 : places[places.length - 1] - places[0]);
-
 // The marks are built for the rows kept, not for every file that matched.
 function shown<Item>({ item, path, slash, places }: Scored<Item>): FileMatch<Item> {
   return {
@@ -32,7 +30,7 @@ function shown<Item>({ item, path, slash, places }: Scored<Item>): FileMatch<Ite
 export function rankFiles<Item>(items: readonly Item[], pathOf: (item: Item) => string, query: string, limit: number): FileMatch<Item>[] {
   if (query.trim() === '') return items.slice(0, limit).map((item) => shown({ item, path: pathOf(item), slash: pathOf(item).lastIndexOf('/'), places: [], inName: true }));
   return items.map((item) => scored(item, pathOf(item), query)).filter((match): match is Scored<Item> => match !== null)
-    .sort((one, other) => Number(other.inName) - Number(one.inName) || span(one.places) - span(other.places) || one.path.length - other.path.length)
+    .sort((one, other) => Number(other.inName) - Number(one.inName) || spanOf(one.places) - spanOf(other.places) || one.path.length - other.path.length)
     .slice(0, limit)
     .map(shown);
 }
