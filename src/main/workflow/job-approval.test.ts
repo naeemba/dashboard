@@ -29,6 +29,7 @@ describe('jobRunApproval', () => {
     'node "$DASHBOARD_COMMAND" job run -- \'pnpm check\' > out.txt',
     'node "$DASHBOARD_COMMAND$(x)" job run -- \'pnpm check\'',
     'node "$DASHBOARD_COMMAND" pane run -- \'pnpm check\'',
+    'node "$DASHBOARD_COMMAND" job list',
     'pnpm check',
   ])('leaves %s to auto mode', (command) => {
     expect(jobRunApproval('Bash', line(command))).toBeUndefined();
