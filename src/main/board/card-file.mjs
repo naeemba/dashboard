@@ -1,7 +1,7 @@
 import { parse, stringify } from 'yaml';
 
 // A card file's bytes and the record they hold, in either format (board-decision-11). Plain JavaScript
-// so scripts/release-notes-step.mjs reads cards at a tag with this same code: a second copy of the
+// so scripts/cards-at.mjs reads cards at a tag with this same code: a second copy of the
 // format there would drift, and the first release after it did would list every Done card as new.
 // Where the files sit on disk, and which one is written, is board-files.ts's.
 //
