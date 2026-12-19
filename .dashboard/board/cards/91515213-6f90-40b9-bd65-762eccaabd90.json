@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T19:03:19.280Z",
-  "updatedAt": "2026-12-19T19:03:19.281Z",
-  "column": "Backlog",
-  "order": 11
+  "updatedAt": "2026-12-19T19:08:24.361Z",
+  "branch": "the-review-brief-passes-pr-loop-the-pr-numb",
+  "column": "Doing",
+  "order": 8
 }
