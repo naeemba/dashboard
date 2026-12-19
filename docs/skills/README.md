@@ -69,8 +69,10 @@ branch it made, the base branch and remote, whether the project bumps its versio
 review starts on the pull request, and that whatever stops the agent goes in a comment on the card;
 then the card's brief and the cards in flight (`card-brief.ts`), then the report line every worker's
 prompt ends on. The skill keys a line on each only where a hand run needs the other answer: no base
-named is `origin` (else the only remote, else the one the local main tracks) and its default
-branch; no review named means it waits on CI itself; no main named means it stops after the plan.
+named is the project's remote (`chosenRemote`: the one `project set --base <remote>/<branch>`
+named, in `git config dashboard.remote`, else `origin`, else the only remote, else the one the
+local main tracks) and its default branch; no review named means it waits on CI itself; no main
+named means it stops after the plan.
 
 A hand run on the base or default branch makes the task's branch off `<remote>/<base>` first; on
 any other branch, that branch is the task's. A worker is on the branch the app made, so it stays.
