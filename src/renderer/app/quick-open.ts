@@ -30,7 +30,7 @@ export function emptyLine(files: readonly FileEntry[] | undefined): string {
 // pane, and filled when the list arrives: arrows walk the rows, Enter answers the highlighted row's way
 // to open it, and Escape answers undefined, so the caller gives the keyboard back to where it was.
 export function quickOpen(listing: Promise<readonly FileEntry[]>, open: (file: FileEntry) => void): Promise<(() => void) | undefined> {
-  let rows: (query: string) => SearchRow<() => void>[] = () => [];
+  let rows: ReturnType<typeof fileRows> = () => [];
   let empty = emptyLine(undefined);
   return searchOverlay({
     name: 'quick-open',
