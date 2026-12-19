@@ -7,31 +7,22 @@
 import { spawnSync } from 'node:child_process';
 import { filesChangedAgainstMain, filesChangedSince, mainMergeBase } from './coverage.mjs';
 import { filesCommittedOnlyOnHead } from './main-base.mjs';
-import { pullRequestReadmeRefusal } from './release-checks.mjs';
+import { branchReadmeRefusal } from './release-checks.mjs';
 
 const run = (command, ...args) => spawnSync(command, args, { encoding: 'utf8' });
 const git = (...args) => run('git', ...args);
 
-// The pull request is asked of GitHub only when it could pass a refusal. No gh, no sign-in or no pull
-// request yet all read as none.
+// No gh, no sign-in or no pull request yet all read as none.
 const pullRequest = () => {
   const found = run('gh', 'pr', 'view', '--json', 'labels,baseRefName',
     '--jq', '{ labels: [.labels[].name], base: .baseRefName }');
   return found.status === 0 ? JSON.parse(found.stdout) : undefined;
 };
 
-const files = filesChangedAgainstMain(git);
-let refusal = pullRequestReadmeRefusal(files, []);
-if (refusal) {
-  const found = pullRequest();
-  if (found !== undefined) {
-    const ownFiles = [
-      ...filesCommittedOnlyOnHead([mainMergeBase(git), `origin/${found.base}`]),
-      ...filesChangedSince('HEAD', git),
-    ];
-    refusal = pullRequestReadmeRefusal(ownFiles, found.labels);
-  }
-}
+const refusal = branchReadmeRefusal(filesChangedAgainstMain(git), pullRequest, (base) => [
+  ...filesCommittedOnlyOnHead([mainMergeBase(git), `origin/${base}`]),
+  ...filesChangedSince('HEAD', git),
+]);
 if (refusal) {
   console.error(refusal);
   process.exit(1);

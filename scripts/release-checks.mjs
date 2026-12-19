@@ -162,3 +162,15 @@ export function pullRequestReadmeRefusal(files, labels) {
     `Update README.md here, or add the ${readmeOkLabel} label if it needs nothing (the release still asks, and --readme-ok answers it there).`
   );
 }
+
+// `pnpm readme`'s answer, the one CI would give: `pullRequest()` (labels and base branch, undefined
+// with none) and `ownFiles(base)` (the files the branch's own commits and its uncommitted changes
+// touch) are asked only when `stackFiles`, what it changes against main, holds a user-facing file.
+// A README.md the base branch changed does not count for this branch, and neither does a file its
+// commits changed and put back, so `ownFiles` is narrowed to `stackFiles`.
+export function branchReadmeRefusal(stackFiles, pullRequest, ownFiles) {
+  if (pullRequestReadmeRefusal(stackFiles.filter((file) => file !== 'README.md'), []) === '') return '';
+  const found = pullRequest();
+  if (found === undefined) return pullRequestReadmeRefusal(stackFiles, []);
+  return pullRequestReadmeRefusal(ownFiles(found.base).filter((file) => stackFiles.includes(file)), found.labels);
+}

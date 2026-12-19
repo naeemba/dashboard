@@ -79,7 +79,8 @@ end of it.
 committed or not (`filesChangedAgainstMain`, the coverage line's list too), and the labels
 `gh pr view` finds on its pull request, so a `readme-ok` label passes it here too. With a pull
 request found, it asks, as CI does, only of the files its own commits change and its uncommitted
-ones, so a stacked branch is not refused for its base's. It fails with the message CI would print.
+ones (`branchReadmeRefusal`), so a stacked branch is neither refused for its base's key nor passed
+for its base's `README.md`. It fails with the message CI would print.
 
 The coverage line counts the code under `src/` and `scripts/` that the branch changed against
 main (its merge base with `origin/main`, else `main`, plus untracked files), tests aside, and lists
@@ -138,7 +139,8 @@ that range touched `README.md`: it lists those pull requests and what made each 
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
 nothing (workflow-decision-18). The README workflow asks the same of each pull request, on the
 files its own commits change, those on neither main nor its base branch, merges left out
-(`filesCommittedOnlyOnHead`), so a stacked one answers for its own files, not its stack's. The
+(`filesCommittedOnlyOnHead`) and still changed against main, so a stacked one answers for its own
+files, not its stack's, and a change a later commit put back does not count. The
 README is written before the merge: add the `readme-ok` label to one that needs none
 (workflow-decision-20). It waits while CI is still running on that commit, and stops as soon as a
 run has failed. It dispatches Release with the bump, watches the run, and once the release is

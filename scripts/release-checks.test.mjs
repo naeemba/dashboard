@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  README_UNCHANGED,
+  branchReadmeRefusal,
   brokenJobs,
   changesFromLog,
   ciOutcome,
@@ -249,5 +251,33 @@ describe('pullRequestReadmeRefusal', () => {
 
   it('lets a user-facing pull request through under the readme-ok label', () => {
     expect(pullRequestReadmeRefusal(friction.files, ['bug', 'readme-ok'])).toBe('');
+  });
+});
+
+describe('branchReadmeRefusal', () => {
+  const key = 'src/shared/keys/actions.ts';
+  const pullRequest = (labels = []) => () => ({ labels, base: 'explorer' });
+  const never = () => { throw new Error('asked'); };
+
+  it('asks nothing of GitHub when the stack changes nothing user-facing', () => {
+    expect(branchReadmeRefusal(['README.md', 'src/main/jobs/job-cli.test.ts'], never, never)).toBe('');
+  });
+
+  it('refuses a branch adding a key when only its base branch changed README.md', () => {
+    const refusal = branchReadmeRefusal(['README.md', key], pullRequest(), (base) => (base === 'explorer' ? [key] : []));
+    expect(refusal).toContain(README_UNCHANGED);
+  });
+
+  it('passes a stacked branch for a key only its base branch added', () => {
+    expect(branchReadmeRefusal([key, 'src/quick-open.ts'], pullRequest(), () => ['src/quick-open.ts'])).toBe('');
+  });
+
+  it('passes under the label, and drops an own file the stack no longer changes', () => {
+    expect(branchReadmeRefusal([key], pullRequest(['readme-ok']), () => [key])).toBe('');
+    expect(branchReadmeRefusal(['src/quick-open.ts', key], pullRequest(), () => ['src/renderer/keys/help.ts'])).toBe('');
+  });
+
+  it('judges the whole stack with no pull request found', () => {
+    expect(branchReadmeRefusal([key], () => undefined, never)).toContain(README_UNCHANGED);
   });
 });
