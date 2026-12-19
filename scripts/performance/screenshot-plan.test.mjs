@@ -24,6 +24,7 @@ describe('parseArguments', () => {
     expect(() => parseArguments(['open.png', '--theme', 'latte'])).toThrow('not an option');
     expect(() => parseArguments(['open.png', '--push'])).toThrow('needs a value');
     expect(() => parseArguments(['open.png', '--width', 'narrow'])).toThrow('not an option');
+    expect(() => parseArguments(['open.png', '--width', '900.5'])).toThrow('not an option');
     expect(() => parseArguments(['open.png', '--wait', '-1'])).toThrow('not an option');
   });
 });
