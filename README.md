@@ -13,6 +13,7 @@ right](docs/screenshots/terminals.png)
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
+  A file path in a message is a link: a click, or Alt+O's letters, opens it in the drawer's viewer.
   A background command is listed by what its call says it does, with its exit code and last line
   once it ends, and its command line over its output. It runs with the project's own CLAUDE.md,
   settings, skills, hooks and MCP servers. A notice that only says something began or waits (a

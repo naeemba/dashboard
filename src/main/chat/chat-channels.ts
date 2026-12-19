@@ -216,9 +216,9 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
   });
 
   // The files the paths in the screen's messages name (chat-file-find.ts), a worker report's `folder`
-  // before the session's own.
-  table.handle('chat-files:find', (_screen, slot: number, paths: string[], folder: string | null) => (
-    findChatFiles(paths, [folder ?? undefined, host.projectPath(slot)], homedir())
+  // before the session's own. A page with no folder has none.
+  handle('chat-files:find', [], (_slot, projectPath, paths: string[], folder: string | null) => (
+    findChatFiles(paths, [folder ?? undefined, projectPath], homedir())
   ));
 
   // The prompts /rewind lists. Refused on main's worker screen, and under a running turn, before
