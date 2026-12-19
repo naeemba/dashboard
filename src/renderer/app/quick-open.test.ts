@@ -13,6 +13,6 @@ describe('emptyLine', () => {
   it('tells a list still coming from a folder with no files from a query nothing matches', () => {
     expect(emptyLine(undefined)).toBe('Listing the files…');
     expect(emptyLine([{ path: '/p/src', name: 'src', folder: true }])).toBe('No files git sees here');
-    expect(emptyLine([{ path: '/p/a.ts', name: 'a.ts' }])).toBe('No file matches.');
+    expect(emptyLine([{ path: '/p/a.ts', name: 'a.ts' }])).toBe('No file matches');
   });
 });

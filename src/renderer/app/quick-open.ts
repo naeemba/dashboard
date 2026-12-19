@@ -1,7 +1,7 @@
 import { rankFiles } from './file-match';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { searchOverlay } from './overlay';
-import type { FileEntry } from '../../shared/drawer/drawer';
+import { FILE_LIST_EMPTY, type FileEntry } from '../../shared/drawer/drawer';
 import { failureText } from '../../shared/errors/failure';
 
 // ponytail: the box draws every row it is given on each keystroke, so it shows at most this many;
@@ -23,7 +23,7 @@ export function fileRows(files: readonly FileEntry[], open: (file: FileEntry) =>
 // What the list says with no row in it: the files still coming, none at all, or none for the query.
 export function emptyLine(files: readonly FileEntry[] | undefined): string {
   if (files === undefined) return 'Listing the files…';
-  return files.some((file) => !file.folder) ? 'No file matches.' : 'No files git sees here';
+  return files.some((file) => !file.folder) ? FILE_LIST_EMPTY.unmatched : FILE_LIST_EMPTY.empty;
 }
 
 // The box over the page, open from the keypress on so what is typed lands in it rather than in the

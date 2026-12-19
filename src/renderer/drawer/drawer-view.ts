@@ -2,7 +2,7 @@ import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
-import { DRAWER_TOOLS, fileLanguage, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList, type ViewerReply } from '../../shared/drawer/drawer';
+import { DRAWER_TOOLS, FILE_LIST_EMPTY, fileLanguage, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList, type ViewerReply } from '../../shared/drawer/drawer';
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { promptOverlay } from '../app/overlay';
@@ -51,7 +51,7 @@ const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: 
     keys: '↑↓ choose · Enter resumes · F2 renames · Escape closes',
   },
   explorer: {
-    icon: 'folder', filter: 'Filter files', empty: 'No files git sees here', unmatched: 'No file matches',
+    icon: 'folder', filter: 'Filter files', ...FILE_LIST_EMPTY,
     keys: '↑↓ choose · ←→ fold · Enter opens · Escape closes',
   },
 };
