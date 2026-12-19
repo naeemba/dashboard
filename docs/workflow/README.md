@@ -9,7 +9,9 @@ on by the `prepare` script; its decision in `scripts/pre-commit.mjs`, tested bes
 `scripts/pre-commit-step.mjs`; workflow-rule-5), `scripts/version-unchanged.mjs`, CI's refusal of a
 pull request that moves the version (tested beside it; `scripts/version-unchanged-step.mjs` is its
 entry), `scripts/board-unchanged.mjs`, CI's refusal of a pull request that changes the board's files
-(tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7),
+(tested beside it; `scripts/board-unchanged-step.mjs` is its entry; workflow-rule-7), both
+comparing with main's merge base from `scripts/main-base.mjs`, the one place that finds it, for
+`pnpm check` and `pnpm readme` too (tested beside it with a stacked pull request),
 `scripts/command-bundles.mjs`, the refusal of a command bundle that requires electron, asked by CI
 and `scripts/rebuild.sh` (tested beside it; `scripts/command-bundles-step.mjs` is its entry) and the
 `/release` command (`.claude/commands/`, beside `/rebuild`), the pnpm setup and the build hooks, the
@@ -18,20 +20,19 @@ test run's temporary-folder guard and its eslint rule (`vitest.config.mts`,
 `vitest.temporary-folder-leftovers.ts`, tested beside it, and
 `src/main/testing/temporary-folder.ts`), `src/main/testing/source-files.ts` (every non-test `.ts`
 file under a folder, for the tests that read the source, and `codeOf`, the file without its
-whole-line `//` comments, which `callsOf` counts in and every text scan reads through; tested
-beside it, which fails a new scan reading raw text), `src/main/testing/key-handlers.ts` (the key
-handlers and key reads the two key tests share), the running-app guard
+whole-line `//` comments, which `callsOf` counts in and every text scan reads through; tested beside
+it, which fails a new scan reading raw text), `src/main/testing/key-handlers.ts` (the key handlers
+and key reads the two key tests share), the running-app guard
 (`src/main/workflow/running-app-guard.ts`, tested beside it, run by `board guard`;
 workflow-decision-7), the package-manager guard (`src/main/workflow/package-manager-guard.ts`,
 tested beside it, run by `board guard`; workflow-decision-9), the worktree guard
 (`src/main/workflow/worktree-guard.ts`, tested beside it, run by `board guard`;
-workflow-decision-10), the shared-tooling guard (`src/main/workflow/shared-tooling-guard.ts`,
-tested beside it, run by `board guard --jobs --worker`, a worker's entry only;
-workflow-decision-16), `src/main/workflow/guard-program.ts` (`board guard` itself: the guards in
-order and what they read of the machine, `/proc` and `git worktree list`, tested beside it, and
-as `board guard --jobs` the heavy-run guard of docs/jobs),
-`src/main/workflow/hook-answer.ts` (what the guards share, a hand-written bash reader,
-workflow-decision-19, tested beside it; its line and word cutting lives in
+workflow-decision-10), the shared-tooling guard (`src/main/workflow/shared-tooling-guard.ts`, tested
+beside it, run by `board guard --jobs --worker`, a worker's entry only; workflow-decision-16),
+`src/main/workflow/guard-program.ts` (`board guard` itself: the guards in order and what they read
+of the machine, `/proc` and `git worktree list`, tested beside it, and as `board guard --jobs` the
+heavy-run guard of docs/jobs), `src/main/workflow/hook-answer.ts` (what the guards share, a
+hand-written bash reader, workflow-decision-19, tested beside it; its line and word cutting lives in
 `src/shared/shell/shell-words.ts`, which the chat's task rows read too),
 `scripts/node-pty-built.mjs`, `scripts/node-pty-exec-bit.mjs` and `scripts/no-running-app.mjs` (its
 rule in `scripts/running-app.mjs`, tested beside it), written in Node so the same hook runs on a
@@ -77,8 +78,10 @@ end of it.
 `pnpm readme` (`scripts/readme-step.mjs`) is the README workflow's check asked before the push
 (workflow-decision-20): `pullRequestReadmeRefusal` on the files the branch changes against main,
 committed or not (`filesChangedAgainstMain`, the coverage line's list too), and the labels
-`gh pr view` finds on its pull request, so a `readme-ok` label passes it here too. It fails with the
-message CI would print.
+`gh pr view` finds on its pull request, so a `readme-ok` label passes it here too. With a pull
+request found, it asks, as CI does, only of the files its own commits change and its uncommitted
+ones (`branchReadmeRefusal`), so a stacked branch is neither refused for its base's key nor passed
+for its base's `README.md`. It fails with the message CI would print.
 
 The coverage line counts the code under `src/` and `scripts/` that the branch changed against
 main (its merge base with `origin/main`, else `main`, plus untracked files), tests aside, and lists
@@ -135,27 +138,28 @@ too when a pull request merged since the last release tag changed a key or actio
 screen or manager tab, the help dialog, a command verb or MCP tool, or the install, and nothing in
 that range touched `README.md`: it lists those pull requests and what made each one user-facing.
 Update the README in a pull request, or run `scripts/release.sh <bump> --readme-ok` to say it needs
-nothing (workflow-decision-18). The README workflow asks the same of each pull request, so the
+nothing (workflow-decision-18). The README workflow asks the same of each pull request, on the
+files its own commits change, those on neither main nor its base branch, merges left out
+(`filesCommittedOnlyOnHead`) and still changed against main and its base branch, so a stacked one
+answers for its own files, not its stack's, and a change a later commit put back does not count. The
 README is written before the merge: add the `readme-ok` label to one that needs none
-(workflow-decision-20). It waits
-while CI is still running on that commit, and stops as soon as a run has failed. It dispatches
-Release with the bump, watches the run, and once the release is published stops if an app is running
-out of this checkout (`scripts/no-running-app.mjs`, before anything there is rewritten), then pulls
-main, runs `pnpm install --frozen-lockfile`, the three checks and `scripts/rebuild.sh`, which stops
-unless the installed `app.asar` carries the new `<version>+<commit>` stamp and has its
-`app.asar.unpacked` beside it, and prints the version,
-the release URL and that the running app still runs the build before it: the agent asks the
-person, naming the workers and jobs a restart ends, and runs `dashboard app restart` only on
-their yes (updates-decision-2). A
-leg GitHub gave no runner (cancelled with no step run, as the macOS leg was in four releases to
-2026-12-03) does not hold the release back: the publish job publishes without it, its download line
-says "coming shortly", and release.sh installs and names the leg still retrying. The Release retry
-workflow re-runs such a leg every few minutes until a runner takes it, capped by the repository
-variables `RELEASE_RETRY_ATTEMPTS` (10) and `RELEASE_RETRY_HOURS` (6), and the re-run uploads its
-files and rewrites the download list (workflow-decision-17). A mac's update check finds the release
-only once its zip is there; Linux and Windows update at once. Any other failed leg stops it with
-the leg's name and leaves the release a draft; re-run the failed jobs in the Actions tab, then
-`scripts/release.sh --resume <run id>` watches that run and installs it; a
+(workflow-decision-20). It waits while CI is still running on that commit, and stops as soon as a
+run has failed. It dispatches Release with the bump, watches the run, and once the release is
+published stops if an app is running out of this checkout (`scripts/no-running-app.mjs`, before
+anything there is rewritten), then pulls main, runs `pnpm install --frozen-lockfile`, the three
+checks and `scripts/rebuild.sh`, which stops unless the installed `app.asar` carries the new
+`<version>+<commit>` stamp and has its `app.asar.unpacked` beside it, and prints the version, the
+release URL and that the running app still runs the build before it: the agent asks the person,
+naming the workers and jobs a restart ends, and runs `dashboard app restart` only on their yes
+(updates-decision-2). A leg GitHub gave no runner (cancelled with no step run, as the macOS leg was
+in four releases to 2026-12-03) does not hold the release back: the publish job publishes without
+it, its download line says "coming shortly", and release.sh installs and names the leg still
+retrying. The Release retry workflow re-runs such a leg every few minutes until a runner takes it,
+capped by the repository variables `RELEASE_RETRY_ATTEMPTS` (10) and `RELEASE_RETRY_HOURS` (6), and
+the re-run uploads its files and rewrites the download list (workflow-decision-17). A mac's update
+check finds the release only once its zip is there; Linux and Windows update at once. Any other
+failed leg stops it with the leg's name and leaves the release a draft; re-run the failed jobs in
+the Actions tab, then `scripts/release.sh --resume <run id>` watches that run and installs it; a
 resume expects `origin/main` to be ahead by the release commit the run pushed and fast-forwards to
 it. It polls the run rather than trusting `gh run watch`, retries every GitHub read, and every stop
 prints `Stopped:` with what to run next (workflow-decision-6). Release → Run workflow in the Actions
@@ -174,10 +178,10 @@ started (workflow-decision-5).
   `.test.ts`.
 - Given a card's pull request, when it merges, then `package.json` `version` has not moved in it,
   and the build it makes shows the merged commit.
-- Given a pull request whose diff against its base changes a file under `.dashboard/board/` or the
-  old `.dashboard/board.json`, when CI runs, then it fails naming the files and giving the
-  `git restore` from the merge-base that leaves the branch with no board change;
-  `.dashboard/CLAUDE.md` and `README.md` go through.
+- Given a pull request whose diff against main's merge base, stacked or not, changes a file under
+  `.dashboard/board/` or the old `.dashboard/board.json`, when CI runs, then it fails naming the
+  files and giving the `git restore` from the merge-base that leaves the branch with no board
+  change; `.dashboard/CLAUDE.md` and `README.md` go through.
 - Given a fresh checkout on Windows, when `pnpm start`, `pnpm run package` or `pnpm run make` runs,
   then node-pty's prebuilt binary is copied into `build/Release`, nothing is compiled, and the
   package carries conpty and winpty beside `pty.node`.

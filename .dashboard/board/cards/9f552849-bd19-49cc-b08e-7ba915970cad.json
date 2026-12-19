@@ -1,0 +1,11 @@
+{
+  "id": "9f552849-bd19-49cc-b08e-7ba915970cad",
+  "title": "Background-task test fixture does not match the session's stream",
+  "notes": "**[low]** [out-of-scope] The fixture in `names a background shell command by its Bash call's description` (line 128, from `main`) is not what the session sends, and it hid the four-word bug.\n\nIts `background_tasks_changed` entry carries `tool_use_id: 'b1'` and `description: command`. In a captured stream (`claude -p --output-format stream-json`) the listing has no `tool_use_id`, and its `description` is the call's description, not the command. Only `task_started` names the call. Listing the task with its id already set, the test passed while every real row fell back to `shortCommand` and read \"Print the date every\".\n\nThe new test below it (ea111061) pins the real order. Fix: put this fixture in the same shape: no `tool_use_id` on the listing, and `description: 'Land pull request 635'` on both messages.\n\nIssue: https://github.com/naeemba/dashboard/issues/663\nReview: https://github.com/naeemba/dashboard/pull/652#discussion_r4989558940",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-19T19:25:08.439Z",
+  "updatedAt": "2026-12-19T20:19:34.964Z",
+  "column": "Todo",
+  "order": 1
+}

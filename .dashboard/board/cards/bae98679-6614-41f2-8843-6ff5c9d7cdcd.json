@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-10T17:19:51.427Z",
-  "updatedAt": "2026-12-19T18:12:37.808Z",
+  "updatedAt": "2026-12-19T20:19:23.612Z",
   "branch": "research-v3-agent-runtimes-behind-one-inter",
   "pullRequest": 628,
   "comments": [
@@ -30,6 +30,6 @@
       "body": "Prior art from T3 Code (MIT, github.com/pingdotgg/t3code): it runs Codex through `codex app-server` JSON-RPC (packages/effect-codex-app-server, apps/server/src/provider/CodexProvider.ts) and Claude through the Agent SDK, behind a ProviderAdapter that declares its capabilities. Its rule is never to emulate a missing permission mode or capability. Full comparison is on card 2150ad2b."
     }
   ],
-  "column": "Todo",
-  "order": 0
+  "column": "Backlog",
+  "order": -1
 }

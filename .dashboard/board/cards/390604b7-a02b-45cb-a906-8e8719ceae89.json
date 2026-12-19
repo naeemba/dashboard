@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-13T15:46:03.701Z",
-  "updatedAt": "2026-12-13T15:46:03.701Z",
-  "column": "Backlog",
-  "order": 3
+  "updatedAt": "2026-12-19T20:19:27.936Z",
+  "column": "Todo",
+  "order": 0
 }

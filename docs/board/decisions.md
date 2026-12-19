@@ -382,3 +382,19 @@ Review a worktree number equal to the project card's own is not counted: it
 came in with the base, so it is that closed pull request. What it costs: the
 review starts when card.follow next asks `gh`, up to two minutes after the pull
 request opens, rather than the moment an agent writes the number.
+
+## board-decision-10: Enter and a click open a card's window; t edits its title
+
+**Enter on a card, and so a click on it (conventions-rule-1), opens the card's
+window: its notes, parent, subtasks and comment trail. The title box has its own
+key, t, on the board and in the window, and a click on a card's comment count
+opens the window scrolled to the trail.** Enter used to open the title box with
+the whole title selected, so it could be retyped in one go, and a click did the
+same. The owner renamed a card twice by accident in one day: a click on the
+card, then Shift+O for its window, and the title read `O`. The window was also
+the only place the comments show, and nothing on the board led to it but a key
+you had to know; the `1 comment` line did nothing when clicked. A title box
+still comes up selected, but only from t, which asks for exactly that box, and
+o, the window's old key, is gone so the window has one key. What it costs: a
+rename is t, not Enter, and the window is one keystroke further from a rename
+than the old box was.

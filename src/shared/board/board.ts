@@ -354,7 +354,7 @@ export function isPullRequestNumber(value: unknown): value is number {
 }
 
 // How the branch and the pull request read on screen, in that order, and empty when the card carries
-// neither. The card on the board and the dialog behind `o` both ask here: two copies of `#${number}`
+// neither. The card on the board and the card's window both ask here: two copies of `#${number}`
 // is how one screen ends up saying "PR 14" about the card the other one calls "#14".
 export function flightParts(card: Card): string[] {
   const parts: string[] = [];
