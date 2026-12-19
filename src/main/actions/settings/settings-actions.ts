@@ -34,9 +34,14 @@ export function settingsActions(table: Channels, main: SettingsWritePorts & Sett
     // No folder to watch: the file is read at the next launch, as it was before there was a watch.
   }
   // The writes nobody is looking at (the launch's host token, a joined screen's address) warn in the
-  // log with a refusal, where the settings screen shows it.
+  // log with a refusal, where the settings screen shows it. The window is told even of a refused one,
+  // which still holds in this run: its copy is what its next save (a zoom key) writes whole, and an
+  // untold one puts back the host a joined screen had before.
   const save = (settings: Settings): void => {
-    void write.call({ settings }).then((answer) => { if (isRefused(answer)) main.warn(answer.refused); });
+    void write.call({ settings }).then((answer) => {
+      if (isRefused(answer)) main.warn(answer.refused);
+      main.tell(settings, main.pickShell(settings));
+    });
   };
   return { write, save };
 }

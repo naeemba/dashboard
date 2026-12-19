@@ -39,3 +39,5 @@ One line per merged change: date and why.
   `workers.everyModel`, where it was passed to every worker as `--model none`
 - 2026-12-14 — a `zoom` line, the whole window's zoom the zoom keys step, so the next launch
   opens at the level you left (keys-decision-5)
+- 2026-12-20 — a save main makes on its own (a `--remote` join's host) tells the window, whose next
+  save wrote its stale copy whole and put back the host joined before
