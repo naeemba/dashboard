@@ -1,5 +1,59 @@
 # Changelog
 
+## v2.79.0 (2026-12-19)
+
+### What's new
+
+- After a release or rebuild the app asks before restarting onto the new build, never restarts by itself
+- A restart onto a new build leaves sudo working in the app's terminals
+- job run takes any heavy command; one it does not know as a check is judged by auto mode, not pre-approved
+- The Claude screen's user message spans the screen's width, with no empty block beside it
+- Research: how the board's card files should be stored, named and laid out
+- A click or Enter on a board card opens the card's window, with its comments, instead of its title box
+- CI's board check passes a stacked pull request: it compares the board with main, not with the PR's base branch
+- The review brief passes pr-loop the PR number bare, not wrapped in quotes
+- screenshot.mjs can type a prompt and set the window width, so a PR can show the Claude screen mid-task
+- Hidden workers' corner buttons stay clickable over a zoomed pane
+- The drawer becomes an activity bar: Sessions and an Explorer of every project file, any file opening in the viewer
+- File paths in the Claude screen's messages are links that open the file in the viewer
+- The board writes cards as Markdown named <id8>-<slug>.md, finished ones archived by month, and converts the old JSON cards
+- A file link with :line opens the viewer scrolled to that line, highlighted
+- The board reads cards stored as Markdown with YAML front matter, beside today's JSON (reader only, nothing writes it yet)
+- project set --base can name the remote, not only the branch
+- The Claude screen's running-tasks list above the input reads as a tidy list, not raw shell lines
+- Ctrl+P opens a quick-open box that finds a project file by name and opens it in the viewer
+- pr land and pr wait survive a moved base and a CI run queued behind one runner
+- Settings saves from the window can put back a stale --remote host
+- RTL blocks in the chat: a ```rtl fence (like ```paste) that renders Persian/Arabic text right-to-left, with copy buttons
+- Background-task test fixture does not match the session's stream
+- The prompt box's @ file list ranks files apart from quick open's rankFiles
+
+### What's Changed
+* Restart onto a new install only on the person's yes, through dashboard app restart by @naeemba in https://github.com/naeemba/dashboard/pull/647
+* Restart on Linux without the no-new-privileges flag, so sudo works by @naeemba in https://github.com/naeemba/dashboard/pull/648
+* Take any command that ends in job run; auto mode judges one that is no known check by @naeemba in https://github.com/naeemba/dashboard/pull/649
+* Chat: a message you sent runs the whole width of its box by @naeemba in https://github.com/naeemba/dashboard/pull/650
+* Enter and a click open a card's window; t edits its title by @naeemba in https://github.com/naeemba/dashboard/pull/651
+* CI's board, version and README checks compare with main's merge base, not the PR's base by @naeemba in https://github.com/naeemba/dashboard/pull/657
+* Pass pr-loop the bare pull request number in the review brief by @naeemba in https://github.com/naeemba/dashboard/pull/661
+* The screenshot script types text, waits and narrows the page by @naeemba in https://github.com/naeemba/dashboard/pull/659
+* The drawer becomes a strip of tools: Sessions, and an Explorer of every project file by @naeemba in https://github.com/naeemba/dashboard/pull/653
+* File paths in the Claude screen's messages open the file in the viewer by @naeemba in https://github.com/naeemba/dashboard/pull/655
+* Write cards as Markdown named by short id and title, archive finished ones by month by @naeemba in https://github.com/naeemba/dashboard/pull/662
+* A file link naming a line opens the viewer on it, centred and marked by @naeemba in https://github.com/naeemba/dashboard/pull/660
+* The board reads cards stored as Markdown with YAML front matter, beside JSON by @naeemba in https://github.com/naeemba/dashboard/pull/658
+* project set --base <remote>/<branch> makes that remote the project's by @naeemba in https://github.com/naeemba/dashboard/pull/664
+* Show Claude's running tasks as a panel with names, states and clocks by @naeemba in https://github.com/naeemba/dashboard/pull/652
+* Ctrl+P opens a quick-open box that finds a project file by name by @naeemba in https://github.com/naeemba/dashboard/pull/654
+* pr land survives a moved base and a re-merge, pr wait a queued run by @naeemba in https://github.com/naeemba/dashboard/pull/667
+* Tell the window about settings main saves on its own by @naeemba in https://github.com/naeemba/dashboard/pull/666
+* Draw Persian, Arabic and Hebrew text right to left, with an rtl paste box by @naeemba in https://github.com/naeemba/dashboard/pull/665
+* Give the background-command test the listing the session really sends by @naeemba in https://github.com/naeemba/dashboard/pull/668
+* Rank the @ file list through quick open's rankFiles by @naeemba in https://github.com/naeemba/dashboard/pull/669
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.78.0...v2.79.0
+
 ## v2.78.0 (2026-12-18)
 
 ### What's new
