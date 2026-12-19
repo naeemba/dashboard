@@ -206,3 +206,6 @@ One line per merged change: date and why.
 - 2026-12-18 — After `scripts/rebuild.sh` or `scripts/release.sh` the agent asks the person before
   restarting the app, listing the workers and jobs it would end, and restarts it only on a yes with
   `dashboard app restart`: 2.78.0's install restarted the app under working agents (workflow-rule-1)
+- 2026-12-19 — The release notes read the board's cards at the last tag in JSON and Markdown alike,
+  with the app's own reader, and the release job installs packages for it without the token: the
+  board's move to Markdown would otherwise list every Done card as new (board-decision-11)

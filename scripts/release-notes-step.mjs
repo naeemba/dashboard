@@ -5,17 +5,12 @@
 //   node scripts/release-notes-step.mjs whats-new <previous tag> <notes file>    puts the Done cards on top
 /* global process, console */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { cardsAt, cardsReachedDone, changelogWith, notesWithWhatsNew, releaseBody } from './release-notes.mjs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cardsReachedDone, changelogWith, notesWithWhatsNew, releaseBody } from './release-notes.mjs';
 
-const cardsFolder = '.dashboard/board/cards';
+const boardFolder = '.dashboard/board';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-
-const cardsNow = () =>
-  readdirSync(cardsFolder)
-    .filter((name) => name.endsWith('.json'))
-    .map((name) => JSON.parse(readFileSync(`${cardsFolder}/${name}`, 'utf8')));
 
 const [step, ...rest] = process.argv.slice(2);
 if (step === 'changelog') {
@@ -27,7 +22,10 @@ if (step === 'changelog') {
   process.stdout.write(releaseBody(readFileSync(notesFile, 'utf8'), assetNames, repository, tag, lateLegs));
 } else if (step === 'whats-new') {
   const [previousTag, notesFile] = rest;
-  const cards = cardsReachedDone(cardsAt(previousTag, cardsFolder, git), cardsNow());
+  // Loaded here, not above: it needs the yaml package, which only the job running this step installs.
+  const { cardsAt } = await import('./cards-at.mjs');
+  // HEAD's cards are the checkout's: the release has changed only package.json since it was checked out.
+  const cards = cardsReachedDone(cardsAt(previousTag, boardFolder, git), cardsAt('HEAD', boardFolder, git));
   writeFileSync(notesFile, notesWithWhatsNew(readFileSync(notesFile, 'utf8'), cards));
 } else {
   console.error(

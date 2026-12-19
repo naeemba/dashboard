@@ -59,8 +59,7 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "TAG=$tag" >> "$GITHUB_ENV"
-      - id: notes
-        name: Write the notes
+      - name: Fetch GitHub's notes
         run: |
           # The last release that is not a pre-release, so a release's notes cover every pull request
           # since the one before it, rc tags included. Never this release's own tag: a re-run after the
@@ -68,8 +67,23 @@ jobs:
           previous=$(git tag --list 'v*' --sort=-v:refname | grep -v -- - | grep -vxF "$TAG" | head -n 1 || true)
           gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" \
             ${previous:+-f previous_tag_name="$previous"} --jq .body > "$RUNNER_TEMP/notes.md"
+          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
+      # The board's cards are read with the yaml package (board-decision-11). It and everything it runs
+      # beside get no token, and the install runs no package's scripts.
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        env:
+          GH_TOKEN: ''
+      - name: Install the packages
+        env:
+          GH_TOKEN: ''
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - id: notes
+        name: Write the notes
+        env:
+          GH_TOKEN: ''
+        run: |
           # The titles of the board cards that reached Done since that release, above GitHub's list.
-          node scripts/release-notes-step.mjs whats-new "$previous" "$RUNNER_TEMP/notes.md"
+          node scripts/release-notes-step.mjs whats-new "$PREVIOUS" "$RUNNER_TEMP/notes.md"
           { echo 'notes<<END_OF_NOTES'; cat "$RUNNER_TEMP/notes.md"; echo END_OF_NOTES; } >> "$GITHUB_OUTPUT"
       - name: Commit and tag the release
         if: github.event_name == 'workflow_dispatch'
