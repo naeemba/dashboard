@@ -11,6 +11,8 @@ describe('writesBoard', () => {
     ['Write', { file_path: 'C:\\work\\app\\.dashboard\\board\\cards\\a.json' }],
     ['Edit', { file_path: '/work/app/.dashboard/board.json' }],
     ['NotebookEdit', { notebook_path: '.dashboard/board/cards/a.json' }],
+    ['Edit', { file_path: '/work/app/.dashboard/board/cards/0f6a2c5e-a-card.md' }],
+    ['Write', { file_path: '/work/app/.dashboard/board/archive/2026-12/0f6a2c5e-a-card.md' }],
   ])('refuses %s of a board file', (tool, input) => {
     expect(writesBoard(tool, input, '/work/app')).toBe(true);
   });
@@ -35,6 +37,8 @@ describe('writesBoard', () => {
     "sed -i 's/Doing/Done/' .dashboard/board/cards/a.json",
     "sed -E -i.bak -e 's/a b/c/' ./.dashboard/board.json",
     'mv tmp.json .dashboard/board/cards/a.json',
+    'mv .dashboard/board/cards/0f6a2c5e-a-card.md .dashboard/board/archive/2026-12/',
+    "sed -i 's/Done/Doing/' .dashboard/board/archive/2026-12/0f6a2c5e-a-card.md",
     'cd .dashboard/board && cp ../../a.json cards/',
     "bash <<'EOF'\necho {} > .dashboard/board/cards/a.json\nEOF",
     'x=$((1<<n))\necho {} > .dashboard/board/cards/a.json',

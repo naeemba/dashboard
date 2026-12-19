@@ -414,7 +414,7 @@ finished, unreadable as a GitHub listing and a month from its 1,000-file cap.
 
 **What.** YAML front matter holding every field but the notes and the comments,
 in a fixed order (id, title, column, order, priority, parent, branch,
-pullRequest, createdAt, updatedAt, then any other by name), written by `yaml`
+pullRequest, createdAt, updatedAt, finishedAt, then any other by name), written by `yaml`
 with `lineWidth: 0`: the same card is always the same bytes, so a write still
 skips every unchanged card by comparing them. Then the notes, then each comment
 under a line `<!-- comment <at> -->`, with one blank line either side. GitHub
@@ -440,11 +440,34 @@ one with the later `updatedAt` is the card, as card merging judges (board-merge.
 on a tie the Markdown one, which a conversion writes before it removes the JSON;
 then the first by path. The next write removes the other.
 
+**The name.** The slug is the title's ASCII words, lower case, accents dropped,
+cut at a word to at most 60 characters; a title with no ASCII letter gives the short
+id alone. ASCII so the name is the same on every file system: macOS stores
+accented names decomposed. Two cards sharing their first eight characters are
+both named by the full id, so neither name depends on which card was written
+first. A name another card already took, which only hand-written ids reach, is
+the full id alone, then the full id and `.2`, `.3` until one is free. The name
+is `card-file.mjs`'s, with the format.
+
+**When it finished.** The archive month comes from `finishedAt`, which only the
+card's file holds: the writer sets it for a card in Done or Cancelled, from the
+file's own `finishedAt`, else the card's `updatedAt` (the move into Done stamps
+it), else `createdAt`, else now, and drops it for an open card. So an edit to a
+finished card, which ages `updatedAt`, leaves it in its month, and a card that
+comes back out and finishes again files under its new month. A card finished
+before the field existed gets its last change's month on conversion. The board
+in memory never holds it, so a card taken out of Done cannot carry an old one
+back in.
+
 **One release reads before any writes.** The build that brings the reader
 (card 77a09788) writes a new card as JSON and a card it found in Markdown back
 as Markdown where it is, so it makes no file an older build cannot read and
-never undoes a newer build's conversion. Card ba6b402a writes Markdown and
-converts the JSON. The format is `card-file.mjs`, plain JavaScript, because the
+never undoes a newer build's conversion. The next (card ba6b402a) writes every
+card as Markdown at its path on every write, so its first write converts the
+whole board in one commit, through the same publish to origin's main as any
+board change, and removes the JSON after the Markdown is written. A branch cut
+before it holds the JSON unchanged, and merges with the conversion either way
+with no conflict. The format is `card-file.mjs`, plain JavaScript, because the
 release notes read cards at the last tag with the same code (`cards-at.mjs`): a
 second copy of the parser would drift, and the first release after the move
 would list every Done card as new. The release reads them in a job of its own,
@@ -459,3 +482,12 @@ uncommitted, and the slugged `cards/` listing already reads as a list. A
 sequential number in the name: two branches take the same one (Backlog.md,
 kanban-md and log4brains all pay for it). One file per comment: three times the
 files, and comments already merge through `rebaseBoardChange`, not git.
+
+**Speed.** Parsing YAML for 635 cards took a read 65 ms, against 6 ms for the
+same cards as JSON, and writing them all as YAML a write about as long. So
+`board-files.ts` keeps each file's parsed card while its bytes stay the same,
+and each card's page while its fields stay the same: a read in the app is back
+to 5 ms and a write that changes one card to 11 ms. A `board` command, a new
+process, pays the cold cost once. The release notes read a ref's cards with one
+`git show` per card, 1.2 s for 635 cards in a job that runs twice per release:
+left as it is.

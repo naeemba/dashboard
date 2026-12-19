@@ -3,10 +3,10 @@
 A project's kanban board under Ctrl+B, kept in `.dashboard/board/`, one file per
 card: cards with priority, notes, subtasks, a comment trail, a branch and a pull
 request, in Backlog, Todo, Ship, Doing, Review, Done and Cancelled. The `board` command
-writes the same files, so an agent can work its own card. A card file is
-`cards/<id>.json`, or a Markdown page with YAML front matter: `cards/<id8>-<slug>.md` while
-open, `archive/<YYYY-MM>/<id8>-<slug>.md` once finished. Both are read; a new card is written
-as JSON until the Markdown writer ships (board-decision-11). A project the app has
+writes the same files, so an agent can work its own card. A card file is a Markdown page with
+YAML front matter, named by its short id and title: `cards/<id8>-<slug>.md` while open,
+`archive/<YYYY-MM>/<id8>-<slug>.md` from the month it finished. An old `cards/<id>.json` is
+still read, and the next write converts every one (board-decision-11). A project the app has
 not written to since still keeps `.dashboard/board.json`; it is read as it is,
 and the next write moves it into the folder (board-decision-1).
 
@@ -490,9 +490,21 @@ board there does not parse, and when it cannot tell which branch on the remote i
   (`card-file.test.ts`).
 - Given a board folder with JSON cards, Markdown cards in `cards/` and in `archive/2026-12/`, and
   one id in both formats, when the board reads, then every card is on it once, the copy changed
-  last winning and the Markdown one on a tie; when it writes, then a Markdown card is rewritten as
-  Markdown where it is, a new card is written as JSON, and the losing copy is removed; a Markdown
-  card that does not parse is set aside as `<name>.md.broken` (`board-files.test.ts`).
+  last winning and the Markdown one on a tie; a Markdown card that does not parse is set aside as
+  `<name>.md.broken` (`board-files.test.ts`).
+- Given a board of JSON cards, when the board writes, then every card is a Markdown page, a Done
+  or Cancelled one under `archive/` in the month of its last change, with that time kept as
+  `finishedAt`, and no JSON card is left (`board-files.test.ts`).
+- Given a card moved into Done, when the board writes, then its file is
+  `archive/<YYYY-MM>/<id8>-<slug>.md` for the month of the move; an edit later leaves it in that
+  month; a move out of Done puts it back in `cards/` and a move into Done or Cancelled again files
+  it under the month of that move. A retitle renames the file, and a card that did not change is
+  never rewritten (`board-files.test.ts`).
+- Given two cards whose ids start with the same eight characters, when the board writes, then both
+  files are named by the full id; given two cards whose names still come out the same, then the
+  second is named by the full id alone, then the full id and `.2`, `.3` until one is free; given a
+  title with accents, punctuation, no ASCII letters or more than 60 characters, then its slug is the
+  ASCII words, cut at a word, or the id alone (`board-files.test.ts`).
 - Given a card file that does not parse, or parses to something that is not an object, when the
   board saves a change it read with a look, then that file is still there with its bytes; when the
   board next reads, it is set aside as `<id>.json.broken` (`<id>.json.2.broken` if that name is
@@ -507,8 +519,10 @@ board there does not parse, and when it cannot tell which branch on the remote i
   `src/main/actions/card/move.test.ts` holds card.move refusing and writing nothing). Given a card
   file the app set aside, the review sweep does not mark that card as deleted
   (`review-flow.test.ts`).
-- Given two branches that each add a card, or each move a different card, when both merge, then git
-  merges them with no conflict (`board-files.test.ts`, with real merges).
+- Given two branches that each add a card, each move a different card, or each archive a different
+  card, when both merge, then git merges them with no conflict; given a branch still holding the old
+  JSON cards unchanged, when main's conversion merges into it, or it into main, then there is no
+  conflict and no JSON card is left (`board-files.test.ts`, with real merges).
 - Given the app launches, when `~/.claude/skills/create-task/` already holds this build's files,
   then none is rewritten.
 - Given an installed `create-task.js` with mode 0644, when the app launches, then it is 0755 and
@@ -521,7 +535,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a hook on the remote that hangs past 30 seconds after the push landed, when
   `create-task.js` runs, then the card is filed once and it exits 0.
 - Given an agent in any pane the app opened, when it tries an Edit, Write or a `>` redirect into
-  `.dashboard/board/cards/<id>.json`, then the call is refused with a message naming
+  a card file in `.dashboard/board/cards/` or `.dashboard/board/archive/`, then the call is
+  refused with a message naming
   `node "$DASHBOARD_BOARD"`, and a `cat` or a `git checkout -- .dashboard/` of the same file goes
   through (`board-guard.test.ts`).
 - Given a `~/.claude/settings.json` linked into a dotfiles repo with hooks of its own, when the

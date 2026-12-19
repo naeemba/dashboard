@@ -3,7 +3,7 @@ import { parse, stringify } from 'yaml';
 // A card file's bytes and the record they hold, in either format (board-decision-11). Plain JavaScript
 // so scripts/cards-at.mjs reads cards at a tag with this same code: a second copy of the
 // format there would drift, and the first release after it did would list every Done card as new.
-// Listing, reading and writing the files is board-files.ts's.
+// Listing, reading and writing the files, and when a card finished, is board-files.ts's.
 //
 // - `cards/<id>.json`: the format every card was written in until board-decision-11, read forever.
 // - `cards/<id8>-<slug>.md` for an open card and `archive/<YYYY-MM>/<id8>-<slug>.md` for a finished
@@ -23,7 +23,7 @@ export function isCardPath(path) {
   return CARD_PATH.test(path);
 }
 
-export function isMarkdownCardPath(path) {
+function isMarkdownCardPath(path) {
   return path.endsWith(MARKDOWN_SUFFIX);
 }
 
@@ -31,6 +31,44 @@ export function isMarkdownCardPath(path) {
 // folder and never one somewhere else. cardFromFile decodes it.
 export function cardFileName(id) {
   return `${encodeURIComponent(id)}${JSON_SUFFIX}`;
+}
+
+// A Markdown card's path: `cards/` while it is open, `archive/<YYYY-MM>/` from the month in its
+// finishedAt. The name says which card it is to a person reading the folder; the reader goes by the id
+// inside. The id's first eight characters, the short id the board command takes, then the title as a
+// slug: ASCII words, accents dropped, so a name is the same on every file system (macOS stores
+// accented names decomposed), cut at a word to SLUG_LENGTH; a title with no ASCII letter gives the
+// id alone. `fullId` names it by the whole id instead, for two cards sharing their first eight
+// characters (shortIdClashes), so neither name depends on which came first. `copy` is for a name another
+// card already took: the whole id with no slug, then `.<copy>` after it from 2 on, until one is free.
+// The card name's slug is its own rule: a change to session or branch slugs must not rename card files.
+const SHORT_ID_LENGTH = 8;
+const SLUG_LENGTH = 60;
+
+export function shortId(id) {
+  // By code point: a cut through a surrogate pair is a string encodeURIComponent throws on.
+  return Array.from(id).slice(0, SHORT_ID_LENGTH).join('');
+}
+
+function slugOf(title) {
+  const words = title.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (words.length <= SLUG_LENGTH) return words;
+  const lastBreak = words.lastIndexOf('-', SLUG_LENGTH);
+  return words.slice(0, lastBreak > 0 ? lastBreak : SLUG_LENGTH);
+}
+
+export function markdownCardPath(card, fullId, copy) {
+  const slug = copy === undefined ? slugOf(card.title) : '';
+  const suffix = copy > 1 ? `.${copy}` : '';
+  const name = `${encodeURIComponent(fullId || copy !== undefined ? card.id : shortId(card.id))}${slug === '' ? '' : `-${slug}`}${suffix}${MARKDOWN_SUFFIX}`;
+  return `${card.finishedAt === undefined ? CARDS_FOLDER : `${ARCHIVE_FOLDER}/${card.finishedAt.slice(0, 7)}`}/${name}`;
+}
+
+// The ids among `ids` whose first eight characters another one shares.
+export function shortIdClashes(ids) {
+  const counts = new Map();
+  for (const id of ids) counts.set(shortId(id), (counts.get(shortId(id)) ?? 0) + 1);
+  return new Set(ids.filter((id) => counts.get(shortId(id)) > 1));
 }
 
 function isRecord(value) {
@@ -74,7 +112,7 @@ function isNewer(candidate, current) {
 
 // The fields every card has today, in the order a reader of the page wants them. A field outside this
 // list (a hand-written one) follows in name order, so the same card always gives the same bytes.
-const FIELD_ORDER = ['id', 'title', 'column', 'order', 'priority', 'parent', 'branch', 'pullRequest', 'createdAt', 'updatedAt'];
+const FIELD_ORDER = ['id', 'title', 'column', 'order', 'priority', 'parent', 'branch', 'pullRequest', 'createdAt', 'updatedAt', 'finishedAt'];
 const BODY_FIELDS = ['notes', 'comments'];
 // lineWidth 0: never fold a long title over two lines. Every other option is yaml's default, pinned by
 // the lockfile; the round trip over this repository's own cards is what notices a version that moves.

@@ -3,18 +3,17 @@ import { join } from 'node:path';
 import { orMissing, readText } from '../app/missing-file';
 import { replaceFile } from '../app/replace-file';
 import { BROKEN_SUFFIX, setAsidePath } from '../app/set-aside';
-import type { Column } from '../../shared/board/board';
+import { isFinishedColumnName, type Card, type Column } from '../../shared/board/board';
 import { cardOrders, storedOrder } from './card-order';
-import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFile, cardToMarkdown, isCardPath, isMarkdownCardPath, newestCards, type CardFile } from './card-file.mjs';
+import { ARCHIVE_FOLDER, CARDS_FOLDER, MARKDOWN_SUFFIX, cardFileName, cardFromFile, cardToMarkdown, isCardPath, markdownCardPath, newestCards, shortIdClashes, shortId, type CardFile, type CardRecord, type StoredCard } from './card-file.mjs';
 
 // The board as files on disk: `.dashboard/board/columns.json` for the columns and their order, and one
 // file per card, holding the card, its column and its place in it. What a card means is board-store.ts's;
 // this file only knows where the bytes go, and card-file.mjs what they say.
 //
-// A card is read from `cards/<id>.json`, `cards/<id8>-<slug>.md` or `archive/<YYYY-MM>/<id8>-<slug>.md`
-// (board-decision-11). A new card is written as JSON. A card already in Markdown is written back as
-// Markdown where it is, so this build never makes a file an older one cannot read, and never turns a
-// newer one's Markdown back into JSON.
+// A card is written as `cards/<id8>-<slug>.md`, or `archive/<YYYY-MM>/<id8>-<slug>.md` once it is Done
+// or Cancelled, and read from those or an old `cards/<id>.json` (board-decision-11). Every write writes
+// every card at its path, so the first write by this build converts a whole board of JSON at once.
 //
 // One file per card because one file for the whole board was in 82 of 115 conflicted merges: every
 // card branch rewrote it. Now a branch that adds a card adds a file, and one that moves a card rewrites
@@ -33,6 +32,18 @@ export type StoredBoard = {
   text: string;
   brokenFiles: string[];
 };
+
+// When a finished card finished, kept in its file so its archive month never moves: a later edit ages
+// updatedAt, not this. The file's own finishedAt when it has one; else the card's updatedAt, which the
+// move into Done stamped, or for a card finished before this field existed its last change; else when
+// it was made; else now, for a hand-written card with no date. Only a value that starts with a month
+// counts, so the folder is always one. The board in memory never holds it (parseCard drops it), so a
+// card taken out of Done is written without it and cannot carry the old one back in.
+const MONTH_START = /^\d{4}-\d{2}-/;
+
+function finishedAtOf(card: Card, previous: CardRecord | undefined, now: string): string {
+  return [previous?.finishedAt, card.updatedAt, card.createdAt].find((at): at is string => typeof at === 'string' && MONTH_START.test(at)) ?? now;
+}
 
 // The card files, by path relative to the folder and in path order, so a snapshot of the same files is
 // the same string.
@@ -58,12 +69,53 @@ function cardFolders(folder: string): string[] {
 //
 // A Markdown card is found by its name's start, its id's first eight characters and the `-` before the
 // slug: the full id is inside the file, which broke. Two cards sharing those eight would both read as set
-// aside, a chance of one in four billion for two random ids.
+// aside, a chance of one in four billion for two random ids. A name writeBoardFolder fell back to starts
+// with the whole id and then `-` or `.` (`a-b.2.md`, `handwritten.md`), so that start counts too.
 export function isCardSetAside(folder: string, id: string): boolean {
   if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
-  const start = encodeURIComponent(id.slice(0, 8));
-  return cardFolders(folder).some((path) =>
-    namesIn(folder, path).some((name) => name.startsWith(`${start}-`) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
+  const start = encodeURIComponent(shortId(id));
+  const whole = encodeURIComponent(id);
+  return cardFolders(folder).some((path) => namesIn(folder, path).some((name) =>
+    (name.startsWith(`${start}-`) || name === `${start}${MARKDOWN_BROKEN_SUFFIX}`
+      || name.startsWith(`${whole}-`) || name.startsWith(`${whole}.`)) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
+}
+
+// What a pass over a folder parsed and wrote, for the next pass to reuse. Parsing the YAML of every
+// card is most of a read: about 65 ms on this repository's 635 cards, against 6 for the same cards as
+// JSON, and writing it is about as much again; the app reads the board on every change it watches.
+// `parsed` is a file's record by its path while its bytes stay the same, `written` a card's page by
+// its id while its fields stay the same. Each pass keeps only what it used, so a renamed or deleted
+// card's entry goes with it, and only the folders used last are kept: a sync's scratch checkout is
+// one more folder. The records are shared between reads, so nothing changes one: board-store.ts
+// builds each card anew from its record.
+type ParsedFile = { text: string; card: CardRecord };
+type WrittenCard = { fields: string; text: string };
+type FolderMemo = { parsed: Map<string, ParsedFile>; written: Map<string, WrittenCard> };
+const FOLDERS_KEPT = 8;
+const memos = new Map<string, FolderMemo>();
+
+// The folder's memo, moved to the end of the queue, the oldest dropped past FOLDERS_KEPT.
+function memoOf(folder: string): FolderMemo {
+  const memo = memos.get(folder) ?? { parsed: new Map(), written: new Map() };
+  memos.delete(folder);
+  memos.set(folder, memo);
+  if (memos.size > FOLDERS_KEPT) memos.delete(memos.keys().next().value as string);
+  return memo;
+}
+
+function parsedCard(known: Map<string, ParsedFile>, used: Map<string, ParsedFile>, path: string, text: string): CardRecord {
+  const hit = known.get(path);
+  const entry = hit?.text === text ? hit : { text, card: cardFromFile(path, text) };
+  used.set(path, entry);
+  return entry.card;
+}
+
+function writtenCard(known: Map<string, WrittenCard>, used: Map<string, WrittenCard>, card: StoredCard): string {
+  const fields = JSON.stringify(card);
+  const hit = known.get(card.id);
+  const entry = hit?.fields === fields ? hit : { fields, text: cardToMarkdown(card) };
+  used.set(card.id, entry);
+  return entry.text;
 }
 
 // Null when the folder holds no board: a project still on board.json, or with no board at all.
@@ -100,17 +152,20 @@ export function readBoardFolder(folder: string, salvage: boolean): StoredBoard |
     }
   }
   const files: CardFile[] = [];
+  const memo = memoOf(folder);
+  const parsed = new Map<string, ParsedFile>();
   let text = columnsText ?? '';
   for (const path of paths) {
     const cardText = readText(join(folder, path));
     if (cardText === null) continue;
     text += `\0${path}\0${cardText}`;
     try {
-      files.push({ path, card: cardFromFile(path, cardText) });
+      files.push({ path, card: parsedCard(memo.parsed, parsed, path, cardText) });
     } catch {
       setAside(join(folder, path));
     }
   }
+  memo.parsed = parsed;
   return { columns, cards: newestCards(files).map((file) => file.card), text, brokenFiles };
 }
 
@@ -127,9 +182,11 @@ export function boardFolderSnapshot(folder: string): string | null {
   return snapshotOf(readText(join(folder, COLUMNS_FILE)), cards);
 }
 
-// Writes only the files whose bytes change, then removes the cards that are gone. In that order, so a
-// write that stops part way leaves every card on disk at least once — twice at worst, never not at all.
-// Answers with the snapshot of what the folder now holds.
+// Writes only the files whose bytes change, then removes every card file the board no longer wants
+// where it is: a deleted card's, the old path of a card retitled or archived or back from the archive,
+// and an old JSON card's once its Markdown is written. In that order, so a write that stops part way
+// leaves every card on disk at least once — twice at worst, never not at all. Answers with the
+// snapshot of what the folder now holds.
 //
 // Only a file that read back as a card is removed. One that does not parse is not on the board this
 // write was handed, because peekBoard skipped it, and that absence is not a deletion: removing it would
@@ -137,12 +194,15 @@ export function boardFolderSnapshot(folder: string): string | null {
 export function writeBoardFolder(folder: string, columns: readonly Column[]): string {
   const onDisk = new Map<string, string>();
   const stored: CardFile[] = [];
+  const memo = memoOf(folder);
+  const parsed = new Map<string, ParsedFile>();
+  const written = new Map<string, WrittenCard>();
   for (const path of cardFilePaths(folder)) {
     const text = readText(join(folder, path));
     if (text === null) continue;
     onDisk.set(path, text);
     try {
-      stored.push({ path, card: cardFromFile(path, text) });
+      stored.push({ path, card: parsedCard(memo.parsed, parsed, path, text) });
     } catch {
       // A file that does not parse has no place to keep; the card it was is rewritten below if it is on the board.
     }
@@ -151,16 +211,24 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
   const removable = new Set(stored.map((file) => file.path));
 
   const wanted = new Map<string, string>();
+  const clashing = shortIdClashes(columns.flatMap((column) => column.cards.map((card) => card.id)));
+  const now = new Date().toISOString();
   for (const column of columns) {
     const orders = cardOrders(column.cards.map((card) => {
       const was = previous.get(card.id)?.card;
       return { id: card.id, previous: was?.column === column.name ? storedOrder(was.order) : undefined };
     }));
+    const finished = isFinishedColumnName(column.name);
     column.cards.forEach((card, index) => {
-      const storedCard = { ...card, column: column.name, order: orders[index] };
-      const path = previous.get(card.id)?.path;
-      if (path !== undefined && isMarkdownCardPath(path)) wanted.set(path, cardToMarkdown(storedCard));
-      else wanted.set(`${CARDS_FOLDER}/${cardFileName(card.id)}`, `${JSON.stringify(storedCard, null, 2)}\n`);
+      const storedCard: StoredCard = {
+        ...card, column: column.name, order: orders[index], finishedAt: finished ? finishedAtOf(card, previous.get(card.id)?.card, now) : undefined,
+      };
+      // Two names come out the same only for hand-written ids of other lengths. The full id alone can
+      // still be a name another card took (id `a` titled `b` and id `a-b` titled in Persian), so the
+      // copy counts up until the name is free and no card writes over another.
+      let path = markdownCardPath(storedCard, clashing.has(card.id));
+      for (let copy = 1; wanted.has(path); copy += 1) path = markdownCardPath(storedCard, true, copy);
+      wanted.set(path, writtenCard(memo.written, written, storedCard));
     });
   }
 
@@ -173,5 +241,7 @@ export function writeBoardFolder(folder: string, columns: readonly Column[]): st
   for (const path of removable) {
     if (!wanted.has(path)) rmSync(join(folder, path), { force: true });
   }
+  memo.parsed = parsed;
+  memo.written = written;
   return snapshotOf(columnsText, [...wanted].sort(([first], [second]) => (first < second ? -1 : first > second ? 1 : 0))) ?? '';
 }
