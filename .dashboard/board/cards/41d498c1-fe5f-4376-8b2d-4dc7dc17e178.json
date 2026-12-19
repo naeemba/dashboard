@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T16:10:49.514Z",
-  "updatedAt": "2026-12-19T16:31:58.579Z",
+  "updatedAt": "2026-12-19T16:40:16.809Z",
   "branch": "job-run-takes-any-heavy-command-one-it-does",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 649,
+  "comments": [
+    {
+      "at": "2026-12-19T16:40:16.776Z",
+      "body": "Pull request #649 opened: Take any command that ends in job run; auto mode judges one that is no known check https://github.com/naeemba/dashboard/pull/649"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
