@@ -1,0 +1,11 @@
+{
+  "id": "96ed85c3-2514-4089-8614-91c809419cf9",
+  "title": "File paths in the Claude screen's messages are links that open the file in the viewer",
+  "notes": "Messages on the Claude screen name files all the time (`src/main/workers/project-brief.ts:55`, `docs/jobs/decisions.md`, `/tmp/cg-index.log`), but the user cannot open them from there. Make each path a file link: a click, or a keyboard pick in the style of the terminal panes' Alt+O letter hints (keyboard first, conventions-rule-1), opens the file in the drawer's doc viewer, the popup that already exists. A `:line` suffix scrolls the viewer to that line.\n\n- Relative paths resolve against the project and, for a worker's report, against that worker's worktree. Absolute and `~/` paths are opened as they are. A path that names no file stays plain text.\n- What counts as a path is decided by a module beside a test. The nvim feature already decides this for terminal panes without touching the disk; reuse it rather than writing a second one (errors-rule-1 spirit, fix-at-the-shared-root).\n- Files outside the project open read-only in the viewer. Secret dotfiles (`.env*`, credentials) are never opened.\n\nOut of scope, by the user's word: showing the file in a right-hand pane instead of the popup. The user is still thinking about that one, so don't build it or card it.\n\nDepends on the Explorer card (the viewer that opens any file). Done when: paths link in main's and workers' messages, click and keyboard both work, and the docs/chat README scenarios are updated.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-19T16:11:16.106Z",
+  "updatedAt": "2026-12-19T16:11:16.106Z",
+  "column": "Backlog",
+  "order": 12
+}
