@@ -1,0 +1,11 @@
+{
+  "id": "aa4a45e4-e50d-4479-a39b-160ff9b270c5",
+  "title": "The Claude screen's user message spans the screen's width, with no empty block beside it",
+  "notes": "The owner's screenshot: their message box on the Claude screen leaves a wide empty dark block on its right (the box's width is capped, or it sits beside a reserved column), and it looks worse with right-to-left text. Make the user message take the full width of the transcript, the same as Claude's replies, keeping its timestamp, border and dir handling. Right-to-left text (Persian) should read right-aligned inside the full-width box with no empty block left over. Check it by hand at a narrow and a wide window, with English and Persian text, and add the screenshots to the pull request (node scripts/performance/screenshot.mjs).",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-19T18:11:48.560Z",
+  "updatedAt": "2026-12-19T18:11:48.561Z",
+  "column": "Backlog",
+  "order": 8
+}
