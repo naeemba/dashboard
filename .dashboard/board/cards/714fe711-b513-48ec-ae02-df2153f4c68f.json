@@ -1,0 +1,11 @@
+{
+  "id": "714fe711-b513-48ec-ae02-df2153f4c68f",
+  "title": "The Claude screen's running-tasks list above the input reads as a tidy list, not raw shell lines",
+  "notes": "The owner's screenshot (another project's main): above the message input, each background task is shown as its raw command line, e.g. `while pgrep -f 'pr land 15(89|91|94|96|87)' >/dev/null; do sleep 60; done; node \"$DASHBOARD_COMMAND\" pr land 1598 2>&1 | tail -3`, followed by a dim 'shell command' label. Four of them form a wall of shell text pressed against the input, with no status, no time and no separation. They asked to improve its design.\n\nDirection (adjust if the code shows a better fit):\n- A row leads with what the task is. That's the description the Bash call gave (run_in_background calls carry one) or, failing that, a short form of the command: the program and its key words, e.g. 'pr land 1598'. The full command goes in a tooltip and in the row's expanded view.\n- Each row shows its state (running, done, failed, with the exit code) and how long it has run.\n- The list sits in its own panel, set apart from the input, with a header that counts the tasks. Past about three rows it folds to the first rows plus '+N more', which expands.\n- Keyboard first: the rows are reachable and expandable with the arrow keys and Enter (conventions-rule-1). Update help.ts and the chat docs if keys change.\nScreenshots before and after in the pull request, from node scripts/performance/screenshot.mjs, at a narrow and a wide width.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-19T18:12:31.796Z",
+  "updatedAt": "2026-12-19T18:12:31.796Z",
+  "column": "Backlog",
+  "order": 8
+}
