@@ -20,7 +20,7 @@ jobs:
           # The version and board checks compare with main's merge base, which needs main's history: a
           # stacked pull request's first parent is another branch (scripts/main-base.mjs). Commits and
           # trees are enough; the one blob read, package.json, is fetched when asked.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 2 }}
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '2' }}
           filter: blob:none
       # workflow-rule-3, before the install; the runner's own node is enough.
       - name: Refuse a moved version
