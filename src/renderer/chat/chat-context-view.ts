@@ -1,5 +1,5 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
-import type { DocReply } from '../../shared/drawer/drawer';
+import type { ViewerReply } from '../../shared/drawer/drawer';
 import { contextLevel, levelTitle, nextStep, type ContextLevel, type ContextList, type Conversation, type LevelRow, type Opened, type Picked } from './chat-context-levels';
 import { clockTime, statusMeters, type ChatMeasure } from '../../shared/chat/chat-status';
 import { formatTokens } from '../../shared/usage/usage';
@@ -105,9 +105,9 @@ export function createMeasures(
   // A memory file in the drawer's doc viewer, which main reads because the measure named it; resolves
   // once the viewer is put away, or at once when main refuses or fails.
   async function readMemory(file: string): Promise<void> {
-    let reply: DocReply;
+    let reply: ViewerReply;
     try {
-      reply = await bridge.readDoc(projectPath, file);
+      reply = await bridge.readForViewer(projectPath, file);
     } catch (error: unknown) {
       return say(`Could not read ${file}: ${failureText(error)}`);
     }

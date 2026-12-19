@@ -28,7 +28,7 @@ import type { FileLink } from '../panes/links';
 import type { DispatchedWorker } from '../workers/worker-roster';
 import type { ListedJob } from '../jobs/listed-job';
 import type { QueueStanding } from '../workers/worker-roster';
-import type { DocEntry, DocReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
+import type { FileEntry, ViewerReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
 import type { UpdateView } from './update';
 import type { FrictionEntry } from '../friction/friction-entry';
@@ -196,8 +196,8 @@ export type DashboardBridge = {
   // The drawer: the project's docs and one of them read for its viewer, the newest `count` of the
   // Claude conversations the app started for it, a rename, and a resume into a new worker pane.
   // `open` is the folders the tree has open, which the manager's page reads one at a time.
-  listDocs(projectPath: string, open: readonly string[]): Promise<DocEntry[]>;
-  readDoc(projectPath: string, file: string): Promise<DocReply>;
+  listFiles(projectPath: string, open: readonly string[]): Promise<FileEntry[]>;
+  readForViewer(projectPath: string, file: string): Promise<ViewerReply>;
   listSessions(projectPath: string, count: number): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;
   resumeSession(slot: number, id: string): Promise<ResumeReply>;

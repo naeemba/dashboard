@@ -48,11 +48,11 @@ export function docKind(file: string): DocKind | null {
 // A doc file the drawer lists: where it is, and the path the row prints, under the project's docs/
 // or, on the manager's page, under the home folder. `folder` marks a folder the manager's tree lists
 // before anything in it is read; a project's folders are read off its docs' paths.
-export type DocEntry = { path: string; name: string; folder?: true };
+export type FileEntry = { path: string; name: string; folder?: true };
 
 // A doc's text for the viewer with its images carried inline as data URLs, by the address the doc
 // gives each, or why it was not read (errors-rule-2).
-export type DocReply = { text: string; images: Record<string, string> } | { refused: string };
+export type ViewerReply = { text: string; images: Record<string, string> } | { refused: string };
 
 // A refusal answered as a value (errors-rule-2); null is the thing having happened.
 export type DrawerReply = { refused: string } | null;

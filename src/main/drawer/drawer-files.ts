@@ -2,7 +2,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { imageDataUrl, type ImageType } from '../../shared/chat/chat-transcript';
-import { DOC_KIND_NAMES, docKind, type DocEntry, type DocReply } from '../../shared/drawer/drawer';
+import { DOC_KIND_NAMES, docKind, type FileEntry, type ViewerReply } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 import { writtenPath } from '../projects/projects-first';
 import { isInside } from '../panes/shell-directory';
@@ -22,12 +22,12 @@ const rowName = (root: string, file: string): string => path.relative(path.dirna
 
 // The order the rows print in: by folder, each folder's README before the rest of it, so the index of a
 // feature leads the feature.
-export function docOrder(one: string, other: string): number {
+export function fileOrder(one: string, other: string): number {
   const key = (name: string): string => name.replace(/(^|\/)README\.md$/i, '$1');
   return key(one).localeCompare(key(other));
 }
 
-async function projectDocs(projectPath: string): Promise<DocEntry[]> {
+async function projectDocs(projectPath: string): Promise<FileEntry[]> {
   const root = path.join(projectPath, 'docs');
   let names: string[];
   try {
@@ -38,7 +38,7 @@ async function projectDocs(projectPath: string): Promise<DocEntry[]> {
   return names
     .filter(isDoc)
     .map((name) => name.split(path.sep).join('/'))
-    .sort(docOrder)
+    .sort(fileOrder)
     .map((name) => ({ path: path.join(root, name), name }));
 }
 
@@ -46,13 +46,13 @@ async function projectDocs(projectPath: string): Promise<DocEntry[]> {
 // folders, which may hold none. A folder reached through a link counts as one (~/.claude's rules/ and
 // commands/ are often links into a dotfiles repository); a broken link is dropped. A name outside the
 // roots lists nothing.
-async function managerFolder(roots: readonly string[], folder: string): Promise<DocEntry[]> {
+async function managerFolder(roots: readonly string[], folder: string): Promise<FileEntry[]> {
   const root = roots.find((each) => folder === path.basename(each) || folder.startsWith(`${path.basename(each)}/`));
   if (root === undefined) return [];
   const directory = path.resolve(path.dirname(root), folder);
   if (!isInside(directory, root)) return [];
   const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
-  const rows = await Promise.all(entries.map(async (entry): Promise<DocEntry[]> => {
+  const rows = await Promise.all(entries.map(async (entry): Promise<FileEntry[]> => {
     const file = path.join(directory, entry.name);
     const isFolder = entry.isSymbolicLink() ? await stat(file).then((found) => found.isDirectory(), () => null) : entry.isDirectory();
     if (isFolder === null) return [];
@@ -64,11 +64,11 @@ async function managerFolder(roots: readonly string[], folder: string): Promise<
 
 // The docs the drawer lists. A project's are every file under docs/, read at once. The manager's are
 // its roots and what is in each folder the tree has open, `open`, named as the rows name them.
-export async function listDocs(projectPath: string, open: readonly string[], roots: readonly string[]): Promise<DocEntry[]> {
+export async function listFiles(projectPath: string, open: readonly string[], roots: readonly string[]): Promise<FileEntry[]> {
   if (!isManagerPath(projectPath)) return projectDocs(projectPath);
-  const tops = roots.map((root): DocEntry => ({ path: root, name: path.basename(root), folder: true }));
+  const tops = roots.map((root): FileEntry => ({ path: root, name: path.basename(root), folder: true }));
   const inside = await Promise.all([...new Set(open)].map((folder) => managerFolder(roots, folder)));
-  return [...tops, ...inside.flat().sort((one, other) => docOrder(one.name, other.name))];
+  return [...tops, ...inside.flat().sort((one, other) => fileOrder(one.name, other.name))];
 }
 
 // The media types of the images a doc points at, by extension; only those the Claude screen's renderer
@@ -85,9 +85,9 @@ const IMAGE_PATTERN = /!\[[^\]]*\]\(\s*([^)\s]+)/g;
 
 // Where a doc may be read from and where the images it shows may be: a project's docs/ folder and the
 // project, or one of the manager's folders and that folder.
-type DocScope = { root: string; images: string };
+type ReadScope = { root: string; images: string };
 
-function scopes(projectPath: string, roots: readonly string[]): DocScope[] {
+function scopes(projectPath: string, roots: readonly string[]): ReadScope[] {
   if (!isManagerPath(projectPath)) return [{ root: path.join(projectPath, 'docs'), images: projectPath }];
   return roots.map((root) => ({ root, images: root }));
 }
@@ -95,7 +95,7 @@ function scopes(projectPath: string, roots: readonly string[]): DocScope[] {
 // The scope a file is a doc of, the only files the viewer reads: a doc file under the project's docs/,
 // or under the manager's roots on its page. A path from anywhere else is refused, so the channel
 // cannot be asked for ~/.ssh/id_rsa.
-export function docScope(projectPath: string, file: string, roots: readonly string[]): DocScope | null {
+export function readScope(projectPath: string, file: string, roots: readonly string[]): ReadScope | null {
   if (!isDoc(file)) return null;
   return scopes(projectPath, roots).find(({ root }) => file !== root && isInside(file, root)) ?? null;
 }
@@ -139,7 +139,7 @@ export function imageUrls(text: string, file: string, imageRoot: string, images:
 // `a, b or c`, the way a refusal lists what would have been let through.
 const OR_LIST = new Intl.ListFormat('en-GB', { type: 'disjunction' });
 
-// Why docScope refused a read, from what it checks: the kinds docKind reads and the folders scopes() lets in.
+// Why readScope refused a read, from what it checks: the kinds docKind reads and the folders scopes() lets in.
 function readRefusal(projectPath: string, roots: readonly string[]): string {
   const where = OR_LIST.format(scopes(projectPath, roots).map(({ root }) => writtenPath(root, homedir())));
   return `Only a ${OR_LIST.format(Object.values(DOC_KIND_NAMES))} file under ${where}, or a memory file the context measure named, opens here`;
@@ -147,10 +147,10 @@ function readRefusal(projectPath: string, roots: readonly string[]): string {
 
 // A memory file the session's measure named (measured-memory.ts) is read too, wherever it is, as text
 // with no images: only the file itself was named, not its folder.
-export async function readDoc(
+export async function readForViewer(
   projectPath: string, file: string, roots: readonly string[], memory: ReadonlySet<string> = new Set(),
-): Promise<DocReply> {
-  const scope = docScope(projectPath, file, roots);
+): Promise<ViewerReply> {
+  const scope = readScope(projectPath, file, roots);
   // A memory file inside the roots is a doc like any other and keeps its images.
   if (scope === null && memory.has(file)) return { text: await readFile(file, 'utf8'), images: {} };
   if (scope === null) return { refused: readRefusal(projectPath, roots) };

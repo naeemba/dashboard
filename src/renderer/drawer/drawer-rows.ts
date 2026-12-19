@@ -1,6 +1,6 @@
 import { ranked } from '../../shared/app/fuzzy';
 import { baseName } from '../../shared/app/base-name';
-import type { DocEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
+import type { FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 
 // What the drawer lists and what a key does in it. drawer-view.ts puts it on screen; every rule with a
@@ -12,7 +12,7 @@ import { isManagerPath } from '../../shared/manager/manager';
 // the label is its whole path: under docs/, or on the manager's page from the home folder.
 export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean }
-  | { kind: 'doc'; doc: DocEntry; depth: number; label: string }
+  | { kind: 'doc'; doc: FileEntry; depth: number; label: string }
   | { kind: 'session'; session: SessionRecord }
   | { kind: 'more' };
 
@@ -27,7 +27,7 @@ export function sessionDetail(session: SessionRecord, projectPath: string): stri
 // The docs as a tree: at each level its files, in the order they came (each folder's README first),
 // then its folders by name, an open one followed by what is in it. A folder is one a doc's path runs
 // through or one listed as a folder, which the manager's page lists before reading what is in it.
-export function docTree(docs: readonly DocEntry[], open: ReadonlySet<string>): DrawerRow[] {
+export function docTree(docs: readonly FileEntry[], open: ReadonlySet<string>): DrawerRow[] {
   const rows: DrawerRow[] = [];
   function walk(prefix: string, depth: number): void {
     const inside = docs.filter((doc) => doc.name.startsWith(prefix)).map((doc) => ({ doc, rest: doc.name.slice(prefix.length) }));
@@ -49,7 +49,7 @@ export function docTree(docs: readonly DocEntry[], open: ReadonlySet<string>): D
 // walks ~/.claude. Load more stays while filtering: the filter only searches the rows loaded so far,
 // and the row is how to search further back.
 export function drawerRows(
-  docs: readonly DocEntry[], open: ReadonlySet<string>, sessions: SessionList, query: string, projectPath: string,
+  docs: readonly FileEntry[], open: ReadonlySet<string>, sessions: SessionList, query: string, projectPath: string,
 ): DrawerRow[] {
   const docRows = query === ''
     ? docTree(docs, open)

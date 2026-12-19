@@ -2,7 +2,7 @@ import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
-import { docKind, SESSION_PAGE_SIZE, type DocEntry, type SessionList } from '../../shared/drawer/drawer';
+import { docKind, SESSION_PAGE_SIZE, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton } from '../app/icons';
 import { promptOverlay } from '../app/overlay';
@@ -20,7 +20,7 @@ import { drawerFollows, drawerKey, drawerRows, sessionDetail, toggledFolders, tr
 // Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
 type DrawerPorts = {
-  bridge: Pick<DashboardBridge, 'listDocs' | 'readDoc' | 'listSessions' | 'renameSession' | 'resumeSession' | 'openExternal'>;
+  bridge: Pick<DashboardBridge, 'listFiles' | 'readForViewer' | 'listSessions' | 'renameSession' | 'resumeSession' | 'openExternal'>;
   // The page in front, the manager's included, or null on a project whose folder has gone.
   page(): Page | null;
   // Whether a keystroke is the drawer's own key, as the settings bind it now.
@@ -70,7 +70,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // open on every tab until it is closed. Not kept across a restart.
   let isOpen = false;
   let shownFor: Page | null = null;
-  let docs: DocEntry[] = [];
+  let docs: FileEntry[] = [];
   // The folders opened in each page's tree, by their path as the rows name it, by the page's path. Kept
   // while the drawer is closed, so it opens on the tree as it was left there.
   const openFolders = new Map<string, ReadonlySet<string>>();
@@ -162,7 +162,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const failed = (error: unknown): void => ports.report(`Could not read the drawer: ${failureText(error)}`);
     if (withDocs) {
       const ticket = ++docLoads;
-      ports.bridge.listDocs(page.project.path, [...foldersOpen(page.project.path)]).then((next) => {
+      ports.bridge.listFiles(page.project.path, [...foldersOpen(page.project.path)]).then((next) => {
         if (ticket !== docLoads) return;
         docs = next;
         draw();
@@ -278,8 +278,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // rendered, YAML and JSON highlighted and foldable. Escape there brings the keyboard back to the
   // filter box; Edit puts the drawer away and opens the file in nvim. The manager's page has no nvim,
   // so its viewer has no Edit.
-  function read(page: Page, doc: DocEntry): void {
-    ports.bridge.readDoc(page.project.path, doc.path).then(
+  function read(page: Page, doc: FileEntry): void {
+    ports.bridge.readForViewer(page.project.path, doc.path).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
         if (shownFor !== page) return;
