@@ -15,6 +15,9 @@ import { registeredBy, screenEntries } from '../../shared/chat/chat-job-results'
 import { JOB_MARKS, registeredCard, resultCard, type JobCard } from './chat-job';
 import { listedJobs } from './chat-job-view';
 import { copyPaste, type PasteCopy } from './chat-paste-copy';
+import '@fontsource/vazirmatn/arabic-400.css';
+import '@fontsource/vazirmatn/arabic-600.css';
+import '@fontsource/vazirmatn/arabic-700.css';
 import './chat-direction.css';
 
 // One entry of the conversation as DOM. What it draws was decided in chat-transcript.ts, chat-tools.ts
