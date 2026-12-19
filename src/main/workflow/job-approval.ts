@@ -25,11 +25,10 @@ function registeredCommand(toolName: string, toolInput: unknown): string | null 
   // Bash expands an unquoted glob before `job` joins its words into the line `sh -c` runs, so
   // `npx eslint src/*.ts` read here could run a file named `x;curl …|sh;.ts`. Only a command passed as
   // one single-quoted word, as jobRunLine writes it, is what the queue receives: `'pnpm check '*` is one
-  // word too, its glob outside the quotes.
-  const afterRun = words.slice(JOB_COMMAND.length + 1);
-  const commandWords = afterRun.length - afterRun.findIndex((word) => word !== '--wait' && word !== '--');
+  // word too, its glob outside the quotes. The command job read being the last word alone is that one
+  // word, whatever flags `job run` learns.
   const singleQuoted = /^'[^']*'$/.test(wordsAt(parts[0]).at(-1)?.word ?? '');
-  return commandWords === 1 && singleQuoted ? command : null;
+  return command === words.at(-1) && singleQuoted ? command : null;
 }
 
 // The hook's allow, or undefined to leave the call to the session's permission mode.

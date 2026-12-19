@@ -36,6 +36,8 @@ describe('jobRunApproval', () => {
     'node "$DASHBOARD_COMMAND" job run -- \'pnpm check \'*',
     'node "$DASHBOARD_COMMAND" job run -- "pnpm check "*',
     'node "$DASHBOARD_COMMAND" job run -- pnpm\\ check\\ *',
+    // The queue receives `--wait pnpm check`, not the last word.
+    'node "$DASHBOARD_COMMAND" job run -- --wait \'pnpm check\'',
     'pnpm check',
   ])('leaves %s to auto mode', (command) => {
     expect(jobRunApproval('Bash', line(command))).toBeUndefined();
