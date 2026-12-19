@@ -4,27 +4,34 @@
 export function fuzzyScore(text: string, query: string): number | null {
   const places = fuzzyPlaces(text, query);
   if (places === null) return null;
-  return places.length === 0 ? 0 : places[places.length - 1] - places[0];
+  return places.length === 0 ? 0 : spanOf(places);
 }
 
-// Where the query's letters fall in the text, or null when they do not all appear in order. Forward
-// first, taking each letter as early as it comes, which finds where the shortest match can end; then
-// back from that end, taking each letter as late as it comes, which pulls the start in, so `ts` on
-// `tests/setup.ts` lands on the `.ts` rather than the `t` of `tests` and the `s` of `setup`.
+const spanOf = (places: readonly number[]): number => places[places.length - 1] - places[0];
+
+// Where the query's letters fall in the text, or null when they do not all appear in order. Each place
+// the first letter occurs is tried as a start, taking every later letter as early as it comes, and the
+// narrowest window wins, the latest on a tie: so `ts` on `tests/setup.ts` lands on the `.ts`, and `md`
+// on `make-docs.md` on the `.md` rather than the `m` of `make` and the `d` of `docs`. The query is
+// split by code point, so an emoji is one letter at the place its first half starts.
 export function fuzzyPlaces(text: string, query: string): number[] | null {
   const haystack = text.toLowerCase();
-  const letters = query.toLowerCase().replace(/\s+/g, '');
-  const places: number[] = [];
-  let index = -1;
-  for (const character of letters) {
-    index = haystack.indexOf(character, index + 1);
-    if (index === -1) return null;
-    places.push(index);
+  const letters = [...query.toLowerCase().replace(/\s+/g, '')];
+  if (letters.length === 0) return [];
+  let best: number[] | null = null;
+  for (let start = haystack.indexOf(letters[0]); start !== -1; start = haystack.indexOf(letters[0], start + 1)) {
+    const places = [start];
+    let after = start + letters[0].length;
+    for (const letter of letters.slice(1)) {
+      const index = haystack.indexOf(letter, after);
+      // A later start finds each letter no earlier, so it cannot match either.
+      if (index === -1) return best;
+      places.push(index);
+      after = index + letter.length;
+    }
+    if (best === null || spanOf(places) <= spanOf(best)) best = places;
   }
-  for (let letter = letters.length - 2; letter >= 0; letter -= 1) {
-    places[letter] = haystack.lastIndexOf(letters[letter], places[letter + 1] - 1);
-  }
-  return places;
+  return best;
 }
 
 // The items whose text matches the query, best first; all of them in their own order for an empty
@@ -63,14 +70,17 @@ export function markedRows<Choice>(choices: Choice[], current: Choice | undefine
 }
 
 // The text cut where it turns from marked to not, so a run of matched letters is drawn as one mark.
+// Walked by code point, so a marked emoji keeps both its halves in the one mark.
 export function markedRuns(text: string, places: readonly number[]): { text: string; marked: boolean }[] {
   const marked = new Set(places);
   const runs: { text: string; marked: boolean }[] = [];
-  for (let index = 0; index < text.length; index += 1) {
+  let index = 0;
+  for (const character of text) {
     const last = runs[runs.length - 1];
     const isMarked = marked.has(index);
-    if (last?.marked === isMarked) last.text += text[index];
-    else runs.push({ text: text[index], marked: isMarked });
+    if (last?.marked === isMarked) last.text += character;
+    else runs.push({ text: character, marked: isMarked });
+    index += character.length;
   }
   return runs;
 }

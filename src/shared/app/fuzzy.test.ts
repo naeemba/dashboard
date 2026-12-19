@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fuzzyScore, markedRuns, ranked } from './fuzzy';
+import { fuzzyPlaces, fuzzyScore, markedRuns, ranked } from './fuzzy';
 
 describe('fuzzyScore', () => {
   it('matches letters in order with gaps between them', () => {
@@ -17,6 +17,18 @@ describe('fuzzyScore', () => {
 
   it('ignores case and spaces in the query', () => {
     expect(fuzzyScore('/code/API', 'a p i')).toBe(fuzzyScore('/code/api', 'API'));
+  });
+});
+
+describe('fuzzyPlaces', () => {
+  it('finds the narrowest window, not the one the earliest letters make', () => {
+    expect(fuzzyPlaces('make-docs.md', 'md')).toEqual([10, 11]);
+    expect(fuzzyPlaces('tests/setup.ts', 'ts')).toEqual([12, 13]);
+    expect(fuzzyPlaces('a-b', 'ba')).toBeNull();
+  });
+
+  it('counts an emoji in the query as one letter', () => {
+    expect(fuzzyPlaces('notes-😀-b.md', '😀b')).toEqual([6, 9]);
   });
 });
 
@@ -46,5 +58,9 @@ describe('markedRuns', () => {
   it('is one plain run with nothing marked, and nothing for no text', () => {
     expect(markedRuns('a/b', [])).toEqual([{ text: 'a/b', marked: false }]);
     expect(markedRuns('', [0])).toEqual([]);
+  });
+
+  it('keeps both halves of a marked emoji in its mark', () => {
+    expect(markedRuns('a😀b', [1])).toEqual([{ text: 'a', marked: false }, { text: '😀', marked: true }, { text: 'b', marked: false }]);
   });
 });
