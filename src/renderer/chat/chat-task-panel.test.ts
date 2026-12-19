@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyTaskMessage, type ChatTasks } from './chat-tasks';
-import type { FinishedTask } from './chat-agents';
+import { applyTaskMessage, type ChatTasks } from '../../shared/chat/chat-tasks';
+import type { FinishedTask } from '../../shared/chat/chat-agents';
 import { ENDED_SHOWN_MS, keptRow, movedRow, nextRow, taskPanel } from './chat-task-panel';
 
 const COMMAND = 'while pgrep -f x >/dev/null; do sleep 60; done; node "$DASHBOARD_COMMAND" pr land 1598 2>&1 | tail -3';

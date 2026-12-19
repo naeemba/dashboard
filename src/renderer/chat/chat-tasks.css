@@ -1,0 +1,115 @@
+/* The task panel (chat-task-strip.ts): a card of its own over the working line and the box, a row
+   a task, the clocks lined up on the right. */
+.chat-tasks {
+  display: flex;
+  flex-direction: column;
+  max-height: 30%;
+  margin: 4px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  font-size: 12px;
+  outline: none;
+}
+
+.chat-tasks:focus-within {
+  border-color: var(--focus-outline);
+}
+
+.chat-tasks-head {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.chat-tasks-rows {
+  overflow-y: auto;
+  padding: 2px 0;
+}
+
+.chat-task {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chat-task.selected {
+  background: var(--tint);
+}
+
+.chat-task-state {
+  flex: none;
+  width: 1em;
+  text-align: center;
+}
+
+.chat-task.running .chat-task-state {
+  color: var(--yellow);
+}
+
+.chat-task.done .chat-task-state {
+  color: var(--green);
+}
+
+.chat-task.failed .chat-task-state,
+.chat-task.failed .chat-task-ending {
+  color: var(--red);
+}
+
+.chat-task.stopped .chat-task-state {
+  color: var(--muted);
+}
+
+.chat-task-name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.chat-task-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+
+.chat-task-ending,
+.chat-task-time {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-task-time {
+  min-width: 4.5em;
+  text-align: right;
+}
+
+.chat-task-summary {
+  display: block;
+  padding: 0 8px 2px 32px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.chat-task-more {
+  display: block;
+  padding: 2px 8px 2px 32px;
+  color: var(--blue);
+  cursor: pointer;
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.chat-tasks[hidden],
+.chat-task[hidden],
+.chat-task-summary[hidden],
+.chat-task-more[hidden] {
+  display: none;
+}

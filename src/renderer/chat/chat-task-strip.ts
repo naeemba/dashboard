@@ -1,8 +1,9 @@
+import './chat-tasks.css';
 import { piece } from './chat-foot-view';
 import type { FinishedTask } from '../../shared/chat/chat-agents';
-import { keptRow, movedRow, nextRow, taskPanel, type Panel, type PanelRow } from '../../shared/chat/chat-task-panel';
+import { keptRow, movedRow, nextRow, taskPanel, type Panel, type PanelRow } from './chat-task-panel';
 import { pickedTask, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
-import { isModified } from '../keys/shortcuts';
+import { caselessKey, isModified } from '../keys/shortcuts';
 
 // The panel over the box listing what Claude has running, and what ended in the last minute, as
 // taskPanel in chat-task-panel.ts decides it: one row per agent, workflow or background command, each
@@ -125,9 +126,10 @@ export function createTaskStrip(open: (task: ChatTask) => void, back: () => void
 
   element.addEventListener('keydown', (event) => {
     if (isModified(event)) return;
-    const by = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
+    const key = caselessKey(event.key);
+    const by = key === 'ArrowUp' ? -1 : key === 'ArrowDown' ? 1 : 0;
     if (by !== 0) pick(movedRow(panel.ids, selected, by));
-    else if (event.key === 'Enter') openPicked();
+    else if (key === 'Enter') openPicked();
     else return;
     event.preventDefault();
   });

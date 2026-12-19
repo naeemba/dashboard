@@ -1,7 +1,7 @@
-import { duration } from '../app/age';
-import { clampIndex } from '../app/clamp-index';
-import type { FinishedTask } from './chat-agents';
-import { taskCommand, taskDetail, taskName, taskOrder, type ChatTask, type ChatTasks } from './chat-tasks';
+import { duration } from '../../shared/app/age';
+import { clampIndex } from '../../shared/app/clamp-index';
+import type { FinishedTask } from '../../shared/chat/chat-agents';
+import { taskCommand, taskDetail, taskName, taskOrder, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
 
 // The panel over the box listing Claude's tasks (chat-task-strip.ts draws it): a header counting them,
 // then a row a task, each with what it is, how it stands and how long it has run. A task that ended
