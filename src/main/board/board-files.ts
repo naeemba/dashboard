@@ -69,12 +69,15 @@ function cardFolders(folder: string): string[] {
 //
 // A Markdown card is found by its name's start, its id's first eight characters and the `-` before the
 // slug: the full id is inside the file, which broke. Two cards sharing those eight would both read as set
-// aside, a chance of one in four billion for two random ids.
+// aside, a chance of one in four billion for two random ids. A name writeBoardFolder fell back to starts
+// with the whole id and then `-` or `.` (`a-b.2.md`, `handwritten.md`), so that start counts too.
 export function isCardSetAside(folder: string, id: string): boolean {
   if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
   const start = encodeURIComponent(shortId(id));
+  const whole = encodeURIComponent(id);
   return cardFolders(folder).some((path) => namesIn(folder, path).some((name) =>
-    (name.startsWith(`${start}-`) || name === `${start}${MARKDOWN_BROKEN_SUFFIX}`) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
+    (name.startsWith(`${start}-`) || name === `${start}${MARKDOWN_BROKEN_SUFFIX}`
+      || name.startsWith(`${whole}-`) || name.startsWith(`${whole}.`)) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
 }
 
 // What a pass over a folder parsed and wrote, for the next pass to reuse. Parsing the YAML of every

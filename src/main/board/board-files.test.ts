@@ -192,6 +192,10 @@ describe('the folder', () => {
     writeBoard(path, { columns: [{ name: 'Todo', cards: [{ ...base, id: 'a', title: 'b' }, { ...base, id: 'a-b', title: 'ض' }] }] });
     expect(readdirSync(cardsFolder(path)).sort()).toEqual(['a-b.2.md', 'a-b.md']);
     expect(allCards(readBoard(path).board).map((card) => card.id)).toEqual(['a', 'a-b']);
+
+    writeFileSync(join(cardsFolder(path), 'a-b.2.md'), '---\nid: [unclosed\n---\n');
+    readBoard(path);
+    expect(isCardSetAside(boardFolderPath(path), 'a-b')).toBe(true);
   });
 
   it('names a card whose id cuts through a surrogate pair at eight', () => {
