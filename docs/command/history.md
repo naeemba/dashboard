@@ -108,3 +108,8 @@ One line per merged change: date and why.
 - 2026-12-18 — `dashboard app restart` restarts the app onto a build installed over it, the one door
   an agent uses, on the person's yes; the app takes it, and `job list`, from a newer command
   (updates-decision-2)
+- 2026-12-20 — `pr land` starts over when its merge meets a moved base, merges a clean merge of
+  the base without waiting on CI again once its checks passed, and `pr wait` and `pr land` keep
+  waiting on a workflow run queued on the head: four of six parallel lands died on a moved base, a
+  land re-queued behind ten runs on one runner each time main moved, and a queued run was refused as
+  CI that never started (command-decision-18)

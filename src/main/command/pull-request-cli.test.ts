@@ -441,6 +441,18 @@ describe.each([
     expect(github.waited).toEqual([NO_CHECKS_WAIT_MS]);
   });
 
+  // Seen: new-crm, a run queued behind the one self-hosted runner reported no check, and the wait
+  // said CI never started; the session toggled draft and ready, which cancelled the run.
+  it('keeps waiting while a workflow run on the head is queued and has reported no check', async () => {
+    const queuedRun = { ok: true, output: '1\n' };
+    const github = fakeGitHub({ 'pr view': [open, open, open, open], 'pr checks': [none, none, { ok: true, output: '' }], 'pr list': [{ ok: true, output: '40 0' }], 'api --hostname': [files, listed, listed, everyChange], 'run list': [queuedRun, queuedRun, { ok: true, output: '0\n' }], 'pr merge': [{ ok: true, output: '' }] });
+    expect(await run(github.ports, '12')).toMatchObject({ ok: true, output: door === 'pr land' ? 'merged 12 at abc123' : 'checks passed on abc123' });
+    expect(github.asked).toContain('run list --repo github.com/acme/api --commit abc123 --json status -q [.[] | select(.status != "completed")] | length');
+    // Only the run is asked after each minute it stays queued.
+    expect(github.asked.filter((each) => each.startsWith('pr checks'))).toHaveLength(3);
+    expect(github.waited).toEqual([NO_CHECKS_WAIT_MS, NO_CHECKS_WAIT_MS, NO_CHECKS_WAIT_MS]);
+  });
+
   // Every workflow is read at both ends: a release or cron one the pull request changes runs on neither.
   it.each([
     ['edits', [listed, listed, srcOnly, release, srcOnly, release]],

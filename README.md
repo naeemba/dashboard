@@ -23,7 +23,8 @@ right](docs/screenshots/terminals.png)
   own: main reads it with the next report, result or message you type. Text written for pasting
   elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text, pastes
   formatted into Jira) and MD (markdown, for Notion and Slack) on top, which Alt+Shift+C and
-  Alt+Shift+M press on the selected message. [Chat](docs/chat/README.md)
+  Alt+Shift+M press on the selected message. A Persian, Arabic or Hebrew paragraph reads right to
+  left, and such a box (```rtl) is drawn and copied that way. [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
   its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool
@@ -73,8 +74,8 @@ right](docs/screenshots/terminals.png)
 - **The board.** Backlog, Todo, Ship, Doing, Review, Done and Cancelled, one file per card under
   `.dashboard/board/`. Moving a card into Ship makes a branch and a worktree and starts an agent on
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
-  on, `dashboard pr land` merges it once CI is green, and merges again when only board commits moved
-  the base meanwhile; a failed check is printed as the failing tests, each said to be in the diff or
+  on, `dashboard pr land` merges it once CI is green, and starts over when another merge moved the
+  base under it; a failed check is printed as the failing tests, each said to be in the diff or
   not. Agents edit the board only through the `board` command. Enter or a click opens a card's
   window, with its subtasks and comments; t renames it.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)

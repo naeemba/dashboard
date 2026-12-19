@@ -5,14 +5,19 @@
   "priority": "low",
   "parent": null,
   "createdAt": "2026-12-19T18:43:28.294Z",
-  "updatedAt": "2026-12-19T20:27:09.754Z",
+  "updatedAt": "2026-12-19T20:55:18.933Z",
   "branch": "the-prompt-box-s-file-list-ranks-files-apar",
+  "pullRequest": 669,
   "comments": [
     {
       "at": "2026-12-19T20:27:09.754Z",
       "body": "Stopped before building: rankFiles (src/renderer/app/file-match.ts) exists only on PR #654's branch, not on origin/main, so chat-mentions.ts cannot route through it until #654 merges. #654 also rewrites src/shared/app/fuzzy.ts, which fileRows' ranked comes from. Fix once #654 is in: fileRows(files, query) = rankFiles(files, (file) => file, query, SHOWN).map((match) => match.item), keeping the chatview test in chat-mentions.test.ts and adding one where a name match beats a shorter folder match. Alternative: fold it into #654 itself."
+    },
+    {
+      "at": "2026-12-19T20:55:18.852Z",
+      "body": "Pull request #669 opened: Rank the @ file list through quick open's rankFiles https://github.com/naeemba/dashboard/pull/669"
     }
   ],
-  "column": "Doing",
-  "order": 4
+  "column": "Review",
+  "order": 16
 }

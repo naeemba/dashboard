@@ -348,3 +348,25 @@ worker that read a page telling it to set the proxy would send every project's s
 through a host nobody chose, and one that cleared it would send work sites direct
 (browser-decision-11). A worker, denied rather than prompted, reports the refusal. A new settings
 command gets the same treatment.
+
+## command-decision-18: A land takes in what main gained since its checks, in a race or a clean merge
+
+2026-12-20. A land already merges a head whose checks ran against an older main: main moves during
+the wait, and `gh pr merge` takes in what it gained untested. Two cases that differ from that only
+in timing are treated the same way now.
+
+A merge GitHub refuses with `Base branch was modified` starts the land over (the head read again,
+waited on, merged), whatever the base gained. Before, it merged again only when the base had gained
+`.dashboard/` files, and stopped for anything else: with six lands side by side on new-crm, each
+merge moved main under the others, and four of six died, though a few seconds earlier the same
+merges would have gone through.
+
+A clean merge of the base that a land pushes after the head's checks passed (GitHub calls a
+`merge=union` file conflicting, git merges it) is merged without waiting on its own checks, when
+its first parent is the head they passed on. It adds only what main gained and the union of lines
+in files git merges by rule. Waiting on its checks put the head at the back of new-crm's one-runner
+queue each time main moved, so #1578's lands ran out at two hours twice. A head that conflicts
+before any check ran is still waited on, and a base whose rules require checks on every head
+refuses the merge, after which the land waits on them. Serializing lands in the app was the
+alternative for the first case and was passed over: it slows every land to one at a time to avoid a
+refusal that a retry handles.

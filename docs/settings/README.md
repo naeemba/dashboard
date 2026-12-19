@@ -37,7 +37,9 @@ it and everything is back to how it shipped. A change to the file while the app
 runs — by hand, or `dashboard budget --cap` — is taken at once (settings.adopt):
 a file that does not parse, as one half-saved in an editor, is ignored until it
 does, a deleted one is put back by the app's next save, and a file with no host
-token keeps the one the app holds. An open settings screen
+token keeps the one the app holds. A save the app makes on its own, as the host a
+`--remote` join remembers, reaches the window the same way, so its next save (a zoom
+key) does not put the old host back. An open settings screen
 starts its next change from the new copy.
 
 A theme's `background` and `foreground` are what every screen outside a
