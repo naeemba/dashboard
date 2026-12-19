@@ -214,7 +214,7 @@ export function isFinishedColumn(board: Board, index: number): boolean {
   return isFinishedColumnName(board.columns[index]?.name ?? '');
 }
 
-// The same rule for a caller holding a column's name: board-files.ts archives these cards' files.
+// The same rule for a caller holding a column's name rather than the board.
 export function isFinishedColumnName(name: string): boolean {
   return isColumnNamed(name, DONE_COLUMN) || isColumnNamed(name, CANCELLED_COLUMN);
 }
