@@ -17,6 +17,7 @@ describe('shortCommand', () => {
     expect(shortCommand("grep -q 'don'\\''t' build.log || pnpm build")).toBe('pnpm build');
     expect(shortCommand('for f in a b; do pnpm test $f; done')).toBe('pnpm test $f');
     expect(shortCommand('[[ -f out.log ]] && pnpm build')).toBe('pnpm build');
+    expect(shortCommand('case $1 in a) make;; esac')).toBe('make');
     expect(shortCommand('sleep 5 2>&1')).toBe('sleep 5 2>&1');
   });
 
