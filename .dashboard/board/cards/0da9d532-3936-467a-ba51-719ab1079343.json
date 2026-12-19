@@ -1,0 +1,11 @@
+{
+  "id": "0da9d532-3936-467a-ba51-719ab1079343",
+  "title": "A file link with :line opens the viewer scrolled to that line, highlighted",
+  "notes": "Follow-up to #655 (file links in the Claude screen, stacked on #653, the Explorer). Today a link like src/main/workers/project-brief.ts:55 opens the file at the top, because the Explorer's viewer has no way to scroll to a line. Add it: the viewer's open takes an optional line (and column), scrolls it into view centred, and marks the line briefly. Links from #655, Ctrl+P (#654, if it passes a line) and Explorer all go through the same open. Stack the branch on #655's (file-paths-in-the-claude-screen-s-messages): gh pr create --base that branch, and merge it in again (never rebase) when #655 or #653 get fixes. Leave .dashboard/board alone; CI's board check on stacked PRs is fixed by card 9452d092.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-19T18:39:11.394Z",
+  "updatedAt": "2026-12-19T18:39:11.395Z",
+  "column": "Backlog",
+  "order": 9
+}

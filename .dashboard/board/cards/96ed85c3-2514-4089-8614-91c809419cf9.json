@@ -5,14 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T16:11:16.106Z",
-  "updatedAt": "2026-12-19T18:10:50.503Z",
+  "updatedAt": "2026-12-19T18:38:17.729Z",
   "branch": "file-paths-in-the-claude-screen-s-messages",
+  "pullRequest": 655,
   "comments": [
     {
       "at": "2026-12-19T18:10:50.503Z",
       "body": "Stopped at the gate, no code written. This card depends on the Explorer card (edc75263, Doing), which has nothing pushed yet: no origin branch and no open PR. Opening `src/main/workers/project-brief.ts:55` from a message needs the viewer to read any file and scroll to a line. Today docScope/readDoc in src/main/drawer/docs-list.ts refuse everything outside docs/, and the viewer has no line numbers. Widening those functions is the Explorer card's core change, and the Ctrl+P card (0f879bd4) needs it too. Building it here would mean two branches rewriting the same functions. The parts that don't depend on it: path detection (reuse fileLinksIn in src/renderer/nvim/file-links.ts), linking paths in the chat view, the letter-hint pick, and resolving against the worker's worktree. Plan: start once the Explorer PR is open, branched off it or off main after it merges."
+    },
+    {
+      "at": "2026-12-19T18:38:17.693Z",
+      "body": "Pull request #655 opened: File paths in the Claude screen's messages open the file in the viewer https://github.com/naeemba/dashboard/pull/655"
     }
   ],
-  "column": "Doing",
-  "order": 5
+  "column": "Review",
+  "order": 4
 }

@@ -177,7 +177,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     visible: () => visible,
     grab: selectCard,
     // A drag ends in dragend and no mouseup, so without forgetting the press the card you dragged stays
-    // recorded, and the next press that starts off a card and releases over it opens its title box —
+    // recorded, and the next press that starts off a card and releases over it opens its window —
     // the gesture the press pairing in renderCard exists to refuse.
     ended: () => { pressed = null; render(); },
     move: moveThenAsk,
@@ -369,9 +369,9 @@ export function createBoardView(options: BoardOptions): BoardView {
     if (!input) return;
     input.focus();
     // A title, a branch and a pull request number are opened to replace, so they come up selected and
-    // one keystroke retypes them. A description is opened to add a line to, and selecting it would let
-    // that keystroke wipe what is already there; a comment box comes up empty, so there is nothing to
-    // select either way.
+    // one keystroke retypes them, so no click may open one (board-decision-10). A description is
+    // opened to add a line to, and selecting it would let that keystroke wipe what is already there;
+    // a comment box comes up empty, so there is nothing to select either way.
     if (MULTILINE.includes(field)) input.setSelectionRange(input.value.length, input.value.length);
     else input.select();
   }
@@ -434,9 +434,10 @@ export function createBoardView(options: BoardOptions): BoardView {
       notes.textContent = card.notes;
       item.append(notes);
     }
-    // The trail, as a count. The comments themselves are read behind `o`: a card with a long
-    // conversation on it would otherwise be a column of its own, and the board is meant to be read at
-    // a glance. Without this line nothing on the board says there is anything to open.
+    // The trail, as a count. The comments themselves are read in the card's window, which a click on
+    // this line opens at them: a card with a long conversation on it would otherwise be a column of
+    // its own, and the board is meant to be read at a glance. Without this line nothing on the board
+    // says there is anything to open.
     if (selected && editing === 'comment') {
       item.append(renderEditor('comment', ''));
     } else if (card.comments !== undefined) {
@@ -482,12 +483,13 @@ export function createBoardView(options: BoardOptions): BoardView {
     // press it again. The card released over is on screen either way.
     // Paired with the press, because mouseup is dispatched on whatever is under the pointer when the
     // button comes up and bubbles: press on a column heading to select its text, drag down onto the
-    // first card, let go, and without this the card's title box opens with the text selected.
+    // first card, let go, and without this the card's window opens with the text selected.
     item.addEventListener('mousedown', () => { pressed = card.id; });
     item.addEventListener('mouseup', (event) => {
       const onThisCard = pressed === card.id;
       pressed = null;
-      if (event.button === 0 && onThisCard) clickCard(card);
+      if (event.button !== 0 || !onThisCard) return;
+      clickCard(card, event.target instanceof Element && event.target.closest('.board-comments') !== null);
     });
     return item;
   }
@@ -507,12 +509,15 @@ export function createBoardView(options: BoardOptions): BoardView {
     return true;
   }
 
-  // Enter on a board opens the title, so that is what a click does. A press that lands here while
-  // another card's box is open has already closed that box — renderEditor commits on blur, and blur
-  // comes with the press — so the keyboard is free by the time this runs and the selection moves on
-  // that same press.
-  function clickCard(card: Card): void {
-    if (selectCard(card)) startEditing('title');
+  // Enter on a board opens the card's window, so that is what a click does — never the title box,
+  // whose text comes up selected for the next key to replace (board-decision-10). A press that lands
+  // here while another card's box is open has already closed that box — renderEditor commits on blur,
+  // and blur comes with the press — so the keyboard is free by the time this runs and the selection
+  // moves on that same press.
+  function clickCard(card: Card, atComments: boolean): void {
+    if (!selectCard(card)) return;
+    render();
+    openDetail(atComments);
   }
 
   // A move, and what main makes of it. Both gestures that move a card come through here, so a column
@@ -745,7 +750,7 @@ export function createBoardView(options: BoardOptions): BoardView {
   // The dialog changes the board as you add subtasks, so each change goes through apply() as it
   // happens — same undo step, same write to disk as a change made on the board itself. It closes on
   // the card you asked for, or on the subtask you pressed Enter on.
-  function openDetail(): void {
+  function openDetail(atComments = false): void {
     if (!cardAt(state.board, state.selection)) return;
     detail = openCardDetail({
       // The live board, not the one on screen when it opened: a write can land while the dialog is up,
@@ -754,16 +759,17 @@ export function createBoardView(options: BoardOptions): BoardView {
       selection: state.selection,
       makeId: () => crypto.randomUUID(),
       onChange: change,
+      atComments,
     });
-    detail.closed.then(({ selection, comment }) => {
+    detail.closed.then(({ selection, edit }) => {
       detail = null;
       state = { ...state, selection };
-      // `c` in the dialog is a way out to this box rather than a box of its own: the trail is read in
-      // there and written here, on the card the dialog was sitting on.
+      // `c` and `t` in the dialog are ways out to these boxes rather than boxes of their own: the trail
+      // and the title are read in there and written here, on the card the dialog was sitting on.
       // The card can be gone by the time this runs — a write landed while the dialog was up — and
       // startEditing does nothing without one. Falling through is what puts the keyboard back on the
       // board; skipping it leaves focus on <body> and no key works until you reach for the mouse.
-      if (comment && cardAt(state.board, state.selection)) return startEditing('comment');
+      if (edit && cardAt(state.board, state.selection)) return startEditing(edit);
       element.focus();
       render();
     });

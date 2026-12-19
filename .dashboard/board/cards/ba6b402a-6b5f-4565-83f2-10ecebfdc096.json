@@ -5,7 +5,22 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T18:30:12.701Z",
-  "updatedAt": "2026-12-19T18:30:12.701Z",
-  "column": "Backlog",
-  "order": 10
+  "updatedAt": "2026-12-19T18:37:49.608Z",
+  "branch": "the-board-writes-cards-as-markdown-named-id",
+  "comments": [
+    {
+      "at": "2026-12-19T18:32:14.464Z",
+      "body": "Owner's go on 2026-12-19 to build it now while they're away. Branch from step 1's branch (the-board-reads-cards-stored-as-markdown-wi) once it has pushed its reader and serializer, merging it in again as it changes (merge, never rebase). Open the PR stacked on step 1's PR and say at the top: merge only after step 1 is merged and in a release."
+    },
+    {
+      "at": "2026-12-19T18:33:54.615Z",
+      "body": "Stacked PR: open it with --base the-board-reads-cards-stored-as-markdown-wi (step 1's branch), not main, so the review sees only step 2. Don't wait for step 1's review; merge step 1's branch in again whenever it gets fixes. GitHub retargets the PR to main once step 1 merges."
+    },
+    {
+      "at": "2026-12-19T18:37:49.607Z",
+      "body": "Not started: step 1's branch (the-board-reads-cards-stored-as-markdown-wi, card 77a09788) has pushed nothing on 2026-12-19: no origin branch, no commits off main locally, its worktree clean. Comment #1 says to branch from it once its reader and serializer (cardToMarkdown) are pushed, and this card's writer, conversion and tests all build on them in board-files.ts, the file step 1 changes. Ready to start on a go once step 1 has pushed. Plan: cardFilePath(card, takenId8s) gives cards/<id8>-<slug>.md, or archive/<YYYY-MM of finishedAt>/... for Done/Cancelled, and the full id when 8 characters clash. finishedAt is stamped by the board-store move into Done/Cancelled and cleared on the way out. writeBoardFolder walks cards/ and archive/*/ for both .json and .md, writes changed bytes at the new path first, then removes every parsed file the board no longer wants there, so old JSON is converted in the same write. Real-git tests in board-files.test.ts: old JSON branch against main's conversion, both ways, and two branches each archiving a different card. board-guard tests cover archive/."
+    }
+  ],
+  "column": "Doing",
+  "order": 7
 }
