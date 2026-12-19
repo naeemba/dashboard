@@ -1,4 +1,5 @@
 import { ranked } from '../../shared/app/fuzzy';
+import { rankFiles } from '../app/file-match';
 import { baseName } from '../../shared/app/base-name';
 import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
@@ -55,7 +56,8 @@ export function drawerRows(
 ): DrawerRow[] {
   if (tool === 'explorer') {
     if (query === '') return fileTree(files, open);
-    return ranked(files.filter((file) => file.folder !== true), (file) => file.name, query).map((file): DrawerRow => ({ kind: 'file', file, depth: 0, label: file.name }));
+    return rankFiles(files.filter((file) => file.folder !== true), (file) => file.name, query, Infinity)
+      .map(({ item }): DrawerRow => ({ kind: 'file', file: item, depth: 0, label: item.name }));
   }
   const sessionRows = ranked(sessions.rows, (session) => `${session.label} ${sessionDetail(session, projectPath)}`, query)
     .map((session): DrawerRow => ({ kind: 'session', session }));

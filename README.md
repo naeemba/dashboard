@@ -220,6 +220,7 @@ Mod is Cmd on macOS, Ctrl on Linux and Windows.
 | Notes mode | Ctrl+Shift+N |
 | Browser mode | Ctrl+Shift+B |
 | Open the project list | Ctrl+S |
+| Find a project file by name | Ctrl+P |
 | Settings | Ctrl+, |
 | Jump to project N | Ctrl+1..9 |
 | Zoom the whole window in, out, back to 100% (kept across restarts) | Mod+=, Mod+-, Mod+0 |

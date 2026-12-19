@@ -66,3 +66,20 @@ you chose and lost at every restart is one you press for again each morning.
 The file is the one place the app keeps a choice, the settings watch already
 carries a hand edit back to the window, and `withoutShipped` leaves 100% out of
 it. A level outside 80% to 200% reads as 100%.
+
+## keys-decision-6: Ctrl+P opens quick open even inside a shell or nvim
+
+The quick-open row is global scope, so Ctrl+P opens the box with the keyboard
+in a terminal pane or nvim instead of reaching them. Passing it through there
+would mean the key works only off the panes, and on a project page the keyboard
+is in a pane nearly all the time: the box would answer only on the board, the
+notes and the browser.
+
+What the panes lose has another key. A shell's Ctrl+P is the previous command,
+which Up also does. nvim's is a line up in normal mode (`k`, Up) and the
+previous completion in insert mode (Up in its menu). The key is a settings row,
+`quick-open`, so a person who wants Ctrl+P in the panes rebinds the box. The
+app already takes shell keys this way: Ctrl+S, Ctrl+O and Ctrl+Q are global.
+
+keys-rule-1 does not cover it: that rule is about the key naming the mode you
+are in, and Ctrl+P names no mode.
