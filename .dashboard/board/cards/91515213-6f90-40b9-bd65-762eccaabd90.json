@@ -5,8 +5,15 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T19:03:19.280Z",
-  "updatedAt": "2026-12-19T19:08:24.361Z",
+  "updatedAt": "2026-12-19T19:11:19.242Z",
   "branch": "the-review-brief-passes-pr-loop-the-pr-numb",
-  "column": "Doing",
-  "order": 8
+  "pullRequest": 661,
+  "comments": [
+    {
+      "at": "2026-12-19T19:11:19.207Z",
+      "body": "Pull request #661 opened: Pass pr-loop the bare pull request number in the review brief https://github.com/naeemba/dashboard/pull/661"
+    }
+  ],
+  "column": "Review",
+  "order": 9
 }
