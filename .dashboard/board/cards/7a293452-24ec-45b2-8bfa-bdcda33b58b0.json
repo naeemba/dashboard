@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T16:00:01.097Z",
-  "updatedAt": "2026-12-19T16:00:01.097Z",
-  "column": "Backlog",
-  "order": 8
+  "updatedAt": "2026-12-19T16:11:30.155Z",
+  "branch": "a-restart-onto-a-new-build-leaves-sudo-work",
+  "column": "Doing",
+  "order": 1
 }
