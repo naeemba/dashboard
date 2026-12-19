@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T16:10:49.514Z",
-  "updatedAt": "2026-12-19T17:00:09.914Z",
+  "updatedAt": "2026-12-19T18:09:17.912Z",
   "branch": "job-run-takes-any-heavy-command-one-it-does",
   "pullRequest": 649,
   "comments": [
@@ -16,8 +16,12 @@
     {
       "at": "2026-12-19T17:00:09.914Z",
       "body": "Review loop converged in 2 rounds, ready to merge. Round 1: auto-allow only a command passed as one word (blocks bash glob expansion into sh -c), jobs-decision-14 points at decision-16, dispatch.test wording. Round 2: the allow requires the raw word to be one single-quoted string ('pnpm check '* now goes to auto mode), and the word count comes from parseJobCommand (job run -- --wait 'pnpm check' no longer allowed). Nothing open; CI green on head."
+    },
+    {
+      "at": "2026-12-19T18:09:17.869Z",
+      "body": "Pull request #649 merged: Take any command that ends in job run; auto mode judges one that is no known check https://github.com/naeemba/dashboard/pull/649"
     }
   ],
-  "column": "Review",
-  "order": 0
+  "column": "Done",
+  "order": 552
 }
