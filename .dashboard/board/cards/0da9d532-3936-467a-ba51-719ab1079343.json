@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T18:39:11.394Z",
-  "updatedAt": "2026-12-19T18:39:11.395Z",
-  "column": "Backlog",
+  "updatedAt": "2026-12-19T19:00:10.625Z",
+  "branch": "a-file-link-with-line-opens-the-viewer-scro",
+  "column": "Doing",
   "order": 9
 }
