@@ -43,10 +43,12 @@ export function resolveWord(word: string, base: string, platform = process.platf
   return path.win32.resolve(base, expanded.replace(/^\/([A-Za-z])(?=\/|$)/, (_, drive: string) => `${drive.toUpperCase()}:/`));
 }
 
-// A refusal as a PreToolUse hook prints it on stdout.
-export function hookRefusal(reason: string) {
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision: 'deny' as const, permissionDecisionReason: reason } };
+// A PreToolUse hook's decision as it prints it on stdout.
+export function hookDecision<Decision extends 'allow' | 'deny'>(permissionDecision: Decision, reason: string) {
+  return { hookSpecificOutput: { hookEventName: 'PreToolUse' as const, permissionDecision, permissionDecisionReason: reason } };
 }
+
+export const hookRefusal = (reason: string) => hookDecision('deny', reason);
 
 // Bash's blanks, where a word ends: space and tab, and newline, which ends the command too. A form feed
 // or vertical tab is part of a word, so `echo hi<form feed>#; rm x` runs the rm.

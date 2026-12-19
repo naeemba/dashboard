@@ -10,13 +10,18 @@ import { REDIRECT_AMPERSAND, registerLine } from './heavy-runs';
 // does not load the server's whole tool table on every call; the test holds the two together.
 export const JOB_RUN_TOOL = 'mcp__dashboard__job_run';
 
-// Whether a simple command is `job run --wait`, read as the job command reads its words.
+// The `job run` a simple command's words hold from `at`, the `job` word, read as the job command reads
+// them; null for none.
+export function jobRunAt(words: readonly string[], at: number): { command: string; wait: boolean } | null {
+  if (words[at] !== 'job' || words[at + 1] !== 'run') return null;
+  const parsed = parseJobCommand(words.slice(at + 1));
+  return parsed.ok && parsed.command.verb === 'run' ? parsed.command : null;
+}
+
+// Whether a simple command is `job run --wait`.
 function waitsOnJob(part: string): boolean {
   const words = wordsOf(part);
-  const at = words.findIndex((word, index) => word === 'job' && words[index + 1] === 'run');
-  if (at === -1) return false;
-  const parsed = parseJobCommand(words.slice(at + 1));
-  return parsed.ok && parsed.command.verb === 'run' && parsed.command.wait;
+  return jobRunAt(words, words.findIndex((word, index) => word === 'job' && words[index + 1] === 'run'))?.wait === true;
 }
 
 // Whether `job run --wait` on this line feeds a pipe: `| tail -25` cut the verdict off the answer. A

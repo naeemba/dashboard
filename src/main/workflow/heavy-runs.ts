@@ -488,9 +488,9 @@ export function missingFolder(command: string, folder: string, exists: (path: st
   return null;
 }
 
-// The first reading of a command's bare text that is a heavy run (or meets `test`), past the skipped
-// programs: as written, its first heavy reading that starts at no flag or number.
-const heavyReading = (bare: string, test = runsHeavy) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && test(words));
+// The first reading of a command's bare text that is a heavy run, past the skipped programs: as
+// written, its first heavy reading that starts at no flag or number.
+const heavyReading = (bare: string) => readings(bare).find(({ words }) => !SKIPPED.test(words[0]) && runsHeavy(words));
 
 // The heavy runs of a command line and the `cd`s before them, as a tree of the `( … )` subshells they
 // ran in (subshellTree), a `sh -c` or `find -exec` body being one of its own, each read past the

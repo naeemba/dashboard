@@ -156,7 +156,6 @@ export async function hookAnswer(
   // is that project's (knowsChecks), and `src/main` holds no package.json.
   if (input.hook_event_name === 'SubagentStart') return jobs ? subagentStartAnswer(startFolder ?? (typeof input.cwd === 'string' ? input.cwd : '.')) : '';
   const refusal = guardRefusal(inputText, boardVariable, programPath, machine, startFolder, jobs, worker);
-  // A registration of a known check runs unjudged; any other is left to auto mode (jobs-decision-16).
   const approval = jobs && refusal === null ? jobRunApproval(String(input.tool_name), input.tool_input) : undefined;
   if (approval !== undefined) return JSON.stringify(approval);
   const { answer, queueRefused } = await guardAnswer(input, refusal, machine);
