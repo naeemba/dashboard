@@ -20,9 +20,10 @@ as the line typed and a block of what it printed, a message Claude Code put in t
 itself — an agent finishing, a subagent's report — as one folded line that a click or the unfold key
 opens, a worker's finished report folded the same way to its worker, pane, standing and first
 sentence (`report-line.ts`), the app's other notices smaller and quieter than main's answers, their
-markdown drawn, main's answers with a line down their left edge, prose stopped at a reading line's
-width, a long message you sent — a pasted log — as its first 6 lines and a row counting the rest,
-opened the same way (Claude still gets all of it), an image Claude carried inline drawn inline (one
+markdown drawn, main's answers with a line down their left edge, their prose stopped at a reading
+line's width, a message you sent across the whole width of its box, a long one — a pasted log —
+as its first 6 lines and a row counting the rest, opened the same way (Claude still gets all of
+it), an image Claude carried inline drawn inline (one
 from the web is a link, so nothing is fetched until you click it), an edit as a diff. It runs in the
 project's folder with the project's own CLAUDE.md, settings, skills, hooks and MCP servers, the same
 as claude typed in a pane, as the project's main session. The session starts the first time you show

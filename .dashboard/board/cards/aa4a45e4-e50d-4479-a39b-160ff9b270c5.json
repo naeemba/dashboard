@@ -5,8 +5,19 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-19T18:11:48.560Z",
-  "updatedAt": "2026-12-19T18:12:09.622Z",
+  "updatedAt": "2026-12-19T18:25:24.033Z",
   "branch": "the-claude-screen-s-user-message-spans-the",
-  "column": "Doing",
-  "order": 6
+  "pullRequest": 650,
+  "comments": [
+    {
+      "at": "2026-12-19T18:17:21.073Z",
+      "body": "Pull request #650 opened: Chat: a message you sent runs the whole width of its box https://github.com/naeemba/dashboard/pull/650"
+    },
+    {
+      "at": "2026-12-19T18:25:24.007Z",
+      "body": "Pull request #650 merged: Chat: a message you sent runs the whole width of its box https://github.com/naeemba/dashboard/pull/650"
+    }
+  ],
+  "column": "Done",
+  "order": 553
 }
