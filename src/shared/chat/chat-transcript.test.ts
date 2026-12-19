@@ -129,10 +129,10 @@ describe('applyMessage', () => {
     const command = 'cd /work; node pr land 635 > /tmp/land.log 2>&1';
     const transcript = fold([
       assistant([{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command, description: 'Land pull request 635', run_in_background: true } }]),
-      { type: 'system', subtype: 'background_tasks_changed', tasks: [{ task_id: 'bg', task_type: 'local_bash', description: command, tool_use_id: 'b1' }] },
-      { type: 'system', subtype: 'task_started', task_id: 'bg', tool_use_id: 'b1', task_type: 'local_bash', description: command },
+      { type: 'system', subtype: 'background_tasks_changed', tasks: [{ task_id: 'bg', task_type: 'local_bash', description: 'Land pull request 635' }] },
+      { type: 'system', subtype: 'task_started', task_id: 'bg', tool_use_id: 'b1', task_type: 'local_bash', description: 'Land pull request 635' },
     ]);
-    expect(transcript.tasks[0]).toMatchObject({ kind: 'shell command', description: command, call: { description: 'Land pull request 635', command } });
+    expect(transcript.tasks[0]).toMatchObject({ kind: 'shell command', description: 'Land pull request 635', call: { description: 'Land pull request 635', command } });
   });
 
   // The order the session sends them in: the listing names no call, only the task_started after it.
