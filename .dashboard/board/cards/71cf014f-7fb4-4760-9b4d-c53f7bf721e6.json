@@ -1,0 +1,11 @@
+{
+  "id": "71cf014f-7fb4-4760-9b4d-c53f7bf721e6",
+  "title": "The prompt box's @ file list ranks files apart from quick open's rankFiles",
+  "notes": "chat-mentions.ts:19 ranks git's file list with ranked plus a shorter-path tie-break, while quick open ranks the same kind of list through rankFiles (name before folder). @page and Ctrl+P page can put different files first, and the next ranking change lands in one and misses the other. Issue: https://github.com/naeemba/dashboard/issues/656 Review: https://github.com/naeemba/dashboard/pull/654#discussion_r4989396062",
+  "priority": "low",
+  "parent": null,
+  "createdAt": "2026-12-19T18:43:28.294Z",
+  "updatedAt": "2026-12-19T18:43:28.294Z",
+  "column": "Backlog",
+  "order": 10
+}
