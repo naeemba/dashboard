@@ -43,10 +43,8 @@ describe('the cards of this repository', () => {
     expect(files.length).toBeGreaterThan(0);
     for (const { path, text } of files) {
       const record = cardFromFile(path, text) as StoredCard;
-      if (path.endsWith('.md')) expect(cardToMarkdown(record), path).toBe(text);
-      const markdown = cardToMarkdown(record);
-      expect(cardFromMarkdown(markdown), path).toStrictEqual(record);
-      expect(cardToMarkdown(cardFromMarkdown(markdown) as StoredCard), path).toBe(markdown);
+      const markdown = roundTrips(record);
+      if (path.endsWith('.md')) expect(markdown, path).toBe(text);
     }
   });
 });

@@ -63,8 +63,7 @@ describe('installCreateTask', () => {
     // Imported here, not at the top, so the other tests in this file do not load vite.
     const { build } = await import('vite');
     const out = folder();
-    // noExternal: forge's build bundles every package into the program, as the copy under ~/.claude needs.
-    await build({ configFile: 'vite.create-task-cli.config.ts', logLevel: 'silent', ssr: { noExternal: true }, build: { ssr: true, outDir: out, emptyOutDir: true } });
+    await build({ configFile: 'vite.create-task-cli.config.ts', logLevel: 'silent', build: { ssr: true, outDir: out, emptyOutDir: true } });
     const home = folder();
     expect(installCreateTask(home, join(out, 'create-task-cli-entry.js'))).toBeNull();
 

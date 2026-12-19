@@ -45,9 +45,13 @@ function cardFileName(id: string): string {
 // the same string.
 function cardFilePaths(folder: string): string[] {
   return cardFolders(folder)
-    .flatMap((path) => (orMissing(() => readdirSync(join(folder, path))) ?? []).map((name) => `${path}/${name}`))
+    .flatMap((path) => namesIn(folder, path).map((name) => `${path}/${name}`))
     .filter(isCardPath)
     .sort();
+}
+
+function namesIn(folder: string, path: string): string[] {
+  return orMissing(() => readdirSync(join(folder, path))) ?? [];
 }
 
 // `cards` and every month under `archive`: only folders, so a stray file in `archive` is not read as one.
@@ -66,7 +70,7 @@ export function isCardSetAside(folder: string, id: string): boolean {
   if (existsSync(join(folder, CARDS_FOLDER, `${cardFileName(id)}${BROKEN_SUFFIX}`))) return true;
   const start = encodeURIComponent(id.slice(0, 8));
   return cardFolders(folder).some((path) =>
-    (orMissing(() => readdirSync(join(folder, path))) ?? []).some((name) => name.startsWith(start) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
+    namesIn(folder, path).some((name) => name.startsWith(start) && name.endsWith(MARKDOWN_BROKEN_SUFFIX)));
 }
 
 // Null when the folder holds no board: a project still on board.json, or with no board at all.

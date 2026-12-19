@@ -57,10 +57,12 @@ export function newestCards(files) {
   return [...kept.values()];
 }
 
+function updatedAtOf(file) {
+  return typeof file.card.updatedAt === 'string' ? file.card.updatedAt : '';
+}
+
 function isNewer(candidate, current) {
-  const candidateAt = typeof candidate.card.updatedAt === 'string' ? candidate.card.updatedAt : '';
-  const currentAt = typeof current.card.updatedAt === 'string' ? current.card.updatedAt : '';
-  if (candidateAt !== currentAt) return candidateAt > currentAt;
+  if (updatedAtOf(candidate) !== updatedAtOf(current)) return updatedAtOf(candidate) > updatedAtOf(current);
   return isMarkdownCardPath(candidate.path) && !isMarkdownCardPath(current.path);
 }
 
