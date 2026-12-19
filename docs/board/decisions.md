@@ -445,7 +445,7 @@ cut at a word under 60 characters; a title with no ASCII letter gives the short
 id alone. ASCII so the name is the same on every file system: macOS stores
 accented names decomposed. Two cards sharing their first eight characters are
 both named by the full id, so neither name depends on which card was written
-first. The writer is `board-files.ts`.
+first. The name is `card-file.mjs`'s, with the format.
 
 **When it finished.** The archive month comes from `finishedAt`, which only the
 card's file holds: the writer sets it for a card in Done or Cancelled, from the
