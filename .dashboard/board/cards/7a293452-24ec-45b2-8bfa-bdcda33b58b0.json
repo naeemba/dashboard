@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-19T16:00:01.097Z",
-  "updatedAt": "2026-12-19T16:11:30.155Z",
+  "updatedAt": "2026-12-19T16:19:21.452Z",
   "branch": "a-restart-onto-a-new-build-leaves-sudo-work",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 648,
+  "comments": [
+    {
+      "at": "2026-12-19T16:19:21.421Z",
+      "body": "Pull request #648 opened: Restart on Linux without the no-new-privileges flag, so sudo works https://github.com/naeemba/dashboard/pull/648"
+    }
+  ],
+  "column": "Review",
+  "order": 0
 }
