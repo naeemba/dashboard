@@ -2,19 +2,19 @@ import type { ChatFile } from '../../shared/app/bridge';
 import { finishedReport } from '../../shared/workers/done-report';
 import { fileLinksIn } from '../nvim/file-links';
 import type { FileLink } from '../../shared/panes/links';
+import { fileLookup, type FindFiles, type Known } from './chat-file-lookup';
 import type { DrawnEntry } from './chat-entries';
 
 // File paths in the Claude screen's messages made links that open the file in the viewer. What counts
 // as a path is file-links.ts's, the terminal panes' own rule; whether it names a file is main's
-// (chat-file-find.ts), and a path that names none, or a secret, stays plain text. The click is
-// chat-screen-click.ts's, the hint key's letters file-hints.ts's.
+// (chat-file-find.ts), and a path that names none, or a secret, stays plain text.
 export const FILE_LINK = 'chat-file-link';
 
-export type FilePart = string | (ChatFile & { text: string; line?: number });
+export type FilePart = string | (ChatFile & { text: string });
 
 // A line of text cut at its paths, `links` (fileLinksIn's), that `found` knows to be files: the text
-// between them as it is, each file's path as a part that names the file it opens, the folder it was
-// found in and the line it was written with.
+// between them as it is, each file's path as a part that names the file it opens and the folder it was
+// found in.
 export function fileParts(text: string, links: readonly FileLink[], found: (path: string) => ChatFile | null | undefined): FilePart[] {
   const parts: FilePart[] = [];
   let at = 0;
@@ -22,7 +22,7 @@ export function fileParts(text: string, links: readonly FileLink[], found: (path
     const file = found(link.path);
     if (!file) continue;
     if (link.start > at) parts.push(text.slice(at, link.start));
-    parts.push({ text: text.slice(link.start, link.end), ...file, ...(link.line === undefined ? {} : { line: link.line }) });
+    parts.push({ text: text.slice(link.start, link.end), ...file });
     at = link.end;
   }
   if (at < text.length) parts.push(text.slice(at));
@@ -36,21 +36,18 @@ export function reportFolder(entry: DrawnEntry['entry'] | undefined): string | n
   return finishedReport(entry.text)?.folder || null;
 }
 
-type FindFiles = (paths: string[], folder: string | null) => Promise<(ChatFile | null)[]>;
 type Found = { node: Text; links: FileLink[] };
 
-// Every text added to `log` from now on, read for paths. An entry is redrawn as it streams, so what main
-// answered is kept, and a path asked about is not asked again while main answers; the next drawing links
-// at once, and a text replaced while main was answering is let go. A link's own text is never read
-// again, so linking ends. `entries` are the screen's drawn ones, for a worker report's folder.
+// Every text added to `log` from now on, read for paths. An entry is redrawn as it streams, so main's
+// answers are kept (chat-file-lookup.ts), and a text replaced while main was answering is let go. A
+// link's own text is never read again, so linking ends. `entries` are the screen's drawn ones, for a
+// worker report's folder.
 export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () => readonly DrawnEntry[]): void {
-  const known = new Map<string, ChatFile | null>();
-  const asking = new Map<string, Promise<unknown>>();
-  const key = (folder: string | null, path: string): string => `${folder ?? ''}\n${path}`;
+  const lookup = fileLookup(find);
 
-  function link({ node, links }: Found, folder: string | null): void {
+  function link({ node, links }: Found, known: Known): void {
     if (!node.isConnected) return;
-    const parts = fileParts(node.data, links, (path) => known.get(key(folder, path)));
+    const parts = fileParts(node.data, links, known);
     if (parts.length === 1 && typeof parts[0] === 'string') return;
     node.replaceWith(...parts.map((part) => {
       if (typeof part === 'string') return part;
@@ -60,24 +57,9 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
       anchor.title = part.file;
       anchor.dataset.file = part.file;
       if (part.folder !== null) anchor.dataset.folder = part.folder;
-      if (part.line !== undefined) anchor.dataset.line = String(part.line);
       anchor.textContent = part.text;
       return anchor;
     }));
-  }
-
-  function read(found: Found[], folder: string | null): void {
-    const paths = [...new Set(found.flatMap(({ links }) => links.map((each) => key(folder, each.path))))];
-    const asked = paths.filter((each) => !known.has(each) && !asking.has(each));
-    if (asked.length > 0) {
-      const answer = find(asked.map((each) => each.slice(each.indexOf('\n') + 1)), folder).then((files) => {
-        asked.forEach((each, place) => known.set(each, files[place]));
-      }).finally(() => asked.forEach((each) => asking.delete(each)));
-      asked.forEach((each) => asking.set(each, answer));
-    }
-    const waits = paths.flatMap((each) => asking.get(each) ?? []);
-    if (waits.length === 0) return found.forEach((each) => link(each, folder));
-    Promise.all(waits).then(() => found.forEach((each) => link(each, folder)), () => undefined);
   }
 
   new MutationObserver((records) => {
@@ -98,7 +80,9 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
         byFolder.set(folder, group);
       }
     }
-    byFolder.forEach((found, folder) => read(found, folder));
+    byFolder.forEach((found, folder) => lookup(
+      found.flatMap(({ links }) => links.map((each) => each.path)), folder, (known) => found.forEach((each) => link(each, known)),
+    ));
   }).observe(log, { childList: true, subtree: true });
 }
 

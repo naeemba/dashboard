@@ -12,10 +12,10 @@ describe('fileParts', () => {
   const known = (path: string): ChatFile | null => files[path] ?? null;
   const parts = (text: string, found: (path: string) => ChatFile | null | undefined = known) => fileParts(text, fileLinksIn(text), found);
 
-  it('links each path that names a file, with its line, and leaves the rest as text', () => {
+  it('links each path that names a file and leaves the rest as text', () => {
     expect(parts('See src/main/workers/project-brief.ts:55 and /tmp/cg-index.log.')).toEqual([
       'See ',
-      { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', folder: '/p', line: 55 },
+      { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', folder: '/p' },
       ' and ',
       { text: '/tmp/cg-index.log', file: '/tmp/cg-index.log', folder: null },
       '.',

@@ -12,8 +12,8 @@ export { fileLinkOpener } from './file-link-open';
 // keyboard's way to what a click on a path does, so both read their paths through file-links.ts. On a
 // Claude screen, main's or a worker's, the letters go over its file links instead.
 //
-// A view, so it has no test; which paths, in what order, and what opening one does are
-// file-link-open.ts's and are tested there.
+// A view, so it has no test; a pane's paths, their order and opening one are file-link-open.ts's and
+// tested there.
 
 // Puts the letters over the focused pane and waits for one. Answers the status bar's line: empty when
 // the letters are up, and why not when the screen has no path to label. A modified key does nothing

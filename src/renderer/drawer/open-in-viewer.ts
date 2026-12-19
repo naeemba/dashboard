@@ -30,10 +30,9 @@ export function fileOverlay(
 
 // A file link on the Claude screen in the viewer, read only, as a file of `folder`: main reads a file
 // only inside the folder it is handed, so a worker's file opens as its worktree's and one outside every
-// folder the screen knows is refused, with main's reason. The viewer opens it at its top: it has no way
-// to scroll to `line` yet.
+// folder the screen knows is refused, with main's reason.
 export function openInViewer(
-  bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal'>, folder: string, file: string, _line: number | undefined,
+  bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal'>, folder: string, file: string,
   report: (message: string) => void,
 ): void {
   bridge.readForViewer(folder, file).then(
