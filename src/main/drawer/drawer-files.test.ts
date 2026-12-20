@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '../../shared/drawer/drawer';
 import { fileOrder, imageUrls, listFiles, projectEntries, readForViewer, VIEWER_SIZE_LIMIT } from './drawer-files';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 import { useGitTestEnvironment } from '../board/create-task-git-fixture';
 
 useGitTestEnvironment();
@@ -158,7 +159,7 @@ describe('readForViewer', () => {
     expect(await readForViewer(path.join(project, 'sub'))).toHaveProperty('unshown');
   });
 
-  it.skipIf(process.platform === 'win32')('says a pipe has nothing to show rather than waiting on it', async () => {
+  posixCommandsOnly('says a pipe has nothing to show rather than waiting on it', async () => {
     const project = temporaryFolder('drawer-read-');
     execFileSync('mkfifo', [path.join(project, 'pipe')]);
     expect(await readForViewer(path.join(project, 'pipe'))).toEqual({ unshown: 'This is a pipe, a socket or a device, not a file, so it has nothing to show.' });
