@@ -1,12 +1,13 @@
 ---
 id: ecf85344-078a-458e-a0f5-cb932a3beb67
 title: Explorer icons by file type and open/closed folders, coloured
-column: Todo
-order: 2
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: explorer-icons-by-file-type-and-open-closed
 createdAt: 2026-12-20T16:03:17.838Z
-updatedAt: 2026-12-20T16:03:17.839Z
+updatedAt: 2026-12-20T20:42:18.074Z
 ---
 
 Today every Explorer row has the same file or folder icon. Want VS Code-like icons:
