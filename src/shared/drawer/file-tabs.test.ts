@@ -32,6 +32,12 @@ describe('closeTab', () => {
     expect(closeTab(openTab(NO_FILE_TABS, '/a')).active).toBe(-1);
   });
 
+  it('keeps only the newest closed tabs', () => {
+    let state: FileTabs = NO_FILE_TABS;
+    for (let each = 0; each < 21; each += 1) state = closeTab(openTab(state, `/${each}`));
+    expect(state.closed.map((closed) => closed.path)).toEqual(Array.from({ length: 20 }, (_none, each) => `/${each + 1}`));
+  });
+
   it('does nothing with no tab open', () => {
     expect(closeTab(NO_FILE_TABS)).toBe(NO_FILE_TABS);
   });
@@ -43,6 +49,14 @@ describe('reopenTab', () => {
     expect(reopenTab(closed)).toEqual({ tabs: [tab('/a'), tab('/c'), tab('/b', 240)], active: 2, closed: [] });
   });
 
+  it('brings forward a closed file opened again since, without a second tab', () => {
+    const closed = closeTab(three);
+    const reopened = reopenTab(openTab(closed, '/b'));
+    expect(reopened.tabs.map((each) => each.path)).toEqual(['/a', '/c', '/b']);
+    expect(reopened.active).toBe(2);
+    expect(reopened.closed).toEqual([]);
+  });
+
   it('does nothing with none closed', () => {
     expect(reopenTab(three)).toBe(three);
   });
@@ -52,6 +66,12 @@ describe('stepTab', () => {
   it('walks round from the last to the first and back', () => {
     expect(stepTab({ ...three, active: 2 }, 1).active).toBe(0);
     expect(stepTab({ ...three, active: 0 }, -1).active).toBe(2);
+  });
+});
+
+describe('scrolledTab', () => {
+  it('hands back the same state when the scroll has not changed', () => {
+    expect(scrolledTab(three, 1, 0)).toBe(three);
   });
 });
 
