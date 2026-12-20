@@ -5,8 +5,8 @@ import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type 
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
 import { answerKeys } from '../app/overlay';
+import type { ViewerHost } from './doc-viewer';
 import { showFile } from './open-in-viewer';
-import { sheetOverlay, type ViewerHost } from './doc-viewer';
 
 // A project's Files view: a row of tabs, one per open file, over the file in front, drawn read only by
 // the viewer the drawer used to open over the page (drawer-decision-10). A tab's file is read the first
@@ -106,10 +106,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
       if (reads.get(sheet) !== ticket || !sheet.isConnected) return;
       // Said in the sheet too: a tab restored onto a file that has gone would otherwise stay blank.
       const message = `Could not read ${shownName(path)}: ${failureText(error)}`;
-      const failure = document.createElement('p');
-      failure.className = 'data-viewer-failure';
-      failure.textContent = message;
-      sheetOverlay(baseName(path), failure, () => ports.edit(path), undefined, hostOn(sheet));
+      showFile(baseName(path), path, { unshown: message }, () => ports.edit(path), (url) => ports.bridge.openExternal(url), undefined, hostOn(sheet));
       ports.onError(message);
     });
   }
