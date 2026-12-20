@@ -1,13 +1,14 @@
 ---
 id: d49cbdf2-dc62-417f-b637-5470a42fef50
 title: A Files view with tabs replaces the pop-up file viewer, keeping each project's open files and places
-column: Doing
-order: 3
+column: Review
+order: 4
 priority: high
 parent: null
 branch: a-files-view-with-tabs-replaces-the-pop-up
+pullRequest: 677
 createdAt: 2026-12-20T18:40:46.302Z
-updatedAt: 2026-12-20T18:54:52.315Z
+updatedAt: 2026-12-20T19:12:43.215Z
 ---
 
 The file viewer is a pop-up: opening another project means closing it, and coming back means reopening the file and finding the place again (user, 2026-12-20). Replace it with a Files view on each project's page, with tabs.
@@ -21,3 +22,7 @@ Want:
 - Decisions (tab list add/close/order, restore of positions) in a module with a test; the view checked by hand.
 
 Docs: the drawer feature README, a decision entry superseding the pop-up viewer; screenshots via scripts/performance/screenshot.mjs.
+
+<!-- comment 2026-12-20T19:12:43.116Z -->
+
+Pull request #677 opened: A Files view of tabs replaces the pop-up file viewer, kept per project https://github.com/naeemba/dashboard/pull/677
