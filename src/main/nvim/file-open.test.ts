@@ -1,8 +1,10 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fileCandidates, firstFile } from './file-open';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 
 describe('fileCandidates', () => {
   const tree = path.resolve('/work/tree');
@@ -37,4 +39,11 @@ describe('firstFile', () => {
   it('answers nothing when no candidate is a file', () => (
     expect(firstFile([path.join(root, 'folder')])).resolves.toBeUndefined()
   ));
+
+  // nvim's `:drop` on a pipe waits for a writer forever, so a pipe must never reach it.
+  posixCommandsOnly('passes over a pipe', () => {
+    const pipe = path.join(root, 'pipe');
+    execFileSync('mkfifo', [pipe]);
+    return expect(firstFile([pipe])).resolves.toBeUndefined();
+  });
 });

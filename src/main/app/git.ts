@@ -15,7 +15,8 @@ const runCommand = promisify(execFile);
 //
 // `timeout` kills git after that many milliseconds, for a fetch or a push that would otherwise wait on
 // a dead network for minutes; `environment` is laid over the process's own.
-export type GitOptions = { timeout?: number; environment?: Record<string, string> };
+// `input` is written to the program's standard input, which is closed after it.
+export type GitOptions = { timeout?: number; environment?: Record<string, string>; input?: string };
 
 // The project's hooks are for its code, not for a board commit made beside it: a pre-push `npm test`
 // there is minutes of waiting per card, a post-checkout or post-merge `npm install` a full install.
@@ -52,8 +53,15 @@ export function programEnvironment(base: NodeJS.ProcessEnv, searchPath: string |
   return { ...base, ...(searchPath === undefined ? {} : { PATH: searchPath }), ...environment };
 }
 
+// Every git the app runs, whatever folder it runs in. A folder inside a cloned project can be laid out
+// as a bare repository whose config sets core.fsmonitor to a command, and git, run there, finds that
+// repository and runs the command: opening the folder in the Explorer ran it. explicit takes a bare
+// repository only when GIT_DIR or --git-dir names it, as the board's publish does; fsmonitor is off so
+// no repository's config names a program git starts.
+export const SAFE_GIT = ['-c', 'safe.bareRepository=explicit', '-c', 'core.fsmonitor=false'];
+
 export async function git(gitArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
-  return runProgram('git', gitArguments, cwd, options);
+  return runProgram('git', [...SAFE_GIT, ...gitArguments], cwd, options);
 }
 
 // git's own sentence from a failed call when it gave one: what a board sync's lostRace reads, and what
@@ -74,7 +82,7 @@ export function gitFailure(error: unknown, timeout: number): string {
 // PATH the calls above last read, so one sync runs one git; the app's own before any was read.
 export function gitNow(gitArguments: string[], cwd: string): string {
   const env = programEnvironment(process.env, pathNow, undefined);
-  return execFileSync('git', gitArguments, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trimEnd();
+  return execFileSync('git', [...SAFE_GIT, ...gitArguments], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trimEnd();
 }
 
 // The same, null when git fails: for a question whose "no" is git exiting non-zero.
@@ -88,12 +96,18 @@ export function gitNowOrNull(gitArguments: string[], cwd: string): string | null
 
 // The same for another program: gh and glab asking about pull requests.
 export async function runProgram(program: string, programArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
-  const { stdout } = await runCommand(program, programArguments, {
+  const running = runCommand(program, programArguments, {
     cwd,
     maxBuffer: 64 * 1024 * 1024,
     timeout: options.timeout,
     env: programEnvironment(process.env, await programPath(), options.environment),
   });
+  if (options.input !== undefined) {
+    // A program that exits before reading all of it closes the pipe: its exit code is the answer, the EPIPE is not.
+    running.child.stdin?.on('error', () => {});
+    running.child.stdin?.end(options.input);
+  }
+  const { stdout } = await running;
   return stdout.trimEnd();
 }
 

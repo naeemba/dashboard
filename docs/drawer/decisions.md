@@ -221,7 +221,9 @@ folder that is not a repository lists nothing rather than walking a disk.
 Walking the folder with readdir and our own ignore list was the other way; it
 would have listed what `.gitignore` already says is not the project. The
 manager's page keeps its two roots, read a folder at a time
-(drawer-decision-3), now listing every file in them.
+(drawer-decision-3), now listing every file in them. drawer-decision-7 replaced
+this: the Explorer reads the project a folder at a time too, and quick open
+keeps `projectFiles`.
 
 **The secrets rule narrows from every dotfile to the ones that hold secrets**:
 `.env` and its variants, `.envrc` among them, any `.…credentials…` file, `.netrc`, `.npmrc`,
@@ -229,7 +231,8 @@ manager's page keeps its two roots, read a folder at a time
 in a remote's address (`holdsSecrets` in `drawer-files.ts`). Hiding every
 dotfile would have hidden `.github/` and `.gitignore`, which are the project.
 The viewer reads any file inside the page's folders that is not one of those;
-the channel still refuses any other path.
+the channel still refuses any other path. drawer-decision-8 replaced this: the
+secrets rule is gone and the viewer reads any file on disk.
 
 **The viewer opens any file.** Markdown and foldable YAML and JSON are as
 before. Any other text goes through the data viewer with no folds, highlighted
@@ -239,3 +242,55 @@ unnumbered, since its lines are not the file's. Main says what a file is before
 the renderer draws it: an image by extension comes back as a data URL, a file
 with a NUL in its first 8000 bytes (git's test) or over 2 MB comes back as one
 line saying so, and the Edit row stays on all of them.
+
+## drawer-decision-7: Explorer reads a folder at a time, every file, the ignored dimmed
+
+**The project Explorer lists what is on disk, as VS Code's does**, not what git
+sees (drawer-decision-6). It reads the project's top folder, then each folder as
+it is opened, the way the manager's page reads its roots: every file and folder,
+hidden ones too, so node_modules costs nothing until it is expanded. What git
+ignores is listed and dimmed, from one `git check-ignore --stdin` per folder
+read; a folder that is not a repository lists everything undimmed. `.git` is
+the one name left out, as VS Code leaves it out.
+
+**git is asked from the project's own folder, never the opened one**, with each
+name given as its path from there. A cloned project can ship a folder laid out
+as a repository whose `config` names an fsmonitor command; git run inside that
+folder takes it as the repository and runs the command, so expanding the folder
+ran it. Every git the app runs also carries `SAFE_GIT` (`src/main/app/git.ts`):
+`safe.bareRepository=explicit` and `core.fsmonitor=false`, which covers the
+manager page's roots, read from the opened folder. The cost: a folder opened
+through a link to a folder in the project goes undimmed, since git refuses a
+name beyond a link.
+
+The person asked for it: a file the project makes but git ignores (a build's
+output, a local config, a `.env`) could not be looked at from the drawer, only
+from nvim. Walking the whole project at once was the other way; it would read
+node_modules on every open.
+
+**Quick open and the Claude screen's `@` list keep `projectFiles`**, git's list,
+so node_modules never floods a search. The Explorer's filter, like the manager
+page's, finds only files in the folders read so far; quick open is the search
+over the whole project.
+
+## drawer-decision-8: The viewer opens any file, and the secrets rule goes
+
+**The viewer reads any file it is handed, read only**: the project's, another
+project's, or anywhere on disk, a file under `.git` included when a link names
+it. `readScope`, the page's folders as the only ones read, and `holdsSecrets`,
+which hid `.env`, `.npmrc`, `.netrc`, credentials files and the rest from the
+Explorer, the viewer and the Claude screen's file links, are gone, and with
+them the list of memory files the context popup was let read
+(`measured-memory.ts`) and the folder each Claude screen link carried for the
+read.
+
+The person's reasoning: they are the person's own files, agents read them
+anyway, and nvim on the same page already opens them, so the rule protected
+nothing and refused the files they asked to see.
+
+A path that is not a regular file, a pipe, socket or device, comes back as one
+line saying it has nothing to show, beside the binary and over 2 MB lines
+drawer-decision-6 named: reading a pipe would wait on its writer forever.
+Its Edit row is refused too: only a regular file reaches nvim, since
+`firstFile` in `file-open.ts` keeps a path only when it is one, and the Edit
+row goes through it like every other door to nvim.

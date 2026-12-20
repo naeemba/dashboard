@@ -145,9 +145,10 @@ its tools, each with its own key and its icon a click away. Sessions lists the
 Claude conversations the app started for the project — main, every worker,
 every card's agent — newest first, fifty at a time with a Load more row at the
 bottom; Enter resumes one in a new worker pane, in the folder it ran in, refused
-while it still runs somewhere, and F2 renames it. Explorer lists every file git
-sees as a tree, never a secrets file such as `.env`. Type to filter the tool
-shown, which finds a file inside a closed folder too; the arrows walk the rows,
+while it still runs somewhere, and F2 renames it. Explorer lists every file and
+folder as a tree, a folder read as it opens, the ones git ignores dimmed. Type
+to filter the tool shown, which finds a file in any folder read so far; the
+arrows walk the rows,
 Right opens a folder and Left closes it, and Enter on a folder does either.
 Enter on a file shows it full screen: markdown rendered, other text highlighted
 with its lines numbered, an image as itself; the arrows scroll it, Enter on its

@@ -103,6 +103,11 @@
   color: var(--muted);
 }
 
+/* A file or folder git ignores, node_modules or build output: listed, but dimmed as VS Code does. */
+.drawer-row.ignored {
+  opacity: 0.55;
+}
+
 .drawer-name {
   overflow: hidden;
   color: var(--text-strong);

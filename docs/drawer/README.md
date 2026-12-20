@@ -3,8 +3,9 @@
 A side bar on the left of a page: a narrow strip with one button per tool, and
 beside it the panel of the tool chosen (drawer-decision-6). Sessions lists the
 Claude conversations the app started for the page; Explorer lists the project's
-files as a tree, every file git sees, or on the manager's page the files under
-`~/.dashboard` and `~/.claude`. The tools are rows of `DRAWER_TOOLS`, each with
+files as a tree, every file and folder read a folder at a time, those git
+ignores dimmed, or on the manager's page the files under `~/.dashboard` and
+`~/.claude`. The tools are rows of `DRAWER_TOOLS`, each with
 its own key. Open, the drawer pushes the page to its right; closed, it takes no
 room. A file opens in a full-screen viewer: markdown rendered, YAML and JSON
 highlighted with every object and array foldable, any other text highlighted
@@ -17,9 +18,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 
 - The tools: `DRAWER_TOOLS` in `drawer.ts`, their keys in
   `src/shared/keys/drawer-actions.ts`, their looks in `drawer-view.ts`
-- Lists and resume: `drawer-files.ts` (the Explorer's files, the viewer's read,
-  the secrets rule), `drawer-ipc.ts`, `drawer.ts`, `measured-memory.ts` (the
-  memory files the context popup may open)
+- Lists and resume: `drawer-files.ts` (the Explorer's folders, quick open's
+  files, the viewer's read), `drawer-ipc.ts`, `drawer.ts`
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
   `open-in-viewer.ts` (a read file shown by kind, and the Claude screen's file
   links opened through it), `drawer.css`
@@ -55,26 +55,29 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given the drawer, when you type, then the tool shown is narrowed to what
   matches; the arrows walk the rows and a click does what Enter does on the row
   it lands on.
-- Given Explorer on a project page, then it lists every file git sees, tracked
-  or untracked and not ignored, so node_modules and build output stay out; a
-  folder that is not a repository lists none, with a line saying so. An
-  untracked repository inside the project is left out; a submodule or a link
-  to a folder is a row whose viewer says it is a folder with nothing to show.
-- Given a project with `.env`, `.env.local`, `.envrc`, `.npmrc` or a
-  `.credentials.json`, then Explorer never lists it and the viewer refuses to read it; nor anything
-  under `.git`. Other dotfiles, `.gitignore` or `.github/`, are listed.
+- Given Explorer on a project page, then it lists every file and folder in the
+  project's top folder, hidden ones and `.env` included, and reads a folder
+  only when it is opened, so node_modules costs nothing until expanded
+  (drawer-decision-7). What git ignores, node_modules or build output, is
+  listed dimmed; `.git` is never listed. A folder that is not a repository
+  lists everything, nothing dimmed. A submodule or a link to a folder is a
+  folder row.
+- Given a file anywhere on disk, a `.env`, another project's or one under
+  `.git`, when a link names it or Explorer lists it, then the viewer opens it,
+  read only (drawer-decision-8).
 - Given Explorer with an empty filter, then the files are a tree: the files at
   its top, each folder's README first, then its folders, closed; a folder opened
   stays open the next time the drawer opens.
 - Given a closed folder row, when you press Right or Enter, then it opens; Right
   again steps to its first row. Given an open folder, when you press Left or
   Enter, then it closes; Left on a row inside one steps to that folder.
-- Given a file inside a closed folder, when you type part of its path, then it
-  is listed, flat, by its whole path, in quick open's order (`file-match.ts`,
+- Given a file inside a closed folder read before, when you type part of its
+  path, then it is listed, flat, by its whole path; a folder never opened is
+  not searched, which quick open is for, in quick open's order (`file-match.ts`,
   docs/keys); Left and Right move the caret in the filter.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown, full screen, over the drawer: tables, highlighted
-  code, and images the file points at inside the project.
+  code, and the images the file points at.
 - Given any other text file, `src/main.ts` or a `Makefile`, when you press
   Enter, then it is shown highlighted as the language its extension (or, with
   none, its name) names, each line numbered; a language the highlighter does not
@@ -86,9 +89,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   a pretty-printed JSON one or a line past the end opens at the top.
 - Given a `.png`, `.jpg`, `.gif` or `.webp` file, when you press Enter, then the
   viewer shows the image, no wider than the window.
-- Given a binary file, or one over 2 MB, when you press Enter, then the viewer
-  shows one line saying it cannot be shown and why; its Edit row still opens it
-  in nvim.
+- Given a binary file, one over 2 MB, or a pipe, socket or device, when you
+  press Enter, then the viewer shows one line saying it cannot be shown and
+  why; its Edit row still opens it in nvim, except a pipe, socket or device,
+  which Edit refuses: only a regular file reaches nvim (`firstFile`).
 - Given a YAML or JSON file row, when you press Enter, then it is shown
   highlighted: keys, strings, numbers, booleans, null and YAML comments each in
   their colour; JSON pretty-printed with a two-space indent and unnumbered, YAML
@@ -138,18 +142,13 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   Enter, then fifty more are listed.
 - Given the manager page, when you open Explorer, then it lists two closed
   folders, `.dashboard` and `.claude`; opening one reads that folder alone, its
-  files and its folders less the secrets files, and the filter finds only files
-  in folders read so far.
+  files and its folders, and the filter finds only files in folders read so
+  far.
 - Given the manager page, when you press Enter on a file, then it is shown in
   the viewer with no Edit row, and Enter or Escape closes it; the manager has no
   nvim.
 - Given the manager page, then its sessions are the manager's own conversations,
   or none with a line saying so.
-- Given a read for a file outside the page's folders (a project's own, such as
-  `~/Workspace/crm`, or on the manager page `~/.dashboard` and `~/.claude`), or
-  one that holds secrets, then it is refused, answered as a value, and the
-  refusal names the folders built from what was checked (the roots, home shown
-  as `~`), so a new root appears in it.
 
 ## Open questions
 
@@ -157,7 +156,5 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   keeps only links that open in the browser (drawer-decision-2).
 - A Claude typed into a shell by hand is not the app's launch and is not
   listed (drawer-decision-1).
-- On the manager's page the filter does not find a file in a folder never
-  opened (drawer-decision-3).
-- A project that is not a git repository lists no files in Explorer
-  (drawer-decision-6).
+- The filter does not find a file in a folder never opened (drawer-decision-3,
+  drawer-decision-7); quick open does, for the files git sees.

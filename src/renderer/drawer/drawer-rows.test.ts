@@ -85,6 +85,16 @@ describe('fileTree', () => {
     expect(shape(fileTree(read, new Set(['.claude'])))).toEqual(['0:.claude/-', '1:CLAUDE.md', '1:rules/+', '0:.dashboard/+']);
     expect(drawerRows('explorer', read, none, { rows: [], more: false }, 'claude', '').map((row) => row.kind === 'file' && row.label)).toEqual(['.claude/CLAUDE.md']);
   });
+
+  it('dims a folder git ignores as its own entry says, and only that one', () => {
+    const project = [
+      { path: '/p/node_modules', name: 'node_modules', folder: true as const, ignored: true as const },
+      { path: '/p/src', name: 'src', folder: true as const },
+      { path: '/p/node_modules/x', name: 'node_modules/x', folder: true as const, ignored: true as const },
+    ];
+    const rows = fileTree(project, new Set(['node_modules']));
+    expect(rows.map((row) => row.kind === 'folder' && `${row.path}:${row.ignored === true}`)).toEqual(['node_modules:true', 'node_modules/x:true', 'src:false']);
+  });
 });
 
 describe('sessionDetail', () => {

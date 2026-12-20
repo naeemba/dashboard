@@ -285,7 +285,8 @@ A memory file opens in the drawer's doc viewer. Memory files live outside the ro
 takes (`~/.claude/CLAUDE.md`, a project's own `CLAUDE.md`, an auto-memory folder), so main keeps the
 paths the latest measure of each project's session named (`measured-memory.ts`) and `files:read`
 reads exactly those as well, as text with no images: only the file was named, not its folder. A
-widening to the folders would let the channel read any markdown beside them.
+widening to the folders would let the channel read any markdown beside them. drawer-decision-8
+replaced this: the viewer reads any file, so the list is gone.
 
 The messages row lists the largest turns from the usage each of Claude's messages carries, which the
 transcript already folds in (`Transcript.readings`), so it asks main for nothing. A turn weighs what

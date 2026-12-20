@@ -52,23 +52,21 @@ export function fileLanguage(file: string): string {
   return LANGUAGE_NAMES[language] ?? language;
 }
 
-// A file the Explorer lists: where it is, and the path the row prints, from the project's folder or,
-// on the manager's page, from the home folder. `folder` marks a folder the manager's tree lists before
-// anything in it is read; a project's folders are read off its files' paths.
-export type FileEntry = { path: string; name: string; folder?: true };
+// A file the Explorer or quick open lists: where it is, and the path the row prints, from the project's
+// folder or, on the manager's page, from the home folder. `folder` marks a folder the tree lists before
+// anything in it is read; `ignored` one git ignores, which the tree dims rather than hides.
+export type FileEntry = { path: string; name: string; folder?: true; ignored?: true };
 
-// What a project's file list says with no row: no file at all, or none for the query. The Explorer and
-// quick open list the same files, so they say it the same way.
+// What quick open's list says with no row: no file git sees, or none for the query.
 export const FILE_LIST_EMPTY = { empty: 'No files git sees here', unmatched: 'No file matches' };
 
 // What the viewer shows of a file: its text, with a markdown file's images carried inline as data
-// URLs by the address the file gives each; an image as a data URL; why it cannot be shown, binary or
-// too large; or why it was not read (errors-rule-2).
+// URLs by the address the file gives each; an image as a data URL; or why it cannot be shown, binary
+// or too large.
 export type ViewerReply =
   | { text: string; images: Record<string, string> }
   | { image: string }
-  | { unshown: string }
-  | { refused: string };
+  | { unshown: string };
 
 // A refusal answered as a value (errors-rule-2); null is the thing having happened.
 export type DrawerReply = { refused: string } | null;

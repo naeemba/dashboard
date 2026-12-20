@@ -14,7 +14,6 @@ import type { ChannelHandler, Channels } from '../app/channels';
 import { replaceFile } from '../app/replace-file';
 import { projectFiles } from '../app/git';
 import { recordWeeklyUsage } from '../usage/weekly-usage-file';
-import { nameMemoryFiles } from '../drawer/measured-memory';
 import { fileCandidates } from '../nvim/file-open';
 import { exportTarget } from './chat-export-target';
 import { findChatFiles } from './chat-file-find';
@@ -176,7 +175,6 @@ export function registerChatChannels(table: Channels, ports: ChatChannelPorts): 
       measured.supportedModels(),
       measured.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }).catch(() => null),
     ]);
-    nameMemoryFiles(projectPath, context.memoryFiles);
     const measure = measureOf(context, models, usage, Date.now());
     recordWeeklyUsage(measure.sevenDay, measure.at);
     return measure;
