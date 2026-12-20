@@ -29,3 +29,5 @@
   project, and the place found again on return (drawer-decision-10)
 - 2026-12-20 — Explorer lists each folder's folders before its files, by name case ignored with
   numbers in natural order, as VS Code does: the files led and buried the folders under them
+- 2026-12-21 — Explorer's icons show a folder closed or open and a file's type in its theme colour,
+  as VS Code's do: every row had the same file or folder icon, and a file's kind had to be read

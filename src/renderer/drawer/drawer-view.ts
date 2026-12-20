@@ -6,6 +6,7 @@ import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, ty
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { markedText, promptOverlay } from '../app/overlay';
+import { fileLook } from './file-icons';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
@@ -14,6 +15,13 @@ import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, sessionDetail, toggledFolders,
   treeStep, type DrawerRow,
 } from './drawer-rows';
+
+function fileIcon(name: string): HTMLElement {
+  const look = fileLook(name);
+  const element = icon(look.icon);
+  if (look.colour) element.style.color = `var(--${look.colour})`;
+  return element;
+}
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
 // DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
@@ -149,16 +157,17 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : rowEntry(row)?.ignored === true);
     if (row.kind === 'folder') {
       name.textContent = row.name;
-      item.append(icon(row.open ? 'collapse' : 'expand'), icon('folder'), name);
+      item.append(icon(row.open ? 'collapse' : 'expand'), icon(row.open ? 'folderOpen' : 'folder'), name);
     } else if (row.kind === 'file') {
-      name.textContent = baseName(row.file.name);
-      item.append(icon('file'), name);
+      const fileName = baseName(row.file.name);
+      name.textContent = fileName;
+      item.append(fileIcon(fileName), name);
     } else if (row.kind === 'match') {
       const { match } = row;
       name.append(...markedText(match.name, match.nameMarks));
       detail.className = 'search-detail';
       detail.append(...markedText(match.folder, match.folderMarks));
-      item.append(icon('file'), name, detail);
+      item.append(fileIcon(match.name), name, detail);
     } else if (row.kind === 'session') {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);

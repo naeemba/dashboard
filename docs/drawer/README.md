@@ -75,6 +75,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   its folders, closed, then its files, README first, each group by name as VS
   Code sorts it, case ignored and `file2` before `file10` (`tree-order.ts`); a
   folder opened stays open the next time the drawer opens.
+- Given Explorer, then a folder's icon shows it closed or open, and a file's
+  icon and colour its type, as VS Code's do: code blue, JSON and YAML yellow,
+  a test green, markdown and text in the row's grey (`file-icons.ts`). Each
+  colour is a theme colour by name, so a theme in settings repaints it.
 - Given a closed folder row, when you press Right or Enter, then it opens; Right
   again steps to its first row. Given an open folder, when you press Left or
   Enter, then it closes; Left on a row inside one steps to that folder.
