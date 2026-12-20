@@ -13,8 +13,8 @@ export const posixCommandsOnly = it.skipIf(process.platform === 'win32');
 // leaving nobody to read what the other side sends back.
 export const halfOpenSocketsOnly = it.skipIf(process.platform === 'win32');
 
-// A test of a folder rooted at `/` above home (`/home`, `~/..`) skips on Windows, where `/` is the
-// current drive's root and home sits on a drive of its own, so the folder is a plain one there. Its
+// A test of a folder rooted at `/` above home (`/home`, `~/..`) skips on Windows, where `/home`
+// is a plain folder of the current drive (`C:\home`), not one above home (`C:\Users\me`). Its
 // Windows twin (`C:/`, `/z/work`) runs beside it under `it.runIf`.
 export const posixRootsOnly = it.skipIf(process.platform === 'win32');
 
