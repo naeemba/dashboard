@@ -166,14 +166,12 @@ A file path in a message, in the main log or an agent's conversation (`src/main/
 `docs/jobs/decisions.md`, `/tmp/cg-index.log`) is a link when it names a file, found by the same
 rule a terminal pane's paths are (`file-links.ts`). A relative path is looked for in the screen's
 own folder, a worker's worktree on its screen, and a finished worker's report in main's thread looks
-in that worker's worktree first. A path naming no file, and a secret file (`.env*`, credentials),
-stays plain text; one named before its file was written links on a later mention, and a call's own
+in that worker's worktree first. A path naming no file stays plain text; a `.env` links like any
+file (drawer-decision-8); one named before its file was written links on a later mention, and a call's own
 path links once the call is drawn with its result, so a Write's new file does. A click, Alt+G on
-its entry, or Alt+O's letters open the file in the drawer's viewer, read only, as a file of the
-folder it was found in. A path naming a line (`main.ts:42`) opens on it, centred and lit a moment,
+its entry, or Alt+O's letters open the file in the drawer's viewer, read only. A path naming a line (`main.ts:42`) opens on it, centred and lit a moment,
 in a text file; rendered markdown and pretty-printed JSON open at the top. A file
-outside every folder the screen knows (`/tmp/cg-index.log`) links but is refused, with the viewer's
-reason.
+outside every folder the screen knows (`/tmp/cg-index.log`) opens too.
 
 When a worker this session dispatched finishes its turn, the app tells Claude so
 in the conversation, queued behind whatever it is doing; one paused on its own
@@ -495,8 +493,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   with that turn's prompt selected, and Escape on the list goes back to the top
   level instead (chat-decision-14).
 - Given the context popup is open, when you press Enter on a memory file, then
-  it opens in the doc viewer, read by main because the last measure named that
-  path; putting the viewer away comes back to the popup (chat-decision-14).
+  it opens in the doc viewer; putting the viewer away comes back to the popup (chat-decision-14).
 - Given the meters are showing, when you click the refresh button after them or
   press Alt+Shift+U, then the context, the model and the plan's limits are read
   from the session now; the button turns until the read ends and presses

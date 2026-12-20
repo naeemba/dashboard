@@ -102,16 +102,15 @@ export function createMeasures(
     (error) => warn(`Usage not refreshed: ${failureText(error)}`),
   );
 
-  // A memory file in the drawer's doc viewer, which main reads because the measure named it; resolves
-  // once the viewer is put away, or at once when main refuses or fails.
+  // A memory file in the drawer's doc viewer; resolves once the viewer is put away, or at once when it
+  // cannot be shown or main fails.
   async function readMemory(file: string): Promise<void> {
     let reply: ViewerReply;
     try {
-      reply = await bridge.readForViewer(projectPath, file);
+      reply = await bridge.readForViewer(file);
     } catch (error: unknown) {
       return say(`Could not read ${file}: ${failureText(error)}`);
     }
-    if ('refused' in reply) return say(reply.refused);
     if ('unshown' in reply) return say(reply.unshown);
     if (!('text' in reply)) return say(`${file} is an image, not a memory file`);
     const { text, images } = reply;

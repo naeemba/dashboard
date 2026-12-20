@@ -12,7 +12,7 @@ import { isManagerPath } from '../../shared/manager/manager';
 // A file's depth and label are where it sits in the tree, its file name; filtered, the list is flat and
 // the label is its whole path: from the project's folder, or on the manager's page from the home folder.
 export type DrawerRow =
-  | { kind: 'folder'; path: string; name: string; depth: number; open: boolean }
+  | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
   | { kind: 'file'; file: FileEntry; depth: number; label: string }
   | { kind: 'session'; session: SessionRecord }
   | { kind: 'more' };
@@ -27,8 +27,10 @@ export function sessionDetail(session: SessionRecord, projectPath: string): stri
 
 // The files as a tree: at each level its files, in the order they came (each folder's README first),
 // then its folders by name, an open one followed by what is in it. A folder is one a file's path runs
-// through or one listed as a folder, which the manager's page lists before reading what is in it.
+// through or one listed as a folder, listed before what is in it is read; it is dimmed as its own
+// entry is, when git ignores it.
 export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>): DrawerRow[] {
+  const ignored = new Set(files.filter((file) => file.ignored === true).map((file) => file.name));
   const rows: DrawerRow[] = [];
   function walk(prefix: string, depth: number): void {
     const inside = files.filter((file) => file.name.startsWith(prefix)).map((file) => ({ file, rest: file.name.slice(prefix.length) }));
@@ -36,7 +38,7 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
     const folders = [...new Set(inside.filter(({ file, rest }) => rest.includes('/') || file.folder === true).map(({ rest }) => rest.split('/')[0]))];
     for (const name of folders.sort((one, other) => one.localeCompare(other))) {
       const folder = prefix + name;
-      rows.push({ kind: 'folder', path: folder, name, depth, open: open.has(folder) });
+      rows.push({ kind: 'folder', path: folder, name, depth, open: open.has(folder), ...(ignored.has(folder) && { ignored: true as const }) });
       if (open.has(folder)) walk(`${folder}/`, depth + 1);
     }
   }
@@ -46,8 +48,8 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
 
 // What the chosen tool lists, narrowed to what the filter matches.
 //
-// Explorer: the tree, or filtering a flat list of every match, closed folders' files included; on the
-// manager's page that is the files of the folders read so far, so the search never walks ~/.claude.
+// Explorer: the tree, or filtering a flat list of every match among the files of the folders read so
+// far, closed ones included, so the search never walks node_modules or ~/.claude.
 //
 // Sessions: the newest first, then Load more when older ones are left. Load more stays while
 // filtering: the filter only searches the rows loaded so far, and the row is how to search further back.

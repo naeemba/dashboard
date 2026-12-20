@@ -3,7 +3,7 @@ import type { ChatFile } from '../../shared/app/bridge';
 import { fileLookup, MISSING_FOR, type Known } from './chat-file-lookup';
 
 describe('fileLookup', () => {
-  const file: ChatFile = { file: '/p/src/a.ts', folder: '/p' };
+  const file: ChatFile = { file: '/p/src/a.ts' };
 
   function lookup(exists: Set<string>) {
     const asked: string[][] = [];

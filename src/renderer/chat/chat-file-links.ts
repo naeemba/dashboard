@@ -7,14 +7,14 @@ import type { DrawnEntry } from './chat-entries';
 
 // File paths in the Claude screen's messages made links that open the file in the viewer. What counts
 // as a path is file-links.ts's, the terminal panes' own rule; whether it names a file is main's
-// (chat-file-find.ts), and a path that names none, or a secret, stays plain text.
+// (chat-file-find.ts), and a path that names none stays plain text.
 export const FILE_LINK = 'chat-file-link';
 
 export type FilePart = string | (ChatFile & { text: string; line?: number });
 
 // A line of text cut at its paths, `links` (fileLinksIn's), that `found` knows to be files: the text
-// between them as it is, each file's path as a part that names the file it opens, the folder it was
-// found in and the line the path names.
+// between them as it is, each file's path as a part that names the file it opens and the line the
+// path names.
 export function fileParts(text: string, links: readonly FileLink[], found: (path: string) => ChatFile | null | undefined): FilePart[] {
   const parts: FilePart[] = [];
   let at = 0;
@@ -63,7 +63,6 @@ export function watchFileLinks(log: HTMLElement, find: FindFiles, entries: () =>
       anchor.href = '#';
       anchor.title = part.file;
       anchor.dataset.file = part.file;
-      if (part.folder !== null) anchor.dataset.folder = part.folder;
       if (part.line !== undefined) anchor.dataset.line = String(part.line);
       anchor.textContent = part.text;
       return anchor;

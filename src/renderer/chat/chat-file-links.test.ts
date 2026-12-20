@@ -6,8 +6,8 @@ import { callDone, fileParts, reportFolder } from './chat-file-links';
 
 describe('fileParts', () => {
   const files: Record<string, ChatFile> = {
-    'src/main/workers/project-brief.ts': { file: '/p/src/main/workers/project-brief.ts', folder: '/p' },
-    '/tmp/cg-index.log': { file: '/tmp/cg-index.log', folder: null },
+    'src/main/workers/project-brief.ts': { file: '/p/src/main/workers/project-brief.ts' },
+    '/tmp/cg-index.log': { file: '/tmp/cg-index.log' },
   };
   const known = (path: string): ChatFile | null => files[path] ?? null;
   const parts = (text: string, found: (path: string) => ChatFile | null | undefined = known) => fileParts(text, fileLinksIn(text), found);
@@ -15,9 +15,9 @@ describe('fileParts', () => {
   it('links each path that names a file and leaves the rest as text', () => {
     expect(parts('See src/main/workers/project-brief.ts:55 and /tmp/cg-index.log.')).toEqual([
       'See ',
-      { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', folder: '/p', line: 55 },
+      { text: 'src/main/workers/project-brief.ts:55', file: '/p/src/main/workers/project-brief.ts', line: 55 },
       ' and ',
-      { text: '/tmp/cg-index.log', file: '/tmp/cg-index.log', folder: null },
+      { text: '/tmp/cg-index.log', file: '/tmp/cg-index.log' },
       '.',
     ]);
   });

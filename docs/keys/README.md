@@ -44,8 +44,8 @@ key printed `+` is `]`'s, which is the next-project key; on French AZERTY `-` is
 ### Quick open
 
 Ctrl+P on a project's page opens a box over it that finds one of the project's
-files by name: the drawer's Explorer list, what git sees less the files that
-hold secrets (docs/drawer). The query's letters match in order, spaces ignored;
+files by name: what git sees, tracked or untracked and not ignored, so
+node_modules never floods it (drawer-decision-7). The query's letters match in order, spaces ignored;
 a match inside the file's own name comes before one that needs its folder, then
 the tighter match, then the shorter path. Each row is the name, its folder dim
 after it, with the matched letters marked; the box shows the best 100. The

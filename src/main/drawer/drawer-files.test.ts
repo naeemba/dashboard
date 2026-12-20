@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fileOrder, holdsSecrets, imageUrls, listFiles, readForViewer, readScope, VIEWER_SIZE_LIMIT } from './drawer-files';
+import type { FileEntry } from '../../shared/drawer/drawer';
+import { fileOrder, imageUrls, listFiles, projectEntries, readForViewer, VIEWER_SIZE_LIMIT } from './drawer-files';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { useGitTestEnvironment } from '../board/create-task-git-fixture';
 
@@ -18,8 +18,8 @@ describe('fileOrder', () => {
   });
 });
 
-describe('listFiles', () => {
-  it('lists every file git sees, tracked or untracked, less the ignored and the secrets, with paths the row can print', async () => {
+describe('projectEntries', () => {
+  it('lists every file git sees, tracked or untracked, less the ignored, with paths the row can print', async () => {
     const project = temporaryFolder('drawer-files-');
     execFileSync('git', ['init', '-q'], { cwd: project });
     mkdirSync(path.join(project, 'docs', 'board'), { recursive: true });
@@ -31,14 +31,10 @@ describe('listFiles', () => {
     writeFileSync(path.join(project, 'docs', 'board', 'shot.png'), '');
     writeFileSync(path.join(project, 'src', 'main.ts'), '');
     writeFileSync(path.join(project, '.env'), 'TOKEN=1');
-    writeFileSync(path.join(project, '.env.local'), 'TOKEN=1');
     execFileSync('git', ['add', 'src/main.ts'], { cwd: project });
-    expect(await listFiles(project, [], [])).toEqual([
-      { path: path.join(project, '.gitignore'), name: '.gitignore' },
-      { path: path.join(project, 'docs', 'README.md'), name: 'docs/README.md' },
-      { path: path.join(project, 'docs', 'board', 'shot.png'), name: 'docs/board/shot.png' },
-      { path: path.join(project, 'src', 'main.ts'), name: 'src/main.ts' },
-    ]);
+    const entries = await projectEntries(project);
+    expect(entries.map((entry) => entry.name)).toEqual(['.env', '.gitignore', 'docs/README.md', 'docs/board/shot.png', 'src/main.ts']);
+    expect(entries[4]).toEqual({ path: path.join(project, 'src', 'main.ts'), name: 'src/main.ts' });
   });
 
   it('leaves out an untracked repository inside the project, which git names as a folder', async () => {
@@ -48,13 +44,45 @@ describe('listFiles', () => {
     execFileSync('git', ['init', '-q'], { cwd: path.join(project, 'nested') });
     writeFileSync(path.join(project, 'nested', 'a.md'), '');
     writeFileSync(path.join(project, 'b.md'), '');
-    expect(await listFiles(project, [], [])).toEqual([{ path: path.join(project, 'b.md'), name: 'b.md' }]);
+    expect(await projectEntries(project)).toEqual([{ path: path.join(project, 'b.md'), name: 'b.md' }]);
   });
 
   it('lists nothing for a folder that is not a repository', async () => {
     const project = temporaryFolder('drawer-files-');
     writeFileSync(path.join(project, 'a.md'), '');
-    expect(await listFiles(project, [], [])).toEqual([]);
+    expect(await projectEntries(project)).toEqual([]);
+  });
+});
+
+describe('listFiles', () => {
+  it("reads a project's top folder and each open one, every file and folder, .git left out and the ignored dimmed", async () => {
+    const project = temporaryFolder('drawer-files-');
+    execFileSync('git', ['init', '-q'], { cwd: project });
+    mkdirSync(path.join(project, 'node_modules', 'x'), { recursive: true });
+    mkdirSync(path.join(project, 'out'));
+    mkdirSync(path.join(project, 'src'));
+    writeFileSync(path.join(project, '.gitignore'), 'node_modules\nout/\n*.log\n');
+    writeFileSync(path.join(project, 'node_modules', 'x', 'index.js'), '');
+    writeFileSync(path.join(project, 'src', 'main.ts'), '');
+    writeFileSync(path.join(project, 'src', 'debug.log'), '');
+    writeFileSync(path.join(project, '.env'), 'TOKEN=1');
+    // A folder linked in is asked of git without its slash, or git refuses the whole folder's question.
+    symlinkSync(path.join(project, 'src'), path.join(project, 'linked'));
+    const row = (name: string, more: object = {}) => ({ path: path.join(project, name), name, ...more });
+    const top = [row('.env'), row('.gitignore'), row('linked', { folder: true }), row('node_modules', { folder: true, ignored: true }),
+      row('out', { folder: true, ignored: true }), row('src', { folder: true })];
+    const sorted = (rows: FileEntry[]) => [...rows].sort((one, other) => one.name.localeCompare(other.name));
+    expect(sorted(await listFiles(project, [], []))).toEqual(sorted(top));
+    expect(sorted(await listFiles(project, ['src', 'node_modules', 'node_modules/x'], []))).toEqual(sorted([...top,
+      row('src/main.ts'), row('src/debug.log', { ignored: true }),
+      row('node_modules/x', { folder: true, ignored: true }), row('node_modules/x/index.js', { ignored: true }),
+    ]));
+  });
+
+  it('lists a folder outside any repository with nothing dimmed', async () => {
+    const project = temporaryFolder('drawer-files-');
+    writeFileSync(path.join(project, 'a.md'), '');
+    expect(await listFiles(project, [], [])).toEqual([{ path: path.join(project, 'a.md'), name: 'a.md' }]);
   });
 
   it("on the manager's page lists its roots and reads only the folders opened, inside them", async () => {
@@ -65,6 +93,7 @@ describe('listFiles', () => {
     writeFileSync(path.join(home, '.claude', 'CLAUDE.md'), '');
     writeFileSync(path.join(home, '.claude', 'settings.json'), '');
     writeFileSync(path.join(home, '.claude', '.credentials.json'), '');
+    mkdirSync(path.join(home, '.claude', '.git'));
     writeFileSync(path.join(home, '.claude', 'history.jsonl'), '');
     writeFileSync(path.join(home, 'dotfiles', 'rules', 'naming.md'), '');
     writeFileSync(path.join(home, 'Workspace', 'notes.md'), '');
@@ -78,6 +107,7 @@ describe('listFiles', () => {
     ];
     expect(await listFiles('', [], roots)).toEqual(tops);
     expect(await listFiles('', ['.claude', '.dashboard', 'Workspace', '.claude/../Workspace', '.claude/rules'], roots)).toEqual([...tops,
+      { path: path.join(home, '.claude', '.credentials.json'), name: '.claude/.credentials.json' },
       { path: path.join(home, '.claude', 'CLAUDE.md'), name: '.claude/CLAUDE.md' },
       { path: path.join(home, '.claude', 'commands'), name: '.claude/commands', folder: true },
       { path: path.join(home, '.claude', 'history.jsonl'), name: '.claude/history.jsonl' },
@@ -88,59 +118,19 @@ describe('listFiles', () => {
   });
 });
 
-describe('holdsSecrets', () => {
-  it('names .env and its variants, credentials files, password dotfiles and anything under .git', () => {
-    for (const name of ['.env', '.env.local', 'app/.ENV.production', '.credentials.json', '.git-credentials', '.envrc', '.npmrc', '.netrc', '.git/config', 'a/.env/b.txt']) {
-      expect(holdsSecrets(name)).toBe(true);
-    }
-    for (const name of ['.gitignore', '.github/workflows/ci.yml', 'env.ts', 'docs/.environment-notes.md', '.claude/settings.json', 'src/credentials.ts']) {
-      expect(holdsSecrets(name)).toBe(false);
-    }
-  });
-});
-
-describe('readScope', () => {
-  const ROOTS = ['/h/.dashboard', '/h/.claude'];
-
-  it("takes any file inside the project that holds no secrets, and gives the project's folder", () => {
-    for (const file of ['docs/board/README.md', 'src/main.ts', 'shot.png', '.github/workflows/ci.yml']) {
-      expect(readScope(project, path.join(project, file), [])).toBe(project);
-    }
-    for (const file of ['.env', '.git/config', 'app/.env.local']) {
-      expect(readScope(project, path.join(project, file), [])).toBeNull();
-    }
-    expect(readScope(project, '/h/.claude/CLAUDE.md', ROOTS)).toBeNull();
-  });
-
-  it('refuses the project itself and a file outside it', () => {
-    expect(readScope('/p', '/p', [])).toBeNull();
-    expect(readScope('/p', '/p/../secret.md', [])).toBeNull();
-    expect(readScope('/p', '/home/me/.ssh/id_rsa', [])).toBeNull();
-  });
-
-  it("on the manager's page takes a file under ~/.dashboard or ~/.claude that holds no secrets", () => {
-    expect(readScope('', '/h/.claude/rules/naming.md', ROOTS)).toBe('/h/.claude');
-    expect(readScope('', '/h/.dashboard/notes.md', ROOTS)).toBe('/h/.dashboard');
-    expect(readScope('', '/h/.claude/history.jsonl', ROOTS)).toBe('/h/.claude');
-    for (const file of ['/h/.claude/.credentials.json', '/h/.claude/../.ssh/x.json', '/h/Workspace/a.md', '/p/docs/README.md']) {
-      expect(readScope('', file, ROOTS)).toBeNull();
-    }
-  });
-});
-
 describe('imageUrls', () => {
   const readme = path.join(project, 'docs', 'board', 'README.md');
   const read = new Map([[path.join(project, 'docs', 'screenshots', 'board.png'), Buffer.from('png')]]);
   const url = `data:image/png;base64,${Buffer.from('png').toString('base64')}`;
 
-  it("carries an image inside the project inline, by its address, relative to the doc's folder", () => {
-    expect(imageUrls('See ![the board](../screenshots/board.png "t").', readme, project, read))
+  it("carries an image inline, by its address, relative to the doc's folder", () => {
+    expect(imageUrls('See ![the board](../screenshots/board.png "t").', readme, read))
       .toEqual({ '../screenshots/board.png': url });
   });
 
-  it('leaves out one outside the project, from the web, missing, of another type or badly escaped', () => {
-    for (const text of ['![a](../../../etc/x.png)', '![a](https://x.example/a.png)', '![a](gone.png)', '![a](notes.svg)', '![a](50%.png)']) {
-      expect(imageUrls(text, readme, project, read)).toEqual({});
+  it('leaves out one from the web, missing, of another type or badly escaped', () => {
+    for (const text of ['![a](https://x.example/a.png)', '![a](gone.png)', '![a](notes.svg)', '![a](50%.png)']) {
+      expect(imageUrls(text, readme, read)).toEqual({});
     }
   });
 });
@@ -148,21 +138,24 @@ describe('imageUrls', () => {
 describe('readForViewer', () => {
   const pngUrl = `data:image/png;base64,${Buffer.from('png').toString('base64')}`;
 
-  it('reads a markdown file with its images and refuses a secrets file', async () => {
+  it('reads a markdown file with its images, and a secrets file or one under .git like any other', async () => {
     const project = temporaryFolder('drawer-read-');
     mkdirSync(path.join(project, 'docs'));
     writeFileSync(path.join(project, 'docs', 'README.md'), '# Docs ![a](a.png) ![b](gone.png)');
     writeFileSync(path.join(project, 'docs', 'a.png'), 'png');
     writeFileSync(path.join(project, '.env'), 'TOKEN=1');
-    expect(await readForViewer(project, path.join(project, 'docs', 'README.md'), []))
+    mkdirSync(path.join(project, '.git'));
+    writeFileSync(path.join(project, '.git', 'config'), '[core]');
+    expect(await readForViewer(path.join(project, 'docs', 'README.md')))
       .toEqual({ text: '# Docs ![a](a.png) ![b](gone.png)', images: { 'a.png': pngUrl } });
-    expect(await readForViewer(project, path.join(project, '.env'), [])).toHaveProperty('refused');
+    expect(await readForViewer(path.join(project, '.env'))).toEqual({ text: 'TOKEN=1', images: {} });
+    expect(await readForViewer(path.join(project, '.git', 'config'))).toEqual({ text: '[core]', images: {} });
   });
 
   it('says a folder, a submodule row, has nothing to show', async () => {
     const project = temporaryFolder('drawer-read-');
     mkdirSync(path.join(project, 'sub'));
-    expect(await readForViewer(project, path.join(project, 'sub'), [])).toHaveProperty('unshown');
+    expect(await readForViewer(path.join(project, 'sub'))).toHaveProperty('unshown');
   });
 
   it('reads any other text as it is, with no images looked for', async () => {
@@ -170,8 +163,8 @@ describe('readForViewer', () => {
     writeFileSync(path.join(project, 'a.png'), 'png');
     writeFileSync(path.join(project, 'cards.yaml'), 'shot: ![a](a.png)\n');
     writeFileSync(path.join(project, 'main.ts'), 'export {};\n');
-    expect(await readForViewer(project, path.join(project, 'cards.yaml'), [])).toEqual({ text: 'shot: ![a](a.png)\n', images: {} });
-    expect(await readForViewer(project, path.join(project, 'main.ts'), [])).toEqual({ text: 'export {};\n', images: {} });
+    expect(await readForViewer(path.join(project, 'cards.yaml'))).toEqual({ text: 'shot: ![a](a.png)\n', images: {} });
+    expect(await readForViewer(path.join(project, 'main.ts'))).toEqual({ text: 'export {};\n', images: {} });
   });
 
   it('reads an image as a data URL, and says why a binary or oversized file cannot be shown', async () => {
@@ -179,36 +172,16 @@ describe('readForViewer', () => {
     writeFileSync(path.join(project, 'shot.png'), 'png');
     writeFileSync(path.join(project, 'app.bin'), Buffer.from([0x7f, 0x45, 0x00, 0x01]));
     writeFileSync(path.join(project, 'big.log'), Buffer.alloc(VIEWER_SIZE_LIMIT * 1.5, 'a'));
-    expect(await readForViewer(project, path.join(project, 'shot.png'), [])).toEqual({ image: pngUrl });
-    expect(await readForViewer(project, path.join(project, 'app.bin'), [])).toEqual({ unshown: 'This file is binary, so it has no text to show.' });
-    expect(await readForViewer(project, path.join(project, 'big.log'), [])).toEqual({ unshown: 'This file is 3.0 MB, more than the 2.0 MB the viewer shows.' });
+    expect(await readForViewer(path.join(project, 'shot.png'))).toEqual({ image: pngUrl });
+    expect(await readForViewer(path.join(project, 'app.bin'))).toEqual({ unshown: 'This file is binary, so it has no text to show.' });
+    expect(await readForViewer(path.join(project, 'big.log'))).toEqual({ unshown: 'This file is 3.0 MB, more than the 2.0 MB the viewer shows.' });
   });
 
-  it('reads a memory file the measure named, and only that one, with no images', async () => {
-    const home = temporaryFolder('drawer-memory-');
-    writeFileSync(path.join(home, 'CLAUDE.md'), '# Rules ![a](a.png)');
-    writeFileSync(path.join(home, 'a.png'), 'png');
-    writeFileSync(path.join(home, 'other.md'), 'no');
-    const memory = new Set([path.join(home, 'CLAUDE.md')]);
-    expect(await readForViewer('/p', path.join(home, 'CLAUDE.md'), [], memory)).toEqual({ text: '# Rules ![a](a.png)', images: {} });
-    expect(await readForViewer('/p', path.join(home, 'other.md'), [], memory)).toHaveProperty('refused');
-  });
-
-  it('keeps the images of a memory file that is also one of the project files', async () => {
-    const project = temporaryFolder('drawer-memory-');
-    const file = path.join(project, 'CLAUDE.md');
-    writeFileSync(file, '![a](a.png)');
-    writeFileSync(path.join(project, 'a.png'), 'png');
-    expect(await readForViewer(project, file, [], new Set([file]))).toEqual({ text: '![a](a.png)', images: { 'a.png': pngUrl } });
-  });
-
-  it('names in a refusal the folders it checks, a third root and the home folder as ~ included', async () => {
-    const roots = [path.join(homedir(), '.dashboard'), path.join(homedir(), '.claude'), path.join(homedir(), 'Workspace', 'notes'), path.resolve('/srv/notes')];
-    expect(await readForViewer('', path.resolve('/elsewhere/a.md'), roots)).toEqual({
-      refused: `Only a file under ~/.dashboard, ~/.claude, ~/Workspace/notes or ${path.resolve('/srv/notes')} that holds no secrets, or a memory file the context measure named, opens here`,
-    });
-    expect(await readForViewer(project, path.resolve('/elsewhere/a.md'), roots)).toEqual({
-      refused: `Only a file under ${project} that holds no secrets, or a memory file the context measure named, opens here`,
-    });
+  it('reads a file outside every project, with the images its markdown names anywhere', async () => {
+    const elsewhere = temporaryFolder('drawer-elsewhere-');
+    const doc = temporaryFolder('drawer-doc-');
+    writeFileSync(path.join(elsewhere, 'a.png'), 'png');
+    writeFileSync(path.join(doc, 'notes.md'), `![a](${path.join(elsewhere, 'a.png')})`);
+    expect(await readForViewer(path.join(doc, 'notes.md'))).toEqual({ text: `![a](${path.join(elsewhere, 'a.png')})`, images: { [path.join(elsewhere, 'a.png')]: pngUrl } });
   });
 });

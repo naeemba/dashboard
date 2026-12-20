@@ -1,31 +1,25 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { imageDataUrl, type ImageType } from '../../shared/chat/chat-transcript';
 import { fileLanguage, type FileEntry, type ViewerReply } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
-import { projectFiles } from '../app/git';
+import { git, projectFiles } from '../app/git';
 import { formatSize } from '../../shared/ship/git-worktrees';
-import { writtenPath } from '../projects/projects-first';
 import { isInside } from '../panes/shell-directory';
 
-// The files the Explorer lists, and one of them read for the viewer: a project's files as git sees
-// them, or on the manager's page its roots, the manager's folder and Claude's, which drawer-ipc.ts
-// passes in as `roots` so where the manager's folder lives is said once, in manager-terminals.ts.
-//
-// ~/.claude holds thousands of files (projects/, plugins/, caches), so a root is read a folder at a
-// time, as each is opened, never walked. Each root is named by its folder's name and what is in it by
-// its path from there: `.claude/rules/naming.md`.
+// The files the Explorer lists, and one of them read for the viewer. The Explorer reads a folder at a
+// time, as each is opened, never walks, as VS Code's does: node_modules costs nothing until it is
+// opened, and ~/.claude's thousands of files (projects/, plugins/, caches) nothing until theirs are. A
+// project's rows are named by their path from its folder, `src/main.ts`; the manager's page lists its
+// roots, the manager's folder and Claude's, which drawer-ipc.ts passes in as `roots` so where the
+// manager's folder lives is said once, in manager-terminals.ts, each named by its folder's name and
+// what is in it by its path from there: `.claude/rules/naming.md`.
 
-// A name that may hold a secret: `.env` and its variants (direnv's `.envrc` too), a credentials file (~/.claude/.credentials.json
-// is Claude Code's login), the dotfiles that keep a registry's or a database's password, and anything
-// under .git, whose config can carry a token in a remote's address. Such a file, or a folder of that
-// name, is never listed and never read. `name` is the path from a root, so the folders above the root
-// are not judged.
-const SECRET_NAME = /^\.(env(rc|\..*)?|.*credentials.*|netrc|npmrc|pypirc|pgpass)$/i;
-export const holdsSecrets = (name: string): boolean => name.split(/[\\/]/).some((part) => part === '.git' || SECRET_NAME.test(part));
+// Hidden from the tree as VS Code hides it: git's own files, never the project's (drawer-decision-7).
+// A link to a file in it still opens, as every file does (drawer-decision-8).
+const GIT_FOLDER = '.git';
 
-const rowName = (root: string, file: string): string => path.relative(path.dirname(root), file).split(path.sep).join('/');
+const rowName = (base: string, file: string): string => path.relative(base, file).split(path.sep).join('/');
 
 // The order the rows print in: by folder, each folder's README before the rest of it, so the index of a
 // feature leads the feature.
@@ -34,44 +28,65 @@ export function fileOrder(one: string, other: string): number {
   return key(one).localeCompare(key(other));
 }
 
-// A project's files: git's tracked ones and the untracked it does not ignore (projectFiles), so
-// node_modules and build output stay out. A file git lists twice, in a merge's conflict, is one row.
+// The files quick open finds: git's tracked ones and the untracked it does not ignore (projectFiles),
+// so node_modules never floods it. A file git lists twice, in a merge's conflict, is one row.
 // An untracked repository inside the project comes back as its folder, `nested/`, and is dropped: a
 // row has to be a file. A submodule, or a link to a folder, comes back with no slash and stays; the
 // viewer says what it is.
-async function projectEntries(projectPath: string): Promise<FileEntry[]> {
+export async function projectEntries(projectPath: string): Promise<FileEntry[]> {
   return [...new Set(await projectFiles(projectPath))]
-    .filter((name) => !name.endsWith('/') && !holdsSecrets(name))
+    .filter((name) => !name.endsWith('/'))
     .sort(fileOrder)
     .map((name) => ({ path: path.join(projectPath, name), name }));
 }
 
-// What a folder of one of the roots holds, the folder named as its rows are: its files and its
-// folders, which may hold none. A folder reached through a link counts as one (~/.claude's rules/ and
-// commands/ are often links into a dotfiles repository); a broken link is dropped. A name outside the
-// roots lists nothing.
+// The names of `names`, in `directory`, git ignores: one check-ignore for the folder. A folder is asked
+// with its slash, so a pattern only a folder matches (`out/`) finds it; a link to one without, or git
+// refuses the whole question as beyond a symbolic link. Outside a repository, or with none ignored
+// (git exits 1), none.
+async function ignoredIn(directory: string, names: readonly string[]): Promise<Set<string>> {
+  if (names.length === 0) return new Set();
+  const answer = await git(['check-ignore', '--stdin', '-z'], directory, { input: names.join('\0') }).catch(() => '');
+  return new Set(answer.split('\0').filter(Boolean));
+}
+
+// What one folder holds, every file and folder, the hidden ones too, each named by its path from
+// `base` and dimmed when git ignores it. A folder reached through a link counts as one (~/.claude's
+// rules/ and commands/ are often links into a dotfiles repository); a broken link is dropped.
+async function folderEntries(base: string, directory: string): Promise<FileEntry[]> {
+  const entries = (await readdir(directory, { withFileTypes: true }).catch(() => [])).filter((entry) => entry.name !== GIT_FOLDER);
+  const found = (await Promise.all(entries.map(async (entry) => {
+    const file = path.join(directory, entry.name);
+    const isFolder = entry.isSymbolicLink() ? await stat(file).then((stats) => stats.isDirectory(), () => null) : entry.isDirectory();
+    if (isFolder === null) return [];
+    return [{ file, isFolder, asked: isFolder && !entry.isSymbolicLink() ? `${entry.name}/` : entry.name }];
+  }))).flat();
+  const ignored = await ignoredIn(directory, found.map(({ asked }) => asked));
+  return found.map(({ file, isFolder, asked }): FileEntry => ({
+    path: file, name: rowName(base, file), ...(isFolder && { folder: true as const }), ...(ignored.has(asked) && { ignored: true as const }),
+  }));
+}
+
+// A folder of one of the manager's roots, named as its rows are. A name outside the roots lists nothing.
 async function managerFolder(roots: readonly string[], folder: string): Promise<FileEntry[]> {
   const root = roots.find((each) => folder === path.basename(each) || folder.startsWith(`${path.basename(each)}/`));
   if (root === undefined) return [];
   const directory = path.resolve(path.dirname(root), folder);
-  if (!isInside(directory, root)) return [];
-  const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
-  const rows = await Promise.all(entries.filter((entry) => !holdsSecrets(entry.name)).map(async (entry): Promise<FileEntry[]> => {
-    const file = path.join(directory, entry.name);
-    const isFolder = entry.isSymbolicLink() ? await stat(file).then((found) => found.isDirectory(), () => null) : entry.isDirectory();
-    if (isFolder === null) return [];
-    return [{ path: file, name: rowName(root, file), ...(isFolder && { folder: true as const }) }];
-  }));
-  return rows.flat();
+  return isInside(directory, root) ? folderEntries(path.dirname(root), directory) : [];
 }
 
-// The files the Explorer lists. A project's are every file git sees, read at once. The manager's are
-// its roots and what is in each folder the tree has open, `open`, named as the rows name them.
+// The rows the Explorer lists: a project's top folder and each folder the tree has open, `open`, named
+// as the rows name them; on the manager's page its roots and each open folder of theirs.
 export async function listFiles(projectPath: string, open: readonly string[], roots: readonly string[]): Promise<FileEntry[]> {
-  if (!isManagerPath(projectPath)) return projectEntries(projectPath);
+  const folders = [...new Set(open)];
+  const byName = (one: FileEntry, other: FileEntry): number => fileOrder(one.name, other.name);
+  if (!isManagerPath(projectPath)) {
+    const inside = await Promise.all(['', ...folders].map((folder) => folderEntries(projectPath, path.join(projectPath, folder))));
+    return inside.flat().sort(byName);
+  }
   const tops = roots.map((root): FileEntry => ({ path: root, name: path.basename(root), folder: true }));
-  const inside = await Promise.all([...new Set(open)].map((folder) => managerFolder(roots, folder)));
-  return [...tops, ...inside.flat().sort((one, other) => fileOrder(one.name, other.name))];
+  const inside = await Promise.all(folders.map((folder) => managerFolder(roots, folder)));
+  return [...tops, ...inside.flat().sort(byName)];
 }
 
 // The media types of the images the viewer shows, by extension: a file opened on its own, or one a
@@ -86,20 +101,9 @@ const IMAGE_TYPES: Record<string, ImageType> = {
 // An image's address, the text after `![alt](` up to a space or the closing bracket.
 const IMAGE_PATTERN = /!\[[^\]]*\]\(\s*([^)\s]+)/g;
 
-// The folders the viewer reads from: the project's, or on the manager's page its roots. A markdown
-// file's images are read from the same folder as the file.
-const scopes = (projectPath: string, roots: readonly string[]): readonly string[] => (isManagerPath(projectPath) ? roots : [projectPath]);
-
-// The folder a file is read from, the only files the viewer reads: one inside the project, or inside
-// one of the manager's roots on its page, that holds no secrets. A path from anywhere else is refused,
-// so the channel cannot be asked for ~/.ssh/id_rsa or the project's .env.
-export function readScope(projectPath: string, file: string, roots: readonly string[]): string | null {
-  return scopes(projectPath, roots).find((root) => file !== root && isInside(file, root) && !holdsSecrets(path.relative(root, file))) ?? null;
-}
-
 // The file an image in a doc names, relative to the doc's folder, when it is one the viewer carries:
-// inside `imageRoot`, of a type the renderer shows, not an address on the web, a name that decodes.
-function imageFile(source: string, file: string, imageRoot: string): { image: string; mediaType: ImageType } | null {
+// of a type the renderer shows, not an address on the web, a name that decodes.
+function imageFile(source: string, file: string): { image: string; mediaType: ImageType } | null {
   const mediaType = IMAGE_TYPES[path.extname(source).toLowerCase()];
   if (mediaType === undefined || /^[a-z]+:/i.test(source)) return null;
   let name: string;
@@ -108,8 +112,7 @@ function imageFile(source: string, file: string, imageRoot: string): { image: st
   } catch {
     return null;
   }
-  const image = path.resolve(path.dirname(file), name);
-  return isInside(image, imageRoot) ? { image, mediaType } : null;
+  return { image: path.resolve(path.dirname(file), name), mediaType };
 }
 
 // The addresses a doc's images point at. Main has no markdown parser (it is the window's), so this
@@ -124,22 +127,13 @@ function imageSources(text: string): string[] {
 // beside the text, by the address the doc gives it; the text itself travels as written, and
 // renderMarkdown swaps the address for the data URL where marked reads an image. `images` is
 // what was read, by path; one not in it is left out and prints as its alt text.
-export function imageUrls(text: string, file: string, imageRoot: string, images: ReadonlyMap<string, Buffer>): Record<string, string> {
+export function imageUrls(text: string, file: string, images: ReadonlyMap<string, Buffer>): Record<string, string> {
   return Object.fromEntries(imageSources(text).flatMap((source) => {
-    const found = imageFile(source, file, imageRoot);
+    const found = imageFile(source, file);
     const bytes = found === null ? undefined : images.get(found.image);
     if (found === null || bytes === undefined) return [];
     return [[source, imageDataUrl({ mediaType: found.mediaType, data: bytes.toString('base64') })]];
   }));
-}
-
-// `a, b or c`, the way a refusal lists what would have been let through.
-const OR_LIST = new Intl.ListFormat('en-GB', { type: 'disjunction' });
-
-// Why readScope refused a read, from what it checks: the folders scopes() lets in and the secrets rule.
-function readRefusal(projectPath: string, roots: readonly string[]): string {
-  const where = OR_LIST.format(scopes(projectPath, roots).map((root) => writtenPath(root, homedir())));
-  return `Only a file under ${where} that holds no secrets, or a memory file the context measure named, opens here`;
 }
 
 // Larger than this and the viewer says so rather than drawing it: a few megabytes of lines hold the
@@ -148,16 +142,10 @@ export const VIEWER_SIZE_LIMIT = 2 * 1024 * 1024;
 // A NUL in a file's first bytes makes it binary, the test git itself uses.
 const BINARY_PROBE = 8000;
 
-// A file for the viewer, by what it holds: an image, the text, or why it cannot be shown. A memory
-// file the session's measure named (measured-memory.ts) is read too, wherever it is, as text with no
-// images: only the file itself was named, not its folder.
-export async function readForViewer(
-  projectPath: string, file: string, roots: readonly string[], memory: ReadonlySet<string> = new Set(),
-): Promise<ViewerReply> {
-  const root = readScope(projectPath, file, roots);
-  // A memory file inside the roots is a file like any other and keeps its images.
-  if (root === null && memory.has(file)) return { text: await readFile(file, 'utf8'), images: {} };
-  if (root === null) return { refused: readRefusal(projectPath, roots) };
+// A file for the viewer, by what it holds: an image, the text, or why it cannot be shown. Any file
+// opens, read only, wherever it is: the project's, another project's, a `.env` or one under .git
+// (drawer-decision-8).
+export async function readForViewer(file: string): Promise<ViewerReply> {
   const stats = await stat(file);
   if (stats.isDirectory()) return { unshown: 'This is a folder, a submodule or a link to one, so it has nothing to show.' };
   const { size } = stats;
@@ -169,8 +157,8 @@ export async function readForViewer(
   const text = bytes.toString('utf8');
   // Only markdown shows images; any other text is drawn as it is.
   if (fileLanguage(file) !== 'markdown') return { text, images: {} };
-  const wanted = imageSources(text).flatMap((source) => imageFile(source, file, root)?.image ?? []);
+  const wanted = imageSources(text).flatMap((source) => imageFile(source, file)?.image ?? []);
   const read = await Promise.all([...new Set(wanted)].map(async (image) => [image, await readFile(image).catch(() => null)] as const));
   const images = new Map(read.flatMap(([image, found]) => (found === null ? [] : [[image, found] as const])));
-  return { text, images: imageUrls(text, file, root, images) };
+  return { text, images: imageUrls(text, file, images) };
 }

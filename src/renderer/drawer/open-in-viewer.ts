@@ -9,7 +9,7 @@ import { docOverlay, sheetOverlay } from './doc-viewer';
 // `line`, a file link's, is scrolled to and marked in a text file; rendered markdown has no lines to
 // scroll to, and opens at the top.
 export function fileOverlay(
-  name: string, file: string, reply: Exclude<ViewerReply, { refused: string }>, edit: (() => void) | null,
+  name: string, file: string, reply: ViewerReply, edit: (() => void) | null,
   openLink: (url: string) => void, line?: number,
 ): void {
   if ('image' in reply) {
@@ -30,16 +30,13 @@ export function fileOverlay(
   dataOverlay(name, reply.text, language, edit, { line });
 }
 
-// A file link on the Claude screen in the viewer, read only, as a file of `folder`: main reads a file
-// only inside the folder it is handed, so a worker's file opens as its worktree's and one outside every
-// folder the screen knows is refused, with main's reason.
+// A file link on the Claude screen in the viewer, read only.
 export function openInViewer(
-  bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal'>, folder: string, file: string,
+  bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal'>, file: string,
   report: (message: string) => void, line?: number,
 ): void {
-  bridge.readForViewer(folder, file).then(
+  bridge.readForViewer(file).then(
     (reply) => {
-      if ('refused' in reply) return report(reply.refused);
       fileOverlay(file, file, reply, null, (url) => bridge.openExternal(url), line);
     },
     (error: unknown) => report(`Could not read ${file}: ${failureText(error)}`),

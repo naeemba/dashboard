@@ -15,8 +15,8 @@ import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, togg
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
 // DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
-// app started for the page; Explorer the project's files as a tree, or on the manager's page the files
-// under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the panes are measured
+// app started for the page; Explorer the project's files and folders as a tree, read a folder at a
+// time, or on the manager's page the files under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the panes are measured
 // again; closed it takes no room. It is opened and closed by its button in the title row, beside the
 // tabs, by its key, or by a tool's key. A file opens in the full-screen viewer, over the drawer, which
 // is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
@@ -50,7 +50,7 @@ const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: 
     keys: '↑↓ choose · Enter resumes · F2 renames · Escape closes',
   },
   explorer: {
-    icon: 'folder', filter: 'Filter files', ...FILE_LIST_EMPTY,
+    icon: 'folder', filter: 'Filter files', ...FILE_LIST_EMPTY, empty: 'No files here',
     keys: '↑↓ choose · ←→ fold · Enter opens · Escape closes',
   },
 };
@@ -134,6 +134,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     name.className = 'drawer-name';
     const detail = document.createElement('span');
     detail.className = 'drawer-detail';
+    item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : row.kind === 'file' && row.file.ignored === true);
     if (row.kind === 'folder') {
       name.textContent = row.name;
       item.append(icon(row.open ? 'collapse' : 'expand'), icon('folder'), name);
@@ -178,7 +179,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   }
 
   // What the drawer lists, read again: on opening it both, on Load more and a rename the sessions, on
-  // opening a folder the files, which the manager's page reads a folder at a time.
+  // opening a folder the files, which are read a folder at a time.
   function load(withFiles: boolean, withSessions = true): void {
     const page = shownFor;
     if (page === null) return;
@@ -305,8 +306,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const open = toggledFolders(foldersOpen(projectPath), folder);
     openFolders.set(projectPath, open);
     draw();
-    // A project's files are all read at once; only the manager's page reads a folder as it opens.
-    if (open.has(folder) && !isProjectPage(shownFor)) load(true, false);
+    if (open.has(folder)) load(true, false);
   }
 
   // Left and Right in the tree: a folder opened or closed, or the highlight stepped in or out.
@@ -323,9 +323,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // puts the drawer away and opens the file in nvim. The manager's page has no nvim, so its viewer has
   // no Edit. Off the drawer, `view`'s way in, it shows whether the drawer is open or not.
   function read(page: Page, file: FileEntry, fromDrawer = true): void {
-    ports.bridge.readForViewer(page.project.path, file.path).then(
+    ports.bridge.readForViewer(file.path).then(
       (reply) => {
-        if ('refused' in reply) return ports.report(reply.refused);
         if (fromDrawer && shownFor !== page) return;
         const edit = isProjectPage(page) ? () => { if (fromDrawer) close(); ports.openDoc(page, file.path); } : null;
         fileOverlay(file.name, file.path, reply, edit, (url) => ports.bridge.openExternal(url));

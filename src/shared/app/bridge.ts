@@ -150,8 +150,8 @@ export type ProjectClose = { slot: number; name: string; names: PaneName[]; only
 // The settings and the shell main resolved from them, as it answers a read and pushes a change.
 export type LoadedSettings = { settings: Settings; shellCommand: string };
 
-// A path in a Claude screen's message found as a file, with the folder it was found in, if any.
-export type ChatFile = { file: string; folder: string | null };
+// A path in a Claude screen's message found as a file.
+export type ChatFile = { file: string };
 
 export type DashboardBridge = {
   platform: string;
@@ -196,11 +196,12 @@ export type DashboardBridge = {
   openScrollback(slot: number, index: number, text: string): Promise<Handover>;
   // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how.
   openFile(slot: number, index: number, link: FileLink): Promise<Handover>;
-  // The drawer: the project's files and one of them read for its viewer, the newest `count` of the
-  // Claude conversations the app started for it, a rename, and a resume into a new worker pane.
-  // `open` is the folders the tree has open, which the manager's page reads one at a time.
+  // The drawer: the Explorer's rows, the files git sees for quick open, any file read for the viewer,
+  // the newest `count` of the Claude conversations the app started for it, a rename, and a resume into
+  // a new worker pane. `open` is the folders the tree has open, each read as it opens.
   listFiles(projectPath: string, open: readonly string[]): Promise<FileEntry[]>;
-  readForViewer(projectPath: string, file: string): Promise<ViewerReply>;
+  listProjectFiles(projectPath: string): Promise<FileEntry[]>;
+  readForViewer(file: string): Promise<ViewerReply>;
   listSessions(projectPath: string, count: number): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;
   resumeSession(slot: number, id: string): Promise<ResumeReply>;

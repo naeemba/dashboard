@@ -16,3 +16,6 @@
   the viewer opens any file (drawer-decision-6)
 - 2026-12-19 — A file link naming a line opens the viewer on it, centred and lit a moment: it
   opened at the top, and the line a report pointed at had to be found by scrolling
+- 2026-12-20 — Explorer reads a folder at a time and lists every file, the ignored dimmed; the
+  viewer opens any file, the secrets rule gone: asked for, nvim already opened them
+  (drawer-decision-7, drawer-decision-8)

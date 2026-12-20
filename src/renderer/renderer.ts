@@ -583,11 +583,11 @@ function openScrollback(page: Page): void {
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
 
-// Ctrl+P: a project's files in the quick-open box, the Explorer's list, and Enter opens one in its
-// viewer. The keyboard goes back to the page first, so Escape in the viewer returns it there.
+// Ctrl+P: a project's files in the quick-open box, the ones git sees so node_modules never floods it,
+// and Enter opens one in its viewer. The keyboard goes back to the page first, so Escape in the viewer returns it there.
 function openQuickOpen(page: Page): void {
   if (!isProjectPage(page)) return;
-  quickOpen(bridge.listFiles(page.project.path, []), (file) => drawer.view(page, file))
+  quickOpen(bridge.listProjectFiles(page.project.path), (file) => drawer.view(page, file))
     .then((open) => { showPage(activeIndex); open?.(); });
 }
 

@@ -12,23 +12,13 @@ describe('findChatFiles', () => {
   writeFileSync(path.join(worktree, 'new.ts'), '');
   writeFileSync(path.join(project, '.env'), 'SECRET=1');
 
-  it('finds a path in the first folder that holds it, and answers null for none or a secret', async () => {
+  it('finds a path in the first folder that holds it, a .env included, and answers null for none or a folder', async () => {
     expect(await findChatFiles(['src/a.ts', 'new.ts', 'missing.ts', '.env', 'src'], [worktree, project], '/home/me'))
-      .toEqual([
-        { file: path.join(project, 'src', 'a.ts'), folder: project }, { file: path.join(worktree, 'new.ts'), folder: worktree }, null, null, null,
-      ]);
+      .toEqual([{ file: path.join(project, 'src', 'a.ts') }, { file: path.join(worktree, 'new.ts') }, null, { file: path.join(project, '.env') }, null]);
   });
 
-  it('takes an absolute path as it is', async () => {
+  it('takes an absolute path as it is, in none of the folders too', async () => {
     const file = path.join(project, 'src', 'a.ts');
-    expect(await findChatFiles([file], [project], '/home/me')).toEqual([{ file, folder: project }]);
-    expect(await findChatFiles([file], [worktree], '/home/me')).toEqual([{ file, folder: null }]);
-  });
-
-  it('judges a secret from the folder the file is in, not the folders above it', async () => {
-    const nested = path.join(temporaryFolder('chat-file-find-parent-'), '.env.d', 'api');
-    mkdirSync(path.join(nested, 'src'), { recursive: true });
-    writeFileSync(path.join(nested, 'src', 'a.ts'), '');
-    expect(await findChatFiles(['src/a.ts'], [nested], '/home/me')).toEqual([{ file: path.join(nested, 'src', 'a.ts'), folder: nested }]);
+    expect(await findChatFiles([file], [worktree], '/home/me')).toEqual([{ file }]);
   });
 });
