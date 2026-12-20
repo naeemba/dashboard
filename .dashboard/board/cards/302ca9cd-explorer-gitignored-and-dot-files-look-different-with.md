@@ -1,0 +1,17 @@
+---
+id: 302ca9cd-b842-4d41-a5ee-79c765e780da
+title: "Explorer: gitignored and dot files look different, with settings to show or hide each"
+column: Todo
+order: 3
+priority: medium
+parent: null
+createdAt: 2026-12-20T16:03:25.937Z
+updatedAt: 2026-12-20T16:03:25.937Z
+---
+
+Since #670 the Explorer lists every file and dims what git ignores. Want:
+- gitignored entries and dot files (name starting with .) each look distinct from ordinary rows and from each other (e.g. ignored dimmed, dotfiles italic or a muted colour), the way VS Code greys ignored files;
+- two settings, explorer.showIgnored and explorer.showHidden (names to fit the settings file's scheme), both on by default so nothing disappears unexpectedly; each reachable without the mouse: a row in the settings window and an Explorer key that toggles it (a row in src/shared/keys/actions.ts and the help dialog, keys-rule-2).
+- When ignored files are hidden, a folder that is entirely ignored (node_modules, dist) disappears too; .git stays out of the tree as now.
+- The Explorer's whole-project filter (separate card) follows the same two settings.
+Docs: drawer README and a drawer decision for the defaults.
