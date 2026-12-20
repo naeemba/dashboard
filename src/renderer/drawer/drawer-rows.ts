@@ -9,9 +9,8 @@ import { isManagerPath } from '../../shared/manager/manager';
 
 // One line the arrows walk. The tool's heading is drawn by the view and is not a row: there is
 // nothing to press Enter on.
-// A file's depth is where it sits in the tree. Filtered, the list is flat
-// matches, each its name then its folder, quick open's way: from the project's folder, or on the
-// manager's page from the home folder.
+// A file's depth is where it sits in the tree. Filtered, the list is flat matches, each its name then
+// its folder, quick open's way.
 export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
   | { kind: 'file'; file: FileEntry; depth: number }
