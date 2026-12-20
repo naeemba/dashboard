@@ -15,7 +15,8 @@ const runCommand = promisify(execFile);
 //
 // `timeout` kills git after that many milliseconds, for a fetch or a push that would otherwise wait on
 // a dead network for minutes; `environment` is laid over the process's own.
-export type GitOptions = { timeout?: number; environment?: Record<string, string> };
+// `input` is written to the program's standard input, which is closed after it.
+export type GitOptions = { timeout?: number; environment?: Record<string, string>; input?: string };
 
 // The project's hooks are for its code, not for a board commit made beside it: a pre-push `npm test`
 // there is minutes of waiting per card, a post-checkout or post-merge `npm install` a full install.
@@ -88,12 +89,14 @@ export function gitNowOrNull(gitArguments: string[], cwd: string): string | null
 
 // The same for another program: gh and glab asking about pull requests.
 export async function runProgram(program: string, programArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
-  const { stdout } = await runCommand(program, programArguments, {
+  const running = runCommand(program, programArguments, {
     cwd,
     maxBuffer: 64 * 1024 * 1024,
     timeout: options.timeout,
     env: programEnvironment(process.env, await programPath(), options.environment),
   });
+  if (options.input !== undefined) running.child.stdin?.end(options.input);
+  const { stdout } = await running;
   return stdout.trimEnd();
 }
 
