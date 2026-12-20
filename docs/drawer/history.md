@@ -27,3 +27,5 @@
 - 2026-12-20 — A Files view of tabs replaces the viewer over a project's page, each project keeping
   its tabs and where each was scrolled through a restart: the pop-up had to be closed to leave the
   project, and the place found again on return (drawer-decision-10)
+- 2026-12-20 — Explorer lists each folder's folders before its files, by name case ignored with
+  numbers in natural order, as VS Code does: the files led and buried the folders under them

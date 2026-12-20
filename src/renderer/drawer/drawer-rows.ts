@@ -4,6 +4,7 @@ import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
+import { treeOrder } from './tree-order';
 
 // What the drawer lists and what a key does in it. drawer-view.ts puts it on screen; every rule with a
 // branch is here so it has a test.
@@ -27,22 +28,22 @@ export function sessionDetail(session: SessionRecord, projectPath: string): stri
   return session.directory === projectPath ? 'project' : baseName(session.directory);
 }
 
-// The files as a tree: at each level its files, in the order they came (each folder's README first),
-// then its folders by name, an open one followed by what is in it. A folder is one a file's path runs
-// through or one listed as a folder, listed before what is in it is read; it is dimmed as its own
-// entry is, when git ignores it.
+// The files as a tree: at each level its folders, an open one followed by what is in it, then its
+// files, each group in treeOrder. A folder is one a file's path runs through or one listed as a folder,
+// listed before what is in it is read; it is dimmed as its own entry is, when git ignores it.
 export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>): DrawerRow[] {
   const ignored = new Set(files.filter((file) => file.ignored === true).map((file) => file.name));
   const rows: DrawerRow[] = [];
   function walk(prefix: string, depth: number): void {
     const inside = files.filter((file) => file.name.startsWith(prefix)).map((file) => ({ file, rest: file.name.slice(prefix.length) }));
-    for (const { file, rest } of inside) if (!rest.includes('/') && file.folder !== true) rows.push({ kind: 'file', file, depth });
     const folders = [...new Set(inside.filter(({ file, rest }) => rest.includes('/') || file.folder === true).map(({ rest }) => rest.split('/')[0]))];
-    for (const name of folders.sort((one, other) => one.localeCompare(other))) {
+    for (const name of folders.sort(treeOrder)) {
       const folder = prefix + name;
       rows.push({ kind: 'folder', path: folder, name, depth, open: open.has(folder), ...(ignored.has(folder) && { ignored: true as const }) });
       if (open.has(folder)) walk(`${folder}/`, depth + 1);
     }
+    const here = inside.filter(({ file, rest }) => !rest.includes('/') && file.folder !== true);
+    for (const { file } of here.sort((one, other) => treeOrder(one.rest, other.rest))) rows.push({ kind: 'file', file, depth });
   }
   walk('', 0);
   return rows;

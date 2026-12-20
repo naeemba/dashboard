@@ -21,8 +21,8 @@ const GIT_FOLDER = '.git';
 
 const rowName = (base: string, file: string): string => path.relative(base, file).split(path.sep).join('/');
 
-// The order the rows print in: by folder, each folder's README before the rest of it, so the index of a
-// feature leads the feature.
+// Quick open's order, and the one a filter's tied matches keep: by folder, each folder's README before
+// the rest of it, so the index of a feature leads the feature.
 export function fileOrder(one: string, other: string): number {
   const key = (name: string): string => name.replace(/(^|\/)README\.md$/i, '$1');
   return key(one).localeCompare(key(other));

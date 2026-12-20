@@ -15,7 +15,7 @@ const none = new Set<string>();
 describe('drawerRows', () => {
   it('lists the files on Explorer, and the sessions then Load more on Sessions', () => {
     const sessions = { rows: [session('dashboard-2')], more: true };
-    expect(drawerRows('explorer', files, none, sessions, '', PROJECT).map((row) => row.kind)).toEqual(['file', 'folder']);
+    expect(drawerRows('explorer', files, none, sessions, '', PROJECT).map((row) => row.kind)).toEqual(['folder', 'file']);
     expect(drawerRows('sessions', files, none, sessions, '', PROJECT).map((row) => row.kind)).toEqual(['session', 'more']);
     expect(drawerRows('sessions', files, none, { rows: [], more: false }, '', PROJECT)).toEqual([]);
   });
@@ -74,25 +74,25 @@ describe('fileTree', () => {
   const shape = (rows: DrawerRow[]): string[] => rows.map((row) => (row.kind === 'folder'
     ? `${row.depth}:${row.name}/${row.open ? '-' : '+'}` : row.kind === 'file' ? `${row.depth}:${row.file.name.split('/').pop()}` : row.kind));
 
-  it("lists each level's files, then its folders by name, closed until opened", () => {
-    expect(shape(fileTree(tree, none))).toEqual(['0:README.md', '0:app/+', '0:board/+']);
+  it("lists each level's folders, closed until opened, then its files", () => {
+    expect(shape(fileTree(tree, none))).toEqual(['0:app/+', '0:board/+', '0:README.md']);
     expect(shape(fileTree(tree, new Set(['board', 'board/old'])))).toEqual(
-      ['0:README.md', '0:app/+', '0:board/-', '1:README.md', '1:z.md', '1:old/-', '2:a.md']);
+      ['0:app/+', '0:board/-', '1:old/-', '2:a.md', '1:README.md', '1:z.md', '0:README.md']);
   });
 
   it('keeps a folder inside a closed one hidden even when it is open', () => {
-    expect(shape(fileTree(tree, new Set(['board/old'])))).toEqual(['0:README.md', '0:app/+', '0:board/+']);
+    expect(shape(fileTree(tree, new Set(['board/old'])))).toEqual(['0:app/+', '0:board/+', '0:README.md']);
   });
 
   it('opens and steps in on Right, closes and steps out on Left', () => {
     const closed = fileTree(tree, none);
-    expect(treeStep(closed, 2, 'right')).toEqual({ toggle: 'board', highlight: 2 });
+    expect(treeStep(closed, 1, 'right')).toEqual({ toggle: 'board', highlight: 1 });
     const opened = fileTree(tree, new Set(['board']));
-    expect(treeStep(opened, 2, 'right')).toEqual({ toggle: null, highlight: 3 });
-    expect(treeStep(opened, 2, 'left')).toEqual({ toggle: 'board', highlight: 2 });
-    expect(treeStep(opened, 4, 'left')).toEqual({ toggle: null, highlight: 2 });
-    expect(treeStep(opened, 0, 'left')).toEqual({ toggle: null, highlight: 0 });
-    expect(treeStep(opened, 0, 'right')).toEqual({ toggle: null, highlight: 0 });
+    expect(treeStep(opened, 1, 'right')).toEqual({ toggle: null, highlight: 2 });
+    expect(treeStep(opened, 1, 'left')).toEqual({ toggle: 'board', highlight: 1 });
+    expect(treeStep(opened, 4, 'left')).toEqual({ toggle: null, highlight: 1 });
+    expect(treeStep(opened, 5, 'left')).toEqual({ toggle: null, highlight: 5 });
+    expect(treeStep(opened, 5, 'right')).toEqual({ toggle: null, highlight: 5 });
   });
 
   it("lists a folder entry before anything in it is read, and Right on it open stays put", () => {
@@ -101,7 +101,7 @@ describe('fileTree', () => {
     expect(shape(rows)).toEqual(['0:.claude/-', '0:.dashboard/+']);
     expect(treeStep(rows, 0, 'right')).toEqual({ toggle: null, highlight: 0 });
     const read = [...manager, { path: '/h/.claude/CLAUDE.md', name: '.claude/CLAUDE.md' }, { path: '/h/.claude/rules', name: '.claude/rules', folder: true as const }];
-    expect(shape(fileTree(read, new Set(['.claude'])))).toEqual(['0:.claude/-', '1:CLAUDE.md', '1:rules/+', '0:.dashboard/+']);
+    expect(shape(fileTree(read, new Set(['.claude'])))).toEqual(['0:.claude/-', '1:rules/+', '1:CLAUDE.md', '0:.dashboard/+']);
     expect(drawerRows('explorer', read, none, { rows: [], more: false }, 'claude', '').map((row) => row.kind === 'match' && row.match.item.name)).toEqual(['.claude/CLAUDE.md']);
   });
 
@@ -144,8 +144,8 @@ describe('revealedFolders', () => {
 describe('rowIndexOf', () => {
   it('finds the file or folder row a match names, or -1 while its folder is still being read', () => {
     const tree = fileTree([...files, { path: '/w/out', name: 'out', folder: true }], new Set(['docs']));
-    expect(rowIndexOf(tree, 'docs/decisions.md')).toBe(2);
-    expect(rowIndexOf(tree, 'out')).toBe(3);
+    expect(rowIndexOf(tree, 'docs/decisions.md')).toBe(1);
+    expect(rowIndexOf(tree, 'out')).toBe(2);
     expect(rowIndexOf(tree, 'src/main.ts')).toBe(-1);
   });
 });
@@ -155,7 +155,7 @@ describe('landedHighlight', () => {
   it('follows the row sought to where the rows moved it, the whole list having landed or a reveal read', () => {
     const landed = [match('src/cart/index.ts'), match('test/cart-fixture.ts'), match('src/cart/cart.ts')];
     expect(landedHighlight(landed, 'src/cart/cart.ts', 1)).toEqual({ highlighted: 2, found: true });
-    expect(landedHighlight(fileTree(files, new Set(['docs'])), 'docs/decisions.md', 0)).toEqual({ highlighted: 2, found: true });
+    expect(landedHighlight(fileTree(files, new Set(['docs'])), 'docs/decisions.md', 0)).toEqual({ highlighted: 1, found: true });
   });
 
   it('keeps the highlight where it was, inside the rows, when the row sought is not there or none is', () => {
