@@ -1,14 +1,15 @@
 ---
 id: 91993697-7732-4c32-a1b6-7d72621ff403
 title: The Explorer's filter searches the whole project, not only the folders already open
-column: Review
-order: 2
+column: Done
+order: 577
 priority: medium
 parent: null
 branch: the-explorer-s-filter-searches-the-whole-pr
 pullRequest: 675
 createdAt: 2026-12-20T16:03:01.463Z
-updatedAt: 2026-12-20T20:26:16.562Z
+updatedAt: 2026-12-20T20:27:43.842Z
+finishedAt: 2026-12-20T20:27:43.842Z
 ---
 
 Since #670 the Explorer reads a folder at a time, so its filter only finds files in folders the person has opened: a file in a closed folder never shows up.
@@ -31,3 +32,7 @@ Review loop converged in 2 rounds, ready to merge. Round 1 fixed 6 findings: the
 <!-- comment 2026-12-20T20:26:16.562Z -->
 
 Per the user's decision, the filter now searches quick open's list (projectFiles): node_modules/, out/ and other ignored paths never match. The non-git-folder fallback stays and leaves ignored files out too. drawer-decision-9, the drawer README, history and the root README say so. Merged main (#677 Files view) by hand: a revealed match opens in the Files view. pnpm check passed. Second review loop: 1 round, 3 low/nit findings, all fixed (a pending reveal no longer steals the highlight 215ea381d; dead folder icon dropped df34facba; PR description rewritten). CI is green on df34facba. Ready to merge.
+
+<!-- comment 2026-12-20T20:27:43.763Z -->
+
+Pull request #675 merged: The Explorer's filter searches the whole project, not only the folders already open https://github.com/naeemba/dashboard/pull/675
