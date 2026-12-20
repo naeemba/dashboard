@@ -8,6 +8,7 @@ import {
 } from './nvim-remote';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 
 describe('nvimFromOutput', () => {
   it('takes the path the shell printed', () => {
@@ -174,12 +175,12 @@ describe('a hand-over that does not reach nvim', () => {
   });
 
   // Before the next: a shell that finds nvim is remembered for the rest of the file, one that finds none is not.
-  it.skipIf(process.platform === 'win32')('refuses when nvim is not on your PATH', async () => {
+  posixCommandsOnly('refuses when nvim is not on your PATH', async () => {
     expect(await openFileInEditor(editor(shell('no-nvim', 'exit 0')), '/etc/hosts'))
       .toEqual({ refused: 'nvim is not on your PATH, so there is nowhere to open hosts' });
   });
 
-  it.skipIf(process.platform === 'win32')('fails when the file it hands over cannot be written', async () => {
+  posixCommandsOnly('fails when the file it hands over cannot be written', async () => {
     const answer = await openScrollback(editor(shell('has-nvim', 'echo /bin/true'), 1, '/nowhere/at/all'), 1, 'text');
     expect(answer).toMatchObject({ failed: expect.stringMatching(/^could not write the scrollback: /) });
   });

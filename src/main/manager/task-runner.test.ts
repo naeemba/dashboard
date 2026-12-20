@@ -6,6 +6,7 @@ import type { TaskResult } from '../../shared/manager/tasks';
 import { taskRunner } from './task-runner';
 import { temporaryFolders } from '../command/pane-temporary';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 
 describe('taskRunner', () => {
   it('drops a run whose scope check was overtaken by a cancel, telling each row once', async () => {
@@ -47,7 +48,7 @@ describe('taskRunner', () => {
 
   // A task is no pane, so nothing else hands it a temporary folder: it runs in one of its own, gone
   // when it ends.
-  it.skipIf(process.platform === 'win32')('runs each task with TMPDIR at a folder of its own, removed at its end', async () => {
+  posixCommandsOnly('runs each task with TMPDIR at a folder of its own, removed at its end', async () => {
     const sent: TaskResult[] = [];
     const root = temporaryFolder('task-runner-');
     const folders = temporaryFolders(root);
