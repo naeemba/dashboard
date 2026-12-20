@@ -184,9 +184,10 @@ type DrawerKey = 'close' | 'clear' | 'tool' | 'show' | 'next' | 'previous' | 'ac
 
 // What a keystroke in the drawer does. The drawer's own key closes it and a tool's key does what
 // drawerToggle says, both read before the modifier guard because they are modified keys (keys-rule-1);
-// so are Explorer's keys for what it lists, `isShow`, and Tab, which would drop focus into the pane behind. F2 renames only a session: a file's name is
-// its path. Left and Right walk the tree only while the filter is empty: with text in it the files are
-// a flat list and the arrows move the caret, and Escape empties it rather than closing the drawer.
+// so are Explorer's own keys for what it lists, and Tab, which would drop focus into the pane behind.
+// F2 renames only a session: a file's name is its path. Left and Right walk the tree only while the
+// filter is empty: with text in it the files are a flat list and the arrows move the caret, and Escape
+// empties it rather than closing the drawer.
 type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow?: boolean };
 export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering, isShow }: DrawerKeyFlags): DrawerKey {
   if (isToggle) return 'close';
