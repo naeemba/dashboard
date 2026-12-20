@@ -50,7 +50,7 @@ const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: 
     keys: '↑↓ choose · Enter resumes · F2 renames · Escape closes',
   },
   explorer: {
-    icon: 'folder', filter: 'Filter files', ...FILE_LIST_EMPTY, empty: 'No files here',
+    icon: 'folder', filter: 'Filter files', empty: 'No files here', unmatched: FILE_LIST_EMPTY.unmatched,
     keys: '↑↓ choose · ←→ fold · Enter opens · Escape closes',
   },
 };

@@ -64,8 +64,7 @@ export type ChatViewOptions = {
   onWaiting(): void;
   // Puts the page's nvim in front, starting it if it is not running: the editor key's last step.
   showEditor(): void;
-  // A file link: the file main found, in the viewer, read as a file of `folder` (the project's when null),
-  // on the link's line when it names one.
+  // A file link: the file main found, in the viewer, on the link's line when it names one.
   openFile(file: string, line?: number): void;
   // A pane link or a workers popup row: lands on that pane's page and focuses it, or says it is closed.
   goToPane(id: string): void;
