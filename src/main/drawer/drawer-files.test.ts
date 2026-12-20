@@ -158,6 +158,12 @@ describe('readForViewer', () => {
     expect(await readForViewer(path.join(project, 'sub'))).toHaveProperty('unshown');
   });
 
+  it('says a pipe has nothing to show rather than waiting on it', async () => {
+    const project = temporaryFolder('drawer-read-');
+    execFileSync('mkfifo', [path.join(project, 'pipe')]);
+    expect(await readForViewer(path.join(project, 'pipe'))).toEqual({ unshown: 'This is a pipe, a socket or a device, not a file, so it has nothing to show.' });
+  });
+
   it('reads any other text as it is, with no images looked for', async () => {
     const project = temporaryFolder('drawer-read-');
     writeFileSync(path.join(project, 'a.png'), 'png');
