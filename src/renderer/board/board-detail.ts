@@ -60,6 +60,17 @@ export function walkStep(
   return next === at && keys[at] === highlighted ? null : next;
 }
 
+// Down starts from the first row whose bottom is under the dialog's top, Up from the last whose top
+// is above its bottom: either way on screen, or past it in the arrow's direction. -1 for none.
+export function startOnScreen(
+  rows: readonly { top: number; bottom: number }[],
+  top: number,
+  bottom: number,
+  step: 1 | -1,
+): number {
+  return step === 1 ? rows.findIndex((row) => row.bottom > top) : rows.findLastIndex((row) => row.top < bottom);
+}
+
 // What the dialog leaves behind: the card to select, and the box the key that closed it asked for on
 // the board. The trail and the title are read here and written on the board, so `c` and `t` in here
 // are ways out rather than boxes of their own — two boxes committing on different keys is the thing
@@ -321,12 +332,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         case 'ArrowDown':
         case 'ArrowUp': {
           const { top, bottom } = dialog.getBoundingClientRect();
-          // Down starts from the first row whose bottom is under the dialog's top, Up from the last
-          // whose top is above its bottom: either way on screen, or past it in the arrow's direction.
-          const onScreen = key === 'ArrowDown'
-            ? stops.findIndex((each) => each.element.getBoundingClientRect().bottom > top)
-            : stops.findLastIndex((each) => each.element.getBoundingClientRect().top < bottom);
-          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, key === 'ArrowDown' ? 1 : -1, onScreen);
+          const step = key === 'ArrowDown' ? 1 : -1;
+          const rows = stops.map((each) => each.element.getBoundingClientRect());
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, step, startOnScreen(rows, top, bottom, step));
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
           if (next === null) return;

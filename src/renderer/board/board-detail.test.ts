@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { walkStep } from './board-detail';
+import { startOnScreen, walkStep } from './board-detail';
 
 const keys = ['field:Branch', 'notes:link:0', 'child:a', 'child:b'];
 
@@ -29,5 +29,25 @@ describe('walkStep', () => {
   it('walks on from where a removed row was', () => {
     expect(walkStep(['field:Branch', 'notes:link:0', 'child:b'], 'child:a', 2, -1, 0)).toBe(1);
     expect(walkStep(['field:Branch', 'notes:link:0', 'child:b'], 'child:a', 2, 1, 0)).toBe(2);
+  });
+});
+
+describe('startOnScreen', () => {
+  const rows = [{ top: -50, bottom: -10 }, { top: 100, bottom: 140 }, { top: 900, bottom: 940 }];
+
+  // Up halfway down a long note stays on the row in view, never jumps to the one below it.
+  it('starts on the row in view, whichever way the arrow goes', () => {
+    expect(startOnScreen(rows, 0, 500, 1)).toBe(1);
+    expect(startOnScreen(rows, 0, 500, -1)).toBe(1);
+  });
+
+  // Paged into a long note with no link in view: each arrow takes the nearest row its own way.
+  it('starts past the window in the arrow\'s direction when no row is in view', () => {
+    expect(startOnScreen(rows, 200, 500, 1)).toBe(2);
+    expect(startOnScreen(rows, 200, 500, -1)).toBe(1);
+  });
+
+  it('finds nothing up when every row is below the window', () => {
+    expect(startOnScreen(rows.slice(2), 0, 500, -1)).toBe(-1);
   });
 });
