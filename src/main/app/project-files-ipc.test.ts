@@ -16,7 +16,7 @@ function wired() {
   const changes = { seen: () => undefined, wrote: (_path: string, _board: unknown, write: () => void) => write() } as unknown as BoardChanges;
   const synced: string[] = [];
   const boardSync = { sync: async (path: string) => { synced.push(path); } };
-  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: 'approved' }));
+  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }));
   return { table, told, synced, projectPath };
 }
 
@@ -31,7 +31,7 @@ describe('registerProjectFiles', () => {
 
   it('reads the board with its cards\' pull request glyphs', async () => {
     const { table, projectPath } = wired();
-    expect(await table.invoke('local', 'board:read', [projectPath])).toMatchObject({ pullRequestStatuses: { card: 'approved' } });
+    expect(await table.invoke('local', 'board:read', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } } });
   });
 
   it('sends a board the screen wrote to origin behind the write', async () => {

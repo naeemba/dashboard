@@ -168,8 +168,8 @@ export function createBoardView(options: BoardOptions): BoardView {
   // nothing about work under way on a branch. A map rather than a scan per card: renderCard runs for
   // every card on the board on every keystroke — the same reason age.ts builds its formatter once.
   let inFlight = new Map<string, WorktreeEntry>();
-  // Each card's pull request glyph, from main with the board it was read with.
-  let pullRequestStatuses: BoardShown['pullRequestStatuses'] = {};
+  // Each card's pull request glyph and address, from main with the board it was read with.
+  let pullRequests: BoardShown['pullRequests'] = {};
   // Drag and drop: card-dragging.ts.
   const dragging = createCardDragging({
     busy,
@@ -237,7 +237,7 @@ export function createBoardView(options: BoardOptions): BoardView {
     const boardRead = options.bridge.readBoard(options.projectPath);
     try {
       const read = await boardRead;
-      pullRequestStatuses = read.pullRequestStatuses;
+      pullRequests = read.pullRequests;
       next = fresh ? loadBoard(state, read.board) : reloadBoard(state, read.board);
       // The old file is still on disk under this name, so the cards are not gone — just not shown.
       if (read.brokenFiles.length > 0) message = `Damaged board files kept as ${read.brokenFiles.join(', ')}`;
@@ -451,7 +451,7 @@ export function createBoardView(options: BoardOptions): BoardView {
       // The number goes into the box bare: you type 14, and flightParts is what puts the # back.
       item.append(renderEditor(editing, String(card[editing] ?? '')));
     } else {
-      const flight = flightLine(card, pullRequestStatuses[card.id]);
+      const flight = flightLine(card, pullRequests[card.id]?.status);
       if (flight !== '') {
         item.append(labelled('p', 'board-flight', card.pullRequest === undefined ? 'branch' : 'pullRequest', flight));
       }

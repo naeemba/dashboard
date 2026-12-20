@@ -11,7 +11,7 @@ import type { ChatEvent, ImageType } from '../chat/chat-transcript';
 import type { ScannedWorktree } from '../ship/git-worktrees';
 import type { Board } from '../board/board';
 import type { ColumnEntry } from '../board/column-entry';
-import type { PullRequestStatus } from '../board/pull-request-status';
+import type { PullRequestShown } from '../board/pull-request-status';
 import type { MarketName, MarketsSnapshot } from '../markets/markets';
 import type { PaneUse } from '../panes/pane-reading';
 import type { PaneName } from '../panes/close-refusal';
@@ -86,7 +86,7 @@ export type ChatSessions = { current: string | null; sessions: Pick<SDKSessionIn
 export type BoardRead = { board: Board; brokenFiles: string[] };
 // What the board screen reads: the above, and each card's pull request glyph by id, for the cards
 // that have one (pull-request-status.ts).
-export type BoardShown = BoardRead & { pullRequestStatuses: Record<string, PullRequestStatus> };
+export type BoardShown = BoardRead & { pullRequests: Record<string, PullRequestShown> };
 
 // What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
 // says as a notice (the manager has no nvim); or something broke, which it says as an error. A failure

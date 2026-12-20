@@ -5,6 +5,10 @@ import { flightParts, type Card } from './board';
 // drawn here. The help's board blurb and docs/board/README.md name the same glyphs.
 export type PullRequestStatus = 'running' | 'failed' | 'approved' | 'mergeable' | 'merged';
 
+// What main knows of a card's pull request: its glyph, null when it has nothing to say, and its
+// address on the forge, null for a merged card known only from its trail after a restart.
+export type PullRequestShown = { status: PullRequestStatus | null; url: string | null };
+
 const PULL_REQUEST_GLYPHS: Record<PullRequestStatus, string> = {
   running: '◌',
   failed: '✗',
@@ -13,7 +17,16 @@ const PULL_REQUEST_GLYPHS: Record<PullRequestStatus, string> = {
   merged: '◆',
 };
 
+// The glyph's words, for the card's window, which has the room to say them.
+export const PULL_REQUEST_WORDS: Record<PullRequestStatus, string> = {
+  running: 'checks running',
+  failed: 'checks failed',
+  approved: 'approved',
+  mergeable: 'ready to merge',
+  merged: 'merged',
+};
+
 // The card's branch, pull request and that pull request's glyph, as one line; empty when it has none.
-export function flightLine(card: Card, status: PullRequestStatus | undefined): string {
-  return [...flightParts(card), ...(status === undefined ? [] : [PULL_REQUEST_GLYPHS[status]])].join(' · ');
+export function flightLine(card: Card, status: PullRequestStatus | null | undefined): string {
+  return [...flightParts(card), ...(status ? [PULL_REQUEST_GLYPHS[status]] : [])].join(' · ');
 }

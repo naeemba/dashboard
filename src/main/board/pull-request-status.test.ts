@@ -58,24 +58,33 @@ function boardOf(...cards: Partial<Card>[]): Board {
 describe('pullRequestStatuses', () => {
   it('tells a change apart from the same answer again', () => {
     const statuses = pullRequestStatuses();
-    expect(statuses.record('/p', 'fix-login', 'running')).toBe(true);
-    expect(statuses.record('/p', 'fix-login', 'running')).toBe(false);
-    expect(statuses.record('/p', 'fix-login', 'failed')).toBe(true);
+    const url = 'https://github.com/o/r/pull/12';
+    expect(statuses.record('/p', 'fix-login', { status: 'running', url })).toBe(true);
+    expect(statuses.record('/p', 'fix-login', { status: 'running', url })).toBe(false);
+    expect(statuses.record('/p', 'fix-login', { status: 'failed', url })).toBe(true);
+    expect(statuses.record('/p', 'fix-login', { status: 'failed', url: `${url}3` })).toBe(true);
     expect(statuses.record('/p', 'other', null)).toBe(false);
   });
 
   // The merged card is never asked about again, so after a restart only its trail says merged.
   it('gives each card its branch\'s glyph, and merged from the trail without asking', () => {
     const statuses = pullRequestStatuses();
-    statuses.record('/p', 'fix-login', 'approved');
-    statuses.record('/q', 'other', 'failed');
+    const url = 'https://github.com/o/r/pull/12';
+    statuses.record('/p', 'fix-login', { status: 'approved', url });
+    statuses.record('/p', 'quiet', { status: null, url });
+    statuses.record('/q', 'other', { status: 'failed', url });
     const board = boardOf(
       { branch: 'fix-login', pullRequest: 12 },
       { branch: 'other', pullRequest: 13 },
       { branch: 'done', pullRequest: 12, comments: [{ body: pullRequestComment(pull({}, 'MERGED')) }] },
       {},
+      { branch: 'quiet', pullRequest: 14 },
     );
-    expect(statuses.of('/p', board)).toEqual({ 'card-0': 'approved', 'card-2': 'merged' });
+    expect(statuses.of('/p', board)).toEqual({
+      'card-0': { status: 'approved', url },
+      'card-2': { status: 'merged', url: null },
+      'card-4': { status: null, url },
+    });
   });
 });
 
