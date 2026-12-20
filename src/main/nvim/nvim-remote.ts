@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { locateCommand, taskArguments } from '../../shared/panes/shell';
@@ -259,18 +259,12 @@ export function openScrollback(editor: EditorTarget, index: number, text: string
 
 // A file already on disk: a path a pane printed, which main has found. The renderer starts nvim the
 // moment you pick the path, so the wait is the scrollback's.
-export async function openFileInEditor(
+export function openFileInEditor(
   editor: EditorTarget,
   file: string,
   line?: number,
   column?: number,
 ): Promise<Handover> {
-  // nvim's `:drop` on a pipe waits in open() for a writer and ignores SIGTERM meanwhile, freezing the
-  // page's editor with every buffer in it. A folder stays allowed: nvim lists it.
-  const stats = await stat(file).catch(() => null);
-  if (stats !== null && !stats.isFile() && !stats.isDirectory()) {
-    return { refused: `${path.basename(file)} is a pipe, a socket or a device, not a file, so nvim cannot open it` };
-  }
   return handToEditor(editor, path.basename(file), async () => null,
     (socket) => [openFileArguments(socket, file, line, column)]);
 }

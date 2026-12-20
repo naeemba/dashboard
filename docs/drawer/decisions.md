@@ -281,5 +281,6 @@ nothing and refused the files they asked to see.
 A path that is not a regular file, a pipe, socket or device, comes back as one
 line saying it has nothing to show, beside the binary and over 2 MB lines
 drawer-decision-6 named: reading a pipe would wait on its writer forever.
-Its Edit row is refused too, in `openFileInEditor`, so every door to nvim
-refuses it: nvim's `:drop` on a pipe hangs the page's editor the same way.
+Its Edit row is refused too: only a regular file reaches nvim, since
+`firstFile` in `file-open.ts` keeps a path only when it is one, and the Edit
+row goes through it like every other door to nvim.

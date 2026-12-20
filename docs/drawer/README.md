@@ -92,7 +92,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a binary file, one over 2 MB, or a pipe, socket or device, when you
   press Enter, then the viewer shows one line saying it cannot be shown and
   why; its Edit row still opens it in nvim, except a pipe, socket or device,
-  which Edit refuses: nvim would wait on it forever.
+  which Edit refuses: only a regular file reaches nvim (`firstFile`).
 - Given a YAML or JSON file row, when you press Enter, then it is shown
   highlighted: keys, strings, numbers, booleans, null and YAML comments each in
   their colour; JSON pretty-printed with a two-space indent and unnumbered, YAML
