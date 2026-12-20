@@ -107,7 +107,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   click it, then its tab in the Files view opens on that line, centred, with the folds that
   hid it opened, and lights it a moment; the arrows and Enter start on the fold
   the line heads or sits in, else the last one shown above it. A markdown file,
-  a pretty-printed JSON one or a line past the end opens at the top.
+  a pretty-printed JSON one or a line past the end opens at the top. A tab
+  restored scrolled down starts the keys on the Edit row, so the first Down
+  walks from the top of the file.
 - Given a `.png`, `.jpg`, `.gif` or `.webp` file, when you press Enter, then the
   viewer shows the image, no wider than the window.
 - Given a binary file, one over 2 MB, or a pipe, socket or device, when you

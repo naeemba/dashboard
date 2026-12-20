@@ -22,7 +22,9 @@ export function dataOverlay(
   const hasFolds = view.folds.size > 0;
   const target = revealedLine(view, startClosed(view), line);
   let closed = target.closed;
-  let current: DataRow | null = edit === null ? target.row : 'edit';
+  // A linked line starts the keys on its fold, so the first arrow walks from there; the Edit row is
+  // one Up away.
+  let current: DataRow | null = edit === null || (target.line !== null && target.row !== null) ? target.row : 'edit';
 
   const keysLine = dataKeysLine(hasFolds, edit !== null, host.closes) + (extra === undefined ? '' : ` · ${extra.binding} ${extra.label}`);
   const top = edit === null ? keysRow(keysLine) : editRow(name, keysLine);
