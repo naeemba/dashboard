@@ -84,8 +84,8 @@ export type ChatSessions = { current: string | null; sessions: Pick<SDKSessionIn
 // file — was moved to by this read, and empty when nothing needed salvaging, including the ordinary case
 // of no board yet.
 export type BoardRead = { board: Board; brokenFiles: string[] };
-// What the board screen reads: the above, and each card's pull request glyph by id, for the cards
-// that have one (pull-request-status.ts).
+// What the board screen reads: the above, and each card's pull request glyph and address by id, for
+// the cards that have one (pull-request-status.ts).
 export type BoardShown = BoardRead & { pullRequests: Record<string, PullRequestShown> };
 
 // What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
