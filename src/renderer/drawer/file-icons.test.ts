@@ -13,6 +13,8 @@ describe('fileLook', () => {
   it('gives a name with no extension the plain file, uncoloured', () => {
     expect(fileLook('bin')).toEqual({ icon: 'file', colour: null });
     expect(fileLook('archive.unknown')).toEqual({ icon: 'file', colour: null });
+    expect(fileLook('constructor')).toEqual({ icon: 'file', colour: null });
+    expect(fileLook('x.__proto__')).toEqual({ icon: 'file', colour: null });
   });
 
   it('reads a dotfile with no extension as configuration, and .env as a secret', () => {

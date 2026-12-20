@@ -19,11 +19,11 @@ const SECRET: FileLook = { icon: 'fileKey', colour: 'red' };
 const PLAIN: FileLook = { icon: 'file', colour: null };
 
 // Whole names, lower-cased, read before the extension: a lock file's extension says JSON or YAML.
-const BY_NAME: Record<string, FileLook> = {
+const BY_NAME = new Map<string, FileLook>(Object.entries({
   'package-lock.json': LOCK, 'pnpm-lock.yaml': LOCK,
   makefile: CONFIG, dockerfile: CONFIG, containerfile: CONFIG, justfile: CONFIG, procfile: CONFIG,
   license: TEXT, licence: TEXT, changelog: TEXT, readme: TEXT,
-};
+}));
 
 const EXTENSIONS: [FileLook, string[]][] = [
   [CODE, ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'py', 'rb', 'go', 'rs', 'java', 'kt', 'swift', 'c', 'h', 'cc',
@@ -38,13 +38,13 @@ const EXTENSIONS: [FileLook, string[]][] = [
   [SECRET, ['pem', 'key', 'crt', 'p12']],
   [LOCK, ['lock']],
 ];
-const BY_EXTENSION: Record<string, FileLook> = Object.fromEntries(
-  EXTENSIONS.flatMap(([look, extensions]) => extensions.map((extension) => [extension, look])),
+const BY_EXTENSION = new Map<string, FileLook>(
+  EXTENSIONS.flatMap(([look, extensions]) => extensions.map((extension) => [extension, look] as const)),
 );
 
 export function fileLook(name: string): FileLook {
   const lower = name.toLowerCase();
-  const named = BY_NAME[lower];
+  const named = BY_NAME.get(lower);
   if (named) return named;
   // `.env`, `.env.local`: what a key is kept in, whatever follows the name.
   if (/^\.env(\.|$)/.test(lower)) return SECRET;
@@ -52,5 +52,5 @@ export function fileLook(name: string): FileLook {
   const dot = lower.lastIndexOf('.');
   // A dotfile with no extension of its own, `.gitignore` or `.npmrc`, configures a tool.
   if (dot === 0) return CONFIG;
-  return (dot > 0 && BY_EXTENSION[lower.slice(dot + 1)]) || PLAIN;
+  return (dot > 0 && BY_EXTENSION.get(lower.slice(dot + 1))) || PLAIN;
 }
