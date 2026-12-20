@@ -234,7 +234,11 @@ describe('drawerKey', () => {
 
   it("hands a tool's key, modified, to drawerToggle", () => {
     expect(drawerKey('F', fileRow, { modified: true, isToggle: false, isTool: true, filtering: false, isShow: false })).toBe('tool');
+  });
+
+  it("hands Explorer's own keys, modified, to the show toggle while filtering", () => {
     expect(drawerKey('.', fileRow, { modified: true, isToggle: false, isTool: false, filtering: true, isShow: true })).toBe('show');
+    expect(drawerKey('Tab', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false, isShow: true })).toBe('show');
   });
 
   it('leaves every other modified key alone, and keeps Tab from leaving the drawer', () => {
