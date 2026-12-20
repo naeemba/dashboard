@@ -559,7 +559,6 @@
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .overlay[hidden],
 .overlay-dialog[hidden],
-.card-detail-comment[hidden],
 .settings-row[hidden],
 .settings-swatch[hidden],
 .filter-row[hidden],

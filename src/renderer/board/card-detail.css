@@ -41,18 +41,14 @@
   user-select: text;
 }
 
-/* The priority's colour, the same one its stripe has on the board (board.css). */
+/* The priority's colour, the one its stripe has on the board (board.css sets --priority). */
 .card-detail-chip {
   padding: 1px 8px;
   border: 1px solid currentcolor;
   border-radius: 999px;
   font-size: 12px;
+  color: var(--priority);
 }
-
-.card-detail-priority-urgent { color: var(--brightRed); }
-.card-detail-priority-high { color: var(--yellow); }
-.card-detail-priority-medium { color: var(--blue); }
-.card-detail-priority-low { color: var(--muted); }
 
 .card-detail-section {
   margin: 20px 0 8px;
@@ -74,14 +70,6 @@
 
 .card-detail-markdown > :last-child {
   margin-bottom: 0;
-}
-
-.card-detail-dialog a {
-  color: var(--blue);
-}
-
-.card-detail-dialog a:hover {
-  color: var(--brightBlue);
 }
 
 .card-detail-stop {
@@ -142,4 +130,10 @@
 .card-detail-child-where {
   flex: 0 0 auto;
   color: var(--muted);
+}
+
+/* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.card-detail-fields[hidden],
+.card-detail-comment[hidden] {
+  display: none;
 }

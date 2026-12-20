@@ -9,8 +9,9 @@ import {
   type Selection,
 } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
-import { relativeAge } from '../../shared/app/age';
-import { clampIndex } from '../../shared/app/clamp-index';
+import { localTime, relativeAge } from '../../shared/app/age';
+import { failureText } from '../../shared/errors/failure';
+import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { renderMarkdown } from '../chat/chat-markdown';
 import { cardFields, type CardField, type CardFieldAction } from './card-fields';
 import { openOverlay } from '../app/overlay';
@@ -39,6 +40,17 @@ export type CardDetailOptions = {
   openLink(url: string): void;
   onNotice(message: string): void;
 };
+
+// Where an arrow moves the highlight among the rows `keys` names: the first row from none, the next
+// or previous one from the highlighted row, or from where it was when a write has removed it. Null
+// when there is nowhere further to go, so the key scrolls the dialog instead.
+export function walkStep(keys: readonly string[], highlighted: string | null, previous: number, step: 1 | -1): number | null {
+  if (keys.length === 0) return null;
+  if (highlighted === null) return 0;
+  const at = heldIndex(keys, highlighted, previous);
+  const next = clampIndex(at + step, keys.length - 1);
+  return next === at && keys[at] === highlighted ? null : next;
+}
 
 // What the dialog leaves behind: the card to select, and the box the key that closed it asked for on
 // the board. The trail and the title are read here and written on the board, so `c` and `t` in here
@@ -69,6 +81,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // up keeps it on the same link or subtask. Null until the first arrow: Enter does nothing until
     // you have walked to something.
     let highlighted: string | null = null;
+    // Where that row was, so a row a write removes leaves the arrows near it rather than at the top.
+    let highlightedIndex = -1;
     // What the arrows walk, in the order they appear: the fields with an action, every link in the
     // notes and comments, then the subtasks. Rebuilt by every render.
     let stops: { key: string; element: HTMLElement; act(): void }[] = [];
@@ -93,7 +107,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       if (action.kind === 'go') return close(selectionOf(options.board(), action.id) ?? openedAt(options.board()));
       navigator.clipboard.writeText(action.text).then(
         () => options.onNotice(`Copied ${action.text}`),
-        () => options.onNotice('The clipboard refused the copy'),
+        (error: unknown) => options.onNotice(`Not copied: ${failureText(error)}`),
       );
     }
 
@@ -101,10 +115,12 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // default is stopped for a link, which would otherwise load its page in place of the app.
     function stop(key: string, element: HTMLElement, onEnter: () => void): void {
       element.classList.add('card-detail-stop');
+      const index = stops.length;
       stops.push({ key, element, act: onEnter });
       element.addEventListener('click', (event) => {
         event.preventDefault();
         highlighted = key;
+        highlightedIndex = index;
         onEnter();
       });
     }
@@ -115,18 +131,19 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       const value = document.createElement('dd');
       const text = document.createElement('span');
       text.textContent = field.text;
-      if (field.priority) text.className = `card-detail-chip card-detail-priority-${field.priority}`;
+      if (field.priority) text.className = `card-detail-chip priority-${field.priority}`;
       if (field.action?.kind === 'copy') text.classList.add('card-detail-branch');
-      if (field.exact) text.title = new Date(field.exact).toLocaleString();
+      if (field.exact) text.title = localTime(field.exact);
       const { action } = field;
       if (action) stop(`field:${field.label}`, text, () => act(action));
       value.append(text);
       return [label, value];
     }
 
-    function section(title: string, className: string): HTMLElement {
+    // The class names the heading for a scroll to land on: the comments', from the board's count.
+    function section(title: string, className = ''): HTMLElement {
       const heading = document.createElement('h3');
-      heading.className = `card-detail-section ${className}`;
+      heading.className = `card-detail-section ${className}`.trim();
       heading.textContent = title;
       return heading;
     }
@@ -159,7 +176,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       const parts: HTMLElement[] = [heading, fields];
       // The box being typed into, if this render is putting one back on screen.
       let box: HTMLInputElement | null = null;
-      if (card.notes !== '') parts.push(section('Notes', 'card-detail-notes'), markdown(card.notes, 'notes'));
+      if (card.notes !== '') parts.push(section('Notes'), markdown(card.notes, 'notes'));
 
       const list = document.createElement('ul');
       list.className = 'card-detail-children';
@@ -173,10 +190,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         const at = selectionOf(board, child.id);
         where.textContent = at ? `${board.columns[at.column].name} · ${child.priority}` : child.priority;
         row.append(title, where);
-        stop(`child:${child.id}`, row, () => close(selectionOf(options.board(), child.id) ?? openedAt(options.board())));
+        stop(`child:${child.id}`, row, () => act({ kind: 'go', id: child.id }));
         return row;
       }));
-      parts.push(section('Subtasks', 'card-detail-subtasks'));
+      parts.push(section('Subtasks'));
       if (children.length === 0 && !adding) {
         const empty = document.createElement('p');
         empty.className = 'card-detail-empty';
@@ -212,10 +229,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
             if (at) {
               const id = options.makeId();
               options.onChange(addChildCard(before, at, id, title));
-              // childrenOf orders by column, not by when a card was added, and addChildCard puts the
-              // new card in the parent's column rather than at the end of this list — so the new card's
-              // row has to be found by id, the same as any other lookup here, clamped rather than
-              // trusted.
+              // By key, not by row: childrenOf orders by column, so the new card is not the last one.
               highlighted = `child:${id}`;
             }
           }
@@ -244,8 +258,9 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           when.className = 'card-detail-comment-when';
           // A comment written by hand carries no date, and one the clock cannot read says nothing
           // rather than "Invalid Date" — the same ruling cardFields makes about a card's own stamps.
-          when.textContent = comment.at === undefined ? '' : relativeAge(comment.at) ?? '';
-          if (when.textContent !== '' && comment.at !== undefined) when.title = new Date(comment.at).toLocaleString();
+          const age = comment.at === undefined ? null : relativeAge(comment.at);
+          when.textContent = age ?? '';
+          if (age !== null) when.title = localTime(comment.at ?? '');
           entry.append(when, markdown(comment.body, `comment:${index}`));
           parts.push(entry);
         });
@@ -288,14 +303,20 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           return close(openedAt(board));
         case 'ArrowDown':
         case 'ArrowUp': {
-          const at = stops.findIndex((each) => each.key === highlighted);
-          const next = at === -1 ? 0 : clampIndex(at + (event.key === 'ArrowDown' ? 1 : -1), stops.length - 1);
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, event.key === 'ArrowDown' ? 1 : -1);
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
-          if (stops.length === 0 || next === at) return;
+          if (next === null) return;
           event.preventDefault();
+          const found = stops.findIndex((each) => each.key === highlighted);
+          // The class moves rather than the dialog redrawing: a redraw parses every comment's markdown
+          // again on each press, and drops any text you had selected.
+          stops[found]?.element.classList.remove('highlighted');
+          stops[next].element.classList.add('highlighted');
+          stops[next].element.scrollIntoView({ block: 'nearest' });
           highlighted = stops[next].key;
-          return render();
+          highlightedIndex = next;
+          return;
         }
         case 'Enter':
           event.preventDefault();

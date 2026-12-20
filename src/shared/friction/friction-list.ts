@@ -1,4 +1,4 @@
-import { relativeAge } from '../app/age';
+import { localTime, relativeAge } from '../app/age';
 import { baseName } from '../app/base-name';
 import { newestFirst, type FrictionEntry, type FrictionKind, type FrictionLevel } from './friction-entry';
 import { entryId, groupedEntries, groupsById, seenAgain, triageState, type FrictionGroup, type Triage } from './friction-triage';
@@ -217,8 +217,3 @@ export function entryDetail(entry: FrictionEntry): [string, string][] {
   return detail;
 }
 
-// The entry's time on the machine's own clock, to the second; the log's own text when it is no time.
-export function localTime(time: string): string {
-  const date = new Date(time);
-  return Number.isNaN(date.getTime()) ? time : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
-}
