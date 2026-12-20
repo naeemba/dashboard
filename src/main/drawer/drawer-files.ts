@@ -108,7 +108,7 @@ const IMAGE_PATTERN = /!\[[^\]]*\]\(\s*([^)\s]+)/g;
 // of a type the renderer shows, not an address on the web, a name that decodes.
 function imageFile(source: string, file: string): { image: string; mediaType: ImageType } | null {
   const mediaType = IMAGE_TYPES[path.extname(source).toLowerCase()];
-  if (mediaType === undefined || /^[a-z]+:/i.test(source)) return null;
+  if (mediaType === undefined || (/^[a-z]+:/i.test(source) && !path.isAbsolute(source))) return null;
   let name: string;
   try {
     name = decodeURI(source);
