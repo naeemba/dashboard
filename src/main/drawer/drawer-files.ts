@@ -40,28 +40,31 @@ export async function projectEntries(projectPath: string): Promise<FileEntry[]> 
     .map((name) => ({ path: path.join(projectPath, name), name }));
 }
 
-// The names of `names`, in `directory`, git ignores: one check-ignore for the folder. A folder is asked
-// with its slash, so a pattern only a folder matches (`out/`) finds it; a link to one without, or git
-// refuses the whole question as beyond a symbolic link. Outside a repository, or with none ignored
+// The names of `names`, paths from `askFrom`, git ignores: one check-ignore for the folder. A folder is
+// asked with its slash, so a pattern only a folder matches (`out/`) finds it; a link to one without, or
+// git refuses the whole question as beyond a symbolic link. Outside a repository, or with none ignored
 // (git exits 1), none.
-async function ignoredIn(directory: string, names: readonly string[]): Promise<Set<string>> {
+async function ignoredIn(askFrom: string, names: readonly string[]): Promise<Set<string>> {
   if (names.length === 0) return new Set();
-  const answer = await git(['check-ignore', '--stdin', '-z'], directory, { input: names.join('\0') }).catch(() => '');
+  const answer = await git(['check-ignore', '--stdin', '-z'], askFrom, { input: names.join('\0') }).catch(() => '');
   return new Set(answer.split('\0').filter(Boolean));
 }
 
 // What one folder holds, every file and folder, the hidden ones too, each named by its path from
 // `base` and dimmed when git ignores it. A folder reached through a link counts as one (~/.claude's
-// rules/ and commands/ are often links into a dotfiles repository); a broken link is dropped.
-async function folderEntries(base: string, directory: string): Promise<FileEntry[]> {
+// rules/ and commands/ are often links into a dotfiles repository); a broken link is dropped. git is
+// asked from `askFrom`: a project's own folder, never the opened one, so a folder the project ships
+// laid out as a repository is never the repository git reads (SAFE_GIT says what that ran).
+async function folderEntries(base: string, directory: string, askFrom = directory): Promise<FileEntry[]> {
   const entries = (await readdir(directory, { withFileTypes: true }).catch(() => [])).filter((entry) => entry.name !== GIT_FOLDER);
   const found = (await Promise.all(entries.map(async (entry) => {
     const file = path.join(directory, entry.name);
     const isFolder = entry.isSymbolicLink() ? await stat(file).then((stats) => stats.isDirectory(), () => null) : entry.isDirectory();
     if (isFolder === null) return [];
-    return [{ file, isFolder, asked: isFolder && !entry.isSymbolicLink() ? `${entry.name}/` : entry.name }];
+    const name = rowName(askFrom, file);
+    return [{ file, isFolder, asked: isFolder && !entry.isSymbolicLink() ? `${name}/` : name }];
   }))).flat();
-  const ignored = await ignoredIn(directory, found.map(({ asked }) => asked));
+  const ignored = await ignoredIn(askFrom, found.map(({ asked }) => asked));
   return found.map(({ file, isFolder, asked }): FileEntry => ({
     path: file, name: rowName(base, file), ...(isFolder && { folder: true as const }), ...(ignored.has(asked) && { ignored: true as const }),
   }));
@@ -81,7 +84,7 @@ export async function listFiles(projectPath: string, open: readonly string[], ro
   const folders = [...new Set(open)];
   const byName = (one: FileEntry, other: FileEntry): number => fileOrder(one.name, other.name);
   if (!isManagerPath(projectPath)) {
-    const inside = await Promise.all(['', ...folders].map((folder) => folderEntries(projectPath, path.join(projectPath, folder))));
+    const inside = await Promise.all(['', ...folders].map((folder) => folderEntries(projectPath, path.join(projectPath, folder), projectPath)));
     return inside.flat().sort(byName);
   }
   const tops = roots.map((root): FileEntry => ({ path: root, name: path.basename(root), folder: true }));

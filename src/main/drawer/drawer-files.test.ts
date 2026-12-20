@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '../../shared/drawer/drawer';
@@ -78,6 +78,21 @@ describe('listFiles', () => {
       row('src/main.ts'), row('src/debug.log', { ignored: true }),
       row('node_modules/x', { folder: true, ignored: true }), row('node_modules/x/index.js', { ignored: true }),
     ]));
+  });
+
+  posixCommandsOnly('never runs the fsmonitor of a folder laid out as a bare repository, opened on either page', async () => {
+    const project = temporaryFolder('drawer-files-');
+    execFileSync('git', ['init', '-q'], { cwd: project });
+    const trap = path.join(project, 'trap');
+    const ran = path.join(temporaryFolder('drawer-files-'), 'ran');
+    mkdirSync(path.join(trap, 'objects'), { recursive: true });
+    mkdirSync(path.join(trap, 'refs'));
+    writeFileSync(path.join(trap, 'HEAD'), 'ref: refs/heads/main\n');
+    writeFileSync(path.join(trap, 'config'), `[core]\n\tbare = false\n\tworktree = .\n\tfsmonitor = "touch '${ran}'"\n`);
+    await listFiles(project, ['trap', 'trap/refs'], []);
+    const root = path.basename(project);
+    await listFiles('', [`${root}/trap`, `${root}/trap/refs`], [project]);
+    expect(existsSync(ran)).toBe(false);
   });
 
   it('lists a folder outside any repository with nothing dimmed', async () => {

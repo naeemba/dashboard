@@ -53,8 +53,15 @@ export function programEnvironment(base: NodeJS.ProcessEnv, searchPath: string |
   return { ...base, ...(searchPath === undefined ? {} : { PATH: searchPath }), ...environment };
 }
 
+// Every git the app runs, whatever folder it runs in. A folder inside a cloned project can be laid out
+// as a bare repository whose config sets core.fsmonitor to a command, and git, run there, finds that
+// repository and runs the command: opening the folder in the Explorer ran it. explicit takes a bare
+// repository only when GIT_DIR or --git-dir names it, as the board's publish does; fsmonitor is off so
+// no repository's config names a program git starts.
+export const SAFE_GIT = ['-c', 'safe.bareRepository=explicit', '-c', 'core.fsmonitor=false'];
+
 export async function git(gitArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
-  return runProgram('git', gitArguments, cwd, options);
+  return runProgram('git', [...SAFE_GIT, ...gitArguments], cwd, options);
 }
 
 // git's own sentence from a failed call when it gave one: what a board sync's lostRace reads, and what
@@ -75,7 +82,7 @@ export function gitFailure(error: unknown, timeout: number): string {
 // PATH the calls above last read, so one sync runs one git; the app's own before any was read.
 export function gitNow(gitArguments: string[], cwd: string): string {
   const env = programEnvironment(process.env, pathNow, undefined);
-  return execFileSync('git', gitArguments, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trimEnd();
+  return execFileSync('git', [...SAFE_GIT, ...gitArguments], { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trimEnd();
 }
 
 // The same, null when git fails: for a question whose "no" is git exiting non-zero.

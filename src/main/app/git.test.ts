@@ -71,3 +71,16 @@ describe('runProgramsOn', () => {
     expect(await runProgram('gh', ['--version'], folder)).toBe('fake gh');
   });
 });
+
+describe('git, run in a folder a cloned project ships', () => {
+  it('never takes a bare repository it was not pointed at, nor a command a repository names for fsmonitor', async () => {
+    const trap = temporaryFolder('dashboard-git-');
+    runGit(trap, 'init', '-q', '--bare');
+    runGit(trap, 'config', 'core.fsmonitor', 'touch ran');
+    await expect(git(['rev-parse', '--git-dir'], trap)).rejects.toThrow(/cannot use bare repository/);
+    const repository = temporaryFolder('dashboard-git-');
+    runGit(repository, 'init', '-q');
+    runGit(repository, 'config', 'core.fsmonitor', 'touch ran');
+    expect(await git(['config', '--get', 'core.fsmonitor'], repository)).toBe('false');
+  });
+});

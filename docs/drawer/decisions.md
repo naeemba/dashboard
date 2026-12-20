@@ -253,6 +253,16 @@ ignores is listed and dimmed, from one `git check-ignore --stdin` per folder
 read; a folder that is not a repository lists everything undimmed. `.git` is
 the one name left out, as VS Code leaves it out.
 
+**git is asked from the project's own folder, never the opened one**, with each
+name given as its path from there. A cloned project can ship a folder laid out
+as a repository whose `config` names an fsmonitor command; git run inside that
+folder takes it as the repository and runs the command, so expanding the folder
+ran it. Every git the app runs also carries `SAFE_GIT` (`src/main/app/git.ts`):
+`safe.bareRepository=explicit` and `core.fsmonitor=false`, which covers the
+manager page's roots, read from the opened folder. The cost: a folder opened
+through a link to a folder in the project goes undimmed, since git refuses a
+name beyond a link.
+
 The person asked for it: a file the project makes but git ignores (a build's
 output, a local config, a `.env`) could not be looked at from the drawer, only
 from nvim. Walking the whole project at once was the other way; it would read
