@@ -11,10 +11,11 @@ describe('walkStep', () => {
   });
 
   // Opened at the comments, or paged down a long note: the first arrow stays where you are reading.
-  it('starts where the dialog is scrolled to, and scrolls when no row is left below', () => {
+  it('starts where the dialog is scrolled to, and scrolls when no row is left that way', () => {
     expect(walkStep(keys, null, -1, 1, 2)).toBe(2);
-    expect(walkStep(keys, null, -1, -1, 2)).toBe(2);
+    expect(walkStep(keys, null, -1, -1, 1)).toBe(1);
     expect(walkStep(keys, null, -1, 1, -1)).toBeNull();
+    expect(walkStep(keys, null, -1, -1, -1)).toBeNull();
   });
 
   // The key falls through to the dialog, which scrolls the rest of a long note into view.

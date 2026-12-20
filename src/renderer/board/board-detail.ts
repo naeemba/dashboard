@@ -41,19 +41,20 @@ export type CardDetailOptions = {
   onNotice(message: string): void;
 };
 
-// Where an arrow moves the highlight among the rows `keys` names: from none, the first row on screen
-// or below it (`firstInView`, -1 for none), so the first arrow after a scroll does not jump back to
-// the top; the next or previous one from the highlighted row, or from where it was when a write has
-// removed it. Null when there is nowhere further to go, so the key scrolls the dialog instead.
+// Where an arrow moves the highlight among the rows `keys` names: from none, `onScreen` (-1 for none),
+// the row the caller found on screen in the arrow's direction, so the first arrow after a scroll
+// neither jumps back to the top nor runs the other way; the next or previous one from the highlighted
+// row, or from where it was when a write has removed it. Null when there is nowhere further to go,
+// so the key scrolls the dialog instead.
 export function walkStep(
   keys: readonly string[],
   highlighted: string | null,
   previous: number,
   step: 1 | -1,
-  firstInView: number,
+  onScreen: number,
 ): number | null {
   if (keys.length === 0) return null;
-  if (highlighted === null) return firstInView < 0 ? null : firstInView;
+  if (highlighted === null) return onScreen < 0 ? null : onScreen;
   const at = heldIndex(keys, highlighted, previous);
   const next = clampIndex(at + step, keys.length - 1);
   return next === at && keys[at] === highlighted ? null : next;
@@ -319,9 +320,13 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           return close(openedAt(board));
         case 'ArrowDown':
         case 'ArrowUp': {
-          const top = dialog.getBoundingClientRect().top;
-          const firstInView = stops.findIndex((each) => each.element.getBoundingClientRect().bottom > top);
-          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, key === 'ArrowDown' ? 1 : -1, firstInView);
+          const { top, bottom } = dialog.getBoundingClientRect();
+          // Down starts from the first row whose bottom is under the dialog's top, Up from the last
+          // whose top is above its bottom: either way on screen, or past it in the arrow's direction.
+          const onScreen = key === 'ArrowDown'
+            ? stops.findIndex((each) => each.element.getBoundingClientRect().bottom > top)
+            : stops.findLastIndex((each) => each.element.getBoundingClientRect().top < bottom);
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, key === 'ArrowDown' ? 1 : -1, onScreen);
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
           if (next === null) return;

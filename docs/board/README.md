@@ -208,7 +208,8 @@ notes, its subtasks, and its comment trail oldest first, each comment with its
 time. Notes and comments are drawn as Markdown by the chat's own renderer, so a
 list, a code block, a link or an rtl box reads as it does in the chat. The arrows
 walk the branch, the pull request, the parent, every link and every subtask,
-starting from the first one on screen, and a click lights the one it opens.
+starting from the one on screen, or the next one past it the way the arrow
+points, and a click lights the one it opens.
 Enter copies the branch, opens the pull request or a link in the browser, or
 goes to the card; past the last one the arrows scroll, as the Page keys do. t edits
 the title, on the board or in that window; no click opens a title box, so a stray
