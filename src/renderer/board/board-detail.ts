@@ -41,12 +41,19 @@ export type CardDetailOptions = {
   onNotice(message: string): void;
 };
 
-// Where an arrow moves the highlight among the rows `keys` names: the first row from none, the next
-// or previous one from the highlighted row, or from where it was when a write has removed it. Null
-// when there is nowhere further to go, so the key scrolls the dialog instead.
-export function walkStep(keys: readonly string[], highlighted: string | null, previous: number, step: 1 | -1): number | null {
+// Where an arrow moves the highlight among the rows `keys` names: from none, the first row on screen
+// or below it (`firstInView`, -1 for none), so the first arrow after a scroll does not jump back to
+// the top; the next or previous one from the highlighted row, or from where it was when a write has
+// removed it. Null when there is nowhere further to go, so the key scrolls the dialog instead.
+export function walkStep(
+  keys: readonly string[],
+  highlighted: string | null,
+  previous: number,
+  step: 1 | -1,
+  firstInView: number,
+): number | null {
   if (keys.length === 0) return null;
-  if (highlighted === null) return 0;
+  if (highlighted === null) return firstInView < 0 ? null : firstInView;
   const at = heldIndex(keys, highlighted, previous);
   const next = clampIndex(at + step, keys.length - 1);
   return next === at && keys[at] === highlighted ? null : next;
@@ -83,8 +90,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     let highlighted: string | null = null;
     // Where that row was, so a row a write removes leaves the arrows near it rather than at the top.
     let highlightedIndex = -1;
-    // What the arrows walk, in the order they appear: the fields with an action, every link in the
-    // notes and comments, then the subtasks. Rebuilt by every render.
+    // What the arrows walk, in the order they appear on screen. Rebuilt by every render.
     let stops: { key: string; element: HTMLElement; act(): void }[] = [];
     let adding = false;
     let scrollToComments = options.atComments === true;
@@ -111,6 +117,16 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       );
     }
 
+    // The one way the highlight moves, for the arrows and a click alike, so only one row is ever lit.
+    // The class moves rather than the dialog redrawing: a redraw parses every comment's markdown again
+    // on each press, and drops any text you had selected.
+    function light(index: number): void {
+      stops.find((each) => each.key === highlighted)?.element.classList.remove('highlighted');
+      stops[index].element.classList.add('highlighted');
+      highlighted = stops[index].key;
+      highlightedIndex = index;
+    }
+
     // A click on a row moves the highlight there, then does what Enter does (conventions-rule-1). The
     // default is stopped for a link, which would otherwise load its page in place of the app.
     function stop(key: string, element: HTMLElement, onEnter: () => void): void {
@@ -119,8 +135,7 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       stops.push({ key, element, act: onEnter });
       element.addEventListener('click', (event) => {
         event.preventDefault();
-        highlighted = key;
-        highlightedIndex = index;
+        light(index);
         onEnter();
       });
     }
@@ -304,19 +319,15 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
           return close(openedAt(board));
         case 'ArrowDown':
         case 'ArrowUp': {
-          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, key === 'ArrowDown' ? 1 : -1);
+          const top = dialog.getBoundingClientRect().top;
+          const firstInView = stops.findIndex((each) => each.element.getBoundingClientRect().bottom > top);
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, key === 'ArrowDown' ? 1 : -1, firstInView);
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
           if (next === null) return;
           event.preventDefault();
-          const found = stops.findIndex((each) => each.key === highlighted);
-          // The class moves rather than the dialog redrawing: a redraw parses every comment's markdown
-          // again on each press, and drops any text you had selected.
-          stops[found]?.element.classList.remove('highlighted');
-          stops[next].element.classList.add('highlighted');
+          light(next);
           stops[next].element.scrollIntoView({ block: 'nearest' });
-          highlighted = stops[next].key;
-          highlightedIndex = next;
           return;
         }
         case 'Enter':
