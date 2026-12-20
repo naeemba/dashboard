@@ -4,3 +4,5 @@ docs/**/history.md merge=union
 .dashboard/*.md text eol=lf
 # A CRLF checkout turns the hook's shebang into `#!/bin/sh\r`, and git then refuses every commit.
 .githooks/* text eol=lf
+# The board's cards are compared byte for byte with what the board writes, which has LF.
+.dashboard/board/** text eol=lf
