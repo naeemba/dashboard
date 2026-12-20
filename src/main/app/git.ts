@@ -95,7 +95,11 @@ export async function runProgram(program: string, programArguments: string[], cw
     timeout: options.timeout,
     env: programEnvironment(process.env, await programPath(), options.environment),
   });
-  if (options.input !== undefined) running.child.stdin?.end(options.input);
+  if (options.input !== undefined) {
+    // A program that exits before reading all of it closes the pipe: its exit code is the answer, the EPIPE is not.
+    running.child.stdin?.on('error', () => {});
+    running.child.stdin?.end(options.input);
+  }
   const { stdout } = await running;
   return stdout.trimEnd();
 }
