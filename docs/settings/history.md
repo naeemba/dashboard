@@ -41,3 +41,5 @@ One line per merged change: date and why.
   opens at the level you left (keys-decision-5)
 - 2026-12-20 — a save main makes on its own (a `--remote` join's host) tells the window, whose next
   save wrote its stale copy whole and put back the host joined before
+- 2026-12-21 — `explorer.showIgnored` and `explorer.showHidden`, both on, and their Explorer toggle
+  rows: whether the drawer's Explorer lists what git ignores and dot files

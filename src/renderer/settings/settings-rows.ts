@@ -211,6 +211,9 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   } else {
     rows.push({ kind: 'heading', label: 'Agents: no memory cap on this system; the job queue is the only limit' });
   }
+  rows.push({ kind: 'heading', label: 'Explorer' });
+  rows.push(toggleRow(settings, 'showIgnored', 'List the files git ignores, dimmed'));
+  rows.push(toggleRow(settings, 'showHidden', 'List dot files, slanted'));
   rows.push({ kind: 'heading', label: 'Updates' });
   rows.push(toggleRow(settings, 'updates', 'Check for a newer release on launch and every six hours'));
   rows.push({ kind: 'heading', label: 'Errors' });

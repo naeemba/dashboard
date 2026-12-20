@@ -54,7 +54,8 @@ export function fileLanguage(file: string): string {
 
 // A file the Explorer or quick open lists: where it is, and the path the row prints, from the project's
 // folder or, on the manager's page, from the home folder. `folder` marks a folder the tree lists before
-// anything in it is read; `ignored` one git ignores, which the tree dims rather than hides.
+// anything in it is read; `ignored` one git ignores, which the tree dims, or leaves out with
+// explorer.showIgnored off (drawer-decision-11).
 export type FileEntry = { path: string; name: string; folder?: true; ignored?: true };
 
 // What quick open's list says with no row: no file git sees, or none for the query.

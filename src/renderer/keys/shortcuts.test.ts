@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { caselessKey, chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
-import { ACTIONS, defaultBinding } from '../../shared/keys/actions';
+import { ACTIONS, isSelfMatched, defaultBinding } from '../../shared/keys/actions';
 import { parseBinding } from '../../shared/keys/binding';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
 import { MODES } from '../../shared/keys/modes';
@@ -209,9 +209,9 @@ describe('every shipped default reaches its own action', () => {
           altKey: stroke.alt,
           shiftKey: stroke.shift,
         });
-        // The workers popup matches its own keys; the window's lookup never hears them, so a bare D
-        // still types into the Claude screen's prompt.
-        if (entry.scope === 'workers') {
+        // The workers popup and the drawer's Explorer match their own keys; the window's lookup never
+        // hears them, so a bare D still types into the Claude screen's prompt.
+        if (isSelfMatched(entry.scope)) {
           expect(mapShortcut(pressed, keys, 'terminals', false, true), entry.name).not.toEqual(entry.action);
           continue;
         }

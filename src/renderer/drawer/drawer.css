@@ -108,6 +108,11 @@
   opacity: 0.55;
 }
 
+/* A dot file or folder: slanted, so it reads apart from an ignored row, and both when it is both. */
+.drawer-row.dotted .drawer-name {
+  font-style: italic;
+}
+
 .drawer-name {
   overflow: hidden;
   color: var(--text-strong);

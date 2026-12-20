@@ -353,3 +353,25 @@ view replaces nvim is to be decided once this has been used.
 
 Watch for: scroll is kept in pixels, so a window of another width comes back a
 little off on a long wrapped file.
+
+## drawer-decision-11: Ignored and dot files are listed unless turned off
+
+From using drawer-decision-7: the tree lists every file, the ones git ignores
+dimmed, and a person wants node_modules or `.env` out of sight now and then.
+**Two settings, `explorer.showIgnored` and `explorer.showHidden`, both on as
+shipped**, so nothing goes missing from the tree unasked: a file that will not
+show up is worse than one too many. Each is a row of the settings screen and a
+key of Explorer's own (Alt+Shift+I, Alt+.), matched by the drawer while its
+filter has the keyboard, so a bare letter still types into the filter.
+
+**Each looks its own way**: ignored dimmed, as VS Code greys it; a dot file or
+folder slanted, its own name starting with `.`, so a file inside `.github` is
+not. Off, a dot folder takes everything inside it out with it, and an ignored
+folder too, as git ignores everything under one.
+
+**The filter follows them**: off, the kind is never matched. On,
+drawer-decision-9 still holds and what git ignores is never matched; dot files
+are.
+
+On the manager's page `~/.claude` is one of the two roots, the page's whole
+point rather than a hidden folder, so it stays; the dot folders inside it go.
