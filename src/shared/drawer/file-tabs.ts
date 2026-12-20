@@ -20,11 +20,11 @@ export function openTab(state: FileTabs, path: string, scroll = 0): FileTabs {
 
 // The tab in front closed, and the one that took its place brought forward: the next, or the last one
 // when it was the last.
-export function closeTab(state: FileTabs, index = state.active): FileTabs {
-  const closing = state.tabs[index];
+export function closeTab(state: FileTabs): FileTabs {
+  const closing = state.tabs[state.active];
   if (closing === undefined) return state;
-  const tabs = state.tabs.filter((_tab, each) => each !== index);
-  const active = index < state.active || state.active >= tabs.length ? state.active - 1 : state.active;
+  const tabs = state.tabs.filter((_tab, each) => each !== state.active);
+  const active = Math.min(state.active, tabs.length - 1);
   return { tabs, active, closed: [...state.closed, closing].slice(-CLOSED_LIMIT) };
 }
 

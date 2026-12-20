@@ -1,7 +1,7 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
 import { failureText } from '../../shared/errors/failure';
-import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTabs } from '../../shared/drawer/file-tabs';
+import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
 import { answerKeys } from '../app/overlay';
@@ -40,7 +40,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
   element.className = 'files';
   element.tabIndex = -1;
   const strip = document.createElement('div');
-  strip.className = 'files-tabs';
+  strip.className = 'browser-tabs';
   const empty = document.createElement('p');
   empty.className = 'files-empty';
   empty.textContent = 'No file open. A file opened from Explorer, quick open or a link on the Claude screen opens here, in a tab.';
@@ -54,7 +54,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
   // What the viewer drawn in each sheet does with Enter and its other keys, replaced on each read.
   const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void }>();
 
-  const front = (): { path: string; scroll: number } | undefined => tabs.tabs[tabs.active];
+  const front = (): FileTab | undefined => tabs.tabs[tabs.active];
 
   function shownName(path: string): string {
     const inside = path.startsWith(ports.projectPath) && /^[\\/]/.test(path.slice(ports.projectPath.length));
@@ -107,7 +107,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
 
   function tabElement(path: string, index: number): HTMLElement {
     const item = document.createElement('div');
-    item.className = 'files-tab';
+    item.className = 'browser-tab files-tab';
     item.classList.toggle('active', index === tabs.active);
     item.title = path;
     const name = document.createElement('span');
@@ -139,7 +139,8 @@ export function createFilesView(ports: FilesPorts): FilesView {
     (shown === undefined ? element : sheets.get(shown.path) ?? element).focus();
   }
 
-  // A closed tab's sheet goes with it.
+  // A closed tab's sheet goes with it. Drawn by the caller: a restore waits for the view to be shown,
+  // so a project left on another view reads no file at launch.
   function apply(next: FileTabs): void {
     tabs = next;
     for (const [path, sheet] of sheets) {
@@ -147,11 +148,11 @@ export function createFilesView(ports: FilesPorts): FilesView {
       sheet.remove();
       sheets.delete(path);
     }
-    draw();
   }
 
   function change(next: FileTabs): void {
     apply(next);
+    draw();
     focus();
     ports.onChanged();
   }

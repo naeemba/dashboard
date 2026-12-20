@@ -268,33 +268,11 @@
   outline: none;
 }
 
-.files-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 4px 6px 0;
-  overflow-x: auto;
-  font-family: var(--ui-font);
-  font-size: 12px;
-}
-
+/* The tab row is the browser's (.browser-tabs, .browser-tab), with a file icon beside each name. */
 .files-tab {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 0 1 200px;
-  min-width: 0;
-  padding: 4px 10px;
-  border-radius: var(--radius) var(--radius) 0 0;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: default;
-}
-
-.files-tab.active {
-  background: var(--surface-raised);
-  color: var(--text-strong);
 }
 
 .files-sheet {
@@ -314,7 +292,6 @@
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .files[hidden],
-.files-tabs[hidden],
 .files-tab[hidden],
 .files-sheet[hidden],
 .drawer[hidden],

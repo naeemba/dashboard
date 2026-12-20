@@ -28,11 +28,6 @@ describe('closeTab', () => {
     expect(closeTab({ ...three, active: 2 }).active).toBe(1);
   });
 
-  it('keeps the same tab in front when one before it closes', () => {
-    const closed = closeTab({ ...three, active: 2 }, 0);
-    expect(closed.tabs[closed.active].path).toBe('/c');
-  });
-
   it('leaves no tab in front once the last is closed', () => {
     expect(closeTab(openTab(NO_FILE_TABS, '/a')).active).toBe(-1);
   });

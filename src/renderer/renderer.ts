@@ -134,7 +134,7 @@ const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
   binding: (name) => settings.keys[name] ?? null,
-  viewFile: (page, path) => viewFile(page, path),
+  viewFile,
   report: (message) => showError('drawer', message),
   resized: fitAllPages,
   closed: () => showPage(activeIndex),
@@ -444,7 +444,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
-  viewFile: (page, file, line) => viewFile(page, file, line),
+  viewFile,
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
 });
