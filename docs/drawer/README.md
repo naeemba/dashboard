@@ -82,6 +82,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   Enter, then it is shown highlighted as the language its extension (or, with
   none, its name) names, each line numbered; a language the highlighter does not
   know is shown as plain text, numbered.
+- Given a text file with a line wider than the viewer, when it opens, then the
+  line wraps inside the viewer, its number beside its first row. Each line takes
+  its direction from its own first letter: a Persian line sits on the right and
+  reads from its start, an English one on the left, and every number stays on
+  the left.
 - Given a file link with a line on the Claude screen (`src/main.ts:42`), when you
   click it, then the viewer opens on that line, centred, with the folds that
   hid it opened, and lights it a moment; the arrows and Enter start on the fold

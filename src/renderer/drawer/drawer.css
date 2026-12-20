@@ -170,6 +170,7 @@
   max-width: 900px;
   margin: 0 auto;
   line-height: 1.55;
+  overflow-wrap: break-word;
 }
 
 .doc-viewer-text img {
@@ -183,8 +184,10 @@
   margin: 8px auto;
 }
 
-/* Any other text file in the same viewer, one element per line so a fold hides whole lines. Keys take
-   blue here so they read apart from the strings, which share green with them on the Claude screen. */
+/* Any other text file in the same viewer, one element per line so a fold hides whole lines. A long
+   line wraps under its own start, its number on its first row: the sheet does not scroll sideways,
+   so a line wider than it would lose its end, or a right-to-left one its start. Keys take blue
+   here so they read apart from the strings, which share green with them on the Claude screen. */
 .data-viewer-text,
 .data-viewer-failure {
   max-width: 1100px;
@@ -193,7 +196,8 @@
 
 .data-viewer-text {
   font: 12.5px/1.5 var(--mono-font);
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .data-viewer-text .hljs-attr {
@@ -215,6 +219,11 @@
   40% {
     background: color-mix(in srgb, var(--yellow) 35%, transparent);
   }
+}
+
+.data-code {
+  flex: 1;
+  min-width: 0;
 }
 
 .data-line.foldable {

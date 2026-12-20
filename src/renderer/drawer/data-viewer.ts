@@ -47,12 +47,18 @@ export function dataOverlay(
     const marker = document.createElement('span');
     marker.className = 'data-fold';
     const code = document.createElement('span');
+    code.className = 'data-code';
+    // Each line laid out by its own first strong letter, so a Persian one reads right to left from
+    // its start; on the code span alone, so the number and marker keep the left for every line.
+    code.dir = 'auto';
     // Escaped by highlight.js, or by escapeHtml for a doc that did not parse.
     code.innerHTML = view.lines[line];
+    // Inside the line's text, so the ellipsis follows its end rather than the far edge of the row.
     const folded = document.createElement('span');
     folded.className = 'data-folded';
+    code.append(folded);
     if (view.numbered) item.append(lineNumber(line));
-    item.append(marker, code, folded);
+    item.append(marker, code);
     if (view.folds.has(line)) {
       item.classList.add('foldable');
       item.addEventListener('click', () => {

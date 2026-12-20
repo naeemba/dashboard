@@ -19,3 +19,5 @@
 - 2026-12-20 — Explorer reads a folder at a time and lists every file, the ignored dimmed; the
   viewer opens any file, the secrets rule gone: asked for, nvim already opened them
   (drawer-decision-7, drawer-decision-8)
+- 2026-12-20 — The viewer wraps a long line and lays each out by its own first letter: a line wider
+  than the viewer ran past its edge, and a Persian one had its start cut off on the right

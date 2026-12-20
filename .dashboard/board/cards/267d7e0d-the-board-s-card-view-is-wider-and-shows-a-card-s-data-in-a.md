@@ -1,12 +1,13 @@
 ---
 id: 267d7e0d-86da-4a4f-81a4-70c93765a785
 title: The board's card view is wider and shows a card's data in a readable layout
-column: Todo
-order: 4
+column: Doing
+order: 2
 priority: medium
 parent: null
+branch: the-board-s-card-view-is-wider-and-shows-a
 createdAt: 2026-12-20T16:03:52.500Z
-updatedAt: 2026-12-20T16:03:52.501Z
+updatedAt: 2026-12-20T18:41:13.730Z
 ---
 
 The card view (opened by click or Enter on a board card, #651) is a narrow column. The title wraps over three lines. The details are one grey line where the branch is cut off (research-v3-agent-runtimes-behind-one-inter). The notes are plain text, so numbered lists and backticked code read as one wall (screenshot 2026-12-20, card "Research (v3): agent runtimes...").
