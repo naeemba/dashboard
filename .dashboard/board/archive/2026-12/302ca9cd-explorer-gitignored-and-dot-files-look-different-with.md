@@ -1,14 +1,15 @@
 ---
 id: 302ca9cd-b842-4d41-a5ee-79c765e780da
 title: "Explorer: gitignored and dot files look different, with settings to show or hide each"
-column: Review
-order: 0
+column: Done
+order: 580
 priority: medium
 parent: null
 branch: explorer-gitignored-and-dot-files-look-diff
 pullRequest: 680
 createdAt: 2026-12-20T16:03:25.937Z
-updatedAt: 2026-12-20T21:24:53.452Z
+updatedAt: 2026-12-20T21:25:45.435Z
+finishedAt: 2026-12-20T21:25:45.435Z
 ---
 
 Since #670 the Explorer lists every file and dims what git ignores. Want:
@@ -29,3 +30,7 @@ Pull request #680 opened: Explorer slants dot files and hides ignored or dot fil
 <!-- comment 2026-12-20T21:24:53.452Z -->
 
 Review loop converged, ready to merge: 1 round, 5 low/nit threads fixed (show-key notice, FileEntry doc, drawerKey comment wrap, isShow required, own test for show keys), none rejected or open. CI passed on the head commit.
+
+<!-- comment 2026-12-20T21:25:45.340Z -->
+
+Pull request #680 merged: Explorer slants dot files and hides ignored or dot files by setting or key https://github.com/naeemba/dashboard/pull/680
