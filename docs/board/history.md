@@ -108,3 +108,5 @@ One line per merged change: date and why.
   (board-decision-11)
 - 2026-12-19 — Enter and a click open a card's window and t edits its title: a click opened the
   title box selected, and the next key typed replaced the title (board-decision-10)
+- 2026-12-20 — A card's window is an editor wide, with labelled fields and its notes and comments
+  drawn as Markdown: a narrow column cut the branch short and ran a numbered list into one wall

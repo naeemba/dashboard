@@ -165,7 +165,8 @@ not on it yet, and that, if it is in Done, changed in the last day. A card with 
 research card, is never asked about; main moves it as before. After the number the card shows one
 glyph from the same answer (board-decision-9): ◌ checks running, ✗ a check failed, ✓ approved, ●
 mergeable, ◆ merged, in that order of what wins. An open pull request conflicting or waiting on a
-review shows none. The glyph is held in memory, not written on the card, so a restart shows none
+review shows none. The glyph is held in memory with the pull request's address, which the card's
+window links, not written on the card, so a restart shows none
 until the next check; merged is read from the card's merge line, since a merged card is never asked
 about again. `gh` missing, logged out or offline moves nothing and writes nothing, and logs one
 warning per project (`board` kind) until a check goes through. A board shown again within 30 seconds
@@ -199,9 +200,18 @@ The mouse moves a card too: drag one to another column or to another row in its
 own column and it does what Shift with an arrow does, the drop into Ship
 included. A line along a card says where the one you are holding would land. A
 click on a card moves the selection onto it and opens it, which is what Enter
-does there: a window with its notes, its parent, its subtasks and its comment
-trail. t edits the title, on the board or in that window; no click opens a
-title box, so a stray key after one cannot retype a title (board-decision-10).
+does there: a window an editor wide and most of the screen tall. Under the title
+is a block of labelled fields: the column, the priority as a coloured chip, the
+branch in full, the pull request with its glyph's words (checks running, merged),
+the parent card, and when it was created and edited, exact on hover. Then its
+notes, its subtasks, and its comment trail oldest first, each comment with its
+time. Notes and comments are drawn as Markdown by the chat's own renderer, so a
+list, a code block, a link or an rtl box reads as it does in the chat. The arrows
+walk the branch, the pull request, the parent, every link and every subtask, and
+Enter copies the branch, opens the pull request or a link in the browser, or goes
+to the card; past the last one the arrows scroll, as the Page keys do. t edits
+the title, on the board or in that window; no click opens a title box, so a stray
+key after one cannot retype a title (board-decision-10).
 
 The manager has one of these too, and it is every open project's board at once,
 one under the other, below a board of the manager's own. That first one is for
@@ -354,7 +364,8 @@ Folders: `src/main/board/`, `src/shared/board/`, `src/renderer/board/`.
 - `/create-task` and its program: `create-task.ts`, `create-task-program.ts`,
   `create-task-cli-entry.ts` (built by `vite.create-task-cli.config.ts`), `create-task-install.ts`
   (what the app writes under `~/.claude` at launch), each beside its `.test.ts`
-- Screen: `board-view.ts`, `board-detail.ts`, `board-toolbar.ts`,
+- Screen: `board-view.ts`, `board-detail.ts` (the card's window, its fields from `card-fields.ts`,
+  its styles in `card-detail.css`), `board-toolbar.ts`,
   `board-state.ts`, `src/renderer/app/drop-row.ts` (which row a pointer names, the
   worker list's and a dragged project tab's too), `card-dragging.ts` (the drag's DOM: grab, line,
   drop), `src/renderer/app/drop-marker.ts` (the line, the worker list's too), `card-aim.ts`,
@@ -447,6 +458,8 @@ board there does not parse, and when it cannot tell which branch on the remote i
 - Given a card, when you click it or press Enter on it, then its window opens and its title is
   as it was; a click on its comment count opens the window at the trail, and t opens its title
   box, from the board or the window.
+- Given a card with a branch and an open pull request, when you open its window, then the branch
+  is in full, and the arrows reach the pull request, where Enter opens it in the browser.
 - Given you deleted a card, when you undo, then it comes back where it was.
 - Given a card in Doing, when you press `d`, then it moves to Cancelled with no question; `d` on it
   there asks, and Enter deletes it for good.

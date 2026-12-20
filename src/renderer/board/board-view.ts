@@ -760,6 +760,9 @@ export function createBoardView(options: BoardOptions): BoardView {
       makeId: () => crypto.randomUUID(),
       onChange: change,
       atComments,
+      pullRequest: (id) => pullRequests[id],
+      openLink: (url) => options.bridge.openExternal(url),
+      onNotice: options.onNotice,
     });
     detail.closed.then(({ selection, edit }) => {
       detail = null;

@@ -6,6 +6,7 @@ import './app/app.css';
 import './app/chrome.css';
 import './board/board.css';
 import './app/dialogs.css';
+import './board/card-detail.css';
 import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';
