@@ -134,13 +134,14 @@
   cursor: default;
   /* The priority reads as a stripe down the edge, so it is legible at a glance across five columns
      without spending a word of the card on it. The status bar names the one you are on. */
-  border-left: 3px solid;
+  border-left: 3px solid var(--priority);
 }
 
-.priority-urgent { border-left-color: var(--brightRed); }
-.priority-high { border-left-color: var(--yellow); }
-.priority-medium { border-left-color: var(--blue); }
-.priority-low { border-left-color: var(--muted); }
+/* --priority is the colour itself, which the card's window reads for its priority chip. */
+.priority-urgent { --priority: var(--brightRed); }
+.priority-high { --priority: var(--yellow); }
+.priority-medium { --priority: var(--blue); }
+.priority-low { --priority: var(--muted); }
 
 /* The description sits on the card rather than behind a keystroke, dimmed so a column still scans as a
    list of titles. Its own newlines are kept: it is written as lines, so it reads as lines. */

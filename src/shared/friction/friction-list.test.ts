@@ -1,7 +1,8 @@
+import { localTime } from '../app/age';
 import { describe, expect, it } from 'vitest';
 import { eventLevel, parseFrictionLine, type FrictionEntry } from './friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, frictionListText, localTime, newEntries, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, seenText, sinceTime, triageParts, triageText, workOf,
+  byDay, entryDetail, filtered, frictionCounts, frictionListText, newEntries, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, seenText, sinceTime, triageParts, triageText, workOf,
 } from './friction-list';
 import { entryId, groupedEntries, NO_TRIAGE, type Triage } from './friction-triage';
 

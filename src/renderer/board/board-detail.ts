@@ -3,15 +3,17 @@ import {
   cardAt,
   cardById,
   childrenOf,
-  flightParts,
   selectionOf,
   type Board,
-  type Card,
   type Change,
   type Selection,
 } from '../../shared/board/board';
-import { relativeAge } from '../../shared/app/age';
-import { clampIndex } from '../../shared/app/clamp-index';
+import type { PullRequestShown } from '../../shared/board/pull-request-status';
+import { localTime, relativeAge } from '../../shared/app/age';
+import { failureText } from '../../shared/errors/failure';
+import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
+import { renderMarkdown } from '../chat/chat-markdown';
+import { cardFields, type CardField, type CardFieldAction } from './card-fields';
 import { openOverlay } from '../app/overlay';
 import { putEditBack, takeEdit } from '../app/carried-edit';
 import { caselessKey, isModified } from '../keys/shortcuts';
@@ -32,26 +34,41 @@ export type CardDetailOptions = {
   onChange(change: Change): void;
   // Opened from the card's comment count: the trail is what was asked for, so it is what shows first.
   atComments?: boolean;
+  // The card's pull request as main last heard of it, asked for again on every render like the board.
+  pullRequest(id: string): PullRequestShown | undefined;
+  // A link, the pull request's included, opens in the browser, never in the window.
+  openLink(url: string): void;
+  onNotice(message: string): void;
 };
 
-// The line under the card's title: what it is, what it belongs to, what it is in flight as, and how
-// old it is. Exported and pure so the rules in it are pinned by a test — the same reason help.ts
-// hands out helpSections rather than only a dialog.
-export function cardMeta(board: Board, card: Card, now?: number): string {
-  const parent = card.parent === null ? null : cardById(board, card.parent);
-  // A card written before timestamps existed has none, and a hand-written date the clock cannot read
-  // says nothing rather than "Invalid Date". Both come back null and drop out of the line.
-  const added = card.createdAt === undefined ? null : relativeAge(card.createdAt, now);
-  const edited = card.updatedAt === undefined ? null : relativeAge(card.updatedAt, now);
-  return [
-    card.priority,
-    parent ? `subtask of ${parent.title}` : null,
-    ...flightParts(card),
-    added === null ? null : `added ${added}`,
-    // The words, not the stamps: a card is stamped when `n` makes it and again when you finish
-    // typing its title, so no card ever carries two equal stamps to compare.
-    edited === null || edited === added ? null : `edited ${edited}`,
-  ].filter((part): part is string => part !== null).join(' · ');
+// Where an arrow moves the highlight among the rows `keys` names: from none, `onScreen` (-1 for none),
+// the row the caller found on screen in the arrow's direction, so the first arrow after a scroll
+// neither jumps back to the top nor runs the other way; the next or previous one from the highlighted
+// row, or from where it was when a write has removed it. Null when there is nowhere further to go,
+// so the key scrolls the dialog instead.
+export function walkStep(
+  keys: readonly string[],
+  highlighted: string | null,
+  previous: number,
+  step: 1 | -1,
+  onScreen: number,
+): number | null {
+  if (keys.length === 0) return null;
+  if (highlighted === null) return onScreen < 0 ? null : onScreen;
+  const at = heldIndex(keys, highlighted, previous);
+  const next = clampIndex(at + step, keys.length - 1);
+  return next === at && keys[at] === highlighted ? null : next;
+}
+
+// Where the first arrow starts when nothing is lit: a row on screen, or the nearest one past it in
+// the arrow's direction, never one behind you. -1 for none.
+export function startOnScreen(
+  rows: readonly { top: number; bottom: number }[],
+  top: number,
+  bottom: number,
+  step: 1 | -1,
+): number {
+  return step === 1 ? rows.findIndex((row) => row.bottom > top) : rows.findLastIndex((row) => row.top < bottom);
 }
 
 // What the dialog leaves behind: the card to select, and the box the key that closed it asked for on
@@ -79,9 +96,14 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
     // can move it to another row or another column. Empty for a dialog opened on no card, which is an
     // id no lookup below matches.
     const openedId = cardAt(options.board(), options.selection)?.id ?? '';
-    // A row in the children list, not a Selection — these are positions in this list, not on the
-    // board. Clamped into range on every render, so it reads as 0 on a card with no children.
-    let highlighted = 0;
+    // The row the arrows are on, by key rather than position, so a write landing while the dialog is
+    // up keeps it on the same link or subtask. Null until the first arrow: Enter does nothing until
+    // you have walked to something.
+    let highlighted: string | null = null;
+    // Where that row was, so a row a write removes leaves the arrows near it rather than at the top.
+    let highlightedIndex = -1;
+    // What the arrows walk, in the order they appear on screen. Rebuilt by every render.
+    let stops: { key: string; element: HTMLElement; act(): void }[] = [];
     let adding = false;
     let scrollToComments = options.atComments === true;
 
@@ -98,25 +120,95 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
 
     const { dialog, remove } = openOverlay('card-detail', () => close(openedAt(options.board())));
 
+    function act(action: CardFieldAction): void {
+      if (action.kind === 'open') return options.openLink(action.url);
+      if (action.kind === 'go') return close(selectionOf(options.board(), action.id) ?? openedAt(options.board()));
+      navigator.clipboard.writeText(action.text).then(
+        () => options.onNotice(`Copied ${action.text}`),
+        (error: unknown) => options.onNotice(`Not copied: ${failureText(error)}`),
+      );
+    }
+
+    // The one way the highlight moves, for the arrows and a click alike, so only one row is ever lit.
+    // The class moves rather than the dialog redrawing: a redraw parses every comment's markdown again
+    // on each press, and drops any text you had selected.
+    function light(index: number): void {
+      stops.find((each) => each.key === highlighted)?.element.classList.remove('highlighted');
+      stops[index].element.classList.add('highlighted');
+      highlighted = stops[index].key;
+      highlightedIndex = index;
+    }
+
+    // A click on a row moves the highlight there, then does what Enter does (conventions-rule-1). The
+    // default is stopped for a link, which would otherwise load its page in place of the app.
+    function stop(key: string, element: HTMLElement, onEnter: () => void): void {
+      element.classList.add('card-detail-stop');
+      const index = stops.length;
+      stops.push({ key, element, act: onEnter });
+      element.addEventListener('click', (event) => {
+        event.preventDefault();
+        light(index);
+        onEnter();
+      });
+    }
+
+    function fieldRow(field: CardField): HTMLElement[] {
+      const label = document.createElement('dt');
+      label.textContent = field.label;
+      const value = document.createElement('dd');
+      const text = document.createElement('span');
+      text.textContent = field.text;
+      if (field.priority) text.className = `card-detail-chip priority-${field.priority}`;
+      if (field.action?.kind === 'copy') text.classList.add('card-detail-branch');
+      if (field.exact) text.title = localTime(field.exact);
+      const { action } = field;
+      if (action) stop(`field:${field.label}`, text, () => act(action));
+      value.append(text);
+      return [label, value];
+    }
+
+    // The class names the heading for a scroll to land on: the comments', from the board's count.
+    function section(title: string, className = ''): HTMLElement {
+      const heading = document.createElement('h3');
+      heading.className = `card-detail-section ${className}`.trim();
+      heading.textContent = title;
+      return heading;
+    }
+
+    // Notes and comments are drawn by the chat's own renderer, so a list, a code block, a link or an
+    // rtl box reads here the way it does in the chat, and what it lets through is decided in one place.
+    function markdown(text: string, key: string): HTMLElement {
+      const body = document.createElement('div');
+      body.className = 'chat-text card-detail-markdown';
+      body.innerHTML = renderMarkdown(text);
+      body.querySelectorAll('a').forEach((link, index) => stop(`${key}:link:${index}`, link, () => options.openLink(link.href)));
+      return body;
+    }
+
     function render(): void {
       const board = options.board();
       const card = cardById(board, openedId);
       if (!card) return close(openedAt(board));
       const children = childrenOf(board, card.id);
-      highlighted = clampIndex(highlighted, children.length - 1);
+      stops = [];
 
       const heading = document.createElement('h2');
       heading.textContent = card.title;
+      heading.dir = 'auto';
 
-      const meta = document.createElement('p');
-      meta.className = 'card-detail-meta';
-      meta.textContent = cardMeta(board, card);
+      const fields = document.createElement('dl');
+      fields.className = 'card-detail-fields';
+      fields.append(...cardFields(board, card, options.pullRequest(card.id)).flatMap(fieldRow));
+
+      const parts: HTMLElement[] = [heading, fields];
+      // The box being typed into, if this render is putting one back on screen.
+      let box: HTMLInputElement | null = null;
+      if (card.notes !== '') parts.push(section('Notes'), markdown(card.notes, 'notes'));
 
       const list = document.createElement('ul');
       list.className = 'card-detail-children';
-      list.append(...children.map((child, index) => {
+      list.append(...children.map((child) => {
         const row = document.createElement('li');
-        if (index === highlighted) row.className = 'highlighted';
         const title = document.createElement('span');
         title.className = 'card-detail-child-title';
         title.textContent = child.title;
@@ -125,35 +217,10 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         const at = selectionOf(board, child.id);
         where.textContent = at ? `${board.columns[at.column].name} · ${child.priority}` : child.priority;
         row.append(title, where);
+        stop(`child:${child.id}`, row, () => act({ kind: 'go', id: child.id }));
         return row;
       }));
-
-      const parts: HTMLElement[] = [heading, meta];
-      // The box being typed into, if this render is putting one back on screen.
-      let box: HTMLInputElement | null = null;
-      if (card.notes !== '') {
-        const notes = document.createElement('p');
-        notes.className = 'card-detail-notes';
-        notes.textContent = card.notes;
-        parts.push(notes);
-      }
-      // The trail, oldest first — this is the only screen that shows it, since the board itself only
-      // says how many there are. Appended and never rewritten, so reading down it is reading the card's
-      // history in the order it happened.
-      for (const comment of card.comments ?? []) {
-        const entry = document.createElement('p');
-        entry.className = 'card-detail-comment';
-        const when = document.createElement('span');
-        when.className = 'card-detail-comment-when';
-        // A comment written by hand carries no date, and one the clock cannot read says nothing rather
-        // than "Invalid Date" — the same ruling cardMeta makes about a card's own stamps.
-        when.textContent = comment.at === undefined ? '' : relativeAge(comment.at) ?? '';
-        const body = document.createElement('span');
-        body.className = 'card-detail-comment-body';
-        body.textContent = comment.body;
-        entry.append(when, body);
-        parts.push(entry);
-      }
+      parts.push(section('Subtasks'));
       if (children.length === 0 && !adding) {
         const empty = document.createElement('p');
         empty.className = 'card-detail-empty';
@@ -189,12 +256,8 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
             if (at) {
               const id = options.makeId();
               options.onChange(addChildCard(before, at, id, title));
-              // childrenOf orders by column, not by when a card was added, and addChildCard puts the
-              // new card in the parent's column rather than at the end of this list — so the new card's
-              // row has to be found by id, the same as any other lookup here, clamped rather than
-              // trusted.
-              const newRow = childrenOf(options.board(), openedId).findIndex((child) => child.id === id);
-              highlighted = Math.max(0, newRow);
+              // By key, not by row: childrenOf orders by column, so the new card is not the last one.
+              highlighted = `child:${id}`;
             }
           }
           render();
@@ -211,9 +274,29 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
         parts.push(input);
       }
 
+      // The trail, oldest first, so reading down it is reading the card's history in the order it
+      // happened. This is the only screen that shows it; the board only says how many there are.
+      if (card.comments !== undefined) {
+        parts.push(section('Comments', 'card-detail-comments'));
+        card.comments.forEach((comment, index) => {
+          const entry = document.createElement('div');
+          entry.className = 'card-detail-comment';
+          const when = document.createElement('span');
+          when.className = 'card-detail-comment-when';
+          // A comment written by hand carries no date, and one the clock cannot read says nothing
+          // rather than "Invalid Date" — the same ruling cardFields makes about a card's own stamps.
+          const age = comment.at === undefined ? null : relativeAge(comment.at);
+          when.textContent = age ?? '';
+          if (age !== null) when.title = localTime(comment.at ?? '');
+          entry.append(when, markdown(comment.body, `comment:${index}`));
+          parts.push(entry);
+        });
+      }
+
       const footer = document.createElement('p');
       footer.className = 'card-detail-footer';
-      footer.textContent = 'Arrows walk the subtasks. Enter goes to one. n adds one. t renames. c comments. Escape closes.';
+      footer.textContent = 'Arrows walk the links, the branch, the pull request and the subtasks; Enter opens,'
+        + ' copies or goes to one. Page keys scroll. n adds a subtask. t renames. c comments. Escape closes.';
       parts.push(footer);
 
       // A write landing while you are naming a subtask redraws this dialog under you, and
@@ -222,9 +305,11 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       const carried = takeEdit(dialog.querySelector<HTMLInputElement>('.card-detail-add'));
 
       dialog.replaceChildren(...parts);
-      list.children[highlighted]?.scrollIntoView({ block: 'nearest' });
+      const lit = stops.find((each) => each.key === highlighted)?.element;
+      lit?.classList.add('highlighted');
+      lit?.scrollIntoView({ block: 'nearest' });
       // Once, on the first draw: a redraw from a write landing must not pull you back up the trail.
-      if (scrollToComments) dialog.querySelector('.card-detail-comment')?.scrollIntoView({ block: 'start' });
+      if (scrollToComments) dialog.querySelector('.card-detail-comments')?.scrollIntoView({ block: 'start' });
       scrollToComments = false;
       if (!box) return dialog.focus();
       // Nothing to carry means this is the box `n` just asked for, which comes up empty.
@@ -239,26 +324,28 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       // .card-detail to this dialog, so without this Ctrl+N opens the subtask box instead of nvim.
       if (isModified(event)) return;
       const board = options.board();
-      const card = cardById(board, openedId);
-      const children = card ? childrenOf(board, card.id) : [];
-      switch (caselessKey(event.key)) {
+      const key = caselessKey(event.key);
+      switch (key) {
         case 'Escape':
           event.preventDefault();
           return close(openedAt(board));
         case 'ArrowDown':
+        case 'ArrowUp': {
+          const { top, bottom } = dialog.getBoundingClientRect();
+          const step = key === 'ArrowDown' ? 1 : -1;
+          const rows = stops.map((each) => each.element.getBoundingClientRect());
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, step, startOnScreen(rows, top, bottom, step));
+          // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
+          // end of a long note is still reachable past its last link.
+          if (next === null) return;
           event.preventDefault();
-          highlighted = clampIndex(highlighted + 1, children.length - 1);
-          return render();
-        case 'ArrowUp':
-          event.preventDefault();
-          highlighted = clampIndex(highlighted - 1, children.length - 1);
-          return render();
-        case 'Enter': {
-          event.preventDefault();
-          const child = children[highlighted];
-          if (!child) return;
-          return close(selectionOf(board, child.id) ?? openedAt(board));
+          light(next);
+          stops[next].element.scrollIntoView({ block: 'nearest' });
+          return;
         }
+        case 'Enter':
+          event.preventDefault();
+          return stops.find((each) => each.key === highlighted)?.act();
         case 'n':
           event.preventDefault();
           adding = true;

@@ -701,7 +701,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   log: (draft) => logStore.log(draft),
   pullRequestOf: async (projectPath, branch) => {
     const pull = await branchPullRequest(runProgram, projectPath, branch, 20_000);
-    if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : pullRequestStatus(pull))) sendToRenderer('board:change', projectPath);
+    if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url })) sendToRenderer('board:change', projectPath);
     return pull;
   },
 });

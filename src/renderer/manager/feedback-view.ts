@@ -1,3 +1,4 @@
+import { localTime } from '../../shared/app/age';
 import './feedback-queues.css';
 import type { Action } from '../../shared/keys/actions';
 import type { DashboardBridge } from '../../shared/app/bridge';
@@ -5,7 +6,7 @@ import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { FRICTION_KINDS, FRICTION_LEVELS, type FrictionEntry, type FrictionLevel } from '../../shared/friction/friction-entry';
 import {
-  byDay, entryDetail, filtered, frictionCounts, localTime, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, seenText,
+  byDay, entryDetail, filtered, frictionCounts, nextFilter, NO_FILTER, projectsOf, rowMeta, rowSource, rowTitle, seenText,
   triageParts, type FrictionFilter,
 } from '../../shared/friction/friction-list';
 import {
