@@ -95,7 +95,11 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
 export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
   nvim: [{ keys: 'Everything else', action: 'Goes straight to nvim' }],
   notes: [{ keys: 'Everything else', action: 'Goes into the notes' }],
-  files: [{ keys: 'Up, Down, Page keys', action: 'Scroll the file, or walk its folds' }],
+  files: [
+    { keys: 'Up, Down, Page keys', action: 'Scroll the file, or walk its folds' },
+    { keys: 'Enter', action: 'On the Edit row: open the file in nvim; on a fold: fold or unfold it' },
+    { keys: 'Left, Right, A', action: 'Fold or unfold the highlighted block, or every one' },
+  ],
   browser: [
     { keys: 'Left, Right, Enter', action: 'On the tab row: walk the tabs and the new tab, and go to one' },
     { keys: 'Up, Down', action: 'Between the tab row and the address bar' },
