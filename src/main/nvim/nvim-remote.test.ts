@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +9,7 @@ import {
 } from './nvim-remote';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 
 describe('nvimFromOutput', () => {
   it('takes the path the shell printed', () => {
@@ -171,6 +173,13 @@ describe('a hand-over that does not reach nvim', () => {
       .toEqual({ refused: 'the manager has no nvim, so there is nowhere to open the scrollback' });
     expect(await openPrompt(manager, 'text')).toHaveProperty('refused');
     expect(await openFileInEditor(manager, '/etc/hosts')).toHaveProperty('refused');
+  });
+
+  posixCommandsOnly('refuses a pipe rather than leaving nvim waiting on its writer', async () => {
+    const pipe = path.join(temporaryFolder('dashboard-handover-test-'), 'pipe');
+    execFileSync('mkfifo', [pipe]);
+    expect(await openFileInEditor(editor('/bin/sh'), pipe))
+      .toEqual({ refused: 'pipe is a pipe, a socket or a device, not a file, so nvim cannot open it' });
   });
 
   // Before the next: a shell that finds nvim is remembered for the rest of the file, one that finds none is not.
