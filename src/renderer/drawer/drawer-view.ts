@@ -158,7 +158,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       name.append(...markedText(match.name, match.nameMarks));
       detail.className = 'search-detail';
       detail.append(...markedText(match.folder, match.folderMarks));
-      item.append(icon(match.item.folder === true ? 'folder' : 'file'), name, detail);
+      item.append(icon('file'), name, detail);
     } else if (row.kind === 'session') {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);
