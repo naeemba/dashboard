@@ -20,6 +20,7 @@ import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
 import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
+import { openInViewer } from './drawer/open-in-viewer';
 import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
 import { escapeDrag } from './panes/pane-arrangement-view';
@@ -32,7 +33,7 @@ import { isRemoteHost, showPicker as runPicker, typedHostFolder } from './remote
 import { openWorktrees, type WorktreeDialog } from './ship/worktree-view';
 import { TITLE_BAR_HEIGHT } from '../shared/app/theme';
 import {
-  EDITOR_INDEX, MAIN_INDEX, paneFromId, paneName, startsEditor, terminalId,
+  EDITOR_INDEX, paneFromId, paneName, startsEditor, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
 import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
@@ -133,8 +134,7 @@ const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
   binding: (name) => settings.keys[name] ?? null,
-  // The viewer's Edit: a doc opens where a path a pane printed opens, the project's nvim.
-  openDoc: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }),
+  viewFile: (page, path) => viewFile(page, path),
   report: (message) => showError('drawer', message),
   resized: fitAllPages,
   closed: () => showPage(activeIndex),
@@ -198,7 +198,7 @@ function statusPage(page: Page): StatusPage {
     focused: page.focused,
     // Main counted, so the bar names it on a project with no workers yet, as it does beside them.
     paneCount: openIndices(page).length,
-    boardLabel: page.board?.statusLabel() ?? '', browserLabel: page.browser?.statusLabel() ?? '',
+    boardLabel: page.board?.statusLabel() ?? '', browserLabel: page.browser?.statusLabel() ?? '', filesLabel: page.files?.statusLabel() ?? '',
     hasProjects: projectPages().length > 0,
     managerStatusLabel: page.manager?.statusLabel() ?? '',
     commandStatusLabel: page.command?.statusLabel() ?? '',
@@ -365,6 +365,7 @@ function focusMode(page: Page, entering: boolean): void {
   }
   if (page.mode === 'notes') focusNotes(page, entering);
   if (page.mode === 'browser') page.browser?.focus();
+  if (page.mode === 'files') page.files?.focus();
   if (page.mode === 'board' && page.board) {
     // open() never rejects — a failed read reports itself through onError and still renders — so no
     // report() wrapper is needed here.
@@ -443,6 +444,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
+  viewFile: (page, file, line) => viewFile(page, file, line),
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
 });
@@ -564,11 +566,19 @@ function openScrollback(page: Page): void {
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
 
+// Explorer, quick open and a Claude screen's file link: a project's file in a tab of its Files view, the
+// manager's, which has none, in the viewer over the page.
+function viewFile(page: Page, path: string, line?: number): void {
+  if (!page.files) return openInViewer(bridge, path, (message) => showError('file', message), line);
+  page.files.open(path, line);
+  if (pages[activeIndex] === page) setMode('files');
+}
+
 // Ctrl+P: a project's files in the quick-open box, the ones git sees so node_modules never floods it,
-// and Enter opens one in its viewer. The keyboard goes back to the page first, so Escape in the viewer returns it there.
+// and Enter opens one in its Files view. The keyboard goes back to the page first.
 function openQuickOpen(page: Page): void {
   if (!isProjectPage(page)) return;
-  quickOpen(bridge.listProjectFiles(page.project.path), (file) => drawer.view(page, file))
+  quickOpen(bridge.listProjectFiles(page.project.path), (file) => viewFile(page, file.path))
     .then((open) => { showPage(activeIndex); open?.(); });
 }
 
@@ -683,6 +693,7 @@ function apply(action: Action): void {
     case 'ink': return page.ink?.command(action.command);
     case 'chat-edit': return editFocusedBox(focusedChat(page)?.element, action.edit);
     case 'browser': return page.browser?.runCommand(action.command);
+    case 'files': return page.files?.run(action.command);
     // Whatever is left belongs to the screen you are on, which its mode names. Reached from here
     // rather than from each view's own listener, so one lookup decides every key on every screen —
     // and a fifth screen costs nothing but its mode.

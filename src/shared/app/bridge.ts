@@ -16,6 +16,7 @@ import type { MarketName, MarketsSnapshot } from '../markets/markets';
 import type { PaneUse } from '../panes/pane-reading';
 import type { PaneName } from '../panes/close-refusal';
 import type { PaneLayout } from '../panes/pane-arrangement';
+import type { FileTabs } from '../drawer/file-tabs';
 import type { LogDraft, LogEntry, LogRead } from './log-entry';
 import type { Mode } from '../keys/modes';
 import type { KeyInput } from '../keys/binding';
@@ -62,7 +63,8 @@ export type WorktreeEntry = {
 // program that set it, so a restored pane says nothing until something in it speaks up.
 // `layout` is where the terminals view's split sits, the workers' order and their heights
 // (pane-arrangement.ts); session.ts reads a file from before it was kept as the even layout.
-export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout };
+// `files` is the Files view's tabs (file-tabs.ts); a file from before the view has none.
+export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout; files?: FileTabs };
 export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.

@@ -5,6 +5,7 @@ import { isFilledText } from '../actions/input';
 import { PROJECT_MODES, type Mode } from '../../shared/keys/modes';
 import type { SessionPage } from '../../shared/app/bridge';
 import { parseLayout } from '../../shared/panes/pane-arrangement';
+import { parseFileTabs } from '../../shared/drawer/file-tabs';
 
 // What a restart puts back: the projects that were open, in the order you cycled them, the view each one
 // was left on, and which pane had the keyboard. Not the shells themselves — the pane host keeps those
@@ -44,8 +45,8 @@ function isPaneIndex(value: unknown): value is number {
 function toSessionPage(stored: unknown): SavedPage | null {
   // Destructuring anything that is not an object gives undefined fields, which the path check below
   // already rejects, so the only shape worth guarding against here is the one that would throw.
-  const { path, mode, focused, names, layout, claude } = (stored ?? {}) as
-    { path?: unknown; mode?: unknown; focused?: unknown; names?: unknown; layout?: unknown; claude?: unknown };
+  const { path, mode, focused, names, layout, claude, files } = (stored ?? {}) as
+    { path?: unknown; mode?: unknown; focused?: unknown; names?: unknown; layout?: unknown; claude?: unknown; files?: unknown };
   if (!isFilledText(path)) return null;
   return {
     path,
@@ -58,6 +59,7 @@ function toSessionPage(stored: unknown): SavedPage | null {
     names: (Array.isArray(names) ? names : []).map((name) => (typeof name === 'string' ? name : null)),
     // Checked field by field where it is declared, so the renderer reads the same shape it sends.
     layout: parseLayout(layout),
+    files: parseFileTabs(files),
     claude: conversations(claude),
   };
 }

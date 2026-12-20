@@ -27,6 +27,7 @@ export function sessionOf(projectPages: readonly Page[], active: Page): Session 
       // The terminals, which are every pane a name can be typed into; see namePane.
       names: typedNames(page),
       layout: page.layout,
+      files: page.files?.state(),
     })),
   };
 }
@@ -40,6 +41,7 @@ export function applyLayout(pages: readonly Page[], session: Session): void {
     // become had it gone away mid-run. There is no view on it to restore.
     if (!page || page.project.missing) continue;
     showMode(page, entry.mode);
+    if (entry.files) page.files?.restore(entry.files);
     page.focused = entry.focused;
     // Only the names you typed come back. A title dies with the program that set it, so a restored
     // pane says nothing until whatever starts in it speaks up.
