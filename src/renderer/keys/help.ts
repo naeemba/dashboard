@@ -67,9 +67,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'the foot of its page, and a click on a name goes there. On the manager the board and notes '
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
-    + 'Worker shells run in a pane host outside the app, so a quit or crash leaves them running. The close '
+    + 'Worker shells outlive a quit or crash, in a pane host outside the app. The close '
     + 'key takes a project away, refused while a worker runs something. Drawer tools: Sessions, its '
-    + 'conversations; Explorer, every file, filtered, opened under Files; quick open finds one.',
+    + 'conversations; Explorer, every file, ignored ones dim and dot files slanted, each hidden by its key.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',

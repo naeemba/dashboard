@@ -209,9 +209,9 @@ describe('every shipped default reaches its own action', () => {
           altKey: stroke.alt,
           shiftKey: stroke.shift,
         });
-        // The workers popup matches its own keys; the window's lookup never hears them, so a bare D
-        // still types into the Claude screen's prompt.
-        if (entry.scope === 'workers') {
+        // The workers popup and the drawer's Explorer match their own keys; the window's lookup never
+        // hears them, so a bare D still types into the Claude screen's prompt.
+        if (entry.scope === 'workers' || entry.scope === 'explorer') {
           expect(mapShortcut(pressed, keys, 'terminals', false, true), entry.name).not.toEqual(entry.action);
           continue;
         }

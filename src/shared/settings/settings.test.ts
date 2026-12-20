@@ -25,6 +25,10 @@ describe('parseSettings', () => {
     expect(parseSettings({ errors: { notify: false } }, false).errors).toEqual({ notify: false });
     expect(parseSettings({ errors: { notify: 'no' } }, false).errors).toEqual({ notify: true });
   });
+  it('lists ignored and dot files in the Explorer unless the file turns either off', () => {
+    expect(parseSettings({}, false).explorer).toEqual({ showIgnored: true, showHidden: true });
+    expect(parseSettings({ explorer: { showIgnored: false, showHidden: 'no' } }, false).explorer).toEqual({ showIgnored: false, showHidden: true });
+  });
   it('has no weekly cap until the file names a percentage above 0 and at most 100', () => {
     const unset = { limit: 'cap', weeklyCap: null, dailyShare: null };
     expect(parseSettings({}, false).budget).toEqual(unset);

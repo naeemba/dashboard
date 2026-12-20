@@ -10,10 +10,13 @@ import { fileLook } from './file-icons';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
-import { drawerToolAction } from '../../shared/keys/drawer-actions';
+import { DRAWER_ACTIONS, drawerToolAction } from '../../shared/keys/drawer-actions';
+import { isManagerPath } from '../../shared/manager/manager';
+import type { Settings } from '../../shared/settings/settings';
+import { toggled } from '../settings/settings-rows';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, sessionDetail, toggledFolders,
-  treeStep, type DrawerRow,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, rowLook, sessionDetail,
+  toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
@@ -30,6 +33,10 @@ type DrawerPorts = {
   page(): Page | null;
   // What the settings bind an action to now, so the drawer hears its own key and each tool's.
   binding(name: string): string | null;
+  // Explorer's keys turn over what it lists of ignored and dot files, saved the settings screen's way:
+  // null once saved, else the refusal.
+  settings(): Settings;
+  keepSettings(next: Settings): Promise<string | null>;
   // A project's file in a tab of its Files view; the manager's, which has none, over the page.
   viewFile(page: Page, path: string): void;
   report(message: string): void;
@@ -116,6 +123,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let sessions = NO_SESSIONS;
   let count = SESSION_PAGE_SIZE;
   let rows: DrawerRow[] = [];
+  // The settings the rows were last built under, so a change made on the settings screen redraws them.
+  let drawnShows: ExplorerShows | null = null;
   let items: HTMLElement[] = [];
   let highlighted = 0;
   // The row highlighted when the filter took its first letter, highlighted again once it is emptied;
@@ -154,7 +163,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     name.className = 'drawer-name';
     const detail = document.createElement('span');
     detail.className = 'drawer-detail';
-    item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : rowEntry(row)?.ignored === true);
+    const look = rowLook(row, isManagerPath(projectPath));
+    item.classList.toggle('ignored', look.ignored);
+    item.classList.toggle('dotted', look.dotted);
     if (row.kind === 'folder') {
       name.textContent = row.name;
       item.append(icon(row.open ? 'collapse' : 'expand'), icon(row.open ? 'folderOpen' : 'folder'), name);
@@ -189,7 +200,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   function draw(keep?: string): void {
     if (shownFor === null) return;
     const projectPath = shownFor.project.path;
-    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole);
+    drawnShows = ports.settings().explorer;
+    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole, drawnShows);
     const landed = landedHighlight(rows, revealing ?? keep, highlighted);
     highlighted = landed.highlighted;
     if (landed.found) revealing = null;
@@ -397,6 +409,13 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     fold(folder);
   }
 
+  function showToggled(setting: keyof ExplorerShows): void {
+    ports.keepSettings(toggled(ports.settings(), setting)).then(
+      (refused) => { if (refused !== null) ports.report(refused); },
+      (error: unknown) => ports.report(`Could not save the setting: ${failureText(error)}`),
+    );
+  }
+
   function rename(row: DrawerRow): void {
     const page = shownFor;
     if (page === null || row.kind !== 'session') return;
@@ -429,7 +448,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const row = rows[highlighted];
     const pressed = DRAWER_TOOLS.find((each) => matchesBinding(event, ports.binding(drawerToolAction(each.id))))?.id;
     const isToggle = matchesBinding(event, ports.binding('project-drawer'));
-    const action = drawerKey(event.key, row, { modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '' });
+    const shown = tool === 'explorer'
+      ? DRAWER_ACTIONS.find((entry) => entry.scope === 'explorer' && matchesBinding(event, ports.binding(entry.name)))?.action : undefined;
+    const action = drawerKey(event.key, row, {
+      modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: shown?.kind === 'explorer-show',
+    });
     if (action === 'ignore') return;
     event.preventDefault();
     switch (action) {
@@ -437,6 +460,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       case 'close': return close();
       case 'clear': return emptied();
       case 'tool': return toggle(pressed);
+      case 'show':
+        if (shown?.kind === 'explorer-show') showToggled(shown.setting);
+        return draw(row?.kind === 'folder' ? row.path : rowEntry(row)?.name);
       case 'next':
       case 'previous':
         if (rows.length === 0) return;
@@ -458,6 +484,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       const follow = drawerFollows(isOpen, shownFor, front);
       if (follow === 'show' && front !== null) show(front);
       else if (follow === 'conceal') conceal();
+      else if (isOpen && ports.settings().explorer !== drawnShows) draw();
     },
   };
 }

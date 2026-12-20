@@ -18,4 +18,16 @@ export const DRAWER_ACTIONS: ActionEntry[] = [
     group: 'projects', scope: 'global',
     action: { kind: 'project-drawer', tool: tool.id }, mac: tool.key, other: tool.key,
   })),
+  // Explorer's own, matched by the drawer while its filter has the keyboard; Alt, as the filter types a
+  // bare or shifted letter.
+  {
+    name: 'explorer-show-ignored', description: 'In Explorer, list or leave out the files git ignores',
+    group: 'projects', scope: 'explorer',
+    action: { kind: 'explorer-show', setting: 'showIgnored' }, mac: 'Alt+Shift+I', other: 'Alt+Shift+I',
+  },
+  {
+    name: 'explorer-show-hidden', description: 'In Explorer, list or leave out dot files',
+    group: 'projects', scope: 'explorer',
+    action: { kind: 'explorer-show', setting: 'showHidden' }, mac: 'Alt+.', other: 'Alt+.',
+  },
 ];

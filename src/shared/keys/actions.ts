@@ -25,6 +25,7 @@ export type Action =
   | { kind: 'project-picker' }
   | { kind: 'project-last' }
   | { kind: 'project-drawer'; tool?: DrawerToolId }
+  | { kind: 'explorer-show'; setting: 'showIgnored' | 'showHidden' }
   | { kind: 'quick-open' }
   | { kind: 'help' }
   | { kind: 'settings' }
@@ -122,7 +123,7 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'co
 // may be a bare letter a prompt would otherwise type.
 export type ActionScope =
   'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
-  | 'workers' | 'files';
+  | 'workers' | 'files' | 'explorer';
 
 // Whether two actions can be heard at the same moment, which is the whole of what "these two want the
 // same key" means. Exported because two places ask it and they must not each hold their own idea of

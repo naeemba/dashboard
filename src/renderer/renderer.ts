@@ -135,6 +135,8 @@ const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
   binding: (name) => settings.keys[name] ?? null,
+  settings: () => settings,
+  keepSettings,
   viewFile,
   report: (message) => showError('drawer', message),
   resized: fitAllPages,

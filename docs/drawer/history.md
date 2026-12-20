@@ -31,3 +31,5 @@
   numbers in natural order, as VS Code does: the files led and buried the folders under them
 - 2026-12-21 — Explorer's icons show a folder closed or open and a file's type in its theme colour,
   as VS Code's do: every row had the same file or folder icon, and a file's kind had to be read
+- 2026-12-21 — Explorer slants dot files apart from the dimmed ignored ones, and two settings with
+  their keys hide either: node_modules and `.env` had no way out of sight

@@ -65,9 +65,17 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   project's top folder, hidden ones and `.env` included, and reads a folder
   only when it is opened, so node_modules costs nothing until expanded
   (drawer-decision-7). What git ignores, node_modules or build output, is
-  listed dimmed; `.git` is never listed. A folder that is not a repository
-  lists everything, nothing dimmed. A submodule or a link to a folder is a
-  folder row.
+  listed dimmed, and a dot file or folder slanted, a row both dimmed and
+  slanted when it is both; `.git` is never listed. A folder that is not a
+  repository lists everything, nothing dimmed. A submodule or a link to a
+  folder is a folder row.
+- Given Explorer, when you press Alt+Shift+I or Alt+. (or turn over the
+  Explorer rows of the settings screen, `explorer.showIgnored` and
+  `explorer.showHidden`), then what git ignores, or every dot file and what is
+  inside a dot folder, leaves the tree and the filter, or comes back. An ignored
+  folder, node_modules or dist, goes with everything in it. Both are on as
+  shipped (drawer-decision-11). On the manager's page `~/.claude` is a root,
+  never hidden; dot files inside it are.
 - Given a file anywhere on disk, a `.env`, another project's or one under
   `.git`, when a link names it or Explorer lists it, then the viewer opens it,
   read only (drawer-decision-8).
@@ -89,7 +97,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   folder dim beside it, the matched letters marked. What git ignores,
   `node_modules/` or `out/`, is never matched, though the tree lists it dimmed
   (drawer-decision-9). In a folder that is not a repository it searches the
-  folders read so far. Left and Right move the caret in the filter.
+  folders read so far. Dot files are matched only while Explorer lists them.
+  Left and Right move the caret in the filter.
 - Given a match, when you press Enter or click it, then the filter empties,
   every folder its path runs through opens and its row is highlighted in the
   tree, and the file opens in the Files view as Enter on its row would.

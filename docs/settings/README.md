@@ -71,6 +71,10 @@ The Updates row (`updates.check`, default on) says whether the app reads
 GitHub's newest release on launch and every six hours. Enter turns it over; off,
 the updates key still checks when pressed (docs/updates).
 
+The Explorer rows (`explorer.showIgnored` and `explorer.showHidden`, both
+default on) say whether the drawer's Explorer lists what git ignores and dot
+files. Enter turns either over, as do Explorer's own keys (docs/drawer).
+
 The Errors row (`errors.notify`, default on) says whether an error on the status
 bar raises a desktop notification while the window is not in front. Enter turns
 it over (docs/errors).

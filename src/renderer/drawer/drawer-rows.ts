@@ -4,6 +4,7 @@ import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
+import type { Settings } from '../../shared/settings/settings';
 import { treeOrder } from './tree-order';
 
 // What the drawer lists and what a key does in it. drawer-view.ts puts it on screen; every rule with a
@@ -26,6 +27,31 @@ export type DrawerRow =
 export function sessionDetail(session: SessionRecord, projectPath: string): string {
   if (isManagerPath(projectPath)) return '';
   return session.directory === projectPath ? 'project' : baseName(session.directory);
+}
+
+// What the Explorer lists of what git ignores and of dot files (drawer-decision-11).
+export type ExplorerShows = Settings['explorer'];
+const SHOW_ALL: ExplorerShows = { showIgnored: true, showHidden: true };
+
+// A dot file or folder, or one inside a dot folder. On the manager's page a name's first part is one
+// of its roots, ~/.claude among them: the page's whole point, never a hidden folder.
+export function isDotted(name: string, onManager: boolean): boolean {
+  return name.split('/').slice(onManager ? 1 : 0).some((part) => part.startsWith('.'));
+}
+
+// The entries the settings let the Explorer list. Leaving out an ignored folder's own entry leaves out
+// its row too, as everything read inside it is ignored as well.
+export function shownFiles(files: readonly FileEntry[], shows: ExplorerShows, onManager: boolean): FileEntry[] {
+  return files.filter((file) => (shows.showIgnored || file.ignored !== true) && (shows.showHidden || !isDotted(file.name, onManager)));
+}
+
+// How a row reads apart from an ordinary one: dimmed when git ignores it, slanted when its own name
+// starts with a dot, so a file inside `.github` is not.
+export function rowLook(row: DrawerRow, onManager: boolean): { ignored: boolean; dotted: boolean } {
+  const name = row.kind === 'folder' ? row.path : rowEntry(row)?.name;
+  if (name === undefined) return { ignored: false, dotted: false };
+  const ignored = row.kind === 'folder' ? row.ignored === true : rowEntry(row)?.ignored === true;
+  return { ignored, dotted: baseName(name).startsWith('.') && isDotted(name, onManager) };
 }
 
 // The files as a tree: at each level its folders, an open one followed by what is in it, then its
@@ -55,17 +81,19 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
 // every file quick open finds, never what git ignores (drawer-decision-9). Without it, on the manager's
 // page, in a folder git cannot list (it answers none) or while it is on its way, among the files of the
 // folders read so far that git does not ignore, closed ones included, so the search never walks ~/.claude.
+// Either way, only what `shows` lets the tree list.
 //
 // Sessions: the newest first, then Load more when older ones are left. Load more stays while
 // filtering: the filter only searches the rows loaded so far, and the row is how to search further back.
 export function drawerRows(
   tool: DrawerToolId, files: readonly FileEntry[], open: ReadonlySet<string>, sessions: SessionList, query: string, projectPath: string,
-  whole: readonly FileEntry[] | null = null,
+  whole: readonly FileEntry[] | null = null, shows: ExplorerShows = SHOW_ALL,
 ): DrawerRow[] {
   if (tool === 'explorer') {
-    if (query === '') return fileTree(files, open);
+    const onManager = isManagerPath(projectPath);
+    if (query === '') return fileTree(shownFiles(files, shows, onManager), open);
     const among = whole !== null && whole.length > 0 ? whole : files.filter((file) => file.folder !== true && file.ignored !== true);
-    return rankFiles(among, (file) => file.name, query, FILE_ROW_LIMIT)
+    return rankFiles(shownFiles(among, shows, onManager), (file) => file.name, query, FILE_ROW_LIMIT)
       .map((match): DrawerRow => ({ kind: 'match', match }));
   }
   const sessionRows = ranked(sessions.rows, (session) => `${session.label} ${sessionDetail(session, projectPath)}`, query)
@@ -146,17 +174,18 @@ export function treeStep(rows: readonly DrawerRow[], index: number, key: 'left' 
   return stay;
 }
 
-type DrawerKey = 'close' | 'clear' | 'tool' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
+type DrawerKey = 'close' | 'clear' | 'tool' | 'show' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
 
 // What a keystroke in the drawer does. The drawer's own key closes it and a tool's key does what
 // drawerToggle says, both read before the modifier guard because they are modified keys (keys-rule-1);
-// so is Tab, which would drop focus into the pane behind. F2 renames only a session: a file's name is
+// so are Explorer's keys for what it lists, `isShow`, and Tab, which would drop focus into the pane behind. F2 renames only a session: a file's name is
 // its path. Left and Right walk the tree only while the filter is empty: with text in it the files are
 // a flat list and the arrows move the caret, and Escape empties it rather than closing the drawer.
-type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean };
-export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering }: DrawerKeyFlags): DrawerKey {
+type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow?: boolean };
+export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering, isShow }: DrawerKeyFlags): DrawerKey {
   if (isToggle) return 'close';
   if (isTool) return 'tool';
+  if (isShow === true) return 'show';
   if (key === 'Tab') return 'swallow';
   if (modified) return 'ignore';
   switch (key) {
