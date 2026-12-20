@@ -1,14 +1,15 @@
 ---
 id: 9af3b0cf-2f5e-4a4c-9b72-2ef8c7b4ea41
 title: Explorer lists every file like VS Code's, and the viewer opens any file, secrets included
-column: Review
-order: 0
+column: Done
+order: 572
 priority: medium
 parent: null
 branch: explorer-lists-every-file-like-vs-code-s-an
 pullRequest: 670
 createdAt: 2026-12-20T13:04:08.540Z
-updatedAt: 2026-12-20T14:36:26.259Z
+updatedAt: 2026-12-20T14:49:47.609Z
+finishedAt: 2026-12-20T14:49:47.609Z
 ---
 
 What the person asked for (2026-12-20):
@@ -31,3 +32,7 @@ Converged, ready to merge. Review loop: 4 rounds, 8 threads addressed, 0 rejecte
 <!-- comment 2026-12-20T14:36:26.259Z -->
 
 Dropped the Explorer fsmonitor test, which passed without the fix (2745d479a); the git.test.ts test that fails without it stays. CI green on 2745d479a. Ready to merge.
+
+<!-- comment 2026-12-20T14:49:47.543Z -->
+
+Pull request #670 merged: Explorer lists every file a folder at a time; the viewer opens any file https://github.com/naeemba/dashboard/pull/670
