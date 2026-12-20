@@ -71,9 +71,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a file anywhere on disk, a `.env`, another project's or one under
   `.git`, when a link names it or Explorer lists it, then the viewer opens it,
   read only (drawer-decision-8).
-- Given Explorer with an empty filter, then the files are a tree: the files at
-  its top, each folder's README first, then its folders, closed; a folder opened
-  stays open the next time the drawer opens.
+- Given Explorer with an empty filter, then the files are a tree: at each level
+  its folders, closed, then its files, README first, each group by name as VS
+  Code sorts it, case ignored and `file2` before `file10` (`tree-order.ts`); a
+  folder opened stays open the next time the drawer opens.
 - Given a closed folder row, when you press Right or Enter, then it opens; Right
   again steps to its first row. Given an open folder, when you press Left or
   Enter, then it closes; Left on a row inside one steps to that folder.
