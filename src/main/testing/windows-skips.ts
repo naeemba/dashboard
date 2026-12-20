@@ -13,9 +13,18 @@ export const posixCommandsOnly = it.skipIf(process.platform === 'win32');
 // leaving nobody to read what the other side sends back.
 export const halfOpenSocketsOnly = it.skipIf(process.platform === 'win32');
 
+// A test of a folder rooted at `/` above home (`/home`, `~/..`) skips on Windows, where `/home`
+// is a plain folder of the current drive (`C:\home`), not one above home (`C:\Users\me`). Its
+// Windows twin (`C:/`, `/z/work`) runs beside it under `it.runIf`.
+export const posixRootsOnly = it.skipIf(process.platform === 'win32');
+
 // Suite-level skips, for a describe whose every test shares the reason. A suite that runs a POSIX
 // shell or command (`sh -c`, a login `/bin/sh`, `zip` and `unzip`) skips on Windows, as above.
 export const posixCommandsSuite = describe.skipIf(process.platform === 'win32');
+
+// A suite that reads or sets the file modes of what a POSIX install ships (node-pty's spawn-helper,
+// installed on every OS but Windows) skips on Windows, as posixModesOnly does.
+export const posixModesSuite = describe.skipIf(process.platform === 'win32');
 
 // A suite that finds a stale socket file and claims it skips on Windows, whose named pipe leaves no
 // file behind to find (prepareHostSocket in pane-host-protocol.ts does nothing there).

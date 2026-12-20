@@ -6,7 +6,7 @@ order: 3
 priority: medium
 parent: null
 createdAt: 2026-12-20T16:03:25.937Z
-updatedAt: 2026-12-20T16:03:25.937Z
+updatedAt: 2026-12-20T18:46:43.883Z
 ---
 
 Since #670 the Explorer lists every file and dims what git ignores. Want:
@@ -15,3 +15,7 @@ Since #670 the Explorer lists every file and dims what git ignores. Want:
 - When ignored files are hidden, a folder that is entirely ignored (node_modules, dist) disappears too; .git stays out of the tree as now.
 - The Explorer's whole-project filter (separate card) follows the same two settings.
 Docs: drawer README and a drawer decision for the defaults.
+
+<!-- comment 2026-12-20T18:46:43.883Z -->
+
+From 91993697 (Explorer filter searches the whole project): the filter now lists every file git sees plus git's ignored list (`projectEntries(path, true)` in src/main/drawer/drawer-files.ts, ignored entries carry `ignored: true`, an ignored folder as one `folder: true` row). When this card adds the show/hide settings, the filter has to follow them too: drop `ignored` entries and dot-named ones from `whole` in drawerRows (src/renderer/drawer/drawer-rows.ts), or skip the ignored list in the `files:project` call from drawer-view.ts's search(). drawer-decision-9 says so.
