@@ -36,6 +36,11 @@ describe('drawerRows', () => {
     expect(names('out')).toEqual(['out']);
   });
 
+  it('searches the folders read so far in a folder git cannot list, which answers no files', () => {
+    const names = drawerRows('explorer', files, none, { rows: [], more: false }, 'readme', PROJECT, []).map((row) => row.kind === 'match' && row.match.item.name);
+    expect(names).toEqual(['README.md']);
+  });
+
   it('ranks a match in the file name above one that needs the folder', () => {
     const twoPages = [{ path: '/w/app/pager-setup/index.ts', name: 'app/pager-setup/index.ts' }, { path: '/w/src/app/page.ts', name: 'src/app/page.ts' }];
     expect(drawerRows('explorer', twoPages, none, { rows: [], more: false }, 'page', PROJECT).map((row) => row.kind === 'match' && row.match.item.name))

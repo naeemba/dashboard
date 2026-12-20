@@ -115,7 +115,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // null while the filter is empty.
   let beforeFilter: number | null = null;
   // Every file of the project for the Explorer's filter, asked afresh each time the filter starts, so a
-  // file made since is found; null until it comes, and on the manager's page, which git cannot list.
+  // file made since is found; null until it comes, and on the manager's page, which git cannot list; none
+  // in a folder that is not a repository.
   let whole: FileEntry[] | null = null;
   // A match revealed in the tree, highlighted once the folders opened for it are read.
   let revealing: string | null = null;

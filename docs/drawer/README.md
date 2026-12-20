@@ -78,7 +78,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   included, and the best 100 are listed flat in quick open's order
   (`file-match.ts`, docs/keys): its name, its folder dim beside it, the matched
   letters marked; an ignored folder is one row, `node_modules`, dimmed
-  (drawer-decision-9). Left and Right move the caret in the filter.
+  (drawer-decision-9). In a folder that is not a repository it searches the
+  folders read so far. Left and Right move the caret in the filter.
 - Given a match, when you press Enter or click it, then the filter empties,
   every folder its path runs through opens and its row is highlighted in the
   tree, and a file opens in the viewer; Escape there comes back to the tree at

@@ -50,9 +50,9 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
 // What the chosen tool lists, narrowed to what the filter matches.
 //
 // Explorer: the tree, or filtering, the best matches in quick open's order among `whole`, the project's
-// every file git sees and what it ignores (drawer-decision-9). Without it, on the manager's page that
-// git cannot list or while it is on its way, among the files of the folders read so far, closed ones
-// included, so the search never walks ~/.claude.
+// every file git sees and what it ignores (drawer-decision-9). Without it, on the manager's page, in a
+// folder git cannot list (it answers none) or while it is on its way, among the files of the folders
+// read so far, closed ones included, so the search never walks ~/.claude.
 //
 // Sessions: the newest first, then Load more when older ones are left. Load more stays while
 // filtering: the filter only searches the rows loaded so far, and the row is how to search further back.
@@ -62,7 +62,8 @@ export function drawerRows(
 ): DrawerRow[] {
   if (tool === 'explorer') {
     if (query === '') return fileTree(files, open);
-    return rankFiles(whole ?? files.filter((file) => file.folder !== true), (file) => file.name, query, FILE_ROW_LIMIT)
+    const among = whole !== null && whole.length > 0 ? whole : files.filter((file) => file.folder !== true);
+    return rankFiles(among, (file) => file.name, query, FILE_ROW_LIMIT)
       .map((match): DrawerRow => ({ kind: 'match', match }));
   }
   const sessionRows = ranked(sessions.rows, (session) => `${session.label} ${sessionDetail(session, projectPath)}`, query)
