@@ -7,10 +7,12 @@ files as a tree, every file and folder read a folder at a time, those git
 ignores dimmed, or on the manager's page the files under `~/.dashboard` and
 `~/.claude`. The tools are rows of `DRAWER_TOOLS`, each with
 its own key. Open, the drawer pushes the page to its right; closed, it takes no
-room. A file opens in a full-screen viewer: markdown rendered, YAML and JSON
-highlighted with every object and array foldable, any other text highlighted
-with its lines numbered, an image as itself. Quick open (Ctrl+P, docs/keys) opens a file
-in the same viewer through the drawer's `view`, with the drawer open or not.
+room. A project's file opens in a tab of its Files view, read only
+(drawer-decision-10): markdown rendered, YAML and JSON highlighted with every
+object and array foldable, any other text highlighted with its lines numbered,
+an image as itself. Quick open (Ctrl+P, docs/keys) and a Claude screen's file
+link open one there too. The manager's page has no Files view, and its files
+open in the same viewer over the page.
 
 ## Files
 
@@ -20,9 +22,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   `src/shared/keys/drawer-actions.ts`, their looks in `drawer-view.ts`
 - Lists and resume: `drawer-files.ts` (the Explorer's folders, quick open's
   files, the viewer's read), `drawer-ipc.ts`, `drawer.ts`
+- The Files view: `file-tabs.ts` (tabs opened, closed, walked, read back from
+  session.json), `files-view.ts`, its keys in `src/shared/keys/files-actions.ts`
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
-  `open-in-viewer.ts` (a read file shown by kind, and the Claude screen's file
-  links opened through it), `drawer.css`
+  `open-in-viewer.ts` (a read file shown by kind, in a Files tab or over the
+  manager's page), `drawer.css`
 - Text other than markdown: `data-folds.ts` (lines, folds, keys),
   `data-viewer.ts` (also the manager log's entry popup, which hands it a copy
   key)
@@ -74,19 +78,35 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   again steps to its first row. Given an open folder, when you press Left or
   Enter, then it closes; Left on a row inside one steps to that folder.
 - Given Explorer on a project page, when you type part of a file's path, then
-  every file git sees and what it ignores is searched, folders never opened
-  included, and the best 100 are listed flat in quick open's order
-  (`file-match.ts`, docs/keys): its name, its folder dim beside it, the matched
-  letters marked; an ignored folder is one row, `node_modules`, dimmed
+  every file quick open finds is searched, git's tracked files and the untracked
+  ones it does not ignore, folders never opened included, and the best 100 are
+  listed flat in quick open's order (`file-match.ts`, docs/keys): its name, its
+  folder dim beside it, the matched letters marked. What git ignores,
+  `node_modules/` or `out/`, is never matched, though the tree lists it dimmed
   (drawer-decision-9). In a folder that is not a repository it searches the
   folders read so far. Left and Right move the caret in the filter.
 - Given a match, when you press Enter or click it, then the filter empties,
   every folder its path runs through opens and its row is highlighted in the
-  tree, and a file opens in the viewer; Escape there comes back to the tree at
-  that row.
+  tree, and the file opens in the Files view as Enter on its row would.
+- Given a file row on a project page, when you press Enter or click it, then the
+  page goes to its Files view with the file in a tab beside the one in front,
+  or its tab brought forward when it is open, and the file read again from the
+  disk; the drawer stays open with the keyboard in its filter, so Down goes on
+  to the next file.
+- Given the Files view, when you press Ctrl+Tab or Ctrl+Shift+Tab, Ctrl+W
+  (Cmd+W), or Ctrl+Shift+T (Cmd+Shift+T), then the next or previous tab comes
+  forward, the tab in front closes, or the last one closed opens again where it
+  was scrolled to. A click on a tab brings it forward.
+- Given a project with file tabs open, scrolled, when you go to another project
+  and back, or restart the app, then the same tabs are open, the same one in
+  front, each scrolled where it was.
+- Given a tab whose file can no longer be read (renamed, or gone with a branch
+  switch), when it is shown, then its sheet says why under the Edit row, and the
+  tab stays until you close it.
+- Given the Files view with no tab open, then it says how a file gets there.
 - Given a markdown file row, when you press Enter or click it, then the file is
-  shown rendered as markdown, full screen, over the drawer: tables, highlighted
-  code, and the images the file points at.
+  shown rendered as markdown: tables, highlighted code, and the images the file
+  points at.
 - Given any other text file, `src/main.ts` or a `Makefile`, when you press
   Enter, then it is shown highlighted as the language its extension (or, with
   none, its name) names, each line numbered; a language the highlighter does not
@@ -97,10 +117,12 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   reads from its start, an English one on the left, and every number stays on
   the left.
 - Given a file link with a line on the Claude screen (`src/main.ts:42`), when you
-  click it, then the viewer opens on that line, centred, with the folds that
+  click it, then its tab in the Files view opens on that line, centred, with the folds that
   hid it opened, and lights it a moment; the arrows and Enter start on the fold
   the line heads or sits in, else the last one shown above it. A markdown file,
-  a pretty-printed JSON one or a line past the end opens at the top.
+  a pretty-printed JSON one or a line past the end opens at the top. A tab
+  restored scrolled down starts the keys on the Edit row, so the first Down
+  walks from the top of the file.
 - Given a `.png`, `.jpg`, `.gif` or `.webp` file, when you press Enter, then the
   viewer shows the image, no wider than the window.
 - Given a binary file, one over 2 MB, or a pipe, socket or device, when you
@@ -125,11 +147,13 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a YAML or JSON file over 500,000 characters, when it opens, then it is
   shown as written, unhighlighted and with nothing to fold, under one line
   saying it is too large to highlight; so is any other text file that size.
-- Given the viewer on a markdown file, when you press the arrows or the Page
-  keys, then the file scrolls; when you press Escape or click the dark margin,
-  then the viewer goes and the keyboard is back in the drawer's filter.
-- Given the doc viewer, when you press Enter or click its Edit row at the top,
-  then the viewer and the drawer go and the file opens in the project's nvim.
+- Given a markdown file's tab, when you press the arrows or the Page keys, then
+  the file scrolls; Escape closes nothing there.
+- Given a file's tab, when you press Enter or click its Edit row at the top, then
+  the file opens in the project's nvim.
+- Given the viewer over the manager's page, when you press Escape or click the
+  dark margin, then the viewer goes and the keyboard is back in the drawer's
+  filter.
 - Given a link in the viewer, when you click it, then it opens in the browser; a
   link to another file is not followed.
 - Given a session row, when you press Enter, then a new worker pane opens in the
@@ -172,5 +196,5 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   listed (drawer-decision-1).
 - On the manager's page the filter does not find a file in a folder never
   opened (drawer-decision-3); a project's Explorer does (drawer-decision-9).
-- The filter finds ignored and dot files until the Explorer has settings to
-  hide them, which it is to follow (drawer-decision-9).
+- The filter never finds a file git ignores, though the tree lists it
+  (drawer-decision-9).

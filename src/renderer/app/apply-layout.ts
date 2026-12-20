@@ -2,9 +2,35 @@ import type { Session } from '../../shared/app/bridge';
 import { keepOpen } from '../../shared/panes/pane-arrangement';
 import { drawArrangement } from '../panes/pane-arrangement-view';
 import { fitPanes } from '../panes/pane';
-import { setTypedName, showMode, type Page } from './page';
+import { setTypedName, showMode, typedNames, type Page } from './page';
 
-// Out of renderer.ts, which is at its 600-line ceiling: the restore's last step.
+// Out of renderer.ts, which is at its 600-line ceiling: what the session file is written from, and the
+// restore's last step.
+
+// The layout as session.json keeps it, from the project pages and the page in front.
+export function sessionOf(projectPages: readonly Page[], active: Page): Session {
+  // A project whose folder went away is not written back. It stays on screen for this run — nothing
+  // closes a page — but the next launch starts without it, instead of reopening the same dead tab and
+  // saving it again forever. The project list already works this way: a missing project is neither
+  // offered by Ctrl+S nor remembered as a recent.
+  // The manager goes with it: it has no folder to name, and a page with no path is one parseSession
+  // throws away on the way back in, which would shift activeIndex past the project it points at.
+  const live = projectPages.filter((page) => !page.project.missing);
+  return {
+    // Counted in the filtered list: a dead page sitting before the active one would otherwise shift it,
+    // and the active page may itself be the dead one, which lands on the first survivor.
+    activeIndex: Math.max(0, live.indexOf(active)),
+    pages: live.map((page) => ({
+      path: page.project.path,
+      mode: page.mode,
+      focused: page.focused,
+      // The terminals, which are every pane a name can be typed into; see namePane.
+      names: typedNames(page),
+      layout: page.layout,
+      files: page.files?.state(),
+    })),
+  };
+}
 // Each open project's view, focused pane and typed names, as the session has them. By path, not
 // position: an entry that failed to open has no page, so the two lists no longer line up and index 3
 // would hand project 4's view to project 5.
@@ -15,6 +41,7 @@ export function applyLayout(pages: readonly Page[], session: Session): void {
     // become had it gone away mid-run. There is no view on it to restore.
     if (!page || page.project.missing) continue;
     showMode(page, entry.mode);
+    if (entry.files) page.files?.restore(entry.files);
     page.focused = entry.focused;
     // Only the names you typed come back. A title dies with the program that set it, so a restored
     // pane says nothing until whatever starts in it speaks up.

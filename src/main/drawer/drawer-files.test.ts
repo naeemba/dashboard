@@ -38,20 +38,6 @@ describe('projectEntries', () => {
     expect(entries[4]).toEqual({ path: path.join(project, 'src', 'main.ts'), name: 'src/main.ts' });
   });
 
-  it('adds what git ignores, dimmed, an ignored folder as one folder row rather than every file in it', async () => {
-    const project = temporaryFolder('drawer-files-');
-    execFileSync('git', ['init', '-q'], { cwd: project });
-    mkdirSync(path.join(project, 'node_modules', 'x'), { recursive: true });
-    writeFileSync(path.join(project, '.gitignore'), 'node_modules/\n*.log\n');
-    writeFileSync(path.join(project, 'node_modules', 'x', 'index.js'), '');
-    writeFileSync(path.join(project, 'check.log'), '');
-    expect(await projectEntries(project, true)).toEqual([
-      { path: path.join(project, '.gitignore'), name: '.gitignore' },
-      { path: path.join(project, 'check.log'), name: 'check.log', ignored: true },
-      { path: path.join(project, 'node_modules'), name: 'node_modules', folder: true, ignored: true },
-    ]);
-  });
-
   it('leaves out an untracked repository inside the project, which git names as a folder', async () => {
     const project = temporaryFolder('drawer-files-');
     execFileSync('git', ['init', '-q'], { cwd: project });

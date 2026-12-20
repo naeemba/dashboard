@@ -6,6 +6,7 @@ import './app/app.css';
 import './app/chrome.css';
 import './board/board.css';
 import './app/dialogs.css';
+import './board/card-detail.css';
 import './keys/which-key.css';
 import './app/index.css';
 import './ship/worktrees.css';
@@ -20,6 +21,7 @@ import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
 import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } from './app/chrome-bars';
 import { createDrawer } from './drawer/drawer-view';
+import { openInViewer } from './drawer/open-in-viewer';
 import type { KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
 import { escapeDrag } from './panes/pane-arrangement-view';
@@ -32,7 +34,7 @@ import { isRemoteHost, showPicker as runPicker, typedHostFolder } from './remote
 import { openWorktrees, type WorktreeDialog } from './ship/worktree-view';
 import { TITLE_BAR_HEIGHT } from '../shared/app/theme';
 import {
-  EDITOR_INDEX, MAIN_INDEX, paneFromId, paneName, startsEditor, terminalId,
+  EDITOR_INDEX, paneFromId, paneName, startsEditor, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
 import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
@@ -56,11 +58,11 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, showMode, showNotesPage, typedNames, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, showMode, showNotesPage, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
-import { applyLayout } from './app/apply-layout';
+import { applyLayout, sessionOf } from './app/apply-layout';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
 import { sayHandover, type HandoverVoices } from './nvim/handover';
 import { screenView } from './keys/screen-view';
@@ -133,8 +135,7 @@ const drawer = createDrawer({
   bridge,
   page: () => (pages[activeIndex].project.missing ? null : pages[activeIndex]),
   binding: (name) => settings.keys[name] ?? null,
-  // The viewer's Edit: a doc opens where a path a pane printed opens, the project's nvim.
-  openDoc: (page, path) => openFileLink(page, MAIN_INDEX, { path, start: 0, end: 0 }),
+  viewFile,
   report: (message) => showError('drawer', message),
   resized: fitAllPages,
   closed: () => showPage(activeIndex),
@@ -198,7 +199,7 @@ function statusPage(page: Page): StatusPage {
     focused: page.focused,
     // Main counted, so the bar names it on a project with no workers yet, as it does beside them.
     paneCount: openIndices(page).length,
-    boardLabel: page.board?.statusLabel() ?? '', browserLabel: page.browser?.statusLabel() ?? '',
+    boardLabel: page.board?.statusLabel() ?? '', browserLabel: page.browser?.statusLabel() ?? '', filesLabel: page.files?.statusLabel() ?? '',
     hasProjects: projectPages().length > 0,
     managerStatusLabel: page.manager?.statusLabel() ?? '',
     commandStatusLabel: page.command?.statusLabel() ?? '',
@@ -268,26 +269,7 @@ function saveSession(): void {
   // holding two of your five projects for the whole of startup, so an app killed while it was still
   // opening them would come back next time with the three missing for good.
   if (restoring) return;
-  // A project whose folder went away is not written back. It stays on screen for this run — nothing
-  // closes a page — but the next launch starts without it, instead of reopening the same dead tab and
-  // saving it again forever. The project list already works this way: a missing project is neither
-  // offered by Ctrl+S nor remembered as a recent.
-  // The manager goes with it: it has no folder to name, and a page with no path is one parseSession
-  // throws away on the way back in, which would shift activeIndex past the project it points at.
-  const live = projectPages().filter((page) => !page.project.missing);
-  const session: Session = {
-    // Counted in the filtered list: a dead page sitting before the active one would otherwise shift it,
-    // and the active page may itself be the dead one, which lands on the first survivor.
-    activeIndex: Math.max(0, live.indexOf(pages[activeIndex])),
-    pages: live.map((page) => ({
-      path: page.project.path,
-      mode: page.mode,
-      focused: page.focused,
-      // The terminals, which are every pane a name can be typed into; see namePane.
-      names: typedNames(page),
-      layout: page.layout,
-    })),
-  };
+  const session = sessionOf(projectPages(), pages[activeIndex]);
   // Typing a card title redraws the status bar on every keystroke and changes nothing here.
   const encoded = JSON.stringify(session);
   if (encoded === lastSaved) return;
@@ -384,6 +366,7 @@ function focusMode(page: Page, entering: boolean): void {
   }
   if (page.mode === 'notes') focusNotes(page, entering);
   if (page.mode === 'browser') page.browser?.focus();
+  if (page.mode === 'files') page.files?.focus();
   if (page.mode === 'board' && page.board) {
     // open() never rejects — a failed read reports itself through onError and still renders — so no
     // report() wrapper is needed here.
@@ -462,6 +445,7 @@ const builder = createPageBuilder({
   worktrees: () => worktrees,
   openFile: (page, index, link) => openFileLink(page, index, link),
   showEditor: (page) => showEditor(page),
+  viewFile,
   closePane: (page, index) => closePane(page, index, panePorts),
   goToPane: (id) => goToPaneId(id),
 });
@@ -583,11 +567,19 @@ function openScrollback(page: Page): void {
 const showEditor = (page: Page): void => { if (pages[activeIndex] === page) setMode('nvim'); };
 const openFileLink = fileLinkOpener(bridge, { startEditor, showEditor, ...statusVoices('file') });
 
+// Explorer, quick open and a Claude screen's file link: a project's file in a tab of its Files view, the
+// manager's, which has none, in the viewer over the page.
+function viewFile(page: Page, path: string, line?: number): void {
+  if (!page.files) return openInViewer(bridge, path, (message) => showError('file', message), line);
+  page.files.open(path, line);
+  if (pages[activeIndex] === page) setMode('files');
+}
+
 // Ctrl+P: a project's files in the quick-open box, the ones git sees so node_modules never floods it,
-// and Enter opens one in its viewer. The keyboard goes back to the page first, so Escape in the viewer returns it there.
+// and Enter opens one in its Files view. The keyboard goes back to the page first.
 function openQuickOpen(page: Page): void {
   if (!isProjectPage(page)) return;
-  quickOpen(bridge.listProjectFiles(page.project.path), (file) => drawer.view(page, file))
+  quickOpen(bridge.listProjectFiles(page.project.path), (file) => viewFile(page, file.path))
     .then((open) => { showPage(activeIndex); open?.(); });
 }
 
@@ -702,6 +694,7 @@ function apply(action: Action): void {
     case 'ink': return page.ink?.command(action.command);
     case 'chat-edit': return editFocusedBox(focusedChat(page)?.element, action.edit);
     case 'browser': return page.browser?.runCommand(action.command);
+    case 'files': return page.files?.run(action.command);
     // Whatever is left belongs to the screen you are on, which its mode names. Reached from here
     // rather than from each view's own listener, so one lookup decides every key on every screen —
     // and a fifth screen costs nothing but its mode.

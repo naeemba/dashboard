@@ -11,11 +11,12 @@ import type { ChatEvent, ImageType } from '../chat/chat-transcript';
 import type { ScannedWorktree } from '../ship/git-worktrees';
 import type { Board } from '../board/board';
 import type { ColumnEntry } from '../board/column-entry';
-import type { PullRequestStatus } from '../board/pull-request-status';
+import type { PullRequestShown } from '../board/pull-request-status';
 import type { MarketName, MarketsSnapshot } from '../markets/markets';
 import type { PaneUse } from '../panes/pane-reading';
 import type { PaneName } from '../panes/close-refusal';
 import type { PaneLayout } from '../panes/pane-arrangement';
+import type { FileTabs } from '../drawer/file-tabs';
 import type { LogDraft, LogEntry, LogRead } from './log-entry';
 import type { Mode } from '../keys/modes';
 import type { KeyInput } from '../keys/binding';
@@ -62,7 +63,8 @@ export type WorktreeEntry = {
 // program that set it, so a restored pane says nothing until something in it speaks up.
 // `layout` is where the terminals view's split sits, the workers' order and their heights
 // (pane-arrangement.ts); session.ts reads a file from before it was kept as the even layout.
-export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout };
+// `files` is the Files view's tabs (file-tabs.ts); a file from before the view has none.
+export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout; files?: FileTabs };
 export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.
@@ -84,9 +86,9 @@ export type ChatSessions = { current: string | null; sessions: Pick<SDKSessionIn
 // file — was moved to by this read, and empty when nothing needed salvaging, including the ordinary case
 // of no board yet.
 export type BoardRead = { board: Board; brokenFiles: string[] };
-// What the board screen reads: the above, and each card's pull request glyph by id, for the cards
-// that have one (pull-request-status.ts).
-export type BoardShown = BoardRead & { pullRequestStatuses: Record<string, PullRequestStatus> };
+// What the board screen reads: the above, and each card's pull request glyph and address by id, for
+// the cards that have one (pull-request-status.ts).
+export type BoardShown = BoardRead & { pullRequests: Record<string, PullRequestShown> };
 
 // What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
 // says as a notice (the manager has no nvim); or something broke, which it says as an error. A failure
@@ -196,12 +198,12 @@ export type DashboardBridge = {
   openScrollback(slot: number, index: number, text: string): Promise<Handover>;
   // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how.
   openFile(slot: number, index: number, link: FileLink): Promise<Handover>;
-  // The drawer: the Explorer's rows, the files git sees for quick open (with what it ignores too, for
-  // the Explorer's filter), any file read for the viewer, the newest `count` of the Claude conversations
-  // the app started for it, a rename, and a resume into a new worker pane. `open` is the folders the
-  // tree has open, each read as it opens.
+  // The drawer: the Explorer's rows, the files git sees for quick open and the Explorer's filter, any
+  // file read for the viewer, the newest `count` of the Claude conversations the app started for it, a
+  // rename, and a resume into a new worker pane. `open` is the folders the tree has open, each read as
+  // it opens.
   listFiles(projectPath: string, open: readonly string[]): Promise<FileEntry[]>;
-  listProjectFiles(projectPath: string, withIgnored?: boolean): Promise<FileEntry[]>;
+  listProjectFiles(projectPath: string): Promise<FileEntry[]>;
   readForViewer(file: string): Promise<ViewerReply>;
   listSessions(projectPath: string, count: number): Promise<SessionList>;
   renameSession(id: string, label: string): Promise<DrawerReply>;

@@ -69,7 +69,8 @@ screen opens an image on (`viewerOverlay`), drawn by the Claude screen's own
 renderer (`chat-markdown.ts`). Neither was copied. A pane would take a slot in
 the grid for something read once and put away. The viewer's Edit row is its
 only row and always highlighted, so Enter is Edit and Escape is close, the keys
-every sheet already answers.
+every sheet already answers. drawer-decision-10 replaced the viewer over a
+project's page with its Files view; the manager's page keeps it.
 
 **The renderer was left as strict as the Claude screen needs it.** It shows an
 image only carried inline and never reads the disk, so main reads a doc's
@@ -300,27 +301,55 @@ row goes through it like every other door to nvim.
 
 From using drawer-decision-7: with the tree read a folder at a time, the filter
 found only files in folders already opened, so a file in a closed folder never
-showed up. **On a project page the filter searches every file git sees and
-what it ignores**, in quick open's order (`rankFiles`), each match its name
-with its folder beside it and the matched letters marked.
+showed up. **On a project page the filter searches every file quick open finds**
+(`projectFiles`: git's tracked files and the untracked ones it does not ignore),
+in quick open's order (`rankFiles`), each match its name with its folder beside
+it and the matched letters marked.
 
 **Both halves were already in the app**: `projectFiles`, quick open's list, and
 `rankFiles`, its ranking. ripgrep is not on every machine, and fzf would be a
-second ranking that disagrees with quick open's. **What git ignores comes from
-`ls-files --others --ignored --exclude-standard --directory`**, which names an
-ignored folder once, `node_modules`, rather than its files, so the tree's
-dimmed rows can be found without walking them. The list is asked afresh each
+second ranking that disagrees with quick open's. The list is asked afresh each
 time the filter takes its first letter, so a file made since is found, and at
 most 100 matches are drawn, quick open's limit.
 
+**What git ignores is never matched.** The person, 2026-12-20: `node_modules/`,
+`out/` and the like are noise in a search, so the filter and quick open search
+the same list; the tree still lists ignored files, dimmed, to open by hand.
+While the list is on its way, the folders read so far are searched, their
+ignored files left out too.
+
 **Enter on a match reveals it**: the filter empties, every folder its path runs
-through opens, its row is highlighted, and a file opens in the viewer, so
-Escape there comes back to the tree at it. **Escape with text in the filter
-empties it** and the tree comes back at the row it had; with the filter empty
-it closes the drawer as before.
+through opens, its row is highlighted, and the file opens as Enter on its row
+would. **Escape with text in the filter empties it** and the tree comes back at
+the row it had; with the filter empty it closes the drawer as before.
 
-The manager's page has no repository to ask, so its filter still finds only
-the files in folders read so far.
+The manager's page has no repository to ask, nor has a folder that is not a
+repository: there the filter finds only the files in folders read so far.
 
-When the Explorer gets settings to show or hide ignored and dot files, the
-filter follows them; until then it finds both, as the tree lists both.
+## drawer-decision-10: A Files view of tabs replaces the viewer over a project's page
+
+The person, 2026-12-20: the viewer was a pop-up, so opening another project
+meant closing it, and coming back meant opening the file again and finding the
+place again. **A project's files open in its Files view**, a sixth project view
+(`files`, Ctrl+Shift+O): one tab per file, read only, drawn by the same viewer
+code (`showFile` with a `ViewerHost` that puts it in the tab's sheet rather than
+`viewerOverlay`). Explorer, quick open and a Claude screen's file link open a
+file there, or bring its tab forward when it is open; a link's line is scrolled
+to and marked. The manager's page has no Files view and keeps the viewer over
+the page, with no Edit row, as before.
+
+**Each project keeps its own tabs** in session.json beside its mode: the files
+open, the one in front, each tab's scroll in pixels, and the last twenty closed
+for the reopen key (`file-tabs.ts`, `parseFileTabs` in main's `session.ts`). A
+new tab opens beside the one in front, as a browser's does; a closed one hands
+the front to the next, or the one before when it was the last. A tab's file is
+read the first time it is shown and again whenever something opens it, so a
+restart reads only the tab in front; walking the tabs keeps each as it was,
+folds included. Escape closes nothing in a tab: the close key does.
+
+**nvim stays as it was**: the Edit row still opens the file there, and a path a
+terminal pane printed still opens in nvim. Whether Monaco editing in the Files
+view replaces nvim is to be decided once this has been used.
+
+Watch for: scroll is kept in pixels, so a window of another width comes back a
+little off on a long wrapped file.

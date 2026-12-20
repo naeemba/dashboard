@@ -2,42 +2,42 @@ import type { DashboardBridge } from '../../shared/app/bridge';
 import { fileLanguage, type ViewerReply } from '../../shared/drawer/drawer';
 import { failureText } from '../../shared/errors/failure';
 import { dataOverlay } from './data-viewer';
-import { docOverlay, sheetOverlay } from './doc-viewer';
+import { docOverlay, OVERLAY, sheetOverlay } from './doc-viewer';
 
 // A file read for the viewer, shown by what it holds: markdown rendered, any other text highlighted
 // (YAML and JSON foldable), an image as itself, and a binary or oversized file as a line saying so.
 // `line`, a file link's, is scrolled to and marked in a text file; rendered markdown has no lines to
-// scroll to, and opens at the top.
-export function fileOverlay(
+// scroll to, and opens at the top. `host` is where it is drawn: the sheet over the page, or a Files tab.
+export function showFile(
   name: string, file: string, reply: ViewerReply, edit: (() => void) | null,
-  openLink: (url: string) => void, line?: number,
+  openLink: (url: string) => void, line?: number, host = OVERLAY,
 ): void {
   if ('image' in reply) {
     const image = document.createElement('img');
     image.className = 'doc-viewer-image';
     image.src = reply.image;
     image.alt = name;
-    return sheetOverlay(name, image, edit);
+    return sheetOverlay(name, image, edit, undefined, host);
   }
   if ('unshown' in reply) {
     const line = document.createElement('p');
     line.className = 'data-viewer-failure';
     line.textContent = reply.unshown;
-    return sheetOverlay(name, line, edit);
+    return sheetOverlay(name, line, edit, undefined, host);
   }
   const language = fileLanguage(file);
-  if (language === 'markdown') return docOverlay(name, reply.text, reply.images, edit, openLink);
-  dataOverlay(name, reply.text, language, edit, { line });
+  if (language === 'markdown') return docOverlay(name, reply.text, reply.images, edit, openLink, undefined, host);
+  dataOverlay(name, reply.text, language, edit, { line, host });
 }
 
-// A file link on the Claude screen in the viewer, read only.
+// A file on the manager's page, which has no Files view, in the viewer over the page, read only.
 export function openInViewer(
   bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal'>, file: string,
   report: (message: string) => void, line?: number,
 ): void {
   bridge.readForViewer(file).then(
     (reply) => {
-      fileOverlay(file, file, reply, null, (url) => bridge.openExternal(url), line);
+      showFile(file, file, reply, null, (url) => bridge.openExternal(url), line);
     },
     (error: unknown) => report(`Could not read ${file}: ${failureText(error)}`),
   );

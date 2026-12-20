@@ -8,6 +8,7 @@ function page(overrides: Partial<StatusPage>): StatusPage {
     paneCount: 5,
     boardLabel: '',
     browserLabel: '',
+    filesLabel: '',
     hasProjects: true,
     managerStatusLabel: '',
     commandStatusLabel: '',
@@ -61,6 +62,10 @@ describe('modeLabel', () => {
 
   it('names the browser and its tab on screen on browser mode', () => {
     expect(modeLabel(page({ mode: 'browser', browserLabel: 'Pull request #3' }))).toBe('browser · Pull request #3');
+  });
+
+  it('names the file tab in front on files mode', () => {
+    expect(modeLabel(page({ mode: 'files', filesLabel: 'docs/README.md' }))).toBe('files · docs/README.md');
   });
 
   // One box, no selection in it and no key of its own. Without the branch this falls through to the

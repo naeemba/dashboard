@@ -67,12 +67,6 @@
   margin-top: 10px;
 }
 
-.card-detail-dialog {
-  max-width: 520px;
-  padding: 20px 24px;
-  overflow-y: auto;
-}
-
 /* /btw's sheet. The focused box is what scrolls, so the arrow keys and PageDown reach a long answer;
    align-self keeps a short one from stretching the box to its max-height. */
 .chat-btw-dialog {
@@ -80,65 +74,6 @@
   max-width: 640px;
   padding: 20px 24px;
   overflow-y: auto;
-}
-
-.card-detail-meta,
-.card-detail-footer,
-.card-detail-empty {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.card-detail-notes {
-  margin: 14px 0;
-  line-height: 1.55;
-  white-space: pre-wrap;
-}
-
-/* One comment per line: the time it was written, then what it says. The trail is the card's history
-   and is read top to bottom, so each entry wraps rather than being cut short the way a card's
-   one-line badges are. */
-.card-detail-comment {
-  margin: 8px 0;
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  background: var(--hover);
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-}
-
-.card-detail-comment-when {
-  flex: 0 0 auto;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.card-detail-comment-body {
-  white-space: pre-wrap;
-}
-
-.card-detail-children {
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card-detail-children li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 10px;
-  border-radius: 6px;
-}
-
-.card-detail-children li.highlighted {
-  background: var(--tint);
-}
-
-.card-detail-child-where {
-  flex: 0 0 auto;
-  color: var(--muted);
 }
 
 /* Help: sections of key/action rows, scrolling as one if the screen is short. What's new is the same
@@ -625,7 +560,6 @@
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .overlay[hidden],
 .overlay-dialog[hidden],
-.card-detail-comment[hidden],
 .settings-row[hidden],
 .settings-swatch[hidden],
 .filter-row[hidden],

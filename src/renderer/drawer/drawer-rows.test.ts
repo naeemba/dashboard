@@ -30,11 +30,15 @@ describe('drawerRows', () => {
     expect(rows).toEqual([{ kind: 'match', match: { item: files[1], name: 'decisions.md', folder: 'docs', nameMarks: [0, 1, 2, 3, 4, 5, 6, 7, 8], folderMarks: [] } }]);
   });
 
-  it('searches the whole project when it is listed, a folder never opened and an ignored folder included', () => {
-    const whole = [...files, { path: '/w/src/never/opened.ts', name: 'src/never/opened.ts' }, { path: '/w/out', name: 'out', folder: true as const, ignored: true as const }];
-    const names = (query: string) => drawerRows('explorer', files, none, { rows: [], more: false }, query, PROJECT, whole).map((row) => row.kind === 'match' && row.match.item.name);
-    expect(names('opened')).toEqual(['src/never/opened.ts']);
-    expect(names('out')).toEqual(['out']);
+  it('searches the whole project when it is listed, a folder never opened included', () => {
+    const whole = [...files, { path: '/w/src/never/opened.ts', name: 'src/never/opened.ts' }];
+    const names = drawerRows('explorer', files, none, { rows: [], more: false }, 'opened', PROJECT, whole).map((row) => row.kind === 'match' && row.match.item.name);
+    expect(names).toEqual(['src/never/opened.ts']);
+  });
+
+  it('never matches an ignored file in a folder read while the whole list is on its way', () => {
+    const read = [...files, { path: '/w/out/main.js', name: 'out/main.js', ignored: true as const }];
+    expect(drawerRows('explorer', read, none, { rows: [], more: false }, 'main', PROJECT)).toEqual([]);
   });
 
   it('searches the folders read so far in a folder git cannot list, which answers no files', () => {

@@ -279,12 +279,14 @@
    colour: a pane link's href is the page's own, so it would mark every pane link visited or none, and
    pane numbers are reused. */
 .chat a,
-.chat-btw-answer a {
+.chat-btw-answer a,
+.chat-text a {
   color: var(--blue);
 }
 
 .chat a:hover,
-.chat-btw-answer a:hover {
+.chat-btw-answer a:hover,
+.chat-text a:hover {
   color: var(--brightBlue);
 }
 

@@ -1,48 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRIORITY, type Board, type Card } from '../../shared/board/board';
-import { cardMeta } from './board-detail';
+import { startOnScreen, walkStep } from './board-detail';
 
-const now = Date.parse('2026-09-08T12:00:00.000Z');
-const DAY = 24 * 60 * 60 * 1000;
+const keys = ['field:Branch', 'notes:link:0', 'child:a', 'child:b'];
 
-function card(fields: Partial<Card> = {}): Card {
-  return { id: 'x', title: 'Ship it', notes: '', priority: DEFAULT_PRIORITY, parent: null, ...fields };
-}
-
-function board(...cards: Card[]): Board {
-  return { columns: [{ name: 'Todo', cards }] };
-}
-
-function ago(days: number): string {
-  return new Date(now - days * DAY).toISOString();
-}
-
-describe('cardMeta', () => {
-  it('says the priority on a card that carries nothing else', () => {
-    expect(cardMeta(board(card()), card(), now)).toBe('medium');
+describe('walkStep', () => {
+  it('starts on the first row on screen, then walks one at a time', () => {
+    expect(walkStep(keys, null, -1, 1, 0)).toBe(0);
+    expect(walkStep(keys, 'notes:link:0', 1, 1, 0)).toBe(2);
+    expect(walkStep(keys, 'notes:link:0', 1, -1, 0)).toBe(0);
   });
 
-  it('names the parent, the branch and the pull request', () => {
-    const parent = card({ id: 'p', title: 'The manager page' });
-    const child = card({ parent: 'p', branch: 'fix-the-picker', pullRequest: 14 });
-    expect(cardMeta(board(parent, child), child, now))
-      .toBe('medium · subtask of The manager page · fix-the-picker · #14');
+  // Opened at the comments, or paged down a long note: the first arrow stays where you are reading.
+  it('starts where the dialog is scrolled to, and scrolls when no row is left that way', () => {
+    expect(walkStep(keys, null, -1, 1, 2)).toBe(2);
+    expect(walkStep(keys, null, -1, -1, 1)).toBe(1);
+    expect(walkStep(keys, null, -1, 1, -1)).toBeNull();
+    expect(walkStep(keys, null, -1, -1, -1)).toBeNull();
   });
 
-  it('ages the card both ways when it has been touched since it was written', () => {
-    const touched = card({ createdAt: ago(30), updatedAt: ago(2) });
-    expect(cardMeta(board(touched), touched, now)).toBe('medium · added last month · edited 2 days ago');
+  // The key falls through to the dialog, which scrolls the rest of a long note into view.
+  it('has nowhere to go past either end, or with no rows', () => {
+    expect(walkStep(keys, 'child:b', 3, 1, 0)).toBeNull();
+    expect(walkStep(keys, 'field:Branch', 0, -1, 0)).toBeNull();
+    expect(walkStep([], null, -1, 1, -1)).toBeNull();
   });
 
-  // Two stamps seconds apart, the way `n` leaves a card it made three days ago.
-  it('says only when it was added while nothing has changed since', () => {
-    const fresh = card({ createdAt: new Date(now - 3 * DAY - 9000).toISOString(), updatedAt: ago(3) });
-    expect(cardMeta(board(fresh), fresh, now)).toBe('medium · added 3 days ago');
+  // A write removed the subtask you were on: the arrows carry on from where it was, not the top.
+  it('walks on from where a removed row was', () => {
+    expect(walkStep(['field:Branch', 'notes:link:0', 'child:b'], 'child:a', 2, -1, 0)).toBe(1);
+    expect(walkStep(['field:Branch', 'notes:link:0', 'child:b'], 'child:a', 2, 1, 0)).toBe(2);
+  });
+});
+
+describe('startOnScreen', () => {
+  const rows = [{ top: -50, bottom: -10 }, { top: 100, bottom: 140 }, { top: 900, bottom: 940 }];
+
+  // Up halfway down a long note stays on the row in view, never jumps to the one below it.
+  it('starts on the row in view, whichever way the arrow goes', () => {
+    expect(startOnScreen(rows, 0, 500, 1)).toBe(1);
+    expect(startOnScreen(rows, 0, 500, -1)).toBe(1);
   });
 
-  // A hand-typed date the clock cannot read.
-  it('says nothing about a date it cannot read', () => {
-    const guessed = card({ createdAt: 'last tuesday' });
-    expect(cardMeta(board(guessed), guessed, now)).toBe('medium');
+  // Paged into a long note with no link in view: each arrow takes the nearest row its own way.
+  it('starts past the window in the arrow\'s direction when no row is in view', () => {
+    expect(startOnScreen(rows, 200, 500, 1)).toBe(2);
+    expect(startOnScreen(rows, 200, 500, -1)).toBe(1);
+  });
+
+  it('finds nothing up when every row is below the window', () => {
+    expect(startOnScreen(rows.slice(2), 0, 500, -1)).toBe(-1);
   });
 });

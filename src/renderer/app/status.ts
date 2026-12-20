@@ -20,6 +20,8 @@ export type StatusPage = {
   boardLabel: string;
   // The browser's tab on screen, by its title, or `no tab`.
   browserLabel: string;
+  // The Files view's tab in front, by its path in the project, or `no file`.
+  filesLabel: string;
   hasProjects: boolean;
   managerStatusLabel: string;
   commandStatusLabel: string;
@@ -74,6 +76,7 @@ export function modeLabel(page: StatusPage): string {
   // name a terminal you are not looking at.
   if (page.mode === 'notes') return 'notes';
   if (page.mode === 'browser') return `browser · ${page.browserLabel}`;
+  if (page.mode === 'files') return `files · ${page.filesLabel}`;
   // The filter box is the whole of what this screen takes, as the notes box is, so it is named and
   // nothing more rather than falling through to a pane you are not looking at.
   if (page.mode === 'log') return 'log';

@@ -5,7 +5,7 @@ import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
 import type { DashboardBridge, Project, WorkerState, WorktreeEntry } from '../../shared/app/bridge';
 import { createChatView, type ChatView } from '../chat/chat-view';
-import { openInViewer } from '../drawer/open-in-viewer';
+import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { CommandView } from '../manager/command-view';
 import type { LogView } from '../manager/log-view';
 import type { QueuesView } from '../manager/queues-view';
@@ -66,6 +66,8 @@ export type PageOptions = {
   openFile(page: Page, index: number, link: FileLink): void;
   // The page's nvim put in front, started if it is not running, when it is the page you are on.
   showEditor(page: Page): void;
+  // A file link on a Claude screen of the page: in a tab of its Files view, or over the manager's page.
+  viewFile(page: Page, file: string, line?: number): void;
   // A worker's close button, which does what the close key does.
   closePane(page: Page, index: number): void;
   // Lands on a pane by its id, on whichever page it is: a pane link on the Claude screen.
@@ -166,6 +168,8 @@ export type Page = {
   chat: ChatView | null;
   // The page's browser tabs: a project's, or the manager's own (manager-page.ts).
   browser: BrowserView | null;
+  // The files open read only in tabs. A project's alone: the manager's files open over its page.
+  files: FilesView | null;
 };
 
 // The pane with the keyboard, or the one that last had it. Undefined on a page with no terminals, and
@@ -631,7 +635,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       onNotice: (message) => options.onNotice(`chat:${key}`, message),
       onWaiting: options.onChanged,
       showEditor: () => options.showEditor(page),
-      openFile: (file, line) => openInViewer(options.bridge, file, (message) => options.onNotice(`chat:${key}`, message), line),
+      openFile: (file, line) => options.viewFile(page, file, line),
       withdrawKey: () => options.settings().keys['claude-workers-withdraw'] ?? null,
       goToPane(id) {
         if (panesById.has(id)) options.goToPane(id);
@@ -689,10 +693,11 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     const views: Record<ProjectMode, HTMLElement> = {
       terminals: makeView('terminals', 'terminals'), nvim: makeView('nvim', 'terminals'),
       board: makeView('board', 'terminals'), notes: makeView('notes', 'terminals'), browser: makeView('browser', 'terminals'),
+      files: makeView('files', 'terminals'),
     };
     const page: Page = {
       project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
-      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, feedback: null, chat: null, browser: null,
+      editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, feedback: null, chat: null, browser: null, files: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
     // is deleting the folder between the dialog closing and the existence check. Then you get this page
@@ -747,6 +752,14 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       binding: (actionName) => bindingName(options.settings(), actionName),
     });
     views.browser.append(page.browser.element);
+    page.files = createFilesView({
+      bridge: options.bridge,
+      projectPath: project.path,
+      edit: (path) => options.openFile(page, MAIN_INDEX, { path, start: 0, end: 0 }),
+      onError: (message) => options.onError(`files:${slot}`, message),
+      onChanged: options.onChanged,
+    });
+    views.files.append(page.files.element);
     return page;
   }
 
