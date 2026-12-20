@@ -6,6 +6,7 @@ import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, ty
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { markedText, promptOverlay } from '../app/overlay';
+import { fileLook } from './file-icons';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
@@ -44,6 +45,13 @@ type DrawerPorts = {
 type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void };
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };
+
+function fileIcon(name: string): HTMLElement {
+  const look = fileLook(name);
+  const element = icon(look.icon);
+  if (look.colour) element.style.color = `var(--${look.colour})`;
+  return element;
+}
 
 // How each tool looks in the strip and its panel. Its label and key are DRAWER_TOOLS's.
 const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
@@ -149,16 +157,17 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : rowEntry(row)?.ignored === true);
     if (row.kind === 'folder') {
       name.textContent = row.name;
-      item.append(icon(row.open ? 'collapse' : 'expand'), icon('folder'), name);
+      item.append(icon(row.open ? 'collapse' : 'expand'), icon(row.open ? 'folderOpen' : 'folder'), name);
     } else if (row.kind === 'file') {
-      name.textContent = baseName(row.file.name);
-      item.append(icon('file'), name);
+      const fileName = baseName(row.file.name);
+      name.textContent = fileName;
+      item.append(fileIcon(fileName), name);
     } else if (row.kind === 'match') {
       const { match } = row;
       name.append(...markedText(match.name, match.nameMarks));
       detail.className = 'search-detail';
       detail.append(...markedText(match.folder, match.folderMarks));
-      item.append(icon('file'), name, detail);
+      item.append(fileIcon(match.name), name, detail);
     } else if (row.kind === 'session') {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);
