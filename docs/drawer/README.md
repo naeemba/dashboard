@@ -25,8 +25,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - The Files view: `file-tabs.ts` (tabs opened, closed, walked, read back from
   session.json), `files-view.ts`, its keys in `src/shared/keys/files-actions.ts`
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
-  `open-in-viewer.ts` (a read file shown by kind, and the Claude screen's file
-  links opened through it), `drawer.css`
+  `open-in-viewer.ts` (a read file shown by kind, in a Files tab or over the
+  manager's page), `drawer.css`
 - Text other than markdown: `data-folds.ts` (lines, folds, keys),
   `data-viewer.ts` (also the manager log's entry popup, which hands it a copy
   key)

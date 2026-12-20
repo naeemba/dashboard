@@ -30,7 +30,7 @@ export function showFile(
   dataOverlay(name, reply.text, language, edit, { line, host });
 }
 
-// A file link on the Claude screen in the viewer, read only.
+// A file on the manager's page, which has no Files view, in the viewer over the page, read only.
 export function openInViewer(
   bridge: Pick<DashboardBridge, 'readForViewer' | 'openExternal'>, file: string,
   report: (message: string) => void, line?: number,

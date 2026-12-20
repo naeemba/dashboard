@@ -22,7 +22,6 @@ type Fold = { header: number; to: number };
 // is drawn pretty-printed, and numbering its lines would name lines the file does not have.
 export type DataView = { lines: string[]; folds: ReadonlyMap<number, Fold>; failure: string | null; numbered: boolean };
 
-// The keys line of a viewer with an Edit row and nothing to fold; the markdown viewer's too.
 // What the data viewer's keys line says. With nothing to fold the fold keys do nothing and the arrows
 // scroll, so the line says only that. A tab of the Files view is not put away by Escape (`closes`).
 export function dataKeysLine(hasFolds: boolean, hasEdit: boolean, closes = true): string {
