@@ -1,13 +1,14 @@
 ---
 id: 302ca9cd-b842-4d41-a5ee-79c765e780da
 title: "Explorer: gitignored and dot files look different, with settings to show or hide each"
-column: Doing
+column: Review
 order: 0
 priority: medium
 parent: null
 branch: explorer-gitignored-and-dot-files-look-diff
+pullRequest: 680
 createdAt: 2026-12-20T16:03:25.937Z
-updatedAt: 2026-12-20T21:00:18.336Z
+updatedAt: 2026-12-20T21:11:48.994Z
 ---
 
 Since #670 the Explorer lists every file and dims what git ignores. Want:
@@ -20,3 +21,7 @@ Docs: drawer README and a drawer decision for the defaults.
 <!-- comment 2026-12-20T18:46:43.883Z -->
 
 From 91993697 (Explorer filter searches the whole project): the filter now lists every file git sees plus git's ignored list (`projectEntries(path, true)` in src/main/drawer/drawer-files.ts, ignored entries carry `ignored: true`, an ignored folder as one `folder: true` row). When this card adds the show/hide settings, the filter has to follow them too: drop `ignored` entries and dot-named ones from `whole` in drawerRows (src/renderer/drawer/drawer-rows.ts), or skip the ignored list in the `files:project` call from drawer-view.ts's search(). drawer-decision-9 says so.
+
+<!-- comment 2026-12-20T21:11:48.930Z -->
+
+Pull request #680 opened: Explorer slants dot files and hides ignored or dot files by setting or key https://github.com/naeemba/dashboard/pull/680
