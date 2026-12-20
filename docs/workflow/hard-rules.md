@@ -121,11 +121,13 @@ POSIX literals hid that `ranInProject` missed every folder under a project there
 file modes, unix sockets or signals skips on `win32` with a named `it.skipIf` saying why, imported
 from `src/main/testing/windows-skips.ts` rather than copied per file: `posixModesOnly` for file
 modes, `posixCommandsOnly` for a shell script or POSIX command, `halfOpenSocketsOnly` for a socket
-read after its half-close, and a new export there for the rest; never a bare `it.skipIf` with its
-reason in a comment (#375 named nine). A `describe` whose every test shares the reason takes a
-suite-level skip from the same file:
-`posixCommandsSuite`, `socketFilesSuite` for a stale socket file to claim, `screenHostSuite` where
-there is no screen host; never a bare `describe.skipIf` (#389 named five). CI's Windows
+read after its half-close, `posixRootsOnly` for a folder rooted at `/` above home, and a new export
+there for the rest; never a bare `it.skipIf` with its reason in a comment (#375 named nine). A
+second condition goes in the test's own `skip(condition, note)`: a chained `.skipIf` replaces the
+first, and the test runs on Windows. A `describe` whose every test shares the reason takes a
+suite-level skip from the same file: `posixCommandsSuite`, `posixModesSuite`, `socketFilesSuite`
+for a stale socket file to claim, `screenHostSuite` where there is no screen host; never a bare
+`describe.skipIf` (#389 named five). CI's Windows
 job holds it, after review. No lint or test holds it earlier: 24 of the 40 test files with a
 `/tmp/`-style literal have no `win32` guard and pass on Windows, since they use the path as a string
 and never touch the disk, so a check on the literal would flag mostly correct tests.

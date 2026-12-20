@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { heavyPart, heavyRunGuard, jobRunLine, leavesScope, loneHeavyRun, missingFolder, onlyChecks, runsHeavy, startsForever, startsHeavyRun, withoutHeap } from './heavy-runs';
 import { JOB_HEAP_FLAG } from '../processes/scope';
+import { posixRootsOnly } from '../testing/windows-skips';
 
 describe('startsHeavyRun', () => {
   it.each([
@@ -114,8 +115,8 @@ describe('startsHeavyRun', () => {
     expect(startsHeavyRun(command)).toBe(true);
   });
 
-  // A folder above home that is no drive's root: on Windows `/home` is a folder of the current drive.
-  it.skipIf(process.platform === 'win32')('is heavy: npx vitest run --root /home probe.test.ts', () => {
+  // A folder above home that is no drive's root.
+  posixRootsOnly('is heavy: npx vitest run --root /home probe.test.ts', () => {
     expect(startsHeavyRun('npx vitest run --root /home probe.test.ts')).toBe(true);
   });
 
@@ -129,7 +130,8 @@ describe('startsHeavyRun', () => {
   });
 
   // `~` expands before `..` is read: with home at /home/me this is /home/tmp, not /tmp.
-  it.skipIf(process.platform === 'win32' || dirname(homedir()) === '/')('is light: npx vitest run --root ~/../tmp src/a.test.ts', () => {
+  posixRootsOnly('is light: npx vitest run --root ~/../tmp src/a.test.ts', ({ skip }) => {
+    skip(dirname(homedir()) === '/', 'with home right under /, ~/../tmp is /tmp');
     expect(startsHeavyRun('npx vitest run --root ~/../tmp src/a.test.ts')).toBe(false);
   });
 
