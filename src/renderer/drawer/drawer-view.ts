@@ -407,7 +407,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
 
   // The filter's first letter keeps the row the tree had and starts the search; emptied, by Backspace
   // or Escape, the tree comes back at that row.
+  // Text typed ends a reveal still on its way, or the highlight would land on it among the matches.
   box.addEventListener('input', () => {
+    revealing = null;
     if (box.value === '') return emptied();
     const next = filterHighlight(box.value, highlighted, beforeFilter);
     ({ highlighted, beforeFilter } = next);
