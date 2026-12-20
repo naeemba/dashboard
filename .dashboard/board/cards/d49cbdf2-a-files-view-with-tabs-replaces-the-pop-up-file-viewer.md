@@ -8,7 +8,7 @@ parent: null
 branch: a-files-view-with-tabs-replaces-the-pop-up
 pullRequest: 677
 createdAt: 2026-12-20T18:40:46.302Z
-updatedAt: 2026-12-20T19:12:43.215Z
+updatedAt: 2026-12-20T19:34:08.389Z
 ---
 
 The file viewer is a pop-up: opening another project means closing it, and coming back means reopening the file and finding the place again (user, 2026-12-20). Replace it with a Files view on each project's page, with tabs.
@@ -26,3 +26,7 @@ Docs: the drawer feature README, a decision entry superseding the pop-up viewer;
 <!-- comment 2026-12-20T19:12:43.116Z -->
 
 Pull request #677 opened: A Files view of tabs replaces the pop-up file viewer, kept per project https://github.com/naeemba/dashboard/pull/677
+
+<!-- comment 2026-12-20T19:34:08.389Z -->
+
+Review loop converged, ready to merge. 2 rounds, 9 findings fixed, none rejected, nothing left open; CI green on the head commit (30ced5f37). No round changed the scope or design.
