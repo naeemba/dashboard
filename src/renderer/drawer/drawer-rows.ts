@@ -9,12 +9,12 @@ import { isManagerPath } from '../../shared/manager/manager';
 
 // One line the arrows walk. The tool's heading is drawn by the view and is not a row: there is
 // nothing to press Enter on.
-// A file's depth and label are where it sits in the tree, its file name. Filtered, the list is flat
+// A file's depth is where it sits in the tree. Filtered, the list is flat
 // matches, each its name then its folder, quick open's way: from the project's folder, or on the
 // manager's page from the home folder.
 export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
-  | { kind: 'file'; file: FileEntry; depth: number; label: string }
+  | { kind: 'file'; file: FileEntry; depth: number }
   | { kind: 'match'; match: FileMatch<FileEntry> }
   | { kind: 'session'; session: SessionRecord }
   | { kind: 'more' };
@@ -36,7 +36,7 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
   const rows: DrawerRow[] = [];
   function walk(prefix: string, depth: number): void {
     const inside = files.filter((file) => file.name.startsWith(prefix)).map((file) => ({ file, rest: file.name.slice(prefix.length) }));
-    for (const { file, rest } of inside) if (!rest.includes('/') && file.folder !== true) rows.push({ kind: 'file', file, depth, label: rest });
+    for (const { file, rest } of inside) if (!rest.includes('/') && file.folder !== true) rows.push({ kind: 'file', file, depth });
     const folders = [...new Set(inside.filter(({ file, rest }) => rest.includes('/') || file.folder === true).map(({ rest }) => rest.split('/')[0]))];
     for (const name of folders.sort((one, other) => one.localeCompare(other))) {
       const folder = prefix + name;

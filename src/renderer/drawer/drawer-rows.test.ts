@@ -62,7 +62,7 @@ describe('fileTree', () => {
     { path: '/d/app/README.md', name: 'app/README.md' },
   ];
   const shape = (rows: DrawerRow[]): string[] => rows.map((row) => (row.kind === 'folder'
-    ? `${row.depth}:${row.name}/${row.open ? '-' : '+'}` : row.kind === 'file' ? `${row.depth}:${row.label}` : row.kind));
+    ? `${row.depth}:${row.name}/${row.open ? '-' : '+'}` : row.kind === 'file' ? `${row.depth}:${row.file.name.split('/').pop()}` : row.kind));
 
   it("lists each level's files, then its folders by name, closed until opened", () => {
     expect(shape(fileTree(tree, none))).toEqual(['0:README.md', '0:app/+', '0:board/+']);
@@ -142,7 +142,7 @@ describe('rowIndexOf', () => {
 
 describe('drawerKey', () => {
   const sessionRow: DrawerRow = { kind: 'session', session: session('a') };
-  const fileRow: DrawerRow = { kind: 'file', file: files[0], depth: 0, label: 'README.md' };
+  const fileRow: DrawerRow = { kind: 'file', file: files[0], depth: 0 };
 
   it("closes on the drawer's own key even though it is modified, and on Escape", () => {
     expect(drawerKey('D', fileRow, { modified: true, isToggle: true, isTool: false, filtering: false })).toBe('close');

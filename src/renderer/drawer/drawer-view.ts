@@ -1,5 +1,6 @@
 import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
+import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
@@ -110,9 +111,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let rows: DrawerRow[] = [];
   let items: HTMLElement[] = [];
   let highlighted = 0;
-  // The row highlighted when the filter took its first letter, highlighted again once it is emptied.
-  let beforeFilter = 0;
-  let filtered = false;
+  // The row highlighted when the filter took its first letter, highlighted again once it is emptied;
+  // null while the filter is empty.
+  let beforeFilter: number | null = null;
   // Every file of the project for the Explorer's filter, asked afresh each time the filter starts, so a
   // file made since is found; null until it comes, and on the manager's page, which git cannot list.
   let whole: FileEntry[] | null = null;
@@ -150,7 +151,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       name.textContent = row.name;
       item.append(icon(row.open ? 'collapse' : 'expand'), icon('folder'), name);
     } else if (row.kind === 'file') {
-      name.textContent = row.label;
+      name.textContent = baseName(row.file.name);
       item.append(icon('file'), name);
     } else if (row.kind === 'match') {
       const { match } = row;
@@ -240,14 +241,14 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // The filter emptied, the search it started dropped.
   function clearFilter(): void {
     box.value = '';
-    filtered = false;
+    beforeFilter = null;
     whole = null;
     wholeLoads += 1;
   }
 
   function emptied(): void {
+    highlighted = beforeFilter ?? highlighted;
     clearFilter();
-    highlighted = beforeFilter;
     draw();
   }
 
@@ -418,9 +419,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // or Escape, the tree comes back at that row.
   box.addEventListener('input', () => {
     if (box.value === '') return emptied();
-    if (!filtered) {
+    if (beforeFilter === null) {
       beforeFilter = highlighted;
-      filtered = true;
       search();
     }
     highlighted = 0;

@@ -132,13 +132,6 @@
   white-space: nowrap;
 }
 
-/* The letters the filter matched, as quick open marks them. */
-.drawer-row mark {
-  background: none;
-  color: var(--blue);
-  font-weight: 700;
-}
-
 .drawer-keys {
   margin: 0;
   padding: 6px 12px 10px;
