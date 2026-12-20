@@ -8,7 +8,7 @@ parent: null
 branch: explorer-lists-every-file-like-vs-code-s-an
 pullRequest: 670
 createdAt: 2026-12-20T13:04:08.540Z
-updatedAt: 2026-12-20T13:43:47.564Z
+updatedAt: 2026-12-20T14:28:59.018Z
 ---
 
 What the person asked for (2026-12-20):
@@ -23,3 +23,7 @@ Docs: docs/drawer/decisions.md has the decisions this reverses ("Explorer lists 
 <!-- comment 2026-12-20T13:43:47.484Z -->
 
 Pull request #670 opened: Explorer lists every file a folder at a time; the viewer opens any file https://github.com/naeemba/dashboard/pull/670
+
+<!-- comment 2026-12-20T14:28:59.017Z -->
+
+Converged, ready to merge. Review loop: 4 rounds, 8 threads addressed, 0 rejected. All were pipe/FIFO handling, an EPIPE on stdin and docs; the card's asks are unchanged. After the loop: (1) security fix e0b550d3f: Explorer check-ignore now runs from the project folder, and every app git call passes safe.bareRepository=explicit and core.fsmonitor=false, so a shipped bare-repo-shaped folder can't run an fsmonitor command; (2) 96f92f78e: Windows drive-path images in docs; (3) bc4fda785: board cards checked out LF (this windows CI failure also hits main). CI green on bc4fda785.
