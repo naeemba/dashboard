@@ -23,13 +23,12 @@ type Fold = { header: number; to: number };
 export type DataView = { lines: string[]; folds: ReadonlyMap<number, Fold>; failure: string | null; numbered: boolean };
 
 // The keys line of a viewer with an Edit row and nothing to fold; the markdown viewer's too.
-export const EDIT_SCROLL_KEYS = 'Enter edits · ↑↓ scroll · Escape closes';
-
 // What the data viewer's keys line says. With nothing to fold the fold keys do nothing and the arrows
-// scroll, so the line says only that.
-export function dataKeysLine(hasFolds: boolean, hasEdit: boolean): string {
-  if (hasFolds) return `${hasEdit ? 'Enter edits or folds' : 'Enter folds'} · ↑↓ walk · ←→ fold · A folds all · Escape closes`;
-  return hasEdit ? EDIT_SCROLL_KEYS : '↑↓ scroll · Enter or Escape closes';
+// scroll, so the line says only that. A tab of the Files view is not put away by Escape (`closes`).
+export function dataKeysLine(hasFolds: boolean, hasEdit: boolean, closes = true): string {
+  const escape = closes ? ' · Escape closes' : '';
+  if (hasFolds) return `${hasEdit ? 'Enter edits or folds' : 'Enter folds'} · ↑↓ walk · ←→ fold · A folds all${escape}`;
+  return hasEdit ? `Enter edits · ↑↓ scroll${escape}` : '↑↓ scroll · Enter or Escape closes';
 }
 
 // Longer than this and the doc opens with every fold closed: the top level in sight and nothing under it.

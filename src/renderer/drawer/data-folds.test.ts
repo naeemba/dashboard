@@ -68,6 +68,8 @@ describe('dataView', () => {
     expect(dataKeysLine(true, false)).toBe('Enter folds · ↑↓ walk · ←→ fold · A folds all · Escape closes');
     expect(dataKeysLine(false, true)).toBe('Enter edits · ↑↓ scroll · Escape closes');
     expect(dataKeysLine(false, false)).toBe('↑↓ scroll · Enter or Escape closes');
+    expect(dataKeysLine(true, true, false)).toBe('Enter edits or folds · ↑↓ walk · ←→ fold · A folds all');
+    expect(dataKeysLine(false, true, false)).toBe('Enter edits · ↑↓ scroll');
   });
 
   it('shows a doc past the size limit as written, with no folds', () => {

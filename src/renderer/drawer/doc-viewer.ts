@@ -1,7 +1,12 @@
 import { icon } from '../app/icons';
 import { viewerOverlay } from '../app/overlay';
 import { openLinksOutside, renderMarkdown } from '../chat/chat-markdown';
-import { EDIT_SCROLL_KEYS } from './data-folds';
+import { dataKeysLine } from './data-folds';
+
+// Where a viewer is drawn: the sheet over the page, which Escape puts away, or a tab of a project's
+// Files view, which stays (files-view.ts). `show` hands back the way to put it away.
+export type ViewerHost = { closes: boolean; show: typeof viewerOverlay };
+export const OVERLAY: ViewerHost = { closes: true, show: viewerOverlay };
 
 // A doc read as markdown, full screen on the sheet the Claude screen opens an image on, drawn by the
 // Claude screen's own renderer so tables, code and images read the way they do there. Its one row,
@@ -11,31 +16,31 @@ import { EDIT_SCROLL_KEYS } from './data-folds';
 // page, there is no row and Enter closes it as Escape does. `closed` hears it put away.
 export function docOverlay(
   name: string, text: string, images: Record<string, string>, edit: (() => void) | null, openLink: (url: string) => void,
-  closed?: () => void,
+  closed?: () => void, host = OVERLAY,
 ): void {
   const body = document.createElement('div');
   body.className = 'chat-text doc-viewer-text';
   body.innerHTML = renderMarkdown(text, images);
   openLinksOutside(body, openLink);
-  sheetOverlay(name, body, edit, closed);
+  sheetOverlay(name, body, edit, closed, host);
 }
 
 // What the viewer shows with no keys of its own, on the same sheet under the same Edit row: an image,
 // or the line saying why a file is not shown.
-export function sheetOverlay(name: string, body: HTMLElement, edit: (() => void) | null, closed?: () => void): void {
+export function sheetOverlay(name: string, body: HTMLElement, edit: (() => void) | null, closed?: () => void, host = OVERLAY): void {
   const shown = document.createElement('div');
   if (edit === null) {
     shown.append(body);
-    viewerOverlay('doc-viewer', shown, { closed });
+    host.show('doc-viewer', shown, { closed });
     return;
   }
-  const row = editRow(name, EDIT_SCROLL_KEYS);
+  const row = editRow(name, dataKeysLine(false, true, host.closes));
   shown.append(row, body);
   const editing = (): void => {
     close();
     edit();
   };
-  const close = viewerOverlay('doc-viewer', shown, { enter: editing, closed });
+  const close = host.show('doc-viewer', shown, { enter: editing, closed });
   row.addEventListener('click', editing);
 }
 

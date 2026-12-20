@@ -10,7 +10,7 @@ import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { drawerToolAction } from '../../shared/keys/drawer-actions';
-import { fileOverlay } from './open-in-viewer';
+import { showFile } from './open-in-viewer';
 import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
@@ -327,7 +327,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       (reply) => {
         if (fromDrawer && shownFor !== page) return;
         const edit = isProjectPage(page) ? () => { if (fromDrawer) close(); ports.openDoc(page, file.path); } : null;
-        fileOverlay(file.name, file.path, reply, edit, (url) => ports.bridge.openExternal(url));
+        showFile(file.name, file.path, reply, edit, (url) => ports.bridge.openExternal(url));
       },
       (error: unknown) => ports.report(`Could not read ${file.name}: ${failureText(error)}`),
     );
