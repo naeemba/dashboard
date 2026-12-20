@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.80.0 (2026-12-20)
+
+### What's new
+
+- Explorer lists every file like VS Code's, and the viewer opens any file, secrets included
+
+### What's Changed
+* Explorer lists every file a folder at a time; the viewer opens any file by @naeemba in https://github.com/naeemba/dashboard/pull/670
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.79.0...v2.80.0
+
 ## v2.79.0 (2026-12-19)
 
 ### What's new
