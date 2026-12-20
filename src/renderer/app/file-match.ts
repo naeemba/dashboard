@@ -6,6 +6,11 @@ import { fuzzyPlaces, spanOf } from '../../shared/app/fuzzy';
 // path. The marks are the matched letters' places in the name and in the folder, for the box to draw.
 export type FileMatch<Item> = { item: Item; name: string; folder: string; nameMarks: number[]; folderMarks: number[] };
 
+// ponytail: quick open's box and the Explorer's filter draw every row they are given on each
+// keystroke, so each shows at most this many; enough to scroll, and a long list means the query needs
+// another letter, not more rows.
+export const FILE_ROW_LIMIT = 100;
+
 type Scored<Item> = { item: Item; path: string; slash: number; places: number[]; inName: boolean };
 
 function scored<Item>(item: Item, path: string, query: string): Scored<Item> | null {

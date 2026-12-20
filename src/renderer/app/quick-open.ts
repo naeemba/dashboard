@@ -1,18 +1,14 @@
-import { rankFiles } from './file-match';
+import { FILE_ROW_LIMIT, rankFiles } from './file-match';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import { searchOverlay } from './overlay';
 import { FILE_LIST_EMPTY, type FileEntry } from '../../shared/drawer/drawer';
 import { failureText } from '../../shared/errors/failure';
 
-// ponytail: the box draws every row it is given on each keystroke, so it shows at most this many;
-// enough to scroll, and a long list means the query needs another letter, not more rows.
-const ROW_LIMIT = 100;
-
 // A project's files by name: the name leads, its folder dim after it, the matched letters marked. A
 // file is matched by its name in the project, the Explorer's row name.
 export function fileRows(files: readonly FileEntry[], open: (file: FileEntry) => void): (query: string) => SearchRow<() => void>[] {
   const listed = files.filter((file) => !file.folder);
-  return (query) => rankFiles(listed, (file) => file.name, query, ROW_LIMIT).map((match) => ({
+  return (query) => rankFiles(listed, (file) => file.name, query, FILE_ROW_LIMIT).map((match) => ({
     name: match.name,
     detail: match.folder,
     choice: () => open(match.item),
