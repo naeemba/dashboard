@@ -1,7 +1,7 @@
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
-import { dataKey, dataKeysLine, dataStep, dataView, revealedLine, shownLines, startClosed, type DataRow } from './data-folds';
+import { dataKey, dataKeysLine, dataStep, dataView, revealedLine, shownLines, startClosed, startRow } from './data-folds';
 import { editRow, OVERLAY, type ViewerHost } from './doc-viewer';
 
 // A text file, highlighted and its lines numbered, on the sheet the markdown viewer uses; a YAML or
@@ -22,9 +22,7 @@ export function dataOverlay(
   const hasFolds = view.folds.size > 0;
   const target = revealedLine(view, startClosed(view), line);
   let closed = target.closed;
-  // A linked line starts the keys on its fold, so the first arrow walks from there; the Edit row is
-  // one Up away.
-  let current: DataRow | null = edit === null || (target.line !== null && target.row !== null) ? target.row : 'edit';
+  let current = startRow(target, edit !== null);
 
   const keysLine = dataKeysLine(hasFolds, edit !== null, host.closes) + (extra === undefined ? '' : ` · ${extra.binding} ${extra.label}`);
   const top = edit === null ? keysRow(keysLine) : editRow(name, keysLine);

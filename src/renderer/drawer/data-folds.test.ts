@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allToggled, dataKey, dataKeysLine, dataStep, dataView, enclosingHeader, FOLD_SIZE_LIMIT, OPEN_LINE_LIMIT, revealedLine, shownLines, splitLines, startClosed, walkedRows } from './data-folds';
+import { allToggled, dataKey, dataKeysLine, dataStep, dataView, enclosingHeader, FOLD_SIZE_LIMIT, OPEN_LINE_LIMIT, revealedLine, shownLines, splitLines, startClosed, startRow, walkedRows } from './data-folds';
 
 const YAML = [
   '# projects',      // 0
@@ -126,6 +126,14 @@ describe('folding', () => {
     const closed = new Set([1]);
     for (const line of [undefined, 0, 12]) expect(revealedLine(view, closed, line)).toEqual({ line: null, closed, row: 1 });
     expect(revealedLine(dataView('{"a":1}', 'json'), closed, 1).line).toBeNull();
+  });
+
+  it('starts the keys on a linked line\'s fold, else on the Edit row when there is one', () => {
+    expect(startRow({ line: 7, row: 6 }, false)).toBe(6);
+    expect(startRow({ line: null, row: 1 }, false)).toBe(1);
+    expect(startRow({ line: 7, row: 6 }, true)).toBe(6);
+    expect(startRow({ line: 3, row: null }, true)).toBe('edit');
+    expect(startRow({ line: null, row: 1 }, true)).toBe('edit');
   });
 
   it('finds the innermost fold a line sits in', () => {

@@ -172,6 +172,12 @@ export function revealedLine(
   return { line: at, closed: opened, row: view.folds.has(at) ? at : (enclosingHeader(view, at) ?? foldAbove(view, opened, at) ?? first) };
 }
 
+// The row the keys start on: a linked line's fold, so the first arrow walks from there with the Edit
+// row one Up away; else the Edit row, so Enter edits a file opened with no line or no fold to start on.
+export function startRow(target: { line: number | null; row: number | null }, hasEdit: boolean): DataRow | null {
+  return !hasEdit || (target.line !== null && target.row !== null) ? target.row : 'edit';
+}
+
 // For a line outside every fold, a top-level key below some blocks: the last fold above it still in
 // sight, so the keys start near the line rather than back at the top of the file.
 function foldAbove(view: DataView, closed: ReadonlySet<number>, line: number): number | null {
