@@ -16,13 +16,6 @@ import {
   treeStep, type DrawerRow,
 } from './drawer-rows';
 
-function fileIcon(name: string): HTMLElement {
-  const look = fileLook(name);
-  const element = icon(look.icon);
-  if (look.colour) element.style.color = `var(--${look.colour})`;
-  return element;
-}
-
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
 // DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
 // app started for the page; Explorer the project's files and folders as a tree, read a folder at a
@@ -52,6 +45,13 @@ type DrawerPorts = {
 type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void };
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };
+
+function fileIcon(name: string): HTMLElement {
+  const look = fileLook(name);
+  const element = icon(look.icon);
+  if (look.colour) element.style.color = `var(--${look.colour})`;
+  return element;
+}
 
 // How each tool looks in the strip and its panel. Its label and key are DRAWER_TOOLS's.
 const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
