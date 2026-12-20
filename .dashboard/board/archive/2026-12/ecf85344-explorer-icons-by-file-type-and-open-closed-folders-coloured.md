@@ -1,14 +1,15 @@
 ---
 id: ecf85344-078a-458e-a0f5-cb932a3beb67
 title: Explorer icons by file type and open/closed folders, coloured
-column: Review
-order: 0
+column: Done
+order: 579
 priority: medium
 parent: null
 branch: explorer-icons-by-file-type-and-open-closed
 pullRequest: 679
 createdAt: 2026-12-20T16:03:17.838Z
-updatedAt: 2026-12-20T20:58:42.335Z
+updatedAt: 2026-12-20T20:59:45.303Z
+finishedAt: 2026-12-20T20:59:45.303Z
 ---
 
 Today every Explorer row has the same file or folder icon. Want VS Code-like icons:
@@ -24,3 +25,7 @@ Pull request #679 opened: Explorer icons show a file's type in its theme colour 
 <!-- comment 2026-12-20T20:58:42.335Z -->
 
 Review loop converged, ready to merge. 1 round: lookup tables became Maps so names like constructor/__proto__ fall back to the plain file icon, with a test (7a6a4c23a); fileIcon helper moved below drawer-view.ts's header comment (3a6992557). Nothing rejected or open. CI passed on the head commit.
+
+<!-- comment 2026-12-20T20:59:45.188Z -->
+
+Pull request #679 merged: Explorer icons show a file's type in its theme colour and a folder open or closed https://github.com/naeemba/dashboard/pull/679
