@@ -1,12 +1,13 @@
 ---
 id: 1d6b943b-95d5-4edb-b21a-9665f1c16557
 title: The file viewer cuts off long and right-to-left lines past its edge
-column: Todo
-order: 5
+column: Doing
+order: 0
 priority: high
 parent: null
+branch: the-file-viewer-cuts-off-long-and-right-to
 createdAt: 2026-12-20T16:07:25.684Z
-updatedAt: 2026-12-20T16:07:25.684Z
+updatedAt: 2026-12-20T18:41:01.086Z
 ---
 
 Opening a Persian text file in the file viewer (screenshot 2026-12-20): long lines run past the viewer's right edge and cannot be reached. There is no horizontal scroll, and each RTL line starts off-screen to the right, so its beginning is the part cut off. Short lines sit at the left after the line numbers, LTR-aligned, though the text is RTL.
