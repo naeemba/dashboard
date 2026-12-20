@@ -14,7 +14,7 @@ import { isModified } from './shortcuts';
 export type Section = { title: string; blurb: string; shortcuts: Shortcut[] };
 
 export const MODE_NAMES: Record<Mode, string> = {
-  terminals: 'Terminals', nvim: 'nvim', board: 'Board', notes: 'Notes', browser: 'Browser',
+  terminals: 'Terminals', nvim: 'nvim', board: 'Board', notes: 'Notes', browser: 'Browser', files: 'Files',
   manager: 'Manager', command: 'Command', log: 'Log', queues: 'Queues', feedback: 'Feedback',
 };
 
@@ -44,6 +44,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'back, forward and reload, and the page, signed in apart from every other. These keys work in the '
     + 'page too; every other key is the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
+  files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
+    + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images shown. Each '
+    + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
+    + 'the file in nvim.',
   manager: 'The first tab, and no project: no shells, so the terminal and nvim keys do nothing here. '
     + 'Needs you lists what waits on you across the open projects, oldest first; under it, each '
     + 'project with its panes, figures and worktrees. A letter, digit or symbol answers the '
@@ -53,19 +57,19 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
   claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and job cards the unfold key '
-    + 'opens. File paths open in the viewer. Paste keys copy a paste box, rich or markdown. A slash lists '
+    + 'opens. File paths open in the Files view. Paste keys copy a paste box, rich or markdown. A slash lists '
     + 'commands, @ files. The task key enters the task panel, the workers key lists workers. The foot '
     + 'shows usage and cache warmth.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. The refresh key reads the four '
     + 'cards above the strip now rather than at the next half hour.',
-  modes: 'A project is shown five ways and remembers the one you left it on. The five are named along '
+  modes: 'A project is shown six ways and remembers the one you left it on. The six are named along '
     + 'the foot of its page, and a click on a name goes there. On the manager the board and notes '
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',
   projects: 'The first tab is the manager; the rest are projects, dragged to reorder. '
     + 'Worker shells run in a pane host outside the app, so a quit or crash leaves them running. The close '
     + 'key takes a project away, refused while a worker runs something. Drawer tools: Sessions, its '
-    + 'conversations; Explorer, its files, opened in a viewer; quick open finds one.',
+    + 'conversations; Explorer, its files, opened under Files; quick open finds one.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '
     + 'so `error ship` is the ships that failed. An entry opens formatted, or copies as JSON. Kept in dashboard.log in the app\'s data folder, '
     + LOG_FILE_COUNT + ' files of ' + LOG_FILE_LIMIT_SHOWN + '. Never what you type in a pane.',
@@ -91,6 +95,11 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
 export const UNBOUND_SHORTCUTS: Partial<Record<Mode, Shortcut[]>> = {
   nvim: [{ keys: 'Everything else', action: 'Goes straight to nvim' }],
   notes: [{ keys: 'Everything else', action: 'Goes into the notes' }],
+  files: [
+    { keys: 'Up, Down, Page keys', action: 'Scroll the file, or walk its folds' },
+    { keys: 'Enter', action: 'On the Edit row: open the file in nvim; on a fold: fold or unfold it' },
+    { keys: 'Left, Right, A', action: 'Fold or unfold the highlighted block, or every one' },
+  ],
   browser: [
     { keys: 'Left, Right, Enter', action: 'On the tab row: walk the tabs and the new tab, and go to one' },
     { keys: 'Up, Down', action: 'Between the tab row and the address bar' },

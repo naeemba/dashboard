@@ -1,9 +1,8 @@
 import { icon } from '../app/icons';
-import { viewerOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
-import { dataKey, dataKeysLine, dataStep, dataView, revealedLine, shownLines, startClosed, type DataRow } from './data-folds';
-import { editRow } from './doc-viewer';
+import { dataKey, dataKeysLine, dataStep, dataView, revealedLine, shownLines, startClosed, startRow } from './data-folds';
+import { editRow, OVERLAY, type ViewerHost } from './doc-viewer';
 
 // A text file, highlighted and its lines numbered, on the sheet the markdown viewer uses; a YAML or
 // JSON one with every object and array that spans lines foldable, and JSON, drawn pretty-printed,
@@ -12,18 +11,20 @@ import { editRow } from './doc-viewer';
 // A folds or unfolds them all. A click on a fold line moves the highlight there and folds it, as Enter
 // does (conventions-rule-1). What folds, what is open and what each key does is data-folds.ts's.
 // `extra` is a key of the caller's that the viewer hears and names on its keys line: `<binding> <label>`.
-// `line`, a file link's (1-based), opens the viewer on it centred and marks it a moment.
+// `line`, a file link's (1-based), opens the viewer on it centred and marks it a moment. `host` is where
+// it is drawn, the sheet by default.
 export type ViewerKey = { binding: string; label: string; run(): void };
 export function dataOverlay(
-  name: string, text: string, language: string, edit: (() => void) | null, { extra, line }: { extra?: ViewerKey; line?: number } = {},
+  name: string, text: string, language: string, edit: (() => void) | null,
+  { extra, line, host = OVERLAY }: { extra?: ViewerKey; line?: number; host?: ViewerHost } = {},
 ): void {
   const view = dataView(text, language);
   const hasFolds = view.folds.size > 0;
   const target = revealedLine(view, startClosed(view), line);
   let closed = target.closed;
-  let current: DataRow | null = edit === null ? target.row : 'edit';
+  let current = startRow(target, edit !== null);
 
-  const keysLine = dataKeysLine(hasFolds, edit !== null) + (extra === undefined ? '' : ` · ${extra.binding} ${extra.label}`);
+  const keysLine = dataKeysLine(hasFolds, edit !== null, host.closes) + (extra === undefined ? '' : ` · ${extra.binding} ${extra.label}`);
   const top = edit === null ? keysRow(keysLine) : editRow(name, keysLine);
   const body = document.createElement('pre');
   body.className = 'data-viewer-text';
@@ -105,7 +106,7 @@ export function dataOverlay(
     edit?.();
   };
   // With no Edit row and nothing that folds, Enter closes the viewer as Escape does.
-  const close = viewerOverlay('doc-viewer', shown, {
+  const close = host.show('doc-viewer', shown, {
     enter: current === null ? undefined : () => (current === 'edit' ? editing() : step('toggle')),
     keys: (event) => {
       if (extra !== undefined && matchesBinding(event, extra.binding)) {

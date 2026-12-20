@@ -22,14 +22,12 @@ type Fold = { header: number; to: number };
 // is drawn pretty-printed, and numbering its lines would name lines the file does not have.
 export type DataView = { lines: string[]; folds: ReadonlyMap<number, Fold>; failure: string | null; numbered: boolean };
 
-// The keys line of a viewer with an Edit row and nothing to fold; the markdown viewer's too.
-export const EDIT_SCROLL_KEYS = 'Enter edits · ↑↓ scroll · Escape closes';
-
 // What the data viewer's keys line says. With nothing to fold the fold keys do nothing and the arrows
-// scroll, so the line says only that.
-export function dataKeysLine(hasFolds: boolean, hasEdit: boolean): string {
-  if (hasFolds) return `${hasEdit ? 'Enter edits or folds' : 'Enter folds'} · ↑↓ walk · ←→ fold · A folds all · Escape closes`;
-  return hasEdit ? EDIT_SCROLL_KEYS : '↑↓ scroll · Enter or Escape closes';
+// scroll, so the line says only that. A tab of the Files view is not put away by Escape (`closes`).
+export function dataKeysLine(hasFolds: boolean, hasEdit: boolean, closes = true): string {
+  const escape = closes ? ' · Escape closes' : '';
+  if (hasFolds) return `${hasEdit ? 'Enter edits or folds' : 'Enter folds'} · ↑↓ walk · ←→ fold · A folds all${escape}`;
+  return hasEdit ? `Enter edits · ↑↓ scroll${escape}` : '↑↓ scroll · Enter or Escape closes';
 }
 
 // Longer than this and the doc opens with every fold closed: the top level in sight and nothing under it.
@@ -172,6 +170,12 @@ export function revealedLine(
   const opened = new Set(closed);
   for (const fold of holdingFolds(view, at)) opened.delete(fold.header);
   return { line: at, closed: opened, row: view.folds.has(at) ? at : (enclosingHeader(view, at) ?? foldAbove(view, opened, at) ?? first) };
+}
+
+// The row the keys start on: a linked line's fold, so the first arrow walks from there with the Edit
+// row one Up away; else the Edit row, so Enter edits a file opened with no line or no fold to start on.
+export function startRow(target: { line: number | null; row: number | null }, hasEdit: boolean): DataRow | null {
+  return !hasEdit || (target.line !== null && target.row !== null) ? target.row : 'edit';
 }
 
 // For a line outside every fold, a top-level key below some blocks: the last fold above it still in

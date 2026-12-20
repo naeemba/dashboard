@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { parseSession } from './session';
 import { evenLayout } from '../../shared/panes/pane-arrangement';
+import { NO_FILE_TABS } from '../../shared/drawer/file-tabs';
 
 const page = { path: '/Users/sharp/work/api', mode: 'board', focused: 3 };
+const files = { tabs: [{ path: '/Users/sharp/work/api/README.md', scroll: 120 }], active: 0, closed: [] };
 
 describe('parseSession', () => {
   it('keeps a saved layout as it was written', () => {
-    expect(parseSession({ pages: [page], activeIndex: 0 }))
+    expect(parseSession({ pages: [{ ...page, files }], activeIndex: 0 }))
       .toEqual({
-        pages: [{ path: '/Users/sharp/work/api', mode: 'board', focused: 3, names: [], layout: evenLayout(), claude: [] }],
+        pages: [{ path: '/Users/sharp/work/api', mode: 'board', focused: 3, names: [], layout: evenLayout(), files, claude: [] }],
         activeIndex: 0,
         manager: [],
       });
@@ -30,7 +32,7 @@ describe('parseSession', () => {
   it('drops a page with no usable path and keeps the others', () => {
     const stored = { pages: [{ mode: 'nvim' }, page, { path: '' }], activeIndex: 1 };
     expect(parseSession(stored).pages)
-      .toEqual([{ path: page.path, mode: 'board', focused: 3, names: [], layout: evenLayout(), claude: [] }]);
+      .toEqual([{ path: page.path, mode: 'board', focused: 3, names: [], layout: evenLayout(), files: NO_FILE_TABS, claude: [] }]);
   });
 
   // Restoring a view that does not exist would leave the page showing nothing at all.

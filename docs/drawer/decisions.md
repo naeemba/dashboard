@@ -69,7 +69,8 @@ screen opens an image on (`viewerOverlay`), drawn by the Claude screen's own
 renderer (`chat-markdown.ts`). Neither was copied. A pane would take a slot in
 the grid for something read once and put away. The viewer's Edit row is its
 only row and always highlighted, so Enter is Edit and Escape is close, the keys
-every sheet already answers.
+every sheet already answers. drawer-decision-10 replaced the viewer over a
+project's page with its Files view; the manager's page keeps it.
 
 **The renderer was left as strict as the Claude screen needs it.** It shows an
 image only carried inline and never reads the disk, so main reads a doc's
@@ -294,3 +295,31 @@ drawer-decision-6 named: reading a pipe would wait on its writer forever.
 Its Edit row is refused too: only a regular file reaches nvim, since
 `firstFile` in `file-open.ts` keeps a path only when it is one, and the Edit
 row goes through it like every other door to nvim.
+
+## drawer-decision-10: A Files view of tabs replaces the viewer over a project's page
+
+The person, 2026-12-20: the viewer was a pop-up, so opening another project
+meant closing it, and coming back meant opening the file again and finding the
+place again. **A project's files open in its Files view**, a sixth project view
+(`files`, Ctrl+Shift+O): one tab per file, read only, drawn by the same viewer
+code (`showFile` with a `ViewerHost` that puts it in the tab's sheet rather than
+`viewerOverlay`). Explorer, quick open and a Claude screen's file link open a
+file there, or bring its tab forward when it is open; a link's line is scrolled
+to and marked. The manager's page has no Files view and keeps the viewer over
+the page, with no Edit row, as before.
+
+**Each project keeps its own tabs** in session.json beside its mode: the files
+open, the one in front, each tab's scroll in pixels, and the last twenty closed
+for the reopen key (`file-tabs.ts`, `parseFileTabs` in main's `session.ts`). A
+new tab opens beside the one in front, as a browser's does; a closed one hands
+the front to the next, or the one before when it was the last. A tab's file is
+read the first time it is shown and again whenever something opens it, so a
+restart reads only the tab in front; walking the tabs keeps each as it was,
+folds included. Escape closes nothing in a tab: the close key does.
+
+**nvim stays as it was**: the Edit row still opens the file there, and a path a
+terminal pane printed still opens in nvim. Whether Monaco editing in the Files
+view replaces nvim is to be decided once this has been used.
+
+Watch for: scroll is kept in pixels, so a window of another width comes back a
+little off on a long wrapped file.

@@ -3,14 +3,12 @@ import { relativeAge } from '../../shared/app/age';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
-import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { promptOverlay } from '../app/overlay';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { drawerToolAction } from '../../shared/keys/drawer-actions';
-import { fileOverlay } from './open-in-viewer';
 import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
@@ -18,16 +16,17 @@ import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, togg
 // app started for the page; Explorer the project's files and folders as a tree, read a folder at a
 // time, or on the manager's page the files under its roots (drawer-ipc.ts). Open, it pushes the page to its right and the panes are measured
 // again; closed it takes no room. It is opened and closed by its button in the title row, beside the
-// tabs, by its key, or by a tool's key. A file opens in the full-screen viewer, over the drawer, which
-// is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
+// tabs, by its key, or by a tool's key. A project's file opens in its Files view (files-view.ts), the
+// manager's in the full-screen viewer over the drawer, which is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
 type DrawerPorts = {
-  bridge: Pick<DashboardBridge, 'listFiles' | 'readForViewer' | 'listSessions' | 'renameSession' | 'resumeSession' | 'openExternal'>;
+  bridge: Pick<DashboardBridge, 'listFiles' | 'listSessions' | 'renameSession' | 'resumeSession'>;
   // The page in front, the manager's included, or null on a project whose folder has gone.
   page(): Page | null;
   // What the settings bind an action to now, so the drawer hears its own key and each tool's.
   binding(name: string): string | null;
-  openDoc(page: Page, path: string): void;
+  // A project's file in a tab of its Files view; the manager's, which has none, over the page.
+  viewFile(page: Page, path: string): void;
   report(message: string): void;
   // The page's width changed, opening or closing the drawer: its panes are measured again.
   resized(): void;
@@ -38,8 +37,7 @@ type DrawerPorts = {
 };
 
 // `toggle` with a tool does what drawerToggle says; with none it opens on the last tool or closes.
-// `view` opens a file in the viewer whether the drawer is open or not.
-type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void; view(page: Page, file: FileEntry): void };
+type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void };
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };
 
@@ -289,7 +287,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       return load(false);
     }
     if (row.kind === 'folder') return fold(row.path);
-    if (row.kind === 'file') return read(page, row.file);
+    if (row.kind === 'file') {
+      // The file is beside the drawer now; the keyboard stays in the filter to go on to the next one.
+      ports.viewFile(page, row.file.path);
+      return box.focus();
+    }
     ports.bridge.resumeSession(page.slot, row.session.id).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
@@ -315,22 +317,6 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     if (folder === null) return highlight(next);
     highlighted = next;
     fold(folder);
-  }
-
-  // The file, read now so it is shown as it is on the disk, in the viewer over the drawer: markdown
-  // rendered, any other text highlighted, YAML and JSON foldable, an image as itself, and a binary or
-  // oversized file as a line saying so. Escape there brings the keyboard back to the filter box; Edit
-  // puts the drawer away and opens the file in nvim. The manager's page has no nvim, so its viewer has
-  // no Edit. Off the drawer, `view`'s way in, it shows whether the drawer is open or not.
-  function read(page: Page, file: FileEntry, fromDrawer = true): void {
-    ports.bridge.readForViewer(file.path).then(
-      (reply) => {
-        if (fromDrawer && shownFor !== page) return;
-        const edit = isProjectPage(page) ? () => { if (fromDrawer) close(); ports.openDoc(page, file.path); } : null;
-        fileOverlay(file.name, file.path, reply, edit, (url) => ports.bridge.openExternal(url));
-      },
-      (error: unknown) => ports.report(`Could not read ${file.name}: ${failureText(error)}`),
-    );
   }
 
   function rename(row: DrawerRow): void {
@@ -380,7 +366,6 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     button,
     element,
     toggle,
-    view: (page, file) => read(page, file, false),
     // Asked on every redraw of the title row: once another page is in front, the open drawer lists it.
     render() {
       const front = ports.page();

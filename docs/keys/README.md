@@ -11,15 +11,15 @@ blurb for it; this is where the rest lives.
 
 ### Modes
 
-A project is shown five ways and remembers which one you left it on, so jumping
-to it lands you back in the same view. The five are named along the foot of a
+A project is shown six ways and remembers which one you left it on, so jumping
+to it lands you back in the same view. The six are named along the foot of a
 project's page, the one you are on lit, and a click on a name goes there the way
 its key does. The manager has six sections of its own, named along the top: its
 list of what the panes want, a board of its own above every project's, one
 command run across projects, a page of notes about none of them, what the
-app itself has been doing, and the pane starts and jobs waiting. Two of the five
+app itself has been doing, and the pane starts and jobs waiting. Two of the six
 mode keys land on a section rather than doing nothing there — the board key and
-the notes key. The browser key lands on the manager's own browser.
+the notes key. The browser key lands on the manager's own browser; the files key does nothing there.
 
 ### Window zoom
 
@@ -48,9 +48,9 @@ files by name: what git sees, tracked or untracked and not ignored, so
 node_modules never floods it (drawer-decision-7). The query's letters match in order, spaces
 ignored; a match inside the file's own name comes before one that needs its folder, then the tighter
 match, then the shorter path. Each row is the name, its folder dim after it, with the matched
-letters marked; the box shows the best 100. The arrows walk the rows, Enter opens the file in the
-Explorer's viewer, its Edit row to nvim, and Escape closes the box or the viewer and gives the
-keyboard back to the page. On the manager's page the key does nothing.
+letters marked; the box shows the best 100. The arrows walk the rows, Enter opens the file in a tab
+of the project's Files view (drawer-decision-10), its Edit row to nvim, and Escape closes the box
+and gives the keyboard back to the page. On the manager's page the key does nothing.
 
 Ctrl+P is global, so a focused shell or nvim does not get it (keys-decision-6).
 The box opens at once and fills when the list arrives, so what is typed right

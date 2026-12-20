@@ -10,6 +10,7 @@ import { DRAWER_ACTIONS } from './drawer-actions';
 import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 import { NOTES_ACTIONS } from './notes-actions';
+import { FILES_ACTIONS, type FilesCommand } from './files-actions';
 
 // The readline keys of the Claude screen's boxes; chat-line-editing.ts holds what each does.
 export type LineEdit = 'kill-word' | 'kill-line-start' | 'kill-line-end' | 'yank' | 'yank-pop';
@@ -91,7 +92,8 @@ export type Action =
   | { kind: 'ink'; command: InkCommand }
   | { kind: 'chat'; command: ChatCommand }
   | { kind: 'chat-edit'; edit: LineEdit }
-  | { kind: 'browser'; command: BrowserCommand };
+  | { kind: 'browser'; command: BrowserCommand }
+  | { kind: 'files'; command: FilesCommand };
 
 // What the handwriting page's own keys ask of it. One action kind for all of them, answered by the ink
 // view, so the renderer passes them on without a case each.
@@ -120,7 +122,7 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'co
 // may be a bare letter a prompt would otherwise type.
 export type ActionScope =
   'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
-  | 'workers';
+  | 'workers' | 'files';
 
 // Whether two actions can be heard at the same moment, which is the whole of what "these two want the
 // same key" means. Exported because two places ask it and they must not each hold their own idea of
@@ -150,7 +152,7 @@ export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
 // help and settings answer from everywhere but belong under their own heading rather than Projects.
 export type ActionGroup =
   'app' | 'modes' | 'projects' | 'terminals' | 'board' | 'notes' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'claude' | 'sections'
-  | 'browser';
+  | 'browser' | 'files';
 
 export type ActionEntry = {
   // It is the key in settings.json, so renaming one is renaming a line in the user's file. A rename
@@ -330,6 +332,12 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'mode-browser', description: 'Browser mode', group: 'modes', scope: 'global',
     action: { kind: 'mode-set', mode: 'browser' }, mac: 'Ctrl+Shift+B', other: 'Ctrl+Shift+B',
+  },
+  // Shift for the reason mode-notes gives, and O for open: F is Explorer's, the drawer tool that opens
+  // a file here.
+  {
+    name: 'mode-files', description: 'Files mode', group: 'modes', scope: 'global',
+    action: { kind: 'mode-set', mode: 'files' }, mac: 'Ctrl+Shift+O', other: 'Ctrl+Shift+O',
   },
   // The first is main and the rest count down the worker list, so 2 is the top worker whatever its
   // number; pane-layout.ts says why a position rather than a pane number. Past the eighth worker,
@@ -769,6 +777,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: 'editor' }, mac: 'Ctrl+G', other: 'Ctrl+G',
   },
   ...BROWSER_ACTIONS,
+  ...FILES_ACTIONS,
 ];
 
 export function defaultBinding(entry: ActionEntry, isMac: boolean): string | null {
