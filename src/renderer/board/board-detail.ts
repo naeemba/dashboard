@@ -60,8 +60,8 @@ export function walkStep(
   return next === at && keys[at] === highlighted ? null : next;
 }
 
-// Down starts from the first row whose bottom is under the dialog's top, Up from the last whose top
-// is above its bottom: either way on screen, or past it in the arrow's direction. -1 for none.
+// Where the first arrow starts when nothing is lit: a row on screen, or the nearest one past it in
+// the arrow's direction, never one behind you. -1 for none.
 export function startOnScreen(
   rows: readonly { top: number; bottom: number }[],
   top: number,
