@@ -157,7 +157,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       const { match } = row;
       item.classList.toggle('ignored', match.item.ignored === true);
       name.append(...markedText(match.name, match.nameMarks));
-      detail.className = 'drawer-folder';
+      detail.className = 'search-detail';
       detail.append(...markedText(match.folder, match.folderMarks));
       item.append(icon(match.item.folder === true ? 'folder' : 'file'), name, detail);
     } else if (row.kind === 'session') {

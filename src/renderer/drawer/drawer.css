@@ -122,14 +122,9 @@
   font-size: 12px;
 }
 
-/* A match's folder, after its name: the end of a long path gives way first. */
-.drawer-folder {
-  overflow: hidden;
+/* A match's folder, quick open's style after its name: the end of a long path gives way first. */
+.drawer-row .search-detail {
   min-width: 0;
-  color: var(--muted);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .drawer-keys {
