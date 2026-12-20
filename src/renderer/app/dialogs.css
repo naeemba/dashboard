@@ -265,8 +265,9 @@
   white-space: nowrap;
 }
 
-/* A query's matched letters, on a row that marks them. */
-.search-list mark {
+/* A query's matched letters, on a row that marks them: quick open's and the Explorer filter's. */
+.search-list mark,
+.drawer-row mark {
   background: none;
   color: var(--blue);
   font-weight: 700;

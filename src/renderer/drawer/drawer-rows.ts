@@ -1,6 +1,7 @@
 import { ranked } from '../../shared/app/fuzzy';
-import { rankFiles } from '../app/file-match';
+import { FILE_ROW_LIMIT, rankFiles, type FileMatch } from '../app/file-match';
 import { baseName } from '../../shared/app/base-name';
+import { clampIndex } from '../../shared/app/clamp-index';
 import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 
@@ -9,11 +10,12 @@ import { isManagerPath } from '../../shared/manager/manager';
 
 // One line the arrows walk. The tool's heading is drawn by the view and is not a row: there is
 // nothing to press Enter on.
-// A file's depth and label are where it sits in the tree, its file name; filtered, the list is flat and
-// the label is its whole path: from the project's folder, or on the manager's page from the home folder.
+// A file's depth is where it sits in the tree. Filtered, the list is flat matches, each its name then
+// its folder, quick open's way.
 export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
-  | { kind: 'file'; file: FileEntry; depth: number; label: string }
+  | { kind: 'file'; file: FileEntry; depth: number }
+  | { kind: 'match'; match: FileMatch<FileEntry> }
   | { kind: 'session'; session: SessionRecord }
   | { kind: 'more' };
 
@@ -34,7 +36,7 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
   const rows: DrawerRow[] = [];
   function walk(prefix: string, depth: number): void {
     const inside = files.filter((file) => file.name.startsWith(prefix)).map((file) => ({ file, rest: file.name.slice(prefix.length) }));
-    for (const { file, rest } of inside) if (!rest.includes('/') && file.folder !== true) rows.push({ kind: 'file', file, depth, label: rest });
+    for (const { file, rest } of inside) if (!rest.includes('/') && file.folder !== true) rows.push({ kind: 'file', file, depth });
     const folders = [...new Set(inside.filter(({ file, rest }) => rest.includes('/') || file.folder === true).map(({ rest }) => rest.split('/')[0]))];
     for (const name of folders.sort((one, other) => one.localeCompare(other))) {
       const folder = prefix + name;
@@ -48,18 +50,22 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
 
 // What the chosen tool lists, narrowed to what the filter matches.
 //
-// Explorer: the tree, or filtering a flat list of every match among the files of the folders read so
-// far, closed ones included, so the search never walks node_modules or ~/.claude.
+// Explorer: the tree, or filtering, the best matches in quick open's order among `whole`, the project's
+// every file quick open finds, never what git ignores (drawer-decision-9). Without it, on the manager's
+// page, in a folder git cannot list (it answers none) or while it is on its way, among the files of the
+// folders read so far that git does not ignore, closed ones included, so the search never walks ~/.claude.
 //
 // Sessions: the newest first, then Load more when older ones are left. Load more stays while
 // filtering: the filter only searches the rows loaded so far, and the row is how to search further back.
 export function drawerRows(
   tool: DrawerToolId, files: readonly FileEntry[], open: ReadonlySet<string>, sessions: SessionList, query: string, projectPath: string,
+  whole: readonly FileEntry[] | null = null,
 ): DrawerRow[] {
   if (tool === 'explorer') {
     if (query === '') return fileTree(files, open);
-    return rankFiles(files.filter((file) => file.folder !== true), (file) => file.name, query, Infinity)
-      .map(({ item }): DrawerRow => ({ kind: 'file', file: item, depth: 0, label: item.name }));
+    const among = whole !== null && whole.length > 0 ? whole : files.filter((file) => file.folder !== true && file.ignored !== true);
+    return rankFiles(among, (file) => file.name, query, FILE_ROW_LIMIT)
+      .map((match): DrawerRow => ({ kind: 'match', match }));
   }
   const sessionRows = ranked(sessions.rows, (session) => `${session.label} ${sessionDetail(session, projectPath)}`, query)
     .map((session): DrawerRow => ({ kind: 'session', session }));
@@ -80,6 +86,41 @@ export function drawerToggle(isOpen: boolean, shown: DrawerToolId, pressed: Draw
 export function toggledFolders(open: ReadonlySet<string>, folder: string): Set<string> {
   if (!open.has(folder)) return new Set([...open, folder]);
   return new Set([...open].filter((inside) => inside !== folder && !inside.startsWith(`${folder}/`)));
+}
+
+// The folders open once a match is revealed in the tree: every folder its path runs through, added.
+export function revealedFolders(open: ReadonlySet<string>, name: string): Set<string> {
+  const parts = name.split('/').slice(0, -1);
+  return new Set([...open, ...parts.map((_part, index) => parts.slice(0, index + 1).join('/'))]);
+}
+
+// The file or folder a file or match row stands for; a folder row, a session and Load more stand for none.
+export function rowEntry(row: DrawerRow | undefined): FileEntry | undefined {
+  if (row?.kind === 'file') return row.file;
+  return row?.kind === 'match' ? row.match.item : undefined;
+}
+
+// Where the file or folder `name` sits in the rows, or -1 while its folder is still being read.
+export function rowIndexOf(rows: readonly DrawerRow[], name: string): number {
+  return rows.findIndex((row) => (row.kind === 'folder' ? row.path : rowEntry(row)?.name) === name);
+}
+
+// Where the highlight lands once the rows are built again: on the row `sought` names when it is among
+// them, a match revealed in the tree or the match highlighted when the whole project's list replaced
+// the rows, else where it was, kept inside the rows. `found` says the sought row was there.
+export function landedHighlight(rows: readonly DrawerRow[], sought: string | undefined, highlighted: number): { highlighted: number; found: boolean } {
+  const found = sought === undefined ? -1 : rowIndexOf(rows, sought);
+  return found === -1 ? { highlighted: clampIndex(highlighted, rows.length - 1), found: false } : { highlighted: found, found: true };
+}
+
+// The highlight as the filter's text changes. The first letter keeps the tree's row, `beforeFilter`, to
+// come back to once the filter is emptied, by Backspace or Escape, and starts the search; any letter
+// puts the highlight on the best match.
+export function filterHighlight(
+  filter: string, highlighted: number, beforeFilter: number | null,
+): { highlighted: number; beforeFilter: number | null; starts: boolean } {
+  if (filter === '') return { highlighted: beforeFilter ?? highlighted, beforeFilter: null, starts: false };
+  return { highlighted: 0, beforeFilter: beforeFilter ?? highlighted, starts: beforeFilter === null };
 }
 
 // Left and Right in the tree, as a file manager's: Right opens a closed folder and steps into an open
@@ -104,13 +145,13 @@ export function treeStep(rows: readonly DrawerRow[], index: number, key: 'left' 
   return stay;
 }
 
-type DrawerKey = 'close' | 'tool' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
+type DrawerKey = 'close' | 'clear' | 'tool' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
 
 // What a keystroke in the drawer does. The drawer's own key closes it and a tool's key does what
 // drawerToggle says, both read before the modifier guard because they are modified keys (keys-rule-1);
 // so is Tab, which would drop focus into the pane behind. F2 renames only a session: a file's name is
 // its path. Left and Right walk the tree only while the filter is empty: with text in it the files are
-// a flat list and the arrows move the caret.
+// a flat list and the arrows move the caret, and Escape empties it rather than closing the drawer.
 type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean };
 export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering }: DrawerKeyFlags): DrawerKey {
   if (isToggle) return 'close';
@@ -118,7 +159,7 @@ export function drawerKey(key: string, row: DrawerRow | undefined, { modified, i
   if (key === 'Tab') return 'swallow';
   if (modified) return 'ignore';
   switch (key) {
-    case 'Escape': return 'close';
+    case 'Escape': return filtering ? 'clear' : 'close';
     case 'ArrowDown': return 'next';
     case 'ArrowUp': return 'previous';
     case 'ArrowLeft': return filtering ? 'ignore' : 'left';

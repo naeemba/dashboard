@@ -272,7 +272,8 @@ node_modules on every open.
 **Quick open and the Claude screen's `@` list keep `projectFiles`**, git's list,
 so node_modules never floods a search. The Explorer's filter, like the manager
 page's, finds only files in the folders read so far; quick open is the search
-over the whole project.
+over the whole project. drawer-decision-9 replaced this for a project's
+Explorer: its filter searches the whole project.
 
 ## drawer-decision-8: The viewer opens any file, and the secrets rule goes
 
@@ -295,6 +296,35 @@ drawer-decision-6 named: reading a pipe would wait on its writer forever.
 Its Edit row is refused too: only a regular file reaches nvim, since
 `firstFile` in `file-open.ts` keeps a path only when it is one, and the Edit
 row goes through it like every other door to nvim.
+
+## drawer-decision-9: The Explorer's filter searches the whole project
+
+From using drawer-decision-7: with the tree read a folder at a time, the filter
+found only files in folders already opened, so a file in a closed folder never
+showed up. **On a project page the filter searches every file quick open finds**
+(`projectFiles`: git's tracked files and the untracked ones it does not ignore),
+in quick open's order (`rankFiles`), each match its name with its folder beside
+it and the matched letters marked.
+
+**Both halves were already in the app**: `projectFiles`, quick open's list, and
+`rankFiles`, its ranking. ripgrep is not on every machine, and fzf would be a
+second ranking that disagrees with quick open's. The list is asked afresh each
+time the filter takes its first letter, so a file made since is found, and at
+most 100 matches are drawn, quick open's limit.
+
+**What git ignores is never matched.** The person, 2026-12-20: `node_modules/`,
+`out/` and the like are noise in a search, so the filter and quick open search
+the same list; the tree still lists ignored files, dimmed, to open by hand.
+While the list is on its way, the folders read so far are searched, their
+ignored files left out too.
+
+**Enter on a match reveals it**: the filter empties, every folder its path runs
+through opens, its row is highlighted, and the file opens as Enter on its row
+would. **Escape with text in the filter empties it** and the tree comes back at
+the row it had; with the filter empty it closes the drawer as before.
+
+The manager's page has no repository to ask, nor has a folder that is not a
+repository: there the filter finds only the files in folders read so far.
 
 ## drawer-decision-10: A Files view of tabs replaces the viewer over a project's page
 

@@ -198,9 +198,10 @@ export type DashboardBridge = {
   openScrollback(slot: number, index: number, text: string): Promise<Handover>;
   // A path a pane printed, opened in the project's nvim. Main finds the file; file-open.ts holds how.
   openFile(slot: number, index: number, link: FileLink): Promise<Handover>;
-  // The drawer: the Explorer's rows, the files git sees for quick open, any file read for the viewer,
-  // the newest `count` of the Claude conversations the app started for it, a rename, and a resume into
-  // a new worker pane. `open` is the folders the tree has open, each read as it opens.
+  // The drawer: the Explorer's rows, the files git sees for quick open and the Explorer's filter, any
+  // file read for the viewer, the newest `count` of the Claude conversations the app started for it, a
+  // rename, and a resume into a new worker pane. `open` is the folders the tree has open, each read as
+  // it opens.
   listFiles(projectPath: string, open: readonly string[]): Promise<FileEntry[]>;
   listProjectFiles(projectPath: string): Promise<FileEntry[]>;
   readForViewer(file: string): Promise<ViewerReply>;

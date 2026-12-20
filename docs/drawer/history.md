@@ -21,6 +21,9 @@
   (drawer-decision-7, drawer-decision-8)
 - 2026-12-20 — The viewer wraps a long line and lays each out by its own first letter: a line wider
   than the viewer ran past its edge, and a Persian one had its start cut off on the right
+- 2026-12-20 — The Explorer's filter searches every file quick open finds, never what git ignores,
+  and Enter reveals a match in the tree: it found only files in folders already opened
+  (drawer-decision-9)
 - 2026-12-20 — A Files view of tabs replaces the viewer over a project's page, each project keeping
   its tabs and where each was scrolled through a restart: the pop-up had to be closed to leave the
   project, and the place found again on return (drawer-decision-10)

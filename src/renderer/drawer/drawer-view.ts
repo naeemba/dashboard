@@ -1,15 +1,19 @@
 import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
-import { clampIndex } from '../../shared/app/clamp-index';
+import { baseName } from '../../shared/app/base-name';
 import { failureText } from '../../shared/errors/failure';
 import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
+import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
-import { promptOverlay } from '../app/overlay';
+import { markedText, promptOverlay } from '../app/overlay';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { drawerToolAction } from '../../shared/keys/drawer-actions';
-import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
+import {
+  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, sessionDetail, toggledFolders,
+  treeStep, type DrawerRow,
+} from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
 // DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
@@ -20,7 +24,7 @@ import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, togg
 // manager's in the full-screen viewer over the drawer, which is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
 type DrawerPorts = {
-  bridge: Pick<DashboardBridge, 'listFiles' | 'listSessions' | 'renameSession' | 'resumeSession'>;
+  bridge: Pick<DashboardBridge, 'listFiles' | 'listProjectFiles' | 'listSessions' | 'renameSession' | 'resumeSession'>;
   // The page in front, the manager's included, or null on a project whose folder has gone.
   page(): Page | null;
   // What the settings bind an action to now, so the drawer hears its own key and each tool's.
@@ -45,11 +49,11 @@ const NO_SESSIONS: SessionList = { rows: [], more: false };
 const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
   sessions: {
     icon: 'claude', filter: 'Filter sessions', empty: 'No sessions started here yet', unmatched: 'No session matches',
-    keys: '↑↓ choose · Enter resumes · F2 renames · Escape closes',
+    keys: '↑↓ choose · Enter resumes · F2 renames · Escape clears or closes',
   },
   explorer: {
     icon: 'folder', filter: 'Filter files', empty: 'No files here', unmatched: FILE_LIST_EMPTY.unmatched,
-    keys: '↑↓ choose · ←→ fold · Enter opens · Escape closes',
+    keys: '↑↓ choose · ←→ fold · Enter opens · Escape clears or closes',
   },
 };
 
@@ -106,11 +110,21 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let rows: DrawerRow[] = [];
   let items: HTMLElement[] = [];
   let highlighted = 0;
+  // The row highlighted when the filter took its first letter, highlighted again once it is emptied;
+  // null while the filter is empty.
+  let beforeFilter: number | null = null;
+  // Every file of the project for the Explorer's filter, asked afresh each time the filter starts, so a
+  // file made since is found; null until it comes, and on the manager's page, which git cannot list; none
+  // in a folder that is not a repository.
+  let whole: FileEntry[] | null = null;
+  // A match revealed in the tree, highlighted once the folders opened for it are read.
+  let revealing: string | null = null;
   // Each load is numbered, so an answer that arrives after the drawer moved to another page, or after a
   // newer load of the same list, is dropped. The files and the sessions count apart: a folder opened while
   // Load more is in flight must not lose its rows to the sessions' answer, nor the other way round.
   let fileLoads = 0;
   let sessionLoads = 0;
+  let wholeLoads = 0;
 
   function heading(text: string, empty: boolean, emptyText: string): HTMLElement[] {
     const title = document.createElement('li');
@@ -132,13 +146,19 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     name.className = 'drawer-name';
     const detail = document.createElement('span');
     detail.className = 'drawer-detail';
-    item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : row.kind === 'file' && row.file.ignored === true);
+    item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : rowEntry(row)?.ignored === true);
     if (row.kind === 'folder') {
       name.textContent = row.name;
       item.append(icon(row.open ? 'collapse' : 'expand'), icon('folder'), name);
     } else if (row.kind === 'file') {
-      name.textContent = row.label;
+      name.textContent = baseName(row.file.name);
       item.append(icon('file'), name);
+    } else if (row.kind === 'match') {
+      const { match } = row;
+      name.append(...markedText(match.name, match.nameMarks));
+      detail.className = 'search-detail';
+      detail.append(...markedText(match.folder, match.folderMarks));
+      item.append(icon('file'), name, detail);
     } else if (row.kind === 'session') {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);
@@ -156,11 +176,14 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     return item;
   }
 
-  function draw(): void {
+  // `keep` names the row the highlight stays on, wherever the rows moved it.
+  function draw(keep?: string): void {
     if (shownFor === null) return;
     const projectPath = shownFor.project.path;
-    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath);
-    highlighted = clampIndex(highlighted, rows.length - 1);
+    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole);
+    const landed = landedHighlight(rows, revealing ?? keep, highlighted);
+    highlighted = landed.highlighted;
+    if (landed.found) revealing = null;
     items = rows.map((row, index) => rowElement(row, index, projectPath));
     const look = TOOL_LOOKS[tool];
     const label = DRAWER_TOOLS.find((each) => each.id === tool)?.label ?? tool;
@@ -188,6 +211,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
         if (ticket !== fileLoads) return;
         files = next;
         draw();
+        // Not in the tree once its folders are read: gone since the search listed it.
+        revealing = null;
       }, failed);
     }
     if (withSessions) {
@@ -198,6 +223,35 @@ export function createDrawer(ports: DrawerPorts): Drawer {
         draw();
       }, failed);
     }
+  }
+
+  // The project's every file for the filter, on a project page's Explorer; the manager's page filters
+  // the folders read so far.
+  function search(): void {
+    const page = shownFor;
+    if (page === null || tool !== 'explorer' || !isProjectPage(page)) return;
+    const ticket = ++wholeLoads;
+    ports.bridge.listProjectFiles(page.project.path).then((next) => {
+      if (ticket !== wholeLoads) return;
+      // The match highlighted stays so, or Enter just after the list lands opens another file.
+      const kept = rowEntry(rows[highlighted])?.name;
+      whole = next;
+      draw(kept);
+    }, (error: unknown) => ports.report(`Could not list the project's files: ${failureText(error)}`));
+  }
+
+  // The filter emptied, the search it started dropped.
+  function clearFilter(): void {
+    box.value = '';
+    beforeFilter = null;
+    whole = null;
+    wholeLoads += 1;
+  }
+
+  function emptied(): void {
+    highlighted = filterHighlight('', highlighted, beforeFilter).highlighted;
+    clearFilter();
+    draw();
   }
 
   // In or out of sight; the panes are measured again only when that changes.
@@ -215,7 +269,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     sessions = NO_SESSIONS;
     count = SESSION_PAGE_SIZE;
     highlighted = 0;
-    box.value = '';
+    clearFilter();
+    revealing = null;
     setShown(true);
     draw();
     // The files are read only for Explorer: git and a list of thousands are not worth it for Sessions.
@@ -235,6 +290,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     shownFor = null;
     fileLoads += 1;
     sessionLoads += 1;
+    wholeLoads += 1;
     setShown(false);
     files = [];
     sessions = NO_SESSIONS;
@@ -268,7 +324,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     tool = pressed ?? tool;
     dress();
     if (next === 'switch') {
-      box.value = '';
+      clearFilter();
       highlighted = 0;
       draw();
       if (tool === 'explorer' && files.length === 0) load(true, false);
@@ -292,6 +348,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       ports.viewFile(page, row.file.path);
       return box.focus();
     }
+    if (row.kind === 'match') return reveal(page, row.match.item);
     ports.bridge.resumeSession(page.slot, row.session.id).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
@@ -309,6 +366,18 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     openFolders.set(projectPath, open);
     draw();
     if (open.has(folder)) load(true, false);
+  }
+
+  // A match chosen: the filter emptied, the tree with every folder its path runs through open and its
+  // row highlighted, and a file opened as Enter on its row would, the keyboard left in the filter.
+  function reveal(page: Page, entry: FileEntry): void {
+    openFolders.set(page.project.path, revealedFolders(foldersOpen(page.project.path), entry.name));
+    clearFilter();
+    revealing = entry.name;
+    draw();
+    load(true, false);
+    ports.viewFile(page, entry.path);
+    box.focus();
   }
 
   // Left and Right in the tree: a folder opened or closed, or the highlight stepped in or out.
@@ -336,8 +405,15 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     })();
   }
 
+  // The filter's first letter keeps the row the tree had and starts the search; emptied, by Backspace
+  // or Escape, the tree comes back at that row.
+  // Text typed ends a reveal still on its way, or the highlight would land on it among the matches.
   box.addEventListener('input', () => {
-    highlighted = 0;
+    revealing = null;
+    if (box.value === '') return emptied();
+    const next = filterHighlight(box.value, highlighted, beforeFilter);
+    ({ highlighted, beforeFilter } = next);
+    if (next.starts) search();
     draw();
   });
   element.addEventListener('keydown', (event) => {
@@ -350,6 +426,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     switch (action) {
       case 'swallow': return;
       case 'close': return close();
+      case 'clear': return emptied();
       case 'tool': return toggle(pressed);
       case 'next':
       case 'previous':

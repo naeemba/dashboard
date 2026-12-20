@@ -122,6 +122,11 @@
   font-size: 12px;
 }
 
+/* A match's folder, quick open's style after its name: the end of a long path gives way first. */
+.drawer-row .search-detail {
+  min-width: 0;
+}
+
 .drawer-keys {
   margin: 0;
   padding: 6px 12px 10px;
