@@ -121,8 +121,9 @@ POSIX literals hid that `ranInProject` missed every folder under a project there
 file modes, unix sockets or signals skips on `win32` with a named `it.skipIf` saying why, imported
 from `src/main/testing/windows-skips.ts` rather than copied per file: `posixModesOnly` for file
 modes, `posixCommandsOnly` for a shell script or POSIX command, `halfOpenSocketsOnly` for a socket
-read after its half-close, `posixRootsOnly` for a folder rooted at `/` above home, and a new export
-there for the rest; never a bare `it.skipIf` with its reason in a comment (#375 named nine). A
+read after its half-close, `posixRootsOnly` for a folder rooted at `/` above home with its Windows
+twin beside it under `it.runIf`, and a new export there for the rest; never a bare `it.skipIf`, or
+a bare `it.runIf(process.platform !== 'win32')`, with its reason in a comment (#375 named nine). A
 second condition goes in the test's own `skip(condition, note)`: a chained `.skipIf` replaces the
 first, and the test runs on Windows. A `describe` whose every test shares the reason takes a
 suite-level skip from the same file: `posixCommandsSuite`, `posixModesSuite`, `socketFilesSuite`
