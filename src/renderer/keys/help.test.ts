@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BLURBS, BLURB_WORD_LIMIT, MODE_NAMES, UNBOUND_SHORTCUTS, helpSections } from './help';
 import type { Shortcut } from './shortcut-rows';
 import { mapShortcut } from './shortcuts';
-import { ACTIONS, actionByName } from '../../shared/keys/actions';
+import { ACTIONS, isSelfMatched, actionByName } from '../../shared/keys/actions';
 import { parseBinding } from '../../shared/keys/binding';
 import { isSection } from '../../shared/manager/manager-sections';
 import { bindKey, defaultSettings } from '../../shared/settings/settings';
@@ -106,8 +106,7 @@ describe('helpSections', () => {
           if (UNBOUND_SHORTCUTS[mode]?.some((row) => row.keys === shortcut.keys)) continue;
           // The workers popup's and the drawer's Explorer's own keys, each matched by its view while it
           // holds the keyboard.
-          const ownKeys = (entry: (typeof ACTIONS)[number]): boolean => entry.scope === 'workers' || entry.scope === 'explorer';
-          if (ACTIONS.some((entry) => ownKeys(entry) && entry.description === shortcut.action)) continue;
+          if (ACTIONS.some((entry) => isSelfMatched(entry.scope) && entry.description === shortcut.action)) continue;
           // A collapsed family names its first and last key; both ends must work.
           for (const text of shortcut.keys.split('…')) {
             const stroke = parseBinding(text);

@@ -41,16 +41,17 @@ export function isDotted(name: string, onManager: boolean): boolean {
 
 // The entries the settings let the Explorer list. Leaving out an ignored folder's own entry leaves out
 // its row too, as everything read inside it is ignored as well.
-export function shownFiles(files: readonly FileEntry[], shows: ExplorerShows, onManager: boolean): FileEntry[] {
+export function shownFiles(files: readonly FileEntry[], shows: ExplorerShows, onManager: boolean): readonly FileEntry[] {
+  if (shows.showIgnored && shows.showHidden) return files;
   return files.filter((file) => (shows.showIgnored || file.ignored !== true) && (shows.showHidden || !isDotted(file.name, onManager)));
 }
 
 // How a row reads apart from an ordinary one: dimmed when git ignores it, slanted when its own name
 // starts with a dot, so a file inside `.github` is not.
 export function rowLook(row: DrawerRow, onManager: boolean): { ignored: boolean; dotted: boolean } {
-  const name = row.kind === 'folder' ? row.path : rowEntry(row)?.name;
+  const name = rowName(row);
   if (name === undefined) return { ignored: false, dotted: false };
-  const ignored = row.kind === 'folder' ? row.ignored === true : rowEntry(row)?.ignored === true;
+  const ignored = (row.kind === 'folder' ? row : rowEntry(row))?.ignored === true;
   return { ignored, dotted: baseName(name).startsWith('.') && isDotted(name, onManager) };
 }
 
@@ -129,9 +130,14 @@ export function rowEntry(row: DrawerRow | undefined): FileEntry | undefined {
   return row?.kind === 'match' ? row.match.item : undefined;
 }
 
+// The name a row is found by: a folder's path, a file's or match's name; a session and Load more have none.
+export function rowName(row: DrawerRow | undefined): string | undefined {
+  return row?.kind === 'folder' ? row.path : rowEntry(row)?.name;
+}
+
 // Where the file or folder `name` sits in the rows, or -1 while its folder is still being read.
 export function rowIndexOf(rows: readonly DrawerRow[], name: string): number {
-  return rows.findIndex((row) => (row.kind === 'folder' ? row.path : rowEntry(row)?.name) === name);
+  return rows.findIndex((row) => rowName(row) === name);
 }
 
 // Where the highlight lands once the rows are built again: on the row `sought` names when it is among

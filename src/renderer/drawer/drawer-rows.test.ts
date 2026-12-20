@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, isDotted, landedHighlight, revealedFolders, rowIndexOf, rowLook,
-  rowEntry, sessionDetail, toggledFolders, treeStep, type DrawerRow,
+  rowName, sessionDetail, toggledFolders, treeStep, type DrawerRow,
 } from './drawer-rows';
 import type { SessionRecord } from '../../shared/drawer/drawer';
 
@@ -128,7 +128,7 @@ describe('what Explorer shows of ignored and dot files', () => {
   const open = new Set(['.github', 'node_modules']);
   const listed = (showIgnored: boolean, showHidden: boolean, query = '', whole: typeof project | null = null): string[] =>
     drawerRows('explorer', project, open, { rows: [], more: false }, query, PROJECT, whole, { showIgnored, showHidden })
-      .map((row) => (row.kind === 'folder' ? row.path : rowEntry(row)?.name ?? row.kind));
+      .map((row) => rowName(row) ?? row.kind);
 
   it('lists everything with both on, and leaves out each kind, folders and all, with its own off', () => {
     expect(listed(true, true)).toEqual(['.github', '.github/ci.yml', 'node_modules', 'node_modules/x.js', '.env', 'main.ts']);

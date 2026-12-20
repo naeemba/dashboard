@@ -15,7 +15,7 @@ import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, rowLook, sessionDetail,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, rowLook, rowName, sessionDetail,
   toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
@@ -450,8 +450,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const isToggle = matchesBinding(event, ports.binding('project-drawer'));
     const shown = tool === 'explorer'
       ? DRAWER_ACTIONS.find((entry) => entry.scope === 'explorer' && matchesBinding(event, ports.binding(entry.name)))?.action : undefined;
+    const setting = shown?.kind === 'explorer-show' ? shown.setting : undefined;
     const action = drawerKey(event.key, row, {
-      modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: shown?.kind === 'explorer-show',
+      modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: setting !== undefined,
     });
     if (action === 'ignore') return;
     event.preventDefault();
@@ -461,8 +462,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       case 'clear': return emptied();
       case 'tool': return toggle(pressed);
       case 'show':
-        if (shown?.kind === 'explorer-show') showToggled(shown.setting);
-        return draw(row?.kind === 'folder' ? row.path : rowEntry(row)?.name);
+        if (setting !== undefined) showToggled(setting);
+        return draw(rowName(row));
       case 'next':
       case 'previous':
         if (rows.length === 0) return;

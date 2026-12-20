@@ -125,6 +125,11 @@ export type ActionScope =
   'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
   | 'workers' | 'files' | 'explorer';
 
+// The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
+export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explorer' {
+  return scope === 'workers' || scope === 'explorer';
+}
+
 // Whether two actions can be heard at the same moment, which is the whole of what "these two want the
 // same key" means. Exported because two places ask it and they must not each hold their own idea of
 // it: `hears` decides whether a key fires, and the settings screen decides whether to warn you that
