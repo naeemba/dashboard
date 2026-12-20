@@ -1,13 +1,14 @@
 ---
 id: 9af3b0cf-2f5e-4a4c-9b72-2ef8c7b4ea41
 title: Explorer lists every file like VS Code's, and the viewer opens any file, secrets included
-column: Doing
+column: Review
 order: 0
 priority: medium
 parent: null
 branch: explorer-lists-every-file-like-vs-code-s-an
+pullRequest: 670
 createdAt: 2026-12-20T13:04:08.540Z
-updatedAt: 2026-12-20T13:04:59.713Z
+updatedAt: 2026-12-20T13:43:47.564Z
 ---
 
 What the person asked for (2026-12-20):
@@ -18,3 +19,7 @@ What the person asked for (2026-12-20):
 4. Ctrl+P and the Claude screen's @ list keep `projectFiles` (git's list), so node_modules never floods them.
 
 Docs: docs/drawer/decisions.md has the decisions this reverses ("Explorer lists what git sees", "The secrets rule narrows…"): write new decisions superseding them, with the reason above, and update the drawer README and help blurbs if the Explorer's description changes.
+
+<!-- comment 2026-12-20T13:43:47.484Z -->
+
+Pull request #670 opened: Explorer lists every file a folder at a time; the viewer opens any file https://github.com/naeemba/dashboard/pull/670
