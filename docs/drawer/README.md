@@ -50,8 +50,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   included, then it stays open on the same tool and lists that page; the
   keyboard goes to the page, as after any switch, and each project's open
   folders are as it left them.
-- Given the drawer is open, when you press Escape, Ctrl+Shift+D or the button,
-  then it closes and takes no room at all.
+- Given the drawer is open, when you press Escape with the filter empty,
+  Ctrl+Shift+D or the button, then it closes and takes no room at all.
+- Given text in the drawer's filter, when you press Escape or delete it, then
+  the filter is empty and the list is back at the row it had before you typed.
 - Given the drawer, when you type, then the tool shown is narrowed to what
   matches; the arrows walk the rows and a click does what Enter does on the row
   it lands on.
@@ -71,10 +73,16 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a closed folder row, when you press Right or Enter, then it opens; Right
   again steps to its first row. Given an open folder, when you press Left or
   Enter, then it closes; Left on a row inside one steps to that folder.
-- Given a file inside a closed folder read before, when you type part of its
-  path, then it is listed, flat, by its whole path; a folder never opened is
-  not searched, which quick open is for, in quick open's order (`file-match.ts`,
-  docs/keys); Left and Right move the caret in the filter.
+- Given Explorer on a project page, when you type part of a file's path, then
+  every file git sees and what it ignores is searched, folders never opened
+  included, and the best 100 are listed flat in quick open's order
+  (`file-match.ts`, docs/keys): its name, its folder dim beside it, the matched
+  letters marked; an ignored folder is one row, `node_modules`, dimmed
+  (drawer-decision-9). Left and Right move the caret in the filter.
+- Given a match, when you press Enter or click it, then the filter empties,
+  every folder its path runs through opens and its row is highlighted in the
+  tree, and a file opens in the viewer; Escape there comes back to the tree at
+  that row.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown, full screen, over the drawer: tables, highlighted
   code, and the images the file points at.
@@ -143,7 +151,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given the manager page, when you open Explorer, then it lists two closed
   folders, `.dashboard` and `.claude`; opening one reads that folder alone, its
   files and its folders, and the filter finds only files in folders read so
-  far.
+  far: there is no repository to list the rest.
 - Given the manager page, when you press Enter on a file, then it is shown in
   the viewer with no Edit row, and Enter or Escape closes it; the manager has no
   nvim.
@@ -156,5 +164,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   keeps only links that open in the browser (drawer-decision-2).
 - A Claude typed into a shell by hand is not the app's launch and is not
   listed (drawer-decision-1).
-- The filter does not find a file in a folder never opened (drawer-decision-3,
-  drawer-decision-7); quick open does, for the files git sees.
+- On the manager's page the filter does not find a file in a folder never
+  opened (drawer-decision-3); a project's Explorer does (drawer-decision-9).
+- The filter finds ignored and dot files until the Explorer has settings to
+  hide them, which it is to follow (drawer-decision-9).

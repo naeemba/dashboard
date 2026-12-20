@@ -19,3 +19,5 @@
 - 2026-12-20 — Explorer reads a folder at a time and lists every file, the ignored dimmed; the
   viewer opens any file, the secrets rule gone: asked for, nvim already opened them
   (drawer-decision-7, drawer-decision-8)
+- 2026-12-20 — The Explorer's filter searches the whole project, ignored files included, and Enter
+  reveals a match in the tree: it found only files in folders already opened (drawer-decision-9)

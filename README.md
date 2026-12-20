@@ -83,8 +83,9 @@ right](docs/screenshots/terminals.png)
   [Notes](docs/notes/README.md)
 - **The drawer.** A side bar on the left of every page, Ctrl+Shift+D, with a strip of tools:
   Sessions (Ctrl+Shift+S) lists the Claude conversations the app started, to resume or rename;
-  Explorer (Ctrl+Shift+F) lists every file a folder at a time, the ones git ignores dimmed, and
-  opens any of them full screen, markdown rendered, code highlighted, an image as itself.
+  Explorer (Ctrl+Shift+F) lists every file a folder at a time, the ones git ignores dimmed, its
+  filter searching the whole project, and opens any of them full screen, markdown rendered, code
+  highlighted, an image as itself.
   [Drawer](docs/drawer/README.md)
 - **The browser.** A web browser per project with its own sign-ins, so a site signed in once stays
   signed in for that project, with back, forward and reload buttons beside the address bar. Your

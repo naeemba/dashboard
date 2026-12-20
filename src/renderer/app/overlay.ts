@@ -214,7 +214,7 @@ export function promptOverlay(
   });
 }
 
-function markedText(text: string, places: number[]): (string | HTMLElement)[] {
+export function markedText(text: string, places: number[]): (string | HTMLElement)[] {
   return markedRuns(text, places).map((run) => {
     if (!run.marked) return run.text;
     const mark = document.createElement('mark');

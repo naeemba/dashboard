@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
+import {
+  drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, revealedFolders, rowIndexOf, sessionDetail, toggledFolders, treeStep, type DrawerRow,
+} from './drawer-rows';
 import type { SessionRecord } from '../../shared/drawer/drawer';
 
 const PROJECT = '/work/dashboard';
@@ -22,14 +24,21 @@ describe('drawerRows', () => {
     expect(rows).toEqual([{ kind: 'session', session: session('drawer work') }, { kind: 'more' }]);
   });
 
-  it('finds a file in a closed folder, listed flat by its whole path', () => {
+  it('finds a file in a closed folder read before, by its name with its folder beside it, the letters marked', () => {
     const rows = drawerRows('explorer', files, none, { rows: [], more: false }, 'decisions', PROJECT);
-    expect(rows).toEqual([{ kind: 'file', file: files[1], depth: 0, label: 'docs/decisions.md' }]);
+    expect(rows).toEqual([{ kind: 'match', match: { item: files[1], name: 'decisions.md', folder: 'docs', nameMarks: [0, 1, 2, 3, 4, 5, 6, 7, 8], folderMarks: [] } }]);
+  });
+
+  it('searches the whole project when it is listed, a folder never opened and an ignored folder included', () => {
+    const whole = [...files, { path: '/w/src/never/opened.ts', name: 'src/never/opened.ts' }, { path: '/w/out', name: 'out', folder: true as const, ignored: true as const }];
+    const names = (query: string) => drawerRows('explorer', files, none, { rows: [], more: false }, query, PROJECT, whole).map((row) => row.kind === 'match' && row.match.item.name);
+    expect(names('opened')).toEqual(['src/never/opened.ts']);
+    expect(names('out')).toEqual(['out']);
   });
 
   it('ranks a match in the file name above one that needs the folder', () => {
     const twoPages = [{ path: '/w/app/pager-setup/index.ts', name: 'app/pager-setup/index.ts' }, { path: '/w/src/app/page.ts', name: 'src/app/page.ts' }];
-    expect(drawerRows('explorer', twoPages, none, { rows: [], more: false }, 'page', PROJECT).map((row) => row.kind === 'file' && row.label))
+    expect(drawerRows('explorer', twoPages, none, { rows: [], more: false }, 'page', PROJECT).map((row) => row.kind === 'match' && row.match.item.name))
       .toEqual(['src/app/page.ts', 'app/pager-setup/index.ts']);
   });
 });
@@ -83,7 +92,7 @@ describe('fileTree', () => {
     expect(treeStep(rows, 0, 'right')).toEqual({ toggle: null, highlight: 0 });
     const read = [...manager, { path: '/h/.claude/CLAUDE.md', name: '.claude/CLAUDE.md' }, { path: '/h/.claude/rules', name: '.claude/rules', folder: true as const }];
     expect(shape(fileTree(read, new Set(['.claude'])))).toEqual(['0:.claude/-', '1:CLAUDE.md', '1:rules/+', '0:.dashboard/+']);
-    expect(drawerRows('explorer', read, none, { rows: [], more: false }, 'claude', '').map((row) => row.kind === 'file' && row.label)).toEqual(['.claude/CLAUDE.md']);
+    expect(drawerRows('explorer', read, none, { rows: [], more: false }, 'claude', '').map((row) => row.kind === 'match' && row.match.item.name)).toEqual(['.claude/CLAUDE.md']);
   });
 
   it('dims a folder git ignores as its own entry says, and only that one', () => {
@@ -115,6 +124,22 @@ describe('toggledFolders', () => {
   });
 });
 
+describe('revealedFolders', () => {
+  it('opens every folder a path runs through, keeping those already open', () => {
+    expect(revealedFolders(new Set(['docs']), 'src/main/app/git.ts')).toEqual(new Set(['docs', 'src', 'src/main', 'src/main/app']));
+    expect(revealedFolders(none, 'README.md')).toEqual(none);
+  });
+});
+
+describe('rowIndexOf', () => {
+  it('finds the file or folder row a match names, or -1 while its folder is still being read', () => {
+    const tree = fileTree([...files, { path: '/w/out', name: 'out', folder: true }], new Set(['docs']));
+    expect(rowIndexOf(tree, 'docs/decisions.md')).toBe(2);
+    expect(rowIndexOf(tree, 'out')).toBe(3);
+    expect(rowIndexOf(tree, 'src/main.ts')).toBe(-1);
+  });
+});
+
 describe('drawerKey', () => {
   const sessionRow: DrawerRow = { kind: 'session', session: session('a') };
   const fileRow: DrawerRow = { kind: 'file', file: files[0], depth: 0, label: 'README.md' };
@@ -140,6 +165,10 @@ describe('drawerKey', () => {
     expect(drawerKey('Enter', undefined, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('swallow');
     expect(drawerKey('F2', sessionRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('rename');
     expect(drawerKey('F2', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false })).toBe('ignore');
+  });
+
+  it('empties the filter on Escape while there is text in it', () => {
+    expect(drawerKey('Escape', fileRow, { modified: false, isToggle: false, isTool: false, filtering: true })).toBe('clear');
   });
 
   it('walks the tree with Left and Right, and leaves them to the caret while filtering', () => {

@@ -5,13 +5,15 @@ import { failureText } from '../../shared/errors/failure';
 import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
 import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
-import { promptOverlay } from '../app/overlay';
+import { markedText, promptOverlay } from '../app/overlay';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
 import { drawerToolAction } from '../../shared/keys/drawer-actions';
 import { fileOverlay } from './open-in-viewer';
-import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, toggledFolders, treeStep, type DrawerRow } from './drawer-rows';
+import {
+  drawerFollows, drawerKey, drawerRows, drawerToggle, revealedFolders, rowIndexOf, sessionDetail, toggledFolders, treeStep, type DrawerRow,
+} from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
 // DRAWER_TOOLS, and beside it the panel of the one chosen. Sessions lists the Claude conversations the
@@ -22,7 +24,7 @@ import { drawerFollows, drawerKey, drawerRows, drawerToggle, sessionDetail, togg
 // is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
 type DrawerPorts = {
-  bridge: Pick<DashboardBridge, 'listFiles' | 'readForViewer' | 'listSessions' | 'renameSession' | 'resumeSession' | 'openExternal'>;
+  bridge: Pick<DashboardBridge, 'listFiles' | 'listProjectFiles' | 'readForViewer' | 'listSessions' | 'renameSession' | 'resumeSession' | 'openExternal'>;
   // The page in front, the manager's included, or null on a project whose folder has gone.
   page(): Page | null;
   // What the settings bind an action to now, so the drawer hears its own key and each tool's.
@@ -47,11 +49,11 @@ const NO_SESSIONS: SessionList = { rows: [], more: false };
 const TOOL_LOOKS: Record<DrawerToolId, { icon: IconName; filter: string; empty: string; unmatched: string; keys: string }> = {
   sessions: {
     icon: 'claude', filter: 'Filter sessions', empty: 'No sessions started here yet', unmatched: 'No session matches',
-    keys: '↑↓ choose · Enter resumes · F2 renames · Escape closes',
+    keys: '↑↓ choose · Enter resumes · F2 renames · Escape clears or closes',
   },
   explorer: {
     icon: 'folder', filter: 'Filter files', empty: 'No files here', unmatched: FILE_LIST_EMPTY.unmatched,
-    keys: '↑↓ choose · ←→ fold · Enter opens · Escape closes',
+    keys: '↑↓ choose · ←→ fold · Enter opens · Escape clears or closes',
   },
 };
 
@@ -108,11 +110,20 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   let rows: DrawerRow[] = [];
   let items: HTMLElement[] = [];
   let highlighted = 0;
+  // The row highlighted when the filter took its first letter, highlighted again once it is emptied.
+  let beforeFilter = 0;
+  let filtered = false;
+  // Every file of the project for the Explorer's filter, asked afresh each time the filter starts, so a
+  // file made since is found; null until it comes, and on the manager's page, which git cannot list.
+  let whole: FileEntry[] | null = null;
+  // A match revealed in the tree, highlighted once the folders opened for it are read.
+  let revealing: string | null = null;
   // Each load is numbered, so an answer that arrives after the drawer moved to another page, or after a
   // newer load of the same list, is dropped. The files and the sessions count apart: a folder opened while
   // Load more is in flight must not lose its rows to the sessions' answer, nor the other way round.
   let fileLoads = 0;
   let sessionLoads = 0;
+  let wholeLoads = 0;
 
   function heading(text: string, empty: boolean, emptyText: string): HTMLElement[] {
     const title = document.createElement('li');
@@ -141,6 +152,13 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     } else if (row.kind === 'file') {
       name.textContent = row.label;
       item.append(icon('file'), name);
+    } else if (row.kind === 'match') {
+      const { match } = row;
+      item.classList.toggle('ignored', match.item.ignored === true);
+      name.append(...markedText(match.name, match.nameMarks));
+      detail.className = 'drawer-folder';
+      detail.append(...markedText(match.folder, match.folderMarks));
+      item.append(icon(match.item.folder === true ? 'folder' : 'file'), name, detail);
     } else if (row.kind === 'session') {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);
@@ -161,7 +179,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   function draw(): void {
     if (shownFor === null) return;
     const projectPath = shownFor.project.path;
-    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath);
+    rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole);
+    const revealed = revealing === null ? -1 : rowIndexOf(rows, revealing);
+    if (revealed !== -1) [highlighted, revealing] = [revealed, null];
     highlighted = clampIndex(highlighted, rows.length - 1);
     items = rows.map((row, index) => rowElement(row, index, projectPath));
     const look = TOOL_LOOKS[tool];
@@ -190,6 +210,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
         if (ticket !== fileLoads) return;
         files = next;
         draw();
+        // Not in the tree once its folders are read: gone since the search listed it.
+        revealing = null;
       }, failed);
     }
     if (withSessions) {
@@ -200,6 +222,33 @@ export function createDrawer(ports: DrawerPorts): Drawer {
         draw();
       }, failed);
     }
+  }
+
+  // The project's every file for the filter, on a project page's Explorer; the manager's page filters
+  // the folders read so far.
+  function search(): void {
+    const page = shownFor;
+    if (page === null || tool !== 'explorer' || !isProjectPage(page)) return;
+    const ticket = ++wholeLoads;
+    ports.bridge.listProjectFiles(page.project.path, true).then((next) => {
+      if (ticket !== wholeLoads) return;
+      whole = next;
+      draw();
+    }, (error: unknown) => ports.report(`Could not list the project's files: ${failureText(error)}`));
+  }
+
+  // The filter emptied, the search it started dropped.
+  function clearFilter(): void {
+    box.value = '';
+    filtered = false;
+    whole = null;
+    wholeLoads += 1;
+  }
+
+  function emptied(): void {
+    clearFilter();
+    highlighted = beforeFilter;
+    draw();
   }
 
   // In or out of sight; the panes are measured again only when that changes.
@@ -217,7 +266,8 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     sessions = NO_SESSIONS;
     count = SESSION_PAGE_SIZE;
     highlighted = 0;
-    box.value = '';
+    clearFilter();
+    revealing = null;
     setShown(true);
     draw();
     // The files are read only for Explorer: git and a list of thousands are not worth it for Sessions.
@@ -237,6 +287,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     shownFor = null;
     fileLoads += 1;
     sessionLoads += 1;
+    wholeLoads += 1;
     setShown(false);
     files = [];
     sessions = NO_SESSIONS;
@@ -270,7 +321,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     tool = pressed ?? tool;
     dress();
     if (next === 'switch') {
-      box.value = '';
+      clearFilter();
       highlighted = 0;
       draw();
       if (tool === 'explorer' && files.length === 0) load(true, false);
@@ -290,6 +341,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     }
     if (row.kind === 'folder') return fold(row.path);
     if (row.kind === 'file') return read(page, row.file);
+    if (row.kind === 'match') return reveal(page, row.match.item);
     ports.bridge.resumeSession(page.slot, row.session.id).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
@@ -307,6 +359,18 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     openFolders.set(projectPath, open);
     draw();
     if (open.has(folder)) load(true, false);
+  }
+
+  // A match chosen: the filter emptied, the tree with every folder its path runs through open and its
+  // row highlighted, and a file opened in the viewer as Enter on its row would; Escape there comes back
+  // to the tree at it.
+  function reveal(page: Page, entry: FileEntry): void {
+    openFolders.set(page.project.path, revealedFolders(foldersOpen(page.project.path), entry.name));
+    clearFilter();
+    revealing = entry.name;
+    draw();
+    load(true, false);
+    if (entry.folder !== true) read(page, entry);
   }
 
   // Left and Right in the tree: a folder opened or closed, or the highlight stepped in or out.
@@ -350,7 +414,15 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     })();
   }
 
+  // The filter's first letter keeps the row the tree had and starts the search; emptied, by Backspace
+  // or Escape, the tree comes back at that row.
   box.addEventListener('input', () => {
+    if (box.value === '') return emptied();
+    if (!filtered) {
+      beforeFilter = highlighted;
+      filtered = true;
+      search();
+    }
     highlighted = 0;
     draw();
   });
@@ -364,6 +436,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     switch (action) {
       case 'swallow': return;
       case 'close': return close();
+      case 'clear': return emptied();
       case 'tool': return toggle(pressed);
       case 'next':
       case 'previous':

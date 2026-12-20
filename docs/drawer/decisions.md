@@ -271,7 +271,8 @@ node_modules on every open.
 **Quick open and the Claude screen's `@` list keep `projectFiles`**, git's list,
 so node_modules never floods a search. The Explorer's filter, like the manager
 page's, finds only files in the folders read so far; quick open is the search
-over the whole project.
+over the whole project. drawer-decision-9 replaced this for a project's
+Explorer: its filter searches the whole project.
 
 ## drawer-decision-8: The viewer opens any file, and the secrets rule goes
 
@@ -294,3 +295,32 @@ drawer-decision-6 named: reading a pipe would wait on its writer forever.
 Its Edit row is refused too: only a regular file reaches nvim, since
 `firstFile` in `file-open.ts` keeps a path only when it is one, and the Edit
 row goes through it like every other door to nvim.
+
+## drawer-decision-9: The Explorer's filter searches the whole project
+
+From using drawer-decision-7: with the tree read a folder at a time, the filter
+found only files in folders already opened, so a file in a closed folder never
+showed up. **On a project page the filter searches every file git sees and
+what it ignores**, in quick open's order (`rankFiles`), each match its name
+with its folder beside it and the matched letters marked.
+
+**Both halves were already in the app**: `projectFiles`, quick open's list, and
+`rankFiles`, its ranking. ripgrep is not on every machine, and fzf would be a
+second ranking that disagrees with quick open's. **What git ignores comes from
+`ls-files --others --ignored --exclude-standard --directory`**, which names an
+ignored folder once, `node_modules`, rather than its files, so the tree's
+dimmed rows can be found without walking them. The list is asked afresh each
+time the filter takes its first letter, so a file made since is found, and at
+most 100 matches are drawn, quick open's limit.
+
+**Enter on a match reveals it**: the filter empties, every folder its path runs
+through opens, its row is highlighted, and a file opens in the viewer, so
+Escape there comes back to the tree at it. **Escape with text in the filter
+empties it** and the tree comes back at the row it had; with the filter empty
+it closes the drawer as before.
+
+The manager's page has no repository to ask, so its filter still finds only
+the files in folders read so far.
+
+When the Explorer gets settings to show or hide ignored and dot files, the
+filter follows them; until then it finds both, as the tree lists both.
