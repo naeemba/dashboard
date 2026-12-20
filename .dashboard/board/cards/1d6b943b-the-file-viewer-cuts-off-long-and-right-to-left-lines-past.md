@@ -8,7 +8,7 @@ parent: null
 branch: the-file-viewer-cuts-off-long-and-right-to
 pullRequest: 672
 createdAt: 2026-12-20T16:07:25.684Z
-updatedAt: 2026-12-20T18:44:43.205Z
+updatedAt: 2026-12-20T18:54:07.380Z
 ---
 
 Opening a Persian text file in the file viewer (screenshot 2026-12-20): long lines run past the viewer's right edge and cannot be reached. There is no horizontal scroll, and each RTL line starts off-screen to the right, so its beginning is the part cut off. Short lines sit at the left after the line numbers, LTR-aligned, though the text is RTL.
@@ -22,3 +22,7 @@ Covers the data viewer (any text file) and the Markdown doc view if it has the s
 <!-- comment 2026-12-20T18:44:43.140Z -->
 
 Pull request #672 opened: Wrap long lines in the file viewer and lay each out by its own direction https://github.com/naeemba/dashboard/pull/672
+
+<!-- comment 2026-12-20T18:54:07.380Z -->
+
+Review loop converged in 2 rounds, ready to merge. Round 1 fixed the Markdown doc view's wrap (overflow-wrap break-word instead of anywhere) and a comment's tense, in 5e8cbc8c6; nothing rejected, nothing open. CI passed on the head commit.
