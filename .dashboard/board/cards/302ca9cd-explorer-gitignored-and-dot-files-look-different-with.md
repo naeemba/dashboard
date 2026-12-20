@@ -8,7 +8,7 @@ parent: null
 branch: explorer-gitignored-and-dot-files-look-diff
 pullRequest: 680
 createdAt: 2026-12-20T16:03:25.937Z
-updatedAt: 2026-12-20T21:11:48.994Z
+updatedAt: 2026-12-20T21:24:53.452Z
 ---
 
 Since #670 the Explorer lists every file and dims what git ignores. Want:
@@ -25,3 +25,7 @@ From 91993697 (Explorer filter searches the whole project): the filter now lists
 <!-- comment 2026-12-20T21:11:48.930Z -->
 
 Pull request #680 opened: Explorer slants dot files and hides ignored or dot files by setting or key https://github.com/naeemba/dashboard/pull/680
+
+<!-- comment 2026-12-20T21:24:53.452Z -->
+
+Review loop converged, ready to merge: 1 round, 5 low/nit threads fixed (show-key notice, FileEntry doc, drawerKey comment wrap, isShow required, own test for show keys), none rejected or open. CI passed on the head commit.
