@@ -1,12 +1,13 @@
 ---
 id: 9af3b0cf-2f5e-4a4c-9b72-2ef8c7b4ea41
 title: Explorer lists every file like VS Code's, and the viewer opens any file, secrets included
-column: Backlog
-order: 13
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: explorer-lists-every-file-like-vs-code-s-an
 createdAt: 2026-12-20T13:04:08.540Z
-updatedAt: 2026-12-20T13:04:08.540Z
+updatedAt: 2026-12-20T13:04:59.713Z
 ---
 
 What the person asked for (2026-12-20):
