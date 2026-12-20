@@ -28,16 +28,25 @@ export function fileOrder(one: string, other: string): number {
   return key(one).localeCompare(key(other));
 }
 
+// What git ignores in the project, dimmed as the tree dims it. `--directory` lists an ignored folder as
+// one row, `node_modules/`, rather than its hundred thousand files, so the filter never walks it.
+async function ignoredEntries(projectPath: string): Promise<FileEntry[]> {
+  const listed = await git(['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory'], projectPath).catch(() => '');
+  return listed.split('\0').filter(Boolean).map((listedName): FileEntry => {
+    const name = listedName.replace(/\/$/, '');
+    return { path: path.join(projectPath, name), name, ...(name !== listedName && { folder: true as const }), ignored: true };
+  });
+}
+
 // The files quick open finds: git's tracked ones and the untracked it does not ignore (projectFiles),
 // so node_modules never floods it. A file git lists twice, in a merge's conflict, is one row.
 // An untracked repository inside the project comes back as its folder, `nested/`, and is dropped: a
 // row has to be a file. A submodule, or a link to a folder, comes back with no slash and stays; the
-// viewer says what it is.
-export async function projectEntries(projectPath: string): Promise<FileEntry[]> {
-  return [...new Set(await projectFiles(projectPath))]
-    .filter((name) => !name.endsWith('/'))
-    .sort(fileOrder)
-    .map((name) => ({ path: path.join(projectPath, name), name }));
+// viewer says what it is. The Explorer's filter asks `withIgnored`, since its tree lists those too.
+export async function projectEntries(projectPath: string, withIgnored = false): Promise<FileEntry[]> {
+  const [seen, ignored] = await Promise.all([projectFiles(projectPath), withIgnored ? ignoredEntries(projectPath) : []]);
+  const entries = [...new Set(seen)].filter((name) => !name.endsWith('/')).map((name): FileEntry => ({ path: path.join(projectPath, name), name }));
+  return [...entries, ...ignored].sort((one, other) => fileOrder(one.name, other.name));
 }
 
 // The names of `names`, paths from `askFrom`, git ignores: one check-ignore for the folder. A folder is

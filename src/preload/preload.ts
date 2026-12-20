@@ -27,7 +27,7 @@ const bridge: DashboardBridge = {
   openScrollback: (slot, index, text) => ipcRenderer.invoke('scrollback:open', slot, index, text),
   openFile: (slot, index, link) => ipcRenderer.invoke('file:open', slot, index, link),
   listFiles: (projectPath, open) => ipcRenderer.invoke('files:list', projectPath, open),
-  listProjectFiles: (projectPath) => ipcRenderer.invoke('files:project', projectPath),
+  listProjectFiles: (projectPath, withIgnored = false) => ipcRenderer.invoke('files:project', projectPath, withIgnored),
   readForViewer: (file) => ipcRenderer.invoke('files:read', file),
   listSessions: (projectPath, count) => ipcRenderer.invoke('sessions:list', projectPath, count),
   renameSession: (id, label) => ipcRenderer.invoke('sessions:rename', id, label),

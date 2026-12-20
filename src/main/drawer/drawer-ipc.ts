@@ -25,7 +25,7 @@ export function registerDrawer(table: Channels, main: Pick<PaneActions, 'open'> 
   openProjects(): OpenProjects;
 }): void {
   table.handle('files:list', (_screen, projectPath: string, open: string[]) => listFiles(projectPath, open, MANAGER_ROOTS));
-  table.handle('files:project', (_screen, projectPath: string) => projectEntries(projectPath));
+  table.handle('files:project', (_screen, projectPath: string, withIgnored: unknown) => projectEntries(projectPath, withIgnored === true));
   table.handle('files:read', (_screen, file: string) => readForViewer(file));
   table.handle('sessions:list', (_screen, projectPath: string, count: number) => main.sessions.page(sessionsFolder(projectPath), count));
   // Always a new worker, never a pane already open: one that is busy would have its program replaced.
