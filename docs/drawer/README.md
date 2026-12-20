@@ -72,7 +72,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given Explorer, when you press Alt+Shift+I or Alt+. (or turn over the
   Explorer rows of the settings screen, `explorer.showIgnored` and
   `explorer.showHidden`), then what git ignores, or every dot file and what is
-  inside a dot folder, leaves the tree and the filter, or comes back. An ignored
+  inside a dot folder, leaves the tree and the filter, or comes back, and the
+  status bar says which, e.g. "Explorer leaves out dot files". An ignored
   folder, node_modules or dist, goes with everything in it. Both are on as
   shipped (drawer-decision-11). On the manager's page `~/.claude` is a root,
   never hidden; dot files inside it are.

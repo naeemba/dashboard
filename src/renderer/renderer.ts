@@ -139,6 +139,7 @@ const drawer = createDrawer({
   keepSettings,
   viewFile,
   report: (message) => showError('drawer', message),
+  notice: (message) => showNotice('drawer', message),
   resized: fitAllPages,
   closed: () => showPage(activeIndex),
   resumed: (page, index, open) => { applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },

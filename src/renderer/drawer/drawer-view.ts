@@ -16,7 +16,7 @@ import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
 import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, rowLook, rowName, sessionDetail,
-  toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
+  showsNotice, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
@@ -40,6 +40,7 @@ type DrawerPorts = {
   // A project's file in a tab of its Files view; the manager's, which has none, over the page.
   viewFile(page: Page, path: string): void;
   report(message: string): void;
+  notice(message: string): void;
   // The page's width changed, opening or closing the drawer: its panes are measured again.
   resized(): void;
   // The keyboard back to the page once the drawer goes.
@@ -410,8 +411,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   }
 
   function showToggled(setting: keyof ExplorerShows): void {
-    ports.keepSettings(toggled(ports.settings(), setting)).then(
-      (refused) => { if (refused !== null) ports.report(refused); },
+    const next = toggled(ports.settings(), setting);
+    ports.keepSettings(next).then(
+      (refused) => (refused === null ? ports.notice(showsNotice(setting, next.explorer)) : ports.report(refused)),
       (error: unknown) => ports.report(`Could not save the setting: ${failureText(error)}`),
     );
   }

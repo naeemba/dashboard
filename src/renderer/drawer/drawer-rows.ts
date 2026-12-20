@@ -33,6 +33,13 @@ export function sessionDetail(session: SessionRecord, projectPath: string): stri
 export type ExplorerShows = Settings['explorer'];
 const SHOW_ALL: ExplorerShows = { showIgnored: true, showHidden: true };
 
+// What the status bar says once an Explorer key has saved what it lists, so a key pressed by accident
+// on a tree with nothing of that kind in view still says what changed.
+export function showsNotice(setting: keyof ExplorerShows, shows: ExplorerShows): string {
+  const kind = setting === 'showHidden' ? 'dot files' : 'ignored files';
+  return shows[setting] ? `Explorer lists ${kind}` : `Explorer leaves out ${kind}`;
+}
+
 // A dot file or folder, or one inside a dot folder. On the manager's page a name's first part is one
 // of its roots, ~/.claude among them: the page's whole point, never a hidden folder.
 export function isDotted(name: string, onManager: boolean): boolean {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, isDotted, landedHighlight, revealedFolders, rowIndexOf, rowLook,
-  rowName, sessionDetail, toggledFolders, treeStep, type DrawerRow,
+  rowName, sessionDetail, showsNotice, toggledFolders, treeStep, type DrawerRow,
 } from './drawer-rows';
 import type { SessionRecord } from '../../shared/drawer/drawer';
 
@@ -220,6 +220,14 @@ describe('filterHighlight', () => {
   it('puts the tree back at the row it had once the filter is emptied', () => {
     expect(filterHighlight('', 0, 4)).toEqual({ highlighted: 4, beforeFilter: null, starts: false });
     expect(filterHighlight('', 3, null)).toEqual({ highlighted: 3, beforeFilter: null, starts: false });
+  });
+});
+
+describe('showsNotice', () => {
+  it('says what Explorer now lists or leaves out', () => {
+    expect(showsNotice('showHidden', { showIgnored: true, showHidden: false })).toBe('Explorer leaves out dot files');
+    expect(showsNotice('showHidden', { showIgnored: false, showHidden: true })).toBe('Explorer lists dot files');
+    expect(showsNotice('showIgnored', { showIgnored: false, showHidden: true })).toBe('Explorer leaves out ignored files');
   });
 });
 
