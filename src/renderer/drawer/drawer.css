@@ -275,6 +275,13 @@
   gap: 6px;
 }
 
+/* A flex item does not shrink below its text by default, so a long name would be cut mid-letter. */
+.files-tab span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .files-sheet {
   display: block;
   overflow-y: auto;
