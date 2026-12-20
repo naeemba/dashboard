@@ -297,13 +297,14 @@ export function openCardDetail(options: CardDetailOptions): CardDetail {
       // .card-detail to this dialog, so without this Ctrl+N opens the subtask box instead of nvim.
       if (isModified(event)) return;
       const board = options.board();
-      switch (caselessKey(event.key)) {
+      const key = caselessKey(event.key);
+      switch (key) {
         case 'Escape':
           event.preventDefault();
           return close(openedAt(board));
         case 'ArrowDown':
         case 'ArrowUp': {
-          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, event.key === 'ArrowDown' ? 1 : -1);
+          const next = walkStep(stops.map((each) => each.key), highlighted, highlightedIndex, key === 'ArrowDown' ? 1 : -1);
           // Nothing further to walk to: the key falls through to the dialog, which scrolls, so the
           // end of a long note is still reachable past its last link.
           if (next === null) return;
