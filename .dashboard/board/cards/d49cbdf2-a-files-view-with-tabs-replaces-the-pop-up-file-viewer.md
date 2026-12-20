@@ -1,12 +1,13 @@
 ---
 id: d49cbdf2-dc62-417f-b637-5470a42fef50
 title: A Files view with tabs replaces the pop-up file viewer, keeping each project's open files and places
-column: Todo
-order: 7
+column: Doing
+order: 3
 priority: high
 parent: null
+branch: a-files-view-with-tabs-replaces-the-pop-up
 createdAt: 2026-12-20T18:40:46.302Z
-updatedAt: 2026-12-20T18:40:46.302Z
+updatedAt: 2026-12-20T18:54:52.315Z
 ---
 
 The file viewer is a pop-up: opening another project means closing it, and coming back means reopening the file and finding the place again (user, 2026-12-20). Replace it with a Files view on each project's page, with tabs.

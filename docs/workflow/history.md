@@ -219,3 +219,6 @@ One line per merged change: date and why.
 - 2026-12-19 — The release notes read the board's cards at the last tag in JSON and Markdown alike,
   with the app's own reader, in a read-only release job with no token, since it runs packages: the
   board's move to Markdown would otherwise list every Done card as new (board-decision-11)
+- 2026-12-20 — The six tests and one suite still skipping Windows with a bare `skipIf` take a
+  name from `windows-skips.ts`, new `posixRootsOnly` and `posixModesSuite` among them: a review of
+  #670 pointed at one of them as the precedent, and the next test copied it (workflow-rule-6)

@@ -2,7 +2,8 @@ import { execSync } from 'node:child_process';
 import { chmodSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
+import { posixModesSuite } from '../testing/windows-skips';
 
 // node-pty@1.1.0's tarball ships its prebuilt mac spawn-helpers as 0644, and every pty spawn from them
 // fails with "posix_spawnp failed". patches/node-pty@1.1.0.patch sets the bit on the first install,
@@ -14,7 +15,7 @@ const requireFromHere = createRequire(import.meta.url);
 const nodePtyFolder = path.dirname(requireFromHere.resolve('node-pty/package.json'));
 const repositoryFolder = path.join(import.meta.dirname, '..', '..', '..');
 
-describe.skipIf(process.platform === 'win32')('node-pty prebuilt spawn-helper', () => {
+posixModesSuite('node-pty prebuilt spawn-helper', () => {
   it.each(['darwin-arm64', 'darwin-x64'])('is executable in prebuilds/%s', (platform) => {
     const mode = statSync(path.join(nodePtyFolder, 'prebuilds', platform, 'spawn-helper')).mode;
     expect(mode & 0o111).toBe(0o111);

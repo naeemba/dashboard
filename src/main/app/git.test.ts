@@ -7,6 +7,7 @@ import { DASHBOARD_FOLDER_NAME } from './dashboard-folder';
 import { git, programEnvironment, runProgram, runProgramsOn } from './git';
 import { blockingChanges } from '../ship/ship';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { posixCommandsOnly } from '../testing/windows-skips';
 
 // A real repository rather than a mocked child process: what is pinned here is what git prints and
 // what we keep of it, and a mock prints back whatever the test already believes. The machine's own
@@ -63,7 +64,7 @@ describe('programEnvironment', () => {
 describe('runProgramsOn', () => {
   afterEach(() => runProgramsOn(undefined));
 
-  it.skipIf(process.platform === 'win32')('runs a program from the PATH it was handed, not the process\'s own', async () => {
+  posixCommandsOnly('runs a program from the PATH it was handed, not the process\'s own', async () => {
     const folder = temporaryFolder('dashboard-fake-gh-');
     writeFileSync(join(folder, 'gh'), '#!/bin/sh\necho fake gh\n');
     chmodSync(join(folder, 'gh'), 0o755);

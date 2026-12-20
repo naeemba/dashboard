@@ -8,7 +8,7 @@ parent: null
 branch: the-explorer-s-filter-searches-the-whole-pr
 pullRequest: 675
 createdAt: 2026-12-20T16:03:01.463Z
-updatedAt: 2026-12-20T18:51:43.205Z
+updatedAt: 2026-12-20T19:06:58.734Z
 ---
 
 Since #670 the Explorer reads a folder at a time, so its filter only finds files in folders the person has opened: a file in a closed folder never shows up.
@@ -23,3 +23,7 @@ How, without fzf or ripgrep: the app already has both halves. projectFiles (src/
 <!-- comment 2026-12-20T18:51:43.128Z -->
 
 Pull request #675 opened: The Explorer's filter searches the whole project, not only the folders already open https://github.com/naeemba/dashboard/pull/675
+
+<!-- comment 2026-12-20T19:06:58.734Z -->
+
+Review loop converged in 2 rounds, ready to merge. Round 1 fixed 6 findings: the filter found nothing in a folder that is not a git repository (cb149099e); the highlight jumped to another file when the whole-project list arrived (cd53c47cf); the restore and reveal highlight branches now have tests, and the ignored class is set once (cd53c47cf); CSS reuses search-detail (4e37868f9); comments rewrapped (0e2b37eed). Round 2 re-review left nothing open. CI is green on the head commit.
