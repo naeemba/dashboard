@@ -56,11 +56,11 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, showMode, showNotesPage, typedNames, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, showMode, showNotesPage, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
-import { applyLayout } from './app/apply-layout';
+import { applyLayout, sessionOf } from './app/apply-layout';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
 import { sayHandover, type HandoverVoices } from './nvim/handover';
 import { screenView } from './keys/screen-view';
@@ -268,26 +268,7 @@ function saveSession(): void {
   // holding two of your five projects for the whole of startup, so an app killed while it was still
   // opening them would come back next time with the three missing for good.
   if (restoring) return;
-  // A project whose folder went away is not written back. It stays on screen for this run — nothing
-  // closes a page — but the next launch starts without it, instead of reopening the same dead tab and
-  // saving it again forever. The project list already works this way: a missing project is neither
-  // offered by Ctrl+S nor remembered as a recent.
-  // The manager goes with it: it has no folder to name, and a page with no path is one parseSession
-  // throws away on the way back in, which would shift activeIndex past the project it points at.
-  const live = projectPages().filter((page) => !page.project.missing);
-  const session: Session = {
-    // Counted in the filtered list: a dead page sitting before the active one would otherwise shift it,
-    // and the active page may itself be the dead one, which lands on the first survivor.
-    activeIndex: Math.max(0, live.indexOf(pages[activeIndex])),
-    pages: live.map((page) => ({
-      path: page.project.path,
-      mode: page.mode,
-      focused: page.focused,
-      // The terminals, which are every pane a name can be typed into; see namePane.
-      names: typedNames(page),
-      layout: page.layout,
-    })),
-  };
+  const session = sessionOf(projectPages(), pages[activeIndex]);
   // Typing a card title redraws the status bar on every keystroke and changes nothing here.
   const encoded = JSON.stringify(session);
   if (encoded === lastSaved) return;
