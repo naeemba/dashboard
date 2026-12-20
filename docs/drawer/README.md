@@ -89,9 +89,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   a pretty-printed JSON one or a line past the end opens at the top.
 - Given a `.png`, `.jpg`, `.gif` or `.webp` file, when you press Enter, then the
   viewer shows the image, no wider than the window.
-- Given a binary file, or one over 2 MB, when you press Enter, then the viewer
-  shows one line saying it cannot be shown and why; its Edit row still opens it
-  in nvim.
+- Given a binary file, one over 2 MB, or a pipe, socket or device, when you
+  press Enter, then the viewer shows one line saying it cannot be shown and
+  why; its Edit row still opens it in nvim.
 - Given a YAML or JSON file row, when you press Enter, then it is shown
   highlighted: keys, strings, numbers, booleans, null and YAML comments each in
   their colour; JSON pretty-printed with a two-space indent and unnumbered, YAML

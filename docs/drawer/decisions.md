@@ -277,3 +277,7 @@ read.
 The person's reasoning: they are the person's own files, agents read them
 anyway, and nvim on the same page already opens them, so the rule protected
 nothing and refused the files they asked to see.
+
+A path that is not a regular file, a pipe, socket or device, comes back as one
+line saying it has nothing to show, beside the binary and over 2 MB lines
+drawer-decision-6 named: reading a pipe would wait on its writer forever.
