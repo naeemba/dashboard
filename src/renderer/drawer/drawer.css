@@ -313,10 +313,10 @@
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
+.files[hidden],
 .files-tabs[hidden],
 .files-tab[hidden],
 .files-sheet[hidden],
-.files-empty[hidden],
 .drawer[hidden],
 .drawer-tools[hidden],
 .drawer-tool[hidden],

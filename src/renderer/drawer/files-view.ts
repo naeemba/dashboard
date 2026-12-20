@@ -4,7 +4,7 @@ import { failureText } from '../../shared/errors/failure';
 import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
-import { isModified } from '../keys/shortcuts';
+import { answerKeys } from '../app/overlay';
 import type { ViewerHost } from './doc-viewer';
 import { showFile } from './open-in-viewer';
 
@@ -51,6 +51,8 @@ export function createFilesView(ports: FilesPorts): FilesView {
   const sheets = new Map<string, HTMLElement>();
   // Each sheet's reads are numbered, so an older one answering last does not draw over a newer one.
   const reads = new WeakMap<HTMLElement, number>();
+  // What the viewer drawn in each sheet does with Enter and its other keys, replaced on each read.
+  const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void }>();
 
   const front = (): { path: string; scroll: number } | undefined => tabs.tabs[tabs.active];
 
@@ -66,13 +68,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
       closes: false,
       show(_name, shown, { enter, keys } = {}) {
         sheet.replaceChildren(shown);
-        sheet.onkeydown = (event) => {
-          if (event.key === 'Enter' && enter !== undefined && !isModified(event)) {
-            event.preventDefault();
-            return enter();
-          }
-          keys?.(event);
-        };
+        handlers.set(sheet, { enter, keys });
         return () => undefined;
       },
     };
@@ -83,6 +79,8 @@ export function createFilesView(ports: FilesPorts): FilesView {
     sheet.className = 'files-sheet';
     sheet.tabIndex = 0;
     sheet.hidden = true;
+    answerKeys(sheet, (key) => { if (key === 'Enter') handlers.get(sheet)?.enter?.(); });
+    sheet.addEventListener('keydown', (event) => handlers.get(sheet)?.keys?.(event));
     sheet.addEventListener('scrollend', () => {
       if (sheet.hidden) return;
       const index = tabs.tabs.findIndex((tab) => tab.path === path);
