@@ -1,6 +1,7 @@
 import { ranked } from '../../shared/app/fuzzy';
 import { FILE_ROW_LIMIT, rankFiles, type FileMatch } from '../app/file-match';
 import { baseName } from '../../shared/app/base-name';
+import { clampIndex } from '../../shared/app/clamp-index';
 import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 
@@ -93,9 +94,33 @@ export function revealedFolders(open: ReadonlySet<string>, name: string): Set<st
   return new Set([...open, ...parts.map((_part, index) => parts.slice(0, index + 1).join('/'))]);
 }
 
-// Where the file or folder `name` sits in the tree's rows, or -1 while its folder is still being read.
+// The file or folder a file or match row stands for; a folder row, a session and Load more stand for none.
+export function rowEntry(row: DrawerRow | undefined): FileEntry | undefined {
+  if (row?.kind === 'file') return row.file;
+  return row?.kind === 'match' ? row.match.item : undefined;
+}
+
+// Where the file or folder `name` sits in the rows, or -1 while its folder is still being read.
 export function rowIndexOf(rows: readonly DrawerRow[], name: string): number {
-  return rows.findIndex((row) => (row.kind === 'file' && row.file.name === name) || (row.kind === 'folder' && row.path === name));
+  return rows.findIndex((row) => (row.kind === 'folder' ? row.path : rowEntry(row)?.name) === name);
+}
+
+// Where the highlight lands once the rows are built again: on the row `sought` names when it is among
+// them, a match revealed in the tree or the match highlighted when the whole project's list replaced
+// the rows, else where it was, kept inside the rows. `found` says the sought row was there.
+export function landedHighlight(rows: readonly DrawerRow[], sought: string | undefined, highlighted: number): { highlighted: number; found: boolean } {
+  const found = sought === undefined ? -1 : rowIndexOf(rows, sought);
+  return found === -1 ? { highlighted: clampIndex(highlighted, rows.length - 1), found: false } : { highlighted: found, found: true };
+}
+
+// The highlight as the filter's text changes. The first letter keeps the tree's row, `beforeFilter`, to
+// come back to once the filter is emptied, by Backspace or Escape, and starts the search; any letter
+// puts the highlight on the best match.
+export function filterHighlight(
+  filter: string, highlighted: number, beforeFilter: number | null,
+): { highlighted: number; beforeFilter: number | null; starts: boolean } {
+  if (filter === '') return { highlighted: beforeFilter ?? highlighted, beforeFilter: null, starts: false };
+  return { highlighted: 0, beforeFilter: beforeFilter ?? highlighted, starts: beforeFilter === null };
 }
 
 // Left and Right in the tree, as a file manager's: Right opens a closed folder and steps into an open

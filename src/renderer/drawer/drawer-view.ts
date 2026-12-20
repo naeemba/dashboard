@@ -1,7 +1,6 @@
 import type { DashboardBridge, OpenProjects } from '../../shared/app/bridge';
 import { relativeAge } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
-import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
 import { DRAWER_TOOLS, FILE_LIST_EMPTY, SESSION_PAGE_SIZE, type DrawerToolId, type FileEntry, type SessionList } from '../../shared/drawer/drawer';
 import { isProjectPage } from '../../shared/manager/manager';
@@ -13,7 +12,8 @@ import { matchesBinding } from '../../shared/keys/binding';
 import { drawerToolAction } from '../../shared/keys/drawer-actions';
 import { fileOverlay } from './open-in-viewer';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, revealedFolders, rowIndexOf, sessionDetail, toggledFolders, treeStep, type DrawerRow,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, sessionDetail, toggledFolders,
+  treeStep, type DrawerRow,
 } from './drawer-rows';
 
 // The drawer on the left of a page, a side bar of tools: a strip with one button per tool in
@@ -147,7 +147,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     name.className = 'drawer-name';
     const detail = document.createElement('span');
     detail.className = 'drawer-detail';
-    item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : row.kind === 'file' && row.file.ignored === true);
+    item.classList.toggle('ignored', row.kind === 'folder' ? row.ignored === true : rowEntry(row)?.ignored === true);
     if (row.kind === 'folder') {
       name.textContent = row.name;
       item.append(icon(row.open ? 'collapse' : 'expand'), icon('folder'), name);
@@ -156,7 +156,6 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       item.append(icon('file'), name);
     } else if (row.kind === 'match') {
       const { match } = row;
-      item.classList.toggle('ignored', match.item.ignored === true);
       name.append(...markedText(match.name, match.nameMarks));
       detail.className = 'search-detail';
       detail.append(...markedText(match.folder, match.folderMarks));
@@ -178,13 +177,14 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     return item;
   }
 
-  function draw(): void {
+  // `keep` names the row the highlight stays on, wherever the rows moved it.
+  function draw(keep?: string): void {
     if (shownFor === null) return;
     const projectPath = shownFor.project.path;
     rows = drawerRows(tool, files, foldersOpen(projectPath), sessions, box.value, projectPath, whole);
-    const revealed = revealing === null ? -1 : rowIndexOf(rows, revealing);
-    if (revealed !== -1) [highlighted, revealing] = [revealed, null];
-    highlighted = clampIndex(highlighted, rows.length - 1);
+    const landed = landedHighlight(rows, revealing ?? keep, highlighted);
+    highlighted = landed.highlighted;
+    if (landed.found) revealing = null;
     items = rows.map((row, index) => rowElement(row, index, projectPath));
     const look = TOOL_LOOKS[tool];
     const label = DRAWER_TOOLS.find((each) => each.id === tool)?.label ?? tool;
@@ -234,8 +234,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const ticket = ++wholeLoads;
     ports.bridge.listProjectFiles(page.project.path, true).then((next) => {
       if (ticket !== wholeLoads) return;
+      // The match highlighted stays so, or Enter just after the list lands opens another file.
+      const kept = rowEntry(rows[highlighted])?.name;
       whole = next;
-      draw();
+      draw(kept);
     }, (error: unknown) => ports.report(`Could not list the project's files: ${failureText(error)}`));
   }
 
@@ -248,7 +250,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   }
 
   function emptied(): void {
-    highlighted = beforeFilter ?? highlighted;
+    highlighted = filterHighlight('', highlighted, beforeFilter).highlighted;
     clearFilter();
     draw();
   }
@@ -420,11 +422,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // or Escape, the tree comes back at that row.
   box.addEventListener('input', () => {
     if (box.value === '') return emptied();
-    if (beforeFilter === null) {
-      beforeFilter = highlighted;
-      search();
-    }
-    highlighted = 0;
+    const next = filterHighlight(box.value, highlighted, beforeFilter);
+    ({ highlighted, beforeFilter } = next);
+    if (next.starts) search();
     draw();
   });
   element.addEventListener('keydown', (event) => {

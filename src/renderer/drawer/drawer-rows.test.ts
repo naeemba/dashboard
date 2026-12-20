@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, revealedFolders, rowIndexOf, sessionDetail, toggledFolders, treeStep, type DrawerRow,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, landedHighlight, revealedFolders, rowIndexOf, sessionDetail,
+  toggledFolders, treeStep, type DrawerRow,
 } from './drawer-rows';
 import type { SessionRecord } from '../../shared/drawer/drawer';
 
@@ -142,6 +143,32 @@ describe('rowIndexOf', () => {
     expect(rowIndexOf(tree, 'docs/decisions.md')).toBe(2);
     expect(rowIndexOf(tree, 'out')).toBe(3);
     expect(rowIndexOf(tree, 'src/main.ts')).toBe(-1);
+  });
+});
+
+describe('landedHighlight', () => {
+  const match = (name: string): DrawerRow => ({ kind: 'match', match: { item: { path: `/w/${name}`, name }, name, folder: '', nameMarks: [], folderMarks: [] } });
+  it('follows the row sought to where the rows moved it, the whole list having landed or a reveal read', () => {
+    const landed = [match('src/cart/index.ts'), match('test/cart-fixture.ts'), match('src/cart/cart.ts')];
+    expect(landedHighlight(landed, 'src/cart/cart.ts', 1)).toEqual({ highlighted: 2, found: true });
+    expect(landedHighlight(fileTree(files, new Set(['docs'])), 'docs/decisions.md', 0)).toEqual({ highlighted: 2, found: true });
+  });
+
+  it('keeps the highlight where it was, inside the rows, when the row sought is not there or none is', () => {
+    expect(landedHighlight(fileTree(files, none), 'docs/decisions.md', 1)).toEqual({ highlighted: 1, found: false });
+    expect(landedHighlight(fileTree(files, none), undefined, 7)).toEqual({ highlighted: 1, found: false });
+  });
+});
+
+describe('filterHighlight', () => {
+  it('keeps the tree\'s row on the first letter and starts the search, then the top match on every letter', () => {
+    expect(filterHighlight('d', 4, null)).toEqual({ highlighted: 0, beforeFilter: 4, starts: true });
+    expect(filterHighlight('do', 2, 4)).toEqual({ highlighted: 0, beforeFilter: 4, starts: false });
+  });
+
+  it('puts the tree back at the row it had once the filter is emptied', () => {
+    expect(filterHighlight('', 0, 4)).toEqual({ highlighted: 4, beforeFilter: null, starts: false });
+    expect(filterHighlight('', 3, null)).toEqual({ highlighted: 3, beforeFilter: null, starts: false });
   });
 });
 
