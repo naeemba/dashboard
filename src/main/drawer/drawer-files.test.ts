@@ -158,7 +158,7 @@ describe('readForViewer', () => {
     expect(await readForViewer(path.join(project, 'sub'))).toHaveProperty('unshown');
   });
 
-  it('says a pipe has nothing to show rather than waiting on it', async () => {
+  it.skipIf(process.platform === 'win32')('says a pipe has nothing to show rather than waiting on it', async () => {
     const project = temporaryFolder('drawer-read-');
     execFileSync('mkfifo', [path.join(project, 'pipe')]);
     expect(await readForViewer(path.join(project, 'pipe'))).toEqual({ unshown: 'This is a pipe, a socket or a device, not a file, so it has nothing to show.' });
