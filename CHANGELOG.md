@@ -1,5 +1,31 @@
 # Changelog
 
+## v2.81.0 (2026-12-20)
+
+### What's new
+
+- The file viewer cuts off long and right-to-left lines past its edge
+- Three tests skip Windows with a bare it.skipIf instead of a windows-skips name
+- The board's card view is wider and shows a card's data in a readable layout
+- A Files view with tabs replaces the pop-up file viewer, keeping each project's open files and places
+- The Explorer's filter searches the whole project, not only the folders already open
+- Explorer lists folders before files in each folder
+- Explorer icons by file type and open/closed folders, coloured
+- Explorer: gitignored and dot files look different, with settings to show or hide each
+
+### What's Changed
+* Wrap long lines in the file viewer and lay each out by its own direction by @naeemba in https://github.com/naeemba/dashboard/pull/672
+* Skip Windows through windows-skips names in the last bare skipIf tests by @naeemba in https://github.com/naeemba/dashboard/pull/673
+* The board's card window is wider, with labelled fields and Markdown notes by @naeemba in https://github.com/naeemba/dashboard/pull/676
+* A Files view of tabs replaces the pop-up file viewer, kept per project by @naeemba in https://github.com/naeemba/dashboard/pull/677
+* The Explorer's filter searches the whole project, not only the folders already open by @naeemba in https://github.com/naeemba/dashboard/pull/675
+* List each Explorer folder's folders before its files, in natural order by @naeemba in https://github.com/naeemba/dashboard/pull/678
+* Explorer icons show a file's type in its theme colour and a folder open or closed by @naeemba in https://github.com/naeemba/dashboard/pull/679
+* Explorer slants dot files and hides ignored or dot files by setting or key by @naeemba in https://github.com/naeemba/dashboard/pull/680
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.80.0...v2.81.0
+
 ## v2.80.0 (2026-12-20)
 
 ### What's new
