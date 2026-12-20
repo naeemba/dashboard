@@ -82,7 +82,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a file row on a project page, when you press Enter or click it, then the
   page goes to its Files view with the file in a tab beside the one in front,
   or its tab brought forward when it is open, and the file read again from the
-  disk; the drawer stays open.
+  disk; the drawer stays open with the keyboard in its filter, so Down goes on
+  to the next file.
 - Given the Files view, when you press Ctrl+Tab or Ctrl+Shift+Tab, Ctrl+W
   (Cmd+W), or Ctrl+Shift+T (Cmd+Shift+T), then the next or previous tab comes
   forward, the tab in front closes, or the last one closed opens again where it

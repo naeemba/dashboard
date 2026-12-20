@@ -287,7 +287,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       return load(false);
     }
     if (row.kind === 'folder') return fold(row.path);
-    if (row.kind === 'file') return ports.viewFile(page, row.file.path);
+    if (row.kind === 'file') {
+      // The file is beside the drawer now; the keyboard stays in the filter to go on to the next one.
+      ports.viewFile(page, row.file.path);
+      return box.focus();
+    }
     ports.bridge.resumeSession(page.slot, row.session.id).then(
       (reply) => {
         if ('refused' in reply) return ports.report(reply.refused);
