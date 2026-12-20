@@ -1,12 +1,13 @@
 ---
 id: 91993697-7732-4c32-a1b6-7d72621ff403
 title: The Explorer's filter searches the whole project, not only the folders already open
-column: Todo
-order: 0
+column: Doing
+order: 1
 priority: medium
 parent: null
+branch: the-explorer-s-filter-searches-the-whole-pr
 createdAt: 2026-12-20T16:03:01.463Z
-updatedAt: 2026-12-20T16:03:01.463Z
+updatedAt: 2026-12-20T18:41:07.635Z
 ---
 
 Since #670 the Explorer reads a folder at a time, so its filter only finds files in folders the person has opened: a file in a closed folder never shows up.
