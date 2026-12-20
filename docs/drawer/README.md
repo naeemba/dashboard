@@ -91,6 +91,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a project with file tabs open, scrolled, when you go to another project
   and back, or restart the app, then the same tabs are open, the same one in
   front, each scrolled where it was.
+- Given a tab whose file can no longer be read (renamed, or gone with a branch
+  switch), when it is shown, then its sheet says why under the Edit row, and the
+  tab stays until you close it.
 - Given the Files view with no tab open, then it says how a file gets there.
 - Given a markdown file row, when you press Enter or click it, then the file is
   shown rendered as markdown: tables, highlighted code, and the images the file
