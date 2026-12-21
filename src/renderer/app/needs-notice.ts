@@ -16,9 +16,10 @@ export type Notice = Omit<Standing, 'seen'>;
 export type NoticeState = { known: readonly string[]; shown: readonly Notice[] };
 export const NO_NOTICES: NoticeState = { known: [], shown: [] };
 
-// One need of one pane. A pane that asks, is answered and finishes is two needs, each announced once.
-function keyOf(need: { paneId: string; need: NeedOfYou }): string {
-  return `${need.paneId} ${need.need}`;
+// One need of one pane. A pane that asks, is answered and finishes is two needs, each announced once;
+// main's next question says something new, so it is a need of its own too.
+function keyOf(need: { paneId: string; need: NeedOfYou; saying: string }): string {
+  return `${need.paneId} ${need.need} ${need.saying}`;
 }
 
 // The next state from the needs standing now, and whether one is new: the sound's cue. A need still

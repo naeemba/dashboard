@@ -307,4 +307,3 @@ banner, is still heard; a banner's own system sound may join it.
 The jump key goes to the notice's pane while one is up, rather than a key of its
 own: the notice's pane is a thing waiting on you, and every free Ctrl+Shift
 letter is one a program in a pane might want.
-

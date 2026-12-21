@@ -16,8 +16,9 @@ export type NeedsNotice = {
   element: HTMLElement;
   // Every redraw hands over what stands now, across the open projects.
   render(standing: readonly Standing[]): void;
-  // The go key: lands on the pane named, false when no notice is up.
-  goTo(): boolean;
+  // The jump key: lands on the pane named when it is asking, false otherwise. A finished worker's
+  // report is main's to read first, so the key goes on walking the manager's list past one.
+  goToAsking(): boolean;
 };
 
 export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
@@ -31,28 +32,31 @@ export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
   element.hidden = true;
   let state: NoticeState = NO_NOTICES;
 
-  function goTo(): boolean {
+  function goTo(asking: boolean): boolean {
     const top = state.shown.at(-1);
-    if (top === undefined) return false;
+    if (top === undefined || (asking && top.need !== 'asking')) return false;
     ports.goTo(top.paneId);
     return true;
   }
   element.addEventListener('mousedown', (event) => event.preventDefault());
-  element.addEventListener('click', goTo);
+  element.addEventListener('click', () => goTo(false));
 
   return {
     element,
     render(standing) {
       const step = stepNotices(state, standing);
       state = step.state;
-      if (step.fresh && ports.soundOn()) chime();
+      if (step.fresh && ports.soundOn()) {
+        // A sound that cannot play is no reason to leave the rest of the redraw undone.
+        try { chime(); } catch { /* no audio device */ }
+      }
       const text = noticeText(state);
       element.hidden = text === null;
       element.textContent = text ?? '';
       element.title = text ?? '';
       element.classList.toggle('finished', state.shown.at(-1)?.need === 'done');
     },
-    goTo,
+    goToAsking: () => goTo(true),
   };
 }
 
@@ -60,6 +64,8 @@ export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
 let audio: AudioContext | null = null;
 function chime(): void {
   audio ??= new AudioContext();
+  // Sleep or a device change can leave it suspended, and every later chime silent.
+  if (audio.state !== 'running') void audio.resume();
   const start = audio.currentTime;
   [660, 990].forEach((frequency, index) => {
     if (audio === null) return;

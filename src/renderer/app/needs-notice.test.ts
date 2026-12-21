@@ -49,11 +49,16 @@ describe('stepNotices', () => {
     expect(noticeText(away.state)).toBeNull();
   });
 
-  it('drops a shown need once you look at it, and says what it says now', () => {
+  it('drops a shown need once you look at it', () => {
     const asked = stepNotices(NO_NOTICES, [standing('0', { saying: 'is asking: Edit?' })]).state;
-    expect(noticeText(stepNotices(asked, [standing('0', { saying: 'is asking: Run?' })]).state))
-      .toBe('api · terminal 0 is asking: Run?');
-    expect(noticeText(stepNotices(asked, [standing('0', { seen: true })]).state)).toBeNull();
+    expect(noticeText(stepNotices(asked, [standing('0', { saying: 'is asking: Edit?', seen: true })]).state)).toBeNull();
+  });
+
+  it('sounds main\'s next question though its first was seen', () => {
+    const seen = stepNotices(NO_NOTICES, [standing('0', { saying: 'is asking: Edit?', seen: true })]).state;
+    const next = stepNotices(seen, [standing('0', { saying: 'is asking: Run?' })]);
+    expect(next.fresh).toBe(true);
+    expect(noticeText(next.state)).toBe('api · terminal 0 is asking: Run?');
   });
 });
 

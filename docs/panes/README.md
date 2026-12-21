@@ -136,8 +136,9 @@ worker's turn over with its report unread, is also named at the right end of
 the title row, `api · terminal 3 is waiting on a permission · +1`, and plays a
 short sound once, whether the window is in front or not (panes-decision-8). The
 notice names the newest need still standing and counts the rest; a click on it,
-or the jump key (`needs-you-next`, Ctrl+Shift+J), goes to that pane, and the
-key walks the manager's list only while no notice is up. A need is announced
+or the jump key (`needs-you-next`, Ctrl+Shift+J), goes to that pane while it is
+asking; past a finished worker, whose report main reads, the key walks the
+manager's list as before. A need is announced
 once: a pane ringing again while it is still marked plays nothing, and one that
 went and came back plays again. Main asking while its screen is in front of you
 is neither named nor sounded. The project's tab carries the red dot while

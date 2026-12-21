@@ -28,7 +28,7 @@ import { bindingName, terminalTheme, type Settings } from '../../shared/settings
 import { droppedPathsText } from '../../shared/panes/shell';
 import { EDITOR_INDEX, MAIN_INDEX, isWorker, paneFromId, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
 import { icon, type IconName } from './icons';
-import { isRinging, looksBusy, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
+import { bellAfterAnswer, isRinging, looksBusy, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey } from '../../shared/workers/screen-key';
 import { evenLayout, keepOpen, type PaneLayout } from '../../shared/panes/pane-arrangement';
@@ -575,14 +575,15 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     // A worker screen's xterm is out of sight and never takes the keyboard: arriving anywhere in the
     // screen drawn over it is arriving at the pane.
     const arrive = (): void => {
-      const wasRinging = isRinging(pane.bell);
+      // A finished worker's mark is a need too (needOf), so its going redraws the tab and the notice.
+      const hadNeed = isRinging(pane.bell) || pane.mark !== undefined;
       pane.bell = 'quiet';
       pane.mark = undefined;
       delete container.dataset.mark;
       // A worker down a scrolled list is brought into sight; the list only scrolls as far as it must.
       container.scrollIntoView({ block: 'nearest' });
       onFocus?.();
-      if (wasRinging) options.onChanged();
+      if (hadNeed) options.onChanged();
       // While the panes are zoomed the keyboard moving is the zoom moving: the pane arrived at has grown to
       // the whole grid and the one left behind is back in its cell. xterm only tells the pty a new size
       // when it is measured, so both have to be fit or the shell you just zoomed keeps drawing at the size
@@ -603,7 +604,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     markersById.set(id, (state) => {
       if (state === 'running') {
         pane.mark = undefined;
-        pane.bell = 'quiet';
+        // A screen queues its questions, so one still open keeps the bell up, as an answer does.
+        pane.bell = bellAfterAnswer(pane.bell, pane.screen?.question() != null);
         delete container.dataset.mark;
       } else if (marksWaiting(document.hasFocus(), hasKeyboard())) {
         pane.mark = state;

@@ -642,7 +642,7 @@ function apply(action: Action): void {
       (error: unknown) => showError('zoom', `Could not save the zoom: ${failureText(error)}`),
     );
   }
-  if (action.kind === 'needs-you-next') return needsNotice.goTo() ? undefined : showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
+  if (action.kind === 'needs-you-next') return needsNotice.goToAsking() ? undefined : showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
   if (action.kind === 'worktrees') {
     worktreeDialog = openWorktrees(bridge, () => worktrees, jumpToWorktree);
     return void worktreeDialog.closed.then(() => {
