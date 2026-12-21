@@ -644,13 +644,14 @@ export const ACTIONS: readonly ActionEntry[] = [
   // The queues and feedback sections, in a file of their own (list-section-actions.ts).
   ...LIST_SECTION_ACTIONS,
   // The Claude screen. The prompt box holds the keyboard there, so every key a box types with — the
-  // arrows, Enter, a bare letter — has to reach it, and these are Alt keys, the vim directions to walk
-  // the conversation like the terminal keys walk panes. Escape and Shift+Tab are what the Claude Code
-  // terminal uses for the same two things.
-  ...([['up', 'K'], ['down', 'J']] as const).map(([direction, key]): ActionEntry => ({
+  // arrows, Enter, a bare letter — has to reach it, and these are Alt keys. The selection walks on
+  // Alt+Up and Down, not the vim Alt+K and J: main and every worker are Claude screens, so sharing
+  // those with terminal-move would leave no key that moves between panes from one. Escape and
+  // Shift+Tab are what the Claude Code terminal uses for the same two things.
+  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
     name: `claude-select-${direction}`, description: `Move the selection ${direction} the conversation`,
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: `select-${direction}` },
-    mac: `Alt+${key}`, other: `Alt+${key}`,
+    mac: `Alt+${ARROW_KEYS[direction]}`, other: `Alt+${ARROW_KEYS[direction]}`,
   })),
   {
     name: 'claude-unfold', description: 'Unfold the selected tool call or message, or fold it again',
