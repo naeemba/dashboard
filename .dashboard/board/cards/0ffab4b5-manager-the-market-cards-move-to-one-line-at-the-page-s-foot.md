@@ -1,12 +1,13 @@
 ---
 id: 0ffab4b5-baa6-455e-b4be-6fa4d7506736
 title: "Manager: the market cards move to one line at the page's foot beside the version"
-column: Todo
-order: 6
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: manager-the-market-cards-move-to-one-line-a
 createdAt: 2026-12-21T13:20:40.105Z
-updatedAt: 2026-12-21T13:20:40.106Z
+updatedAt: 2026-12-21T13:53:14.072Z
 ---
 
 Card 1 of the manager redesign (research on card a6f82c29, concept A; user chose "foot line" 2026-12-21). The four market cards (date + Persian date + weather; BTC, USDT in toman, PAXG gold) take the top ~190 px, 23% of the window, and no key reaches them.
