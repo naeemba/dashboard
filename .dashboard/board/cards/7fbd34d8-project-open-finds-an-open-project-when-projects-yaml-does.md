@@ -1,12 +1,13 @@
 ---
 id: 7fbd34d8-b2b9-4e82-9206-7b07902dfcaf
 title: project open finds an open project when projects.yaml does not exist
-column: Backlog
-order: 16
+column: Doing
+order: 1
 priority: medium
 parent: null
+branch: project-open-finds-an-open-project-when-pro
 createdAt: 2026-12-21T12:16:02.566Z
-updatedAt: 2026-12-21T12:19:04.450Z
+updatedAt: 2026-12-21T12:40:17.605Z
 ---
 
 Size S.
