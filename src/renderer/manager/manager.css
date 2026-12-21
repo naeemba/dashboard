@@ -1,5 +1,5 @@
-/* The manager page's own look: figures along the top, the projects and the recent activity in two
-   panels under them, and the version at the foot. What a row shares with the command list — its flex,
+/* The manager page's own look: a status line along the top, the projects and the recent activity in
+   two panels under them, and the version at the foot. What a row shares with the command list — its flex,
    its padding, the highlight — stays in index.css beside the command list, because sharing it is the
    point.
 
@@ -22,50 +22,70 @@
   flex: 0 0 auto;
 }
 
-/* The figures along the top. Four tiles that wrap onto two lines on a narrow window rather than being
-   squeezed until their numbers overflow. */
+/* The status line along the top: the week's bar, its words, the five hours and the worktrees on one
+   row, wrapping on a narrow window rather than cutting a figure off. */
 .manager-overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.manager-tile {
-  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 14px;
   border: 1px solid var(--manager-line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--manager-surface);
+  --tone: var(--blue);
 }
 
-.manager-tile-label {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.6;
+.manager-overview-part::before {
+  content: '·';
+  margin-right: 12px;
+  opacity: 0.5;
 }
 
-.manager-tile-value {
-  margin-top: 6px;
+/* The week used, in the line's tone, with a mark at the cap it is held to. */
+.manager-budget-bar {
+  position: relative;
+  width: 140px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--tone) var(--used), var(--line) var(--used));
+}
+
+.manager-budget-bar.capped::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: var(--cap);
+  width: 2px;
+  background: var(--text-strong);
+}
+
+.manager-budget {
   color: var(--text-strong);
-  font-size: 24px;
-  font-weight: 600;
 }
 
-.manager-tile-detail {
-  margin-top: 4px;
-  font-size: 11px;
-  opacity: 0.6;
+/* Green only for a fresh reading under the cap. A stale one goes grey and its words yellow, so a bar
+   that was green half an hour ago never reads as fine now. */
+.manager-overview[data-budget='under'] {
+  --tone: var(--green);
 }
 
-/* Worktrees holding uncommitted work are the one tile asking for something, so it takes the colour
-   the list's waiting panes take. */
-.manager-tile.attention .manager-tile-value {
+.manager-overview[data-budget='over'] {
+  --tone: var(--red);
+}
+
+.manager-overview[data-budget='over'] .manager-budget {
+  color: var(--red);
+}
+
+.manager-overview[data-budget='stale'] {
+  --tone: var(--muted);
+}
+
+.manager-overview[data-budget='stale'] .manager-budget,
+.manager-overview-part.attention {
   color: var(--yellow);
-}
-
-.manager-tile.attention .manager-tile-detail {
-  color: var(--yellow);
-  opacity: 1;
 }
 
 /* The list beside the activity on a wide window, the activity under the list on a narrow one. The
@@ -184,36 +204,6 @@
   opacity: 1;
 }
 
-/* A week as seven bars standing on one baseline. Each bar's height is set from the script as a share
-   of the busiest day, so the stylesheet only says how tall the box is. */
-.manager-trend {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 32px;
-  margin-top: 6px;
-}
-
-.manager-bar {
-  flex: 1 1 0;
-  height: var(--height);
-  min-height: 1px;
-  border-radius: 1px;
-  background: var(--blue);
-  opacity: 0.55;
-}
-
-.manager-bar.today {
-  opacity: 1;
-}
-
-/* The days still to come this week: a faint baseline, so the gap reads as not yet rather than as
-   nothing done. */
-.manager-bar.later {
-  background: var(--muted);
-  opacity: 0.4;
-}
-
 /* The rows under a project, and the names of their columns. Each group is one grid, repeated on every
    row and on the row of names above them, so every name sits over its column and every column ends on
    one edge. Indented past the project's marker so a group reads as belonging to the row above it. */
@@ -298,8 +288,8 @@
   color: var(--text);
 }
 
-/* The column names: small, spaced capitals like the tiles' labels, above a hairline. Not a row — no
-   pointer, no hover, and the highlight can never land on it. */
+/* The column names: small, spaced capitals above a hairline. Not a row — no pointer, no hover,
+   and the highlight can never land on it. */
 .manager-list li.manager-group {
   margin-top: 6px;
   padding-top: 6px;
@@ -424,20 +414,6 @@
   opacity: 0.5;
 }
 
-/* A letter under each of the week tile's bars, spaced the way the bars are. */
-.manager-day-names {
-  display: flex;
-  gap: 4px;
-  margin-top: 4px;
-  font-size: 10px;
-  opacity: 0.5;
-}
-
-.manager-day-names span {
-  flex: 1 1 0;
-  text-align: center;
-}
-
 /* The activity: what changed on every open board, newest first. */
 .manager-activity-list {
   margin: 0;
@@ -479,13 +455,12 @@
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .manager-overview[hidden],
+.manager-budget-bar[hidden],
 .manager-body[hidden],
 .manager-chips[hidden],
-.manager-trend[hidden],
 .manager-worktree-names[hidden],
 .manager-figures[hidden],
 .manager-figure[hidden],
-.manager-day-names[hidden],
 .manager-activity-detail[hidden] {
   display: none;
 }

@@ -110,19 +110,8 @@ export function dailyTotals(files: Iterable<FileUsage>, now: number): number[] {
   return days;
 }
 
-// The seven days a trend is drawn over, named the way the bars under them are labelled.
+// The seven days, Monday first, as the usage popup names a reset's day.
 export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-
-// A week nothing has been spent in, which every project is until the first sweep has run.
-export const NO_DAYS: readonly number[] = WEEK_DAYS.map(() => 0);
-
-// How tall each day's bar is, as a share of the busiest day's. The busiest day fills the box and a day
-// with nothing on it draws nothing, rather than every bar being scaled against some fixed ceiling that
-// a quiet project would never come near and a busy one would burst.
-export function barHeights(days: readonly number[]): number[] {
-  const busiest = Math.max(0, ...days);
-  return days.map((day) => (busiest === 0 ? 0 : day / busiest));
-}
 
 export function totalsOf(files: Iterable<FileUsage>, now: number): Totals {
   // Both boundaries worked out once. weekStart builds a Date and walks it back to Monday, and the
@@ -248,13 +237,8 @@ export function projectTokens(totals: Totals): string[] {
   return [totals.fiveHours, totals.week, totals.allTime].map(formatTokens);
 }
 
-// Every open project's week added together, day by day, which is what the overview's trend draws.
-export function sumDays(weeks: readonly (readonly number[])[]): number[] {
-  return NO_DAYS.map((_nothing, day) => weeks.reduce((total, week) => total + (week[day] ?? 0), 0));
-}
-
-// Every open project's figures added together, which is what the overview along the top prints. The
-// same three windows, so a tile means the same thing as the column it adds up.
+// Every open project's figures added together, which is what the manager's status line prints its five
+// hours from. The same three windows, so a figure means the same thing as the column it adds up.
 export function sumTotals(totals: readonly Totals[]): Totals {
   return totals.reduce((all, one) => ({
     fiveHours: all.fiveHours + one.fiveHours,

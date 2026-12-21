@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  barHeights, dailyTotals, FIVE_HOURS, formatTokens, NO_USAGE, sumDays, paneTokens, projectTokens, ranInProject, retainFrom, snapshotOf,
+  dailyTotals, FIVE_HOURS, formatTokens, NO_USAGE, paneTokens, projectTokens, ranInProject, retainFrom, snapshotOf,
   sumTotals, TOKEN_COLUMNS, tokensOf,
   totalsOf, usageDiffers, weekStart, type FileUsage,
 } from './usage';
@@ -220,27 +220,6 @@ describe('snapshotOf days', () => {
     };
     const snapshot = snapshotOf([file], [{ path: project, worktrees: '/work/api.worktrees' }], new Map(), MONDAY_MORNING);
     expect(snapshot.days[project]).toEqual([4, 0, 0, 0, 0, 0, 0]);
-  });
-});
-
-describe('barHeights', () => {
-  it('fills the box with the busiest day and scales the rest against it', () => {
-    expect(barHeights([2, 0, 4, 1])).toEqual([0.5, 0, 1, 0.25]);
-  });
-
-  // Not a division by nought: a quiet week is seven empty bars, not seven NaN heights.
-  it('draws nothing at all for a week nothing was spent in', () => {
-    expect(barHeights([0, 0, 0])).toEqual([0, 0, 0]);
-  });
-});
-
-describe('sumDays', () => {
-  it('adds every project up day by day', () => {
-    expect(sumDays([[1, 2, 0, 0, 0, 0, 0], [3, 0, 0, 0, 0, 0, 1]])).toEqual([4, 2, 0, 0, 0, 0, 1]);
-  });
-
-  it('is a quiet week when nothing is open', () => {
-    expect(sumDays([])).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });
 

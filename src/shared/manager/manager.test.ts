@@ -6,7 +6,7 @@ import {
   type ManagerLine, type PaneSummary,
 } from './manager';
 import type { Need } from './needs-you';
-import { NO_DAYS, NO_TOTALS } from '../usage/usage';
+import { NO_TOTALS } from '../usage/usage';
 import type { Bell } from '../panes/waiting';
 import type { WorktreeEntry } from '../app/bridge';
 import type { DispatchedWorker } from '../workers/worker-roster';
@@ -214,7 +214,7 @@ describe('managerRows', () => {
 
   it('keeps a project with no panes at all, so a dead project still has a row', () => {
     expect(managerRows([page('gone', 2, [])])).toEqual([
-      { slot: 2, name: 'gone', path: '/work/gone', panes: [], tokens: NO_TOTALS, days: NO_DAYS, worktrees: [] },
+      { slot: 2, name: 'gone', path: '/work/gone', panes: [], tokens: NO_TOTALS, worktrees: [] },
     ]);
   });
 
@@ -227,12 +227,6 @@ describe('managerRows', () => {
     const rows = managerRows([page('api', 0, [])], undefined, worktrees);
     expect(rows[0].worktrees.map((entry) => entry.worktreePath))
       .toEqual(['/work/api.worktrees/new', '/work/api.worktrees/old']);
-  });
-
-  it("carries the project's week of spend for its trend", () => {
-    const days = [1, 2, 3, 0, 0, 0, 0];
-    const rows = managerRows([page('api', 0, [])], { projects: {}, days: { '/work/api': days }, panes: {}, caches: {} });
-    expect(rows[0].days).toEqual(days);
   });
 });
 
@@ -298,7 +292,7 @@ describe('isPrinted', () => {
 
 describe('managerLines', () => {
   const row = (slot: number, name: string, panes: PaneSummary[] = [], worktrees: WorktreeEntry[] = []) => (
-    { slot, name, path: `/work/${name}`, panes, tokens: NO_TOTALS, days: NO_DAYS, worktrees }
+    { slot, name, path: `/work/${name}`, panes, tokens: NO_TOTALS, worktrees }
   );
   const pane = { ...summary('waiting'), index: 1, name: 'terminal 2' };
 
@@ -335,7 +329,7 @@ describe('managerLines', () => {
 
 describe('projectWorktrees', () => {
   const recorded = worktree('/work/api', '/work/api.worktrees/fix', '2026-09-01T00:00:00Z');
-  const api = { slot: 0, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, days: NO_DAYS, worktrees: [recorded] };
+  const api = { slot: 0, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, worktrees: [recorded] };
 
   // An agent session's worktree, or one made by hand, is a folder on disk like any card's.
   it('lists the worktrees git found beside the recorded ones, each once', () => {
@@ -364,7 +358,7 @@ describe('projectWorktrees', () => {
 
 describe('groupOpenings', () => {
   const row = (slot: number, name: string, panes: PaneSummary[] = [], worktrees: WorktreeEntry[] = []) => (
-    { slot, name, path: `/work/${name}`, panes, tokens: NO_TOTALS, days: NO_DAYS, worktrees }
+    { slot, name, path: `/work/${name}`, panes, tokens: NO_TOTALS, worktrees }
   );
   const first = { ...summary('quiet'), index: 0, name: 'terminal 1' };
   const second = { ...summary('quiet'), index: 1, name: 'terminal 2' };
@@ -403,7 +397,7 @@ describe('groupOpenings', () => {
 });
 
 describe('lineKey', () => {
-  const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, days: NO_DAYS, worktrees: [] };
+  const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, worktrees: [] };
 
   it('tells a project from the panes under it', () => {
     expect(lineKey({ kind: 'project', row, open: false })).toBe('2');
@@ -417,7 +411,7 @@ describe('lineKey', () => {
 });
 
 describe('slotOfLine', () => {
-  const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, days: NO_DAYS, worktrees: [] };
+  const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, worktrees: [] };
 
   it('gives a pane row the project it sits under, which is what the close key is aimed at', () => {
     expect(slotOfLine({ kind: 'project', row, open: false })).toBe(2);
@@ -426,7 +420,7 @@ describe('slotOfLine', () => {
 });
 
 describe('removableWorktree', () => {
-  const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, days: NO_DAYS, worktrees: [] };
+  const row = { slot: 2, name: 'api', path: '/work/api', panes: [], tokens: NO_TOTALS, worktrees: [] };
 
   // The key removes a folder, so a row that does not name one gives it nothing to act on.
   it('gives the removal key a worktree row\'s worktree, and nothing on a project or a pane', () => {
@@ -508,7 +502,7 @@ describe('withQueue', () => {
 
 describe('canOpen', () => {
   it('refuses a project with nothing to list, so no row wears a marker over nothing', () => {
-    const base = { slot: 0, name: 'api', path: '/work/api', tokens: NO_TOTALS, days: NO_DAYS, worktrees: [] };
+    const base = { slot: 0, name: 'api', path: '/work/api', tokens: NO_TOTALS, worktrees: [] };
     expect(canOpen({ ...base, panes: [] })).toBe(false);
     expect(canOpen({ ...base, panes: [summary('quiet')] })).toBe(true);
   });

@@ -156,7 +156,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   empty.textContent = 'No project is open, so there is nothing to watch yet.';
   const list = document.createElement('ul');
   list.className = 'manager-list';
-  // The figures along the top: every open project added up, and the worktrees out.
+  // The status line along the top: the week against the budget, every open project added up, and the
+  // worktrees out.
   const overview = createOverview();
   const projects = document.createElement('section');
   projects.className = 'manager-panel manager-projects';
@@ -192,7 +193,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // worktrees are among its lines whether it is open or shut, so the lines are where they are counted.
   function drawPanels(rows: readonly ManagerRow[], drawn: readonly ManagerLine[]): void {
     const worktreePaths = drawn.flatMap((line) => (line.kind === 'worktree' ? [line.worktree.worktreePath] : []));
-    overview.draw(rows, options.reads.dirtiness(), worktreePaths);
+    overview.draw(rows, options.reads.dirtiness(), worktreePaths, options.reads.budget());
     activity.draw(recentActivity(rows.flatMap((row) => {
       const board = options.reads.boardOf(row.path);
       return board ? [{ project: row.name, board }] : [];

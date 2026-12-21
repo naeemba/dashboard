@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../board/board';
 import type { ManagerRow, PaneSummary } from './manager';
 import { needKey, needsInTurn, needsYou, nextLanding } from './needs-you';
-import { NO_DAYS, NO_TOTALS } from '../usage/usage';
+import { NO_TOTALS } from '../usage/usage';
 import type { WorktreeEntry } from '../app/bridge';
 
 const NOW = Date.parse('2026-10-01T12:00:00Z');
@@ -25,7 +25,7 @@ const worktree = (cardId: string, pane: number | null, extra: Partial<WorktreeEn
 });
 
 const row = (panes: PaneSummary[], worktrees: WorktreeEntry[] = []): ManagerRow => ({
-  slot: 0, name: 'api', path: '/api', panes, tokens: NO_TOTALS, days: NO_DAYS, worktrees,
+  slot: 0, name: 'api', path: '/api', panes, tokens: NO_TOTALS, worktrees,
 });
 
 const board = (columns: Record<string, Card[]>): Board => ({

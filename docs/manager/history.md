@@ -44,3 +44,6 @@ One line per merged change: date and why.
   column right of its figures
 - 2026-12-21 — The market cards moved from above the section strip to the foot
   line beside the build version, which now shows in every section
+- 2026-12-21 — One status line replaced the four overview tiles, led by the
+  week against the budget cap, the figure the fleet is steered by; a stale
+  reading says its age rather than showing green
