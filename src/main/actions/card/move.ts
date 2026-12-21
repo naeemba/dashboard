@@ -72,7 +72,7 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     const back = returnTo(board, id, column, from ?? null);
     // Another person's card is refused before the move is written: the move itself is what changes it
     // under them on the shared board. The screen's own move to Ship is already saved, so it goes back,
-  // last in the column it came from: the row it was dragged from is not restored.
+    // last in the column it came from: the row it was dragged from is not restored.
     const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, person) : null;
     if (other !== null) {
       const undone = back === null || moved.board !== null ? null : moveCardById(board, id, columnNamed(board, back.from));
