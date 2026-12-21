@@ -8,7 +8,7 @@ parent: null
 branch: a-card-says-who-is-working-on-it-the-person
 pullRequest: 689
 createdAt: 2026-12-21T14:16:35.571Z
-updatedAt: 2026-12-21T14:30:19.968Z
+updatedAt: 2026-12-21T14:30:42.155Z
 ---
 
 Benyamin asked (2026-12-21): the board is shared through the repository (naeemba and Benyamin both work it, each with their own Dashboard and agents), and nobody can see who is working which card. Add an assignee to a card:
@@ -19,5 +19,9 @@ Benyamin asked (2026-12-21): the board is shared through the repository (naeemba
 Cards are files in .dashboard/board/ written only through board.ts and board-store.ts (board-rule-1); old cards without the field still read. Update docs/board README and the help dialog if a key changes.
 
 <!-- comment 2026-12-21T14:30:19.926Z -->
+
+Pull request #689 opened: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
+
+<!-- comment 2026-12-21T14:30:42.088Z -->
 
 Pull request #689 opened: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
