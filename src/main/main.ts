@@ -203,9 +203,10 @@ const paneEnvironment = environmentForPanes(process.env, commands, sessionSocket
 // gh, glab and git find what the login shell ($SHELL) finds, not only what the Dock gave the app; read
 // now, so the first of them seldom waits on it (git.ts). A PATH it answered without node is said in
 // the log and on the bar, once a run: the hooks, the MCP server and the commands all need it.
-const nodeMissing = (message: string) => { logStore.log({ level: 'warn', kind: 'app', message }); failures.hold(message); };
+const appWarning = (message: string) => logStore.log({ level: 'warn', kind: 'app', message });
+const nodeMissing = (message: string) => { appWarning(message); failures.hold(message); };
 const shellPathRead = warningWithoutNode(loginShellPathRead, process.platform, isExecutableFile, nodeMissing);
-runProgramsOn(reportingFallback(shellPathRead, (message) => logStore.log({ level: 'warn', kind: 'app', message })));
+runProgramsOn(reportingFallback(shellPathRead, appWarning));
 // Read at each worker's start, so a change in the settings reaches the next one.
 const workerOffNow = () => workerOff(settings.workers, claudeFolder(process.env, app.getPath('home')));
 // Each pane's own ports, one table for every copy of the app on the machine (pane-ports.ts), and its
