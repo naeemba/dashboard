@@ -106,19 +106,25 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
       const { slot, index } = paneFromId(id);
       const page = slots.get(slot);
       if (page === undefined || !page.open.includes(index)) return [];
-      const said = ledger.said(id);
       // What main named the pane (a card's title, --name) says what it is about over the prompt's words,
       // and is the only thing that does for one restored from its card.
       const row = { id, dispatcher, project: page.name, name: ledger.nameOfPane(id), about: ports.taskNameOf(id) ?? about };
-      // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
-      const silent = ledger.silentAtWork(id);
-      if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent), silentSince: silent.since }];
-      const limited = ledger.limited(id);
-      if (limited !== null) return [{ ...row, status: 'limited' as const, detail: limited }];
-      const waiting = said?.waiting;
-      const status = workerStatus(ledger.mainsWorker(id), said?.state, isPaused(waiting));
-      return [{ ...row, status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) }];
+      return [{ ...row, ...paneStatus(id, ledger.mainsWorker(id)) }];
     });
+  }
+
+  // What the pane's agent is doing, as the roster says it. `agentRunning` is whether it counts as at
+  // work: the roster asks for main's worker, the drawer for any agent in the pane.
+  function paneStatus(id: string, agentRunning: boolean): Pick<DispatchedWorker, 'status' | 'detail' | 'silentSince'> {
+    // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
+    const silent = ledger.silentAtWork(id);
+    if (silent !== null) return { status: 'stalled', detail: stalledState(silent), silentSince: silent.since };
+    const limited = ledger.limited(id);
+    if (limited !== null) return { status: 'limited', detail: limited };
+    const said = ledger.said(id);
+    const waiting = said?.waiting;
+    const status = workerStatus(agentRunning, said?.state, isPaused(waiting));
+    return { status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) };
   }
 
   return { paneHead, report, status, list, workers };
