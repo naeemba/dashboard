@@ -1,0 +1,12 @@
+---
+id: f10e7782-0cc3-4f8b-9b8c-c142d7e38b96
+title: "Manager: the status line folds in the queue's running and held starts; decide on the Queues section"
+column: Todo
+order: 16
+priority: medium
+parent: null
+createdAt: 2026-12-21T15:27:40.627Z
+updatedAt: 2026-12-21T15:27:40.628Z
+---
+
+Card 11 of the manager redesign (research comment on card a6f82c29). The status line gets an expandable row with the pane queue's running and held starts and why each waits (what the Queues section shows now). Then decide whether the Queues section is still needed for history: if it is only a duplicate, propose its removal in the PR and ask (main asks the user before landing a removal). Keyboard first, help (keys-rule-2), the rule in a module with a test (workflow-rule-2). Docs: docs/manager/README.md.
