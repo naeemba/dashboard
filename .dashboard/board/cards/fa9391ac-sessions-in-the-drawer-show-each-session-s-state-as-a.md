@@ -1,0 +1,18 @@
+---
+id: fa9391ac-36b4-435f-ae4f-494e868996ab
+title: Sessions in the drawer show each session's state as a coloured dot
+column: Backlog
+order: 16
+priority: medium
+parent: null
+createdAt: 2026-12-21T13:42:41.696Z
+updatedAt: 2026-12-21T13:42:41.697Z
+---
+
+Benyamin asked (2026-12-21): in the drawer's Sessions panel (docs/drawer/README.md; the list of projects and their worker sessions), put a coloured dot before each row saying its state, for example:
+- yellow: working
+- red: needs an answer (blocked on a question or permission)
+- green: done
+- grey: waiting for a task / idle or closed
+
+Read the state from where pane list / session list already get it (running, blocked, done, paused); never a second copy of the rule. A session whose pane is gone shows as closed. Colours also need a text label or tooltip for accessibility. Update the drawer README.
