@@ -1,5 +1,6 @@
 import hljs from 'highlight.js/lib/common';
 import { Marked, type Tokens } from 'marked';
+import { escapeHtml } from '../../shared/app/escape-html';
 import { pasteBlock, type TextDirection } from '../../shared/chat/chat-paste';
 
 // What Claude writes, as HTML the chat pane can put on screen. Everything that arrives here is text a
@@ -11,10 +12,6 @@ import { pasteBlock, type TextDirection } from '../../shared/chat/chat-paste';
 // script runs inside the window that owns every shell.
 
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
-
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
-}
 
 // Only an absolute address with a protocol on the list. A relative one names a file in the project,
 // and the window would read it as a path inside the app's own bundle.

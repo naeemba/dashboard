@@ -101,6 +101,7 @@ describe('addressWord', () => {
     expect(addressWord('./gallery.html', qa, there)).toBe(path.join(qa, 'gallery.html'));
     expect(addressWord('../shots', qa, there)).toBe(path.resolve(qa, '..', 'shots'));
     expect(addressWord('.', qa, there)).toBe(qa);
+    expect(addressWord('', qa, there)).toBe('');
     expect(addressWord('gallery.html', qa, there)).toBe(path.join(qa, 'gallery.html'));
     expect(addressWord('shots', qa, there)).toBe(path.join(qa, 'shots'));
     for (const word of ['/tmp/a.png', '~/a.png', 'file:///tmp/a.png', 'localhost:5173', 'example.com', '.env.example.com']) {

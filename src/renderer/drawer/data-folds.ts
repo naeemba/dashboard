@@ -1,6 +1,7 @@
 import { isCollection, isMap, isSeq, LineCounter, parseAllDocuments, type ParsedNode } from 'yaml';
 import { failureText } from '../../shared/errors/failure';
-import { escapeHtml, highlightCode } from '../chat/chat-markdown';
+import { escapeHtml } from '../../shared/app/escape-html';
+import { highlightCode } from '../chat/chat-markdown';
 import { caselessKey } from '../keys/shortcuts';
 
 // A text file for the viewer: its lines highlighted, which of them fold and what is open. The

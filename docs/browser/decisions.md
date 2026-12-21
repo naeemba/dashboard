@@ -279,11 +279,11 @@ web page's `<img>` or `fetch`, is held by the id: a random uuid per file or fold
 web page can know, sent out to none (`Referrer-Policy: no-referrer`). An `.html`'s grant serves its
 folder, a folder's grant only the images directly in it, by real path both sides, so `..`, `%2F` and
 a symbolic link out of it are not found, and the one image alone when an image is named. A dotfile
-or dot-folder in it (`.git`, `.env`) is never served, and a folder holding the home folder, or a
-disk's root, is never granted: a page there would read every file in it. A folder's gallery lists
-its own images and no other file, and nothing lists the disk above it. `~`, `/` and `file://` are
-read in the app; `./`, `../` and a bare name that is there in the command, the one place that knows
-the folder it runs in. A granted `dashboard-file://` address typed again loads as it is. No CSP
-holds a file's page off the network: a QA page may load its script from a CDN. The grants are held
-in memory, so a tab on one is not reopened after a restart: its saved address is refused on the
-restore, that tab alone (browser-decision-15). (2026-12-21)
+or dot-folder in it (`.git`, `.env`) is never served, nor listed in a gallery, and a page in a
+folder holding the home folder, or in a disk's root, is refused: a page there would read every file
+in it. A folder's gallery lists its own images and no other file, and nothing lists the disk above
+it. `~`, `/` and `file://` are read in the app; `./`, `../` and a bare name that is there in the
+command, the one place that knows the folder it runs in. A granted `dashboard-file://` address typed
+again loads as it is. No CSP holds a file's page off the network: a QA page may load its script from
+a CDN. The grants are held in memory, so a tab on one is not reopened after a restart: its saved
+address is refused on the restore, that tab alone (browser-decision-15). (2026-12-21)

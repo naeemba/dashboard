@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { galleryPage, isInside, localFiles, localPath, sameGrant } from './local-files';
+import { galleryPage, localFiles, localPath, sameGrant } from './local-files';
 
 // A file's bytes as net.fetch would answer them: here, the path it was asked for.
 const fetchFile = async (url: string): Promise<Response> => new Response(fileURLToPath(url));
@@ -15,11 +15,13 @@ writeFileSync(path.join(qa, 'gallery.html'), '<img src="shots/a.png">');
 writeFileSync(path.join(qa, 'shots', 'a.png'), 'a');
 writeFileSync(path.join(qa, 'shots', "b & c's.jpg"), 'b');
 writeFileSync(path.join(qa, 'shots', 'notes.txt'), 'n');
+writeFileSync(path.join(qa, 'shots', '._a.png'), 'm');
 mkdirSync(path.join(qa, '.git'));
 writeFileSync(path.join(qa, '.git', 'config'), 'c');
 writeFileSync(path.join(qa, '.env'), 'e');
 writeFileSync(path.join(root, 'secret.txt'), 's');
 writeFileSync(path.join(root, 'page.html'), 'p');
+writeFileSync(path.join(root, 'home.png'), 'h');
 // Windows makes a symbolic link only with a privilege CI's runner may lack: the link is then a plain
 // missing file, which is not found all the same.
 try {
@@ -54,14 +56,7 @@ describe('localPath', () => {
   });
 });
 
-describe('isInside and sameGrant', () => {
-  it('compares folders by path, not by their letters', () => {
-    expect(isInside('/tmp/a', '/tmp/a')).toBe(true);
-    expect(isInside('/tmp/a', '/tmp/a/b/c.png')).toBe(true);
-    expect(isInside('/tmp/a', '/tmp/a-b/c.png')).toBe(false);
-    expect(isInside('/tmp/a', '/tmp/secret')).toBe(false);
-  });
-
+describe('sameGrant', () => {
   it('holds a frame to the grant of its top page', () => {
     expect(sameGrant('dashboard-file://g1/b.html', 'dashboard-file://g1/a.html')).toBe(true);
     expect(sameGrant('dashboard-file://g2/b.html', 'dashboard-file://g1/a.html')).toBe(false);
@@ -114,6 +109,7 @@ describe('localFiles', () => {
     expect(text).toContain('src="a.png"');
     expect(text).toContain(`src="${encodeURIComponent("b & c's.jpg")}"`);
     expect(text).not.toContain('notes.txt');
+    expect(text).not.toContain('._a.png');
     expect(text.indexOf('a.png')).toBeLessThan(text.indexOf('b%20'));
   });
 
@@ -147,10 +143,13 @@ describe('localFiles', () => {
     expect(await files.serve(notes)).toEqual({ refused: `${notes} is not a web page, an image or a folder` });
   });
 
-  it('never grants the home folder or a root whole', async () => {
-    expect(await files.serve('~')).toHaveProperty('refused');
+  it('never grants a page the home folder whole, while an image or a gallery there serves only images', async () => {
     expect(await files.serve(path.join(root, 'page.html'))).toMatchObject({ refused: expect.stringContaining('would share all of') });
-    expect(await files.serve(path.parse(root).root)).toHaveProperty('refused');
-    expect(await files.serve(path.dirname(root))).toMatchObject({ refused: expect.stringContaining('would share all of') });
+    const image = await served(path.join(root, 'home.png'));
+    expect((await body(new URL('home.png', image).href)).status).toBe(200);
+    expect((await body(new URL('page.html', image).href)).status).toBe(404);
+    const gallery = await served('~');
+    expect((await body(new URL('home.png', gallery).href)).status).toBe(200);
+    expect((await body(new URL('secret.txt', gallery).href)).status).toBe(404);
   });
 });

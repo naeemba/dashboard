@@ -27,18 +27,20 @@ check a fixture page without a server; a page cannot send a frame or a popup to
 one.
 
 A file loads when you name it: a path from `/` or `~/`, or a `file://` address
-(the browser command takes `./`, `../` and a name in the folder it runs in too). An
-`.html` loads with the files beside it, so its relative images and scripts load;
-an image, or a folder of images, opens as a gallery, each image under its name.
+(the browser command takes `./`, `../` and a name in the folder it runs in too;
+the `browser_open` tool reads those from the folder its session started in, so
+give it a whole path). An `.html` loads with the files beside it, so its
+relative images and scripts load; an image, or a folder of images, opens as a
+gallery, each image under its name.
 Anything else is refused, as is a path with nothing there. Each one is served at
 `dashboard-file://<id>/`, a random id of its own, and that is all it serves: the
 `.html`'s folder and what is in it, the folder's images, or the one image, never
 a file above it, one a link points out to, or a dotfile; a gallery serves its
 images and no other file. A page in the home folder, a folder above it or a
-disk's root is refused, as it would share all of it. The page may follow its links and
-load its frames inside that, and the tab's own `dashboard-file://` address loads
-again when typed; a web page, or a web frame inside the file's page, reaches none
-of it
+disk's root is refused, as it would share all of it; an image or a gallery
+there is not. The page may follow its links and load its frames inside that,
+and the tab's own `dashboard-file://` address loads again when typed; a web
+page, or a web frame inside the file's page, reaches none of it
 (browser-decision-16). The ids last as long as the app, so a tab on a file is
 not reopened after a restart.
 

@@ -57,6 +57,7 @@ export const wholeFiles = (files: readonly string[], home: string, folder: strin
 // `gallery.html` beside the page is that page and not https://gallery.html. Anything else as given,
 // a whole path or ~ read by the app.
 export const addressWord = (word: string, folder: string, exists: (file: string) => boolean): string => {
+  if (word.trim() === '') return word;
   const whole = path.resolve(folder, word);
   if (/^\.\.?([/\\]|$)/.test(word)) return whole;
   return !/^[a-z][a-z0-9+.-]*:/i.test(word) && wholePath(word, folder) === undefined && exists(whole) ? whole : word;

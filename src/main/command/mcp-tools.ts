@@ -50,7 +50,7 @@ const NAME = flag('name', 'what the pane is called on its bar and in pane_list; 
 const FROM = flag('from', 'with worktree: the branch to work on, or commit to stand detached at, rather than a new branch off the base');
 const TAB = word('tab', 'tab id, as browser_open or browser_tabs prints it', 'number');
 // open's and go's address, which a file may be: no server to start for a page of your own.
-const LOCAL_OR_WEB = 'address, or a file to open: an .html (with the files beside it), an image, or a folder of images as a gallery, as /path, ~/path, ./path or file:///path';
+const LOCAL_OR_WEB = 'address, or a file to open: an .html (with the files beside it), an image, or a folder of images as a gallery, as /path, ~/path or file:///path, whole: a relative one is read from the folder the session started in';
 const REF = word('ref', 'a ref from browser_snapshot, such as e3');
 // browser read's flags, which open and go take too.
 const READ_FLAGS = [
