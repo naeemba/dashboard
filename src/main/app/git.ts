@@ -65,7 +65,8 @@ export async function git(gitArguments: string[], cwd: string, options: GitOptio
 }
 
 // Who this machine is in a project: its user.name, which a repository can set apart from the global
-// one, or undefined when none is set (git exits 1) or the folder is not a repository. A card's assignee.
+// one, or undefined when neither the repository nor the global config sets one (git exits 1). Outside
+// a repository git still reads the global name. A card's assignee.
 export async function gitUserName(cwd: string): Promise<string | undefined> {
   const name = await git(['config', '--get', 'user.name'], cwd).catch(() => '');
   return name.trim() === '' ? undefined : name.trim();

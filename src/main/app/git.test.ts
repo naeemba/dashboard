@@ -87,7 +87,7 @@ describe('git, run in a folder a cloned project ships', () => {
 });
 
 describe('gitUserName', () => {
-  it('is the repository\'s user.name, and undefined where none is set or there is no repository', async () => {
+  it('is the repository\'s user.name, and undefined where neither it nor the global config sets one', async () => {
     const repository = temporaryFolder('dashboard-git-');
     runGit(repository, 'init', '-q');
     await expect(gitUserName(repository)).resolves.toBeUndefined();
