@@ -537,6 +537,7 @@ function pages() {
     },
     directoryOf: (id) => paths.get(paneFromId(id).slot),
     agentIn: (id) => working.has(id),
+    inTurn: () => false,
     dispatcherOf: (id) => working.get(id),
     startWorker: async (id, start) => {
       working.set(id, start.dispatcherPath);

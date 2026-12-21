@@ -182,12 +182,8 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   // the worker may have exited, its pane cleared, and mainOf would name the page the pane sits on.
   // Kept past forgetWorker: every stop of main's worker sets it before its notice can be told.
   const reportsTo = new Map<string, number>();
-  // Each pane whose agent has begun a turn: before its first, no hook has spoken, which reads as at work
-  // for main's worker, always started on a prompt, but is an agent waiting for its first prompt.
-  const turnBegun = new Set<string>();
   // Every time a worker is let go of: its stop, its last message and whose turn it was on.
   const forgetWorker = (id: string) => {
-    turnBegun.delete(id);
     if (dispatched.has(id) || lastMessages.has(id)) releasedLedger.letGo(id, nameOfPane(id), lastMessages.get(id), Date.now());
     appTurns.delete(id);
     transcripts.delete(id);
@@ -374,7 +370,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     if (isRefused(started)) return refused(started.refused);
     dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     handedWork(id);
-    turnBegun.add(id);
     // As its hooks would say it, so a status line counting the asker's workers counts this one now.
     ports.mark(id, 'running');
     return answered(`started ${workerSessionName(projectPath, index)} in ${id}, in ${directory}${caveats}${neighboursCaveat(neighbours)} ${paneLink(id)}`);
@@ -462,7 +457,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     released: releasedLedger,
     dispatched,
     said: (id) => states.get(id),
-    turnBegun: (id) => turnBegun.has(id),
   });
 
   // What the pane's agent waits on that is sure to wake it: its own CI waits, which end in their run's
@@ -544,7 +538,6 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     stalls.sign(id, told);
     if (told.transcript !== undefined) transcripts.set(id, told.transcript);
     if (state === 'running') {
-      turnBegun.add(id);
       failures.working(id);
       limits.working(id);
     }

@@ -180,10 +180,10 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   link to another file is not followed.
 - Given the Sessions list, then each row starts with a dot saying how the session stands: yellow
   working (paused on its own work, silent a while or waiting out the usage limit included), red
-  needing an answer, green done, grey idle in its pane (an agent not yet prompted included), on the
-  Claude screen, or closed when no pane runs it. The state is the one `pane list` reads, the dot's
-  word is its tooltip and what a screen reader says, and it follows the session as its pane's state
-  changes.
+  needing an answer, green done, grey idle in its pane (an agent not yet prompted, or whose turn
+  was interrupted, included), on the Claude screen, or closed when no pane runs it. The state is the
+  one `pane list` reads, the dot's word is its tooltip and what a screen reader says, and it follows
+  the session as its pane's state changes.
 - Given a session row, when you press Enter, then a new worker pane opens in the
   folder the session ran in, carrying the conversation on as what it last ran
   as: a Claude screen for one that ran on a screen, `claude --resume <id>` in

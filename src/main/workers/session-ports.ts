@@ -28,6 +28,9 @@ export type SessionPorts = {
   // The project's open terminals, ascending, main first.
   openPanes(slot: number): readonly number[];
   agentIn(id: string): boolean;
+  // Whether the pane's agent is in a turn, read off its screen (slot-panes.ts): the one word on a turn
+  // the person interrupted, which runs no Stop hook.
+  inTurn(id: string): boolean;
   // What is running in the pane when something is (pane-reading.ts's paneIsBusy), or null.
   busyWith(id: string): string | null;
   directoryOf(id: string): string | undefined;

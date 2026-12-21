@@ -136,7 +136,7 @@ export function slotPanes(sources: SlotPaneSources) {
     names: sources.names(),
   });
 
-  return { slotOfProject, openPanes, paneReadingsIn, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, pausedOn, directoryOf, agentAtWorkIn, openProjects };
+  return { slotOfProject, openPanes, paneReadingsIn, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, inTurn, pausedOn, directoryOf, agentAtWorkIn, openProjects };
 }
 
 export type SlotPanes = ReturnType<typeof slotPanes>;

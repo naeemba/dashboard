@@ -31,7 +31,7 @@ import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
 // 600-line ceiling.
 export type SessionRequestMain = {
   projects: readonly (Project | undefined)[];
-  readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
+  readings: Pick<SlotPanes, 'slotOfProject' | 'openPanes' | 'agentIn' | 'inTurn' | 'agentAtWorkIn' | 'directoryOf' | 'paneReadingsIn'>;
   mainsWorkers: ReadonlyMap<string, string>;
   openProject: SessionPorts['openProject'];
   pane: Pick<PaneActions, 'open' | 'dispatch' | 'close' | 'send' | 'model' | 'modelOf' | 'nameOf'>;
@@ -68,6 +68,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
     openProject: main.openProject,
     openPanes: readings.openPanes,
     agentIn: readings.agentIn,
+    inTurn: readings.inTurn,
     busyWith(id) {
       const { slot, index } = paneFromId(id);
       const reading = readings.paneReadingsIn(slot).find((each) => each.index === index);

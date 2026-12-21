@@ -13,7 +13,7 @@ import type { ReleasedPanes } from './released-panes';
 // report`, and the roster every page's status line and popup reads. The ledger they read stays in
 // session-requests.ts; what is read of it comes in as `ledger`.
 
-export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf' | 'taskNameOf' | 'agentIn'>;
+export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf' | 'taskNameOf' | 'agentIn' | 'inTurn'>;
 
 export type LinesLedger = {
   // The pane's state column: main, idle, busy, a hook's last word, paused or stalled.
@@ -34,8 +34,6 @@ export type LinesLedger = {
   // The pane's state while it waits out the usage limit (usage-limit.ts), else null.
   limited(id: string): string | null;
   said(id: string): { state: WorkerState; waiting?: StopWaiting } | undefined;
-  // Whether the pane's agent has begun a turn since it started.
-  turnBegun(id: string): boolean;
 };
 
 export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
@@ -116,7 +114,7 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
   }
 
   // What the pane's agent is doing, as the roster says it. `agentRunning` is whether it counts as at
-  // work: the roster asks for main's worker, the drawer for any agent in the pane.
+  // work: the roster asks for main's worker, the drawer for an agent a hook or its screen says is.
   function paneStatus(id: string, agentRunning: boolean): Pick<DispatchedWorker, 'status' | 'detail' | 'silentSince'> {
     // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
     const silent = ledger.silentAtWork(id);
@@ -129,9 +127,11 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
     return { status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) };
   }
 
-  // What the agent in the pane is doing, main's worker or not, for the drawer's session dots; a pane
-  // whose agent has ended, or is waiting for its first prompt, is idle.
-  const statusOf = (id: string): WorkerStatus => (ports.agentIn(id) ? paneStatus(id, ledger.turnBegun(id)).status : 'idle');
+  // What the agent in the pane is doing, main's worker or not, for the drawer's session dots. With no
+  // hook's word since `running`, only the screen tells a turn still going from one never begun or
+  // interrupted, which runs no Stop hook; a pane whose agent has ended is idle.
+  const statusOf = (id: string): WorkerStatus =>
+    (ports.agentIn(id) ? paneStatus(id, ledger.said(id) !== undefined || ports.inTurn(id)).status : 'idle');
 
   return { paneHead, report, status, list, workers, statusOf };
 }
