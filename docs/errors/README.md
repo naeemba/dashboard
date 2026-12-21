@@ -23,7 +23,10 @@ is not in front also raises a desktop notification, by the same rule; a click
 on it brings the window forward. The settings screen's Errors row turns those
 banners off (`errors.notify`). The update lines (`Dashboard vX.Y.Z is out` and
 `Dashboard vX.Y.Z is ready · … to restart into it`) do not fade; a click or
-Escape still clears them.
+Escape still clears them. A held line, for work under way, neither fades nor goes
+on a click or Escape: only its owner clears or replaces it. A newer message covers
+it, and once that message goes the held line is back. The one held line is the
+update's `Downloading Dashboard vX.Y.Z…`.
 
 ## Scenarios
 

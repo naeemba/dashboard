@@ -67,11 +67,19 @@ export function updateFooter(lines: string[]): string {
   return lines.filter((line) => line !== '').map((line) => (/[.…!?]$/.test(line) ? line : `${line}.`)).join(' ');
 }
 
-// What the status bar says, unasked, once there is something to do; empty clears it. `key` is the
-// binding that opens the dialog, as the help dialog spells it.
+// What the status bar says, unasked, once there is something to do or to wait for; empty clears it.
+// `key` is the binding that opens the dialog, as the help dialog spells it.
 export function updateNotice(view: UpdateView, key: string): string {
   if (view.kind === 'available') return `Dashboard v${view.release.version} is out · ${key} to update`;
+  if (view.kind === 'downloading') return `Downloading Dashboard v${view.release.version}… · quitting now stops it`;
   if (view.kind === 'staged') return `Dashboard v${view.release.version} is ready · ${key} to restart into it`;
   if (view.olderTerminals === true) return `Terminals run on another version, and new ones may fail · ${key} to replace them`;
   return '';
+}
+
+// Whether that line is held: a click or Escape on the bar leaves it, and only the next state clears it.
+// The download's line says work is under way, not a nag; the Escape that closes the dialog after Update
+// would blank the bar for the whole download.
+export function updateNoticeHeld(view: UpdateView): boolean {
+  return view.kind === 'downloading';
 }
