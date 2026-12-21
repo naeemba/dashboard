@@ -1,12 +1,13 @@
 ---
 id: a6f82c29-ea3f-4123-aa40-2c9e829f4d15
 title: Redesign the manager page
-column: Todo
-order: 2
+column: Done
+order: 590
 priority: medium
 parent: null
 createdAt: 2026-12-21T11:41:49.660Z
-updatedAt: 2026-12-21T15:23:53.513Z
+updatedAt: 2026-12-21T15:24:02.150Z
+finishedAt: 2026-12-21T15:24:02.150Z
 ---
 
 The manager page (src/renderer/manager/manager-view.ts, manager-page.ts, section-strip.ts, src/shared/manager/; docs/manager/README.md) stacks: the market cards, an overview of figures, "Nothing needs you" / needs list, the projects list with every pane and worktree row, the activity list, and the build version; its other sections (command, log, queues, feedback, browser, notes) sit behind the section strip.
