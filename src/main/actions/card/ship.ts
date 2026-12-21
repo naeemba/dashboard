@@ -1,4 +1,4 @@
-import { assigneeLabel, cardAt, isFinishedColumn, samePerson, type Board, type Card } from '../../../shared/board/board';
+import { assigneeLabel, cardAt, columnNamed, isFinishedColumn, samePerson, selectionOf, type Board } from '../../../shared/board/board';
 import type { Refused } from '../../../shared/app/bridge';
 import { notOpenRefusal } from '../../ship/ship';
 import { findCard } from '../../board/board-cli';
@@ -23,16 +23,20 @@ export type CardShipPorts = {
   ship(input: CardShipInput & { title: string }): Promise<{ output: string } | Refused>;
 };
 
-// Whether a ship of this card is someone else's to make: another person's name is on it and it has not
-// finished. The board is shared through the repository, so the other person's Dashboard may be working
-// it right now; a second agent on it would be work thrown away. A card with no person on it, or with
-// this Dashboard's own (a re-ship for a fix), ships; so does a finished one, whose name only says who
-// did it (board-decision-12). Unknown here (no user.name), nothing is refused.
-function workedByOther(board: Board, column: number, card: Card, person: string | undefined): boolean {
-  return card.assignee !== undefined && person !== undefined && !samePerson(card.assignee, person) && !isFinishedColumn(board, column);
-}
-
-function workedByOtherRefusal(card: Card): string {
+// Why a ship of this card is someone else's to make, or null: another person's name is on it and it
+// had not finished. The board is shared through the repository, so the other person's Dashboard may be
+// working it right now; a second agent on it would be work thrown away. A card with no person on it, or
+// with this Dashboard's own (a re-ship for a fix), ships; so does a finished one, whose name only says
+// who did it (board-decision-12). `from` is the column a move into Ship took the card out of, the one
+// judged: by then the card is in Ship, and a reopened card was in Done. Unknown here (no user.name),
+// nothing is refused. card.move asks it before it writes the move, and the ship asks it again for
+// `board ship`, which moves nothing.
+export function workedByOtherRefusal(board: Board, id: string, from: string | null, person: string | undefined): string | null {
+  const at = selectionOf(board, id);
+  if (at === null) return null;
+  const card = cardAt(board, at)!;
+  const column = from === null ? at.column : columnNamed(board, from);
+  if (card.assignee === undefined || person === undefined || samePerson(card.assignee, person) || isFinishedColumn(board, column)) return null;
   return `"${card.title}" is worked by ${assigneeLabel(card)}: ask them, or clear its assignee (a on the board, \`board set ${card.id} --assignee ""\`) and ship it again`;
 }
 
@@ -62,7 +66,8 @@ export const cardShip = action<CardShipPorts, CardShipInput, { output: string }>
     const at = findCard(board, input.id);
     if ('message' in at) return { refused: at.message };
     const card = cardAt(board, at)!;
-    if (workedByOther(board, at.column, card, await ports.person(input.projectPath))) return { refused: workedByOtherRefusal(card) };
+    const other = workedByOtherRefusal(board, card.id, input.returnTo?.from ?? null, await ports.person(input.projectPath));
+    if (other !== null) return { refused: other };
     if (ports.slotOf(input.projectPath) === -1) return { refused: notOpenRefusal(card.title) };
     const shipped = await ports.ship({ ...input, id: card.id, title: card.title });
     // The card, its comments included, is the shipped agent's brief: main is warned when it names another browser.

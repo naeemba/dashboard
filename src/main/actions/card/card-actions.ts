@@ -125,6 +125,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     published,
     projectBoard,
     autoLoop: main.autoLoop,
+    person,
     ship: (input) => ship.call(input),
     review: (input) => review.call(input),
   });

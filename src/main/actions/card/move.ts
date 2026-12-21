@@ -1,10 +1,11 @@
-import { columnNamed, selectionOf, type Board } from '../../../shared/board/board';
+import { columnNamed, moveCardById, selectionOf, type Board } from '../../../shared/board/board';
 import { columnEntry, isMoveSource, type MoveSource } from '../../../shared/board/column-entry';
 import type { CardMoveResult, Refused } from '../../../shared/app/bridge';
 import { brokenFilesRefusal, runBoardCommand } from '../../board/board-cli';
 import { action, isRefused, type CardIdPorts } from '../action';
 import type { ReturnTo } from '../../workers/pane-pool';
 import { askedFromInput, cardInput, type CardInput } from './card-input';
+import { workedByOtherRefusal } from './ship';
 
 // `from` is the column the screen's own move took the card out of, which the board read here no longer
 // shows: the screen saves its move before it asks.
@@ -22,6 +23,8 @@ export type CardMovePorts = CardIdPorts & {
   // Whether the folder is a project's own board, not a worktree's or the manager's.
   projectBoard(projectPath: string): boolean;
   autoLoop(): boolean;
+  // The project's git user.name: who this Dashboard is on the board, or undefined.
+  person(projectPath: string): Promise<string | undefined>;
   // Each with the move that started it, for a withdrawal from the pane pool's queue to undo, and the
   // folder a `board move` ran in, whose main the start tells.
   ship(input: CardInput & { returnTo: ReturnTo | null; askedFrom: string | null }): Promise<{ output: string } | Refused>;
@@ -35,9 +38,10 @@ export type CardMovePorts = CardIdPorts & {
 // screen's case — it has written its own move already and asks for the rest — and it is how a ship that
 // stopped part way is picked up again, or a review loop started for a card waiting in Review.
 //
-// So the screen's move is never made here. A card the screen asks about that is no longer in that
-// column was moved on by a later keystroke whose save landed first, and moving it back would undo
-// that keystroke and start a ship or a review for a column the person has left.
+// So the screen's move is never made here, only undone for a ship refused as another person's card. A
+// card the screen asks about that is no longer in that column was moved on by a later keystroke whose
+// save landed first, and moving it back would undo that keystroke and start a ship or a review for a
+// column the person has left.
 export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('card.move', {
   words: ['id', 'column'],
   cardIds: ['id'],
@@ -56,19 +60,28 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
     const moved = runBoardCommand(board, ['move', id, column]);
     if (!moved.ok) return { refused: moved.message };
-    if (moved.board !== null) ports.write(projectPath, moved.board, source);
     const entry = columnEntry({
       column: board.columns[columnNamed(board, column)].name,
       source,
       autoLoop: ports.autoLoop(),
       projectBoard: ports.projectBoard(projectPath),
     });
+    const back = returnTo(board, id, column, from ?? null);
+    // Another person's card is refused before the move is written: the move itself is what changes it
+    // under them on the shared board. The screen's own move to Ship is already saved, so it goes back.
+    const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, await ports.person(projectPath)) : null;
+    if (other !== null) {
+      const undone = back === null || moved.board !== null ? null : moveCardById(board, id, columnNamed(board, back.from));
+      if (undone !== null) ports.write(projectPath, undone, source);
+      return { refused: other };
+    }
+    if (moved.board !== null) ports.write(projectPath, moved.board, source);
     if (entry === 'nothing') return { output: moved.output, ran: entry, started: '' };
     // A ship cuts its branch off origin, so the Ship move is on origin first, the screen's own save of it
     // included: the worktree's board then shows the card where main has it. The ship itself writes no
     // board on the branch (ship-decision-3).
     await ports.published(projectPath);
-    const started = await (entry === 'ship' ? ports.ship : ports.review)({ projectPath, id, returnTo: returnTo(board, id, column, from ?? null), askedFrom });
+    const started = await (entry === 'ship' ? ports.ship : ports.review)({ projectPath, id, returnTo: back, askedFrom });
     // The move stays written: a card refused a ship or a review is still where it was put, and the
     // refusal says why nothing started there.
     if (isRefused(started)) return { refused: `${moved.output}; ${started.refused}` };

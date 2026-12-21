@@ -39,14 +39,17 @@ there, `naeemba on terminal 3`, on a line of its own on the card, as `Worked by`
 in its window, and after the branch in `board list` and `board show`. The board
 is shared through the repository, so this is how one person sees which cards the
 other's agents have. Handing a card to an agent (a ship, `pane run --card`, a
-restore) writes the checkout's git `user.name` as the person, left as it was
-when git has none, and the pane's name as the agent; a review's pane does not,
-since a reviewer is not who the card belongs to. a edits the person on the
-board; `board set <id> --assignee <person> --agent <name>` sets either, an empty
-one clears it, and an agent of main's own work writes `--agent main`. The name
-stays when the card lands, so Done says who did it. A ship of a card another
-person's name is on is refused until the card is in Done or Cancelled, saying
-whose it is and that clearing its assignee lets it ship (board-decision-12).
+restore) writes the checkout's git `user.name` as the person, cleared when git
+has none, and the pane's name as the agent; a review's pane does not, since a
+reviewer is not who the card belongs to. a edits the person on the board;
+`board set <id> --assignee <person> --agent <name>` sets either, an empty one
+clears it, and an agent of main's own work writes `--agent main`. The name stays
+when the card lands, so Done says who did it. A ship of a card another person's
+name is on is refused unless it comes out of Done or Cancelled, saying whose it
+is and that clearing its assignee lets it ship (board-decision-12). The move to
+Ship is refused with it, before it is written; a card the board itself moved
+there goes back. `pane run --card` and a restore take another person's card
+over without asking.
 
 A card also keeps a comment trail. The description is the one field you edit in
 place; everything said about the card as the work goes on is appended to the

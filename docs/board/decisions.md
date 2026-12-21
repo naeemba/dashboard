@@ -509,7 +509,11 @@ compare them the way they compare a branch. A review's pane does not take the
 card over: the reviewer is not whose card it is. Kept on landing, since only
 the Dashboard whose sweep moves the card would clear it and a Done card that
 says who did it is worth reading; a finished card is therefore exempt from the
-refusal, or a stale name would block a reopened card for good.
+refusal, or a stale name would block a reopened card for good. The column judged
+is the one a move into Ship took the card out of, and the move is refused before
+it is written: the move is what changes the card under the other person. Only a
+ship refuses; `pane run --card` and a restore take the card over, as a person
+asking for that pane by name means to.
 
 **Not taken.** A warning rather than a refusal: by the time it is read, the
 second agent is already working. A force flag on `board ship`: clearing the

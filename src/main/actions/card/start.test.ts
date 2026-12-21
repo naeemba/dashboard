@@ -30,12 +30,13 @@ describe('startedBoard', () => {
     expect(startedBoard(boardOnBranch('Todo'), 'gone', 'fix-login')).toBeNull();
   });
 
-  it('writes the worker over whoever was on the card, keeping a person it does not know', () => {
+  it('writes the worker over whoever was on the card, clearing a person it does not know', () => {
     const started = startedBoard(boardOnBranch('Ship'), 'card', 'fix-login', { person: 'Benyamin', agent: 'terminal 3' });
     expect(cardById(started!, 'card')).toMatchObject({ assignee: 'Benyamin', agent: 'terminal 3' });
     const again = startedBoard(started!, 'card', 'fix-login', { person: undefined, agent: 'terminal 4' });
-    expect(cardById(again!, 'card')).toMatchObject({ assignee: 'Benyamin', agent: 'terminal 4' });
-    expect(startedBoard(again!, 'card', 'fix-login', { person: 'Benyamin', agent: 'terminal 4' })).toBeNull();
+    expect(cardById(again!, 'card')?.assignee).toBeUndefined();
+    expect(cardById(again!, 'card')?.agent).toBe('terminal 4');
+    expect(startedBoard(again!, 'card', 'fix-login', { person: undefined, agent: 'terminal 4' })).toBeNull();
   });
 });
 

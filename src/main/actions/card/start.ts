@@ -32,10 +32,11 @@ export function startedBoard(board: Board, id: string, branch: string, worker: W
 }
 
 // The person and the agent written over whoever was there: the pane just given is who works it now.
-// An unknown person leaves the one written alone rather than blanking it.
+// An unknown person clears the one written, which named whoever worked it before this pane, not who
+// works it now. Another person's card is taken over without asking: only a ship refuses it.
 function withWorker(board: Board, card: Card, at: { column: number; card: number }, { person, agent }: Worker): Board {
   let next = board;
-  if (person !== undefined && person !== card.assignee) next = setAssignee(next, at, person).board;
+  if (person !== card.assignee) next = setAssignee(next, at, person).board;
   if (agent !== card.agent) next = setAgent(next, at, agent).board;
   return next;
 }
