@@ -10,7 +10,7 @@ pullRequest: 696
 assignee: benyamin chehrazi
 agent: terminal 4
 createdAt: 2026-12-21T17:10:14.206Z
-updatedAt: 2026-12-21T22:39:00.891Z
+updatedAt: 2026-12-21T22:39:05.498Z
 finishedAt: 2026-12-21T22:39:00.891Z
 ---
 
@@ -28,5 +28,9 @@ After it merges, smokey-shop is set to .worktrees (main does that with project s
 Pull request #696 opened: A project chooses where its worktrees go: projects.yaml worktrees https://github.com/naeemba/dashboard/pull/696
 
 <!-- comment 2026-12-21T22:39:00.806Z -->
+
+Pull request #696 merged: A project chooses where its worktrees go: projects.yaml worktrees https://github.com/naeemba/dashboard/pull/696
+
+<!-- comment 2026-12-21T22:39:05.341Z -->
 
 Pull request #696 merged: A project chooses where its worktrees go: projects.yaml worktrees https://github.com/naeemba/dashboard/pull/696
