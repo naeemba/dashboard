@@ -14,7 +14,6 @@ describe('applySnoozes', () => {
     const snoozes = withSnoozed({}, need(100), NOW);
     const result = applySnoozes(snoozes, [need(100), need(100, 'b')], NOW + SNOOZE_MS - 1);
     expect(result.shown.map((shown) => shown.target)).toEqual([need(100, 'b').target]);
-    expect(result.hidden).toBe(1);
   });
 
   it('wakes it once the hour is up, and forgets the snooze', () => {
@@ -26,7 +25,6 @@ describe('applySnoozes', () => {
   it('wakes it the moment its state changes', () => {
     const result = applySnoozes(withSnoozed({}, need(100), NOW), [need(200)], NOW + 1);
     expect(result.shown).toHaveLength(1);
-    expect(result.hidden).toBe(0);
     expect(result.snoozes).toEqual({});
   });
 

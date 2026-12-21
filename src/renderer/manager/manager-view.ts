@@ -179,7 +179,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   needsNone.className = 'manager-needs-none';
   needsNone.textContent = 'Nothing needs you.';
   const snoozedCount = document.createElement('p');
-  snoozedCount.className = 'manager-needs-none';
+  snoozedCount.className = 'manager-needs-none manager-needs-snoozed';
   needs.append(needsList, needsNone, snoozedCount);
   const activity = createActivity();
   const body = document.createElement('div');
@@ -242,7 +242,6 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   let lastNeedKey: string | null = null;
   let snoozes = parseSnoozes(localStorage.getItem(SNOOZES_KEY));
   let stored = storedSnoozes(snoozes);
-  let snoozedNeeds = 0;
   function paneLine(line: Extract<ManagerLine, { kind: 'pane' }>): HTMLElement {
     const item = document.createElement('li');
     item.className = 'manager-pane';
@@ -308,12 +307,6 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function drawQueue(items: readonly HTMLElement[]): void {
     needsList.replaceChildren(...(items.length > 0 ? [groupHead('need'), ...items] : []));
     needsNone.hidden = items.length > 0;
-    drawSnoozedCount();
-  }
-
-  function drawSnoozedCount(): void {
-    snoozedCount.textContent = `${snoozedNeeds} snoozed · ${options.binding('manager-wake')} shows them`;
-    snoozedCount.hidden = snoozedNeeds === 0;
   }
 
   function keepSnoozes(next: typeof snoozes): void {
@@ -344,7 +337,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf);
     const applied = applySnoozes(snoozes, all, Date.now());
     keepSnoozes(applied.snoozes);
-    snoozedNeeds = applied.hidden;
+    const hidden = all.length - applied.shown.length;
+    snoozedCount.textContent = `${hidden} snoozed · ${options.binding('manager-wake')} shows them`;
+    snoozedCount.hidden = hidden === 0;
     return applied.shown;
   }
 
@@ -552,7 +547,6 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       askReads(rows);
       const fresh = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf)];
       drawPanels(rows, fresh);
-      drawSnoozedCount();
       const refresh = queueRefresh(lines, fresh);
       if (refresh === 'render') return;
       // An agent going quiet puts an item on the queue with nothing else happening, so no other redraw

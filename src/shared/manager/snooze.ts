@@ -1,3 +1,4 @@
+import { isRecord } from '../app/is-record';
 import { needKey, type Need } from './needs-you';
 
 // The snooze key on a Needs you row (manager-decision-4): the row is hidden until its state changes or
@@ -17,26 +18,26 @@ export function withSnoozed(snoozes: Snoozes, need: Need, now: number): Snoozes 
   return { ...snoozes, [needKey(need)]: { since: need.since, until: now + SNOOZE_MS } };
 }
 
-// The needs to show, how many are hidden, and the snoozes to keep. A snooze whose need is not on the
+// The needs to show and the snoozes to keep. A snooze whose need is not on the
 // list now is kept until its hour is up: the boards and pull requests are read after the app starts,
 // and dropping it then would wake everything a restart was meant to keep asleep.
 export function applySnoozes(
   snoozes: Snoozes, needs: readonly Need[], now: number,
-): { shown: Need[]; hidden: number; snoozes: Snoozes } {
+): { shown: Need[]; snoozes: Snoozes } {
   const kept: Record<string, Snooze> = {};
   for (const [key, snooze] of Object.entries(snoozes)) if (now < snooze.until) kept[key] = snooze;
-  const shown = needs.filter((need) => {
+  const shown: Need[] = [];
+  for (const need of needs) {
     const key = needKey(need);
     const snooze = kept[key];
-    if (snooze === undefined) return true;
-    if (snooze.since === null) kept[key] = { since: need.since, until: snooze.until };
-    else if (snooze.since !== need.since) {
+    if (snooze?.since === null) kept[key] = { since: need.since, until: snooze.until };
+    else if (snooze?.since === need.since) continue;
+    else {
       delete kept[key];
-      return true;
+      shown.push(need);
     }
-    return false;
-  });
-  return { shown, hidden: needs.length - shown.length, snoozes: kept };
+  }
+  return { shown, snoozes: kept };
 }
 
 // What is written to disk: only when each wakes, since a `since` means nothing after a restart.
@@ -53,7 +54,7 @@ export function parseSnoozes(stored: string | null): Snoozes {
   catch {
     return {};
   }
-  if (typeof parsed !== 'object' || parsed === null) return {};
+  if (!isRecord(parsed)) return {};
   return Object.fromEntries(Object.entries(parsed).flatMap(([key, until]) => (
     typeof until === 'number' ? [[key, { since: null, until }]] : []
   )));
