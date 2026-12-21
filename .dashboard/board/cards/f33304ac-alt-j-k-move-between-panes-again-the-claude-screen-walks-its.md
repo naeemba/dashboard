@@ -1,12 +1,13 @@
 ---
 id: f33304ac-c15c-4f0e-a76d-a0ee851029b5
 title: Alt+J/K move between panes again; the Claude screen walks its conversation with Alt+Up/Down
-column: Todo
-order: 4
+column: Doing
+order: 1
 priority: medium
 parent: null
+branch: alt-j-k-move-between-panes-again-the-claude
 createdAt: 2026-12-21T13:03:35.793Z
-updatedAt: 2026-12-21T13:03:35.793Z
+updatedAt: 2026-12-21T13:58:44.455Z
 ---
 
 Alt+J/K are bound twice (src/shared/keys/actions.ts): terminal-move-up/down moves between panes, and claude-select-up/down walks the conversation. When a Claude screen has the keyboard the Claude key wins (chatShadow, src/shared/keys/lookup.ts). Main and every worker are Claude screens now, so Alt+J/K never moves between panes from them: you press Alt+J in main to reach the worker below and the highlight moves down main's messages instead (user, 2026-12-21).
