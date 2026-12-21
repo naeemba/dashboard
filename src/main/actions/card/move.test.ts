@@ -142,6 +142,10 @@ describe('card.move', () => {
     await expect(move(done.ports, 'Ship')).resolves.toMatchObject({ ran: 'ship' });
     const doneDragged = fakePorts({}, theirs('Ship'));
     await expect(move(doneDragged.ports, 'Ship', 'user', 'Done')).resolves.toMatchObject({ ran: 'ship' });
+    // Reopened into Todo first, it is open work again under that name (board-decision-12).
+    const reopened = fakePorts({}, theirs('Done'));
+    await move(reopened.ports, 'Todo');
+    await expect(move(reopened.ports, 'Ship')).resolves.toEqual(refused);
   });
 
   it('refuses an unknown card, an unknown column and a board that does not parse, writing nothing', async () => {
