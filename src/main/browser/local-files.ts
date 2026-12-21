@@ -102,8 +102,9 @@ export function localFiles(fetchFile: (url: string) => Promise<Response>, home: 
     // The address a path is served at, granting it, or why it is not served. An address of the scheme
     // already granted, as a file's tab shows it, is served as it is.
     async serve(asked: string): Promise<string | Refused> {
-      if (asked.startsWith(`${LOCAL_SCHEME}:`)) {
-        return grants.has(URL.parse(asked)?.host ?? '') ? asked : { refused: `${asked} was opened before the app last started: open its file again` };
+      const address = URL.parse(asked);
+      if (address?.protocol === `${LOCAL_SCHEME}:`) {
+        return grants.has(address.host) ? asked : { refused: `${asked} was opened before the app last started: open its file again` };
       }
       const whole = wholePath(asked, home) ?? asked;
       const real = await realpath(whole).catch(() => null);

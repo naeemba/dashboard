@@ -59,7 +59,7 @@ export const wholeFiles = (files: readonly string[], home: string, folder: strin
 export const addressWord = (word: string, folder: string, exists: (file: string) => boolean): string => {
   const whole = path.resolve(folder, word);
   if (/^\.\.?([/\\]|$)/.test(word)) return whole;
-  return !/^[a-z][a-z0-9+.-]*:/i.test(word) && !path.isAbsolute(word) && !word.startsWith('~') && exists(whole) ? whole : word;
+  return !/^[a-z][a-z0-9+.-]*:/i.test(word) && wholePath(word, folder) === undefined && exists(whole) ? whole : word;
 };
 
 export const BROWSER_USAGE = `browser — the project's browser tabs, for the agent in this pane
