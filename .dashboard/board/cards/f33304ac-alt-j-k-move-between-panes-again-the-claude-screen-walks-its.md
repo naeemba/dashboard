@@ -8,7 +8,7 @@ parent: null
 branch: alt-j-k-move-between-panes-again-the-claude
 pullRequest: 687
 createdAt: 2026-12-21T13:03:35.793Z
-updatedAt: 2026-12-21T14:03:18.177Z
+updatedAt: 2026-12-21T14:03:40.245Z
 ---
 
 Alt+J/K are bound twice (src/shared/keys/actions.ts): terminal-move-up/down moves between panes, and claude-select-up/down walks the conversation. When a Claude screen has the keyboard the Claude key wins (chatShadow, src/shared/keys/lookup.ts). Main and every worker are Claude screens now, so Alt+J/K never moves between panes from them: you press Alt+J in main to reach the worker below and the highlight moves down main's messages instead (user, 2026-12-21).
@@ -20,5 +20,9 @@ Want:
 - Help dialog rows and blurbs, the which-key strip and docs/keys/README.md updated (keys-rule-2); shortcuts/help tests follow.
 
 <!-- comment 2026-12-21T14:03:18.138Z -->
+
+Pull request #687 opened: Walk the Claude screen's conversation on Alt+Up/Down, leaving Alt+J/K to the panes https://github.com/naeemba/dashboard/pull/687
+
+<!-- comment 2026-12-21T14:03:40.172Z -->
 
 Pull request #687 opened: Walk the Claude screen's conversation on Alt+Up/Down, leaving Alt+J/K to the panes https://github.com/naeemba/dashboard/pull/687
