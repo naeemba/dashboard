@@ -66,7 +66,7 @@ function quoteParts(glyph: IconName, label: string, unit: string, quote: Quote |
 }
 
 function forecastParts(forecast: Forecast | null): Drawn {
-  if (forecast === null) return { line: [], more: [] };
+  if (forecast === null) return { line: [icon('cloud'), '—'], more: [] };
   const line: Child[] = [
     icon(WEATHER_ICONS[forecast.condition]),
     part('markets-label', `${Math.round(forecast.low)}° – ${Math.round(forecast.high)}°C`),

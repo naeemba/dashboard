@@ -24,6 +24,8 @@ Folders: `src/main/markets/`, `src/shared/markets/`, `src/renderer/markets/`.
 - Given the foot line, when it is drawn, then the Persian date reads right to left.
 - Given a source showed an answer, when its next read fails, then it keeps its last good answer on
   the line, marked with a red `!`, and the expanded line names the source and why it failed.
+- Given a source has never answered, when its read fails, then its piece shows `—` with the red `!`
+  and the reason in its tooltip.
 - Given a source is reading, when the line is drawn, then that source's piece is dimmed until the
   answer lands.
 - Given a source was refreshed, when the next scheduled read comes, then it is half an hour after
