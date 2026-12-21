@@ -12,16 +12,18 @@ export const USAGE = `board — the Dashboard board of the project you are in
   board move <id> <column>
   board ship <id> [--first] [--after <card id>] [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
   board review <id>
-  board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--priority <level>] [--notes "<text>"]
+  board set <id> [--title "<text>"] [--branch <name>] [--pull-request <number>] [--assignee <person>] [--agent <name>] [--priority <level>] [--notes "<text>"]
   board comment <id> "<text>"
   board guard            a PreToolUse hook: reads its input on stdin, refuses a hand edit of the board
 
 list leaves out Done and Cancelled unless --all or --column names them. An <id> can be any start of
 one that only one card's id begins with, such as its first eight characters.
 
-Levels: ${PRIORITIES.join(', ')}. An empty --branch or --pull-request clears the field. Any of them
-takes --project <name|aka> to work on that project's board, from ~/.dashboard/projects.yaml, instead
-of the board of the folder you are in.
+Levels: ${PRIORITIES.join(', ')}. An empty --branch, --pull-request, --assignee or --agent clears
+the field. A ship or a pane given to a card's agent sets its assignee (this checkout's git user.name)
+and agent (the pane); a ship of a card someone else's name is on is refused until it is finished.
+Every command takes --project <name|aka> to work on that project's board, from
+~/.dashboard/projects.yaml, instead of the board of the folder you are in.
 
 ship, review and a move into Ship or Review ask the running app, starting it when none answers: a
 move into Ship ships the card to an agent in a worktree, and one into Review starts its review loop.

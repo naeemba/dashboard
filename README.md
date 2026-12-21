@@ -77,7 +77,8 @@ right](docs/screenshots/terminals.png)
   it; its pull request moves the card from then on, and a review runs `/pr-loop` on it. With merging
   on, `dashboard pr land` merges it once CI is green, and starts over when another merge moved the
   base under it; a failed check is printed as the failing tests, each said to be in the diff or
-  not. Agents edit the board only through the `board` command. Enter or a click opens a card's
+  not. A card says who works it, the person and their agent, and another person's card is not
+  shipped. Agents edit the board only through the `board` command. Enter or a click opens a card's
   window, with its subtasks and comments; t renames it.
   [Board](docs/board/README.md), [Ship](docs/ship/README.md)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.

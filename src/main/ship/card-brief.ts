@@ -1,4 +1,4 @@
-import { childrenOf, DOING_COLUMN, flightParts, isColumnNamed, pullRequestLabel, REVIEW_COLUMN, type Board, type Card } from '../../shared/board/board';
+import { assigneeParts, childrenOf, DOING_COLUMN, flightParts, isColumnNamed, pullRequestLabel, REVIEW_COLUMN, type Board, type Card } from '../../shared/board/board';
 import { runBoardCommand } from '../board/board-cli';
 import type { BaseBranch } from '../app/base-branch';
 import { cutAtLastLine } from '../workers/project-brief';
@@ -37,7 +37,7 @@ export function cardBrief(board: Board, cardId: string, base: BaseBranch, inFlig
   const subtasks = childrenOf(board, cardId).map((child) => show(board, child.id));
   const others = inFlight.flatMap(({ column, card, files }) => [
     '',
-    [column, card.priority, card.id, `${card.title}  (${flightParts(card).join(' · ')})`].join('  '),
+    [column, card.priority, card.id, `${card.title}  (${[...flightParts(card), ...assigneeParts(card)].join(' · ')})`].join('  '),
     ...filesOf(card, files, base),
   ]);
   return cut(cardId, [

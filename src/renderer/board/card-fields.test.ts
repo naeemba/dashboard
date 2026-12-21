@@ -46,6 +46,13 @@ describe('cardFields', () => {
     expect(cardFields(board(shipped), shipped, undefined, now)[2]).toEqual({ label: 'Pull request', text: '#9' });
   });
 
+  it('says who is working the card, or the half of it that is known', () => {
+    const worked = card({ assignee: 'naeemba', agent: 'terminal 3' });
+    expect(cardFields(board(worked), worked, undefined, now)[2]).toEqual({ label: 'Worked by', text: 'naeemba on terminal 3' });
+    const byMain = card({ agent: 'main' });
+    expect(cardFields(board(byMain), byMain, undefined, now)[2]).toEqual({ label: 'Worked by', text: 'main' });
+  });
+
   it('ages the card both ways, keeping each stamp for the hover', () => {
     const touched = card({ createdAt: ago(30), updatedAt: ago(2) });
     expect(cardFields(board(touched), touched, undefined, now).slice(2)).toEqual([

@@ -11,7 +11,7 @@ import { realPath } from '../../app/real-path';
 import { bumpsVersion, landsPullRequest, readProjectsFile } from '../../projects/projects-file';
 import { isProjectBoard } from './project-board';
 import { isLinkedWorktree } from '../../board/linked-worktree';
-import { runProgram } from '../../app/git';
+import { gitUserName, runProgram } from '../../app/git';
 import { projectForge } from '../../app/forge';
 import { loopProgressOn, reviewFinished } from '../../ship/review-finished';
 import { pullRequestEnded } from '../../ship/pull-request-ended';
@@ -82,6 +82,8 @@ export function cardActions(main: CardActionsMain): CardActions {
   const read = (projectPath: string) => readBoard(projectPath, false);
   // What a short card id is made whole against (wholeCardIds).
   const board = (projectPath: string) => read(projectPath).board;
+  // Who this Dashboard is on the project's board.
+  const person = gitUserName;
   const projectBoard = (projectPath: string) =>
     isProjectBoard(projectPath, main.worktrees().map((entry) => entry.worktreePath), realPath, isLinkedWorktree);
 
@@ -129,6 +131,7 @@ export function cardActions(main: CardActionsMain): CardActions {
   // Both start through the pane pool, which calls `begin` below when a slot is free.
   const ship = bind(cardShip, {
     board,
+    person,
     slotOf: main.slotOf,
     ship: ({ projectPath, id, title, first, after, returnTo, askedFrom, choice }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo, work: { kind: 'ship', title, choice } }),
   });
@@ -149,7 +152,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     main.log(logged);
     return result.ok ? { output: logged.message } : { refused: result.message };
   }
-  const start = bind(cardStart, { read, board, write: writeShown });
+  const start = bind(cardStart, { read, board, write: writeShown, person });
   const worktreeBranch = (projectPath: string, id: string) => {
     const entry = entryForCard(main.worktrees(), id);
     return entry?.projectPath === projectPath ? entry.branch : undefined;

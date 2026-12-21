@@ -22,6 +22,7 @@ function ship(over: Partial<CardShipPorts> = {}) {
   const asked: unknown[] = [];
   const bound = bind(cardShip, {
     board: boardWithCard,
+    person: async () => 'Benyamin',
     slotOf: () => 2,
     ship: async (input) => { asked.push(input); return { output: 'queued q1, 1st' }; },
     ...over,
@@ -42,6 +43,20 @@ describe('card.ship', () => {
     expect(asked[0]).toMatchObject({ choice: { model: 'opus', effort: 'max', mode: 'plan' } });
     await expect(call({ projectPath: '/work/api', id: 'card', effort: 'huge', source: 'command' }))
       .resolves.toEqual({ refused: 'huge is not an effort: one of low, medium, high, xhigh, max' });
+  });
+
+  it('refuses a card someone else is working until it is finished, and ships one of its own or nobody\'s', async () => {
+    const worked = (assignee: string, column = 0) => () => {
+      const board = emptyBoard();
+      board.columns[column].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee, agent: 'terminal 3' });
+      return board;
+    };
+    await expect(ship({ board: worked('naeemba') }).call({ projectPath: '/work/api', id: 'card' }))
+      .resolves.toEqual({ refused: '"Fix login" is worked by naeemba on terminal 3: ask them, or clear its assignee (a on the board, `board set card --assignee ""`) and ship it again' });
+    await expect(ship({ board: worked('naeemba'), person: async () => undefined }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
+    await expect(ship({ board: worked(' benyamin ') }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
+    const done = emptyBoard().columns.findIndex((column) => column.name === 'Done');
+    await expect(ship({ board: worked('naeemba', done) }).call({ projectPath: '/work/api', id: 'card' })).resolves.toHaveProperty('output');
   });
 
   it('takes a move\'s ship as last in line, holding for nobody', async () => {

@@ -1,4 +1,5 @@
 import {
+  assigneeLabel,
   attachToCardAbove,
   attachmentRing,
   cardAt,
@@ -63,6 +64,7 @@ import {
   commitBranch,
   commitComment,
   commitNotes,
+  commitAssignee,
   commitPullRequest,
   commitTitle,
   initialBoardState,
@@ -134,6 +136,7 @@ const COMMITS: Record<EditableField, (state: BoardState, value: string) => Board
   comment: commitComment,
   branch: commitBranch,
   pullRequest: commitPullRequest,
+  assignee: commitAssignee,
 };
 
 // The card the keys are on. Exported because the manager's board, which stacks several of these in one
@@ -455,6 +458,14 @@ export function createBoardView(options: BoardOptions): BoardView {
       if (flight !== '') {
         item.append(labelled('p', 'board-flight', card.pullRequest === undefined ? 'branch' : 'pullRequest', flight));
       }
+    }
+    // Who is working it: the person whose Dashboard took it and the agent there. The board is shared
+    // through the repository, so this is how one person sees the card the other's agent has.
+    if (selected && editing === 'assignee') {
+      item.append(renderEditor('assignee', card.assignee ?? ''));
+    } else {
+      const assignee = assigneeLabel(card);
+      if (assignee !== undefined) item.append(labelled('p', 'board-assignee', 'assignee', assignee));
     }
     // One segment per child, coloured by the column it is in: finished (isFinishedColumn), not started,
     // or under way.

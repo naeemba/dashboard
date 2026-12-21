@@ -29,19 +29,39 @@ describe('startedBoard', () => {
     expect(columnOf(startedBoard(boardOnBranch('Done'), 'card', 'fix-login'))).toBe('Done');
     expect(startedBoard(boardOnBranch('Todo'), 'gone', 'fix-login')).toBeNull();
   });
+
+  it('writes the worker over whoever was on the card, keeping a person it does not know', () => {
+    const started = startedBoard(boardOnBranch('Ship'), 'card', 'fix-login', { person: 'Benyamin', agent: 'terminal 3' });
+    expect(cardById(started!, 'card')).toMatchObject({ assignee: 'Benyamin', agent: 'terminal 3' });
+    const again = startedBoard(started!, 'card', 'fix-login', { person: undefined, agent: 'terminal 4' });
+    expect(cardById(again!, 'card')).toMatchObject({ assignee: 'Benyamin', agent: 'terminal 4' });
+    expect(startedBoard(again!, 'card', 'fix-login', { person: 'Benyamin', agent: 'terminal 4' })).toBeNull();
+  });
 });
 
 describe('card.start', () => {
   it('writes the started board once, and refuses a start with no branch', async () => {
     const writes: Board[] = [];
     let board = boardOnBranch('Ship');
-    const ports = { read: () => ({ board, brokenFiles: [] }), board: () => board, write: (_projectPath: string, next: Board) => { board = next; writes.push(next); } };
-    const input = { projectPath: '/work/api', id: 'card', branch: 'fix-login' };
+    const ports = {
+      read: () => ({ board, brokenFiles: [] }), board: () => board,
+      write: (_projectPath: string, next: Board) => { board = next; writes.push(next); }, person: async () => 'naeemba',
+    };
+    const input = { projectPath: '/work/api', id: 'card', branch: 'fix-login', agent: null };
     await expect(cardStart.run(ports, input)).resolves.toEqual({ output: 'card card is in Doing on fix-login' });
     await expect(cardStart.run(ports, input)).resolves.toEqual({ output: 'card card is already under way' });
     expect(writes).toHaveLength(1);
     board = boardOnBranch('Done');
     await expect(cardStart.run(ports, input)).resolves.toEqual({ output: 'card card is in Done on fix-login' });
     expect(cardStart.input({ projectPath: '/work/api', id: 'card', branch: ' ' })).toEqual({ refused: 'a started card needs its branch' });
+    expect(cardById(board, 'card')?.assignee).toBeUndefined();
+  });
+
+  it('names this Dashboard\'s person and the pane on a ship, and nobody on a review', async () => {
+    let board = boardOnBranch('Ship');
+    const ports = { read: () => ({ board, brokenFiles: [] }), board: () => board, write: (_projectPath: string, next: Board) => { board = next; }, person: async () => 'naeemba' };
+    await cardStart.run(ports, { projectPath: '/work/api', id: 'card', branch: 'fix-login', agent: 'terminal 2' });
+    expect(cardById(board, 'card')).toMatchObject({ assignee: 'naeemba', agent: 'terminal 2' });
+    expect(cardStart.input({ projectPath: '/work/api', id: 'card', branch: 'b' })).toMatchObject({ agent: null });
   });
 });

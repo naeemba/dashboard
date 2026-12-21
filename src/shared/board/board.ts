@@ -40,6 +40,13 @@ export type Card = {
   // (pull-request-column.ts).
   branch?: string;
   pullRequest?: number;
+  // Who is working the card: the person whose Dashboard took it (their git user.name) and the agent
+  // doing it there (`terminal 3`, `main`). Two flat strings rather than one record, so the merge and
+  // every "nothing changed" check compare them as they compare a branch. Written by the app when it
+  // gives the card's agent a pane (card.start), typed with `board set --assignee/--agent` or `a` on
+  // the board, and kept when the card lands, so a Done card still says who did it (board-decision-12).
+  assignee?: string;
+  agent?: string;
   // The card's comment trail, oldest first, or absent when nothing has been said. Absent rather than
   // an empty list, for the same reason createdAt is absent: a board written before this existed reads
   // as no comments, and writing it back does not grow a field it never had.
@@ -299,6 +306,34 @@ export function setBranch(board: Board, selection: Selection, branch: string | u
 
 export function setPullRequest(board: Board, selection: Selection, pullRequest: number | undefined): Change {
   return editCard(board, selection, { pullRequest });
+}
+
+// branchFrom's rule for both: an empty box clears the field.
+export function setAssignee(board: Board, selection: Selection, assignee: string | undefined): Change {
+  return editCard(board, selection, { assignee });
+}
+
+export function setAgent(board: Board, selection: Selection, agent: string | undefined): Change {
+  return editCard(board, selection, { agent });
+}
+
+// Who is working the card, as every screen and `board list` say it: `naeemba on terminal 3`, or the
+// half that is known, or nothing.
+export function assigneeLabel(card: Card): string | undefined {
+  if (card.assignee !== undefined && card.agent !== undefined) return `${card.assignee} on ${card.agent}`;
+  return card.assignee ?? card.agent;
+}
+
+// The label as a list, for the lines that spread it among other parts.
+export function assigneeParts(card: Card): string[] {
+  const label = assigneeLabel(card);
+  return label === undefined ? [] : [label];
+}
+
+// Whether two names are the same person: git user names are typed by hand on two machines, so case
+// and spaces around them do not count.
+export function samePerson(first: string, second: string): boolean {
+  return first.trim().toLowerCase() === second.trim().toLowerCase();
 }
 
 // What a card has to have to be a card. parseCard drops one written without it, blanking a title

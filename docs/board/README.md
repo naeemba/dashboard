@@ -34,6 +34,20 @@ bar on that parent. A card also carries the branch and pull request its work is
 on, which you type in, and the dates it was written and last changed, which the
 app keeps for you and shows when you open the card.
 
+A card says who is working it: the person whose Dashboard took it and the agent
+there, `naeemba on terminal 3`, on a line of its own on the card, as `Worked by`
+in its window, and after the branch in `board list` and `board show`. The board
+is shared through the repository, so this is how one person sees which cards the
+other's agents have. Handing a card to an agent (a ship, `pane run --card`, a
+restore) writes the checkout's git `user.name` as the person, left as it was
+when git has none, and the pane's name as the agent; a review's pane does not,
+since a reviewer is not who the card belongs to. a edits the person on the
+board; `board set <id> --assignee <person> --agent <name>` sets either, an empty
+one clears it, and an agent of main's own work writes `--agent main`. The name
+stays when the card lands, so Done says who did it. A ship of a card another
+person's name is on is refused until the card is in Done or Cancelled, saying
+whose it is and that clearing its assignee lets it ship (board-decision-12).
+
 A card also keeps a comment trail. The description is the one field you edit in
 place; everything said about the card as the work goes on is appended to the
 trail instead, so an agent recording what it found cannot take out what you
@@ -203,7 +217,7 @@ click on a card moves the selection onto it and opens it, which is what Enter
 does there: a window an editor wide and most of the screen tall. Under the title
 is a block of labelled fields: the column, the priority as a coloured chip, the
 branch in full, the pull request with its glyph's words (checks running, merged),
-the parent card, and when it was created and edited, exact on hover. Then its
+who is working it, the parent card, and when it was created and edited, exact on hover. Then its
 notes, its subtasks, and its comment trail oldest first, each comment with its
 time. Notes and comments are drawn as Markdown by the chat's own renderer, so a
 list, a code block, a link or an rtl box reads as it does in the chat. The arrows

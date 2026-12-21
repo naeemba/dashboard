@@ -10,6 +10,7 @@ import {
   hasSubtasks,
   pullRequestFrom,
   renameCard,
+  setAssignee,
   setBranch,
   setNotes,
   setPullRequest,
@@ -207,4 +208,12 @@ export function commitPullRequest(state: BoardState, text: string): BoardState {
   const read = pullRequestFrom(text);
   if ('refused' in read || read.pullRequest === current) return state;
   return applyChange(state, setPullRequest(state.board, state.selection, read.pullRequest));
+}
+
+// The person working the card, typed by hand: the branch's rule, an empty box clears it. The agent is
+// left as it is, the way `board set --assignee` leaves it.
+export function commitAssignee(state: BoardState, assignee: string): BoardState {
+  const next = branchFrom(assignee);
+  if ((next ?? '') === (cardAt(state.board, state.selection)?.assignee ?? '')) return state;
+  return applyChange(state, setAssignee(state.board, state.selection, next));
 }

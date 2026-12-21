@@ -5,6 +5,7 @@ import {
   applyAutomaticChange,
   applyChange,
   boardIsBusy,
+  commitAssignee,
   commitBranch,
   commitComment,
   commitNotes,
@@ -295,6 +296,19 @@ describe('commitBranch', () => {
     // the same board would have spent one.
     const branchless = state(board(['a']), first);
     expect(commitBranch(branchless, '')).toBe(branchless);
+  });
+});
+
+describe('commitAssignee', () => {
+  const first = { column: 0, card: 0 };
+
+  it('puts the person on the card, clears them on an empty box, and is no change when they are the same', () => {
+    const named = commitAssignee(state(board(['a']), first), ' naeemba ');
+    expect(named.board.columns[0].cards[0].assignee).toBe('naeemba');
+    expect(commitAssignee(named, 'naeemba')).toBe(named);
+    expect(commitAssignee(named, '').board.columns[0].cards[0].assignee).toBe(undefined);
+    const nobody = state(board(['a']), first);
+    expect(commitAssignee(nobody, ' ')).toBe(nobody);
   });
 });
 

@@ -7,13 +7,14 @@ import {
   DollarSign, Droplet, Eye, File, FileArchive, FileBraces, FileCheck, FileCode, FileCog, FileImage, FileKey, FileLock, FilePen,
   FileTerminal, FileText, Folder, FolderOpen, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
   Info, ListOrdered, MessageSquare, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Settings, Square, SquareCheck, SquareTerminal, Sun,
-  Terminal, Trees, X,
+  Terminal, Trees, User, X,
   type IconNode,
 } from 'lucide';
 import { BACKLOG_COLUMN, CANCELLED_COLUMN, DONE_COLUMN, REVIEW_COLUMN, SHIP_COLUMN, TODO_COLUMN } from '../../shared/board/board';
 import type { Mode } from '../../shared/keys/modes';
 
 const ICONS = {
+  assignee: User,
   back: ArrowLeft,
   backlog: Inbox,
   bitcoin: Bitcoin,

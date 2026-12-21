@@ -492,3 +492,27 @@ to 5 ms and a write that changes one card to 11 ms. A `board` command, a new
 process, pays the cold cost once. The release notes read a ref's cards with one
 `git show` per card, 1.2 s for 635 cards in a job that runs twice per release:
 left as it is.
+
+## board-decision-12: A card names who works it, kept when it lands; another person's ship is refused
+
+**A card carries `assignee`, the person whose Dashboard took it (the checkout's
+git `user.name`), and `agent`, the pane working it there, written when the app
+hands the card to an agent and kept when the card lands. A ship of a card whose
+person is not this Dashboard's is refused until the card is in Done or
+Cancelled.** The board is shared through the repository, and two people's
+Dashboards each ship from it: nothing said which cards the other's agents had,
+so the same card could be shipped twice and one of the two worktrees thrown
+away. Git's own name is what both machines already have, per repository when
+one is set apart, so there is no setting of the app's own. Two flat fields
+rather than one record, so the card merge and the "nothing changed" checks
+compare them the way they compare a branch. A review's pane does not take the
+card over: the reviewer is not whose card it is. Kept on landing, since only
+the Dashboard whose sweep moves the card would clear it and a Done card that
+says who did it is worth reading; a finished card is therefore exempt from the
+refusal, or a stale name would block a reopened card for good.
+
+**Not taken.** A warning rather than a refusal: by the time it is read, the
+second agent is already working. A force flag on `board ship`: clearing the
+assignee with `a` or `board set --assignee ""` is the same step, and it leaves
+the card saying the name changed. Clearing on landing: Done would forget who
+did each card, for no gain the exemption does not already give.
