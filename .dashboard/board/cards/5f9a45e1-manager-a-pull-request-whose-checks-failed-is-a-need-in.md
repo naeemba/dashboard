@@ -1,0 +1,14 @@
+---
+id: 5f9a45e1-5f96-4616-b841-d554e5aab214
+title: 'Manager: a pull request whose checks failed is a need in "Needs you"'
+column: Todo
+order: 8
+priority: medium
+parent: null
+createdAt: 2026-12-21T13:20:58.864Z
+updatedAt: 2026-12-21T13:20:58.864Z
+---
+
+Card 4 of the manager redesign (research on card a6f82c29). The user decided 2026-12-21 that a PR ready to merge is NOT a need (merges go through main); only failed checks are.
+
+Want: a card's pull request whose checks failed shows in Needs you with its project, number, title and age, oldest first with the rest; Enter goes to the card's pane if one works it, else opens the pull request. From the statuses the pull request sweep already holds (statusCheckRollup), no new `gh` calls. It leaves the list once the checks pass or the PR closes. The rule in the needs module with a test (workflow-rule-2). Ships right before the snooze card, so a red PR left on purpose can be snoozed. Docs: docs/manager/README.md.
