@@ -8,7 +8,7 @@ parent: null
 branch: a-card-says-who-is-working-on-it-the-person
 pullRequest: 689
 createdAt: 2026-12-21T14:16:35.571Z
-updatedAt: 2026-12-21T15:11:41.955Z
+updatedAt: 2026-12-21T15:12:19.996Z
 finishedAt: 2026-12-21T15:11:41.955Z
 ---
 
@@ -28,5 +28,9 @@ Pull request #689 opened: A card says who is working it: the person and their ag
 Pull request #689 opened: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
 
 <!-- comment 2026-12-21T15:11:41.891Z -->
+
+Pull request #689 merged: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
+
+<!-- comment 2026-12-21T15:12:19.953Z -->
 
 Pull request #689 merged: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
