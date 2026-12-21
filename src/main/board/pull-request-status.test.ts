@@ -81,9 +81,9 @@ describe('pullRequestStatuses', () => {
       { branch: 'quiet', pullRequest: 14 },
     );
     expect(statuses.of('/p', board)).toEqual({
-      'card-0': { status: 'approved', url, since: 5 },
+      'card-0': { status: 'approved', url, since: 5, turned: false },
       'card-2': { status: 'merged', url: null },
-      'card-4': { status: null, url, since: 5 },
+      'card-4': { status: null, url, since: 5, turned: false },
     });
   });
 
@@ -96,9 +96,24 @@ describe('pullRequestStatuses', () => {
     now = 2;
     statuses.record('/p', 'fix-login', { status: 'failed', url });
     const board = boardOf({ branch: 'fix-login', pullRequest: 12 });
-    expect(statuses.of('/p', board)).toEqual({ 'card-0': { status: 'failed', url, since: 1 } });
+    expect(statuses.of('/p', board)).toEqual({ 'card-0': { status: 'failed', url, since: 1, turned: false } });
     statuses.record('/p', 'fix-login', { status: 'running', url });
     expect(statuses.of('/p', board)['card-0'].since).toBe(2);
+  });
+
+  // After a restart every open pull request is found at the first sweep; only a later change is news.
+  it('says a status turned only when an earlier sweep saw the branch', () => {
+    const statuses = pullRequestStatuses(() => 1);
+    const url = 'https://github.com/o/r/pull/12';
+    const board = boardOf({ branch: 'fix-login', pullRequest: 12 }, { branch: 'new', pullRequest: 13 });
+    statuses.record('/p', 'fix-login', { status: 'failed', url });
+    statuses.record('/p', 'new', null);
+    statuses.record('/p', 'new', { status: 'running', url });
+    expect(statuses.of('/p', board)['card-0'].turned).toBe(false);
+    expect(statuses.of('/p', board)['card-1'].turned).toBe(true);
+    statuses.record('/p', 'fix-login', { status: 'running', url });
+    statuses.record('/p', 'fix-login', { status: 'running', url });
+    expect(statuses.of('/p', board)['card-0'].turned).toBe(true);
   });
 });
 

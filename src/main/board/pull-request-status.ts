@@ -71,9 +71,12 @@ export function pullRequestStatuses(now = Date.now): PullRequestStatuses {
   const key = (projectPath: string, branch: string) => `${projectPath}\0${branch}`;
   return {
     record(projectPath, branch, pull) {
+      const seen = known.has(key(projectPath, branch));
       const before = known.get(key(projectPath, branch)) ?? null;
-      const since = before !== null && before.status === pull?.status ? before.since : now();
-      known.set(key(projectPath, branch), pull && { ...pull, since });
+      const same = before !== null && before.status === pull?.status;
+      const since = same ? before.since : now();
+      const turned = same ? before.turned : seen;
+      known.set(key(projectPath, branch), pull && { ...pull, since, turned });
       return before?.status !== pull?.status || before?.url !== pull?.url;
     },
     of(projectPath, board) {

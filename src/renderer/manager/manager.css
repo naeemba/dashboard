@@ -135,8 +135,12 @@
 /* A project row is a heading for the lines under it, so it gets more room than they do, and a rule
    above every project but the first to show where one project's lines end and the next begin. */
 .manager-list li.manager-project {
+  display: grid;
+  grid-template-columns: auto minmax(4rem, 1fr) 6rem 16rem minmax(7rem, 1fr) 8rem minmax(0, 11rem);
+  column-gap: 12px;
   padding-top: 8px;
   padding-bottom: 8px;
+  white-space: nowrap;
 }
 
 .manager-list li.manager-project:not(:first-child) {
@@ -148,20 +152,68 @@
   font-weight: 600;
 }
 
+/* A project is one line in fixed columns: its workers, its three card counts, its pull requests, the
+   five hours' tokens and its last event, each starting where the row above starts it so the list reads
+   down as a table. The name gives way before the pull requests, which keep room for two even on the
+   default window and list red first, so a red one is cut only behind two others. The last event takes
+   its width before either and gives it up only on a window narrower than the default, so the row ends
+   in an ellipsis there instead of running past the panel. */
+.manager-project > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manager-workers,
+.manager-pull-requests {
+  display: flex;
+  gap: 8px;
+}
+
+.manager-worker-working {
+  color: var(--green);
+}
+
+.manager-worker-asking {
+  color: var(--yellow);
+}
+
+.manager-worker-paused {
+  color: var(--blue);
+}
+
+.manager-worker-idle,
+.manager-last-event {
+  opacity: 0.6;
+}
+
+.manager-pull-request[data-status="failed"] {
+  color: var(--red);
+}
+
+.manager-pull-request[data-status="approved"],
+.manager-pull-request[data-status="mergeable"] {
+  color: var(--green);
+}
+
+.manager-pull-request[data-status="running"] {
+  color: var(--yellow);
+}
+
 /* What a pane printed was laid out on a terminal, so it is shown in the terminal's face. */
 .view-manager .manager-tail,
 .view-manager .manager-last-printed {
   font: 12px var(--mono-font);
 }
 
-/* A project's board, a pill per column. */
+/* A project's Todo, Doing and Review, a pill each; one with nothing in it fades. */
 .manager-chips {
   display: flex;
-  flex: 0 1 auto;
   gap: 4px;
-  min-width: 0;
-  padding-left: 12px;
-  overflow: hidden;
+}
+
+.manager-chip-empty {
+  opacity: 0.4;
 }
 
 .manager-chip {
@@ -197,11 +249,6 @@
 
 .manager-chip[data-column="ship"] {
   background: color-mix(in srgb, var(--magenta) 22%, transparent);
-}
-
-.manager-summary.attention {
-  color: var(--yellow);
-  opacity: 1;
 }
 
 /* The rows under a project, and the names of their columns. Each group is one grid, repeated on every
@@ -391,23 +438,17 @@
   color: var(--red);
 }
 
-/* A project's three figures with their names, at the end of its row. */
-.manager-figures {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 16px;
-  padding-left: 16px;
-}
-
+/* A project's figure with its name. */
 .manager-figure {
   display: flex;
   gap: 6px;
   align-items: baseline;
 }
 
-/* A project nothing was spent on has empty figures; its names go with them. */
+/* A project nothing was spent on has an empty figure; its name goes with it, keeping its cell so the
+   last event stays in its column. */
 .manager-figure:has(> .manager-tokens:empty) {
-  display: none;
+  visibility: hidden;
 }
 
 .manager-figure-name {
@@ -458,8 +499,9 @@
 .manager-overview[hidden],
 .manager-body[hidden],
 .manager-chips[hidden],
+.manager-workers[hidden],
+.manager-pull-requests[hidden],
 .manager-worktree-names[hidden],
-.manager-figures[hidden],
 .manager-figure[hidden],
 .manager-activity-detail[hidden] {
   display: none;

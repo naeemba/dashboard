@@ -185,7 +185,9 @@ mergeable, ◆ merged, in that order of what wins. An open pull request conflict
 review shows none. The glyph is held in memory with the pull request's address, which the card's
 window links, not written on the card, so a restart shows none until the next check; merged is read
 from the card's merge line, since a merged card is never asked about again. It also keeps when that
-status was first seen, which the manager's Needs you ages a red pull request from; `board:peek`
+status was first seen, which the manager's Needs you ages a red pull request from, and whether it
+turned while the app watched rather than being found at the first check after a restart, which the
+manager's last event reads; `board:peek`
 answers the glyphs beside the board for it. `gh` missing, logged out or offline moves nothing and
 writes nothing, and logs one warning per project (`board` kind) until a check goes through. A board
 shown again within 30 seconds of the last check asks nothing.

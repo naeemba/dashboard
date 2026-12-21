@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   dailyTotals, FIVE_HOURS, formatTokens, NO_USAGE, paneTokens, projectTokens, ranInProject, retainFrom, snapshotOf,
-  TOKEN_COLUMNS, tokensOf,
+  tokensOf,
   totalsOf, usageDiffers, weekStart, type FileUsage,
 } from './usage';
 
@@ -114,18 +114,12 @@ describe('what a figure worth nought prints', () => {
     expect(paneTokens(9_200)).toBe('9.2K');
   });
 
-  it('prints nothing for a project never worked on, rather than three noughts', () => {
-    expect(projectTokens({ fiveHours: 0, week: 0, allTime: 0 })).toEqual(['', '', '']);
+  it('prints nothing for a project never worked on, rather than a nought', () => {
+    expect(projectTokens({ fiveHours: 0, week: 0, allTime: 0 })).toBe('');
   });
 
-  it('keeps a quiet week beside a busy history, since all time is what says it is worth a row', () => {
-    expect(projectTokens({ fiveHours: 0, week: 0, allTime: 2e9 })).toEqual(['0', '0', '2B']);
-  });
-
-  // The row keeps its columns whatever it has to print in them, or a quiet project draws a row of a
-  // different shape to the ones above it and the list stops being columns at all.
-  it('gives a project a figure for every column there is a name for', () => {
-    expect(projectTokens({ fiveHours: 1, week: 2, allTime: 3 })).toHaveLength(TOKEN_COLUMNS.length);
+  it('prints a quiet five hours on a busy history, since all time is what says it is worth a figure', () => {
+    expect(projectTokens({ fiveHours: 0, week: 0, allTime: 2e9 })).toBe('0');
   });
 });
 

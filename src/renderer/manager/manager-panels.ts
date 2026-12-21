@@ -1,5 +1,6 @@
 import { relativeAge } from '../../shared/app/age';
-import type { ActivityEntry, ColumnCount } from './board-summary';
+import type { ActivityEntry } from './board-summary';
+import type { ColumnCount } from './fleet-row';
 import type { ManagerRow } from '../../shared/manager/manager';
 import type { Dirtiness } from './manager-reads';
 import { formatTokens } from '../../shared/usage/usage';
@@ -22,6 +23,7 @@ function columnChip(name: string, count?: number): HTMLElement {
     chip.textContent = name;
     return chip;
   }
+  chip.classList.toggle('manager-chip-empty', count === 0);
   const figure = document.createElement('b');
   figure.textContent = `${count}`;
   chip.append(figure, ` ${name}`);

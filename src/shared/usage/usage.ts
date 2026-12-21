@@ -219,22 +219,10 @@ export function usageDiffers(previous: UsageSnapshot, next: UsageSnapshot): bool
   return JSON.stringify(previous) !== JSON.stringify(next);
 }
 
-// The name printed in front of each of a project's three figures. Beside the function that prints
-// them, so a fourth window added below is a figure with a name on it rather than a fourth unlabelled
-// number — the test beside this file fails if the two lists stop matching.
-export const TOKEN_COLUMNS = ['5 hours', 'this week', 'all time'] as const;
-
-// The three figures a project row prints: the five-hour window, the week and all time, soonest to
-// widest, so the number that moves while you watch is nearest the rest of the row.
-//
-// One string per column rather than the three joined into one. Joined, they are three numbers of
-// different widths in a single box — `40.9M  774M  3.1B` over `466.1M  2.4B  8B` — and nothing down
-// the list lines up, so there is no column to read and no place to put a name. Always three, even for
-// a project nothing has been spent on: the row keeps its columns and prints nothing in them, rather
-// than three noughts or a row that has lost its shape.
-export function projectTokens(totals: Totals): string[] {
-  if (totals.allTime === 0) return TOKEN_COLUMNS.map(() => '');
-  return [totals.fiveHours, totals.week, totals.allTime].map(formatTokens);
+// The five-hour figure a project row prints. Nothing for a project nothing has ever been spent on,
+// rather than a nought; a quiet five hours on a busy history is a `0` worth reading.
+export function projectTokens(totals: Totals): string {
+  return totals.allTime === 0 ? '' : formatTokens(totals.fiveHours);
 }
 
 // The one figure a pane prints, and the other half of the same rule: nought is printed as nothing at

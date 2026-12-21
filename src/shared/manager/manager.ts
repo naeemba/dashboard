@@ -8,7 +8,7 @@ import { isRinging, type Bell } from '../panes/waiting';
 import { orderedWorktrees } from '../ship/worktree-rows';
 import type { MemorySnapshot, PaneMemory } from '../processes/scope-memory';
 import type { OpenProjects, Project, WorktreeEntry } from '../app/bridge';
-import type { DispatchedWorker } from '../workers/worker-roster';
+import type { DispatchedWorker, WorkerStatus } from '../workers/worker-roster';
 
 // What a removal needs to know: what to call the worktree in the question, and where it is. A record
 // has all four; a worktree the manager found through git is named by its folder.
@@ -122,6 +122,9 @@ export type PaneSummary = {
   // When main's stall watch says its worker went silent, or null when it is not stalled: main's
   // roster, never the pane's output, which a spinner keeps fresh (workers-decision-13).
   silentSince: number | null;
+  // What main's roster says of the worker a main dispatched into this pane, or null for a pane no main
+  // ran: main itself, a shell.
+  worker: WorkerStatus | null;
   // What the agent in this pane has cost so far, or nought for a pane running no agent at all — which
   // is most of them, and which the row prints nothing for.
   tokens: number;
@@ -216,9 +219,7 @@ export function managerRows(
   memory: MemorySnapshot = {},
   workers: readonly DispatchedWorker[] = [],
 ): ManagerRow[] {
-  const stalled = new Map(workers.flatMap((worker) => (
-    worker.silentSince === undefined ? [] : [[worker.id, worker.silentSince] as const]
-  )));
+  const roster = new Map(workers.map((worker) => [worker.id, worker]));
   return pages.map((page) => ({
     slot: page.slot,
     name: page.project.name,
@@ -233,7 +234,8 @@ export function managerRows(
         state: paneState(pane),
         answers: pane.answers,
         lastPrintedAt: pane.lastPrintedAt,
-        silentSince: stalled.get(id) ?? null,
+        silentSince: roster.get(id)?.silentSince ?? null,
+        worker: roster.get(id)?.status ?? null,
         tokens: usage.panes[id] ?? 0,
         memory: memory[id],
         tail: () => pane.tail(),
