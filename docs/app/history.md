@@ -63,3 +63,6 @@ One line per merged change: date and why.
 - 2026-12-14 — gh, glab and git run from main on the login shell's PATH: started from the Dock the
   app's PATH has no Homebrew, so gh failed with `spawn gh ENOENT`, no pull request was checked and
   no card moved
+- 2026-12-21 — Say when the login shell's PATH has no node: a `.zshrc` that loaded fnm through
+  zsh-defer left it off, and the MCP server, the hooks and the commands all failed with nothing
+  saying why
