@@ -129,7 +129,7 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
 
   // What the agent in the pane is doing, main's worker or not, for the drawer's session dots; a pane
   // whose agent has ended is idle.
-  const statusOf = (id: string): WorkerStatus => paneStatus(id, ports.agentIn(id)).status;
+  const statusOf = (id: string): WorkerStatus => (ports.agentIn(id) ? paneStatus(id, true).status : 'idle');
 
   return { paneHead, report, status, list, workers, statusOf };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, isDotted, landedHighlight, revealedFolders, rowIndexOf, rowLook,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, isDotted, landedHighlight, refreshDraws, revealedFolders, rowIndexOf, rowKey, rowLook,
   rowName, sessionDetail, showsNotice, toggledFolders, treeStep, type DrawerRow,
 } from './drawer-rows';
 import type { ListedSession } from '../../shared/drawer/drawer';
@@ -194,6 +194,27 @@ describe('rowIndexOf', () => {
     expect(rowIndexOf(tree, 'docs/decisions.md')).toBe(1);
     expect(rowIndexOf(tree, 'out')).toBe(2);
     expect(rowIndexOf(tree, 'src/main.ts')).toBe(-1);
+  });
+});
+
+describe('a session list read again', () => {
+  const older = { ...session('older'), id: 'older' };
+  const newer = { ...session('newer'), id: 'newer' };
+
+  it('keeps the highlight on the same session once a newer one moves it down', () => {
+    const before = drawerRows('sessions', [], none, { rows: [older], more: false }, '', PROJECT);
+    const after = drawerRows('sessions', [], none, { rows: [newer, older], more: false }, '', PROJECT);
+    expect(landedHighlight(after, rowKey(before[0]), 0)).toEqual({ highlighted: 1, found: true });
+    expect(rowIndexOf(after, 'newer')).toBe(0);
+  });
+
+  it('is drawn only while Sessions shows, no later load replaced it, and something changed', () => {
+    const drawn = { rows: [older], more: false };
+    const changed = { rows: [{ ...older, state: 'working' as const }], more: false };
+    expect(refreshDraws(true, false, changed, drawn)).toBe(true);
+    expect(refreshDraws(true, false, { rows: [older], more: false }, drawn)).toBe(false);
+    expect(refreshDraws(false, false, changed, drawn)).toBe(false);
+    expect(refreshDraws(true, true, changed, drawn)).toBe(false);
   });
 });
 

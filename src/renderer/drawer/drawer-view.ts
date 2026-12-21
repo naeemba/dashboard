@@ -17,7 +17,7 @@ import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, rowLook, rowName, sessionDetail,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, refreshDraws, revealedFolders, rowEntry, rowKey, rowLook, rowName, sessionDetail,
   showsNotice, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
@@ -261,17 +261,17 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     }
   }
 
-  // The sessions read again as a pane's state changes, so each dot follows its session; drawn only
-  // when something changed, so a sweep with nothing new does not pull the list back to the highlight.
-  // A failed read leaves the dots as they were: the next change reads them again.
+  // The sessions read again as a pane's state changes, so each dot follows its session, drawn as
+  // refreshDraws says with the highlight on the same session. A failed read leaves the dots as they
+  // were: the next change reads them again.
   followRoster(ports.bridge, () => {
     const page = shownFor;
     if (page === null || tool !== 'sessions') return;
-    const ticket = ++sessionLoads;
+    const ticket = sessionLoads;
     ports.bridge.listSessions(page.project.path, count).then((next) => {
-      if (ticket !== sessionLoads || JSON.stringify(next) === JSON.stringify(sessions)) return;
+      if (!refreshDraws(tool === 'sessions', ticket !== sessionLoads, next, sessions)) return;
       sessions = next;
-      draw();
+      draw(rowKey(rows[highlighted]));
     }, () => undefined);
   });
 
