@@ -16,6 +16,12 @@ export const LOCAL_SCHEME = 'dashboard-file';
 const PAGE = /\.html?$/i;
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
 
+// A disk's root, the home folder or a folder above it: a page's grant there would reach every file in
+// home, or on that disk.
+export function tooWideForAPage(folder: string, home: string): boolean {
+  return folder === path.parse(folder).root || isInside(home, folder);
+}
+
 // What an address names on this disk, as typed: a file: URL, or a path whole from the root or `~`
 // (the browser command makes a relative one whole first). Null for anything else, which is an address.
 export function localPath(typed: string): string | null {
@@ -102,7 +108,7 @@ export function localFiles(fetchFile: (url: string) => Promise<Response>, home: 
       const name = encodeURIComponent(path.basename(real));
       if (found.isFile() && PAGE.test(real)) {
         // Only a page's grant is its whole folder, so only a page there would read every file in it.
-        if (folder === path.parse(folder).root || isInside(await realpath(home).catch(() => home), folder)) {
+        if (tooWideForAPage(folder, await realpath(home).catch(() => home))) {
           return { refused: `${asked} would share all of ${folder}: open a folder inside it` };
         }
         return `${LOCAL_SCHEME}://${grant(folder, 'page')}/${name}`;

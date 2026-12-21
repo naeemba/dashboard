@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
-import { galleryPage, localFiles, localPath, sameGrant } from './local-files';
+import { galleryPage, localFiles, localPath, sameGrant, tooWideForAPage } from './local-files';
 
 // A file's bytes as net.fetch would answer them: here, the path it was asked for.
 const fetchFile = async (url: string): Promise<Response> => new Response(fileURLToPath(url));
@@ -63,6 +63,15 @@ describe('sameGrant', () => {
     expect(sameGrant('dashboard-file://g1/b.html', 'https://g1/a.html')).toBe(false);
     expect(sameGrant('https://g1/b.html', 'https://g1/a.html')).toBe(false);
     expect(sameGrant('dashboard-file://g1/b.html', '')).toBe(false);
+  });
+});
+
+describe('tooWideForAPage', () => {
+  it("holds a disk's root, home and a folder above it, never a folder inside home", () => {
+    expect(tooWideForAPage(path.parse(root).root, qa)).toBe(true);
+    expect(tooWideForAPage(root, root)).toBe(true);
+    expect(tooWideForAPage(root, qa)).toBe(true);
+    expect(tooWideForAPage(qa, root)).toBe(false);
   });
 });
 
@@ -145,6 +154,7 @@ describe('localFiles', () => {
 
   it('never grants a page the home folder whole, while an image or a gallery there serves only images', async () => {
     expect(await files.serve(path.join(root, 'page.html'))).toMatchObject({ refused: expect.stringContaining('would share all of') });
+    expect(await localFiles(fetchFile, qa).serve(path.join(root, 'page.html'))).toMatchObject({ refused: expect.stringContaining('would share all of') });
     const image = await served(path.join(root, 'home.png'));
     expect((await body(new URL('home.png', image).href)).status).toBe(200);
     expect((await body(new URL('page.html', image).href)).status).toBe(404);
