@@ -87,8 +87,8 @@ export type FleetEvent = { kind: string; at: number };
 
 const PANE_EVENTS = { waiting: 'asked', exited: 'exited' } as const;
 
-// The newest of what the app has a time for: a card changed, a pull request's status turned, a
-// worker's pane asked or died, a worker went silent. A pane printing is not one: a spinner prints
+// The newest of what the app has a time for: a card changed, a pull request's status turned while
+// the app watched, a worker's pane asked or died, a worker went silent. A pane printing is not one: a spinner prints
 // every second and would be every project's last event.
 export function lastEvent(
   panes: readonly PaneSummary[], board: Board | undefined, pulls: Readonly<Record<string, PullRequestShown>>,
@@ -99,10 +99,10 @@ export function lastEvent(
       return at === undefined ? [] : [{ kind: `card in ${column.name}`, at }];
     })),
     ...Object.values(pulls).flatMap((pull) => (
-      pull.status === null || pull.since === undefined ? [] : [{ kind: PULL_REQUEST_WORDS[pull.status], at: pull.since }]
+      pull.status === null || !pull.turned || pull.since === undefined ? [] : [{ kind: PULL_REQUEST_WORDS[pull.status], at: pull.since }]
     )),
     ...panes.flatMap((pane): FleetEvent[] => [
-      ...(pane.state !== 'quiet' && pane.lastPrintedAt > 0 ? [{ kind: PANE_EVENTS[pane.state], at: pane.lastPrintedAt }] : []),
+      ...(pane.worker !== null && pane.state !== 'quiet' && pane.lastPrintedAt > 0 ? [{ kind: PANE_EVENTS[pane.state], at: pane.lastPrintedAt }] : []),
       ...(pane.silentSince === null ? [] : [{ kind: 'stalled', at: pane.silentSince }]),
     ]),
   ];

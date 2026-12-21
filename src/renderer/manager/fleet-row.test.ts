@@ -101,12 +101,27 @@ describe('lastEvent', () => {
 
   it('takes the newest of a card change, a pull request turning, a pane asking or dying and a stall', () => {
     const cards = board({ Review: [card('a', { updatedAt: new Date(1_000).toISOString() })] });
-    const pulls: Record<string, PullRequestShown> = { a: { status: 'failed', url: 'u', since: 2_000 } };
+    const pulls: Record<string, PullRequestShown> = { a: { status: 'failed', url: 'u', since: 2_000, turned: true } };
     expect(lastEvent([], cards, {})).toEqual({ kind: 'card in Review', at: 1_000 });
     expect(lastEvent([], cards, pulls)).toEqual({ kind: 'checks failed', at: 2_000 });
-    expect(lastEvent([pane({ state: 'waiting', lastPrintedAt: 3_000 })], cards, pulls)).toEqual({ kind: 'asked', at: 3_000 });
-    expect(lastEvent([pane({ state: 'exited', lastPrintedAt: 3_000 })], cards, pulls)).toEqual({ kind: 'exited', at: 3_000 });
+    expect(lastEvent([pane({ worker: 'working', state: 'waiting', lastPrintedAt: 3_000 })], cards, pulls))
+      .toEqual({ kind: 'asked', at: 3_000 });
+    expect(lastEvent([pane({ worker: 'done', state: 'exited', lastPrintedAt: 3_000 })], cards, pulls))
+      .toEqual({ kind: 'exited', at: 3_000 });
     expect(lastEvent([pane({ silentSince: 4_000 })], cards, pulls)).toEqual({ kind: 'stalled', at: 4_000 });
+  });
+
+  // After a restart main finds every open pull request at once; finding one is not its status turning.
+  it('does not count a pull request status main found rather than saw turn', () => {
+    const cards = board({ Review: [card('a', { updatedAt: new Date(1_000).toISOString() })] });
+    expect(lastEvent([], cards, { a: { status: 'failed', url: 'u', since: 2_000, turned: false } }))
+      .toEqual({ kind: 'card in Review', at: 1_000 });
+  });
+
+  // Main finishing a turn, or a shell exiting, is no worker doing anything.
+  it('does not count a pane no main dispatched asking or exiting', () => {
+    expect(lastEvent([pane({ state: 'waiting', lastPrintedAt: 3_000 }), pane({ state: 'exited', lastPrintedAt: 3_000 })], undefined, {}))
+      .toBeNull();
   });
 
   // A spinner prints every second, and would make every project's last event `just now`.
