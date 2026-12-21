@@ -62,18 +62,31 @@ says how long ago it printed, which is how you spot the one that has been quiet
 since this morning. For main and a worker drawn as a Claude screen that is when
 its session last sent anything, not its hidden shell, and it is the same clock
 Needs you reads to order its question among the rest.
-A pane that wants nothing shows no status at all; a project none of whose panes
-wants anything says nothing waiting. The terminals and the worktrees under a
-project each have their column names above them.
+A pane that wants nothing shows no status at all. The terminals and the
+worktrees under a project each have their column names above them.
 
-Every project also carries three token figures at the end of its row, each with
-its name: the last five hours, this week counting from Monday, and all time. A
-pane running a Claude Code agent carries what that agent has cost, in its Tokens
-column. They are read out of Claude Code's own logs on this machine and refresh
-every half minute. A first reading with nothing saved goes through every log
-there is, so with years of them the figures can take twenty seconds to appear;
-later launches start from the counts saved last time and read only the logs
-that changed. The panes and typing do not wait for it.
+Each project is one line, its cells in fixed columns so seven projects read
+down as a table (manager-decision-5, `fleet-row.ts`):
+
+- its workers, the panes a main dispatched, one glyph each: ● working (stalled
+  too), ? asking (a question on its screen, or its hooks blocked), ◐ paused
+  (waiting on its own tasks, or the usage limit), ○ idle (done, or its agent
+  gone);
+- its Todo, Doing and Review counts, a pill each, faded at nought; a subtask
+  in its parent's column is not counted again;
+- its open pull requests, each number with the board's glyph (◌ running,
+  ✗ failed, ✓ approved, ● ready), red ones first;
+- its tokens over the last five hours;
+- its last event and how long ago: a card changed (`card in Review`), a pull
+  request's status turned (`checks failed`), a worker's pane asked or exited, or
+  a worker stalled. A pane printing is not one.
+
+The cells are redrawn with the timer, so a worker changing state moves its
+glyph without the list being rebuilt. A pane running a Claude Code agent carries what that agent has
+cost, in its Tokens column. They are read out of Claude Code's own logs on this machine and refresh
+every half minute. A first reading with nothing saved goes through every log there is, so with years
+of them the figures can take twenty seconds to appear; later launches start from the counts saved
+last time and read only the logs that changed. The panes and typing do not wait for it.
 
 One status line runs along the top, led by the week, the figure the fleet is
 steered by: the share of the 7-day usage that `dashboard budget` reads from
@@ -100,8 +113,7 @@ with no scope recorded (a mac, Windows, a pane host
 from before scopes) shows nothing. The status bar ends on the same figure for
 the focused pane. docs/processes says where it is read from.
 
-Beside each project's name is what its board holds, one pill per column, leaving
-Done out. Under it, open or shut, is every worktree git knows of for that
+Under each project, open or shut, is every worktree git knows of for that
 project — the ones made for its cards first, then any made elsewhere, by an
 agent session or by hand: the card or the folder, its branch, whether it is
 clean or dirty, its size on disk (measured every few minutes; … while measuring,
@@ -130,8 +142,7 @@ one pick, is answered that way. A tool call's row shows the call itself, the too
 path or URL, over the session's own title, and a call the row cannot show whole that way (a plan, an
 agent, an MCP tool, a call cut to fit) takes no digit (manager-decision-3). A form, several
 questions or an answer to type are answered on the screen itself, and its row shows only the
-question. A project with nothing to report says nothing waiting beside its name, and still opens to
-show what its panes are up to.
+question. A project with nothing to report still opens to show what its panes are up to.
 
 The close key works from here too, and this is the one screen where it needs a
 highlight: there is no project behind this page, so what it takes is the project

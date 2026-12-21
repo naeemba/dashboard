@@ -1,31 +1,8 @@
 import { timeOf } from '../../shared/app/age';
-import { isFinishedColumn, type Board } from '../../shared/board/board';
+import type { Board } from '../../shared/board/board';
 
-// What the manager says about a project's board without opening it: how much is in each column, and
-// which cards were touched last across every open project. Read off the same Board the board view
-// draws, so the two can never count differently.
-
-export type ColumnCount = { name: string; count: number };
-
-// One figure per column that has anything in it, in the board's own order, so `2 Doing · 1 Review`
-// reads left to right the way the board does. Done and Cancelled (isFinishedColumn) are left out:
-// they only ever grow, and a `214 Done` on every row would be the widest thing on it while saying
-// nothing about today.
-// A subtask sitting in its parent's column is not counted: a card split into six subtasks is one
-// piece of work, and counting them would make it look like seven. A subtask moved on to a column of
-// its own is counted there, or a card in Todo with a piece in Review would show no Review at all.
-export function columnCounts(board: Board): ColumnCount[] {
-  return board.columns
-    .filter((_column, index) => !isFinishedColumn(board, index))
-    .map((column) => {
-      const here = new Set(column.cards.map((card) => card.id));
-      return {
-        name: column.name,
-        count: column.cards.filter((card) => card.parent === null || !here.has(card.parent)).length,
-      };
-    })
-    .filter((column) => column.count > 0);
-}
+// Which cards were touched last across every open project, read off the same Board the board view
+// draws. A project's own counts are fleet-row.ts's.
 
 export type ActivityEntry = {
   project: string;

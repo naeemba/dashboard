@@ -86,3 +86,20 @@ rather than a file main writes: nothing in main or the `dashboard` command
 reads them, and a file would have cost a channel, an action and a store for a
 choice about one screen. A second screen keeps its own.
 
+## manager-decision-5: A project's row is a fleet line, not its panes' alerts
+
+A project's row says its workers by state, its Todo, Doing and Review counts,
+its open pull requests with their glyphs, its five-hour tokens and its last
+event (`fleet-row.ts`), in fixed columns. It used to say `1 waiting` or
+`nothing waiting`, a pill per column but Done, and three token figures.
+
+What a pane wants is Needs you's, which lists it oldest first with what it
+asks; saying it again on the row added nothing. Backlog left the row: it is
+what nobody is doing. The week and all time left it: the status line says the
+week against the cap, which is what the fleet is steered by.
+
+The roster's seven worker states fold into four glyphs, because a row read at a
+glance tells four things apart, not seven: stalled is still working (Needs you
+says it is stalled), limited is a pause, blocked is asking, done is idle. A
+worker's pane ringing is asking before the roster's next sweep says so. Main
+and a plain shell are not workers and are not counted.

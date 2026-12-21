@@ -148,20 +148,72 @@
   font-weight: 600;
 }
 
+/* A project is one line in fixed columns: its workers, its three card counts, its pull requests, the
+   five hours' tokens and its last event, each starting where the row above starts it so the list reads
+   down as a table. Only the pull requests stretch; a cell too narrow for its text ends in an ellipsis. */
+.manager-list li.manager-project {
+  display: grid;
+  grid-template-columns: auto minmax(0, 12rem) 6rem 16rem minmax(0, 1fr) 8rem 11rem;
+  column-gap: 12px;
+  white-space: nowrap;
+}
+
+.manager-project > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manager-workers,
+.manager-pull-requests {
+  display: flex;
+  gap: 8px;
+}
+
+.manager-worker-working {
+  color: var(--green);
+}
+
+.manager-worker-asking {
+  color: var(--yellow);
+}
+
+.manager-worker-paused {
+  color: var(--blue);
+}
+
+.manager-worker-idle,
+.manager-last-event {
+  opacity: 0.6;
+}
+
+.manager-pull-request[data-status="failed"] {
+  color: var(--red);
+}
+
+.manager-pull-request[data-status="approved"],
+.manager-pull-request[data-status="mergeable"] {
+  color: var(--green);
+}
+
+.manager-pull-request[data-status="running"] {
+  color: var(--yellow);
+}
+
 /* What a pane printed was laid out on a terminal, so it is shown in the terminal's face. */
 .view-manager .manager-tail,
 .view-manager .manager-last-printed {
   font: 12px var(--mono-font);
 }
 
-/* A project's board, a pill per column. */
+/* A project's Todo, Doing and Review, a pill each; one with nothing in it fades. */
 .manager-chips {
   display: flex;
-  flex: 0 1 auto;
   gap: 4px;
-  min-width: 0;
-  padding-left: 12px;
-  overflow: hidden;
+}
+
+.manager-chip-empty {
+  opacity: 0.4;
 }
 
 .manager-chip {
@@ -197,11 +249,6 @@
 
 .manager-chip[data-column="ship"] {
   background: color-mix(in srgb, var(--magenta) 22%, transparent);
-}
-
-.manager-summary.attention {
-  color: var(--yellow);
-  opacity: 1;
 }
 
 /* The rows under a project, and the names of their columns. Each group is one grid, repeated on every
@@ -391,23 +438,17 @@
   color: var(--red);
 }
 
-/* A project's three figures with their names, at the end of its row. */
-.manager-figures {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 16px;
-  padding-left: 16px;
-}
-
+/* A project's figure with its name. */
 .manager-figure {
   display: flex;
   gap: 6px;
   align-items: baseline;
 }
 
-/* A project nothing was spent on has empty figures; its names go with them. */
+/* A project nothing was spent on has an empty figure; its name goes with it, keeping its cell so the
+   last event stays in its column. */
 .manager-figure:has(> .manager-tokens:empty) {
-  display: none;
+  visibility: hidden;
 }
 
 .manager-figure-name {
@@ -458,8 +499,9 @@
 .manager-overview[hidden],
 .manager-body[hidden],
 .manager-chips[hidden],
+.manager-workers[hidden],
+.manager-pull-requests[hidden],
 .manager-worktree-names[hidden],
-.manager-figures[hidden],
 .manager-figure[hidden],
 .manager-activity-detail[hidden] {
   display: none;

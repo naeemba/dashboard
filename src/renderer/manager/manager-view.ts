@@ -2,7 +2,7 @@ import type { Action } from '../../shared/keys/actions';
 import { isActionOf } from '../keys/action-of';
 import { relativeAge } from '../../shared/app/age';
 import { icon } from '../app/icons';
-import { columnCounts, recentActivity } from './board-summary';
+import { recentActivity } from './board-summary';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { formatSize } from '../../shared/ship/git-worktrees';
 import {
@@ -12,6 +12,9 @@ import {
 } from '../../shared/manager/manager';
 import { countChips, createActivity, createOverview } from './manager-panels';
 import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
+import {
+  cardCounts, FLEET_GLYPHS, lastEvent, openPullRequests, pullRequestText, workerGroups,
+} from './fleet-row';
 import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
 import type { ManagerReads } from './manager-reads';
 import { isBareCharacter } from '../keys/shortcuts';
@@ -83,13 +86,17 @@ function tailBlock(pane: PaneSummary): string[] {
   return isAlerting(pane) ? pane.tail() : [];
 }
 
-// One token figure. A project's three and a pane's one are all this class, so writeTokens finds them
-// the same way on either row.
-function tokenCell(text: string): HTMLElement {
+function textCell(className: string, text: string): HTMLElement {
   const cell = document.createElement('span');
-  cell.className = 'manager-tokens';
+  cell.className = className;
   cell.textContent = text;
   return cell;
+}
+
+// One token figure. A project's and a pane's are both this class, so the stylesheet finds them the
+// same way on either row.
+function tokenCell(text: string): HTMLElement {
+  return textCell('manager-tokens', text);
 }
 
 // A project's figure with its window named in front of it: `this week 142.9M`. Named on the row
@@ -131,17 +138,12 @@ function groupHead(kind: keyof typeof GROUP_COLUMNS): HTMLElement {
   return item;
 }
 
-// Figures written into a row that already has its cells. Strings rather than a project's Totals, so
-// a project's three and a pane's one are both written by this — teach a fourth
-// window to the rows and the pane row is not the one path that quietly kept its old writer.
-// Only a figure that has moved is written: the sweep runs over every row every half minute and almost
-// none of them have changed, and setting textContent replaces the text node either way.
-function writeTokens(row: Element | undefined, figures: readonly string[]): void {
-  const cells = row?.querySelectorAll('.manager-tokens');
-  figures.forEach((text, column) => {
-    const cell = cells?.[column];
-    if (cell && cell.textContent !== text) cell.textContent = text;
-  });
+// A pane's figure written into a row that already has its cells. Only a figure that has moved is
+// written: the sweep runs over every row every half minute and almost none of them have changed, and
+// setting textContent replaces the text node either way.
+function writeTokens(row: Element | undefined, text: string): void {
+  const cell = row?.querySelector('.manager-tokens');
+  if (cell && cell.textContent !== text) cell.textContent = text;
 }
 
 function writeMemory(cell: Element | null | undefined, pane: PaneSummary): void {
@@ -350,6 +352,14 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function projectLine(line: Extract<ManagerLine, { kind: 'project' }>): HTMLElement {
     const item = document.createElement('li');
     item.className = 'manager-project';
+    item.append(...projectCells(line));
+    return item;
+  }
+
+  // A project's one line, cells only, so the timer's redraw puts a fresh answer into the row it already
+  // has: a worker changing state moves its glyph without the list being torn down under someone reading
+  // it. fleet-row.ts decides what each cell counts.
+  function projectCells(line: Extract<ManagerLine, { kind: 'project' }>): HTMLElement[] {
     // Only a project with panes to show gets an arrow; on a quiet one there is nothing to open and a
     // marker saying otherwise would be inviting a key that does nothing. A span of its own, so that
     // the name beside it holds a folder's name and nothing else: an arrow sharing that span crosses
@@ -357,24 +367,27 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     const marker = document.createElement('span');
     marker.className = 'manager-marker';
     if (canOpen(line.row)) marker.append(icon(line.open ? 'collapse' : 'expand'));
-    const name = document.createElement('span');
-    name.className = 'manager-name';
-    name.textContent = line.row.name;
-    const summary = document.createElement('span');
-    summary.className = 'manager-summary';
-    summary.textContent = alertSummary(line.row.panes);
-    summary.classList.toggle('attention', line.row.panes.some(isAlerting));
-    // What is on the project's board, column by column, once its board has been read. board-summary.ts
-    // says which cards are counted and why Done is not.
+    const name = textCell('manager-name', line.row.name);
     const board = options.reads.boardOf(line.row.path);
-    const chips = countChips(board ? columnCounts(board) : []);
-    // The five-hour figure, the week's and all time, each with its name. usage.ts says what the three
-    // are and what a project nothing has been spent on prints.
-    const figures = document.createElement('span');
-    figures.className = 'manager-figures';
-    figures.append(...projectTokens(line.row.tokens).map((text, column) => labelledTokens(TOKEN_COLUMNS[column], text)));
-    item.append(marker, name, chips, summary, figures);
-    return item;
+    const pulls = options.reads.pullRequestsOf(line.row.path);
+    const workers = textCell('manager-workers', '');
+    workers.append(...workerGroups(line.row.panes).map(({ state, count }) => {
+      const glyphs = textCell(`manager-worker-${state}`, FLEET_GLYPHS[state].repeat(count));
+      glyphs.title = `${count} ${state}`;
+      return glyphs;
+    }));
+    const pullRequests = textCell('manager-pull-requests', '');
+    pullRequests.append(...openPullRequests(board, pulls).map((pull) => {
+      const cell = textCell('manager-pull-request', pullRequestText(pull));
+      if (pull.status) cell.dataset.status = pull.status;
+      return cell;
+    }));
+    const event = lastEvent(line.row.panes, board, pulls);
+    return [
+      marker, name, workers, countChips(cardCounts(board)), pullRequests,
+      labelledTokens(TOKEN_COLUMNS[0], projectTokens(line.row.tokens)[0]),
+      textCell('manager-last-event', event ? `${event.kind} ${paneAge(event.at)}` : ''),
+    ];
   }
 
   // A worktree of this project: one the app made for a card, or one git lists that was made anywhere
@@ -564,11 +577,10 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       lines.forEach((line, index) => {
         const row = rowElements[index];
         // Rewritten with the rest: an agent spends while its state stays `quiet`, so a figure left out
-        // of this redraw sits at what it was when the row was built. The project's three go the same
-        // way as a pane's one — writing them here is what lets a sweep move a figure without the list
-        // being torn down and rebuilt under someone reading it.
+        // of this redraw sits at what it was when the row was built. Writing them here is what lets a
+        // sweep move a figure without the list being torn down and rebuilt under someone reading it.
         if (line.kind === 'project') {
-          writeTokens(row, projectTokens(line.row.tokens));
+          row?.replaceChildren(...projectCells(line));
           return;
         }
         if (line.kind === 'need') {
@@ -588,7 +600,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
         if (lastPrinted) lastPrinted.textContent = printedLine(line.pane);
         const age = row?.querySelector('.manager-age');
         if (age) age.textContent = paneAge(line.pane.lastPrintedAt);
-        writeTokens(row, [paneTokens(line.pane.tokens)]);
+        writeTokens(row, paneTokens(line.pane.tokens));
         writeMemory(row?.querySelector('.manager-memory'), line.pane);
         const tail = row?.querySelector<HTMLElement>('.manager-tail');
         if (tail) {

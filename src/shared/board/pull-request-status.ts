@@ -10,7 +10,7 @@ export type PullRequestStatus = 'running' | 'failed' | 'approved' | 'mergeable' 
 // when main first saw this status, no earlier than the app's start; absent for that merged card.
 export type PullRequestShown = { status: PullRequestStatus | null; url: string | null; since?: number };
 
-const PULL_REQUEST_GLYPHS: Record<PullRequestStatus, string> = {
+export const PULL_REQUEST_GLYPHS: Record<PullRequestStatus, string> = {
   running: '◌',
   failed: '✗',
   approved: '✓',

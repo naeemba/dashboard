@@ -463,7 +463,6 @@ body *:not(.xterm, .xterm *) {
 
 /* Pushed to the far end of the row by its own margin, with padding of its own so a long project name
    growing towards it never touches it. */
-.manager-summary,
 .command-summary {
   flex: 0 0 auto;
   margin-left: auto;
@@ -471,7 +470,6 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* Everything on a row that is not the name or the state you are looking for. */
-.manager-summary,
 .manager-last-printed,
 .manager-age,
 .command-summary,

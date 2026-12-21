@@ -10,7 +10,7 @@ const NOW = Date.parse('2026-10-01T12:00:00Z');
 const minutesAgo = (minutes: number) => NOW - minutes * 60_000;
 
 const pane = (index: number, state: PaneSummary['state'], lastPrintedAt: number, silentSince: number | null = null): PaneSummary => ({
-  index, name: `terminal ${index + 1}`, state, answers: 'character', lastPrintedAt, silentSince, tokens: 0, memory: undefined,
+  index, name: `terminal ${index + 1}`, state, answers: 'character', lastPrintedAt, silentSince, worker: null, tokens: 0, memory: undefined,
   tail: () => [], lastPrinted: () => '',
 });
 // A pane main's roster calls stalled, silent since an hour and a half ago, whatever it last printed.
