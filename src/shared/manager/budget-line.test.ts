@@ -39,6 +39,8 @@ describe('budgetLine', () => {
     expect(budgetLine({ reading: reading(41, NOW), budget: cap(null) }, NOW).text).toBe('41% of week · no weekly cap set');
     expect(budgetLine({ reading: reading(41, NOW), budget: { limit: 'pace', weeklyCap: null, dailyShare: null } }, NOW).text)
       .toBe('41% of week · a pace, with no reset time');
+    expect(budgetLine({ reading: reading(41, NOW - 40 * MINUTE), budget: cap(null) }, NOW))
+      .toEqual({ used: 41, cap: null, state: 'stale', text: '41% of week · no weekly cap set · reading 40m old' });
   });
 
   it('has no bar before the first read, with no file, a broken one or one dated ahead', () => {
