@@ -1,12 +1,13 @@
 ---
 id: ed52798b-6d3d-44f7-a798-90aa183021a5
 title: "Manager: z snoozes a need until its state changes or an hour passes"
-column: Todo
-order: 9
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: manager-z-snoozes-a-need-until-its-state-ch
 createdAt: 2026-12-21T13:21:07.601Z
-updatedAt: 2026-12-21T13:21:07.601Z
+updatedAt: 2026-12-21T15:11:51.803Z
 ---
 
 Card 9 of the manager redesign (research on card a6f82c29; Linear triage snooze, PagerDuty acknowledge). Without it, the new needs (failed checks) nag all day.
