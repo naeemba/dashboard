@@ -1,0 +1,20 @@
+---
+id: e29ff256-7569-4709-baa8-0f27ce033789
+title: The Files view shows a PDF in Chromium's viewer instead of "This file is binary"
+column: Todo
+order: 11
+priority: high
+parent: null
+createdAt: 2026-12-21T13:22:16.420Z
+updatedAt: 2026-12-21T13:22:16.421Z
+---
+
+User, 2026-12-21: "the file viewer was working with pdf files I believe but now it can't". Traced: a PDF opens only from the PDF tile on a Claude screen (chat-view.ts → bridge.readPdf → pdfOverlay in src/renderer/app/overlay.ts, Chromium's own viewer in a frame). The Explorer, Ctrl+P, file links and the Files view go through readForViewer (src/main/drawer/drawer-files.ts), which sees NUL bytes and answers "This file is binary" — before #677 as well as after.
+
+Want:
+- readForViewer answers a PDF (by extension, under the viewer's size limit, or the PDF tile's own limit if larger — reuse pdfRefusal in src/shared/chat/chat-pdf.ts rather than a second rule) as a PDF, and the Files view shows it in its tab in Chromium's PDF viewer, the same way pdfOverlay does (blob URL revoked when the tab closes; window-navigation.ts's rules for the frame kept).
+- The manager page, which has no Files view, shows it in the existing pdfOverlay.
+- Escape and the Files view's tab keys still work when the PDF frame has the keyboard (overlay.ts already hands Escape back from the PDF frame; follow that path).
+- The reply shape decision (which files are PDFs, which refusal) in a module with a test (workflow-rule-2); the view checked by hand.
+
+Docs: docs/drawer/README.md (Files view), a line in the chat docs if the tile now shares the path.
