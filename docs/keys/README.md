@@ -26,11 +26,11 @@ the notes key. The browser key lands on the manager's own browser; the files key
 Main and every worker are Claude screens, and a Claude screen's keys are heard
 on the terminals view while it has the keyboard. Where one shares a key with a
 terminals key, the screen answers it: Alt+O unfolds, Alt+N starts a new
-conversation and Alt+F turns fast mode on there (`chatShadow` in
+conversation and Alt+F turns fast mode on or off there (`chatShadow` in
 `src/shared/keys/lookup.ts`), and the which-key strip leaves the hidden
-terminals row out. The selection walks the
-conversation on Alt+Up and Alt+Down, so Alt+H/J/K/L always move between panes,
-from a Claude screen too. A binding written in the settings file keeps its key.
+terminals row out. The selection walks the conversation on Alt+Up and Alt+Down,
+so Alt+H/J/K/L always move between panes, from a Claude screen too. A binding
+written in the settings file keeps its key.
 
 ### Window zoom
 
@@ -102,8 +102,8 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   at most 60 words saying what it is.
 - Given you hold Ctrl, Cmd or Alt, when no key follows, then the strip names every key that modifier
   can still start.
-- Given main's Claude screen has the keyboard, when you press Alt+J, then the worker below it
-  does; Alt+Down moves main's selection down its conversation instead.
+- Given main's Claude screen has the keyboard, when you press Alt+J, then the keyboard moves to the
+  worker below it; Alt+Down moves main's selection down its conversation instead.
 - Given you rebind a mode key, when you press the new key in that mode, then it passes through to
   the pane.
 - Given the command screen with projects marked, when you press Ctrl+Enter, then the command runs in

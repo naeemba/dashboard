@@ -13,7 +13,7 @@ paragraphs on main.
 SDK session the Claude screen draws, started with the project in auto mode, named `main-<project>`
 and given the dispatch prompt, as the pane was. The separate Claude view went with it: two Claude
 sessions on one page was one too many. Its keys are heard on the terminals view while it has the
-keyboard, and where one shares a key with a terminals key (Alt+O, Alt+N) the screen answers
+keyboard, and where one shares a key with a terminals key (Alt+O, Alt+N, Alt+F) the screen answers
 it. The first launch after the change carries on the conversation the terminal main left, over one
 the old Claude view remembered: the terminal one was the project's main, the one its workers report
 to. Pane 0 keeps the number so a notification and the focus keys still name main; nothing is ever

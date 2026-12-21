@@ -30,7 +30,7 @@ export function hears(
 }
 
 // The Claude screen key that hides this terminals key while the screen has the keyboard: the two are
-// heard together then, and where they share a key (Alt+O and Alt+N ship that way) the screen
+// heard together then, and where they share a key (Alt+O, Alt+N and Alt+F ship that way) the screen
 // answers it. scopesOverlap says the two scopes never meet on purpose, or bindKey would unbind those
 // shipped pairs. This is the one place the shadow is decided: the lookup skips the hidden key, the
 // which-key strip leaves its row out, and the settings screen warns when a rebind makes a new one.
