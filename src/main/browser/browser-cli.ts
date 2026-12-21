@@ -52,13 +52,21 @@ export const evalRequest = (
 export const wholeFiles = (files: readonly string[], home: string, folder: string): string[] =>
   files.map((file) => wholePath(file, home) ?? path.resolve(folder, file));
 
+// The address open and go send: a path from the folder the command runs in (./, ../) made whole, as
+// only here is that folder known; anything else as given, a whole path or ~ read by the app.
+export const addressWord = (word: string, folder: string): string =>
+  (/^\.\.?([/\\]|$)/.test(word) ? path.resolve(folder, word) : word);
+
 export const BROWSER_USAGE = `browser — the project's browser tabs, for the agent in this pane
 
   browser open <url> [--project <name|aka>] [--read] [--max-tokens <n>] [--selector <css>] [--scroll]
         [--find "<text>|/regex/"]
                                               open a tab you hold; prints its id once its page
                                               loads, or that it failed to load and why; --read,
-                                              or any of read's flags, prints the page under it
+                                              or any of read's flags, prints the page under it.
+                                              <url> may be a file: an .html with the files beside
+                                              it, an image, or a folder of images as a gallery,
+                                              as /path, ~/path, ./path or file:///path
   browser tabs [--project <name|aka>]         every tab: id, who holds it, address, title
   browser claim <tab>                         hold a tab the user opened
   browser release <tab>                       hand a tab back to the user

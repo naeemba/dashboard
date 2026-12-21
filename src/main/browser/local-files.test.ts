@@ -1,0 +1,135 @@
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { temporaryFolder } from '../testing/temporary-folder';
+import { galleryPage, isInside, localFiles, localPath, sameGrant } from './local-files';
+
+// A file's bytes as net.fetch would answer them: here, the path it was asked for.
+const fetchFile = async (url: string): Promise<Response> => new Response(fileURLToPath(url));
+
+const root = temporaryFolder('local-files-');
+const qa = path.join(root, 'qa190');
+mkdirSync(path.join(qa, 'shots'), { recursive: true });
+writeFileSync(path.join(qa, 'gallery.html'), '<img src="shots/a.png">');
+writeFileSync(path.join(qa, 'shots', 'a.png'), 'a');
+writeFileSync(path.join(qa, 'shots', 'b <&>.jpg'), 'b');
+writeFileSync(path.join(qa, 'shots', 'notes.txt'), 'n');
+mkdirSync(path.join(qa, '.git'));
+writeFileSync(path.join(qa, '.git', 'config'), 'c');
+writeFileSync(path.join(qa, '.env'), 'e');
+writeFileSync(path.join(root, 'secret.txt'), 's');
+writeFileSync(path.join(root, 'page.html'), 'p');
+symlinkSync(path.join(root, 'secret.txt'), path.join(qa, 'shots', 'link.png'));
+
+const files = localFiles(fetchFile, root);
+const served = async (asked: string): Promise<string> => {
+  const url = await files.serve(asked);
+  if (typeof url !== 'string') throw new Error(url.refused);
+  return url;
+};
+const body = async (url: string): Promise<{ status: number; text: string }> => {
+  const answer = await files.respond({ url });
+  return { status: answer.status, text: await answer.text() };
+};
+const real = (file: string): Promise<string> => import('node:fs/promises').then(({ realpath }) => realpath(file));
+
+describe('localPath', () => {
+  it('reads a file address and a whole path as a file, and anything else as an address', () => {
+    expect(localPath('file:///tmp/qa190/gallery.html')).toBe('/tmp/qa190/gallery.html');
+    expect(localPath('file:///tmp/a%20b/x.png')).toBe('/tmp/a b/x.png');
+    expect(localPath('file:///C:/shots/x.png')).toBe('C:/shots/x.png');
+    expect(localPath('/tmp/qa190')).toBe('/tmp/qa190');
+    expect(localPath('~/shots')).toBe('~/shots');
+    expect(localPath('C:\\shots')).toBe('C:\\shots');
+    for (const address of ['example.com', 'localhost:5173', '//example.com', 'https://example.com/a', 'gallery.html']) {
+      expect(localPath(address)).toBeNull();
+    }
+  });
+});
+
+describe('isInside and sameGrant', () => {
+  it('compares folders by path, not by their letters', () => {
+    expect(isInside('/tmp/a', '/tmp/a')).toBe(true);
+    expect(isInside('/tmp/a', '/tmp/a/b/c.png')).toBe(true);
+    expect(isInside('/tmp/a', '/tmp/a-b/c.png')).toBe(false);
+    expect(isInside('/tmp/a', '/tmp/secret')).toBe(false);
+  });
+
+  it('holds a frame to the grant of its top page', () => {
+    expect(sameGrant('dashboard-file://g1/b.html', 'dashboard-file://g1/a.html')).toBe(true);
+    expect(sameGrant('dashboard-file://g2/b.html', 'dashboard-file://g1/a.html')).toBe(false);
+    expect(sameGrant('dashboard-file://g1/b.html', 'https://g1/a.html')).toBe(false);
+    expect(sameGrant('https://g1/b.html', 'https://g1/a.html')).toBe(false);
+    expect(sameGrant('dashboard-file://g1/b.html', '')).toBe(false);
+  });
+});
+
+describe('galleryPage', () => {
+  it('escapes a name in the text and encodes it in the address', () => {
+    const page = galleryPage('shots', ['b <&>.jpg']);
+    expect(page).toContain('src="b%20%3C%26%3E.jpg"');
+    expect(page).toContain('<figcaption>b &#60;&#38;&#62;.jpg</figcaption>');
+    expect(galleryPage('empty', [])).toContain('No images in this folder.');
+  });
+});
+
+describe('localFiles', () => {
+  it('serves an .html page with the files beside it, under a grant of its folder', async () => {
+    const url = await served(path.join(qa, 'gallery.html'));
+    expect(url).toMatch(/^dashboard-file:\/\/[0-9a-f-]{36}\/gallery\.html$/);
+    expect(await body(url)).toEqual({ status: 200, text: await real(path.join(qa, 'gallery.html')) });
+    expect((await body(new URL('shots/a.png', url).href)).text).toBe(await real(path.join(qa, 'shots', 'a.png')));
+    expect(await served(path.join(qa, 'gallery.html'))).toBe(url);
+  });
+
+  it('answers a file with no referrer and no cache', async () => {
+    const answer = await files.respond({ url: await served(path.join(qa, 'gallery.html')) });
+    expect(answer.headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(answer.headers.get('Cache-Control')).toBe('no-store');
+  });
+
+  it('never serves what is above the folder, or a link out of it', async () => {
+    const url = await served(path.join(qa, 'gallery.html'));
+    const host = new URL(url).host;
+    for (const escape of ['.env', '.git/config', 'shots/../.env', '../secret.txt', '..%2Fsecret.txt', 'shots/..%2F..%2Fsecret.txt', 'shots/link.png', '%E0%A4%A', 'missing.png', 'shots']) {
+      expect((await body(`dashboard-file://${host}/${escape}`)).status).toBe(404);
+    }
+    expect((await body('dashboard-file://not-a-grant/gallery.html')).status).toBe(404);
+  });
+
+  it("shows a folder's images, and only its images, as a gallery", async () => {
+    const url = await served(path.join(qa, 'shots'));
+    expect(url).toMatch(/^dashboard-file:\/\/[0-9a-f-]{36}\/$/);
+    const { text } = await body(url);
+    expect(text).toContain('src="a.png"');
+    expect(text).toContain('src="b%20%3C%26%3E.jpg"');
+    expect(text).not.toContain('notes.txt');
+    expect(text.indexOf('a.png')).toBeLessThan(text.indexOf('b%20'));
+  });
+
+  it('shows one image alone, and grants nothing else in its folder', async () => {
+    const url = await served(path.join(qa, 'shots', 'a.png'));
+    const { text } = await body(url);
+    expect(text).toContain('src="a.png"');
+    expect(text).not.toContain('b%20');
+    expect((await body(new URL('a.png', url).href)).status).toBe(200);
+    expect((await body(new URL('notes.txt', url).href)).status).toBe(404);
+  });
+
+  it('reads ~ as the home folder', async () => {
+    expect(await served('~/qa190/gallery.html')).toMatch(/\/gallery\.html$/);
+  });
+
+  it('refuses what is not there, and a file that is no page or image', async () => {
+    expect(await files.serve('/nowhere/at/all.html')).toEqual({ refused: 'there is no file or folder at /nowhere/at/all.html' });
+    const notes = path.join(qa, 'shots', 'notes.txt');
+    expect(await files.serve(notes)).toEqual({ refused: `${notes} is not a web page, an image or a folder` });
+  });
+
+  it('never grants the home folder or a root whole', async () => {
+    expect(await files.serve('~')).toHaveProperty('refused');
+    expect(await files.serve(path.join(root, 'page.html'))).toMatchObject({ refused: expect.stringContaining('would share all of') });
+    expect(await files.serve(path.parse(root).root)).toHaveProperty('refused');
+  });
+});

@@ -21,10 +21,23 @@ A project with no tab open lands on the address bar. Type an address and Enter
 opens it in a first tab. An address without a scheme gets https, and one a dev
 server answers gets http: `localhost` and `*.localhost`, `127.0.0.1`, `0.0.0.0`,
 `[::1]` and the private ranges (`10.*`, `172.16.*` to `172.31.*`, `192.168.*`). A
-search, a file and an internal page are refused on the status bar: there is no
-search engine to send a search to, and a tab never shows a file on this disk. A
-`data:` address loads as typed, so a worker can check a fixture page without a
-server; a page cannot send a frame or a popup to one.
+search and an internal page are refused on the status bar: there is no search
+engine to send a search to. A `data:` address loads as typed, so a worker can
+check a fixture page without a server; a page cannot send a frame or a popup to
+one.
+
+A file loads when you name it: a path from `/` or `~/`, or a `file://` address
+(the browser command takes `./` and `../` from the folder it runs in too). An
+`.html` loads with the files beside it, so its relative images and scripts load;
+an image, or a folder of images, opens as a gallery, each image under its name.
+Anything else is refused, as is a path with nothing there. Each one is served at
+`dashboard-file://<id>/`, a random id of its own, and that is all it serves: the
+`.html`'s folder and what is in it, the folder's images, or the one image, never
+a file above it, one a link points out to, or a dotfile. A page in the home
+folder or a disk's root is refused, as it would share all of it. The page may follow its links and
+load its frames inside that, and a web page reaches none of it
+(browser-decision-16). The ids last as long as the app, so a tab on a file is
+not reopened after a restart.
 
 Arriving gives the web page the keyboard, and from then on every key is the
 page's except two kinds: the keys every screen hears (the mode keys, the project
@@ -347,6 +360,8 @@ Folders: `src/main/browser/`, `src/main/actions/browser/`, `src/renderer/browser
 - `browser-tabs.ts`: the tab list's rules, where each view is drawn, where the
   keyboard goes back to, the partition and the permissions a page gets
 - `address.ts`: what a tab may show, and what typing an address means
+- `local-files.ts`: a file named for a tab: its grant, the files it serves, the
+  gallery, and whether a frame stays in it
 - `tab-memory.ts`: which tabs are saved for the next launch, in userData's
   `browser-tabs.json`, and their reopening on the project's first show
 - `proxy.ts` (shared), `proxy.ts` (actions): which hosts go through the proxy, the
@@ -405,7 +420,14 @@ The keys are in `src/shared/keys/browser-actions.ts` and
 - Given the page has the keyboard, when you press Ctrl+H, then the help dialog
   is on screen and the page is not; closing it brings the page back with the keyboard.
 - Given you typed `file:///etc/passwd`, when you press Enter, then nothing loads
-  and the status bar says it is not a web page.
+  and the status bar says it is not a web page, an image or a folder.
+- Given a worker in `/tmp/qa190` runs `browser open ./gallery.html`, which loads
+  `shots/a.png`, then its tab shows the page with the image, and a request for
+  `../secret.txt` from it is not found.
+- Given a worker runs `browser open /tmp/qa190/shots`, then its tab shows each
+  image of the folder under its name, and none of its other files.
+- Given a web page's tab, when it embeds or fetches another tab's
+  `dashboard-file://` address, then nothing loads.
 - Given you typed `data:text/html,<input type=file>`, when you press Enter, then
   the tab shows a file input.
 - Given you signed in to a site in project A, when you open it in project B,

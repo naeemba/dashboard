@@ -263,3 +263,23 @@ own over them. A saved address no tab may load is refused by browser.open on the
 alone, not by the read: a `data:` fixture page you held must not cost the project its whole list. A
 confirmed quit stops the writes first, so the tabs the window takes down with it are not read as
 closed. (2026-12-09)
+
+## browser-decision-16: A file opens through a scheme of the tab's session, under a random id
+
+A worker's QA page (`/tmp/qa190/gallery.html` loading `shots/*.png`) was refused as no web page,
+and workers ran `python3 -m http.server` to show it. A file named to `browser open`, `go` or the
+address bar is now served at `dashboard-file://<id>/`, a scheme each partition handles
+(`protocol.handle` on the session, registered `standard` so relative addresses resolve), not a
+server on 127.0.0.1. A loopback server would be a web page by isBrowsable, so any site's frame or
+popup could be sent there, and every process on the machine could reach it; the scheme is outside
+isBrowsable, so frames and popups stay refused, and frameNavigation lets a frame go to it only from
+a top page of the same id. What no navigation rule sees, a web page's `<img>` or `fetch`, is held by
+the id: a random uuid per file or folder named, which no web page can know, sent out to none
+(`Referrer-Policy: no-referrer`). A grant serves the folder of an `.html` or the folder named, by
+real path both sides, so `..`, `%2F` and a symbolic link out of it are not found, and the one image
+alone when an image is named. A dotfile or dot-folder in it (`.git`, `.env`) is never served, and
+the home folder or a disk's root is never granted whole: a page there would read every file in it. A
+folder's gallery lists its own images and no other file, and nothing lists the disk above it. `~`,
+`/` and `file://` are read in the app; `./` and `../` in the command, the one place that knows the
+folder it runs in. The grants are held in memory, so a tab on one is not reopened after a restart:
+its saved address is refused on the restore, that tab alone (browser-decision-15). (2026-12-21)

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { evalRequest, parseBrowserCommand, wholeFiles } from './browser-cli';
+import { addressWord, evalRequest, parseBrowserCommand, wholeFiles } from './browser-cli';
 
 const command = (...words: string[]) => {
   const parsed = parseBrowserCommand(words);
@@ -91,6 +91,18 @@ describe('wholeFiles', () => {
     const api = path.resolve('/work/api');
     expect(wholeFiles(['~/cv.pdf', '/tmp/a.pdf', 'docs/b.pdf'], '/home/me', api))
       .toEqual([path.join('/home/me', 'cv.pdf'), '/tmp/a.pdf', path.join(api, 'docs', 'b.pdf')]);
+  });
+});
+
+describe('addressWord', () => {
+  it('makes a path from the folder the command runs in whole, and leaves the rest to the app', () => {
+    const qa = path.resolve('/tmp/qa190');
+    expect(addressWord('./gallery.html', qa)).toBe(path.join(qa, 'gallery.html'));
+    expect(addressWord('../shots', qa)).toBe(path.resolve(qa, '..', 'shots'));
+    expect(addressWord('.', qa)).toBe(qa);
+    for (const word of ['/tmp/a.png', '~/a.png', 'file:///tmp/a.png', 'localhost:5173', '.env.example.com']) {
+      expect(addressWord(word, qa)).toBe(word);
+    }
   });
 });
 

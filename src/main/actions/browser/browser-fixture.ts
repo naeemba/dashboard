@@ -44,6 +44,7 @@ export function fakePorts(
       return chooser === undefined ? null : { node: { session, node: chooser.node }, multiple: chooser.multiple };
     },
     isFile: async (file) => files.includes(file),
+    serveLocal: async (file) => (files.includes(file) ? `dashboard-file://grant/${file.split('/').pop() ?? ''}` : { refused: `there is no file or folder at ${file}` }),
     tellMain: (slot, text) => { done.push(`tell ${slot} ${text.split('\n')[0]}`); },
     mainOf: () => 5,
     useProxy: async (next) => {

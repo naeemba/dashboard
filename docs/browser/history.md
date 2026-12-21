@@ -117,3 +117,5 @@ One line per merged change: date and why.
   release's restart left each project's browser empty and its pages to be found and opened again
 - 2026-12-14 — the page is placed at the window's zoom, since the new zoom keys left a native view
   measured in CSS pixels at its 100% size (keys-decision-5)
+- 2026-12-21 — a tab opens a file: an .html with the files beside it, an image or a folder of
+  images as a gallery, since a worker's QA page was refused and workers ran a python server for it

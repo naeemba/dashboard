@@ -6,7 +6,8 @@ import { activeTab, namedTab, steppedTab, wholeNumber, withoutTab, withTab } fro
 import type { BrowserPorts } from './browser-ports';
 import { isPaneId } from '../../../shared/panes/terminals';
 import { NO_PANE, projectInput } from '../input';
-import { agentInput, NO_TAB_NAMED, targetTab, type AgentTarget } from './target';
+import { agentInput, loadable, NO_TAB_NAMED, targetTab, type AgentTarget } from './target';
+import type { LocalAddress } from '../../browser/address';
 
 // browser.open, browser.close and browser.switch: a project's tab list. A tab opens for you, or for
 // the agent in the pane the browser command names, which then holds it (browser-holds.ts).
@@ -18,7 +19,7 @@ export type Opened = { output: string; tab: number };
 // agent's, behind the one on screen, so its work never takes the page from under you. One from the
 // tab on screen comes on screen whoever opened it, you or the agent holding that tab (its clicks
 // count as a gesture too): it is the page you are looking at, as in any browser.
-type OpenInput = { projectPath: string; url: string; pane: string | null; opener: number | null };
+type OpenInput = { projectPath: string; url: string | LocalAddress; pane: string | null; opener: number | null };
 
 export const browserOpen = action<BrowserPorts, OpenInput, Opened>('browser.open', {
   words: ['url'],
@@ -30,7 +31,9 @@ export const browserOpen = action<BrowserPorts, OpenInput, Opened>('browser.open
     const url = typed.trim() === '' ? 'about:blank' : addressUrl(typed);
     return isRefused(url) ? url : { ...project, url, pane: raw.pane ?? null, opener: wholeNumber(raw.opener) };
   },
-  async run(ports, { projectPath, url, pane, opener }) {
+  async run(ports, { projectPath, url: asked, pane, opener }) {
+    const url = await loadable(ports, asked);
+    if (isRefused(url)) return url;
     const before = ports.browserOf(projectPath);
     const holder = pane ?? before.tabs.find((each) => each.id === opener)?.holder ?? 'user';
     const id = ports.makeView(projectPath, url);
