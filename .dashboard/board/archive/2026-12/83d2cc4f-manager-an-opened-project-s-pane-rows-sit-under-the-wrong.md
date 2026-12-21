@@ -8,7 +8,7 @@ parent: null
 branch: manager-an-opened-project-s-pane-rows-sit-u
 pullRequest: 684
 createdAt: 2026-12-21T13:20:30.270Z
-updatedAt: 2026-12-21T13:52:19.337Z
+updatedAt: 2026-12-21T13:52:45.351Z
 finishedAt: 2026-12-21T13:52:19.337Z
 ---
 
@@ -31,5 +31,9 @@ Pull request #684 opened: Line the manager's column names up over their own cell
 Review loop converged in 1 round with no findings; CI passed on the head commit. Converged, ready to merge.
 
 <!-- comment 2026-12-21T13:52:19.295Z -->
+
+Pull request #684 merged: Line the manager's column names up over their own cells https://github.com/naeemba/dashboard/pull/684
+
+<!-- comment 2026-12-21T13:52:45.262Z -->
 
 Pull request #684 merged: Line the manager's column names up over their own cells https://github.com/naeemba/dashboard/pull/684
