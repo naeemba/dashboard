@@ -218,13 +218,16 @@ export function pickedTask(tasks: ChatTasks, selected: string | null): ChatTask 
 // What the stop and background keys both say when the picked task has left the strip.
 const TASK_ENDED = 'The picked task has ended. The task key picks another, or none after the last.';
 
-export type StopTarget = { kind: 'one'; taskId: string } | { kind: 'refused'; reason: string };
+// `ask` is the question put first, or null to stop at once: an agent or a workflow loses the work it
+// has not reported, where a shell command or a Monitor is only started again (chat-decision-22).
+export type StopTarget = { kind: 'one'; taskId: string; ask: string | null } | { kind: 'refused'; reason: string };
 
-// What the stop key does: stops the picked task, and nothing with none picked.
+// What the stop key, and a click on a row's stop mark, do: stop the picked task, and nothing with none picked.
 export function stopTarget(task: ChatTask | 'ended' | null): StopTarget {
   if (task === null) return { kind: 'refused', reason: 'No task picked. The task key picks one in the task panel over the box.' };
   if (task === 'ended') return { kind: 'refused', reason: TASK_ENDED };
-  return { kind: 'one', taskId: task.id };
+  const losesWork = task.agent || task.workflow !== null;
+  return { kind: 'one', taskId: task.id, ask: losesWork ? `Stop ${taskName(task)}? What it has not reported yet is lost.` : null };
 }
 
 export type WorkflowTarget = { kind: 'open'; task: ChatTask } | { kind: 'refused'; reason: string };

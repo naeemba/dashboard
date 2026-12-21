@@ -42,6 +42,7 @@ import { imageOverlay, pdfOverlay, searchOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
+import type { ChatTask } from '../../shared/chat/chat-tasks';
 import { showJobLog } from './chat-job-view';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
@@ -70,6 +71,8 @@ export type ChatViewOptions = {
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
   withdrawKey(): string | null;
+  // What an action's key is bound to, for a line that names it: `Nothing` when it is unbound.
+  binding(name: string): string;
 };
 
 export type ChatView = {
@@ -132,9 +135,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
   activity.append(piece('chat-spinner', '✻'), activityText);
   const foot = document.createElement('div');
   foot.className = 'chat-foot';
-  const workflows = createWorkflowView(() => transcript, (task) => stopTask(options, slot, task), () => focus());
+  const stop = (task: ChatTask | 'ended' | null): void => void stopTask(options, slot, task);
+  const workflows = createWorkflowView(() => transcript, stop, () => focus());
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
-  const tasks = createTaskStrip(agents.open, () => focus());
+  const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
   const queue = createQueueStrip();
   element.append(log, queue.element, tasks.element, activity, ask.element, menu.element, attachments.element, prompt, foot);
 

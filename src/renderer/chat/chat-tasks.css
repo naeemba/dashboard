@@ -91,6 +91,17 @@
   text-align: right;
 }
 
+/* The stop mark on a running row, after its clock; a click on it stops the task. */
+.chat-task-stop {
+  flex: none;
+  padding: 0 2px;
+  color: var(--muted);
+}
+
+.chat-task-stop:hover {
+  color: var(--red);
+}
+
 .chat-task-summary {
   display: block;
   padding: 0 8px 2px 32px;

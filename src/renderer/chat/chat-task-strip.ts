@@ -12,6 +12,7 @@ import { caselessKey, isModified } from '../keys/shortcuts';
 // Enter opens the picked one, and Escape gives the keyboard back to the box. A click picks the row it
 // lands on and opens it, an agent's as Enter on the agents key's list does (chat-agents-view.ts), a
 // workflow's as the workflow key does (chat-workflow-view.ts); a click on `+N more` unfolds the rest.
+// A running row ends in a stop mark: a click there picks the row and does what the stop key does.
 export type TaskStrip = {
   element: HTMLElement;
   render(tasks: ChatTasks, finished: readonly FinishedTask[]): void;
@@ -26,7 +27,14 @@ export type TaskStrip = {
 const STATE_GLYPHS: Record<PanelRow['state'], string> = { running: '●', done: '✓', failed: '✗', stopped: '■', ended: '?' };
 const TICK_MS = 1000;
 
-export function createTaskStrip(open: (task: ChatTask) => void, back: () => void): TaskStrip {
+type StripActions = {
+  open(task: ChatTask): void;
+  stop(task: ChatTask | 'ended' | null): void;
+  // What the stop key is bound to, for the stop mark's tooltip.
+  stopKey(): string;
+};
+
+export function createTaskStrip(actions: StripActions, back: () => void): TaskStrip {
   const element = document.createElement('div');
   element.className = 'chat-tasks';
   element.tabIndex = -1;
@@ -64,6 +72,11 @@ export function createTaskStrip(open: (task: ChatTask) => void, back: () => void
       piece('chat-task-ending', row.stateText),
       piece('chat-task-time', row.elapsed),
     );
+    if (row.state === 'running') {
+      const stop = piece('chat-task-stop', '■');
+      stop.title = `Stop it (${actions.stopKey()} on the picked row)`;
+      line.append(stop);
+    }
     if (!row.summary) return [line];
     const summary = piece('chat-task-summary', row.summary);
     summary.dataset.task = row.id;
@@ -110,7 +123,7 @@ export function createTaskStrip(open: (task: ChatTask) => void, back: () => void
 
   function openPicked(): void {
     const task = taskOf(selected);
-    if (task) open(task);
+    if (task) actions.open(task);
   }
 
   element.addEventListener('click', (event) => {
@@ -122,7 +135,8 @@ export function createTaskStrip(open: (task: ChatTask) => void, back: () => void
     const row = target.closest<HTMLElement>('[data-task]');
     if (!row) return;
     pick(row.dataset.task ?? null);
-    openPicked();
+    if (target.closest('.chat-task-stop')) actions.stop(pickedTask(running, selected));
+    else openPicked();
   });
 
   element.addEventListener('keydown', (event) => {
