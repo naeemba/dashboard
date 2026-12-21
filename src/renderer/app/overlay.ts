@@ -99,16 +99,10 @@ export function imageOverlay(source: string): void {
 // window-navigation.ts lets a frame load a blob and nothing else.
 export function pdfOverlay(data: string, show: typeof viewerOverlay = viewerOverlay): void {
   const frame = document.createElement('iframe');
-  let shown = true;
-  show('pdf-viewer', frame, {
-    closed: () => {
-      shown = false;
-      URL.revokeObjectURL(frame.src);
-    },
-  });
-  // Decoded by the browser rather than a character at a time.
+  show('pdf-viewer', frame, { closed: () => URL.revokeObjectURL(frame.src) });
+  // Decoded by the browser rather than a character at a time. Put away first, the frame is off the page.
   void fetch(`data:application/pdf;base64,${data}`).then((answer) => answer.blob()).then((pdf) => {
-    if (shown) frame.src = URL.createObjectURL(pdf);
+    if (frame.isConnected) frame.src = URL.createObjectURL(pdf);
   });
 }
 
@@ -180,8 +174,8 @@ export function viewerOverlay(
 export function dismissViewerFromFrame(): void {
   const frame = document.activeElement;
   if (!(frame instanceof HTMLIFrameElement)) return;
-  if (tabFrameHasKeyboard()) frame.parentElement?.focus();
-  else closeViewer?.();
+  if (frame.closest(OVERLAY_SELECTOR)) closeViewer?.();
+  else frame.parentElement?.focus();
 }
 
 // Whether a PDF in a Files tab has the keyboard, for the tab keys main hands over from its frame. One

@@ -50,9 +50,9 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
       if (window.isDestroyed()) return;
       if (dismissesViewer(input)) return window.webContents.send('viewer:dismiss');
       // A PDF in a Files tab keeps the tab keys from the page too; the page acts on one only there.
-      if (contents === window.webContents || options.isBrowserTab(contents)) return;
+      if (contents === window.webContents) return;
       const key = framedTabKey(input, options.keys());
-      if (key === null) return;
+      if (key === null || options.isBrowserTab(contents)) return;
       event.preventDefault();
       window.webContents.send('viewer:key', key);
     });

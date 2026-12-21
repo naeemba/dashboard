@@ -4,7 +4,7 @@ import { failureText } from '../../shared/errors/failure';
 import { closeTab, NO_FILE_TABS, openTab, reopenTab, scrolledTab, stepTab, type FileTab, type FileTabs } from '../../shared/drawer/file-tabs';
 import type { FilesCommand } from '../../shared/keys/files-actions';
 import { icon } from '../app/icons';
-import { answerKeys } from '../app/overlay';
+import { answerKeys, type ClosedBy } from '../app/overlay';
 import type { ViewerHost } from './doc-viewer';
 import { showFile } from './open-in-viewer';
 
@@ -53,7 +53,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
   const reads = new WeakMap<HTMLElement, number>();
   // What the viewer drawn in each sheet does with Enter and its other keys, and what it does once put
   // away (a PDF's blob let go), replaced on each read.
-  const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void; closed?: () => void }>();
+  const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void; closed?: (by: ClosedBy) => void }>();
 
   const front = (): FileTab | undefined => tabs.tabs[tabs.active];
 
@@ -69,9 +69,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
     return {
       closes: false,
       show(_name, shown, { enter, keys, closed } = {}) {
-        handlers.get(sheet)?.closed?.();
+        handlers.get(sheet)?.closed?.('key');
         sheet.replaceChildren(shown);
-        handlers.set(sheet, { enter, keys, closed: closed && (() => closed('key')) });
+        handlers.set(sheet, { enter, keys, closed });
         return () => undefined;
       },
     };
@@ -154,7 +154,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
     tabs = next;
     for (const [path, sheet] of sheets) {
       if (tabs.tabs.some((tab) => tab.path === path)) continue;
-      handlers.get(sheet)?.closed?.();
+      handlers.get(sheet)?.closed?.('key');
       sheet.remove();
       sheets.delete(path);
     }
