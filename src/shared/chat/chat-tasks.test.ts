@@ -99,15 +99,16 @@ describe('stopTarget', () => {
     expect(stopTarget('ended').kind).toBe('refused');
   });
 
-  it('asks first for an agent or a workflow, and stops a shell command or a Monitor at once', () => {
+  it('stops a shell command or a Monitor at once, and asks first for any other kind', () => {
     const tasks = fold([
       startedTask('a'),
+      startedTask('r', { subagent_type: undefined, task_type: 'remote_agent' }),
       startedTask('w', { subagent_type: undefined, task_type: 'local_workflow', workflow_name: 'spec' }),
       startedTask('b', { subagent_type: undefined, task_type: 'local_bash', description: 'Serve the gallery' }),
       startedTask('m', { subagent_type: undefined, task_type: 'monitor_mcp', description: 'Watch the log' }),
     ]);
     const asks = tasks.map((each) => { const target = stopTarget(each); return target.kind === 'one' ? target.ask : 'refused'; });
-    expect(asks).toEqual(['Stop Review a? What it has not reported yet is lost.', 'Stop Review w? Every agent still running in it is lost.', null, null]);
+    expect(asks).toEqual(['Stop Review a? What it has not reported yet is lost.', 'Stop Review r? What it has not reported yet is lost.', 'Stop Review w? Every agent still running in it is lost.', null, null]);
   });
 });
 

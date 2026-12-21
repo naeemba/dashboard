@@ -31,7 +31,7 @@ type StripActions = {
   open(task: ChatTask): void;
   stop(task: ChatTask | 'ended' | null): void;
   // What the stop key is bound to, for the stop mark's tooltip.
-  stopKey(): string;
+  stopKey(): string | null;
 };
 
 export function createTaskStrip(actions: StripActions, back: () => void): TaskStrip {
@@ -75,7 +75,7 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
     // On every row, hidden but for a running one's, so the clocks above and below line up.
     const stop = piece('chat-task-stop', '✕');
     const key = actions.stopKey();
-    if (row.state === 'running') stop.title = key === 'Nothing' ? 'Stop it' : `Stop it (${key} on the picked row)`;
+    if (row.state === 'running') stop.title = key === null ? 'Stop it' : `Stop it (${key} on the picked row)`;
     line.append(stop);
     if (!row.summary) return [line];
     const summary = piece('chat-task-summary', row.summary);

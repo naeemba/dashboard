@@ -71,8 +71,8 @@ export type ChatViewOptions = {
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
   withdrawKey(): string | null;
-  // What an action's key is bound to, for a line that names it: `Nothing` when it is unbound.
-  binding(name: string): string;
+  // What an action's key is bound to, for a line that names it: null when it is unbound.
+  binding(name: string): string | null;
 };
 
 export type ChatView = {
@@ -135,7 +135,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   activity.append(piece('chat-spinner', '✻'), activityText);
   const foot = document.createElement('div');
   foot.className = 'chat-foot';
-  const stop = (task: ChatTask | 'ended' | null): void => void stopTask(options, slot, task, () => transcript.tasks);
+  const stop = (task: ChatTask | 'ended' | null): void => void stopTask(options, slot, task, () => transcript.tasks, () => focus());
   const workflows = createWorkflowView(() => transcript, stop, () => focus());
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
   const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
@@ -638,7 +638,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     }, (error: unknown) => options.onError(`The edited prompt was not read: ${failureText(error)}`));
   }
 
-  const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows };
+  const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows, stop };
   const commandScreen: CommandScreen = {
     bridge, slot, options, prompt, configure, focus, showContext,
     transcript: () => transcript,

@@ -16,11 +16,12 @@ export type TaskScreen = {
   strip: TaskStrip;
   agents: AgentsView;
   workflows: WorkflowView;
+  stop(task: ChatTask | 'ended' | null): void;
 };
 
 export function runTaskCommand(command: ChatCommand, screen: TaskScreen): void {
   if (command === 'task-select') screen.strip.step();
-  if (command === 'task-stop') void stopTask(screen.options, screen.slot, screen.strip.picked(), screen.strip.tasks);
+  if (command === 'task-stop') screen.stop(screen.strip.picked());
   if (command === 'task-background') backgroundTask(screen);
   if (command === 'agents') screen.agents.show();
   if (command === 'workflow') showWorkflow(screen);
@@ -33,14 +34,16 @@ function showWorkflow({ options, strip, workflows }: TaskScreen): void {
 }
 
 // The stop key on the picked strip row, a click on a row's stop mark, and the stop row of a workflow's
-// panel. An agent or a workflow asks first (stopTarget); the keyboard goes back where it was after,
-// and a task that ended while the question was up is not stopped: `running` is the tasks running now.
-export async function stopTask(options: ChatViewOptions, slot: number, task: ChatTask | 'ended' | null, running: () => ChatTasks): Promise<void> {
+// panel. Anything but a shell command or a Monitor asks first (stopTarget); the keyboard goes back
+// where it was after, or to `back` when that has hidden meanwhile, and a task that ended while the
+// question was up is not stopped: `running` is the tasks running now.
+export async function stopTask(options: ChatViewOptions, slot: number, task: ChatTask | 'ended' | null, running: () => ChatTasks, back: () => void): Promise<void> {
   let target = stopTarget(task);
   if (target.kind === 'one' && target.ask !== null) {
     const was = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const yes = await confirmOverlay(target.ask, 'Enter stops it. Escape lets it run.');
     was?.focus();
+    if (document.activeElement !== was) back();
     if (!yes) return;
     target = stopTarget(pickedTask(running(), target.taskId));
   }

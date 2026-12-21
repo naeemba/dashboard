@@ -505,22 +505,24 @@ the order around it.
 - **Every screen at once.** The direction is added where markdown becomes HTML, so main's chat,
   workers' screens, a /btw answer, a streaming reply and the docs viewer all get it.
 
-## chat-decision-22: Stopping an agent or a workflow asks first; a shell command stops at once
+## chat-decision-22: Stopping a task asks first; a shell command stops at once
 
 **The stop key on a picked task panel row, a click on a running row's stop mark (✕), and the Stop
-the workflow row all go through `stopTask` (`src/renderer/chat/chat-task-commands.ts`), which asks
-before stopping an agent or a workflow and stops any other task at once, as `stopTarget` in
+the workflow row all go through `stopTask` (`src/renderer/chat/chat-task-commands.ts`), which stops
+a shell command or a Monitor at once and asks before stopping any other task, as `stopTarget` in
 `src/shared/chat/chat-tasks.ts` decides.** A background shell command ran on the panel with no way
 to stop it in sight: the stop key was there, but nothing on the row said so.
 
 - **What it does is the session's own stop.** The app sends the SDK's `stop_task`, which ends that
   task only. The session hears of it as a task notification, which Claude Code words as stopped by
   the user or by the app connected to it, so no message of the app's own follows.
-- **An agent or a workflow asks; a shell command or a Monitor does not.** An agent stopped loses
+- **Every task asks but a shell command or a Monitor.** An agent stopped loses
   what it has not reported, and a workflow every agent still running in it, so a stray click on the
   mark would throw away minutes of work. A shell command or a Monitor is started again as it was,
-  and a question in front of each would only slow down stopping a server. The workflow panel's row
-  asks too, so the one stop has one rule.
+  and a question in front of each would only slow down stopping a server. Those two are the only
+  kinds stopped at once: a remote workflow (`remote_agent`) carries neither an agent nor a workflow
+  mark, and neither does a kind the SDK adds later, so both ask. The workflow panel's row asks too,
+  so the one stop has one rule.
 - **A mark on the row, not a row of its own.** conventions-rule-1 puts a new choice in a list the
   arrows walk. Stopping is not a new choice: it is the stop key on the picked row, and the mark is
   its click, as a click on the row is Enter. Enter keeps opening the task. The mark's tooltip names
@@ -528,5 +530,7 @@ to stop it in sight: the stop key was there, but nothing on the row said so.
 - **✕, not ■.** ■ already marks a stopped row at its start; the mark at a running row's end is the
   action. An ended row keeps it unseen, so the clocks stay in one column.
 - **The question can outlive the task.** One that ends while it is up is not stopped once the
-  answer is yes: the panel says it has ended, rather than an error from the session.
-- **A click gives the keyboard back to the box**; the key leaves it where it was.
+  answer is yes: the panel says it ended before it was stopped, rather than an error from the
+  session, in words that fit a click and the workflow panel as well as the key.
+- **A click gives the keyboard back to the box**; the key leaves it where it was, unless the panel
+  hid while the question was up, when it goes to the box.
