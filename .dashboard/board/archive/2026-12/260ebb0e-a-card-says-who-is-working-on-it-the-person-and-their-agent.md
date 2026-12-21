@@ -1,14 +1,15 @@
 ---
 id: 260ebb0e-45e8-41d4-9a2f-54e628a94d85
 title: "A card says who is working on it: the person and their agent"
-column: Review
-order: 2
+column: Done
+order: 588
 priority: medium
 parent: null
 branch: a-card-says-who-is-working-on-it-the-person
 pullRequest: 689
 createdAt: 2026-12-21T14:16:35.571Z
-updatedAt: 2026-12-21T14:30:42.155Z
+updatedAt: 2026-12-21T15:11:41.955Z
+finishedAt: 2026-12-21T15:11:41.955Z
 ---
 
 Benyamin asked (2026-12-21): the board is shared through the repository (naeemba and Benyamin both work it, each with their own Dashboard and agents), and nobody can see who is working which card. Add an assignee to a card:
@@ -25,3 +26,7 @@ Pull request #689 opened: A card says who is working it: the person and their ag
 <!-- comment 2026-12-21T14:30:42.088Z -->
 
 Pull request #689 opened: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
+
+<!-- comment 2026-12-21T15:11:41.891Z -->
+
+Pull request #689 merged: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
