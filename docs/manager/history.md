@@ -39,3 +39,6 @@ One line per merged change: date and why.
   mark, the command alone monospace and without its `cd`, project and worktree
   names, relative times, a start by its title and what it waits on, and a
   cancelled job muted rather than red; one long line a job read as no one could
+- 2026-12-21 — A project's column names sit over their own cells: the smaller
+  type of the names row had shrunk its `ch` columns, so each name stood one
+  column right of its figures

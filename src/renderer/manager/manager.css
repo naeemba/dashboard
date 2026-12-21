@@ -305,14 +305,21 @@
   padding-top: 6px;
   padding-bottom: 4px;
   border-top: 1px solid var(--manager-line);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   opacity: 0.5;
 }
 
-/* Over the figures, which are right-aligned. */
-.manager-group-pane > :last-child {
+/* Small on the names, never on the row: the grid's `ch` columns are measured in the row's own font, so
+   a smaller row of names gets narrower columns and each name drifts one column right of its cells. */
+.manager-list li.manager-group > * {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The figures and the names over them, right-aligned so the units of every row stack on one edge. */
+.manager-pane > .manager-tokens,
+.manager-pane > .manager-memory,
+.manager-group-pane > :nth-last-child(-n + 2) {
   text-align: right;
 }
 
