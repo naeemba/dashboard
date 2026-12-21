@@ -1,0 +1,14 @@
+---
+id: 05908d66-76bb-4ecc-9384-74dd3e21d068
+title: A pane that needs Benyamin plays a sound and shows a small notice at the top right
+column: Backlog
+order: 15
+priority: medium
+parent: null
+createdAt: 2026-12-21T13:42:36.377Z
+updatedAt: 2026-12-21T13:42:36.377Z
+---
+
+Benyamin asked (2026-12-21): when any tab or pane needs him (a worker blocked on a question or a permission, main asking him something, a worker done), the app plays a short sound and shows a small notice at the top right of the window, naming the pane and what it needs. Clicking it (or a key, keyboard first) goes to that pane.
+
+Start from what exists: a desktop notification is raised when the app is not in front (docs/errors/README.md, docs/chat/README.md), and panes get a coloured frame for done. Reuse the same 'needs you' signal rather than a second copy of the condition. Decide: a setting to turn the sound off, and no repeat for the same state. Update the help dialog and settings rows as the hard rules say.
