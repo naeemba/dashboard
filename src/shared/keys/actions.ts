@@ -10,6 +10,7 @@ import { DRAWER_ACTIONS } from './drawer-actions';
 import type { DrawerToolId } from '../drawer/drawer';
 import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 import { NOTES_ACTIONS } from './notes-actions';
+import { MANAGER_ACTIONS } from './manager-actions';
 import { FILES_ACTIONS, type FilesCommand } from './files-actions';
 
 // The readline keys of the Claude screen's boxes; chat-line-editing.ts holds what each does.
@@ -545,28 +546,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'board', scope: 'board', action: { kind: 'mode-set', mode: 'manager' },
     mac: 'Escape', other: 'Escape',
   },
-  // Bare arrows and a bare Enter, which only this screen hears. The manager does take typing — a
-  // character on a waiting row goes to that pane's shell — and these keys are safe from it because the
-  // window's one lookup matches them first and stops them here. A bare key added to this group is a
-  // key the manager can no longer send, so add one only if it should never reach a pane.
-  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
-    name: `manager-select-${direction}`, description: `Move the selection ${direction}`,
-    group: 'manager', scope: 'manager',
-    action: { kind: 'manager-select', direction },
-    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
-  })),
-  {
-    name: 'manager-open', description: "Show a project's panes, or go to the pane or worktree",
-    group: 'manager', scope: 'manager', action: { kind: 'manager-open' }, mac: 'Enter', other: 'Enter',
-  },
-  // Backspace rather than a letter: a bare letter here is a key the manager can no longer send to a
-  // waiting pane, and Backspace is not a character anyone answers a question with. It asks before
-  // removing anything — worktree-removal.ts says what.
-  {
-    name: 'manager-remove', description: 'Remove the selected worktree',
-    group: 'manager', scope: 'manager', action: { kind: 'manager-remove' },
-    mac: 'Backspace', other: 'Backspace',
-  },
+  ...MANAGER_ACTIONS,
   ...NOTES_ACTIONS,
   // The strip along the top of the manager page. manager-page scope, because they have to work on all
   // seven sections and two of those — board and notes — are modes every project also has, and a
