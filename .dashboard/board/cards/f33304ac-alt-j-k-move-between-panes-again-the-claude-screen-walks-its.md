@@ -8,7 +8,7 @@ parent: null
 branch: alt-j-k-move-between-panes-again-the-claude
 pullRequest: 687
 createdAt: 2026-12-21T13:03:35.793Z
-updatedAt: 2026-12-21T14:03:40.245Z
+updatedAt: 2026-12-21T14:14:48.342Z
 ---
 
 Alt+J/K are bound twice (src/shared/keys/actions.ts): terminal-move-up/down moves between panes, and claude-select-up/down walks the conversation. When a Claude screen has the keyboard the Claude key wins (chatShadow, src/shared/keys/lookup.ts). Main and every worker are Claude screens now, so Alt+J/K never moves between panes from them: you press Alt+J in main to reach the worker below and the highlight moves down main's messages instead (user, 2026-12-21).
@@ -26,3 +26,7 @@ Pull request #687 opened: Walk the Claude screen's conversation on Alt+Up/Down, 
 <!-- comment 2026-12-21T14:03:40.172Z -->
 
 Pull request #687 opened: Walk the Claude screen's conversation on Alt+Up/Down, leaving Alt+J/K to the panes https://github.com/naeemba/dashboard/pull/687
+
+<!-- comment 2026-12-21T14:14:48.342Z -->
+
+Review loop converged in 2 rounds, CI green on the head commit: ready to merge. Round 1 fixed comments/docs only (65ac5237b: macOS Option+Up/Down cost noted in actions.ts; 09e930ce5: Alt+F added to lookup.ts shadow list, keys README tidied). Rejected as out of scope: Alt+F zoom shadowed by fast mode, a clash that predates this PR and wants its own card. Nothing left open.
