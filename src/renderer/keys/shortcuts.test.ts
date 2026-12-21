@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { caselessKey, chatShadowPartner, hears, isBareCharacter, mapShortcut, pressesWalkedToButton } from './shortcuts';
 import { ACTIONS, isSelfMatched, defaultBinding } from '../../shared/keys/actions';
 import { parseBinding } from '../../shared/keys/binding';
-import { bindKey, defaultSettings } from '../../shared/settings/settings';
+import { bindKey, defaultSettings, parseSettings } from '../../shared/settings/settings';
 import { MODES } from '../../shared/keys/modes';
 import { key } from '../../shared/keys/test-key';
 
@@ -293,6 +293,21 @@ describe('the Claude screen in the terminals view', () => {
 
   it('still moves to the workers from it', () => {
     expect(mapShortcut(alt('KeyL'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-move', direction: 'right' });
+  });
+
+  // Main and every worker are Claude screens, so a shadow on Alt+J/K left no key to the pane below.
+  it('moves between panes on Alt+J and K from it, and walks the conversation on Alt+Up and Down', () => {
+    expect(mapShortcut(alt('KeyJ'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-move', direction: 'down' });
+    expect(mapShortcut(alt('KeyK'), keys, 'terminals', false, true)).toEqual({ kind: 'terminal-move', direction: 'up' });
+    expect(mapShortcut(alt('ArrowDown'), keys, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'select-down' });
+    expect(mapShortcut(alt('ArrowUp'), keys, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'select-up' });
+    expect(chatShadowPartner('terminal-move-down', keys)).toBeUndefined();
+  });
+
+  it('keeps a selection key the settings file rebound', () => {
+    const written = parseSettings({ keys: { 'claude-select-down': 'Alt+J' } }, false).keys;
+    expect(written['claude-select-down']).toBe('Alt+J');
+    expect(mapShortcut(alt('KeyJ'), written, 'terminals', false, true)).toEqual({ kind: 'chat', command: 'select-down' });
   });
 
   it('names the other half of a shadow from either side, and nothing where there is none', () => {
