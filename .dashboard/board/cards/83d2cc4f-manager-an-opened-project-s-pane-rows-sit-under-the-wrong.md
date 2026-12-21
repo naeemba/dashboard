@@ -1,0 +1,16 @@
+---
+id: 83d2cc4f-afa2-48d0-ab3a-77e64f995176
+title: "Manager: an opened project's pane rows sit under the wrong column headers"
+column: Todo
+order: 5
+priority: high
+parent: null
+createdAt: 2026-12-21T13:20:30.270Z
+updatedAt: 2026-12-21T13:20:30.271Z
+---
+
+Found by the manager redesign research (card a6f82c29), 2026-12-21: in a demo shot of the manager page with a project opened, a pane row's age ("just now") sits under the STATUS header and its memory under TOKENS. The cells and headers are out of step; cause not traced.
+
+Want: each pane and worktree row's cells line up under their own headers (manager-view.ts and the group heads), at the default window size and when the window narrows. Find the cause (a cell added or dropped in one row kind, or headers built from a different list) and fix it where both are decided, so the headers and the cells come from one list. A test on that list if it is a module. Before and after screenshots via scripts/performance/screenshot.mjs.
+
+Docs: docs/manager/README.md if it describes the columns.
