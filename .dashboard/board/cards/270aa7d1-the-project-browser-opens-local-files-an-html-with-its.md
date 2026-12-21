@@ -7,8 +7,10 @@ priority: medium
 parent: null
 branch: the-project-browser-opens-local-files-an-ht
 pullRequest: 693
+assignee: benyamin chehrazi
+agent: terminal 2
 createdAt: 2026-12-21T15:33:55.791Z
-updatedAt: 2026-12-21T15:50:42.181Z
+updatedAt: 2026-12-21T16:15:19.156Z
 ---
 
 Benyamin asked, through main-smokey-shop (2026-12-21): a QA worker wrote /tmp/qa190/gallery.html, which loads shots/*.png by relative path. browser_open('file:///tmp/qa190/gallery.html') is refused with 'is not a web page'; the workaround was python3 -m http.server on 127.0.0.1.
