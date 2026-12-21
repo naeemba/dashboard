@@ -34,6 +34,8 @@ export type LinesLedger = {
   // The pane's state while it waits out the usage limit (usage-limit.ts), else null.
   limited(id: string): string | null;
   said(id: string): { state: WorkerState; waiting?: StopWaiting } | undefined;
+  // Whether the pane's agent has begun a turn since it started.
+  turnBegun(id: string): boolean;
 };
 
 export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
@@ -128,8 +130,8 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
   }
 
   // What the agent in the pane is doing, main's worker or not, for the drawer's session dots; a pane
-  // whose agent has ended is idle.
-  const statusOf = (id: string): WorkerStatus => (ports.agentIn(id) ? paneStatus(id, true).status : 'idle');
+  // whose agent has ended, or is waiting for its first prompt, is idle.
+  const statusOf = (id: string): WorkerStatus => (ports.agentIn(id) ? paneStatus(id, ledger.turnBegun(id)).status : 'idle');
 
   return { paneHead, report, status, list, workers, statusOf };
 }
