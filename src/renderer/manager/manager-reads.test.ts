@@ -245,4 +245,24 @@ describe('createManagerReads', () => {
     expect(reads.budget()).toEqual(answer);
     expect(onRead).toHaveBeenCalledTimes(1);
   });
+
+  // Otherwise every read rebuilds the whole list under you to show the same line.
+  it('draws again only when the budget answers differently from the last one', async () => {
+    const { reads, budgetReads, onRead, advance } = harness();
+    const answer = (reading: string): BudgetReading => ({ reading, budget: { limit: 'none', weeklyCap: null, dailyShare: null } });
+    reads.refresh([], []);
+    budgetReads[0].resolve(answer('{}'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(1);
+    advance(BUDGET_STALE_MS);
+    reads.refresh([], []);
+    budgetReads[1].resolve(answer('{}'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(1);
+    advance(BUDGET_STALE_MS);
+    reads.refresh([], []);
+    budgetReads[2].resolve(answer('{"usedPercentage":1}'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(2);
+  });
 });
