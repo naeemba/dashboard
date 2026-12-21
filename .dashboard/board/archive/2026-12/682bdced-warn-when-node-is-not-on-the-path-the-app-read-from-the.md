@@ -1,14 +1,15 @@
 ---
 id: 682bdced-1dd1-49d1-8f47-59241f394768
 title: Warn when node is not on the PATH the app read from the login shell
-column: Review
-order: 1
+column: Done
+order: 587
 priority: medium
 parent: null
 branch: warn-when-node-is-not-on-the-path-the-app-r
 pullRequest: 682
 createdAt: 2026-12-21T12:15:55.209Z
-updatedAt: 2026-12-21T13:13:14.039Z
+updatedAt: 2026-12-21T15:00:19.868Z
+finishedAt: 2026-12-21T15:00:19.868Z
 ---
 
 Size S.
@@ -37,3 +38,7 @@ Pull request #682 opened: Warn when node is not on the login shell's PATH https:
 <!-- comment 2026-12-21T13:13:14.039Z -->
 
 No review worktree: /pr-loop is not installed (no /Users/moharnadreza/.claude/commands/pr-loop.md); install it with `git clone https://github.com/naeemba/claude-pr-loop && cd claude-pr-loop && ./install.sh`, then start the review again
+
+<!-- comment 2026-12-21T15:00:19.829Z -->
+
+Pull request #682 merged: Warn when node is not on the login shell's PATH https://github.com/naeemba/dashboard/pull/682
