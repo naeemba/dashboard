@@ -15,7 +15,8 @@ import './usage/usage.css';
 import './manager/manager.css';
 import { openHelp } from './keys/help';
 import { paneReading } from './manager/pane-reading';
-import { allPanes, mainEntry, namedPanes } from './app/page-panes';
+import { mainEntry, namedPanes, pageNeeds, pageTab } from './app/page-panes';
+import { createNeedsNotice } from './app/needs-notice-view';
 import { openWhatsNew, whatsNewAtLaunch } from './app/whats-new-view';
 import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
@@ -46,7 +47,7 @@ import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
 import { nextZoom } from '../shared/app/zoom';
 import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
-import { anyWaiting, waitingNames } from '../shared/panes/waiting';
+import { waitingNames } from '../shared/panes/waiting';
 import {
   isProjectPage, landingPosition, managerRows, movedPages, type ManagerPane, type ManagerRow,
 } from '../shared/manager/manager';
@@ -126,6 +127,7 @@ statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
 const addPaneButton = createAddPaneButton((claude) => addPane(pages[activeIndex], claude));
+const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, goTo: goToPaneId });
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;
@@ -144,7 +146,7 @@ const drawer = createDrawer({
   closed: () => showPage(activeIndex),
   resumed: (page, index, open) => { applyProjects(open); if (pages[activeIndex] === page) { setMode('terminals'); focusTerminal(index); } },
 });
-document.getElementById('title')?.append(drawer.button, tabStrip.element, addPaneButton.element);
+document.getElementById('title')?.append(drawer.button, tabStrip.element, needsNotice.element, addPaneButton.element);
 pagesElement.append(drawer.element);
 // Where Ctrl+O goes back to. Held as a slot, the one thing about a page that never changes:
 // Ctrl+Shift+digit moves its position, and reopening a project rebuilds the page object itself.
@@ -250,10 +252,8 @@ function renderStatus(rowsOnly = false): void {
   }
   // The open project is marked the way a tab strip marks one, and a project with a pane ringing its
   // bell is marked again so you can see it from another page.
-  tabStrip.render(pages.map((entry, index) => ({
-    name: entry.project.name, active: index === activeIndex, waiting: anyWaiting([...mainEntry(entry), ...allPanes(entry)]),
-    manager: !isProjectPage(entry),
-  })));
+  tabStrip.render(pages.map((entry, index) => pageTab(entry, index === activeIndex)));
+  needsNotice.render(projectPages().flatMap(pageNeeds));
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing);
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
   drawer.render();
@@ -642,7 +642,7 @@ function apply(action: Action): void {
       (error: unknown) => showError('zoom', `Could not save the zoom: ${failureText(error)}`),
     );
   }
-  if (action.kind === 'needs-you-next') return showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
+  if (action.kind === 'needs-you-next') return needsNotice.goTo() ? undefined : showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
   if (action.kind === 'worktrees') {
     worktreeDialog = openWorktrees(bridge, () => worktrees, jumpToWorktree);
     return void worktreeDialog.closed.then(() => {

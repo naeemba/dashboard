@@ -1,6 +1,8 @@
-import { MAIN_INDEX, paneLabel, paneName } from '../../shared/panes/terminals';
-import { questionBell } from '../../shared/panes/waiting';
-import type { ManagerPane } from '../../shared/manager/manager';
+import { MAIN_INDEX, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
+import { mostPressing, needOf, questionBell } from '../../shared/panes/waiting';
+import { needSaying, type Standing } from '../../shared/panes/needs-notice';
+import { isProjectPage, type ManagerPane } from '../../shared/manager/manager';
+import type { Tab } from './chrome-bars';
 import { screenReading } from '../manager/pane-reading';
 import type { Pane } from '../panes/pane';
 import type { Page } from './page';
@@ -34,4 +36,28 @@ export function mainEntry(page: Page): ManagerPane[] {
     index: MAIN_INDEX, name: paneLabel(MAIN_INDEX), bell: questionBell(chat.question() !== null), exited: false,
     ...screenReading(chat),
   }];
+}
+
+// What the page's panes and main need of you now, as the top-right notice reads it (needs-notice.ts).
+// Main is asking while its question is open, and seen while its screen is in front of you.
+export function pageNeeds(page: Page): Standing[] {
+  const project = page.project.name;
+  const question = page.chat?.question() ?? null;
+  const main: Standing[] = page.chat === null || question === null ? [] : [{
+    paneId: terminalId(page.slot, MAIN_INDEX), need: 'asking', project, name: paneLabel(MAIN_INDEX),
+    saying: needSaying('asking', false, question), seen: page.chat.seen(),
+  }];
+  return [...main, ...namedPanes(page).flatMap((pane): Standing[] => {
+    const need = needOf(pane);
+    return need === null ? [] : [{
+      paneId: pane.id, need, project, name: pane.name, saying: needSaying(need, pane.mark === 'blocked', pane.screen?.question() ?? null), seen: false,
+    }];
+  })];
+}
+
+// The page's tab along the title row: whether it is the one open, and its most pressing need.
+export function pageTab(page: Page, active: boolean): Tab {
+  return {
+    name: page.project.name, active, need: mostPressing([...mainEntry(page), ...allPanes(page)]), manager: !isProjectPage(page),
+  };
 }

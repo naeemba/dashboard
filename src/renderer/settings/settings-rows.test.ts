@@ -139,6 +139,12 @@ describe('toggled', () => {
     expect(settingsRows(off, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'errors', value: 'off' }));
   });
 
+  it('turns the notice sound off from its own row', () => {
+    const off = toggled(settings, 'sound');
+    expect(off.notices).toEqual({ sound: false });
+    expect(settingsRows(off, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'sound', value: 'off' }));
+  });
+
   // A toggle in the workers section keeps the caps beside it.
   it('turns workers\' language servers on and keeps the caps', () => {
     expect(settingsRows(settings, 'linux')).toContainEqual(expect.objectContaining({ kind: 'toggle', name: 'languageServers', value: 'off' }));

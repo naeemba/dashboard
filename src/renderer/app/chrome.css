@@ -171,6 +171,17 @@
   animation: waiting-pulse 1.2s ease-in-out infinite;
 }
 
+/* A worker on this project finished and its report is unread: the same dot in green, and still, since
+   nothing is held up waiting on you. Red and green are the Sessions dots' colours for the same two. */
+.project.finished::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
 @keyframes waiting-pulse {
   50% {
     opacity: 0.15;
@@ -205,6 +216,37 @@
 /* The pane number is a detail about the current project, not another project in the list. */
 .terminal {
   color: var(--muted);
+}
+
+/* The newest pane that needs you, at the right end of the title row before the new-pane pair, which
+   it pushes along rather than sharing the free space with. A line, cut short when the row is tight. */
+.needs-notice {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--red) 50%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--red) 15%, transparent);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.needs-notice.finished {
+  border-color: color-mix(in srgb, var(--green) 50%, transparent);
+  background: color-mix(in srgb, var(--green) 15%, transparent);
+}
+
+.needs-notice:not([hidden]) + .add-pane {
+  margin-left: 8px;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */

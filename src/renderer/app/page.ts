@@ -577,6 +577,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     const arrive = (): void => {
       const wasRinging = isRinging(pane.bell);
       pane.bell = 'quiet';
+      pane.mark = undefined;
       delete container.dataset.mark;
       // A worker down a scrolled list is brought into sight; the list only scrolls as far as it must.
       container.scrollIntoView({ block: 'nearest' });
@@ -596,12 +597,18 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     else terminal.textarea?.addEventListener('focus', arrive);
     // A worker's hooks. Blocked is a question waiting on you, so it rings the way a bell that turned
     // out to be a question does; done is drawn on the box and nothing more — main is the one it is
-    // for. The pane you are looking at is not marked, for the reason marksWaiting gives. Running is the
-    // worker back at work, which takes either mark off wherever you are looking.
+    // for, though the pane is marked done for you too: a report to read. The pane you are looking at is
+    // not marked, for the reason marksWaiting gives. Running is the worker back at work, which takes
+    // either mark off wherever you are looking, and its bell: whatever it was asking is answered.
     markersById.set(id, (state) => {
-      if (state === 'running') delete container.dataset.mark;
-      else if (marksWaiting(document.hasFocus(), hasKeyboard())) container.dataset.mark = state;
-      else return;
+      if (state === 'running') {
+        pane.mark = undefined;
+        pane.bell = 'quiet';
+        delete container.dataset.mark;
+      } else if (marksWaiting(document.hasFocus(), hasKeyboard())) {
+        pane.mark = state;
+        container.dataset.mark = state;
+      } else return;
       if (markRings(state)) ring('is waiting on a permission');
       options.onChanged();
     });

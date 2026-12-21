@@ -20,6 +20,12 @@ describe('parseSettings', () => {
     expect(parseSettings({ review: { autoMerge: 'yes' } }, false).review.autoMerge).toBe(false);
   });
 
+  it('sounds a need unless the file turns it off', () => {
+    expect(parseSettings({}, false).notices).toEqual({ sound: true });
+    expect(parseSettings({ notices: { sound: false } }, false).notices).toEqual({ sound: false });
+    expect(parseSettings({ notices: { sound: 'no' } }, false).notices).toEqual({ sound: true });
+  });
+
   it('notifies of errors unless the file turns it off', () => {
     expect(parseSettings({}, false).errors).toEqual({ notify: true });
     expect(parseSettings({ errors: { notify: false } }, false).errors).toEqual({ notify: false });
