@@ -8,7 +8,7 @@ parent: null
 branch: warn-when-node-is-not-on-the-path-the-app-r
 pullRequest: 682
 createdAt: 2026-12-21T12:15:55.209Z
-updatedAt: 2026-12-21T13:12:38.858Z
+updatedAt: 2026-12-21T13:13:05.808Z
 ---
 
 Size S.
@@ -27,5 +27,9 @@ Out of scope (suggest as a follow-up, do not build): checking gh, pnpm or git th
 Flow: failing test first and check it bites; tiny one-line commits `type(scope): subject`, no AI attribution; no em or en dashes in code, copy, docs or commits; pnpm check passes before the PR.
 
 <!-- comment 2026-12-21T13:12:38.771Z -->
+
+Pull request #682 opened: Warn when node is not on the login shell's PATH https://github.com/naeemba/dashboard/pull/682
+
+<!-- comment 2026-12-21T13:13:05.754Z -->
 
 Pull request #682 opened: Warn when node is not on the login shell's PATH https://github.com/naeemba/dashboard/pull/682
