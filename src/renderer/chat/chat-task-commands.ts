@@ -1,6 +1,7 @@
 import type { ChatCommand } from '../../shared/keys/actions';
-import { backgroundTarget, stopTarget, workflowTarget, type ChatTask } from '../../shared/chat/chat-tasks';
+import { backgroundTarget, pickedTask, stopTarget, workflowTarget, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
 import { failureText } from '../../shared/errors/failure';
+import { confirmOverlay } from '../app/overlay';
 import type { AgentsView } from './chat-agents-view';
 import type { TaskStrip } from './chat-task-strip';
 import type { WorkflowView } from './chat-workflow-view';
@@ -15,11 +16,12 @@ export type TaskScreen = {
   strip: TaskStrip;
   agents: AgentsView;
   workflows: WorkflowView;
+  stop(task: ChatTask | 'ended' | null): void;
 };
 
 export function runTaskCommand(command: ChatCommand, screen: TaskScreen): void {
   if (command === 'task-select') screen.strip.step();
-  if (command === 'task-stop') stopTask(screen.options, screen.slot, screen.strip.picked());
+  if (command === 'task-stop') screen.stop(screen.strip.picked());
   if (command === 'task-background') backgroundTask(screen);
   if (command === 'agents') screen.agents.show();
   if (command === 'workflow') showWorkflow(screen);
@@ -31,9 +33,20 @@ function showWorkflow({ options, strip, workflows }: TaskScreen): void {
   workflows.open(target.task);
 }
 
-// The stop key on the picked strip row, and the stop row of a workflow's panel.
-export function stopTask(options: ChatViewOptions, slot: number, task: ChatTask | 'ended' | null): void {
-  const target = stopTarget(task);
+// The stop key on the picked strip row, a click on a row's stop mark, and the stop row of a workflow's
+// panel. Anything but a shell command or a Monitor asks first (stopTarget); the keyboard goes back
+// where it was after, or to `back` when that has hidden meanwhile, and a task that ended while the
+// question was up is not stopped: `running` is the tasks running now.
+export async function stopTask(options: ChatViewOptions, slot: number, task: ChatTask | 'ended' | null, running: () => ChatTasks, back: () => void): Promise<void> {
+  let target = stopTarget(task);
+  if (target.kind === 'one' && target.ask !== null) {
+    const was = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const yes = await confirmOverlay(target.ask, 'Enter stops it. Escape lets it run.');
+    was?.focus();
+    if (document.activeElement !== was) back();
+    if (!yes) return;
+    target = stopTarget(pickedTask(running(), target.taskId));
+  }
   if (target.kind === 'refused') return options.onNotice(target.reason);
   options.bridge.chatStopTask(slot, target.taskId).catch((error: unknown) => options.onError(`Task not stopped: ${failureText(error)}`));
 }

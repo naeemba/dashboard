@@ -1,5 +1,6 @@
 import { isOpenableLink } from '../../shared/panes/links';
 import { isBrowsable } from '../browser/address';
+import { sameGrant } from '../browser/local-files';
 import { keyInput, type PageKey } from '../browser/browser-keys';
 import type { KeyInput } from '../../shared/keys/binding';
 import { mapShortcut } from '../../shared/keys/lookup';
@@ -16,13 +17,16 @@ import type { Settings } from '../../shared/settings/settings';
 // Only the window's main frame: a viewer in a contents of its own has a main frame too, and nothing
 // but this rule holds it.
 // A browser tab's contents (browser-views.ts) is the one place a web page loads: any of its frames may
-// go to a web page, and nowhere else. Asked by the contents, never by the URL, so a PDF's link still
-// leaves for the browser rather than loading in the overlay.
+// go to a web page, and nowhere else but a file's grant when a frame on that grant sent it there
+// (local-files.ts), so a file's page follows its links and loads its frames beside it while a web
+// page, or a web frame inside the file's page, reaches none.
+// Asked by the contents, never by the URL, so a PDF's link still leaves for the browser rather than
+// loading in the overlay.
 export function frameNavigation(
-  url: string, frame: { isMainFrame: boolean; isWindowContents: boolean; isBrowserTab: boolean },
+  url: string, frame: { isMainFrame: boolean; isWindowContents: boolean; isBrowserTab: boolean; fromUrl: string },
 ): 'allow' | 'browser' | 'refuse' {
   if (frame.isMainFrame && frame.isWindowContents) return 'allow';
-  if (frame.isBrowserTab && isBrowsable(url)) return 'allow';
+  if (frame.isBrowserTab && (isBrowsable(url) || sameGrant(url, frame.fromUrl))) return 'allow';
   if (/^(blob|chrome-extension):/.test(url)) return 'allow';
   return isOpenableLink(url) ? 'browser' : 'refuse';
 }

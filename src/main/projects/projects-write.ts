@@ -24,11 +24,12 @@ export type ProjectChange = {
   aka?: string[];
   site?: string;
   about?: string;
+  worktrees?: string;
   deploy?: DeployChange[];
   clear?: Clearable[];
 };
 
-export const CLEARABLE = ['aka', 'site', 'about', 'deploy'] as const;
+export const CLEARABLE = ['aka', 'site', 'about', 'worktrees', 'deploy'] as const;
 export type Clearable = (typeof CLEARABLE)[number];
 
 type Opened = { ok: true; document: Document; projects: Project[] } | { ok: false; message: string };
@@ -119,7 +120,8 @@ export function addProject(
 }
 
 // `project set`: the clears first, so `--clear deploy --deploy name=...` replaces the list. An aka is
-// added beside the ones there, a deploy added or changed by its name, and site and about replaced.
+// added beside the ones there, a deploy added or changed by its name, and site, about and worktrees
+// replaced. A worktrees readProjects refuses (worktreesRefusal) is refused here by `written`.
 export function setProject(text: string | null, filePath: string, word: string, change: ProjectChange): ProjectsWrite {
   const found = located(text, filePath, word);
   if ('ok' in found) return found;
@@ -139,6 +141,7 @@ export function setProject(text: string | null, filePath: string, word: string, 
   else if (addedAka.length > 0) entry.set('aka', akaList(document, addedAka));
   if (change.site !== undefined) entry.set('site', change.site);
   if (change.about !== undefined) entry.set('about', change.about);
+  if (change.worktrees !== undefined) entry.set('worktrees', change.worktrees);
 
   if (change.deploy && change.deploy.length > 0) {
     const existing: unknown = entry.get('deploy', true);

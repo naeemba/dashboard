@@ -25,10 +25,10 @@ export const MODE_NAMES: Record<Mode, string> = {
 export const BLURB_WORD_LIMIT = 60;
 
 export const BLURBS: Record<Mode | ActionGroup, string> = {
-  terminals: 'Main, the project\'s Claude Code session on the left, dispatching to worker panes named '
-    + 'for their task down the right: screens or terminals; New Claude opens yours. Drag lines to resize, '
-    + 'grips to move. Yellow frame: a worker waits on you; green: done. Panes outlive restarts. Ctrl+C '
-    + 'is the shell\'s interrupt; off a mac copy and paste have keys.',
+  terminals: 'Main, Claude Code, on the left; worker panes named for their task down the right, screens '
+    + 'or terminals; New Claude opens yours. Drag lines to resize, grips to move. Yellow: a worker '
+    + 'waits on you; green: done; both chime, named top right; the jump key reaches yellow. Panes outlive '
+    + 'restarts. Ctrl+C interrupts; off a mac copy and paste have keys.',
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
@@ -40,9 +40,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + '.dashboard/notes-ink.svg, the project\'s, or for the manager in your home directory. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '
     + 'arrive. Draw with mouse, pen or touch; the keys pick tool, colour and width.',
-  browser: 'A project\'s or the manager\'s own browser: tabs, kept through a restart, an address bar with '
+  browser: 'A project\'s or the manager\'s own browser: tabs, kept through a restart, an address bar (files too) with '
     + 'back, forward and reload, and the page, signed in apart from every other. These keys work in the '
-    + 'page too; every other key is the page\'s. Up from the address walks the tabs. An agent\'s tab names '
+    + 'page too; others are the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
     + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images and PDFs shown. Each '
@@ -57,9 +57,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'where it prints as it goes. The last line is a guess, and the command and its results '
     + 'are gone on restart.',
   claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and job cards the unfold key '
-    + 'opens. File paths open in the Files view. Paste keys copy a paste box, rich or markdown. A slash lists '
-    + 'commands, @ files. The task key enters the task panel, the workers key lists workers. The foot '
-    + 'shows usage and cache warmth.',
+    + 'opens. Paths open in Files. Paste keys copy a paste box, rich or markdown. A slash lists '
+    + 'commands, @ files. The task key enters the task panel, whose ✕ stops one; the workers key lists '
+    + 'workers. The foot shows usage, cache warmth.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. Along the foot, the refresh key '
     + 'reads the date, weather and prices now, not at the next half hour; the expand key shows each '

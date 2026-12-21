@@ -44,6 +44,9 @@ export type Settings = {
   // notify: whether an error on the status bar raises a desktop notification while the window is not
   // in front (docs/errors).
   errors: { notify: boolean };
+  // sound: whether a pane, a worker or main newly needing you plays a short sound with the notice at
+  // the top right of the title row (docs/panes).
+  notices: { sound: boolean };
   // Whether the drawer's Explorer lists what git ignores and dot files (a name starting with `.`),
   // both on as shipped so nothing goes missing unasked (drawer-decision-11). Off, the tree and its
   // filter leave them out.
@@ -89,6 +92,7 @@ export const TOGGLES = {
   autoMerge: ['review', 'autoMerge'],
   updates: ['updates', 'check'],
   errors: ['errors', 'notify'],
+  sound: ['notices', 'sound'],
   languageServers: ['workers', 'languageServers'],
   extras: ['workers', 'extras'],
   showIgnored: ['explorer', 'showIgnored'],
@@ -228,6 +232,7 @@ export function defaultSettings(isMac: boolean): Settings {
     review: { autoLoop: true, autoMerge: false },
     updates: { check: true },
     errors: { notify: true },
+    notices: { sound: true },
     explorer: { showIgnored: true, showHidden: true },
     budget: { limit: 'cap', weeklyCap: null, dailyShare: null },
     browser: { idleMinutes: 30, proxy: null },
@@ -343,6 +348,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
     review: { autoLoop: toggle('autoLoop'), autoMerge: toggle('autoMerge') },
     updates: { check: toggle('updates') },
     errors: { notify: toggle('errors') },
+    notices: { sound: toggle('sound') },
     explorer: { showIgnored: toggle('showIgnored'), showHidden: toggle('showHidden') },
     budget: {
       limit: BUDGET_LIMITS.find((limit) => limit === storedBudget.limit) ?? defaults.budget.limit,

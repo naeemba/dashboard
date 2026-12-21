@@ -66,13 +66,6 @@ export function waitingNames(panes: readonly { bell: Bell; name: string }[]): st
   return panes.filter((pane) => isRinging(pane.bell)).map((pane) => pane.name);
 }
 
-// Whether any of them is asking, for the callers that only want the mark rather than the names — the
-// tab strip's dot. Beside waitingNames because it is the same question with the answer thrown away,
-// and asking it this way costs no pane a name nobody reads.
-export function anyWaiting(panes: readonly { bell: Bell }[]): boolean {
-  return panes.some((pane) => isRinging(pane.bell));
-}
-
 // Main's bell. It is the Claude screen, not a terminal, so it never rings: a question it is waiting on
 // is the same news a pane's bell is, and its answer, on any screen, is the bell going quiet.
 export function questionBell(asking: boolean): Bell {
@@ -84,6 +77,23 @@ export function questionBell(asking: boolean): Bell {
 // the bell stays up for it, and comes off only when nothing is left to answer.
 export function bellAfterAnswer(bell: Bell, stillAsking: boolean): Bell {
   return stillAsking ? bell : 'quiet';
+}
+
+// What a pane needs of you, the one answer the tab strip's dot, the top-right notice and its sound all
+// read: asking is a bell up (a question, a permission, main's ask), done is a worker's turn over with
+// its report unread. Asking wins, since a pane that asks again after its turn wants an answer first.
+export type NeedOfYou = 'asking' | 'done';
+
+export function needOf(pane: { bell: Bell; mark?: WorkerState }): NeedOfYou | null {
+  if (isRinging(pane.bell)) return 'asking';
+  return pane.mark === 'done' ? 'done' : null;
+}
+
+// A project's tab says the most pressing need of any of its panes.
+export function mostPressing(panes: readonly { bell: Bell; mark?: WorkerState }[]): NeedOfYou | null {
+  const needs = panes.map(needOf);
+  if (needs.includes('asking')) return 'asking';
+  return needs.includes('done') ? 'done' : null;
 }
 
 // What a worker's hooks report, read as a bell. Blocked is a permission prompt, which only you can

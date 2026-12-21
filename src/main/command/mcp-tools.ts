@@ -49,6 +49,8 @@ const PANE = word('id', 'pane id <page>:<pane>, as pane_claim prints it');
 const NAME = flag('name', 'what the pane is called on its bar and in pane_list; the card title or prompt\'s first words when left out');
 const FROM = flag('from', 'with worktree: the branch to work on, or commit to stand detached at, rather than a new branch off the base');
 const TAB = word('tab', 'tab id, as browser_open or browser_tabs prints it', 'number');
+// open's and go's address, which a file may be: no server to start for a page of your own.
+const LOCAL_OR_WEB = 'address, or a file to open: an .html (with the files beside it), an image, or a folder of images as a gallery, as /path, ~/path or file:///path, whole: a relative one is read from the folder the session started in';
 const REF = word('ref', 'a ref from browser_snapshot, such as e3');
 // browser read's flags, which open and go take too.
 const READ_FLAGS = [
@@ -122,11 +124,12 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
   tool('project add', 'List a folder as a project', [
     word('path', 'the folder'), flag('name', 'name'), flag('aka', 'other names, comma separated'),
     flag('site', 'url'), flag('about', 'one line')], false),
-  tool('project set', 'Change a project; aka adds names, deploy adds or changes one by name, site and about replace, base sets the branch work is cut from', [
+  tool('project set', 'Change a project; aka adds names, deploy adds or changes one by name, site, about and worktrees replace, base sets the branch work is cut from', [
     word('name', 'name or aka'), flag('aka', 'names to add, comma separated'), flag('site', 'url'), flag('about', 'one line'),
     flag('base', 'the branch work is cut from, set as <remote>/HEAD, when HEAD, main or master is not it'),
+    flag('worktrees', 'the folder new worktrees go in, relative to the project (.worktrees) or absolute'),
     flag('deploy', 'name=<n>,role=<r>,address=<a>, one per deploy', 'strings'),
-    flag('clear', 'aka, site, about or deploy', 'strings')], false),
+    flag('clear', 'aka, site, about, worktrees or deploy', 'strings')], false),
   tool('project open', 'Open a project in the app with its main session', [word('name', 'name or aka')], false),
   tool('project close', 'Close a project; refused while any of its panes runs something', [word('name', 'name or aka')], false),
   tool('project focus', 'Bring the app to the front on a project\'s page', [word('name', 'name or aka')], false),
@@ -141,13 +144,13 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     { ...word('kind', 'which kind of id'), values: ID_KINDS }, PROJECT]),
 
   tool('browser open', 'Open a tab you hold in the project\'s browser; prints its id once its page loads, or refuses with why it failed to load; read or any read flag prints the page under it', [
-    word('url', 'address'), PROJECT, READ, ...READ_FLAGS]),
+    word('url', LOCAL_OR_WEB), PROJECT, READ, ...READ_FLAGS]),
   tool('browser tabs', 'Every tab: id, who holds it, address, title', [PROJECT]),
   tool('browser claim', 'Hold a tab the user opened', [TAB]),
   tool('browser release', 'Hand a tab back to the user', [TAB]),
   tool('browser close', 'Close a tab you hold and are done with', [TAB]),
   tool('browser go', 'Load an address in a tab; answers once it loads, or refuses with why it failed to load; read or any read flag prints the page under it', [
-    TAB, word('url', 'address'), READ, ...READ_FLAGS]),
+    TAB, word('url', LOCAL_OR_WEB), READ, ...READ_FLAGS]),
   tool('browser back', 'Go back in a tab', [TAB]),
   tool('browser forward', 'Go forward in a tab', [TAB]),
   tool('browser reload', 'Reload a tab', [TAB]),

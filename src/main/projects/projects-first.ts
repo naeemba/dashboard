@@ -3,7 +3,7 @@ import { stringify } from 'yaml';
 
 // `project init`: a first ~/.dashboard/projects.yaml written from the projects the app knows, the
 // open ones first, then the recent ones, so the owner starts from a list rather than a blank file.
-// Only name and path are filled; aka, site, about, deploy, bumpVersion, autoMerge, worktreeSetup and agents are the owner's to add. Writing the file,
+// Only name and path are filled; aka, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees and agents are the owner's to add. Writing the file,
 // and never over one that is there, is project-program.ts's job.
 
 const HEADER = `# Every project the manager can be asked about. Written by \`dashboard project init\` from the
@@ -19,6 +19,7 @@ const HEADER = `# Every project the manager can be asked about. Written by \`das
 #   bumpVersion: true   # a shipped card bumps the version; off when left out
 #   autoMerge: true     # a review merges its pull request; settings review.autoMerge when left out
 #   worktreeSetup: pnpm install --prefer-offline   # runs in each worktree the app makes, for its install
+#   worktrees: .worktrees   # where the app makes worktrees; <project>.worktrees beside it when left out
 #   agents:             # an agent's scope caps on Linux; settings.json's agents for any left out
 #     memoryMaxGigabytes: 6
 #     tasksMax: 2048

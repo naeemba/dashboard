@@ -18,8 +18,9 @@ right](docs/screenshots/terminals.png)
   conversation; Alt+H/J/K/L still move between panes from it.
   Its running tasks sit in a panel over the box, a row each with what it is, how it stands and its
   clock; a background command is named by what its call says it does, or its command in a few
-  words, with its exit code once it ends and its command line over its output. It runs with the
-  project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
+  words, with its exit code once it ends and its command line over its output. The ✕ at a running
+  row's end, or Alt+X on the picked row, stops it; an agent or a workflow asks first. It runs with
+  the project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
   something began or waits (a review started or held, a queued start started) wakes no turn of its
   own: main reads it with the next report, result or message you type. Text written for pasting
   elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text, pastes
@@ -45,7 +46,8 @@ right](docs/screenshots/terminals.png)
   started on. `pane start --worktree` gives a worker a throwaway worktree, removed with its pane,
   cut off the base (`dashboard project set <name> --base <remote>/<branch>` names one on any
   remote) or, with `--from <ref>`, at a branch to work on or a commit; every worktree the
-  app makes runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A
+  app makes runs the project's `worktreeSetup` from projects.yaml, else its frozen install, and goes
+  in `<project>.worktrees/` unless `project set <name> --worktrees .worktrees` names a folder. A
   worker's pane is named for its task, on its bar, the status bar and `pane list`:
   `pane start --name <words>`, else a shipped card's title, else its prompt's first words. A worker
   starts without the language servers, claude.ai connectors, synced skills and plugins no worker
@@ -57,7 +59,10 @@ right](docs/screenshots/terminals.png)
   whose model request has had no answer for 15 minutes is interrupted and resumed. Work in another
   project goes to that project's main: `project open <name>` names it, and main sends it the task.
   Before `dashboard project init` writes `~/.dashboard/projects.yaml`, a project open or recent
-  in the app is named by its folder.
+  in the app is named by its folder. A pane, worker or main that needs you (a question, a
+  permission, a finished worker's report) plays a short sound once and is named at the right end of
+  the title row; a click, or Ctrl+Shift+J, goes there, and its project's tab carries a red dot
+  while it asks or a green one once a worker is done. The settings' Notices row turns the sound off.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
@@ -96,7 +101,8 @@ right](docs/screenshots/terminals.png)
 - **The browser.** A web browser per project with its own sign-ins, so a site signed in once stays
   signed in for that project, with back, forward and reload buttons beside the address bar. Your
   tabs come back after a restart, the first time the project's browser is shown. Agents
-  drive the same tabs with `dashboard browser`: `open` and `go` answer once the page loads,
+  drive the same tabs with `dashboard browser`: `open` and `go` answer once the page loads, and
+  open a file too (an .html with its relative images, an image, or a folder of images as a gallery),
   refuse a load that failed with why, and with `--read` print the page too; `snapshot` lists a
   page's controls by section, iframe forms included, with the required fields still empty; `click`,
   `type` and `press` answer what changed, and `type` with no ref types into the focused element;

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { isLinkedWorktree, onProjectBoard, worktreeCheckoutOf } from './linked-worktree';
+import { worktreeRoots } from '../ship/worktree-roots';
 
 function folderWithGit(git: string | null, folder = temporaryFolder('linked-worktree-')): string {
   mkdirSync(folder, { recursive: true });
@@ -34,6 +35,20 @@ describe('isLinkedWorktree', () => {
 
   it('is not a bare repository\'s checkout, which is a project of its own', () => {
     expect(isLinkedWorktree(folderWithGit('gitdir: /work/app.git/worktrees/app\n'))).toBe(false);
+  });
+
+  // A project whose projects.yaml says `worktrees: .worktrees`: its new worktrees are inside it, and the
+  // ones made beside it before are still its own.
+  it('is a folder in the project\'s own worktrees folder, or beside it where the older ones stay', () => {
+    const work = temporaryFolder('linked-worktree-');
+    const api = join(work, 'api');
+    mkdirSync(api);
+    const rootsOf = (checkout: string): string[] => worktreeRoots(checkout, '.worktrees');
+    const inside = folderWithGit('gitdir: ../../.git/worktrees/card-2\n', join(api, '.worktrees', 'card-2'));
+    const beside = folderWithGit(`gitdir: ${join(api, '.git', 'worktrees', 'card-1')}\n`, join(work, 'api.worktrees', 'card-1'));
+    expect(isLinkedWorktree(inside, rootsOf)).toBe(true);
+    expect(isLinkedWorktree(beside, rootsOf)).toBe(true);
+    expect(isLinkedWorktree(inside, (checkout) => worktreeRoots(checkout))).toBe(false);
   });
 
   it('is not a worktree made by hand outside the checkout\'s worktrees folder', () => {

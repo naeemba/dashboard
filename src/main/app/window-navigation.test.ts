@@ -22,8 +22,8 @@ describe('windowMayNavigate', () => {
 });
 
 describe('frameNavigation', () => {
-  const viewerFrame = { isMainFrame: false, isWindowContents: true, isBrowserTab: false };
-  const windowFrame = { isMainFrame: true, isWindowContents: true, isBrowserTab: false };
+  const viewerFrame = { isMainFrame: false, isWindowContents: true, isBrowserTab: false, fromUrl: '' };
+  const windowFrame = { isMainFrame: true, isWindowContents: true, isBrowserTab: false, fromUrl: '' };
 
   it('keeps the PDF and the viewer pages in the frame', () => {
     expect(frameNavigation('blob:file:///3f2a-41c0', viewerFrame)).toBe('allow');
@@ -45,14 +45,14 @@ describe('frameNavigation', () => {
   });
 
   it("judges a viewer's own main frame like any other", () => {
-    const ownContents = { isMainFrame: true, isWindowContents: false, isBrowserTab: false };
+    const ownContents = { isMainFrame: true, isWindowContents: false, isBrowserTab: false, fromUrl: '' };
     expect(frameNavigation('https://vendor.example.com/datasheet', ownContents)).toBe('browser');
     expect(frameNavigation('blob:file:///3f2a-41c0', ownContents)).toBe('allow');
   });
 });
 
 describe("frameNavigation in a browser tab", () => {
-  const tabFrame = { isMainFrame: true, isWindowContents: false, isBrowserTab: true };
+  const tabFrame = { isMainFrame: true, isWindowContents: false, isBrowserTab: true, fromUrl: '' };
   const tabSubframe = { ...tabFrame, isMainFrame: false };
 
   it('keeps a web page, a dev server and an empty frame in the tab', () => {
@@ -66,6 +66,16 @@ describe("frameNavigation in a browser tab", () => {
     expect(frameNavigation('mailto:someone@example.com', tabFrame)).toBe('refuse');
     expect(frameNavigation('file:///etc/passwd', tabFrame)).toBe('refuse');
     expect(frameNavigation('javascript:alert(1)', tabSubframe)).toBe('refuse');
+  });
+
+  it("lets a file's page go on inside its own grant, and a web page into none", () => {
+    const filePage = { ...tabSubframe, fromUrl: 'dashboard-file://a1/gallery.html' };
+    expect(frameNavigation('dashboard-file://a1/x.html', { ...tabSubframe, fromUrl: 'https://ads.example.com/' })).toBe('refuse');
+    expect(frameNavigation('dashboard-file://a1/second.html', filePage)).toBe('allow');
+    expect(frameNavigation('dashboard-file://a1/second.html', { ...filePage, isMainFrame: true })).toBe('allow');
+    expect(frameNavigation('dashboard-file://b2/other.html', filePage)).toBe('refuse');
+    expect(frameNavigation('dashboard-file://a1/x.html', { ...tabFrame, fromUrl: 'https://example.com/' })).toBe('refuse');
+    expect(frameNavigation('dashboard-file://a1/x.html', { ...filePage, isBrowserTab: false })).toBe('refuse');
   });
 
   it('never lets a web page into the PDF viewer or a contents that is not a tab', () => {

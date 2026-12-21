@@ -42,6 +42,7 @@ import { imageOverlay, pdfOverlay, searchOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
+import type { ChatTask } from '../../shared/chat/chat-tasks';
 import { showJobLog } from './chat-job-view';
 
 // The Claude screen: a conversation drawn as HTML over a prompt box, run through the Agent SDK by
@@ -70,6 +71,8 @@ export type ChatViewOptions = {
   goToPane(id: string): void;
   // The workers popup's withdraw key as the settings have it, which the popup matches itself.
   withdrawKey(): string | null;
+  // What an action's key is bound to, for a line that names it: null when it is unbound.
+  binding(name: string): string | null;
 };
 
 export type ChatView = {
@@ -82,6 +85,9 @@ export type ChatView = {
   runCommand(command: ChatCommand): void;
   // The title of the question the session is waiting on, or null. Having one is main's bell.
   question(): string | null;
+  // Whether you are looking at the screen: the window in front and the screen shown. Its banners and
+  // the top-right notice both stay quiet for a question asked in front of you.
+  seen(): boolean;
   // The question with its numbered answers, as a worker's manager row prints it (chat-row-answers.ts),
   // and the digit there answering it; false for a key that answers nothing.
   questionLines(): string[];
@@ -132,9 +138,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
   activity.append(piece('chat-spinner', '✻'), activityText);
   const foot = document.createElement('div');
   foot.className = 'chat-foot';
-  const workflows = createWorkflowView(() => transcript, (task) => stopTask(options, slot, task), () => focus());
+  const stop = (task: ChatTask | 'ended' | null): void => void stopTask(options, slot, task, () => transcript.tasks, () => focus());
+  const workflows = createWorkflowView(() => transcript, stop, () => focus());
   const agents = createAgentsView(() => transcript, { ...options, openPdf, openWorkflow: workflows.open }, () => focus());
-  const tasks = createTaskStrip(agents.open, () => focus());
+  const tasks = createTaskStrip({ open: agents.open, stop, stopKey: () => options.binding('claude-task-stop') }, () => focus());
   const queue = createQueueStrip();
   element.append(log, queue.element, tasks.element, activity, ask.element, menu.element, attachments.element, prompt, foot);
 
@@ -328,7 +335,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }
 
   // On screen and in front: the screen is not under a hidden view or page, and the window has focus.
-  // Decides the banner only: main sits beside the workers, so it is seen while a worker has the keyboard.
+  // Decides the banner and the top-right notice: main sits beside the workers, so it is seen while a
+  // worker has the keyboard.
   const seen = () => document.hasFocus() && element.closest('[hidden]') === null;
   // Whether main has the keyboard. Only then does a question take it, so a line half-typed into a
   // worker never ends in an Enter that answers main's question for you.
@@ -634,7 +642,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
     }, (error: unknown) => options.onError(`The edited prompt was not read: ${failureText(error)}`));
   }
 
-  const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows };
+  const taskScreen: TaskScreen = { options, slot, strip: tasks, agents, workflows, stop };
   const commandScreen: CommandScreen = {
     bridge, slot, options, prompt, configure, focus, showContext,
     transcript: () => transcript,
@@ -648,6 +656,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   return {
     element,
     question: () => (asks.length > 0 ? rowTitle(asks[0]) : null),
+    seen,
     questionLines: () => (asks.length > 0 ? rowLines(asks[0]) : []),
     rowKeys: () => (asks.length > 0 && takesDigit(asks[0]) ? 'digit' : 'none'),
     lastEventAt: () => lastEventAt,

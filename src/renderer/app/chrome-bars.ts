@@ -3,13 +3,15 @@ import { iconButton, MODE_GLYPHS } from './icons';
 import { PROJECT_MODES, type ProjectMode } from '../../shared/keys/modes';
 import { projectPosition } from '../../shared/manager/manager';
 import { dropRow } from './drop-row';
+import type { NeedOfYou } from '../../shared/panes/waiting';
 
 // The two bars around the pages: the open projects as tabs along the title row, and a project's views
 // as a switch along the foot. Like the manager's section strip they hold no state — which tab is open
 // and which view is showing are the renderer's, handed over on every redraw — and a click does what
 // the key does, so the pointer and the keyboard always land in the same place.
 
-export type Tab = { name: string; active: boolean; waiting: boolean; manager: boolean };
+// need: the most pressing thing any pane or main on the project needs of you (mostPressing).
+export type Tab = { name: string; active: boolean; need: NeedOfYou | null; manager: boolean };
 
 // What the buttons are built from. Every click handler is bound to an index, so this has to change
 // whenever a tab's name moves to another index — or a click on the tab that says `web` lands on `api`.
@@ -109,12 +111,19 @@ export function createTabStrip(
       }
       tabs.forEach((tab, index) => {
         buttons[index].classList.toggle('active', tab.active);
-        // A pane on this project rang its bell and nobody has been to look.
-        buttons[index].classList.toggle('waiting', tab.waiting);
+        // A pane on this project is asking, or a worker finished, and nobody has been to look. The words
+        // ride along for whoever cannot tell the dot's red from its green.
+        buttons[index].classList.toggle('waiting', tab.need === 'asking');
+        buttons[index].classList.toggle('finished', tab.need === 'done');
+        buttons[index].title = TAB_NEED_TITLES[tab.need ?? 'none'];
       });
     },
   };
 }
+
+const TAB_NEED_TITLES: Record<NeedOfYou | 'none', string> = {
+  asking: 'A pane here is asking for you', done: 'A worker here has finished', none: '',
+};
 
 // Shown on a project's page only: the manager's own screens are named by its section strip.
 export function createModeSwitch(onPick: (mode: ProjectMode) => void): {

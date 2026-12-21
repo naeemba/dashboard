@@ -1,7 +1,6 @@
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  blockingChanges, branchNameFor, changedFiles, oneAtATime, removalChanges, worktreePathFor,
+  blockingChanges, branchNameFor, changedFiles, oneAtATime, removalChanges,
   fastForwardFailure,
 } from './ship';
 
@@ -46,22 +45,6 @@ describe('branchNameFor', () => {
     const suffixed = branchNameFor(long, cardId, [base]);
     expect(suffixed.endsWith('-')).toBe(false);
     expect(suffixed.length).toBeLessThanOrEqual(48);
-  });
-});
-
-describe('worktreePathFor', () => {
-  // Beside the project, never inside it: nothing to gitignore, and a search in the real checkout
-  // never walks into it.
-  it('puts the worktree in a sibling folder named after the project', () => {
-    const personal = path.resolve('/Users/sharp/workspace/personal');
-    expect(worktreePathFor(path.join(personal, 'dashboard'), 'panes-name-themselves'))
-      .toBe(path.join(personal, 'dashboard.worktrees', 'panes-name-themselves'));
-  });
-
-  it('is not confused by a trailing slash on the project path', () => {
-    const work = path.resolve('/Users/sharp/work');
-    expect(worktreePathFor(`${path.join(work, 'api')}${path.sep}`, 'bump-deps'))
-      .toBe(path.join(work, 'api.worktrees', 'bump-deps'));
   });
 });
 

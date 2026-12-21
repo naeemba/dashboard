@@ -22,6 +22,7 @@ import type { PoolPorts } from './pane-pool-ports';
 import { checkRunFolder, holdsWorktree } from './run-folder';
 import type { SessionPorts } from './session-ports';
 import { projectOfFolder } from './project-of-folder';
+import { projectWorktreeRoots } from '../projects/projects-file';
 import { paneCardIn } from './status-lines';
 import { lastWorkflowRun, shellsOfPane } from './watchdog-readings';
 
@@ -57,7 +58,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
   const { projects, readings, pane, worktrees, boardLog } = main;
   const projectIn = (slot: number): Project | undefined => projectInSlot(projects, slot);
   return {
-    slotOf: (directory) => sessionSlot(projectOfFolder(projects.map((project) => project?.path), directory, realPath), directory, realPath),
+    slotOf: (directory) => sessionSlot(projectOfFolder(projects.map((project) => project?.path), directory, realPath, projectWorktreeRoots), directory, realPath),
     slotOfProject: readings.slotOfProject,
     projectPath: (slot) => projectIn(slot)?.path,
     openSlots: () => [MANAGER_SLOT, ...projects.keys()].flatMap((slot) => {

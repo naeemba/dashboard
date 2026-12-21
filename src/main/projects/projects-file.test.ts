@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, worktreeSetupFor, readProjects, type Project } from './projects-file';
+import { agentCapsFor, bumpsVersion, findProjects, landsPullRequest, worktreesFor, worktreeSetupFor, readProjects, type Project } from './projects-file';
 
 const FILE = `- name: new-crm
   aka: [crm]
@@ -36,7 +36,7 @@ describe('readProjects', () => {
         { name: 'new-raxel', role: 'test', address: 'https://test.example.com' },
         { name: 'armytech', role: 'production', address: 'https://armytech.example.com' },
       ],
-      bumpVersion: false, autoMerge: null, worktreeSetup: '', agents: {},
+      bumpVersion: false, autoMerge: null, worktreeSetup: '', worktrees: '', agents: {},
     });
     expect(screensaver).toMatchObject({ site: '', deploy: [] });
   });
@@ -75,7 +75,7 @@ describe('readProjects', () => {
   aka: [A]
 `);
     expect(read).toEqual({ ok: false, problems: [
-      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, agents)',
+      'projects.yaml:3: project has no field "alias" (it takes name, aka, path, site, about, deploy, bumpVersion, autoMerge, worktreeSetup, worktrees, agents)',
       'projects.yaml:4: project has no name',
       'projects.yaml:5: aka must be a list of names, like aka: [mandala]',
       'projects.yaml:9: deploy has no role',
@@ -166,6 +166,29 @@ describe('worktreeSetupFor', () => {
     expect(worktreeSetupFor(() => entry('  worktreeSetup: pnpm i\n'), '/elsewhere', '/home/me', same)).toBe('');
     expect(worktreeSetupFor(() => null, '/a', '/home/me', same)).toBe('');
     expect(worktreeSetupFor(() => entry('  worktreeSetup: [a, b]\n'), '/a', '/home/me', same)).toBe('');
+  });
+});
+
+describe('worktreesFor', () => {
+  const same = (folder: string) => folder;
+  const entry = (worktrees: string) => `- name: a\n  path: /a\n${worktrees}`;
+
+  it('is the entry\'s folder, ~ read as home, else nothing: no entry, no file, or a file that does not read', () => {
+    expect(worktreesFor(() => entry('  worktrees: .worktrees\n'), '/a', '/home/me', same)).toBe('.worktrees');
+    expect(worktreesFor(() => entry('  worktrees: ~/trees/a\n'), '/a', '/home/me', same)).toBe(path.join('/home/me', 'trees/a'));
+    expect(worktreesFor(() => entry(''), '/a', '/home/me', same)).toBe('');
+    expect(worktreesFor(() => entry('  worktrees: .worktrees\n'), '/elsewhere', '/home/me', same)).toBe('');
+    expect(worktreesFor(() => null, '/a', '/home/me', same)).toBe('');
+  });
+
+  // Every worktree of the repository would be the app's to sweep, or git's own folder written into.
+  it('is a problem in the file when it names the project itself, a folder above it, or .git', () => {
+    for (const [worktrees, said] of [['.', /folder or one above it/], ['..', /folder or one above it/], ['.git/trees', /inside \.git/]] as const) {
+      const read = readProjects(entry(`  worktrees: ${worktrees}\n`), 'projects.yaml', '/home/me');
+      expect(read).toEqual({ ok: false, problems: [expect.stringMatching(/^projects\.yaml:3: worktrees /)] });
+      if (!read.ok) expect(read.problems[0]).toMatch(said);
+    }
+    expect(readProjects('- name: a\n  path: ~/a\n  worktrees: ~/\n', 'projects.yaml', '/home/me').ok).toBe(false);
   });
 });
 

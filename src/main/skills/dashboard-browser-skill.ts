@@ -40,8 +40,11 @@ time:
    Give it \`read\` or \`find\`, as \`browser_go\` too, and it prints the page
    under the id, so no read follows it. To work on a page the person already
    has open, \`browser_tabs\` lists every tab and \`browser_claim\` takes one.
-   Every other tool takes that id. To check a page of your own without a server,
-   open it as a \`data:text/html,...\` address; a \`file:\` address is refused.
+   Every other tool takes that id. To check a page of your own, never start a
+   server: open its file by its whole path, \`/tmp/qa/gallery.html\`, \`~/shots\` or
+   \`file:///tmp/qa/a.png\`. An .html loads with the files beside it, its relative
+   images and scripts; an image, or a folder of images, opens as a gallery. A
+   page that fits in its address can also be a \`data:text/html,...\` one.
 2. After one fact on a page (a salary, a date, a price, a name), \`browser_read\`
    with \`find\` first: the text, or a /regex/, any case. It prints only the
    blocks that match, each under its heading with a block either side, and

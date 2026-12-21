@@ -103,6 +103,12 @@ describe('project add, set and remove', () => {
     expect(written(['set', 'screensaver', '--clear', 'aka', '--clear', 'site'], '- name: screensaver\n  aka: [m]\n  path: /s\n  site: x\n')).toMatchObject({ aka: [], site: '' });
   });
 
+  it('sets the folder worktrees go in, refuses one that is the project, and clears it', () => {
+    expect(written(['set', 'mandala', '--worktrees', '.worktrees'])).toMatchObject({ worktrees: '.worktrees' });
+    expect(edit(['set', 'mandala', '--worktrees', '.'])).toEqual({ ok: false, message: expect.stringMatching(/worktrees \. is the project's folder or one above it.*\nnothing was written$/s) });
+    expect(written(['set', 'screensaver', '--clear', 'worktrees'], '- name: screensaver\n  path: /s\n  worktrees: .worktrees\n')).toMatchObject({ worktrees: '' });
+  });
+
   // A GitLab project cut from develop, whose remote has no HEAD set, main or master.
   it('hands --base to the program as the project\'s folder and branch, beside any file change', () => {
     expect(edit(['set', 'mandala', '--base', 'develop'])).toEqual({ ok: true, output: '', base: { folder: '/screensaver', value: 'develop' } });
@@ -113,8 +119,8 @@ describe('project add, set and remove', () => {
   });
 
   it('refuses a set with nothing to set and flags it does not take', () => {
-    expect(edit(['set', 'crm'])).toEqual({ ok: false, message: `set takes at least one of --aka, --site, --about, --base, --deploy, --clear\n\n${PROJECT_USAGE}` });
-    expect(edit(['set', 'crm', '--clear', 'path'])).toEqual({ ok: false, message: '--clear takes aka, site, about, deploy; name and path are required' });
+    expect(edit(['set', 'crm'])).toEqual({ ok: false, message: `set takes at least one of --aka, --site, --about, --base, --worktrees, --deploy, --clear\n\n${PROJECT_USAGE}` });
+    expect(edit(['set', 'crm', '--clear', 'path'])).toEqual({ ok: false, message: '--clear takes aka, site, about, worktrees, deploy; name and path are required' });
     expect(edit(['set', 'crm', '--deploy', 'role=test'])).toEqual({ ok: false, message: '--deploy needs name=<n>, the deploy to add or change' });
     expect(edit(['set', 'crm', '--deploy', 'name=a,where=b'])).toEqual({ ok: false, message: '--deploy takes name=<n>,role=<r>,address=<a>, not where=b' });
     expect(edit(['set', '--site', 'x'])).toEqual({ ok: false, message: `set takes a name first\n\n${PROJECT_USAGE}` });

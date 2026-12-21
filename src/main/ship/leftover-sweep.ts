@@ -14,6 +14,7 @@ import { leftoverSweep } from './leftover-worktrees';
 import { WORK_STATUS, workChanges } from './ship';
 import { listWorktrees } from './worktree-scan';
 import { boardNotOnOrigin } from './board-on-origin';
+import { projectWorktreeRoots } from '../projects/projects-file';
 
 // Main's wiring for the leftover sweep (leftover-worktrees.ts): a minute after launch, once the
 // projects have opened, then every half hour. Spawning only; every decision is next door.
@@ -51,6 +52,7 @@ export function startLeftoverSweep(main: {
     recorded: () => main.records().map((entry) => entry.worktreePath),
     throwaways: throwawaysOf,
     list: listWorktrees,
+    roots: projectWorktreeRoots,
     // A git that cannot answer throws, which keeps the worktree.
     dirty: async (worktreePath) => workChanges(await git([...WORK_STATUS], worktreePath)).length > 0,
     mergedHead: (worktreePath, branch) => mergedHead(runProgram, worktreePath, branch),

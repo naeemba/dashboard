@@ -67,6 +67,9 @@ export type BrowserPorts = {
   mainOf(pane: string): number;
   // Whether a file is there to upload: a regular file this user can see.
   isFile(file: string): Promise<boolean>;
+  // The address a file or folder on this disk is served at, granted to the tabs, or why it is not
+  // (local-files.ts).
+  serveLocal(file: string): Promise<string | Refused>;
   // The script run in the page once its waits are met: the line saying what it answered or where the
   // answer was saved, or why it was not.
   runScript(id: number, script: string, options: ScriptOptions): Promise<string | Refused>;

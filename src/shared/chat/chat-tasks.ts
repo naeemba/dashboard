@@ -215,16 +215,17 @@ export function pickedTask(tasks: ChatTasks, selected: string | null): ChatTask 
   return tasks.find((task) => task.id === selected) ?? 'ended';
 }
 
-// What the stop and background keys both say when the picked task has left the strip.
-const TASK_ENDED = 'The picked task has ended. The task key picks another, or none after the last.';
+// `ask` is the question put first, or null to stop at once: a shell command or a Monitor is only
+// started again, where any other task, a remote one or a kind not known yet, may lose work it has
+// not reported (chat-decision-22).
+export type StopTarget = { kind: 'one'; taskId: string; ask: string | null } | { kind: 'refused'; reason: string };
 
-export type StopTarget = { kind: 'one'; taskId: string } | { kind: 'refused'; reason: string };
-
-// What the stop key does: stops the picked task, and nothing with none picked.
+// What the stop key, and a click on a row's stop mark, do: stop the picked task, and nothing with none picked.
 export function stopTarget(task: ChatTask | 'ended' | null): StopTarget {
   if (task === null) return { kind: 'refused', reason: 'No task picked. The task key picks one in the task panel over the box.' };
-  if (task === 'ended') return { kind: 'refused', reason: TASK_ENDED };
-  return { kind: 'one', taskId: task.id };
+  if (task === 'ended') return { kind: 'refused', reason: 'That task ended before it was stopped.' };
+  const loss = task.workflow !== null ? 'Every agent still running in it is lost.' : task.output ? null : 'What it has not reported yet is lost.';
+  return { kind: 'one', taskId: task.id, ask: loss && `Stop ${taskName(task)}? ${loss}` };
 }
 
 export type WorkflowTarget = { kind: 'open'; task: ChatTask } | { kind: 'refused'; reason: string };
@@ -243,7 +244,7 @@ export type BackgroundTarget = { kind: 'all' } | { kind: 'one'; toolUseId: strin
 // with one picked, that one, which only a foreground task started by a tool call can be.
 export function backgroundTarget(task: ChatTask | 'ended' | null): BackgroundTarget {
   if (task === null) return { kind: 'all' };
-  if (task === 'ended') return { kind: 'refused', reason: TASK_ENDED };
+  if (task === 'ended') return { kind: 'refused', reason: 'The picked task has ended. The task key picks another, or none after the last.' };
   if (task.backgrounded) return { kind: 'refused', reason: 'That task is already running in the background.' };
   if (task.toolUseId === null) return { kind: 'refused', reason: 'That task names no tool call to background. With no task picked, the key backgrounds them all.' };
   return { kind: 'one', toolUseId: task.toolUseId };

@@ -73,7 +73,7 @@ describe('totalsOf', () => {
 
 describe('ranInProject', () => {
   const project = '/Users/sharp/work/api';
-  const worktrees = '/Users/sharp/work/api.worktrees';
+  const worktrees = ['/Users/sharp/work/api.worktrees'];
 
   it('takes the checkout itself and anything under it', () => {
     expect(ranInProject(project, project, worktrees)).toBe(true);
@@ -81,7 +81,12 @@ describe('ranInProject', () => {
   });
 
   it('takes the worktrees beside it, which no prefix of the project would reach', () => {
-    expect(ranInProject(`${worktrees}/fix-login`, project, worktrees)).toBe(true);
+    expect(ranInProject(`${worktrees[0]}/fix-login`, project, worktrees)).toBe(true);
+  });
+
+  it('takes a worktree in any of its worktree folders', () => {
+    expect(ranInProject('/scratch/api/fix-login', project, ['/scratch/api', ...worktrees])).toBe(true);
+    expect(ranInProject('/scratch/api/fix-login', project, worktrees)).toBe(false);
   });
 
   it('leaves out a sibling whose name only starts the same way', () => {
@@ -89,9 +94,9 @@ describe('ranInProject', () => {
   });
 
   it('takes a Windows folder under the checkout or its worktrees, past a backslash', () => {
-    expect(ranInProject('C:\\work\\api\\src', 'C:\\work\\api', 'C:\\work\\api.worktrees')).toBe(true);
-    expect(ranInProject('C:\\work\\api.worktrees\\fix-login', 'C:\\work\\api', 'C:\\work\\api.worktrees')).toBe(true);
-    expect(ranInProject('C:\\work\\api-docs', 'C:\\work\\api', 'C:\\work\\api.worktrees')).toBe(false);
+    expect(ranInProject('C:\\work\\api\\src', 'C:\\work\\api', ['C:\\work\\api.worktrees'])).toBe(true);
+    expect(ranInProject('C:\\work\\api.worktrees\\fix-login', 'C:\\work\\api', ['C:\\work\\api.worktrees'])).toBe(true);
+    expect(ranInProject('C:\\work\\api-docs', 'C:\\work\\api', ['C:\\work\\api.worktrees'])).toBe(false);
   });
 });
 
@@ -125,7 +130,7 @@ describe('what a figure worth nought prints', () => {
 
 describe('snapshotOf', () => {
   const project = '/Users/sharp/work/api';
-  const worktrees = '/Users/sharp/work/api.worktrees';
+  const worktrees = ['/Users/sharp/work/api.worktrees'];
 
   function fileIn(directory: string, session: string, tokens: number): FileUsage {
     return { size: 0, directory, session, allTime: tokens, samples: [{ at: MONDAY_MORNING, tokens }] };
@@ -197,7 +202,7 @@ describe('snapshotOf days', () => {
     const file: FileUsage = {
       size: 0, directory: project, session: 'a', allTime: 4, samples: [{ at: MONDAY_MORNING, tokens: 4 }],
     };
-    const snapshot = snapshotOf([file], [{ path: project, worktrees: '/work/api.worktrees' }], new Map(), MONDAY_MORNING);
+    const snapshot = snapshotOf([file], [{ path: project, worktrees: ['/work/api.worktrees'] }], new Map(), MONDAY_MORNING);
     expect(snapshot.days[project]).toEqual([4, 0, 0, 0, 0, 0, 0]);
   });
 });

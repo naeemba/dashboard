@@ -21,6 +21,8 @@ describe('browser.navigate', () => {
     const ports = open();
     await expect(bind(browserNavigate, ports).call({ projectPath: project, url: 'javascript:alert(1)' }))
       .resolves.toHaveProperty('refused');
+    await expect(bind(browserNavigate, ports).call({ projectPath: project, url: '/tmp/missing.html' }))
+      .resolves.toEqual({ refused: 'there is no file or folder at /tmp/missing.html' });
     expect(ports.done).toEqual([]);
   });
 });

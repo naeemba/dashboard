@@ -41,12 +41,24 @@ describe('browser.open', () => {
     expect(ports.done).toEqual(['make 11 about:blank in /work/api']);
   });
 
-  it('refuses what is not a web page, making nothing', async () => {
+  it('refuses what is not a web page, and a file that is not there, making nothing', async () => {
     const ports = fakePorts();
+    await expect(bind(browserOpen, ports).call({ projectPath: project, url: 'chrome://settings' }))
+      .resolves.toEqual({ refused: 'chrome://settings is not a web page' });
     await expect(bind(browserOpen, ports).call({ projectPath: project, url: 'file:///etc/passwd' }))
-      .resolves.toEqual({ refused: 'file:///etc/passwd is not a web page' });
+      .resolves.toEqual({ refused: 'there is no file or folder at /etc/passwd' });
     await expect(bind(browserOpen, ports).call({ url: 'example.com' })).resolves.toEqual({ refused: 'no project folder was given' });
     expect(ports.done).toEqual([]);
+  });
+});
+
+describe('browser.open of a file', () => {
+  it('opens the address the file is served at', async () => {
+    const ports = fakePorts({}, {}, {}, ['/tmp/qa190/gallery.html']);
+    await expect(bind(browserOpen, ports).call({ projectPath: project, url: 'file:///tmp/qa190/gallery.html', pane: '3:1' }))
+      .resolves.toEqual({ output: 'opened tab 11', tab: 11 });
+    expect(ports.done).toEqual(['make 11 dashboard-file://grant/gallery.html in /work/api']);
+    expect(ports.browsers.get(project)?.tabs[0]).toMatchObject({ url: 'dashboard-file://grant/gallery.html', holder: '3:1' });
   });
 });
 

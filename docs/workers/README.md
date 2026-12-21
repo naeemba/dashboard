@@ -603,8 +603,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `.git/worktrees/`, which a submodule's does not) is its own worktree, so its worker closes once
   its branch merged, after a restart too, or once the worktree is gone. The main checkout is offered
   too when the project was opened at a linked worktree. A worker outside the project's folder and
-  `<project>.worktrees/` (`../api-mr174`) is not counted in the project's token totals on the
-  manager, only in its pane's own figure.
+  its worktree folders (projects-decision-3), like `../api-mr174`, is not counted in the project's
+  token totals on the manager, only in its pane's own figure.
 - Given a pane with a shell and no agent, when main runs `pane send` with text
   whose command starts Claude Code (`claude ...`, by name or path, also after
   `&&`, `;` or `|`, or inside `sh -c`, `powershell -Command`, `pwsh -c`,

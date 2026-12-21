@@ -1,8 +1,8 @@
 ---
 id: 270aa7d1-a1f3-425a-aab8-83db75cbc391
 title: "The project browser opens local files: an .html with its relative images, an image, or a folder of images as a gallery"
-column: Review
-order: 0
+column: Done
+order: 595
 priority: medium
 parent: null
 branch: the-project-browser-opens-local-files-an-ht
@@ -10,7 +10,8 @@ pullRequest: 693
 assignee: benyamin chehrazi
 agent: terminal 2
 createdAt: 2026-12-21T15:33:55.791Z
-updatedAt: 2026-12-21T16:15:19.156Z
+updatedAt: 2026-12-21T22:35:05.787Z
+finishedAt: 2026-12-21T22:35:00.843Z
 ---
 
 Benyamin asked, through main-smokey-shop (2026-12-21): a QA worker wrote /tmp/qa190/gallery.html, which loads shots/*.png by relative path. browser_open('file:///tmp/qa190/gallery.html') is refused with 'is not a web page'; the workaround was python3 -m http.server on 127.0.0.1.
@@ -29,3 +30,11 @@ Pull request #693 opened: Browser: open a local .html with its relative files, a
 <!-- comment 2026-12-21T15:50:42.143Z -->
 
 Pull request #693 opened: Browser: open a local .html with its relative files, an image, or a folder of images as a gallery https://github.com/naeemba/dashboard/pull/693
+
+<!-- comment 2026-12-21T22:35:00.781Z -->
+
+Pull request #693 merged: Browser: open a local .html with its relative files, an image, or a folder of images as a gallery https://github.com/naeemba/dashboard/pull/693
+
+<!-- comment 2026-12-21T22:35:05.647Z -->
+
+Pull request #693 merged: Browser: open a local .html with its relative files, an image, or a folder of images as a gallery https://github.com/naeemba/dashboard/pull/693

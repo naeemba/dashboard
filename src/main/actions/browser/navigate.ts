@@ -4,13 +4,14 @@ import { isRefused, action } from '../action';
 import { addressUrl } from '../../browser/address';
 import { withTabChange } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
-import { targetInput, targetTab, type Target } from './target';
+import { loadable, targetInput, targetTab, type Target } from './target';
+import type { LocalAddress } from '../../browser/address';
 
 // browser.navigate and browser.step: what a tab shows, the screen's tab on screen or a tab an agent
 // holds (target.ts). Where the page then goes by itself, a link followed or a redirect, is the view's to
 // report (browser-views.ts), not an action's.
 
-export const browserNavigate = action<BrowserPorts, Target & { url: string }, { output: string }>('browser.navigate', {
+export const browserNavigate = action<BrowserPorts, Target & { url: string | LocalAddress }, { output: string }>('browser.navigate', {
   words: ['url'],
   input(raw) {
     const target = targetInput(raw);
@@ -21,9 +22,11 @@ export const browserNavigate = action<BrowserPorts, Target & { url: string }, { 
   async run(ports, input) {
     const found = targetTab(ports, input);
     if (isRefused(found)) return found;
-    ports.load(found.id, input.url);
-    ports.keep(found.projectPath, withTabChange(ports.browserOf(found.projectPath), found.id, { url: input.url }));
-    return { output: `tab ${found.id} to ${input.url}` };
+    const url = await loadable(ports, input.url);
+    if (isRefused(url)) return url;
+    ports.load(found.id, url);
+    ports.keep(found.projectPath, withTabChange(ports.browserOf(found.projectPath), found.id, { url }));
+    return { output: `tab ${found.id} to ${url}` };
   },
 });
 
