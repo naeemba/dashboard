@@ -26,3 +26,10 @@ export function raisesErrorBanner(
   if (message === '' || windowFocused || !enabled) return false;
   return !isRepeatFailure(lastRaised, message, at);
 }
+
+// Whether a click on the bar or a bare Escape clears what it says. A held line says work is under way
+// (a release downloading) and goes only when its owner clears it or a newer message replaces it: the
+// Escape that closes its dialog must not leave the bar blank while the work runs.
+export function dismissClears(owner: string, held: boolean): boolean {
+  return owner !== '' && !held;
+}

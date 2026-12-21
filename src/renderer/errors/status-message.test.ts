@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, raisesErrorBanner } from './status-message';
+import { dismissClears, ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, raisesErrorBanner } from './status-message';
 import { FAILURE_REPEAT_WINDOW_MS } from '../../shared/app/log-entry';
 
 describe('messageLifetime', () => {
@@ -27,5 +27,13 @@ describe('raisesErrorBanner', () => {
     expect(raisesErrorBanner(raised, '', 0, false, true)).toBe(false);
     // Neither was counted, so the first time it is due it is raised.
     expect(raisesErrorBanner(raised, 'Board not saved: EACCES', 1, false, true)).toBe(true);
+  });
+});
+
+describe('dismissClears', () => {
+  it('clears a line on a click or Escape unless it is held, and never an empty bar', () => {
+    expect(dismissClears('update', false)).toBe(true);
+    expect(dismissClears('update', true)).toBe(false);
+    expect(dismissClears('', false)).toBe(false);
   });
 });

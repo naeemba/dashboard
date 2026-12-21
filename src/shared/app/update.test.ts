@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enterAsks, TERMINALS_CONFIRM, updateFooter, updateNotice, updateRows, updateTitle, type Release } from './update';
+import { enterAsks, TERMINALS_CONFIRM, updateFooter, updateNotice, updateNoticeHeld, updateRows, updateTitle, type Release } from './update';
 
 const RELEASE: Release = { version: '2.45.0', notes: [], url: '', assets: [] };
 
@@ -34,6 +34,13 @@ describe('the update notice and dialog', () => {
     expect(updateNotice({ kind: 'available', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Dashboard v2.45.0 is out · Ctrl+Shift+U to update');
     expect(updateNotice({ kind: 'staged', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Dashboard v2.45.0 is ready · Ctrl+Shift+U to restart into it');
     expect(updateNotice({ kind: 'downloading', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Downloading Dashboard v2.45.0… · quitting now stops it');
+  });
+
+  it('holds only the downloading line against a click or Escape', () => {
+    expect(updateNoticeHeld({ kind: 'downloading', release: RELEASE })).toBe(true);
+    expect(updateNoticeHeld({ kind: 'available', release: RELEASE })).toBe(false);
+    expect(updateNoticeHeld({ kind: 'staged', release: RELEASE })).toBe(false);
+    expect(updateNoticeHeld({ kind: 'none', olderTerminals: true })).toBe(false);
   });
 
   it('names the running version without its commit, and calls it the newest only once the check said so', () => {

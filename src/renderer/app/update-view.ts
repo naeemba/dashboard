@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex } from '../../shared/app/clamp-index';
-import { TERMINALS_CONFIRM, UPDATE_ROW_LABELS, enterAsks, updateFooter, updateNotice, updateRows, updateTitle, type UpdateRow, type UpdateView } from '../../shared/app/update';
+import { TERMINALS_CONFIRM, UPDATE_ROW_LABELS, enterAsks, updateFooter, updateNotice, updateNoticeHeld, updateRows, updateTitle, type UpdateRow, type UpdateView } from '../../shared/app/update';
 import { failureText } from '../../shared/errors/failure';
 import { labelled } from './icons';
 import { answerKeys, openOverlay, searchRowElement } from './overlay';
@@ -16,11 +16,12 @@ let current: UpdateView = { kind: 'none' };
 let redraw: (() => void) | null = null;
 
 // From launch: the state main already holds, then every change. `key` is the updates key as the help
-// dialog spells it, read on each change so a rebinding is said.
-export function watchUpdates(bridge: DashboardBridge, notice: (message: string) => void, key: () => string): void {
+// dialog spells it, read on each change so a rebinding is said. `held` is a line a click or Escape must
+// not clear (updateNoticeHeld).
+export function watchUpdates(bridge: DashboardBridge, notice: (message: string, held: boolean) => void, key: () => string): void {
   const take = (state: UpdateView): void => {
     current = state;
-    notice(updateNotice(state, key()));
+    notice(updateNotice(state, key()), updateNoticeHeld(state));
     redraw?.();
   };
   bridge.onUpdateChange(take);

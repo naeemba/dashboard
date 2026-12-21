@@ -76,3 +76,10 @@ export function updateNotice(view: UpdateView, key: string): string {
   if (view.olderTerminals === true) return `Terminals run on another version, and new ones may fail · ${key} to replace them`;
   return '';
 }
+
+// Whether that line is held: a click or Escape on the bar leaves it, and only the next state clears it.
+// The download's line says work is under way, not a nag; the Escape that closes the dialog after Update
+// would blank the bar for the whole download.
+export function updateNoticeHeld(view: UpdateView): boolean {
+  return view.kind === 'downloading';
+}

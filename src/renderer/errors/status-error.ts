@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { errorDraft, logsStatusMessage, noticeDraft, rememberRead, type FailureRead } from './error-log';
-import { messageLifetime, raisesErrorBanner, type StatusKind } from './status-message';
+import { dismissClears, messageLifetime, raisesErrorBanner, type StatusKind } from './status-message';
 import { failureNotice, whenFailureRead } from '../../shared/errors/failure';
 import { isModified } from '../keys/shortcuts';
 
@@ -12,8 +12,9 @@ export type StatusError = {
 
 // `stays` is for a line that says how things stand rather than what just happened — a newer release is
 // out — and is gone by the time anyone looks if it fades. A click or a bare Escape still clears it.
+// `held` stays too, and a click or Escape does not clear it either: only its owner does (dismissClears).
 // `logged` is for a line main has already written to the log, so it is on record once, not twice.
-export type NoticeOptions = { stays?: boolean; logged?: boolean };
+export type NoticeOptions = { stays?: boolean; held?: boolean; logged?: boolean };
 
 // The status bar's error span. Out of renderer.ts, which had reached its 600-line ceiling.
 //
@@ -39,6 +40,7 @@ export function createStatusError(bridge: DashboardBridge, notifies: () => boole
   const element = document.createElement('span');
   element.className = 'error';
   let errorOwner = '';
+  let held = false;
   let fade: ReturnType<typeof setTimeout> | undefined;
   const logged = new Map<string, number>();
   const raised = new Map<string, number>();
@@ -48,22 +50,24 @@ export function createStatusError(bridge: DashboardBridge, notifies: () => boole
   whenFailureRead((error, text) => { reads = rememberRead(reads, { error, text, at: Date.now() }); });
 
   // `kind` null is a line that stays until cleared.
-  function draw(owner: string, message: string, kind: StatusKind | null): void {
+  function draw(owner: string, message: string, kind: StatusKind | null, hold = false): void {
     if (message === '' && errorOwner !== owner) return;
     errorOwner = message === '' ? '' : owner;
+    held = message !== '' && hold;
     element.textContent = message;
     clearTimeout(fade);
     if (message !== '' && kind !== null) fade = setTimeout(dismiss, messageLifetime(kind, message));
   }
 
   function dismiss(): void {
-    if (errorOwner !== '') draw(errorOwner, '', null);
+    if (dismissClears(errorOwner, held)) draw(errorOwner, '', null);
   }
 
   // A clear is never logged, so the owner rule is draw's alone.
   function notice(owner: string, message: string, options: NoticeOptions = {}): void {
     if (options.logged !== true && logsStatusMessage(logged, message, Date.now())) bridge.writeLog(noticeDraft(owner, message));
-    draw(owner, message, options.stays ? null : 'notice');
+    const stays = options.stays === true || options.held === true;
+    draw(owner, message, stays ? null : 'notice', options.held === true);
   }
 
   function show(owner: string, message: string): void {
