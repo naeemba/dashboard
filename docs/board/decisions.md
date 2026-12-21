@@ -498,7 +498,7 @@ left as it is.
 **A card carries `assignee`, the person whose Dashboard took it (the checkout's
 git `user.name`), and `agent`, the pane working it there, written when the app
 hands the card to an agent and kept when the card lands. A ship of a card whose
-person is not this Dashboard's is refused until the card is in Done or
+person is not this Dashboard's is refused unless it comes out of Done or
 Cancelled.** The board is shared through the repository, and two people's
 Dashboards each ship from it: nothing said which cards the other's agents had,
 so the same card could be shipped twice and one of the two worktrees thrown

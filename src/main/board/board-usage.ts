@@ -21,8 +21,8 @@ one that only one card's id begins with, such as its first eight characters.
 
 Levels: ${PRIORITIES.join(', ')}. An empty --branch, --pull-request, --assignee or --agent clears
 the field. A ship or a pane given to a card's agent sets its assignee (this checkout's git user.name)
-and agent (the pane); a ship of a card someone else's name is on is refused until it is finished.
-Every command takes --project <name|aka> to work on that project's board, from
+and agent (the pane); a ship of a card someone else's name is on is refused unless it comes out of
+Done or Cancelled. Every command takes --project <name|aka> to work on that project's board, from
 ~/.dashboard/projects.yaml, instead of the board of the folder you are in.
 
 ship, review and a move into Ship or Review ask the running app, starting it when none answers: a
