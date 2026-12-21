@@ -30,8 +30,8 @@ export function dirtyLabel(
   return dirty.has(worktreePath) ? 'dirty' : 'clean';
 }
 
-// What the manager's Worktrees figure says under it about a set of worktrees, and whether it asks to
-// be looked at. The same three states dirtyLabel reads, added up: a worktree git could not answer for
+// What the manager's status line says after its worktree count about a set of worktrees, and whether
+// it asks to be looked at. The same three states dirtyLabel reads, added up: a worktree git could not answer for
 // is counted as unknown rather than folded into `nothing uncommitted`, and before the first answer
 // there is nothing to add up.
 export function dirtySummary(
