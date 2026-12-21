@@ -434,8 +434,7 @@ body *:not(.xterm, .xterm *) {
 
 /* The marker is a fixed-width icon slot with its own margin, so a project with nothing to
    open lines up with one that has, and both line up with the panes indented underneath. Nothing may
-   sit between it and the name — the row has no gap for that reason, and what holds the summary at the
-   far end is the summary's own margin. */
+   sit between it and the name. */
 .manager-marker,
 .command-mark {
   display: inline-grid;

@@ -1,6 +1,6 @@
 import { timeOf } from '../../shared/app/age';
 import {
-  DOING_COLUMN, isFinishedColumn, REVIEW_COLUMN, TODO_COLUMN, type Board,
+  columnNamed, DOING_COLUMN, isFinishedColumn, pullRequestLabel, REVIEW_COLUMN, TODO_COLUMN, type Board,
 } from '../../shared/board/board';
 import {
   PULL_REQUEST_GLYPHS, PULL_REQUEST_WORDS, type PullRequestShown, type PullRequestStatus,
@@ -52,7 +52,7 @@ export type ColumnCount = { name: string; count: number };
 // moved on to a column of its own is counted there, or a Todo card with a piece in Review shows none.
 export function cardCounts(board: Board | undefined): ColumnCount[] {
   return [TODO_COLUMN, DOING_COLUMN, REVIEW_COLUMN].map((name) => {
-    const cards = board?.columns.find((column) => column.name === name)?.cards ?? [];
+    const cards = (board && board.columns[columnNamed(board, name)]?.cards) ?? [];
     const here = new Set(cards.map((card) => card.id));
     return { name, count: cards.filter((card) => card.parent === null || !here.has(card.parent)).length };
   });
@@ -79,10 +79,13 @@ export function openPullRequests(
 
 // `#41 ✓`, or the number alone when the sweep has nothing to say of it.
 export function pullRequestText(pull: OpenPullRequest): string {
-  return pull.status === null ? `#${pull.number}` : `#${pull.number} ${PULL_REQUEST_GLYPHS[pull.status]}`;
+  const label = pullRequestLabel(pull.number);
+  return pull.status === null ? label : `${label} ${PULL_REQUEST_GLYPHS[pull.status]}`;
 }
 
 export type FleetEvent = { kind: string; at: number };
+
+const PANE_EVENTS = { waiting: 'asked', exited: 'exited' } as const;
 
 // The newest of what the app has a time for: a card changed, a pull request's status turned, a
 // worker's pane asked or died, a worker went silent. A pane printing is not one: a spinner prints
@@ -99,8 +102,7 @@ export function lastEvent(
       pull.status === null || pull.since === undefined ? [] : [{ kind: PULL_REQUEST_WORDS[pull.status], at: pull.since }]
     )),
     ...panes.flatMap((pane): FleetEvent[] => [
-      ...(pane.state === 'waiting' && pane.lastPrintedAt > 0 ? [{ kind: 'asked', at: pane.lastPrintedAt }] : []),
-      ...(pane.state === 'exited' && pane.lastPrintedAt > 0 ? [{ kind: 'exited', at: pane.lastPrintedAt }] : []),
+      ...(pane.state !== 'quiet' && pane.lastPrintedAt > 0 ? [{ kind: PANE_EVENTS[pane.state], at: pane.lastPrintedAt }] : []),
       ...(pane.silentSince === null ? [] : [{ kind: 'stalled', at: pane.silentSince }]),
     ]),
   ];

@@ -135,8 +135,12 @@
 /* A project row is a heading for the lines under it, so it gets more room than they do, and a rule
    above every project but the first to show where one project's lines end and the next begin. */
 .manager-list li.manager-project {
+  display: grid;
+  grid-template-columns: auto minmax(0, 12rem) 6rem 16rem minmax(0, 1fr) 8rem 11rem;
+  column-gap: 12px;
   padding-top: 8px;
   padding-bottom: 8px;
+  white-space: nowrap;
 }
 
 .manager-list li.manager-project:not(:first-child) {
@@ -151,13 +155,6 @@
 /* A project is one line in fixed columns: its workers, its three card counts, its pull requests, the
    five hours' tokens and its last event, each starting where the row above starts it so the list reads
    down as a table. Only the pull requests stretch; a cell too narrow for its text ends in an ellipsis. */
-.manager-list li.manager-project {
-  display: grid;
-  grid-template-columns: auto minmax(0, 12rem) 6rem 16rem minmax(0, 1fr) 8rem 11rem;
-  column-gap: 12px;
-  white-space: nowrap;
-}
-
 .manager-project > span {
   min-width: 0;
   overflow: hidden;

@@ -18,7 +18,7 @@ import {
 import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
 import type { ManagerReads } from './manager-reads';
 import { isBareCharacter } from '../keys/shortcuts';
-import { paneTokens, projectTokens, TOKEN_COLUMNS } from '../../shared/usage/usage';
+import { paneTokens, projectTokens } from '../../shared/usage/usage';
 import { memoryText, nearCap } from '../../shared/processes/scope-memory';
 import { dirtyLabel, worktreePaneText } from '../../shared/ship/worktree-rows';
 import type { JumpToWorktree } from '../ship/worktree-view';
@@ -385,7 +385,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     const event = lastEvent(line.row.panes, board, pulls);
     return [
       marker, name, workers, countChips(cardCounts(board)), pullRequests,
-      labelledTokens(TOKEN_COLUMNS[0], projectTokens(line.row.tokens)[0]),
+      labelledTokens('5 hours', projectTokens(line.row.tokens)),
       textCell('manager-last-event', event ? `${event.kind} ${paneAge(event.at)}` : ''),
     ];
   }
@@ -580,7 +580,11 @@ export function createManagerView(options: ManagerOptions): ManagerView {
         // of this redraw sits at what it was when the row was built. Writing them here is what lets a
         // sweep move a figure without the list being torn down and rebuilt under someone reading it.
         if (line.kind === 'project') {
-          row?.replaceChildren(...projectCells(line));
+          // Swapped only when a cell differs: the sweep runs over every row every half minute and
+          // almost none of them have changed.
+          const fresh = document.createElement('li');
+          fresh.append(...projectCells(line));
+          if (row && row.innerHTML !== fresh.innerHTML) row.replaceChildren(...fresh.childNodes);
           return;
         }
         if (line.kind === 'need') {
