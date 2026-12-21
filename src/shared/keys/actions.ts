@@ -70,6 +70,8 @@ export type Action =
   | { kind: 'manager-select'; direction: 'up' | 'down' }
   | { kind: 'manager-open' }
   | { kind: 'manager-remove' }
+  | { kind: 'manager-snooze' }
+  | { kind: 'manager-wake' }
   | { kind: 'project-close' }
   | { kind: 'section-move'; direction: 'previous' | 'next' }
   | { kind: 'markets-refresh' }

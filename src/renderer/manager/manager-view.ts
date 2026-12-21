@@ -12,6 +12,7 @@ import {
 } from '../../shared/manager/manager';
 import { countChips, createActivity, createOverview } from './manager-panels';
 import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
+import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from '../../shared/manager/snooze';
 import type { ManagerReads } from './manager-reads';
 import { isBareCharacter } from '../keys/shortcuts';
 import { paneTokens, projectTokens, TOKEN_COLUMNS } from '../../shared/usage/usage';
@@ -114,6 +115,10 @@ const GROUP_COLUMNS = {
   worktree: ['Worktree', 'Changes', 'Size', 'Started', 'Terminal', ''],
 } as const;
 
+// Kept in the window's own storage, which outlives a restart: a snooze is a choice about this screen,
+// which nothing in main reads (manager-decision-4).
+const SNOOZES_KEY = 'manager-snoozes';
+
 function groupHead(kind: keyof typeof GROUP_COLUMNS): HTMLElement {
   const item = document.createElement('li');
   item.className = `manager-group manager-group-${kind}`;
@@ -173,7 +178,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   const needsNone = document.createElement('p');
   needsNone.className = 'manager-needs-none';
   needsNone.textContent = 'Nothing needs you.';
-  needs.append(needsList, needsNone);
+  const snoozedCount = document.createElement('p');
+  snoozedCount.className = 'manager-needs-none';
+  needs.append(needsList, needsNone, snoozedCount);
   const activity = createActivity();
   const body = document.createElement('div');
   body.className = 'manager-body';
@@ -233,6 +240,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   let selectedKey = '';
   // The queue item the next-thing key last landed on, so the next press goes on to the one after it.
   let lastNeedKey: string | null = null;
+  let snoozes = parseSnoozes(localStorage.getItem(SNOOZES_KEY));
+  let stored = storedSnoozes(snoozes);
+  let snoozedNeeds = 0;
   function paneLine(line: Extract<ManagerLine, { kind: 'pane' }>): HTMLElement {
     const item = document.createElement('li');
     item.className = 'manager-pane';
@@ -298,6 +308,20 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function drawQueue(items: readonly HTMLElement[]): void {
     needsList.replaceChildren(...(items.length > 0 ? [groupHead('need'), ...items] : []));
     needsNone.hidden = items.length > 0;
+    drawSnoozedCount();
+  }
+
+  function drawSnoozedCount(): void {
+    snoozedCount.textContent = `${snoozedNeeds} snoozed · ${options.binding('manager-wake')} shows them`;
+    snoozedCount.hidden = snoozedNeeds === 0;
+  }
+
+  function keepSnoozes(next: typeof snoozes): void {
+    snoozes = next;
+    const text = storedSnoozes(next);
+    if (text === stored) return;
+    stored = text;
+    localStorage.setItem(SNOOZES_KEY, text);
   }
 
   // Any line's element. Its click finds the line's place when it fires rather than when it was built:
@@ -314,8 +338,14 @@ export function createManagerView(options: ManagerOptions): ManagerView {
     return item;
   }
 
+  // The needs not snoozed. Every list of them is read here, so a snooze that woke is forgotten, and
+  // the count says what is hidden, whichever draw asked.
   function currentNeeds(rows: readonly ManagerRow[]): Need[] {
-    return needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf);
+    const all = needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf);
+    const applied = applySnoozes(snoozes, all, Date.now());
+    keepSnoozes(applied.snoozes);
+    snoozedNeeds = applied.hidden;
+    return applied.shown;
   }
 
   function needLines(rows: readonly ManagerRow[]): ManagerLine[] {
@@ -522,6 +552,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       askReads(rows);
       const fresh = [...needLines(rows), ...managerLines(rows, opened, options.reads.worktreesOf)];
       drawPanels(rows, fresh);
+      drawSnoozedCount();
       const refresh = queueRefresh(lines, fresh);
       if (refresh === 'render') return;
       // An agent going quiet puts an item on the queue with nothing else happening, so no other redraw
@@ -581,7 +612,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       const answer = target === null ? '' : ` · type ${target.answers === 'digit' ? 'a listed digit' : 'a character'} to answer it`;
       if (line.kind === 'need') {
         const remove = removableWorktree(line) ? removeHint : '';
-        return `${line.need.project} · ${line.need.subject} · ${NEED_LABELS[line.need.kind]}${remove}${answer}`;
+        const snooze = ` · ${options.binding('manager-snooze')} snoozes it`;
+        return `${line.need.project} · ${line.need.subject} · ${NEED_LABELS[line.need.kind]}${remove}${snooze}${answer}`;
       }
       if (line.kind === 'worktree') {
         const { worktree } = line;
@@ -612,6 +644,16 @@ export function createManagerView(options: ManagerOptions): ManagerView {
             if (entry) options.onRemoveWorktree(entry);
             return;
           }
+          // The highlight stays where it was, on the row that moved up into the snoozed one's place.
+          case 'manager-snooze': {
+            const line = lines[selected];
+            if (line?.kind !== 'need') return options.onNotice('Only a Needs you row can be snoozed');
+            keepSnoozes(withSnoozed(snoozes, line.need, Date.now()));
+            return options.onChanged();
+          }
+          case 'manager-wake':
+            keepSnoozes({});
+            return options.onChanged();
           default: return action satisfies never;
         }
       }

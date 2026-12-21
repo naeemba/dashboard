@@ -49,3 +49,5 @@ One line per merged change: date and why.
   reading says its age rather than showing green
 - 2026-12-21 — A card's pull request whose checks failed is listed in Needs
   you, so red CI is seen from the manager without opening each board
+- 2026-12-21 — Z snoozes a Needs you row until it changes or an hour passes,
+  so a red pull request someone is already on stops nagging all day

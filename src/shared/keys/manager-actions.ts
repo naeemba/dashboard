@@ -27,4 +27,14 @@ export const MANAGER_ACTIONS: ActionEntry[] = [
     group: 'manager', scope: 'manager', action: { kind: 'manager-remove' },
     mac: 'Backspace', other: 'Backspace',
   },
+  // Bare letters, so neither can be typed from here into a waiting shell; a Claude screen answers with
+  // a digit, and Enter takes you to a shell that wants a Z.
+  {
+    name: 'manager-snooze', description: 'Snooze the selected Needs you row until it changes or an hour passes',
+    group: 'manager', scope: 'manager', action: { kind: 'manager-snooze' }, mac: 'Z', other: 'Z',
+  },
+  {
+    name: 'manager-wake', description: 'Show every snoozed Needs you row again',
+    group: 'manager', scope: 'manager', action: { kind: 'manager-wake' }, mac: 'Shift+Z', other: 'Shift+Z',
+  },
 ];
