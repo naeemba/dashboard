@@ -32,14 +32,13 @@ the project gets its line in `.git/info/exclude` (never the tracked `.gitignore`
 is made, so the checkout's status stays clean for the next ship. Worktrees made before stay where
 they are; every door that finds one by its folder looks in the setting's folder and the default
 beside the project, so ones in a folder an earlier setting named are no longer found and are yours
-to remove. The project itself, a folder
-above it, or one inside `.git` is a problem in the file (projects-decision-3). `agents`, either of
-`memoryMaxGigabytes` and `tasksMax`, caps that project's agents over settings.json's `agents` on
-Linux, field by field; left out, or with no file or one that does not read, the settings decide
-(processes-decision-1). A `memoryHighGigabytes` left from before still reads and is dropped
-(processes-decision-11). `bumpVersion`, `autoMerge`, `worktreeSetup` and `agents` are written by
-hand; `project set` keeps them as they are. `worktrees` is set with `project set <name> --worktrees
-.worktrees`, or by hand.
+to remove. The project itself, a folder above it, or one inside `.git` is a problem in the file
+(projects-decision-3). `agents`, either of `memoryMaxGigabytes` and `tasksMax`, caps that project's
+agents over settings.json's `agents` on Linux, field by field; left out, or with no file or one that
+does not read, the settings decide (processes-decision-1). A `memoryHighGigabytes` left from before
+still reads and is dropped (processes-decision-11). `bumpVersion`, `autoMerge`, `worktreeSetup` and
+`agents` are written by hand; `project set` keeps them as they are. `worktrees` is set with `project
+set <name> --worktrees .worktrees`, or by hand.
 
 | Verb | What it prints |
 |---|---|
