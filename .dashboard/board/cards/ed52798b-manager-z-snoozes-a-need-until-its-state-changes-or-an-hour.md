@@ -8,7 +8,7 @@ parent: null
 branch: manager-z-snoozes-a-need-until-its-state-ch
 pullRequest: 692
 createdAt: 2026-12-21T13:21:07.601Z
-updatedAt: 2026-12-21T15:21:41.772Z
+updatedAt: 2026-12-21T15:39:31.049Z
 ---
 
 Card 9 of the manager redesign (research on card a6f82c29; Linear triage snooze, PagerDuty acknowledge). Without it, the new needs (failed checks) nag all day.
@@ -22,3 +22,7 @@ Pull request #692 opened: Snooze a Needs you row with Z until it changes or an h
 <!-- comment 2026-12-21T15:21:41.692Z -->
 
 Pull request #692 opened: Snooze a Needs you row with Z until it changes or an hour passes https://github.com/naeemba/dashboard/pull/692
+
+<!-- comment 2026-12-21T15:39:31.048Z -->
+
+Converged, ready to merge. Review loop ran 2 rounds, ended floor-addressed, final check accepted all fixes. Round 1: snooze key used pane slot, so snoozes broke across a restart; now keyed by project path (8dc05aed0); dropped an unused CSS class (e834033e2). Round 2: snoozeKey builds on needKey, and needKey now uses projectPath instead of slot (38d4104e5); docs reflow (74782de51). CI green on head. Nothing open.
