@@ -1,12 +1,13 @@
 ---
 id: 270aa7d1-a1f3-425a-aab8-83db75cbc391
 title: "The project browser opens local files: an .html with its relative images, an image, or a folder of images as a gallery"
-column: Backlog
-order: 20
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: the-project-browser-opens-local-files-an-ht
 createdAt: 2026-12-21T15:33:55.791Z
-updatedAt: 2026-12-21T15:33:55.793Z
+updatedAt: 2026-12-21T15:34:02.568Z
 ---
 
 Benyamin asked, through main-smokey-shop (2026-12-21): a QA worker wrote /tmp/qa190/gallery.html, which loads shots/*.png by relative path. browser_open('file:///tmp/qa190/gallery.html') is refused with 'is not a web page'; the workaround was python3 -m http.server on 127.0.0.1.
