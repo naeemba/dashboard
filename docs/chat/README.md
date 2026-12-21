@@ -204,10 +204,12 @@ none of it. The task key takes the keyboard into the panel and picks a row, the
 next each press and none after the last, back in the box; there Up and Down walk
 the rows, Enter opens the picked one and Escape goes back to the box. A click
 picks the row and opens its agent's conversation, a workflow's panel, or a
-command's output. The stop key stops the
-picked task, and the background key sends it to the background so the turn goes on without waiting
-for it; with no row picked, the background key sends every foreground task there, as Ctrl+B does in
-the terminal.
+command's output. Each running row ends in a stop mark (✕): a click on it picks the row and stops
+the task, as the stop key does on the picked row. A shell command or a Monitor stops at once, and
+any other task asks first; the session is told the person stopped it
+(chat-decision-22). The background key sends the picked task to the background so the turn goes on
+without waiting for it; with no row picked, the background key sends every foreground task there,
+as Ctrl+B does in the terminal.
 
 An Agent call's line says what its agent has done, tool calls, tokens and time,
 counting while it runs and kept once it ends; a conversation read back from disk
@@ -245,8 +247,8 @@ one in the task panel with none picked, as does a click on its row: its phases, 
 marked done (✓), running (●) or not started (○) with its agents ended of
 started, and under the picked phase its agents with their model, tool calls,
 tokens and time. The arrows walk the phases and a last row, Stop the workflow,
-which Enter stops; a click on a row picks it and does what Enter does. The panel
-keeps up while the workflow runs, and once it ends says so and drops the stop
+which Enter stops once you say yes; a click on a row picks it and does what Enter does. The
+panel keeps up while the workflow runs, and once it ends says so and drops the stop
 row. The session sends this as a `workflow_progress` list on each task_progress
 about the workflow, a field the Agent SDK's types leave out; a session that
 sends none shows the row without a bar and the panel without phases. There is no
@@ -549,7 +551,8 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   and the wait, or which limit and when it resets; the same limit line shows
   once.
 - Given Claude has a task running, when you pick its row in the task panel with
-  Alt+T and press Alt+X, then the session stops it; Alt+B sends it to the
+  Alt+T and press Alt+X, or click the ✕ at the end of its row, then the session
+  stops it, asking first for anything but a shell command or a Monitor; Alt+B sends it to the
   background instead, and with no row picked Alt+B backgrounds every foreground
   task. Up and Down walk the panel's rows, Enter opens one, Escape is the box.
 - Given five background commands, when the panel draws, then it shows three
@@ -560,9 +563,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   while the agent runs and kept after it ends or the conversation is read back.
 - Given a workflow is running, when you press Alt+P, then a panel lists its
   phases with their marks and counts and the picked phase's agents with model,
-  tokens and time; Up and Down walk the phases, Enter on Stop the workflow stops
-  it, and Escape goes back to the box; a click on the workflow's panel row opens
-  the same panel, whose Escape goes to the Alt+A list.
+  tokens and time; Up and Down walk the phases, Enter on Stop the workflow asks,
+  then stops it, and Escape goes back to the box; a click on the workflow's panel row
+  opens the same panel, whose Escape goes to the Alt+A list.
 - Given an agent is running or has finished this conversation, when you press
   Alt+A, then a list shows it, running ones first, finished ones with
   `completed`, their count and the first line of their report; Enter opens its

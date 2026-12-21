@@ -637,6 +637,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       showEditor: () => options.showEditor(page),
       openFile: (file, line) => options.viewFile(page, file, line),
       withdrawKey: () => options.settings().keys['claude-workers-withdraw'] ?? null,
+      binding: (name) => options.settings().keys[name] ?? null,
       goToPane(id) {
         if (panesById.has(id)) options.goToPane(id);
         else options.onNotice(`chat:${key}`, `Pane ${id} is not open.`);

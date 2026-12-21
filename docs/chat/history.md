@@ -115,3 +115,6 @@ One line per merged change: date and why.
   page/a.ts above src/app/page.ts for `page`, where Ctrl+P put the file named page first
 - 2026-12-20 — Persian, Arabic and Hebrew text reads right to left: each paragraph by its first
   letter, and a ```rtl paste box drawn and copied right to left (chat-decision-21)
+- 2026-12-21 — A running task panel row ends in a stop mark a click stops it with, and stopping an
+  agent or a workflow asks first: a background server ran with no way to stop it in sight
+  (chat-decision-22)
