@@ -2,7 +2,7 @@ import { timeOf } from '../../shared/app/age';
 import type { Board } from '../../shared/board/board';
 
 // Which cards were touched last across every open project, read off the same Board the board view
-// draws. A project's own counts are fleet-row.ts's.
+// draws.
 
 export type ActivityEntry = {
   project: string;

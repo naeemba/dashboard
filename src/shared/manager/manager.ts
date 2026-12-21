@@ -123,7 +123,7 @@ export type PaneSummary = {
   // roster, never the pane's output, which a spinner keeps fresh (workers-decision-13).
   silentSince: number | null;
   // What main's roster says of the worker a main dispatched into this pane, or null for a pane no main
-  // ran: main itself, a shell. The fleet row counts these (fleet-row.ts).
+  // ran: main itself, a shell.
   worker: WorkerStatus | null;
   // What the agent in this pane has cost so far, or nought for a pane running no agent at all — which
   // is most of them, and which the row prints nothing for.

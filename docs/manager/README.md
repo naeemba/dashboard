@@ -78,15 +78,19 @@ down as a table (manager-decision-5, `fleet-row.ts`):
   ✗ failed, ✓ approved, ● ready), red ones first;
 - its tokens over the last five hours;
 - its last event and how long ago: a card changed (`card in Review`), a pull
-  request's status turned (`checks failed`), a worker's pane asked or exited, or
-  a worker stalled. A pane printing is not one.
+  request's status turned while the app watched (`checks failed`; one found
+  at the first sweep after a restart is not news), a worker's pane asked or
+  exited, or a worker stalled. A pane printing is not one.
 
 The cells are redrawn with the timer, so a worker changing state moves its
-glyph without the list being rebuilt. A pane running a Claude Code agent carries what that agent has
-cost, in its Tokens column. They are read out of Claude Code's own logs on this machine and refresh
-every half minute. A first reading with nothing saved goes through every log there is, so with years
-of them the figures can take twenty seconds to appear; later launches start from the counts saved
-last time and read only the logs that changed. The panes and typing do not wait for it.
+glyph without the list being rebuilt.
+
+A pane running a Claude Code agent carries what that agent has cost, in its
+Tokens column. The token figures are read out of Claude Code's own logs on
+this machine and refresh every half minute. A first reading with nothing saved
+goes through every log there is, so with years of them the figures can take
+twenty seconds to appear; later launches start from the counts saved last time
+and read only the logs that changed. The panes and typing do not wait for it.
 
 One status line runs along the top, led by the week, the figure the fleet is
 steered by: the share of the 7-day usage that `dashboard budget` reads from
