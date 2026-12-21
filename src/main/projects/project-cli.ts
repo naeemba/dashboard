@@ -4,6 +4,7 @@ import { readFlagList } from '../command/flags';
 import { wholePath } from '../app/whole-path';
 import { projectNamed } from './project-named';
 import { firstProjectsFile } from './projects-first';
+import type { KnownFolders } from './known-folders';
 import { findProjects, projectsListed, type Project } from './projects-file';
 import { realPath as realFolder } from '../app/real-path';
 import { addProject, CLEARABLE, removeProject, type Clearable, setProject, type DeployChange, type ProjectChange, type ProjectsWrite } from './projects-write';
@@ -53,10 +54,6 @@ export type ProjectAnswer =
   | { ok: true; output: string; file?: string; base?: ProjectBase }
   | { ok: false; message: string }
   | { ok: true; ask: string[] };
-
-// The folders the app had open at its last save and has opened, each one still there; null when the
-// app's userData folder, where it keeps them, does not exist: the app has never run as this user.
-export type KnownFolders = { open: string[]; recent: string[] } | null;
 
 export const NO_APP_DATA_MESSAGE = 'init reads the open and recent projects from the app\'s userData folder, which does not exist yet; open the app once first';
 
