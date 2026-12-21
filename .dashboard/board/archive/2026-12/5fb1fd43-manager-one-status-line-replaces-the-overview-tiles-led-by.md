@@ -8,7 +8,7 @@ parent: null
 branch: manager-one-status-line-replaces-the-overvi
 pullRequest: 690
 createdAt: 2026-12-21T13:20:48.842Z
-updatedAt: 2026-12-21T14:46:08.459Z
+updatedAt: 2026-12-21T14:46:45.725Z
 finishedAt: 2026-12-21T14:46:08.459Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #690 opened: Manager: one status line replaces the overview tiles, 
 Review loop: 1 round, converged, ready to merge. 5 low/nit threads fixed (docs for weekly-reading.ts, budget re-read wording, dirtySummary comment, no-redraw test on unchanged budget, shortAge moved to shared/app/age.ts), none rejected or open. CI green on head commit.
 
 <!-- comment 2026-12-21T14:46:08.410Z -->
+
+Pull request #690 merged: Manager: one status line replaces the overview tiles, led by the week against the budget cap https://github.com/naeemba/dashboard/pull/690
+
+<!-- comment 2026-12-21T14:46:45.654Z -->
 
 Pull request #690 merged: Manager: one status line replaces the overview tiles, led by the week against the budget cap https://github.com/naeemba/dashboard/pull/690
