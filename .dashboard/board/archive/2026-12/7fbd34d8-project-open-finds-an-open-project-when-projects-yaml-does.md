@@ -1,14 +1,15 @@
 ---
 id: 7fbd34d8-b2b9-4e82-9206-7b07902dfcaf
 title: project open finds an open project when projects.yaml does not exist
-column: Review
-order: 0
+column: Done
+order: 586
 priority: medium
 parent: null
 branch: project-open-finds-an-open-project-when-pro
 pullRequest: 681
 createdAt: 2026-12-21T12:16:02.566Z
-updatedAt: 2026-12-21T13:02:14.329Z
+updatedAt: 2026-12-21T14:54:42.882Z
+finishedAt: 2026-12-21T14:54:42.882Z
 ---
 
 Size S.
@@ -36,3 +37,7 @@ Pull request #681 opened: fix(projects): find an open or recent project by name 
 <!-- comment 2026-12-21T13:02:14.329Z -->
 
 No review worktree: /pr-loop is not installed (no /Users/moharnadreza/.claude/commands/pr-loop.md); install it with `git clone https://github.com/naeemba/claude-pr-loop && cd claude-pr-loop && ./install.sh`, then start the review again
+
+<!-- comment 2026-12-21T14:54:42.818Z -->
+
+Pull request #681 merged: fix(projects): find an open or recent project by name when projects.yaml does not exist https://github.com/naeemba/dashboard/pull/681
