@@ -4,7 +4,7 @@ import {
   type Place, type Reading,
 } from '../../shared/markets/markets';
 
-// Main's half of the manager's four cards: the requests, and nothing about what the answers mean, which
+// Main's half of the manager's foot line: the requests, and nothing about what the answers mean, which
 // is markets.ts's. In main rather than the renderer so the page never needs a network policy of its own.
 
 // Long enough for a slow API on a slow line, short enough that a source that never answers does not hold
@@ -34,7 +34,7 @@ function coinGecko(coin: string): Promise<unknown> {
   return getJson(`https://api.coingecko.com/api/v3/coins/${coin}/market_chart?vs_currency=usd&days=365&interval=daily`);
 }
 
-// One card's read, so a card's refresh button costs that card's source alone.
+// One source's read, so each source keeps a timer of its own.
 const READS: { [K in keyof MarketsSnapshot]: (placeName: string) => Promise<MarketsSnapshot[K]> } = {
   weather: (placeName) => reading(async () => {
     if (found?.name !== placeName) {
@@ -47,7 +47,7 @@ const READS: { [K in keyof MarketsSnapshot]: (placeName: string) => Promise<Mark
       + 'precipitation_probability_max&timezone=auto&forecast_days=1'));
   }),
   btc: () => reading(async () => quoteOf(coinGeckoSeries(await coinGecko('bitcoin')))),
-  // 400 days rather than 365, so the year card has a candle a full year back to compare with.
+  // 400 days rather than 365, so the year change has a candle a full year back to compare with.
   usdt: () => reading(async () => {
     const now = Math.floor(Date.now() / 1000);
     return quoteOf(wallexSeries(await getJson('https://api.wallex.ir/v1/udf/history?symbol=USDTTMN'
@@ -59,6 +59,6 @@ const READS: { [K in keyof MarketsSnapshot]: (placeName: string) => Promise<Mark
 // The name comes over IPC, so it is checked against READS rather than trusted. Only a broken renderer
 // sends one that is not there, so it is a failure and throws.
 export async function readMarket(market: unknown, placeName: string): Promise<MarketsSnapshot[MarketName]> {
-  if (typeof market !== 'string' || !Object.hasOwn(READS, market)) throw new Error(`No market card called "${String(market)}"`);
+  if (typeof market !== 'string' || !Object.hasOwn(READS, market)) throw new Error(`No market source called "${String(market)}"`);
   return READS[market as MarketName](placeName);
 }

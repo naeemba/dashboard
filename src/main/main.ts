@@ -487,7 +487,7 @@ const tokenUsage = usageSweep({
 });
 tokenUsage.start();
 
-// One of the manager's four cards. The place is read from the settings main holds, so a change made on
+// One source on the manager's foot line. The place is read from the settings main holds, so a change made on
 // the settings screen reaches the weather on the next read.
 table.handle('markets:read', (_screen, market: unknown) => readMarket(market, settings.weatherPlace));
 

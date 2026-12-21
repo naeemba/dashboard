@@ -28,13 +28,13 @@ describe('createMarketRefresh', () => {
   it('ignores a refresh while a read is running, and says when it is busy', async () => {
     const reads = pendingReads();
     const busy: boolean[] = [];
-    const card = createMarketRefresh(reads.read, INTERVAL, (value) => busy.push(value));
-    card.refresh();
-    card.refresh();
+    const source = createMarketRefresh(reads.read, INTERVAL, (value) => busy.push(value));
+    source.refresh();
+    source.refresh();
     expect(reads.count()).toBe(1);
     await reads.finish();
     expect(busy).toEqual([true, false]);
-    card.refresh();
+    source.refresh();
     expect(reads.count()).toBe(1);
   });
 
@@ -50,11 +50,11 @@ describe('createMarketRefresh', () => {
 
   it('counts the interval from a manual refresh, not from the read before it', async () => {
     const reads = pendingReads();
-    const card = createMarketRefresh(reads.read, INTERVAL, () => {});
-    card.refresh();
+    const source = createMarketRefresh(reads.read, INTERVAL, () => {});
+    source.refresh();
     await reads.finish();
     await vi.advanceTimersByTimeAsync(INTERVAL - 10);
-    card.refresh();
+    source.refresh();
     await reads.finish();
     await vi.advanceTimersByTimeAsync(INTERVAL - 1);
     expect(reads.count()).toBe(0);

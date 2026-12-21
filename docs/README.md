@@ -36,7 +36,7 @@ lint or CI step that holds it.
 | [drawer](drawer/README.md) | The drawer's tools: the app's Claude sessions, an Explorer of files |
 | [manager](manager/README.md) | The first tab: what wants you, every board, the command runner |
 | [usage](usage/README.md) | Token usage per project and per pane |
-| [markets](markets/README.md) | The four cards across the top of the manager page |
+| [markets](markets/README.md) | The date, weather and prices along the manager page's foot |
 | [remote-host](remote-host/README.md) | A second screen connected to another Dashboard's session |
 | [settings](settings/README.md) | The settings file and screen |
 | [updates](updates/README.md) | A newer release said on the status bar, downloaded and installed from the UI |

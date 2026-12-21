@@ -338,8 +338,8 @@ export type DashboardBridge = {
   // Code's own session logs. Read once on the way up and then pushed every half minute, the way the
   // worktree records are: the numbers move on their own while nothing on screen does.
   readUsage(): Promise<UsageSnapshot>;
-  // One of the manager's four cards, fetched by main. A source that failed is a failed reading, not a
-  // rejection, so the card can print why.
+  // One source on the manager's foot line, fetched by main. A source that failed is a failed reading,
+  // not a rejection, so the line can print why.
   readMarket<K extends MarketName>(market: K): Promise<MarketsSnapshot[K]>;
   onUsageChange(listener: (usage: UsageSnapshot) => void): void;
   // What each pane's and session's systemd scope holds, read once on the way up and then pushed when a

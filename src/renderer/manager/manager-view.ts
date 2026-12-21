@@ -177,13 +177,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   const body = document.createElement('div');
   body.className = 'manager-body';
   body.append(projects, activity.element);
-  // The last line on the page: which build of the app you are looking at. Never hidden, unlike the
-  // rest — it is a fact about the app rather than about the projects, so it is still the answer on a
-  // window with nothing open. vite.build-version.ts says where the number comes from.
-  const buildVersion = document.createElement('div');
-  buildVersion.className = 'manager-version';
-  buildVersion.textContent = `v${__BUILD_VERSION__}`;
-  element.append(overview.element, empty, needs, body, buildVersion);
+  element.append(overview.element, empty, needs, body);
 
   // Asked by both draws, and cheap when nothing is due: manager-reads.ts decides what is old. The
   // timer's draw asking too is what keeps the counts moving while the page is only watched.

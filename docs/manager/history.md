@@ -42,3 +42,5 @@ One line per merged change: date and why.
 - 2026-12-21 — A project's column names sit over their own cells: the smaller
   type of the names row had shrunk its `ch` columns, so each name stood one
   column right of its figures
+- 2026-12-21 — The market cards moved from above the section strip to the foot
+  line beside the build version, which now shows in every section
