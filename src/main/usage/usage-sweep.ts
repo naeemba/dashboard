@@ -5,7 +5,7 @@ import { liveSessions } from './usage-store';
 import { usageThread } from './usage-thread';
 import type { SessionPlacement } from '../workers/resume-ledger';
 import { parentProcesses, sessionsByPane } from '../workers/pane-sessions';
-import { worktreesRoot } from '../ship/ship';
+import { projectWorktreeRoots } from '../projects/projects-file';
 
 // Claude Code's own session logs, read for what each project and each pane has cost. Read-only and
 // offline: nothing is asked of any server and nothing under ~/.claude is written. What the numbers mean
@@ -94,7 +94,7 @@ export function usageSweep(ports: UsageSweepPorts): UsageSweep {
       root: claudeLogs,
       countsFile: ports.countsFile,
       now,
-      projects: ports.openProjects().map((projectPath) => ({ path: projectPath, worktrees: worktreesRoot(projectPath) })),
+      projects: ports.openProjects().map((projectPath) => ({ path: projectPath, worktrees: projectWorktreeRoots(projectPath) })),
       paneSessions: new Map([...(placement?.byPane ?? [])].map(([pane, live]) => [pane, live.session])),
     });
     // Nothing crosses for a sweep that found the same figures. Whether that is worth a message is

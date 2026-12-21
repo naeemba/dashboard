@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { Refused, WorktreeEntry, WorktreeRemoval } from '../../../shared/app/bridge';
 import { git, runProgram } from '../../app/git';
@@ -13,7 +14,8 @@ import { worktreeRemove, type WorktreeRemovePorts } from './remove';
 import { worktreeSweep, type WorktreeSweepPorts } from './sweep';
 import { worktreeChecks } from '../../workers/finished-work';
 import { markThrowaway, throwawaysOf } from '../../workers/throwaway-marker';
-import { readProjectsFile, worktreeSetupFor } from '../../projects/projects-file';
+import { projectWorktreesRoot, readProjectsFile, worktreeSetupFor } from '../../projects/projects-file';
+import { readText } from '../../app/missing-file';
 import { realPath } from '../../app/real-path';
 
 // Main's wiring for the worktree actions, and each door's call into them as its port takes it. Out of
@@ -43,6 +45,12 @@ export function worktreeActions(main: Omit<WorktreeRemovePorts, 'boardNotOnOrigi
     git, baseBranch, newId: randomUUID, queue: main.queue, exists: existsSync, log: main.log, install, pause,
     setup: (projectPath) => worktreeSetupFor(() => readProjectsFile().text, projectPath, homedir(), realPath),
     platform: process.platform,
+    worktreesRoot: projectWorktreesRoot,
+    readText,
+    writeText: (path, text) => {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text);
+    },
   });
   const remove: BoundAction<WorktreeRemoval & { output: string }> = bind(worktreeRemove, {
     ...main, boardNotOnOrigin: (worktreePath) => boardNotOnOrigin(runProgram, worktreePath, undefined, false),

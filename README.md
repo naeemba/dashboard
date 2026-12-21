@@ -46,7 +46,8 @@ right](docs/screenshots/terminals.png)
   started on. `pane start --worktree` gives a worker a throwaway worktree, removed with its pane,
   cut off the base (`dashboard project set <name> --base <remote>/<branch>` names one on any
   remote) or, with `--from <ref>`, at a branch to work on or a commit; every worktree the
-  app makes runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A
+  app makes runs the project's `worktreeSetup` from projects.yaml, else its frozen install, and goes
+  in `<project>.worktrees/` unless `project set <name> --worktrees .worktrees` names a folder. A
   worker's pane is named for its task, on its bar, the status bar and `pane list`:
   `pane start --name <words>`, else a shipped card's title, else its prompt's first words. A worker
   starts without the language servers, claude.ai connectors, synced skills and plugins no worker

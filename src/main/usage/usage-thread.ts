@@ -12,7 +12,7 @@ export type SweepRequest = {
   // The file in userData the thread keeps each log's counts in between launches (usage-counts.ts).
   countsFile: string;
   now: number;
-  projects: { path: string; worktrees: string }[];
+  projects: { path: string; worktrees: string[] }[];
   paneSessions: Map<string, string>;
 };
 

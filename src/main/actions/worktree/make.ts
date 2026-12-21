@@ -4,7 +4,9 @@ import { parseEveryWorktree } from '../../../shared/ship/git-worktrees';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { isRecord } from '../../../shared/app/is-record';
 import { action } from '../action';
-import { branchNameFor, worktreePathFor } from '../../ship/ship';
+import { join, resolve } from 'node:path';
+import { branchNameFor } from '../../ship/ship';
+import { excludeLine, excludeWith } from '../../ship/worktree-roots';
 import { nearestLockfile } from '../../workflow/package-manager-guard';
 import { isFilledText } from '../input';
 import { posixShell } from '../../jobs/job-command';
@@ -12,8 +14,10 @@ import { fastForwardWords } from '../../command/fast-forward-checkout';
 import type { BaseBranch } from '../../app/base-branch';
 import type { GitOptions } from '../../app/git';
 
-// Every worktree the app makes, in the folder beside the project where they all go, made only here, so a ship, a dispatched task and a review cannot come to put their work in different
-// places. Three kinds:
+// Every worktree the app makes, in the project's worktrees folder (beside it, or where its projects.yaml
+// `worktrees` says), made only here, so a ship, a dispatched task and a review cannot come to put their
+// work in different places. A folder inside the checkout gets its line in `.git/info/exclude` before the
+// first add (excludeLine), so the checkout's `git status` does not name it and stop the next ship. Three kinds:
 //
 // - card: a ship's. A new branch off <remote>/<base>, named after the card's title with its id to break a
 //   tie. The ship has fetched and holds the project's git queue already.
@@ -50,6 +54,11 @@ type WorktreeMakePorts = {
   install(program: string, programArguments: string[], cwd: string, projectPath: string): Promise<unknown>;
   // The project's projects.yaml worktreeSetup, '' for none.
   setup(projectPath: string): string;
+  // The folder the project's new worktrees go in (projectWorktreesRoot).
+  worktreesRoot(projectPath: string): string;
+  // A file's text, null when there is none; and a file written whole, its folder made if need be.
+  readText(path: string): string | null;
+  writeText(path: string, text: string): void;
   platform: NodeJS.Platform;
   log(draft: LogDraft): void;
   // Resolves after `milliseconds`: setTimeout's, instant in a test.
@@ -127,6 +136,30 @@ async function installed(ports: WorktreeMakePorts, projectPath: string, worktree
   }
 }
 
+// Where a new worktree goes: in the project's worktrees folder, its line in the exclude first when that
+// folder is inside the checkout. The exclude is found through git, since a project opened at a linked
+// worktree has a `.git` file, not a folder, and the line is under the project's place in its repository
+// (`--show-prefix`), since the exclude's lines start at the repository's top: a project at
+// packages/api excludes `/packages/api/.worktrees/`. One that cannot be written is a warning: the worktree works,
+// and the checkout's status names its folder.
+async function newPath(ports: WorktreeMakePorts, projectPath: string, name: string): Promise<string> {
+  const root = ports.worktreesRoot(projectPath);
+  const inProject = excludeLine(projectPath, root);
+  if (inProject !== null) {
+    let line = inProject;
+    try {
+      const [prefix = '', excludePath = ''] = (await ports.git(['rev-parse', '--show-prefix', '--git-path', 'info/exclude'], projectPath)).split('\n');
+      line = `/${prefix}${inProject.slice(1)}`;
+      const file = resolve(projectPath, excludePath.trim());
+      const text = excludeWith(ports.readText(file) ?? '', line);
+      if (text !== null) ports.writeText(file, text);
+    } catch (error) {
+      ports.log({ level: 'warn', kind: 'worktree', project: projectPath, message: `could not add ${line} to .git/info/exclude: ${failureText(error)}` });
+    }
+  }
+  return join(root, name);
+}
+
 async function made(ports: WorktreeMakePorts, projectPath: string, branch: string, worktreePath: string): Promise<MadeWorktree> {
   await installed(ports, projectPath, worktreePath);
   return { output: `made ${worktreePath} on ${branch}`, branch, worktreePath };
@@ -151,7 +184,7 @@ async function freeName(ports: WorktreeMakePorts, projectPath: string, title: st
 // A throwaway at `from`, in a folder named as a new branch would be. Its branch is the one git checked
 // out, brought up to its remote, else the `from` it stands at.
 async function atRef(ports: WorktreeMakePorts, projectPath: string, title: string, id: string, from: string): Promise<MadeWorktree> {
-  const worktreePath = worktreePathFor(projectPath, await freeName(ports, projectPath, title, id));
+  const worktreePath = await newPath(ports, projectPath, await freeName(ports, projectPath, title, id));
   await addAt(ports, projectPath, worktreePath, from);
   const branch = (await ports.git(['rev-parse', '--abbrev-ref', 'HEAD'], worktreePath)).trim();
   if (branch === 'HEAD') return made(ports, projectPath, from, worktreePath);
@@ -181,7 +214,7 @@ async function fastForwarded(ports: WorktreeMakePorts, projectPath: string, work
 // A new branch off <remote>/<base>.
 async function newBranch(ports: WorktreeMakePorts, projectPath: string, title: string, id: string, base: BaseBranch): Promise<MadeWorktree> {
   const branch = await freeName(ports, projectPath, title, id);
-  const worktreePath = worktreePathFor(projectPath, branch);
+  const worktreePath = await newPath(ports, projectPath, branch);
   await ports.git(['worktree', 'add', '-b', branch, worktreePath, `${base.remote}/${base.branch}`], projectPath);
   return made(ports, projectPath, branch, worktreePath);
 }

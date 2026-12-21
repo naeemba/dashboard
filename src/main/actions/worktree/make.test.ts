@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
-import { worktreePathFor } from '../../ship/ship';
+import { join, resolve } from 'node:path';
+import { worktreesRoot } from '../../ship/worktree-roots';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { FETCH_RETRY_PAUSE_MS, FETCH_TIMEOUT_MS, fetchFailure, frozenInstall, installFailure, setupCommand, worktreeMake } from './make';
 
@@ -16,7 +17,10 @@ const PNPM_FAILURE = Object.assign(new Error('Command failed: pnpm install --fro
 // key's by default; each fetch's time limit and each pause are noted. `setup` is the project's
 // worktreeSetup, `head` what rev-parse says the new worktree is on, `listed` git's worktree list,
 // `mergeError` the stderr a fast-forward fails with. `installedFor` notes each install's project path.
-type MakerWorld = { setup?: string; head?: string; listed?: string; mergeError?: string };
+// `root` is the project's worktrees folder, beside it unless given; `exclude` the exclude file's text,
+// none unless given, `prefix` the project's place in its repository (`--show-prefix`), and `written`
+// each file written with its text; with `unwritable`, every write fails as a read-only `.git/info` does.
+type MakerWorld = { setup?: string; head?: string; listed?: string; mergeError?: string; root?: string; exclude?: string; prefix?: string; unwritable?: boolean };
 function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchError = 'Permission denied (publickey).', world: MakerWorld = {}) {
   let fetchesLeftToFail = fetchFailures;
   const ran: string[] = [];
@@ -26,6 +30,7 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
   const logged: LogDraft[] = [];
   const fetchTimeouts: (number | undefined)[] = [];
   const paused: number[] = [];
+  const written: [string, string][] = [];
   let queueHeld = false;
   const make = bind(worktreeMake, {
     exists: (path) => files.includes(path.replaceAll('\\', '/')),
@@ -40,11 +45,18 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
       if (gitArguments[0] === 'fetch') fetchTimeouts.push(options?.timeout);
       if (gitArguments[0] === 'fetch' && fetchesLeftToFail-- > 0) throw Object.assign(new Error(`Command failed: git ${gitArguments.join(' ')}\n${fetchError}\n`), { stderr: `${fetchError}\n` });
       if (gitArguments[0] === 'merge' && world.mergeError !== undefined) throw Object.assign(new Error('Command failed: git merge'), { stderr: world.mergeError });
+      if (gitArguments[0] === 'rev-parse' && gitArguments[1] === '--show-prefix') return `${world.prefix ?? ''}\n.git/info/exclude\n`;
       if (gitArguments[0] === 'rev-parse') return `${world.head ?? 'HEAD'}\n`;
       if (gitArguments[0] === 'worktree' && gitArguments[1] === 'list') return world.listed ?? '';
       return gitArguments[0] === 'for-each-ref' ? 'main\n' : '';
     },
     setup: () => world.setup ?? '',
+    worktreesRoot: (projectPath) => world.root ?? worktreesRoot(projectPath),
+    readText: () => world.exclude ?? null,
+    writeText: (path, text) => {
+      if (world.unwritable === true) throw Object.assign(new Error(`EACCES: permission denied, open '${path}'`), { code: 'EACCES' });
+      written.push([path, text]);
+    },
     platform: 'linux',
     baseBranch: async () => ({ remote: 'gitlab', branch: 'develop' }),
     newId: () => 'fresh-id',
@@ -55,10 +67,47 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
       try { return await run(); } finally { queueHeld = false; }
     },
   });
-  return { make, ran, queued, installed, installedFor, logged, fetchTimeouts, paused };
+  return { make, ran, queued, installed, installedFor, logged, fetchTimeouts, paused, written };
 }
 
 describe('worktree.make', () => {
+  // A project whose projects.yaml says `worktrees: .worktrees`: the worktree goes inside the checkout,
+  // and the exclude gets its line before the add, once.
+  it('makes a worktree in the project\'s own worktrees folder, excluded in the checkout first', async () => {
+    const project = resolve('/code/api');
+    const root = join(project, '.worktrees');
+    const fresh = maker([], undefined, 0, undefined, { root });
+    const made = await fresh.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
+    expect(made).toMatchObject({ worktreePath: join(root, 'fix-login') });
+    expect(fresh.written).toEqual([[join(project, '.git', 'info', 'exclude'), '/.worktrees/\n']]);
+    expect(fresh.ran.indexOf('rev-parse --show-prefix --git-path info/exclude')).toBeLessThan(fresh.ran.findIndex((line) => line.startsWith('worktree add')));
+    const again = maker([], undefined, 0, undefined, { root, exclude: '# git ls-files --others\n/.worktrees/\n' });
+    await again.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
+    expect(again.written).toEqual([]);
+    // A project that is a folder of its repository: the exclude's lines start at the repository's top.
+    const nested = maker([], undefined, 0, undefined, { root, prefix: 'packages/api/' });
+    await nested.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
+    expect(nested.written).toEqual([[join(project, '.git', 'info', 'exclude'), '/packages/api/.worktrees/\n']]);
+  });
+
+  // An exclude that cannot be written must not stop every ship in the project: the worktree is made,
+  // and the log says which line is missing.
+  it('still makes the worktree when the exclude cannot be written, and warns', async () => {
+    const project = resolve('/code/api');
+    const root = join(project, '.worktrees');
+    const { make, logged } = maker([], undefined, 0, undefined, { root, unwritable: true });
+    const made = await make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
+    expect(made).toMatchObject({ worktreePath: join(root, 'fix-login') });
+    expect(logged).toEqual([expect.objectContaining({ level: 'warn', message: expect.stringContaining('/.worktrees/') })]);
+  });
+
+  it('writes no exclude for worktrees beside the project', async () => {
+    const { make, ran, written } = maker();
+    await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
+    expect(written).toEqual([]);
+    expect(ran.filter((line) => line.startsWith('rev-parse --show-prefix'))).toEqual([]);
+  });
+
   it('makes a card branch off the base the ship fetched, inside the queue the ship holds', async () => {
     const { make, ran, queued } = maker();
     const made = await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
@@ -109,7 +158,7 @@ describe('worktree.make', () => {
     expect(queued).toEqual(['/code/api']);
     expect(ran).toContain('fetch gitlab');
     // The title's folder is taken by another worktree, so the id tells this one apart.
-    const worktreePath = worktreePathFor('/code/api', 'try-a-thing-fres');
+    const worktreePath = join(worktreesRoot('/code/api'), 'try-a-thing-fres');
     const add = `worktree add ${worktreePath} fix-login`;
     // A local fix-login an earlier --from left behind is brought up to the remote's.
     expect(ran.slice(ran.indexOf(add))).toEqual([add, 'rev-parse --abbrev-ref HEAD', 'merge --ff-only @{upstream}']);
