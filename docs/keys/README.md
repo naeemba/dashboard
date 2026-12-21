@@ -27,8 +27,8 @@ Main and every worker are Claude screens, and a Claude screen's keys are heard
 on the terminals view while it has the keyboard. Where one shares a key with a
 terminals key, the screen answers it: Alt+O unfolds, Alt+N starts a new
 conversation and Alt+F turns fast mode on there (`chatShadow` in
-`src/shared/keys/lookup.ts`), and the
-which-key strip leaves the hidden terminals row out. The selection walks the
+`src/shared/keys/lookup.ts`), and the which-key strip leaves the hidden
+terminals row out. The selection walks the
 conversation on Alt+Up and Alt+Down, so Alt+H/J/K/L always move between panes,
 from a Claude screen too. A binding written in the settings file keeps its key.
 
