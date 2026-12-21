@@ -45,7 +45,13 @@ for a failed pull request, the pane working its card, else the pull request's
 page — and the remove key works on a leftover worktree. Typing a character on a
 question answers it, as it does on the pane's own row. The next-thing key goes
 to the oldest of them from any page, and each press after goes on to the next
-one, skipping any it cannot land on.
+one, skipping any it cannot land on. Z snoozes the selected one: it is hidden,
+from the list and the next-thing key, until it changes (its pane prints, its
+question changes, its checks run and fail again) or an hour passes, and stays
+snoozed across a restart unless it is a pane's (manager-decision-4). Under the
+list, `N snoozed` counts the hidden ones, and Shift+Z shows them all again. Z
+is the list's own key, so a waiting shell cannot be sent a z from here: go to
+it with Enter.
 
 Under it the list shows every open project and what its panes want from you —
 one asking a question, one that has died and needs starting again. Enter on a
@@ -182,7 +188,8 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Page: `manager.ts`, `manager-page.ts`, `manager-view.ts`,
   `manager-panels.ts`, `manager-reads.ts`, `manager-sections.ts`,
   `section-strip.ts`, `manager.css`
-- What wants you: `needs-you.ts`, `board-summary.ts`
+- What wants you: `needs-you.ts`, `board-summary.ts`; the snooze rule,
+  `snooze.ts`
 - The status line's week: `budget-line.ts` (bar, mark, colour and words), over
   the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
   main's `budget:read` hands the file and the limit over
@@ -232,6 +239,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   and Enter takes you to the screen to answer it there.
 - Given several things need you, when you press the next-in-queue key, then you
   are taken to the next one.
+- Given a pull request with failed checks in Needs you, when you press Z on it,
+  then it leaves the list and `1 snoozed` shows under it; when its checks run
+  and fail again, or an hour passes, or you press Shift+Z, it is back.
 - Given the manager's board, when you move a card in a project's board there,
   then that project's `board.json` changes.
 - Given projects are marked, when you run a command, then it runs in a free pane
