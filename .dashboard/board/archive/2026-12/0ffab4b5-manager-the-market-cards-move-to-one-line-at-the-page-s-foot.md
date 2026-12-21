@@ -8,7 +8,7 @@ parent: null
 branch: manager-the-market-cards-move-to-one-line-a
 pullRequest: 686
 createdAt: 2026-12-21T13:20:40.105Z
-updatedAt: 2026-12-21T14:17:45.449Z
+updatedAt: 2026-12-21T14:18:23.398Z
 finishedAt: 2026-12-21T14:17:45.449Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #686 opened: Move the market cards to one line at the manager page'
 Review loop converged after 2 rounds, ready to merge. Fixed: a weather failure before the first answer left no mark on the line (dcf401e90); 'card' wording in comments and an error (72c879c3f); a stale startup comment and a leftover 'card' name in a test (fd7afaad6). Nothing rejected, nothing open. CI passed on fd7afaad6.
 
 <!-- comment 2026-12-21T14:17:45.383Z -->
+
+Pull request #686 merged: Move the market cards to one line at the manager page's foot https://github.com/naeemba/dashboard/pull/686
+
+<!-- comment 2026-12-21T14:18:23.332Z -->
 
 Pull request #686 merged: Move the market cards to one line at the manager page's foot https://github.com/naeemba/dashboard/pull/686
