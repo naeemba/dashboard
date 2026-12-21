@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { relativeAge } from './age';
+import { relativeAge, shortAge } from './age';
 
 const now = Date.parse('2026-09-08T12:00:00.000Z');
 
@@ -44,5 +44,11 @@ describe('relativeAge', () => {
   it('says nothing about text that is not a date', () => {
     expect(relativeAge('last tuesday', now)).toBe(null);
     expect(relativeAge('', now)).toBe(null);
+  });
+});
+
+describe('shortAge', () => {
+  it('counts minutes, then hours, then days', () => {
+    expect([0, 59 * MINUTE, HOUR, 47 * HOUR, 48 * HOUR].map(shortAge)).toEqual(['0m', '59m', '1h', '47h', '2d']);
   });
 });

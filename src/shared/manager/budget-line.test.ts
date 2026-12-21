@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '../settings/settings';
-import { budgetLine, shortAge } from './budget-line';
+import { budgetLine } from './budget-line';
 
 const NOW = Date.parse('2026-11-16T12:00:00Z');
 const MINUTE = 60_000;
@@ -49,11 +49,5 @@ describe('budgetLine', () => {
       expect(budgetLine({ reading: text, budget: cap(50) }, NOW)).toEqual({ used: null, cap: null, state: 'unknown', text: 'week: no reading' });
     }
     expect(budgetLine({ reading: reading(10, NOW + 4 * MINUTE), budget: cap(50) }, NOW).state).toBe('under');
-  });
-});
-
-describe('shortAge', () => {
-  it('counts minutes, then hours, then days', () => {
-    expect([0, 59 * MINUTE, 60 * MINUTE, 47 * 60 * MINUTE, 48 * 60 * MINUTE].map(shortAge)).toEqual(['0m', '59m', '1h', '47h', '2d']);
   });
 });

@@ -48,6 +48,14 @@ export function duration(milliseconds: number): string {
   return minutes === 0 ? `${seconds}s` : `${minutes}m${String(seconds % 60).padStart(2, '0')}s`;
 }
 
+// An age as `40m`, `3h` or `2d`, for a one-row display where "40 minutes ago" would crowd it.
+export function shortAge(milliseconds: number): string {
+  const minutes = Math.floor(milliseconds / 60_000);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 48 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
+}
+
 // A stamp on the machine's own clock, to the second; the text as it was when it is no time.
 export function localTime(time: string): string {
   const date = new Date(time);
