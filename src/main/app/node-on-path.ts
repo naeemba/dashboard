@@ -23,6 +23,8 @@ export function isExecutableFile(file: string): boolean {
 }
 
 export const NODE_MISSING = 'node was not found on the login shell\'s PATH: hooks, the dashboard MCP server and dashboard commands need it. Put it on PATH in the shell\'s non-interactive startup (~/.zshenv for zsh)';
+// Windows has no login shell to ask (shell-path.ts), so there is no startup file to point at.
+export const NODE_MISSING_ON_WINDOWS = 'node was not found on PATH: hooks, the dashboard MCP server and dashboard commands need it';
 
 // The login shell's PATH read, saying once per run when it answered without node. Only an answer the
 // shell gave is asked about: a fallback to the app's own PATH is reportingFallback's to say, and its
@@ -33,7 +35,7 @@ export function warningWithoutNode(read: () => Promise<ShellPath>, platform: Nod
     const answer = await read();
     if (answer.ok && !asked) {
       asked = true;
-      if (!nodeOnPath(answer.path, platform, isExecutable)) warn(NODE_MISSING);
+      if (!nodeOnPath(answer.path, platform, isExecutable)) warn(platform === 'win32' ? NODE_MISSING_ON_WINDOWS : NODE_MISSING);
     }
     return answer;
   };

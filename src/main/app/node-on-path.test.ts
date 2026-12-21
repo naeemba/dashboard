@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isExecutableFile, nodeOnPath, warningWithoutNode, NODE_MISSING } from './node-on-path';
+import { isExecutableFile, nodeOnPath, warningWithoutNode, NODE_MISSING, NODE_MISSING_ON_WINDOWS } from './node-on-path';
 import type { ShellPath } from './shell-path';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixModesSuite } from '../testing/windows-skips';
@@ -67,6 +67,13 @@ describe('warningWithoutNode', () => {
     await wrapped();
     expect(warned).toEqual([]);
     expect(asked).toBe(1);
+  });
+  it('points a Windows user at no login shell startup file', async () => {
+    const warned: string[] = [];
+    const wrapped = warningWithoutNode(read([{ ok: true, path: 'C:\\Windows' }]), 'win32', noNode, (message) => warned.push(message));
+    await wrapped();
+    expect(warned).toEqual([NODE_MISSING_ON_WINDOWS]);
+    expect(warned[0]).not.toContain('~/.zshenv');
   });
   it('names what needs node and where to put it', () => {
     expect(NODE_MISSING).toContain('login shell\'s PATH');
