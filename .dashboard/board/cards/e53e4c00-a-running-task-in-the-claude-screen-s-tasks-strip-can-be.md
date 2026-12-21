@@ -8,7 +8,7 @@ parent: null
 branch: a-running-task-in-the-claude-screen-s-tasks
 pullRequest: 694
 createdAt: 2026-12-21T15:40:33.136Z
-updatedAt: 2026-12-21T15:51:42.669Z
+updatedAt: 2026-12-21T15:52:19.790Z
 ---
 
 Benyamin asked, through main-smokey-shop (2026-12-21): the Claude screen's 'Tasks · 1 running' strip showed a background Bash ('Serve the QA gallery folder on localhost:8190 · shell command · running · 7m05s') with no way to stop it; he had to ask the session.
@@ -20,5 +20,9 @@ Wanted:
 - Docs: docs/chat README; help dialog and actions.ts if a key is added (keys-rule-2).
 
 <!-- comment 2026-12-21T15:51:42.588Z -->
+
+Pull request #694 opened: Task panel: a running row's ■ stops it; an agent or workflow asks first https://github.com/naeemba/dashboard/pull/694
+
+<!-- comment 2026-12-21T15:52:19.748Z -->
 
 Pull request #694 opened: Task panel: a running row's ■ stops it; an agent or workflow asks first https://github.com/naeemba/dashboard/pull/694
