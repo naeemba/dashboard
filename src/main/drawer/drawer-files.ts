@@ -1,5 +1,6 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { isPdfPath, pdfRefusal } from '../../shared/chat/chat-pdf';
 import { imageDataUrl, type ImageType } from '../../shared/chat/chat-transcript';
 import { fileLanguage, type FileEntry, type ViewerReply } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
@@ -154,6 +155,11 @@ export async function readForViewer(file: string): Promise<ViewerReply> {
   // A pipe never ends and a device can be endless, either holding one of main's file threads for good.
   if (!stats.isFile()) return { unshown: 'This is a pipe, a socket or a device, not a file, so it has nothing to show.' };
   const { size } = stats;
+  // A PDF is held to the PDF tile's limit, not the viewer's: Chromium's viewer draws a page at a time.
+  if (isPdfPath(file)) {
+    const refused = pdfRefusal(file, size);
+    return refused === null ? { pdf: (await readFile(file)).toString('base64') } : { unshown: `This PDF is ${refused}, too large to show.` };
+  }
   if (size > VIEWER_SIZE_LIMIT) return { unshown: `This file is ${formatSize(size)}, more than the ${formatSize(VIEWER_SIZE_LIMIT)} the viewer shows.` };
   const bytes = await readFile(file);
   const mediaType = IMAGE_TYPES[path.extname(file).toLowerCase()];

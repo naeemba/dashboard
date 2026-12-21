@@ -94,11 +94,17 @@ export function imageOverlay(source: string): void {
 // A PDF in Chromium's own viewer, on the same sheet and with the same keys; the window turns plugins
 // on for it. A click inside the viewer is the viewer's: it never reaches this page, so only the dark
 // margin puts the PDF away once the viewer has the pointer, and Escape once it has the keyboard. The
-// blob's URL lives as long as the sheet.
-export function pdfOverlay(pdf: Blob): void {
+// blob's URL lives as long as what shows it: the sheet, or the tab's read. `data` is the file in
+// base64, as main hands one over; `show` is where it is drawn, the sheet or a Files tab
+// (open-in-viewer.ts). A blob URL rather than a data URL: window-navigation.ts lets a frame load a
+// blob and nothing else.
+export function pdfOverlay(data: string, show: typeof viewerOverlay = viewerOverlay): void {
   const frame = document.createElement('iframe');
-  frame.src = URL.createObjectURL(pdf);
-  viewerOverlay('pdf-viewer', frame, { closed: () => URL.revokeObjectURL(frame.src) });
+  show('pdf-viewer', frame, { closed: () => URL.revokeObjectURL(frame.src) });
+  // Decoded by the browser rather than a character at a time. Put away first, the frame is off the page.
+  void fetch(`data:application/pdf;base64,${data}`).then((answer) => answer.blob()).then((pdf) => {
+    if (frame.isConnected) frame.src = URL.createObjectURL(pdf);
+  });
 }
 
 // Focus that leaves the dialog comes back to whatever in it had the focus last, so a box you were
@@ -164,9 +170,20 @@ export function viewerOverlay(
 
 // An Escape pressed while the PDF viewer has the keyboard. Its keys stay in its own frame and never
 // reach this page, so main, which sees every key first, sends each Escape here; it counts only while
-// a frame has the keyboard, since every other Escape reached a listener of its own.
+// a frame has the keyboard, since every other Escape reached a listener of its own. A PDF in a Files
+// tab has no sheet to put away: Escape hands the keyboard back to its tab, where the page's keys work.
 export function dismissViewerFromFrame(): void {
-  if (document.activeElement instanceof HTMLIFrameElement) closeViewer?.();
+  const frame = document.activeElement;
+  if (!(frame instanceof HTMLIFrameElement)) return;
+  if (frame.closest(OVERLAY_SELECTOR)) closeViewer?.();
+  else frame.parentElement?.focus();
+}
+
+// Whether a PDF in a Files tab has the keyboard, for the tab keys main hands over from its frame. One
+// on the sheet over the page is the sheet's, which owns the keyboard, and they go nowhere.
+export function tabFrameHasKeyboard(): boolean {
+  const frame = document.activeElement;
+  return frame instanceof HTMLIFrameElement && !frame.closest(OVERLAY_SELECTOR);
 }
 
 // The same sheet with a box to type in instead of a question to answer. Enter takes what you typed,

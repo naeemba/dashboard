@@ -27,3 +27,4 @@ describe('leavingKey', () => {
     expect(leavingKey(press('KeyB', 'b', { control: true, type: 'keyUp' }), keys)).toBeNull();
   });
 });
+

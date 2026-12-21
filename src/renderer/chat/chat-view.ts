@@ -509,11 +509,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // Main reads the file each time, so a PDF written since the tile was drawn opens as it is now. One
   // it will not hand over says why on the tile, which stays, until a later click opens it.
   function openPdf(tile: HTMLElement): void {
-    bridge.readPdf(slot, tile.dataset.path ?? '').then(async (answer) => {
+    bridge.readPdf(slot, tile.dataset.path ?? '').then((answer) => {
       pdfTileState(tile, 'refused' in answer ? answer.refused : null);
-      if ('refused' in answer) return;
-      // Decoded by the browser rather than a character at a time.
-      pdfOverlay(await (await fetch(`data:application/pdf;base64,${answer.data}`)).blob());
+      if (!('refused' in answer)) pdfOverlay(answer.data);
     }, (error: unknown) => options.onError(`PDF not opened: ${failureText(error)}`));
   }
 

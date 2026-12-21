@@ -10,9 +10,9 @@ its own key. Open, the drawer pushes the page to its right; closed, it takes no
 room. A project's file opens in a tab of its Files view, read only
 (drawer-decision-10): markdown rendered, YAML and JSON highlighted with every
 object and array foldable, any other text highlighted with its lines numbered,
-an image as itself. Quick open (Ctrl+P, docs/keys) and a Claude screen's file
-link open one there too. The manager's page has no Files view, and its files
-open in the same viewer over the page.
+an image as itself, a PDF in Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude
+screen's file link open one there too. The manager's page has no Files view, and its files open in
+the same viewer over the page.
 
 ## Files
 
@@ -140,6 +140,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   walks from the top of the file.
 - Given a `.png`, `.jpg`, `.gif` or `.webp` file, when you press Enter, then the
   viewer shows the image, no wider than the window.
+- Given a `.pdf` file up to 5 MB (the PDF tile's limit, `pdfRefusal`), when it
+  opens, then its tab shows it in Chromium's PDF viewer, as the tile's sheet
+  does; on the manager's page it opens on that sheet. One over 5 MB says so.
+  With the keyboard in the PDF, the tab keys still walk, close and reopen tabs,
+  and Escape gives the keyboard back to the tab (`viewerKey`).
 - Given a binary file, one over 2 MB, or a pipe, socket or device, when you
   press Enter, then the viewer shows one line saying it cannot be shown and
   why; its Edit row still opens it in nvim, except a pipe, socket or device,

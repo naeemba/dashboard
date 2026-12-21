@@ -1,7 +1,8 @@
 import { app, BrowserWindow, dialog, Menu, shell } from 'electron';
 import path from 'node:path';
 import { isOpenableLink } from '../../shared/panes/links';
-import { dismissesViewer, frameNavigation, windowMayNavigate } from './window-navigation';
+import { frameNavigation, viewerKey, windowMayNavigate } from './window-navigation';
+import type { Settings } from '../../shared/settings/settings';
 import { TITLE_BAR_HEIGHT } from '../../shared/app/theme';
 
 // The window and the question its close asks. Main-process wiring, out of main.ts because main had
@@ -29,6 +30,8 @@ export type AppWindowOptions = {
   editorDiesAtQuit(): boolean;
   // Whether a contents is a browser tab's (browser-views.ts), the one kind a web page loads in.
   isBrowserTab(contents: Electron.WebContents): boolean;
+  // The keys as the settings bind them now.
+  keys(): Settings['keys'];
 };
 
 export function openAppWindow(options: AppWindowOptions): BrowserWindow {
@@ -40,11 +43,17 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
   // below depends on which of them the viewer's frame lives in.
   app.on('web-contents-created', (_created, contents) => {
     // A key pressed while the PDF viewer has the keyboard stays in the viewer, and the page never hears
-    // it. Main sees every key first, so Escape is passed on and the page puts the viewer away
-    // (dismissViewerFromFrame in overlay.ts).
-    contents.on('before-input-event', (_event, input) => {
-      if (!dismissesViewer(input) || window.isDestroyed()) return;
-      window.webContents.send('viewer:dismiss');
+    // it. Main sees every key first, so Escape and the Files tab keys are passed on (viewerKey), and
+    // the page puts the viewer away (dismissViewerFromFrame in overlay.ts) or acts on the tab key.
+    contents.on('before-input-event', (event, input) => {
+      if (window.isDestroyed()) return;
+      const key = viewerKey(input, options.keys(), {
+        isWindowContents: contents === window.webContents, isBrowserTab: options.isBrowserTab(contents),
+      });
+      if (key === 'dismiss') return window.webContents.send('viewer:dismiss');
+      if (key === null) return;
+      if (key.cancel) event.preventDefault();
+      window.webContents.send('viewer:key', key.forward);
     });
     // The PDF viewer keeps its own blob and pages, and a link in the PDF opens in the browser rather
     // than inside the overlay or in a bare window of its own. The window's main frame is left to

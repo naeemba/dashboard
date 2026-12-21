@@ -804,7 +804,7 @@ function createWindow(): void {
     background: windowBackground(settings), seeThrough: isSeeThrough(settings), zoom: settings.zoom,
     beforeQuit: quitSteps,
     loaded: () => { failures.drain(); checkReviewLoop(sayReviewLoop); }, shellsDieAtQuit: panes.workDiesAtQuit, editorDiesAtQuit: panes.editorDiesAtQuit, quitCancelled: updates.quitCancelled,
-    isBrowserTab: browser.owns,
+    isBrowserTab: browser.owns, keys: () => settings.keys,
   });
   // Last, so a throw anywhere above is still the launch failing rather than a message sent to a window
   // that was never finished.

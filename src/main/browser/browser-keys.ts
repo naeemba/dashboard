@@ -14,8 +14,10 @@ export type PageKey = {
 // does in its own mode (keys-rule-1). Null is the page's key.
 export function leavingKey(input: PageKey, keys: Settings['keys']): KeyInput | null {
   if (input.type !== 'keyDown') return null;
-  const key: KeyInput = {
-    key: input.key, code: input.code, shiftKey: input.shift, ctrlKey: input.control, altKey: input.alt, metaKey: input.meta,
-  };
+  const key = keyInput(input);
   return mapShortcut(key, keys, 'browser') === null ? null : key;
+}
+
+export function keyInput(input: PageKey): KeyInput {
+  return { key: input.key, code: input.code, shiftKey: input.shift, ctrlKey: input.control, altKey: input.alt, metaKey: input.meta };
 }

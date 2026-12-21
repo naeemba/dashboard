@@ -1,11 +1,13 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { fileLanguage, type ViewerReply } from '../../shared/drawer/drawer';
 import { failureText } from '../../shared/errors/failure';
+import { pdfOverlay } from '../app/overlay';
 import { dataOverlay } from './data-viewer';
 import { docOverlay, OVERLAY, sheetOverlay } from './doc-viewer';
 
 // A file read for the viewer, shown by what it holds: markdown rendered, any other text highlighted
-// (YAML and JSON foldable), an image as itself, and a binary or oversized file as a line saying so.
+// (YAML and JSON foldable), an image as itself, a PDF in Chromium's viewer, and a binary or oversized
+// file as a line saying so.
 // `line`, a file link's, is scrolled to and marked in a text file; rendered markdown has no lines to
 // scroll to, and opens at the top. `host` is where it is drawn: the sheet over the page, or a Files tab.
 export function showFile(
@@ -19,6 +21,7 @@ export function showFile(
     image.alt = name;
     return sheetOverlay(name, image, edit, undefined, host);
   }
+  if ('pdf' in reply) return pdfOverlay(reply.pdf, host.show);
   if ('unshown' in reply) {
     const line = document.createElement('p');
     line.className = 'data-viewer-failure';

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dismissesViewer, frameNavigation, windowMayNavigate } from './window-navigation';
+import { defaultSettings } from '../../shared/settings/settings';
+import type { PageKey } from '../browser/browser-keys';
+import { dismissesViewer, frameNavigation, viewerKey, windowMayNavigate } from './window-navigation';
 
 describe('windowMayNavigate', () => {
   it("lets the dev server reload its own page", () => {
@@ -82,5 +84,38 @@ describe('dismissesViewer', () => {
     expect(dismissesViewer({ ...escape, shift: true })).toBe(false);
     expect(dismissesViewer({ ...escape, type: 'keyUp' })).toBe(false);
     expect(dismissesViewer({ ...escape, key: 'Enter' })).toBe(false);
+  });
+});
+
+describe('viewerKey', () => {
+  const keys = defaultSettings(false).keys;
+  const press = (code: string, key: string, held: Partial<PageKey> = {}): PageKey => ({
+    type: 'keyDown', key, code, shift: false, control: false, alt: false, meta: false, ...held,
+  });
+  const ownContents = { isWindowContents: false, isBrowserTab: false };
+  const windowContents = { isWindowContents: true, isBrowserTab: false };
+
+  it('puts the viewer away on Escape from any contents', () => {
+    expect(viewerKey(press('Escape', 'Escape'), keys, ownContents)).toBe('dismiss');
+    expect(viewerKey(press('Escape', 'Escape'), keys, windowContents)).toBe('dismiss');
+  });
+
+  it("cancels a Files tab key in the viewer's own contents and forwards it", () => {
+    expect(viewerKey(press('Tab', 'Tab', { control: true }), keys, ownContents))
+      .toMatchObject({ forward: { code: 'Tab', ctrlKey: true }, cancel: true });
+    expect(viewerKey(press('Tab', 'Tab', { control: true, shift: true }), keys, ownContents))
+      .toMatchObject({ forward: { shiftKey: true } });
+    expect(viewerKey(press('KeyW', 'w', { control: true }), keys, ownContents)).toMatchObject({ forward: { code: 'KeyW' } });
+  });
+
+  it("forwards a Files tab key from the window's contents without cancelling it", () => {
+    expect(viewerKey(press('Tab', 'Tab', { control: true }), keys, windowContents)).toMatchObject({ cancel: false });
+  });
+
+  it("leaves the viewer its own keys, a global key, the key coming up and a browser tab's keys", () => {
+    expect(viewerKey(press('KeyF', 'f', { control: true }), keys, ownContents)).toBeNull();
+    expect(viewerKey(press('KeyB', 'b', { control: true }), keys, ownContents)).toBeNull();
+    expect(viewerKey({ ...press('Tab', 'Tab', { control: true }), type: 'keyUp' }, keys, ownContents)).toBeNull();
+    expect(viewerKey(press('Tab', 'Tab', { control: true }), keys, { isWindowContents: false, isBrowserTab: true })).toBeNull();
   });
 });

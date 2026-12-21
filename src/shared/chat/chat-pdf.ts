@@ -9,7 +9,7 @@ export const PDF_LIMIT = 5 * 1024 * 1024;
 // The limit as the tile says it.
 const PDF_LIMIT_SHOWN = `${PDF_LIMIT / 1024 / 1024} MB`;
 
-function isPdfPath(file: string): boolean {
+export function isPdfPath(file: string): boolean {
   return /\.pdf$/i.test(file);
 }
 

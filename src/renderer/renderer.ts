@@ -45,7 +45,7 @@ import { bindingName, defaultSettings, type Settings } from '../shared/settings/
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
 import { nextZoom } from '../shared/app/zoom';
-import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay } from './app/overlay';
+import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay, tabFrameHasKeyboard } from './app/overlay';
 import { anyWaiting, waitingNames } from '../shared/panes/waiting';
 import {
   isProjectPage, landingPosition, managerRows, movedPages, type ManagerPane, type ManagerRow,
@@ -746,6 +746,8 @@ function pressKey(input: KeyInput): Action | null {
 // Main gave the window the keyboard to send the key here. A zoom changes no screen, so it goes back to
 // the web page it was pressed in, as a browser command's does (browser-view.ts).
 bridge.onBrowserKey((input) => { if (pressKey(input)?.kind === 'window-zoom') pages[activeIndex].browser?.focus(); });
+// A Files tab key pressed in a PDF's frame, which keeps its keys from this page (app-window.ts).
+bridge.onViewerKey((input) => { if (tabFrameHasKeyboard()) pressKey(input); });
 
 // Both halves of a drop have to be cancelled here, and cancelling them at the window covers every pane
 // too, since the events bubble. Without it a file dropped on the page navigates the window to it,

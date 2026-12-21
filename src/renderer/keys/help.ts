@@ -45,7 +45,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'page too; every other key is the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
-    + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images shown. Each '
+    + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images and PDFs shown. Each '
     + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
     + 'the file in nvim.',
   manager: 'The first tab, and no project: no shells, so the terminal and nvim keys do nothing here. '
