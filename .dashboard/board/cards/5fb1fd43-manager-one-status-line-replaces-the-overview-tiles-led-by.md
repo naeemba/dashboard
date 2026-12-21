@@ -1,0 +1,14 @@
+---
+id: 5fb1fd43-20c7-43a7-87fa-1529d1803377
+title: "Manager: one status line replaces the overview tiles, led by the week's spend against the cap"
+column: Todo
+order: 7
+priority: medium
+parent: null
+createdAt: 2026-12-21T13:20:48.842Z
+updatedAt: 2026-12-21T13:20:48.843Z
+---
+
+Card 2 of the manager redesign (research on card a6f82c29, concept A). The user steers by the weekly figure (2026-12-21), so it leads.
+
+Want: the four overview tiles become one line at the top: the week's share of the budget cap as a bar with its pace (the numbers `dashboard budget` prints), then the 5-hour figure, then worktrees out/dirty. The reading's age shows when it is stale ("reading 40m old", as budget says), so a green bar never hides a stale reading. The bar's rule (share, pace, stale) in a shared module with a test (workflow-rule-2). Screenshots via scripts/performance/screenshot.mjs. Docs: docs/manager/README.md.
