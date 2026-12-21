@@ -30,10 +30,10 @@ describe('the update notice and dialog', () => {
     expect(updateNotice({ kind: 'staged', release: RELEASE, olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Dashboard v2.45.0 is ready · Ctrl+Shift+G to restart into it');
   });
 
-  it('says the release on the status bar only when there is something to do', () => {
+  it('says the release on the status bar while there is something to do or to wait for', () => {
     expect(updateNotice({ kind: 'available', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Dashboard v2.45.0 is out · Ctrl+Shift+U to update');
     expect(updateNotice({ kind: 'staged', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Dashboard v2.45.0 is ready · Ctrl+Shift+U to restart into it');
-    expect(updateNotice({ kind: 'downloading', release: RELEASE }, 'Ctrl+Shift+U')).toBe('');
+    expect(updateNotice({ kind: 'downloading', release: RELEASE }, 'Ctrl+Shift+U')).toBe('Downloading Dashboard v2.45.0… · quitting now stops it');
   });
 
   it('names the running version without its commit, and calls it the newest only once the check said so', () => {

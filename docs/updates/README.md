@@ -17,7 +17,10 @@ settings row says. Its rows depend on where the update is:
 
 - **Update** downloads this machine's file from the release into the app's data
   folder, checks its size against the one GitHub lists, and stages it beside
-  the install. The status bar then says `Dashboard vX.Y.Z is ready`.
+  the install. While it downloads the status bar says `Downloading Dashboard
+  vX.Y.Z… · quitting now stops it`: a release is about 300 MB, and a quit
+  before it is staged drops it. The status bar then says `Dashboard vX.Y.Z is
+  ready`.
 - **Restart to update** checks the staged build carries the release's version,
   then asks to quit. The swap and the relaunch run only once the quit question
   is answered Quit; Cancel leaves the install as it was, the next quit is just a
@@ -129,6 +132,8 @@ because Electron's `fs` treats an `.asar` as a folder.
   the check runs, then nothing is said.
 - Given the Updates row off, when six hours pass, then GitHub is not asked; when
   the key is pressed, it is.
+- Given Update picked, while the download runs, then the status bar says it is
+  downloading and that a quit stops it.
 - Given a download that comes down short, when it finishes, then nothing is
   unpacked and the dialog says why.
 - Given a staged build that does not carry the release's version, when Restart
