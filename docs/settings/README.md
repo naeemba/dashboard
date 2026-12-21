@@ -79,6 +79,10 @@ The Errors row (`errors.notify`, default on) says whether an error on the status
 bar raises a desktop notification while the window is not in front. Enter turns
 it over (docs/errors).
 
+The Notices row (`notices.sound`, default on) says whether a pane, worker or
+main newly needing you plays a short sound with the notice at the right end of
+the title row. Enter turns it over (docs/panes).
+
 `browser.idleMinutes` (default 30, written in the file by hand only, `null` for
 never) is how long a main's browser tab goes unused before that main is asked
 whether it may close it (docs/browser).

@@ -3,6 +3,7 @@ import type { FitAddon } from '@xterm/addon-fit';
 import type { PrintWidths } from './print-widths';
 import type { WriteFlow } from './write-flow';
 import type { ChatView } from '../chat/chat-view';
+import type { WorkerState } from '../../shared/app/bridge';
 import { isPrinted, tailLines } from '../../shared/manager/manager';
 import { isRinging, looksBusy, type Bell } from '../../shared/panes/waiting';
 import { isWorker } from '../../shared/panes/terminals';
@@ -64,6 +65,8 @@ export type Pane = {
   taskName?: string;
   title?: string;
   bell: Bell;
+  // What a worker's hooks last said, its frame's colour: blocked or done until you arrive or it works on.
+  mark?: WorkerState;
   bellTimer?: number;
   lastPrintedAt: number;
   printWidths: PrintWidths;

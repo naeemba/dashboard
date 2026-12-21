@@ -75,3 +75,5 @@ One line per merged change: date and why.
 - 2026-12-18 — A new install no longer restarts the app by itself; the replace of another build's
   pane host runs at the launch the person chose, `dashboard app restart` or their own
   (panes-decision-3)
+- 2026-12-21 — A pane, worker or main that needs you plays a sound once and is named at the right of
+  the title row, where the jump key goes; a tab marks a finished worker green (panes-decision-8)

@@ -301,9 +301,9 @@ export const ACTIONS: readonly ActionEntry[] = [
     action: { kind: 'whats-new' }, mac: 'Ctrl+Shift+L', other: 'Ctrl+Shift+L',
   },
   // Shift for the reason worktrees above gives. J for jump: the next thing waiting on you, in any
-  // open project, from wherever you are.
+  // open project, from wherever you are; the pane the top-right notice names first, while one is up.
   {
-    name: 'needs-you-next', description: 'Go to the next thing waiting on you',
+    name: 'needs-you-next', description: 'Go to the asking pane the top-right notice names, else the next thing waiting on you',
     group: 'app', scope: 'global',
     action: { kind: 'needs-you-next' }, mac: 'Ctrl+Shift+J', other: 'Ctrl+Shift+J',
   },

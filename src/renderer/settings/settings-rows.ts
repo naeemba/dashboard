@@ -218,6 +218,8 @@ export function settingsRows(settings: Settings, platform: string): SettingsRow[
   rows.push(toggleRow(settings, 'updates', 'Check for a newer release on launch and every six hours'));
   rows.push({ kind: 'heading', label: 'Errors' });
   rows.push(toggleRow(settings, 'errors', 'Raise a desktop notification for an error while the window is away'));
+  rows.push({ kind: 'heading', label: 'Notices' });
+  rows.push(toggleRow(settings, 'sound', 'Play a sound when a pane, a worker or main newly needs you'));
   rows.push({ kind: 'heading', label: 'Reset' });
   rows.push({ kind: 'reset-keys', label: 'Reset every key to its default' });
   rows.push({ kind: 'reset-all', label: 'Reset everything to defaults' });

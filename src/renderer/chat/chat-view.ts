@@ -85,6 +85,9 @@ export type ChatView = {
   runCommand(command: ChatCommand): void;
   // The title of the question the session is waiting on, or null. Having one is main's bell.
   question(): string | null;
+  // Whether you are looking at the screen: the window in front and the screen shown. Its banners and
+  // the top-right notice both stay quiet for a question asked in front of you.
+  seen(): boolean;
   // The question with its numbered answers, as a worker's manager row prints it (chat-row-answers.ts),
   // and the digit there answering it; false for a key that answers nothing.
   questionLines(): string[];
@@ -332,7 +335,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }
 
   // On screen and in front: the screen is not under a hidden view or page, and the window has focus.
-  // Decides the banner only: main sits beside the workers, so it is seen while a worker has the keyboard.
+  // Decides the banner and the top-right notice: main sits beside the workers, so it is seen while a
+  // worker has the keyboard.
   const seen = () => document.hasFocus() && element.closest('[hidden]') === null;
   // Whether main has the keyboard. Only then does a question take it, so a line half-typed into a
   // worker never ends in an Enter that answers main's question for you.
@@ -652,6 +656,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   return {
     element,
     question: () => (asks.length > 0 ? rowTitle(asks[0]) : null),
+    seen,
     questionLines: () => (asks.length > 0 ? rowLines(asks[0]) : []),
     rowKeys: () => (asks.length > 0 && takesDigit(asks[0]) ? 'digit' : 'none'),
     lastEventAt: () => lastEventAt,
