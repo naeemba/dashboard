@@ -19,8 +19,8 @@ const PNPM_FAILURE = Object.assign(new Error('Command failed: pnpm install --fro
 // `mergeError` the stderr a fast-forward fails with. `installedFor` notes each install's project path.
 // `root` is the project's worktrees folder, beside it unless given; `exclude` the exclude file's text,
 // none unless given, `prefix` the project's place in its repository (`--show-prefix`), and `written`
-// each file written with its text.
-type MakerWorld = { setup?: string; head?: string; listed?: string; mergeError?: string; root?: string; exclude?: string; prefix?: string };
+// each file written with its text; with `unwritable`, every write fails as a read-only `.git/info` does.
+type MakerWorld = { setup?: string; head?: string; listed?: string; mergeError?: string; root?: string; exclude?: string; prefix?: string; unwritable?: boolean };
 function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchError = 'Permission denied (publickey).', world: MakerWorld = {}) {
   let fetchesLeftToFail = fetchFailures;
   const ran: string[] = [];
@@ -53,7 +53,10 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
     setup: () => world.setup ?? '',
     worktreesRoot: (projectPath) => world.root ?? worktreesRoot(projectPath),
     readText: () => world.exclude ?? null,
-    writeText: (path, text) => { written.push([path, text]); },
+    writeText: (path, text) => {
+      if (world.unwritable === true) throw Object.assign(new Error(`EACCES: permission denied, open '${path}'`), { code: 'EACCES' });
+      written.push([path, text]);
+    },
     platform: 'linux',
     baseBranch: async () => ({ remote: 'gitlab', branch: 'develop' }),
     newId: () => 'fresh-id',
@@ -85,6 +88,17 @@ describe('worktree.make', () => {
     const nested = maker([], undefined, 0, undefined, { root, prefix: 'packages/api/' });
     await nested.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
     expect(nested.written).toEqual([[join(project, '.git', 'info', 'exclude'), '/packages/api/.worktrees/\n']]);
+  });
+
+  // An exclude that cannot be written must not stop every ship in the project: the worktree is made,
+  // and the log says which line is missing.
+  it('still makes the worktree when the exclude cannot be written, and warns', async () => {
+    const project = resolve('/code/api');
+    const root = join(project, '.worktrees');
+    const { make, logged } = maker([], undefined, 0, undefined, { root, unwritable: true });
+    const made = await make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
+    expect(made).toMatchObject({ worktreePath: join(root, 'fix-login') });
+    expect(logged).toEqual([expect.objectContaining({ level: 'warn', message: expect.stringContaining('/.worktrees/') })]);
   });
 
   it('writes no exclude for worktrees beside the project', async () => {
