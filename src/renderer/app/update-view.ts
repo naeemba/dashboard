@@ -7,8 +7,8 @@ import { answerKeys, openOverlay, searchRowElement } from './overlay';
 import { openReleaseNotes } from './whats-new-view';
 import { isModified } from '../keys/shortcuts';
 
-// The in-app update on screen (docs/updates): a line on the status bar once a newer release is out or
-// downloaded, and the dialog the updates key opens. Every row is something main's update actions do;
+// The in-app update on screen (docs/updates): a line on the status bar while a newer release is out,
+// downloading or downloaded, and the dialog the updates key opens. Every row is something main's update actions do;
 // what the rows are is updateRows'.
 
 let current: UpdateView = { kind: 'none' };
