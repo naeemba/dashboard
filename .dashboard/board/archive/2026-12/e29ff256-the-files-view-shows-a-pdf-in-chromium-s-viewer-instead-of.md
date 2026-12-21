@@ -1,14 +1,15 @@
 ---
 id: e29ff256-7569-4709-baa8-0f27ce033789
 title: The Files view shows a PDF in Chromium's viewer instead of "This file is binary"
-column: Review
-order: 2
+column: Done
+order: 582
 priority: high
 parent: null
 branch: the-files-view-shows-a-pdf-in-chromium-s-vi
 pullRequest: 683
 createdAt: 2026-12-21T13:22:16.420Z
-updatedAt: 2026-12-21T13:59:06.933Z
+updatedAt: 2026-12-21T13:59:46.150Z
+finishedAt: 2026-12-21T13:59:46.150Z
 ---
 
 User, 2026-12-21: "the file viewer was working with pdf files I believe but now it can't". Traced: a PDF opens only from the PDF tile on a Claude screen (chat-view.ts → bridge.readPdf → pdfOverlay in src/renderer/app/overlay.ts, Chromium's own viewer in a frame). The Explorer, Ctrl+P, file links and the Files view go through readForViewer (src/main/drawer/drawer-files.ts), which sees NUL bytes and answers "This file is binary" — before #677 as well as after.
@@ -32,3 +33,7 @@ Pull request #683 opened: Show a PDF in the Files view in Chromium's viewer http
 <!-- comment 2026-12-21T13:59:06.932Z -->
 
 Review loop converged in 2 rounds, ready to merge. Round 1 fixed: tab keys now forwarded from the window's own contents too (app-window.ts), the PDF key rule moved into window-navigation.ts with a test, two stale pdfOverlay comments. Round 2 re-review: nothing open. CI passed on the head commit. The PDF view still needs a hand check in the app.
+
+<!-- comment 2026-12-21T13:59:46.088Z -->
+
+Pull request #683 merged: Show a PDF in the Files view in Chromium's viewer https://github.com/naeemba/dashboard/pull/683
