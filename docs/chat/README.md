@@ -339,7 +339,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
   `chat-stamp.ts`, `chat-screen-click.ts`
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
-  `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-tasks.ts`,
+  `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-history-view.ts`, `chat-tasks.ts`,
   `chat-task-strip.ts`, `chat-task-panel.ts`, `short-command.ts`,
   `chat-task-commands.ts`, `chat-agents.ts`,
   `chat-agents-view.ts`, `task-output-tail.ts`, `chat-mentions.ts`, `chat-rewind.ts`,

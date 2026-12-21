@@ -84,6 +84,14 @@ export function followWorkers(bridge: DashboardBridge, slot: number, drawn: (cou
   readQueue(bridge);
 }
 
+// `changed` told on every change of the roster, a pane's mark or the usage sweep, which also says where
+// each conversation runs: the drawer's session dots read their states afresh on it.
+// Any pane's exit too, since a conversation runs in panes the roster does not list.
+export function followRoster(bridge: DashboardBridge, changed: () => void): void {
+  watch(bridge, changed);
+  bridge.onExit(() => changed());
+}
+
 // The whole queue with its held line, for the manager's queues screen: the answer reads it as main
 // last sent it, and `changed` is told on every change from now on.
 export function followQueue(bridge: DashboardBridge, changed: () => void): () => QueueStanding {

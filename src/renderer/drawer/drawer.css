@@ -103,6 +103,28 @@
   color: var(--muted);
 }
 
+/* A session's state ahead of its row (session-state.ts): its word is the dot's tooltip and label. */
+.session-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: -4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.session-dot.working {
+  background: var(--yellow);
+}
+
+.session-dot.asking {
+  background: var(--red);
+}
+
+.session-dot.done {
+  background: var(--green);
+}
+
 /* A file or folder git ignores, node_modules or build output: listed, but dimmed as VS Code does. */
 .drawer-row.ignored {
   opacity: 0.55;

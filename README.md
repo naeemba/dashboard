@@ -91,7 +91,8 @@ right](docs/screenshots/terminals.png)
 - **Notes.** A page of free text and a page of handwriting per project, kept beside the board.
   [Notes](docs/notes/README.md)
 - **The drawer.** A side bar on the left of every page, Ctrl+Shift+D, with a strip of tools:
-  Sessions (Ctrl+Shift+S) lists the Claude conversations the app started, to resume or rename;
+  Sessions (Ctrl+Shift+S) lists the Claude conversations the app started, to resume or rename,
+  each led by a dot for how it stands (yellow working, red asking, green done, grey idle or closed);
   Explorer (Ctrl+Shift+F) lists every file a folder at a time, the ones git ignores dimmed and dot
   files slanted, each hidden by its key or setting, its filter searching every file quick open
   finds, and opens any of them in the Files view (Ctrl+Shift+O): a tab per file, read only,

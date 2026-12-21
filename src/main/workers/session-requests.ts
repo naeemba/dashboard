@@ -8,7 +8,7 @@ import { isInside } from '../panes/shell-directory';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type RunWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
 import { MAIN_INDEX, paneFromId, terminalId, workerAbout } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
-import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting, type WorkerStatus } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
@@ -48,6 +48,8 @@ export type SessionAnswers = ((request: SessionRequest) => Promise<SessionReply>
   // with pane send), each naming the slot whose main it reports to: one read serves every page's status
   // line and popup.
   workers(): DispatchedWorker[];
+  // What the agent in a pane is doing, by the roster's rule, whether or not it is main's worker.
+  statusOf(id: string): WorkerStatus;
   // Each pane waiting out the usage limit and its state, by id (usage-limit.ts).
   limits(): Record<string, string>;
   // Every start waiting in the pane pool, in the order they start, each naming the slot of the main
@@ -683,6 +685,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     }
   }, {
     workers: lines.workers,
+    statusOf: lines.statusOf,
     limits: limits.states,
     queued() {
       const { entries, held } = pool.entries();

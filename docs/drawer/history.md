@@ -35,3 +35,5 @@
   their keys hide either: node_modules and `.env` had no way out of sight
 - 2026-12-21 — A PDF opens in its Files tab, or on the manager's page over it, in Chromium's viewer:
   the viewer read it as any other file and said only "This file is binary"
+- 2026-12-21 — Each session in the Sessions list leads with a dot coloured by its state, the one
+  `pane list` reads: which sessions were working, asking or done could not be told from the list

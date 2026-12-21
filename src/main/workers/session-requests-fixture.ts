@@ -51,6 +51,7 @@ export function project(overrides: Partial<SessionPorts> = {}) {
     openProject: async () => 2,
     openPanes: () => open,
     agentIn: (id) => agents.has(id),
+    inTurn: () => false,
     busyWith: (id) => (agents.has(id) ? 'an agent' : null),
     directoryOf: () => '/work/api',
     dispatcherOf: (id) => workers.get(id),

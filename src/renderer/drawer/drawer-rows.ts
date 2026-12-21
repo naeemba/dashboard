@@ -2,7 +2,7 @@ import { ranked } from '../../shared/app/fuzzy';
 import { FILE_ROW_LIMIT, rankFiles, type FileMatch } from '../app/file-match';
 import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
-import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
+import type { DrawerToolId, FileEntry, ListedSession, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import { treeOrder } from './tree-order';
@@ -18,7 +18,7 @@ export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
   | { kind: 'file'; file: FileEntry; depth: number }
   | { kind: 'match'; match: FileMatch<FileEntry> }
-  | { kind: 'session'; session: SessionRecord }
+  | { kind: 'session'; session: ListedSession }
   | { kind: 'more' };
 
 // What a session row says beside its label: the worktree it ran in when it was not the project's own
@@ -142,9 +142,23 @@ export function rowName(row: DrawerRow | undefined): string | undefined {
   return row?.kind === 'folder' ? row.path : rowEntry(row)?.name;
 }
 
-// Where the file or folder `name` sits in the rows, or -1 while its folder is still being read.
-export function rowIndexOf(rows: readonly DrawerRow[], name: string): number {
-  return rows.findIndex((row) => rowName(row) === name);
+// What the highlight keeps to as the rows are built again: a row's name, or a session's id, so a list
+// read afresh keeps the session highlighted wherever a newer one moved it.
+export function rowKey(row: DrawerRow | undefined): string | undefined {
+  return row?.kind === 'session' ? row.session.id : rowName(row);
+}
+
+// Where the row `key` names sits in the rows, or -1 while a file's folder is still being read.
+export function rowIndexOf(rows: readonly DrawerRow[], key: string): number {
+  return rows.findIndex((row) => rowKey(row) === key);
+}
+
+// Whether the sessions read again for their dots are drawn: only while Sessions still shows, no load
+// asked for since has replaced them, and something in them changed, so a sweep with nothing new does
+// not pull the list back to the highlight. A refresh takes no ticket of its own, so it never drops a
+// load the person asked for, nor its error.
+export function refreshDraws(showing: boolean, stale: boolean, next: SessionList, drawn: SessionList): boolean {
+  return showing && !stale && JSON.stringify(next) !== JSON.stringify(drawn);
 }
 
 // Where the highlight lands once the rows are built again: on the row `sought` names when it is among

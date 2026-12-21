@@ -1,6 +1,6 @@
 import { isPaneConversation, resumable } from './claude-resume';
 import { isRecord } from '../../shared/app/is-record';
-import type { SessionList, SessionRecord } from '../../shared/drawer/drawer';
+import type { SessionPage, SessionRecord } from '../../shared/drawer/drawer';
 import { isPaneKind, type PaneKind } from '../../shared/panes/pane-kind';
 import { isFilledText } from '../actions/input';
 import { isNoChoice, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
@@ -107,7 +107,7 @@ export function renamed(index: SessionIndex, projectPath: string, id: string, la
 }
 
 // The `count` most recently used, newest first, and whether older ones are left.
-export function sessionPage(index: SessionIndex, projectPath: string, count: number): SessionList {
+export function sessionPage(index: SessionIndex, projectPath: string, count: number): SessionPage {
   const rows = [...(index[projectPath] ?? [])].sort((one, other) => other.lastUsedAt - one.lastUsedAt);
   return { rows: rows.slice(0, count), more: rows.length > count };
 }

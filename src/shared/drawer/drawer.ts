@@ -2,6 +2,7 @@ import type { OpenProjects } from '../app/bridge';
 import { baseName } from '../app/base-name';
 import type { PaneKind } from '../panes/pane-kind';
 import type { WorkerChoice } from '../workers/worker-choice';
+import type { SessionState } from './session-state';
 
 // What the drawer on a project's page lists, as main sends it: the project's files and the Claude
 // conversations the app started for it. Both sides name these, so they live here.
@@ -25,8 +26,11 @@ export type SessionRecord = {
   lastUsedAt: number;
 };
 
-// The newest few, and whether there are older ones for the Load more row to fetch.
-export type SessionList = { rows: SessionRecord[]; more: boolean };
+// The newest few, and whether there are older ones for the Load more row to fetch, as the index keeps
+// them; the drawer is sent each with how it stands now, which only main can see (session-state.ts).
+export type SessionPage = { rows: SessionRecord[]; more: boolean };
+export type ListedSession = SessionRecord & { state: SessionState };
+export type SessionList = { rows: ListedSession[]; more: boolean };
 
 // How many rows the drawer asks for at first, and how many more each Load more adds.
 export const SESSION_PAGE_SIZE = 50;

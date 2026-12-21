@@ -7,6 +7,9 @@ import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { markedText, promptOverlay } from '../app/overlay';
 import { fileLook } from './file-icons';
+import { followRoster } from '../chat/chat-workers-view';
+import { SESSION_DOTS } from '../../shared/drawer/session-state';
+import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
@@ -15,7 +18,7 @@ import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import { toggled } from '../settings/settings-rows';
 import {
-  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, revealedFolders, rowEntry, rowLook, rowName, sessionDetail,
+  drawerFollows, drawerKey, drawerRows, drawerToggle, filterHighlight, landedHighlight, refreshDraws, revealedFolders, rowEntry, rowKey, rowLook, rowName, sessionDetail,
   showsNotice, toggledFolders, treeStep, type DrawerRow, type ExplorerShows,
 } from './drawer-rows';
 
@@ -28,7 +31,8 @@ import {
 // manager's in the full-screen viewer over the drawer, which is still there after. Every rule with a branch is drawer-rows.ts's; this is the DOM.
 
 type DrawerPorts = {
-  bridge: Pick<DashboardBridge, 'listFiles' | 'listProjectFiles' | 'listSessions' | 'renameSession' | 'resumeSession'>;
+  // The whole bridge, as the roster store follows it (chat-workers-view.ts) for the sessions' dots.
+  bridge: DashboardBridge;
   // The page in front, the manager's included, or null on a project whose folder has gone.
   page(): Page | null;
   // What the settings bind an action to now, so the drawer hears its own key and each tool's.
@@ -53,6 +57,17 @@ type DrawerPorts = {
 type Drawer = { button: HTMLButtonElement; element: HTMLElement; toggle(tool?: DrawerToolId): void; render(): void };
 
 const NO_SESSIONS: SessionList = { rows: [], more: false };
+
+// How the session stands, as a coloured dot with its word as the tooltip and what a screen reader says.
+function sessionDot(state: keyof typeof SESSION_DOTS): HTMLElement {
+  const { dot, word } = SESSION_DOTS[state];
+  const element = document.createElement('span');
+  element.className = `session-dot ${dot}`;
+  element.title = word;
+  element.setAttribute('role', 'img');
+  element.setAttribute('aria-label', word);
+  return element;
+}
 
 function fileIcon(name: string): HTMLElement {
   const look = fileLook(name);
@@ -184,7 +199,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       name.textContent = row.session.label;
       const age = relativeAge(row.session.lastUsedAt);
       detail.textContent = [sessionDetail(row.session, projectPath), age].filter(Boolean).join(' · ');
-      item.append(icon('claude'), name, detail);
+      item.append(sessionDot(row.session.state), icon('claude'), name, detail);
     } else {
       name.textContent = `Load ${SESSION_PAGE_SIZE} more`;
       item.append(icon('expand'), name);
@@ -246,6 +261,24 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       }, failed);
     }
   }
+
+  // The sessions read again as a pane's state changes, so each dot follows its session, drawn as
+  // refreshDraws says with the highlight on the same session. A failed read leaves the dots as they
+  // were: the next change reads them again.
+  function refreshSessions(): void {
+    const page = shownFor;
+    if (page === null || tool !== 'sessions') return;
+    const ticket = sessionLoads;
+    ports.bridge.listSessions(page.project.path, count).then((next) => {
+      if (!refreshDraws(tool === 'sessions', ticket !== sessionLoads, next, sessions)) return;
+      sessions = next;
+      draw(rowKey(rows[highlighted]));
+    }, () => undefined);
+  }
+  followRoster(ports.bridge, refreshSessions);
+  // An interrupted turn sends no hook and no roster change, only a screen gone quiet, which main
+  // reads without telling the renderer: without this its dot stays yellow while the list is open.
+  setInterval(refreshSessions, WORKING_REPORT_MS);
 
   // The project's every file for the filter, on a project page's Explorer; the manager's page filters
   // the folders read so far.

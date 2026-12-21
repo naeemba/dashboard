@@ -1,7 +1,7 @@
 import { failureText } from '../../shared/errors/failure';
 import type { WorkerState } from '../../shared/app/bridge';
 import { paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
-import { waitingText, workerStatus, isPaused, type DispatchedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, workerStatus, isPaused, type DispatchedWorker, type StopWaiting, type WorkerStatus } from '../../shared/workers/worker-roster';
 import { oneLineCut } from '../../shared/workers/done-report';
 import { stalledState, type Stall } from './stall';
 import { statusText, type PaneStatus } from './status-lines';
@@ -13,7 +13,7 @@ import type { ReleasedPanes } from './released-panes';
 // report`, and the roster every page's status line and popup reads. The ledger they read stays in
 // session-requests.ts; what is read of it comes in as `ledger`.
 
-export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf' | 'taskNameOf'>;
+export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf' | 'taskNameOf' | 'agentIn' | 'inTurn'>;
 
 export type LinesLedger = {
   // The pane's state column: main, idle, busy, a hook's last word, paused or stalled.
@@ -106,20 +106,32 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
       const { slot, index } = paneFromId(id);
       const page = slots.get(slot);
       if (page === undefined || !page.open.includes(index)) return [];
-      const said = ledger.said(id);
       // What main named the pane (a card's title, --name) says what it is about over the prompt's words,
       // and is the only thing that does for one restored from its card.
       const row = { id, dispatcher, project: page.name, name: ledger.nameOfPane(id), about: ports.taskNameOf(id) ?? about };
-      // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
-      const silent = ledger.silentAtWork(id);
-      if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent), silentSince: silent.since }];
-      const limited = ledger.limited(id);
-      if (limited !== null) return [{ ...row, status: 'limited' as const, detail: limited }];
-      const waiting = said?.waiting;
-      const status = workerStatus(ledger.mainsWorker(id), said?.state, isPaused(waiting));
-      return [{ ...row, status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) }];
+      return [{ ...row, ...paneStatus(id, ledger.mainsWorker(id)) }];
     });
   }
 
-  return { paneHead, report, status, list, workers };
+  // What the pane's agent is doing, as the roster says it. `agentRunning` is whether it counts as at
+  // work: the roster asks for main's worker, the drawer for an agent a hook or its screen says is.
+  function paneStatus(id: string, agentRunning: boolean): Pick<DispatchedWorker, 'status' | 'detail' | 'silentSince'> {
+    // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
+    const silent = ledger.silentAtWork(id);
+    if (silent !== null) return { status: 'stalled', detail: stalledState(silent), silentSince: silent.since };
+    const limited = ledger.limited(id);
+    if (limited !== null) return { status: 'limited', detail: limited };
+    const said = ledger.said(id);
+    const waiting = said?.waiting;
+    const status = workerStatus(agentRunning, said?.state, isPaused(waiting));
+    return { status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) };
+  }
+
+  // What the agent in the pane is doing, main's worker or not, for the drawer's session dots. With no
+  // hook's word since `running`, only the screen tells a turn still going from one never begun or
+  // interrupted, which runs no Stop hook; a pane whose agent has ended is idle.
+  const statusOf = (id: string): WorkerStatus =>
+    (ports.agentIn(id) ? paneStatus(id, ledger.said(id) !== undefined || ports.inTurn(id)).status : 'idle');
+
+  return { paneHead, report, status, list, workers, statusOf };
 }
