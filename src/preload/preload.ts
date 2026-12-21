@@ -58,7 +58,6 @@ const bridge: DashboardBridge = {
   sessionRestored: () => ipcRenderer.send('session:restored'),
   readBoard: (projectPath) => ipcRenderer.invoke('board:read', projectPath),
   peekBoard: (projectPath) => ipcRenderer.invoke('board:peek', projectPath),
-  peekPullRequests: (projectPath) => ipcRenderer.invoke('board:pull-requests', projectPath),
   writeBoard: (projectPath, base, board) => ipcRenderer.invoke('board:write', projectPath, base, board),
   onBoardChange: (listener) =>
     ipcRenderer.on('board:change', (_event, projectPath) => listener(projectPath)),

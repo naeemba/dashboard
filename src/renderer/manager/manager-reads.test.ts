@@ -24,14 +24,13 @@ function harness() {
   const dirtyChecks: PromiseWithResolvers<ScannedWorktree[]>[] = [];
   const budgetReads: PromiseWithResolvers<BudgetReading>[] = [];
   const onRead = vi.fn();
-  // What main answers for the project's pull requests, or an error it fails with.
-  const pulls: { answer: Record<string, PullRequestShown> | Error } = { answer: {} };
+  // The pull requests main answers beside each board.
+  const pulls: { answer: Record<string, PullRequestShown> } = { answer: {} };
   const reads = createManagerReads({
-    peekPullRequests: () => (pulls.answer instanceof Error ? Promise.reject(pulls.answer) : Promise.resolve(pulls.answer)),
     peekBoard(path) {
       const answer = Promise.withResolvers<Board | null>();
       boardReads.push({ path, answer });
-      return answer.promise;
+      return answer.promise.then((board) => board && { board, pullRequests: pulls.answer });
     },
     scanWorktrees() {
       const answer = Promise.withResolvers<ScannedWorktree[]>();
@@ -99,8 +98,8 @@ describe('createManagerReads', () => {
     expect(onRead).toHaveBeenCalledTimes(1);
   });
 
-  it('reads the pull requests with the board, draws again when only they changed, and keeps them through a failed read', async () => {
-    const { reads, boardReads, onRead, pulls, advance } = harness();
+  it('reads the pull requests with the board, and draws again when only they changed', async () => {
+    const { reads, boardReads, onRead, pulls } = harness();
     const red = { 'fix-login': { status: 'failed', url: 'https://github.com/o/r/pull/1', since: 5 } } as const;
     expect(reads.pullRequestsOf('/api')).toEqual({});
     reads.refresh(['/api'], []);
@@ -110,13 +109,6 @@ describe('createManagerReads', () => {
     pulls.answer = red;
     reads.boardChanged('/api');
     boardReads[1].answer.resolve(named('Todo'));
-    await settle();
-    expect(onRead).toHaveBeenCalledTimes(2);
-    expect(reads.pullRequestsOf('/api')).toEqual(red);
-    pulls.answer = new Error('main is gone');
-    advance(BOARD_STALE_MS);
-    reads.refresh(['/api'], []);
-    boardReads[2].answer.resolve(named('Todo'));
     await settle();
     expect(onRead).toHaveBeenCalledTimes(2);
     expect(reads.pullRequestsOf('/api')).toEqual(red);

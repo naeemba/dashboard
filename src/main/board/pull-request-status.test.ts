@@ -88,18 +88,17 @@ describe('pullRequestStatuses', () => {
   });
 
   // Needs you ages a red pull request from when it went red, not from each sweep that found it so.
-  it('keeps when a status was first seen until the status changes, and gives a project\'s by branch', () => {
+  it('keeps when a status was first seen until the status changes', () => {
     let now = 1;
     const statuses = pullRequestStatuses(() => now);
     const url = 'https://github.com/o/r/pull/12';
     statuses.record('/p', 'fix-login', { status: 'failed', url });
     now = 2;
     statuses.record('/p', 'fix-login', { status: 'failed', url });
-    statuses.record('/p', 'gone', null);
-    statuses.record('/q', 'other', { status: 'running', url });
-    expect(statuses.ofProject('/p')).toEqual({ 'fix-login': { status: 'failed', url, since: 1 } });
+    const board = boardOf({ branch: 'fix-login', pullRequest: 12 });
+    expect(statuses.of('/p', board)).toEqual({ 'card-0': { status: 'failed', url, since: 1 } });
     statuses.record('/p', 'fix-login', { status: 'running', url });
-    expect(statuses.ofProject('/p')['fix-login'].since).toBe(2);
+    expect(statuses.of('/p', board)['card-0'].since).toBe(2);
   });
 });
 

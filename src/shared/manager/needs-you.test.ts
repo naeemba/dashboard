@@ -103,26 +103,26 @@ describe('needsYou', () => {
 
   describe('a pull request whose checks failed', () => {
     const url = 'https://github.com/o/r/pull/31';
-    const branched = (id: string, column = 'Doing') => board({ [column]: [{ ...card(id, '2026-10-01T09:00:00Z', 31), branch: id }] });
+    const onBoard = (id: string, column = 'Doing') => board({ [column]: [card(id, '2026-10-01T09:00:00Z', 31)] });
     const shown = (status: PullRequestShown['status'], since?: number): Record<string, PullRequestShown> => ({ a: { status, url, since } });
     const listed = (rows: ManagerRow[], cards: Board, pulls: Record<string, PullRequestShown>) => needsYou(rows, () => cards, new Set(), () => pulls);
 
     it('is listed from when it went red, among the rest oldest first, and leaves once the checks pass, run again or it closes', () => {
-      const needs = listed([row([pane(0, 'waiting', minutesAgo(5))])], branched('a'), shown('failed', minutesAgo(20)));
+      const needs = listed([row([pane(0, 'waiting', minutesAgo(5))])], onBoard('a'), shown('failed', minutesAgo(20)));
       expect(needs.map((need) => need.kind)).toEqual(['failed', 'asking']);
       expect(needs[0]).toMatchObject({ project: 'api', subject: '#31 Card a', since: minutesAgo(20) });
-      for (const status of ['mergeable', 'running', null] as const) expect(listed([row([])], branched('a'), shown(status))).toEqual([]);
+      for (const status of ['mergeable', 'running', null] as const) expect(listed([row([])], onBoard('a'), shown(status))).toEqual([]);
     });
 
     it('goes to the pane working the card, else to the pull request', () => {
-      expect(listed([row([], [worktree('a', 2)])], branched('a'), shown('failed'))[0].target).toEqual({ kind: 'pull-request', cardId: 'a', url, pane: 2 });
-      expect(listed([row([], [worktree('a', null)])], branched('a'), shown('failed'))[0].target).toEqual({ kind: 'pull-request', cardId: 'a', url, pane: null });
+      expect(listed([row([], [worktree('a', 2)])], onBoard('a'), shown('failed'))[0].target).toEqual({ kind: 'pull-request', cardId: 'a', url, pane: 2 });
+      expect(listed([row([], [worktree('a', null)])], onBoard('a'), shown('failed'))[0].target).toEqual({ kind: 'pull-request', cardId: 'a', url, pane: null });
     });
 
     // The sweep stops asking about a finished card, so its red would never clear.
-    it('leaves a Done or Cancelled card off, and a card with no branch', () => {
-      expect(listed([row([])], branched('a', 'Cancelled'), shown('failed'))).toEqual([]);
-      expect(listed([row([])], board({ Doing: [card('a')] }), shown('failed'))).toEqual([]);
+    it('leaves a Done or Cancelled card off', () => {
+      expect(listed([row([])], onBoard('a', 'Done'), shown('failed'))).toEqual([]);
+      expect(listed([row([])], onBoard('a', 'Cancelled'), shown('failed'))).toEqual([]);
     });
   });
 

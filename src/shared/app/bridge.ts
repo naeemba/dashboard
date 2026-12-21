@@ -90,6 +90,8 @@ export type BoardRead = { board: Board; brokenFiles: string[] };
 // What the board screen reads: the above, and each card's pull request glyph and address by id, for
 // the cards that have one (pull-request-status.ts).
 export type BoardShown = BoardRead & { pullRequests: Record<string, PullRequestShown> };
+// What the manager reads: the board and the same glyphs, without salvaging a damaged file.
+export type BoardPeek = Pick<BoardShown, 'board' | 'pullRequests'>;
 
 // What a hand-over answers: the file is in front of you; or it was turned down, which the status bar
 // says as a notice (the manager has no nvim); or something broke, which it says as an error. A failure
@@ -268,11 +270,9 @@ export type DashboardBridge = {
   // host, so the restore's own opens are not relayed to it.
   sessionRestored(): void;
   readBoard(projectPath: string): Promise<BoardShown>;
-  // A read that changes nothing on disk, for the manager's counts: null when there is nothing to
-  // count. board-store.ts says why the manager may not use readBoard.
-  peekBoard(projectPath: string): Promise<Board | null>;
-  // What main last heard of each of the project's pull requests, by branch, for Needs you.
-  peekPullRequests(projectPath: string): Promise<Record<string, PullRequestShown>>;
+  // A read that changes nothing on disk, for the manager's counts and Needs you: null when there is
+  // nothing to count. board-store.ts says why the manager may not use readBoard.
+  peekBoard(projectPath: string): Promise<BoardPeek | null>;
   // `base` is the board this screen last read or wrote; main replays the change from it to `board`
   // onto the file as it is now. Answers with what it wrote when that is not `board`, else null.
   writeBoard(projectPath: string, base: Board, board: Board): Promise<Board | null>;

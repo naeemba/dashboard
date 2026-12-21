@@ -620,7 +620,7 @@ try {
 // Each card's pull request glyph, from the answers card.follow gets: a glyph that changes is a
 // board:change, so the board on screen reads it again.
 const knownPullRequestStatuses = pullRequestStatuses();
-registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses);
+registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of);
 
 // Every screen redraws its pages from the list, so a worker opening or closing is the list again.
 const panesChanged = (): void => sendToRenderer('projects:change', openProjects());

@@ -1,5 +1,6 @@
 import type { Board } from '../../shared/board/board';
 import type { PullRequestShown } from '../../shared/board/pull-request-status';
+import type { BoardPeek } from '../../shared/app/bridge';
 import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
 import { isStale } from '../../shared/app/stale';
 import type { BudgetReading } from '../../shared/manager/budget-line';
@@ -25,9 +26,8 @@ export const BUDGET_STALE_MS = 10_000;
 
 export type ManagerReadsPorts = {
   // Null when there is nothing to count; board-store.ts's peekBoard says when.
-  peekBoard(projectPath: string): Promise<Board | null>;
-  // Read with the board: main says a status changed the way it says a card did, by board:change.
-  peekPullRequests(projectPath: string): Promise<Record<string, PullRequestShown>>;
+  // Each card's pull request comes with it: main says one changed the way it says a card did.
+  peekBoard(projectPath: string): Promise<BoardPeek | null>;
   scanWorktrees(projectPaths: string[]): Promise<ScannedWorktree[]>;
   readBudget(): Promise<BudgetReading>;
   // An answer landed; the list should be drawn again.
@@ -55,7 +55,7 @@ export function sameDirtiness(first: Dirtiness, second: Dirtiness): boolean {
 export type ManagerReads = {
   // The last board read for this project, or undefined before the first read has landed.
   boardOf(projectPath: string): Board | undefined;
-  // What main last heard of each of the project's pull requests, by branch; empty before the first read.
+  // What main last heard of each card's pull request, by card id; empty before the first read.
   pullRequestsOf(projectPath: string): Readonly<Record<string, PullRequestShown>>;
   dirtiness(): Dirtiness;
   // Undefined before the first answer has landed.
@@ -102,21 +102,17 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
     // Whether the answer is worth a redraw. Most reads find the board as it was, and a redraw for
     // each of those would rebuild the whole list once per project every few seconds.
     let changed = false;
-    // A pull request read that fails keeps the last one: the board's read decides the rest.
-    const pulls = ports.peekPullRequests(projectPath).then((answer) => {
-      changed ||= JSON.stringify(answer) !== JSON.stringify(pullRequests.get(projectPath));
-      pullRequests.set(projectPath, answer);
-    }, () => {});
     ports.peekBoard(projectPath)
-      .then((board) => {
+      .then((answer) => {
         // Nothing to count keeps the last good answer rather than drawing the project as empty. The
         // board screen is where a broken or unreadable file is reported.
-        if (board === null) return;
-        changed ||= JSON.stringify(board) !== JSON.stringify(boards.get(projectPath));
-        boards.set(projectPath, board);
+        if (answer === null) return;
+        changed = JSON.stringify(answer.board) !== JSON.stringify(boards.get(projectPath))
+          || JSON.stringify(answer.pullRequests) !== JSON.stringify(pullRequests.get(projectPath));
+        boards.set(projectPath, answer.board);
+        pullRequests.set(projectPath, answer.pullRequests);
       })
       .catch(() => {})
-      .then(() => pulls)
       .finally(() => {
         reading.delete(projectPath);
         readAt.set(projectPath, ports.now());

@@ -115,7 +115,7 @@ function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Nee
   }));
 }
 
-// A card's pull request whose checks failed, by what the pull request sweep last heard of its branch,
+// A card's pull request whose checks failed, by what the pull request sweep last heard of it,
 // so it leaves once they pass, run again, or the pull request closes. A ready one is no need: main
 // lands those. A Done or Cancelled card is left off: the sweep stops asking about it, and its red
 // would never clear.
@@ -124,14 +124,14 @@ function failedChecksNeeds(
 ): Need[] {
   const open = board?.columns.flatMap((column, index) => (isFinishedColumn(board, index) ? [] : column.cards)) ?? [];
   return open.flatMap((card): Need[] => {
-    const pull = card.branch === undefined ? undefined : pulls[card.branch];
+    const pull = pulls[card.id];
     if (pull?.status !== 'failed' || pull.url === null) return [];
     const working = row.worktrees.find((entry) => entry.cardId === card.id && entry.pane !== null);
     return [{
       ...base,
       kind: 'failed',
       subject: cardSubject(card),
-      since: pull.since ?? timeOf(card.updatedAt) ?? 0,
+      since: pull.since ?? 0,
       target: { kind: 'pull-request', cardId: card.id, url: pull.url, pane: working?.pane ?? null },
     }];
   });
