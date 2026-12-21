@@ -135,7 +135,8 @@ Whatever needs you, a pane's bell, a worker's permission, main's question or a
 worker's turn over with its report unread, is also named at the right end of
 the title row, `api · terminal 3 is waiting on a permission · +1`, and plays a
 short sound once, whether the window is in front or not (panes-decision-8). The
-notice names the newest need still standing and counts the rest; a click on it,
+notice names the newest pane asking, else the newest finished worker, and counts
+the rest; a click on it,
 or the jump key (`needs-you-next`, Ctrl+Shift+J), goes to that pane while it is
 asking; past a finished worker, whose report main reads, the key walks the
 manager's list as before. A need is announced

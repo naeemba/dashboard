@@ -66,13 +66,6 @@ export function waitingNames(panes: readonly { bell: Bell; name: string }[]): st
   return panes.filter((pane) => isRinging(pane.bell)).map((pane) => pane.name);
 }
 
-// Whether any of them is asking, for the callers that only want the mark rather than the names — the
-// tab strip's dot. Beside waitingNames because it is the same question with the answer thrown away,
-// and asking it this way costs no pane a name nobody reads.
-export function anyWaiting(panes: readonly { bell: Bell }[]): boolean {
-  return panes.some((pane) => isRinging(pane.bell));
-}
-
 // Main's bell. It is the Claude screen, not a terminal, so it never rings: a question it is waiting on
 // is the same news a pane's bell is, and its answer, on any screen, is the bell going quiet.
 export function questionBell(asking: boolean): Bell {

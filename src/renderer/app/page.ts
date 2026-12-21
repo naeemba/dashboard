@@ -28,6 +28,7 @@ import { bindingName, terminalTheme, type Settings } from '../../shared/settings
 import { droppedPathsText } from '../../shared/panes/shell';
 import { EDITOR_INDEX, MAIN_INDEX, isWorker, paneFromId, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
 import { icon, type IconName } from './icons';
+import { needSaying } from './needs-notice';
 import { bellAfterAnswer, isRinging, looksBusy, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey } from '../../shared/workers/screen-key';
@@ -553,7 +554,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
         // Whether a repeat bell is worth a redraw is waiting.ts's to answer; this reads which page is in
         // front and draws what it says.
         const redraws = redrawsForBell(pane.bell, options.managerInFront());
-        ring('is waiting');
+        ring(needSaying('asking', false, null));
         if (redraws) options.onChanged();
       }, BELL_SETTLE_MS);
     });
@@ -611,7 +612,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
         pane.mark = state;
         container.dataset.mark = state;
       } else return;
-      if (markRings(state)) ring('is waiting on a permission');
+      if (markRings(state)) ring(needSaying('asking', true, null));
       options.onChanged();
     });
     if (controls) addWorkerHandles(page, pane, controls, options.onChanged);

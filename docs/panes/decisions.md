@@ -300,10 +300,12 @@ page away for minutes.
 
 A finished worker is a need here though it raises no desktop banner (`markRings`):
 a banner per finished worker would bury the ones asking in Notification Center,
-where the notice shows one line, the newest, and counts the rest. The sound
+where the notice shows one line, the newest asking before any finished worker,
+and counts the rest. The sound
 plays whether the window is in front or not, so a done worker, which has no
 banner, is still heard; a banner's own system sound may join it.
 
-The jump key goes to the notice's pane while one is up, rather than a key of its
-own: the notice's pane is a thing waiting on you, and every free Ctrl+Shift
-letter is one a program in a pane might want.
+The jump key goes to the notice's pane while the notice names a pane that is
+asking, rather than a key of its own; past a finished worker it walks the
+manager's list. The notice's pane is a thing waiting on you, and every free
+Ctrl+Shift letter is one a program in a pane might want.

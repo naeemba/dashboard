@@ -1,6 +1,6 @@
-import { NO_NOTICES, noticeText, stepNotices, type NoticeState, type Standing } from './needs-notice';
+import { NO_NOTICES, askingTop, noticeText, noticeTop, stepNotices, type NoticeState, type Standing } from './needs-notice';
 
-// The notice at the right end of the title row naming the newest pane that needs you, and the short
+// The notice at the right end of the title row naming a pane that needs you, and the short
 // sound when one starts to. needs-notice.ts decides both; this draws the answer and plays it.
 //
 // In the title row rather than floating over the app, so the browser's web page, a native view that
@@ -10,6 +10,8 @@ export type NeedsNoticePorts = {
   soundOn(): boolean;
   // Lands on the pane the notice names: the notification click's door.
   goTo(paneId: string): void;
+  // Asks every redraw's standing needs again, without rebuilding anything else.
+  redraw(): void;
 };
 
 export type NeedsNotice = {
@@ -32,14 +34,16 @@ export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
   element.hidden = true;
   let state: NoticeState = NO_NOTICES;
 
-  function goTo(asking: boolean): boolean {
-    const top = state.shown.at(-1);
-    if (top === undefined || (asking && top.need !== 'asking')) return false;
+  function goTo(top: { paneId: string } | undefined): boolean {
+    if (top === undefined) return false;
     ports.goTo(top.paneId);
     return true;
   }
   element.addEventListener('mousedown', (event) => event.preventDefault());
-  element.addEventListener('click', () => goTo(false));
+  element.addEventListener('click', () => goTo(noticeTop(state)));
+  // Coming back to the window is looking at main's screen: a question on it leaves the notice now, not
+  // at the next timed redraw.
+  window.addEventListener('focus', ports.redraw);
 
   return {
     element,
@@ -54,9 +58,9 @@ export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
       element.hidden = text === null;
       element.textContent = text ?? '';
       element.title = text ?? '';
-      element.classList.toggle('finished', state.shown.at(-1)?.need === 'done');
+      element.classList.toggle('finished', noticeTop(state)?.need === 'done');
     },
-    goToAsking: () => goTo(true),
+    goToAsking: () => goTo(askingTop(state)),
   };
 }
 

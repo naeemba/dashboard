@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anyWaiting, bellAfterAnswer, looksBusy, markRings, marksWaiting, mostPressing, needOf, questionBell, raisesNotification, redrawsForBell, waitingNames } from './waiting';
+import { bellAfterAnswer, isRinging, looksBusy, markRings, marksWaiting, mostPressing, needOf, questionBell, raisesNotification, redrawsForBell, waitingNames } from './waiting';
 
 describe('looksBusy', () => {
   it('reads an agent still working from the seconds after its spinner', () => {
@@ -108,8 +108,8 @@ describe('markRings', () => {
 
 describe('questionBell', () => {
   it('marks main as waiting while a question is open, and quiet once it goes', () => {
-    expect(anyWaiting([{ bell: questionBell(true) }])).toBe(true);
-    expect(anyWaiting([{ bell: questionBell(false) }])).toBe(false);
+    expect(isRinging(questionBell(true))).toBe(true);
+    expect(isRinging(questionBell(false))).toBe(false);
   });
 });
 

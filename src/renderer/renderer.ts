@@ -127,7 +127,7 @@ statusElement.append(modeSwitch.element, statusError.element, statusTerminal);
 followJobs(bridge, (message) => showError('jobs', message), redrawJobCards);
 
 const addPaneButton = createAddPaneButton((claude) => addPane(pages[activeIndex], claude));
-const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, goTo: goToPaneId });
+const needsNotice = createNeedsNotice({ soundOn: () => settings.notices.sound, goTo: goToPaneId, redraw: () => renderStatus(true) });
 const pagesElement = document.getElementById('pages') as HTMLElement;
 const pages: Page[] = [];
 let activeIndex = 0;

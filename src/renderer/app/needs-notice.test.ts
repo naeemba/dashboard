@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_NOTICES, needSaying, noticeText, stepNotices, type Standing } from './needs-notice';
+import { NO_NOTICES, askingTop, needSaying, noticeText, stepNotices, type Standing } from './needs-notice';
 
 const standing = (paneId: string, marks: Partial<Standing> = {}): Standing => ({
   paneId, need: 'asking', project: 'api', name: `terminal ${paneId}`, saying: 'is waiting', seen: false, ...marks,
@@ -59,6 +59,21 @@ describe('stepNotices', () => {
     const next = stepNotices(seen, [standing('0', { saying: 'is asking: Run?' })]);
     expect(next.fresh).toBe(true);
     expect(noticeText(next.state)).toBe('api · terminal 0 is asking: Run?');
+  });
+
+  it('names a pane asking over a worker that finished after it', () => {
+    const asked = stepNotices(NO_NOTICES, [standing('3', { saying: 'is waiting on a permission' })]).state;
+    const finished = stepNotices(asked, [
+      standing('3', { saying: 'is waiting on a permission' }), standing('4', { need: 'done', saying: 'has finished' }),
+    ]).state;
+    expect(noticeText(finished)).toBe('api · terminal 3 is waiting on a permission · +1');
+    expect(askingTop(finished)?.paneId).toBe('3');
+  });
+
+  it('gives the jump key nothing while only a finished worker is named', () => {
+    const finished = stepNotices(NO_NOTICES, [standing('4', { need: 'done', saying: 'has finished' })]).state;
+    expect(noticeText(finished)).toBe('api · terminal 4 has finished');
+    expect(askingTop(finished)).toBeUndefined();
   });
 });
 

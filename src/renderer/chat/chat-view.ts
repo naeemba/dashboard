@@ -331,7 +331,8 @@ export function createChatView(options: ChatViewOptions): ChatView {
   }
 
   // On screen and in front: the screen is not under a hidden view or page, and the window has focus.
-  // Decides the banner only: main sits beside the workers, so it is seen while a worker has the keyboard.
+  // Decides the banner and the top-right notice: main sits beside the workers, so it is seen while a
+  // worker has the keyboard.
   const seen = () => document.hasFocus() && element.closest('[hidden]') === null;
   // Whether main has the keyboard. Only then does a question take it, so a line half-typed into a
   // worker never ends in an Enter that answers main's question for you.

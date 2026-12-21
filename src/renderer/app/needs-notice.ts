@@ -12,14 +12,14 @@ export type Standing = {
 export type Notice = Omit<Standing, 'seen'>;
 
 // `known` is every need that stood at the last redraw, shown or not; `shown` the ones the notice can
-// name, oldest first, so the newest is the one it shows.
+// name, oldest first (noticeTop picks the one it shows).
 export type NoticeState = { known: readonly string[]; shown: readonly Notice[] };
 export const NO_NOTICES: NoticeState = { known: [], shown: [] };
 
 // One need of one pane. A pane that asks, is answered and finishes is two needs, each announced once;
 // main's next question says something new, so it is a need of its own too.
-function keyOf(need: { paneId: string; need: NeedOfYou; saying: string }): string {
-  return `${need.paneId} ${need.need} ${need.saying}`;
+function keyOf(entry: { paneId: string; need: NeedOfYou; saying: string }): string {
+  return `${entry.paneId} ${entry.need} ${entry.saying}`;
 }
 
 // The next state from the needs standing now, and whether one is new: the sound's cue. A need still
@@ -27,9 +27,9 @@ function keyOf(need: { paneId: string; need: NeedOfYou; saying: string }): strin
 // every second; one that went and came back is new again.
 export function stepNotices(state: NoticeState, standing: readonly Standing[]): { state: NoticeState; fresh: boolean } {
   const known = new Set(state.known);
-  const now = new Map(standing.map((need) => [keyOf(need), need]));
-  const fresh = standing.filter((need) => !known.has(keyOf(need)) && !need.seen);
-  // A shown need takes what it says now (main's next question), and goes once answered or looked at.
+  const now = new Map(standing.map((entry) => [keyOf(entry), entry]));
+  const fresh = standing.filter((entry) => !known.has(keyOf(entry)) && !entry.seen);
+  // A shown need picks up the pane's current name, and goes once answered or looked at.
   const kept = state.shown.flatMap((notice) => {
     const current = now.get(keyOf(notice));
     return current === undefined || current.seen ? [] : [current];
@@ -38,15 +38,28 @@ export function stepNotices(state: NoticeState, standing: readonly Standing[]): 
   return { state: { known: [...now.keys()], shown }, fresh: fresh.length > 0 };
 }
 
+// The notice it names: the newest that is asking, else the newest finished worker. A worker finishing
+// never covers one held up on you, the order mostPressing gives the tab beside it.
+export function noticeTop(state: NoticeState): Notice | undefined {
+  return state.shown.findLast((notice) => notice.need === 'asking') ?? state.shown.at(-1);
+}
+
+// The pane the jump key lands on: the one named, only while it is asking. A finished worker's report is
+// main's to read first, so the key goes on walking the manager's list past one.
+export function askingTop(state: NoticeState): Notice | undefined {
+  const top = noticeTop(state);
+  return top?.need === 'asking' ? top : undefined;
+}
+
 // What the notice says: the project, the pane and what it needs, and how many more stand behind it.
 export function noticeText(state: NoticeState): string | null {
-  const top = state.shown.at(-1);
+  const top = noticeTop(state);
   if (top === undefined) return null;
   const more = state.shown.length > 1 ? ` · +${state.shown.length - 1}` : '';
   return `${top.project} · ${top.name} ${top.saying}${more}`;
 }
 
-// The words after the pane's name, the ones the desktop banner uses for the same need.
+// The words after the pane's name, in the notice and in the desktop banner for the same need.
 export function needSaying(need: NeedOfYou, blocked: boolean, question: string | null): string {
   if (need === 'done') return 'has finished';
   if (question !== null) return `is asking: ${question}`;
