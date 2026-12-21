@@ -21,3 +21,21 @@ the open projects, then the recent ones, are named the way `init` would write th
 name, `-2` after a second one), so a name found before `init` names the same project after it.
 Recent ones count as well as open ones because `open` is how a closed project comes back. Only an
 exact name counts, as with the file: a guess opens the wrong checkout. (2026-12-21)
+
+## projects-decision-3: A project can keep its worktrees elsewhere, and the old ones are still found
+
+The app makes worktrees in `<project>.worktrees/` beside the project, so the checkout needs nothing
+excluded and nvim and ripgrep there never walk into them. A project's `worktrees` in
+`projects.yaml` moves new ones, relative to the project or absolute (2026-12-21: smokey-shop's
+owner wanted them in the repository, at `.worktrees/`). It lives in `projects.yaml`, beside
+`worktreeSetup`, because that is the one file with an entry per project and the `board` command
+reads it too. A folder inside the checkout gets its line in `.git/info/exclude`, found through
+`git rev-parse --git-path` so a checkout with a `.git` file works, and never the tracked
+`.gitignore`, which is the project's: without it the checkout's `git status` names the folder and a
+ship's clean-checkout check refuses. Nothing is moved when the setting changes: a worktree is a
+checkout with an agent in it. So every door that finds a worktree by its folder (the leftover
+sweep, `isLinkedWorktree`, the token figures, `projectOfFolder`) asks `worktreeRoots`, the
+setting's folder and the default beside it. The project's own folder, one above it and one inside
+`.git` are refused: the first two make every worktree of the repository under them the leftover
+sweep's, the last is git's. A global default in settings was left out: the `board` command, which
+asks `isLinkedWorktree`, reads only `projects.yaml`. (2026-12-21)

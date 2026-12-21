@@ -1,4 +1,3 @@
-import { basename, dirname, join } from 'node:path';
 import { namedFiles } from '../../shared/ship/named-files';
 import { insideDashboardFolder } from '../app/dashboard-folder';
 import { BOARD_FOLDER_PATH } from '../board/board-store';
@@ -49,22 +48,6 @@ export function branchNameFor(title: string, cardId: string, taken: readonly str
     if (!taken.includes(candidate)) return candidate;
   }
   throw new Error(`a hundred branches are already called ${base}`);
-}
-
-// Beside the project, never inside it. Nothing to add to a .gitignore, nvim and ripgrep in the real
-// checkout never walk into it, and a delete under dashboard.worktrees/ cannot reach dashboard/.
-//
-// Its own function because two questions need it and only one of them is making a worktree: the token
-// figures have to count a session that ran in a worktree towards the project it came from, and a
-// second spelling of where the folder goes is one that stops agreeing the day the layout changes.
-export function worktreesRoot(projectPath: string): string {
-  // Through basename and dirname rather than string work, so a trailing slash does not turn
-  // /Users/sharp/work/api/ into a folder called ".worktrees".
-  return join(dirname(projectPath), `${basename(projectPath)}.worktrees`);
-}
-
-export function worktreePathFor(projectPath: string, branch: string): string {
-  return join(worktreesRoot(projectPath), branch);
 }
 
 // Why a ship or a review is refused for a card on a project with no page in the app: an agent's pane

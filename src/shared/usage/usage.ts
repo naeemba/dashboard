@@ -127,12 +127,12 @@ export function totalsOf(files: Iterable<FileUsage>, now: number): Totals {
   return totals;
 }
 
-// Whether a session ran in a project. Its own checkout, anything underneath it, and the worktrees the
-// ship makes beside it — which are a sibling folder, not a child, so a plain prefix test would drop
-// every card an agent worked. worktreesRoot in ship.ts is the one spelling of where they go. Either
-// separator ends the folder: on Windows C:\work\api\src is under C:\work\api.
-export function ranInProject(directory: string, projectPath: string, worktrees: string): boolean {
-  return directory === projectPath || isUnder(directory, projectPath) || isUnder(directory, worktrees);
+// Whether a session ran in a project. Its own checkout, anything underneath it, and the folders its
+// worktrees go in — by default a sibling folder, not a child, so a plain prefix test would drop
+// every card an agent worked. worktreeRoots in worktree-roots.ts is the one spelling of where they go.
+// Either separator ends the folder: on Windows C:\work\api\src is under C:\work\api.
+export function ranInProject(directory: string, projectPath: string, worktrees: readonly string[]): boolean {
+  return directory === projectPath || isUnder(directory, projectPath) || worktrees.some((folder) => isUnder(directory, folder));
 }
 
 function isUnder(directory: string, folder: string): boolean {
@@ -176,7 +176,7 @@ export type UsageSnapshot = {
 
 export function snapshotOf(
   files: Iterable<FileUsage>,
-  projects: readonly { path: string; worktrees: string }[],
+  projects: readonly { path: string; worktrees: readonly string[] }[],
   paneSessions: ReadonlyMap<string, string>,
   now: number,
 ): UsageSnapshot {

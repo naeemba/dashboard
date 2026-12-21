@@ -2,7 +2,6 @@ import { basename, join } from 'node:path';
 import { realPath } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import type { GitWorktree } from '../../shared/ship/git-worktrees';
-import { worktreesRoot } from './ship';
 
 // Worktrees beside an open project that nothing in the app will ever remove: a card's whose record
 // went, or a throwaway made before throwaways were marked. Each is a full checkout with its
@@ -14,7 +13,8 @@ import { worktreesRoot } from './ship';
 // process on the machine standing in it. A change or commit of the board's files alone is nothing
 // (workChanges says why) once origin's default branch holds it (boardNotOnOrigin). A worktree the app records is the review sweep's
 // (review-flow.ts), which removes a card's once it is past Review, and keeps a cancelled one's.
-// Only folders under `<project>.worktrees/`, where the app makes them: a worktree made by hand
+// Only folders under the project's worktree folders (worktreeRoots: `<project>.worktrees/`, and its
+// projects.yaml `worktrees` when it names one), where the app makes them: a worktree made by hand
 // anywhere else is yours.
 //
 // And `<project>/.claude/worktrees/wf_*`, where a workflow's agents get theirs (`wf_<run>-<n>`): 27 of
@@ -34,6 +34,8 @@ export type LeftoverPorts = {
   // The project's marked throwaways (throwawaysOf).
   throwaways: (projectPath: string) => Promise<string[]>;
   list: (projectPath: string) => Promise<GitWorktree[]>;
+  // Every folder the project's card worktrees may be in (projectWorktreeRoots).
+  roots: (projectPath: string) => readonly string[];
   // Changes past the board's (workChanges). True when git cannot say: silence is not no changes.
   dirty: (worktreePath: string) => Promise<boolean>;
   // The commit the branch's pull request merged at, or null while it is not merged (mergedHead).
@@ -79,8 +81,8 @@ async function isLeftover(ports: LeftoverPorts, kind: Kind, { worktreePath, bran
 
 // Which rule a folder answers to, by where it is; null for one that is neither's. A `.claude/worktrees`
 // that resolves outside the project, a symlink to somewhere else, is not taken for the agents' folder.
-function kindOf(path: string, projectPath: string): Kind | null {
-  for (const [root, kind] of [[worktreesRoot(projectPath), 'card'], [join(projectPath, '.claude', 'worktrees'), 'agent']] as const) {
+function kindOf(path: string, projectPath: string, roots: readonly string[]): Kind | null {
+  for (const [root, kind] of [...roots.map((each) => [each, 'card'] as const), [join(projectPath, '.claude', 'worktrees'), 'agent'] as const]) {
     const real = realPath(root);
     if (kind === 'agent' && (!isInside(real, realPath(projectPath)) || !basename(path).startsWith('wf_'))) continue;
     if (path !== real && isInside(path, real)) return kind;
@@ -97,9 +99,10 @@ export function leftoverSweep(ports: LeftoverPorts): () => Promise<void> {
     const passed = new Set([...ports.recorded(), ...open].map(realPath));
     for (const projectPath of open) {
       for (const throwaway of await ports.throwaways(projectPath)) passed.add(realPath(throwaway));
+      const roots = ports.roots(projectPath);
       for (const worktree of await ports.list(projectPath)) {
         const path = realPath(worktree.worktreePath);
-        const kind = kindOf(path, projectPath);
+        const kind = kindOf(path, projectPath, roots);
         // Also how two open projects of one repository each listing it ask about it once.
         if (passed.has(path) || refused.has(path) || kind === null) continue;
         passed.add(path);

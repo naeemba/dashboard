@@ -26,6 +26,7 @@ async function sweep(folders: Record<string, Folder>, over: Partial<LeftoverPort
     projectPaths: () => [PROJECT],
     recorded: () => [],
     throwaways: async () => [],
+    roots: () => [ROOT],
     list: async (projectPath) => Object.entries(folders).map(([worktreePath, { locked, detached }]) =>
       ({ projectPath, worktreePath, branch: 'b', ...(locked ? { locked } : {}), ...(detached ? { detached } : {}) })),
     dirty: async (path) => at(path).dirty ?? false,
@@ -50,6 +51,16 @@ async function sweep(folders: Record<string, Folder>, over: Partial<LeftoverPort
 }
 
 describe('leftoverSweep', () => {
+  // `worktrees: .worktrees` in projects.yaml: the new ones inside the project and the old ones beside
+  // it are both the app's, and a worktree anywhere else is still made by hand.
+  it('removes leftovers in every folder the project\'s worktrees may be in, and nowhere else', async () => {
+    const inside = `${PROJECT}/.worktrees`;
+    expect(await sweep(
+      { [`${inside}/new-card`]: {}, [`${ROOT}/old-card`]: {}, ['/code/by-hand']: {} },
+      { roots: () => [inside, ROOT] },
+    )).toEqual([`${inside}/new-card`, `${ROOT}/old-card`]);
+  });
+
   it('removes a merged, clean worktree with nobody in it', async () => {
     expect(await sweep({ [`${ROOT}/fix-stories-migration`]: {} })).toEqual([`${ROOT}/fix-stories-migration`]);
   });

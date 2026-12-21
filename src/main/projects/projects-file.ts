@@ -1,9 +1,12 @@
+import { homedir } from 'node:os';
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node } from 'yaml';
 import { ranked } from '../../shared/app/fuzzy';
 import { dashboardPath } from '../app/dashboard-folder';
 import { MANAGER_PROJECT } from '../../shared/manager/manager';
 import { readText } from '../app/missing-file';
 import { wholePath } from '../app/whole-path';
+import { realPath } from '../app/real-path';
+import { worktreeRoots, worktreesRefusal, worktreesRoot } from '../ship/worktree-roots';
 import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, type AgentCaps } from '../../shared/settings/agent-caps';
 
 // ~/.dashboard/projects.yaml: every project the manager can be asked about, one entry each, written
@@ -24,6 +27,7 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 //     bumpVersion: true
 //     autoMerge: false
 //     worktreeSetup: pnpm install --frozen-lockfile --prefer-offline
+//     worktrees: .worktrees
 //     agents:
 //       memoryMaxGigabytes: 6
 //
@@ -31,7 +35,9 @@ import { AGENT_CAP_FIELDS, AGENT_CAP_TAKES, agentCap, RETIRED_AGENT_CAP_FIELD, t
 // shipped card bumps the project's version (projects-decision-1). autoMerge, null when left out, says
 // whether a review lands its pull request, over settings review.autoMerge (landsPullRequest).
 // worktreeSetup, one shell line, runs in every worktree the app makes in place of its frozen install
-// (worktreeSetupFor). agents,
+// (worktreeSetupFor). worktrees, a folder relative to the project or absolute, is where the app makes
+// the project's worktrees, in place of `<project>.worktrees` beside it (worktreesFor,
+// projects-decision-3). agents,
 // any of settings.json's `agents` fields, caps the project's agents' scopes over those settings
 // (agentCapsFor, processes-decision-1). A key the reader does not know is a problem rather
 // than ignored, so a misspelt `alias:` is said out loud instead of quietly matching nothing.
@@ -50,20 +56,22 @@ export type Project = {
   autoMerge: boolean | null;
   // '' when left out: the app's frozen install runs instead.
   worktreeSetup: string;
+  // '' when left out: worktrees go beside the project, in `<project>.worktrees`.
+  worktrees: string;
   // Only the fields the entry gives; settings.json's `agents` gives the rest.
   agents: Partial<AgentCaps>;
 };
 
 export type ProjectsRead = { ok: true; projects: Project[] } | { ok: false; problems: string[] };
 
-const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'agents'];
+const PROJECT_KEYS = ['name', 'aka', 'path', 'site', 'about', 'deploy', 'bumpVersion', 'autoMerge', 'worktreeSetup', 'worktrees', 'agents'];
 const DEPLOY_KEYS = ['name', 'role', 'address'];
 
 type Fields = Map<string, { value: unknown; line: number }>;
 
 // Every problem in the file, each on its own line and each naming its line, so one pass fixes them
 // all: `projects.yaml:4: aka must be a list of names`.
-export function readProjects(text: string, fileName = 'projects.yaml'): ProjectsRead {
+export function readProjects(text: string, fileName = 'projects.yaml', home = homedir()): ProjectsRead {
   const lineCounter = new LineCounter();
   const document = parseDocument(text, { lineCounter });
   const problems: string[] = [];
@@ -189,9 +197,15 @@ export function readProjects(text: string, fileName = 'projects.yaml'): Projects
       else owner.set(key, { project: name, line: entryLine });
     }
 
+    const worktrees = optional(found, 'worktrees') ?? '';
+    const folder = wholePath(path, home);
+    const refusal = worktrees === '' || folder === undefined ? null : worktreesRefusal(folder, wholePath(worktrees, home) ?? worktrees);
+    if (refusal !== null) problem(found.get('worktrees')?.line ?? entryLine, refusal);
+
     projects.push({
       name, aka, path, deploy, site: optional(found, 'site') ?? '', about: optional(found, 'about') ?? '',
-      bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), worktreeSetup: optional(found, 'worktreeSetup') ?? '', agents: caps(found),
+      bumpVersion: flag(found, 'bumpVersion') ?? false, autoMerge: flag(found, 'autoMerge'), worktreeSetup: optional(found, 'worktreeSetup') ?? '',
+      worktrees, agents: caps(found),
     });
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, projects };
@@ -246,6 +260,25 @@ function entryOf(read: () => string | null, folder: string, home: string, realPa
 export function worktreeSetupFor(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string): string {
   const entry = entryOf(read, folder, home, realPath);
   return entry === 'unreadable' ? '' : entry?.worktreeSetup ?? '';
+}
+
+// The folder's `worktrees` setting with `~` read as home, for worktreesRoot: '' for none, and for no
+// file, a file that does not read, or a folder it does not list, so worktrees still go beside the
+// project when the file is broken.
+export function worktreesFor(read: () => string | null, folder: string, home: string, realPath: (folder: string) => string): string {
+  const entry = entryOf(read, folder, home, realPath);
+  const setting = entry === 'unreadable' ? '' : entry?.worktrees ?? '';
+  return wholePath(setting, home) ?? setting;
+}
+
+// Where the project makes new worktrees, and every folder its worktrees may be in (worktreeRoots),
+// from ~/.dashboard/projects.yaml as it is now: every door that is not handed the setting reads it here.
+export function projectWorktreesRoot(projectPath: string): string {
+  return worktreesRoot(projectPath, worktreesFor(() => readProjectsFile().text, projectPath, homedir(), realPath));
+}
+
+export function projectWorktreeRoots(projectPath: string): string[] {
+  return worktreeRoots(projectPath, worktreesFor(() => readProjectsFile().text, projectPath, homedir(), realPath));
 }
 
 // The caps of an agent working in the folder: its entry's `agents` fields over `settings`, settings.json's

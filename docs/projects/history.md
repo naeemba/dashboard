@@ -29,3 +29,6 @@ One line per merged change: date and why.
   fetched the dead remote and cut its worktree from a stale base
 - 2026-12-21 — With no projects.yaml, `project open` and the other doors by name find an open
   or recent project by its folder's name: a new install refused every name until `project init`
+- 2026-12-21 — A `worktrees` entry, set with `project set --worktrees`: where the app makes a
+  project's worktrees, `.worktrees` inside it with its `.git/info/exclude` line, in place of the
+  folder beside it; the ones made before stay and are still found

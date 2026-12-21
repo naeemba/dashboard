@@ -14,23 +14,30 @@ closes the projects it names; you can also edit it by hand.
           role: test
           address: https://test.example.com
 
-`name` and `path` are required; `aka`, `site`, `about`, `deploy`,
-`bumpVersion`, `autoMerge`, `worktreeSetup` and `agents` are not. A deploy needs all of `name`,
-`role` and `address`. `bumpVersion: true` makes a card shipped in that project bump its version;
-left out, or with no file at all, a shipped card leaves the version alone (projects-decision-1,
+`name` and `path` are required; `aka`, `site`, `about`, `deploy`, `bumpVersion`, `autoMerge`,
+`worktreeSetup`, `worktrees` and `agents` are not. A deploy needs all of `name`, `role` and
+`address`. `bumpVersion: true` makes a card shipped in that project bump its version; left out, or
+with no file at all, a shipped card leaves the version alone (projects-decision-1,
 [ship](../ship/README.md)). `autoMerge: true` or `false` says whether a review of that project's
 cards merges its pull request, over settings `review.autoMerge`; left out, or with no file at all,
 the setting decides; a file that does not read means nothing merges (ship-decision-1).
-`worktreeSetup`, one shell line, runs in every worktree the app makes (a ship, a review's,
-`pane run --worktree`) in place of the frozen install its lockfile names, with the project's own
-folder in `DASHBOARD_PROJECT_PATH`: an install the repository's hooks accept, where a `node_modules`
-linked from the checkout trips pnpm's `ERR_PNPM_UNSAFE_MODULES_DIR`. Left out, or with no file or
-one that does not read, the frozen install runs; a failed setup is logged and the worktree kept.
-`agents`, either of `memoryMaxGigabytes` and `tasksMax`, caps that project's agents over
-settings.json's `agents` on Linux, field by field; left out, or with no file or one that does not
-read, the settings decide (processes-decision-1). A `memoryHighGigabytes` left from before still
-reads and is dropped (processes-decision-11). `bumpVersion`, `autoMerge`, `worktreeSetup` and
-`agents` are written by hand; `project set` keeps them as they are.
+`worktreeSetup`, one shell line, runs in every worktree the app makes (a ship, a review's, `pane run
+--worktree`) in place of the frozen install its lockfile names, with the project's own folder in
+`DASHBOARD_PROJECT_PATH`: an install the repository's hooks accept, where a `node_modules` linked
+from the checkout trips pnpm's `ERR_PNPM_UNSAFE_MODULES_DIR`. Left out, or with no file or one that
+does not read, the frozen install runs; a failed setup is logged and the worktree kept. `worktrees`,
+a folder relative to the project (`.worktrees`) or absolute (`~/` allowed), is where the app makes
+the project's worktrees, `<folder>/<name>`, in place of `<project>.worktrees/` beside it; one inside
+the project gets its line in `.git/info/exclude` (never the tracked `.gitignore`) before the first
+is made, so the checkout's status stays clean for the next ship. Worktrees made before stay where
+they are, and every door that finds one by its folder looks in both. The project itself, a folder
+above it, or one inside `.git` is a problem in the file (projects-decision-3). `agents`, either of
+`memoryMaxGigabytes` and `tasksMax`, caps that project's agents over settings.json's `agents` on
+Linux, field by field; left out, or with no file or one that does not read, the settings decide
+(processes-decision-1). A `memoryHighGigabytes` left from before still reads and is dropped
+(processes-decision-11). `bumpVersion`, `autoMerge`, `worktreeSetup` and `agents` are written by
+hand; `project set` keeps them as they are. `worktrees` is set with `project set <name> --worktrees
+.worktrees`, or by hand.
 
 | Verb | What it prints |
 |---|---|
@@ -38,7 +45,7 @@ reads and is dropped (processes-decision-11). `bumpVersion`, `autoMerge`, `workt
 | `project find <word>` | the projects whose name or aka match the word, best first, then those whose about contains it |
 | `project init` | writes a first `projects.yaml` from the open and recent projects, name and path each; never over a file that is there |
 | `project add <path> [--name <n>] [--aka a,b] [--site <url>] [--about "<line>"]` | `added <name> in <file>`: a new entry at the end, the name from the folder unless given |
-| `project set <name> [--aka a,b] [--site <url>] [--about "<line>"] [--base [<remote>/]<branch>] [--deploy name=<n>,role=<r>,address=<a>]... [--clear <field>]...` | `changed <name> in <file>`; `--base` sets the project's `<remote>/HEAD` to the branch (`git remote set-head`), the branch work is cut from ([ship](../ship/README.md)), and `--base <remote>/<branch>` also makes that remote the project's (`dashboard.remote` in its git config), before the file is written, and says so on a line of its own |
+| `project set <name> [--aka a,b] [--site <url>] [--about "<line>"] [--base [<remote>/]<branch>] [--worktrees <folder>] [--deploy name=<n>,role=<r>,address=<a>]... [--clear <field>]...` | `changed <name> in <file>`; `--worktrees` replaces the folder worktrees go in, `--clear worktrees` puts them back beside the project; `--base` sets the project's `<remote>/HEAD` to the branch (`git remote set-head`), the branch work is cut from ([ship](../ship/README.md)), and `--base <remote>/<branch>` also makes that remote the project's (`dashboard.remote` in its git config), before the file is written, and says so on a line of its own |
 | `project remove <name>` | `removed <name> in <file>` |
 | `project open <name>` | `opened <name>; main-<folder> is running`, `<folder>` being the slug of the path's last segment, not the entry's name, with `-2`, `-3` after it when another folder was given that slug first; the printed session name is the one to SendMessage. The app opens its folder the way the project picker does and starts its main session, answering once SendMessage can reach it (a minute at most, else a refusal); an open project's main is started the same way |
 | `project close <name>` | `closed <name>`, or the close key's own refusal naming the panes still running something |

@@ -22,9 +22,13 @@ export const PROJECT_USAGE = `project — the projects in ~/.dashboard/projects.
   project add <path> [--name <n>] [--aka a,b] [--site <url>] [--about "<line>"]
                         list a folder, under its name or name-2; refused when listed already
   project set <name> [--aka a,b] [--site <url>] [--about "<line>"] [--base [<remote>/]<branch>]
-                     [--deploy name=<n>,role=<r>,address=<a>]... [--clear <field>]...
+                     [--worktrees <folder>] [--deploy name=<n>,role=<r>,address=<a>]... [--clear <field>]...
                         --aka adds names, --deploy adds or changes one deploy by its name,
-                        --site and --about replace, --clear takes aka, site, about or deploy away;
+                        --site, --about and --worktrees replace, --clear takes aka, site, about,
+                        worktrees or deploy away;
+                        --worktrees is where new worktrees go, relative to the project (.worktrees)
+                        or absolute, in place of <project>.worktrees beside it; one inside the
+                        project is added to its .git/info/exclude, and older worktrees stay put;
                         --base names the branch work is cut from, as <remote>/HEAD in the
                         project's git, for a remote whose HEAD, main or master is not it;
                         --base <remote>/<branch> also makes that remote the project's
@@ -125,12 +129,13 @@ const isClearable = (value: string): value is Clearable => (CLEARABLE as readonl
 
 // The flags set takes, as the change projects-write.ts makes, or why they are refused.
 function projectChange(flags: readonly [string, string][]): ProjectChange | string {
-  if (flags.length === 0) return `set takes at least one of --aka, --site, --about, --base, --deploy, --clear\n\n${PROJECT_USAGE}`;
+  if (flags.length === 0) return `set takes at least one of --aka, --site, --about, --base, --worktrees, --deploy, --clear\n\n${PROJECT_USAGE}`;
   const change: ProjectChange = {};
   for (const [flag, value] of flags) {
     if (flag === 'aka') change.aka = [...(change.aka ?? []), ...names(value)];
     if (flag === 'site') change.site = value;
     if (flag === 'about') change.about = value;
+    if (flag === 'worktrees') change.worktrees = value;
     if (flag === 'clear') {
       if (!isClearable(value)) return `--clear takes ${CLEARABLE.join(', ')}; name and path are required`;
       change.clear = [...(change.clear ?? []), value];
@@ -153,7 +158,7 @@ function projectEdit(
   const [target, ...flagWords] = words;
   if (target === undefined || target.startsWith('--')) return { ok: false, message: `${verb} takes ${verb === 'add' ? 'a folder' : 'a name'} first\n\n${PROJECT_USAGE}` };
   if (verb === 'remove' && flagWords.length > 0) return { ok: false, message: `remove takes one name and no flags\n\n${PROJECT_USAGE}` };
-  const read = readFlagList(flagWords, verb === 'add' ? ['name', 'aka', 'site', 'about'] : ['aka', 'site', 'about', 'base', 'deploy', 'clear']);
+  const read = readFlagList(flagWords, verb === 'add' ? ['name', 'aka', 'site', 'about'] : ['aka', 'site', 'about', 'base', 'worktrees', 'deploy', 'clear']);
   if ('message' in read) return { ok: false, message: read.message };
   // --base is no field of the file but the project's git (base-branch.ts), so it is taken out here.
   const fileFlags = read.flags.filter(([flag]) => flag !== 'base');
@@ -208,6 +213,7 @@ export function describeProject(project: Project): string {
   lines.push(`  path: ${project.path}`);
   if (project.site !== '') lines.push(`  site: ${project.site}`);
   if (project.about !== '') lines.push(`  about: ${project.about}`);
+  if (project.worktrees !== '') lines.push(`  worktrees: ${project.worktrees}`);
   for (const each of project.deploy) lines.push(`  deploy ${each.role}: ${each.name} ${each.address}`);
   return lines.join('\n');
 }
