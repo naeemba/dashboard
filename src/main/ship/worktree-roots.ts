@@ -20,9 +20,9 @@ export function worktreesRoot(projectPath: string, setting = ''): string {
 
 // Every folder the app's worktrees of the project may be in: where new ones go, then the default
 // beside it, where the ones made before the project named a folder of its own stay. Every door that
-// finds a worktree by where it is (the leftover sweep, isLinkedWorktree, the token figures) asks this.
-// Only the current setting is known: worktrees in a folder an earlier setting named are no longer
-// found, and are the user's to remove (projects-decision-3).
+// finds a worktree by where it is asks this. Only the current setting is known: worktrees in a
+// folder an earlier setting named are no longer found, and are the user's to remove
+// (projects-decision-3).
 export function worktreeRoots(projectPath: string, setting = ''): string[] {
   return [...new Set([worktreesRoot(projectPath, setting), worktreesRoot(projectPath)])];
 }
