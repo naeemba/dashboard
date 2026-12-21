@@ -1,12 +1,13 @@
 ---
 id: 5fb1fd43-20c7-43a7-87fa-1529d1803377
 title: "Manager: one status line replaces the overview tiles, led by the week's spend against the cap"
-column: Todo
-order: 7
+column: Doing
+order: 1
 priority: medium
 parent: null
+branch: manager-one-status-line-replaces-the-overvi
 createdAt: 2026-12-21T13:20:48.842Z
-updatedAt: 2026-12-21T13:20:48.843Z
+updatedAt: 2026-12-21T14:17:57.844Z
 ---
 
 Card 2 of the manager redesign (research on card a6f82c29, concept A). The user steers by the weekly figure (2026-12-21), so it leads.

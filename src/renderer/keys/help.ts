@@ -61,8 +61,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'commands, @ files. The task key enters the task panel, the workers key lists workers. The foot '
     + 'shows usage and cache warmth.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
-    + 'of them, since the arrows belong to the board and the notes. The refresh key reads the four '
-    + 'cards above the strip now rather than at the next half hour.',
+    + 'of them, since the arrows belong to the board and the notes. Along the foot, the refresh key '
+    + 'reads the date, weather and prices now, not at the next half hour; the expand key shows each '
+    + 'price\'s week, month and year.',
   modes: 'A project is shown six ways and remembers the one you left it on. The six are named along '
     + 'the foot of its page, and a click on a name goes there. On the manager the board and notes '
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',

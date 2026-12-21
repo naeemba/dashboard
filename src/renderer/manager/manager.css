@@ -477,12 +477,6 @@
   padding: 0 8px;
 }
 
-/* The version, at the foot of the page. The margin pushes it there on a tall window. */
-.manager-version {
-  margin-top: auto;
-  font-size: 11px;
-}
-
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .manager-overview[hidden],
 .manager-body[hidden],

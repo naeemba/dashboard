@@ -1,186 +1,91 @@
-/* The row of four cards across the top of the manager page, from markets-view.ts. index.css starts the
-   section strip and the views below --page-top-inset, so setting it here is all it takes to make room.
+/* The line along the foot of the manager page, from markets-view.ts. index.css ends the views above
+   --page-bottom-inset, so setting it here is all it takes to make room, and the expanded line takes a
+   second row's worth more.
 
    The figures keep tabular digits so a price does not shuffle sideways as it moves. */
 .page-manager {
-  --page-top-inset: 162px;
+  --page-bottom-inset: 26px;
+}
+
+.page-manager:has(> .markets-open) {
+  --page-bottom-inset: 48px;
 }
 
 .markets {
   position: absolute;
-  inset: 0 0 auto;
-  height: var(--page-top-inset);
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px 8px;
-  box-sizing: border-box;
-  font-family: var(--ui-font);
-  font-variant-numeric: tabular-nums;
-}
-
-.markets-card {
-  flex: 1;
-  min-width: 0;
+  inset: auto 0 0;
+  height: var(--page-bottom-inset);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
-  border-radius: 12px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--surface-sunken)), var(--surface-sunken) 70%);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 6px 16px rgb(0 0 0 / 18%);
-  overflow: hidden;
+  justify-content: flex-end;
+  padding: 0 16px 4px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--ui-font);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
-.markets-head {
+.markets-line,
+.markets-more {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
+  height: 22px;
   min-width: 0;
-}
-
-.markets-badge {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-}
-
-.markets-heading {
-  min-width: 0;
-}
-
-.markets-title,
-.markets-subtitle,
-.markets-chip-text,
-.markets-stat-value,
-.markets-note {
+  overflow: hidden;
   white-space: nowrap;
+}
+
+.markets:not(.markets-open) .markets-more {
+  display: none;
+}
+
+.markets-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.markets-item:empty {
+  display: none;
+}
+
+/* The weather's place name is the one piece that gives way on a narrow window, so the prices stay whole. */
+.markets-weather {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.markets-place {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.markets-title {
-  color: var(--text-strong);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.markets-subtitle {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.markets-persian {
-  /* left, not inline-start: the box is rtl, so its start is the edge it must stay away from. */
-  margin-left: auto;
-  font-family: Vazirmatn, sans-serif;
-  text-align: start;
-}
-
-.markets-persian .markets-title {
-  font-weight: 500;
-}
-
-.markets-persian .markets-subtitle {
-  font-size: 12px;
-}
-
-.markets-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.markets-figure {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-strong);
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1;
-}
-
-.markets-unit {
-  align-self: flex-end;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.markets-sky {
-  display: grid;
+.markets-item .icon {
   color: var(--accent);
 }
 
-.markets-sky .icon svg {
-  width: 20px;
-  height: 20px;
+.markets-item .icon svg {
+  width: 12px;
+  height: 12px;
 }
 
-.markets-chips {
-  display: flex;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.markets-chip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  /* The place name gives way so the rain chance beside it stays whole. */
-  flex: 0 1 auto;
-  min-width: 0;
-  padding: 2px 6px;
-  border-radius: 999px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--foreground) 7%, transparent);
-  font-size: 11px;
-}
-
-.markets-rain {
-  flex: none;
-}
-
-.markets-chip .icon svg {
-  width: 11px;
-  height: 11px;
-}
-
-.markets-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.markets-stat {
-  min-width: 0;
-  padding: 3px 4px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--foreground) 5%, transparent);
-}
-
-.markets-stat-label {
-  color: var(--muted);
-  font-size: 9px;
+.markets-label {
+  color: var(--text-strong);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
-.markets-stat-value {
-  color: var(--text);
-  font-size: 11px;
-  letter-spacing: -0.02em;
-  font-weight: 500;
+.markets-unit {
+  font-size: 10px;
+}
+
+.markets-persian {
+  font-family: Vazirmatn, sans-serif;
 }
 
 .markets-up {
@@ -192,74 +97,31 @@
 }
 
 .markets-note {
-  /* Never squeezed out: a failing source must still say why under its last numbers. */
-  flex: none;
   color: var(--red);
-  font-size: 11px;
 }
 
-.markets-note:empty {
-  display: none;
+/* A source whose last read failed keeps its last numbers, with a mark saying they may be old; the
+   expanded line says why. */
+.markets-failed::after {
+  content: '!';
+  color: var(--red);
+  font-weight: 700;
 }
 
-/* The refresh button in each card's corner: the last thing in the head, pushed to its far end, or
-   straight after the date card's Persian half, which already took the space. */
-.markets-refresh {
+.markets-item.busy {
+  opacity: 0.5;
+}
+
+.markets-version {
   flex: none;
-  align-self: flex-start;
-  display: grid;
-  place-items: center;
   margin-left: auto;
-  padding: 4px;
-  border: 0;
-  border-radius: 6px;
-  color: var(--muted);
-  background: none;
-  cursor: pointer;
-}
-
-.markets-refresh .icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-.markets-persian + .markets-refresh {
-  margin-left: 0;
-}
-
-.markets-refresh:hover,
-.markets-refresh:focus-visible {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.markets-refresh.busy {
-  cursor: default;
-}
-
-.markets-refresh.busy svg {
-  animation: markets-spin 1s linear infinite;
-}
-
-@keyframes markets-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .markets-refresh.busy svg { animation: none; opacity: 0.5; }
+  opacity: 0.6;
 }
 
 /* Each class above that sets display beats the browser's own [hidden] (conventions-rule-3). */
 .markets[hidden],
-.markets-card[hidden],
-.markets-head[hidden],
-.markets-badge[hidden],
-.markets-body[hidden],
-.markets-figure[hidden],
-.markets-sky[hidden],
-.markets-chips[hidden],
-.markets-chip[hidden],
-.markets-stats[hidden],
-.markets-refresh[hidden] {
+.markets-line[hidden],
+.markets-more[hidden],
+.markets-item[hidden] {
   display: none;
 }
