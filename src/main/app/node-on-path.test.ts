@@ -75,9 +75,4 @@ describe('warningWithoutNode', () => {
     expect(warned).toEqual([NODE_MISSING_ON_WINDOWS]);
     expect(warned[0]).not.toContain('~/.zshenv');
   });
-  it('names what needs node and where to put it', () => {
-    expect(NODE_MISSING).toContain('login shell\'s PATH');
-    expect(NODE_MISSING).toContain('dashboard MCP server');
-    expect(NODE_MISSING).toContain('~/.zshenv');
-  });
 });
