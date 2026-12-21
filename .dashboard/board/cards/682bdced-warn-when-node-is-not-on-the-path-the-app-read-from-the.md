@@ -1,13 +1,14 @@
 ---
 id: 682bdced-1dd1-49d1-8f47-59241f394768
 title: Warn when node is not on the PATH the app read from the login shell
-column: Doing
-order: 0
+column: Review
+order: 1
 priority: medium
 parent: null
 branch: warn-when-node-is-not-on-the-path-the-app-r
+pullRequest: 682
 createdAt: 2026-12-21T12:15:55.209Z
-updatedAt: 2026-12-21T12:27:43.617Z
+updatedAt: 2026-12-21T13:12:38.858Z
 ---
 
 Size S.
@@ -24,3 +25,7 @@ Acceptance:
 Out of scope (suggest as a follow-up, do not build): checking gh, pnpm or git the same way; falling back to a node the app finds itself.
 
 Flow: failing test first and check it bites; tiny one-line commits `type(scope): subject`, no AI attribution; no em or en dashes in code, copy, docs or commits; pnpm check passes before the PR.
+
+<!-- comment 2026-12-21T13:12:38.771Z -->
+
+Pull request #682 opened: Warn when node is not on the login shell's PATH https://github.com/naeemba/dashboard/pull/682
