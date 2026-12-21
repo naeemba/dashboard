@@ -8,7 +8,7 @@ parent: null
 branch: alt-j-k-move-between-panes-again-the-claude
 pullRequest: 687
 createdAt: 2026-12-21T13:03:35.793Z
-updatedAt: 2026-12-21T14:15:49.816Z
+updatedAt: 2026-12-21T14:16:23.177Z
 finishedAt: 2026-12-21T14:15:49.816Z
 ---
 
@@ -33,5 +33,9 @@ Pull request #687 opened: Walk the Claude screen's conversation on Alt+Up/Down, 
 Review loop converged in 2 rounds, CI green on the head commit: ready to merge. Round 1 fixed comments/docs only (65ac5237b: macOS Option+Up/Down cost noted in actions.ts; 09e930ce5: Alt+F added to lookup.ts shadow list, keys README tidied). Rejected as out of scope: Alt+F zoom shadowed by fast mode, a clash that predates this PR and wants its own card. Nothing left open.
 
 <!-- comment 2026-12-21T14:15:49.743Z -->
+
+Pull request #687 merged: Walk the Claude screen's conversation on Alt+Up/Down, leaving Alt+J/K to the panes https://github.com/naeemba/dashboard/pull/687
+
+<!-- comment 2026-12-21T14:16:23.107Z -->
 
 Pull request #687 merged: Walk the Claude screen's conversation on Alt+Up/Down, leaving Alt+J/K to the panes https://github.com/naeemba/dashboard/pull/687
