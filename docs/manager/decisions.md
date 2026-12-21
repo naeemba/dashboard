@@ -76,9 +76,10 @@ shows becomes the one a change is measured from; otherwise every snoozed
 pull request would wake on every restart. The key names the project by its
 path, not its slot: closing a project moves every later one down a slot at
 the next launch. Only card and pull-request snoozes are kept across a restart;
-a pane is a new process after one, and its index may be another pane's. A change made while the app
-was closed is the one it misses. A snooze whose need is not listed is kept until its hour is up,
-since the boards and pull requests are read after launch.
+a pane is a new process after one, and its index may be another pane's. A
+change made while the app was closed is the one it misses. A snooze whose
+need is not listed is kept until its hour is up, since the boards and pull
+requests are read after launch.
 
 The snoozes live in the window's `localStorage`, which outlives a restart,
 rather than a file main writes: nothing in main or the `dashboard` command
