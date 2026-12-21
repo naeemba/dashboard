@@ -12,13 +12,13 @@ export type Quote = {
 };
 export type Place = { name: string; latitude: number; longitude: number };
 export type Forecast = { place: string; condition: WeatherWord; low: number; high: number; rain: number | null };
-// One card's answer. A failure carries the sentence to print, so one source being down costs that card
-// alone.
+// One source's answer. A failure carries the sentence to print, so one source being down costs that
+// source alone.
 export type Reading<T> = { ok: true; value: T } | { ok: false; message: string };
 export type MarketsSnapshot = {
   weather: Reading<Forecast>; btc: Reading<Quote>; usdt: Reading<Quote>; gold: Reading<Quote>;
 };
-// Each card is read on its own, named by its field in the snapshot.
+// Each source is read on its own, named by its field in the snapshot.
 export type MarketName = keyof MarketsSnapshot;
 
 const DAY_MS = 86_400_000;
@@ -27,7 +27,7 @@ const DAY_MS = 86_400_000;
 // line between the two points either side of it. CoinGecko's points sit at midnight with the latest at
 // the current time, so taking the point before instead would make "24h" at noon a day and a half. A
 // series that starts less than a day short of the span still answers from its oldest point: CoinGecko's
-// year starts at midnight 364 days back, and a year card that never showed a year would be no use.
+// year starts at midnight 364 days back, and a year change that never showed a year would be no use.
 export function quoteOf(series: Series): Quote {
   if (series.length === 0) throw new Error('No prices in the answer');
   const [latestAt, price] = series[series.length - 1];
@@ -99,7 +99,7 @@ export function forecastOf(place: string, answer: unknown): Forecast {
 }
 
 // The WMO weather codes Open-Meteo uses, by family. The intensities inside a family are left out: the
-// card has room for one word.
+// line has room for one word.
 const WEATHER_WORDS = [
   [[0], 'Clear'], [[1], 'Mostly clear'], [[2], 'Partly cloudy'], [[3], 'Overcast'], [[45, 48], 'Fog'],
   [[51, 53, 55, 56, 57], 'Drizzle'], [[61, 63, 65, 66, 67], 'Rain'], [[71, 73, 75, 77], 'Snow'],
@@ -114,7 +114,7 @@ export function weatherWord(code: number): WeatherWord {
 }
 
 // A failed read keeps the numbers from the last good one on screen, with the reason underneath: half an
-// hour old is still worth reading, and a blank card says less than a stale one.
+// hour old is still worth reading, and a blank piece says less than a stale one.
 export function settle<T>(previous: T | null, reading: Reading<T>): { value: T | null; message: string } {
   return reading.ok ? { value: reading.value, message: '' } : { value: previous, message: reading.message };
 }
