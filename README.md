@@ -18,8 +18,9 @@ right](docs/screenshots/terminals.png)
   conversation; Alt+H/J/K/L still move between panes from it.
   Its running tasks sit in a panel over the box, a row each with what it is, how it stands and its
   clock; a background command is named by what its call says it does, or its command in a few
-  words, with its exit code once it ends and its command line over its output. It runs with the
-  project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
+  words, with its exit code once it ends and its command line over its output. The ■ at a running
+  row's end, or Alt+X on the picked row, stops it; an agent or a workflow asks first. It runs with
+  the project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that only says
   something began or waits (a review started or held, a queued start started) wakes no turn of its
   own: main reads it with the next report, result or message you type. Text written for pasting
   elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text, pastes
