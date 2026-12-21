@@ -62,11 +62,12 @@ export type FileEntry = { path: string; name: string; folder?: true; ignored?: t
 export const FILE_LIST_EMPTY = { empty: 'No files git sees here', unmatched: 'No file matches' };
 
 // What the viewer shows of a file: its text, with a markdown file's images carried inline as data
-// URLs by the address the file gives each; an image as a data URL; or why it cannot be shown, binary
-// or too large.
+// URLs by the address the file gives each; an image as a data URL; a PDF's bytes in base64; or why it
+// cannot be shown, binary or too large.
 export type ViewerReply =
   | { text: string; images: Record<string, string> }
   | { image: string }
+  | { pdf: string }
   | { unshown: string };
 
 // A refusal answered as a value (errors-rule-2); null is the thing having happened.

@@ -3,6 +3,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '../../shared/drawer/drawer';
+import { PDF_LIMIT } from '../../shared/chat/chat-pdf';
 import { fileOrder, imageUrls, listFiles, projectEntries, readForViewer, VIEWER_SIZE_LIMIT } from './drawer-files';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsOnly } from '../testing/windows-skips';
@@ -182,6 +183,17 @@ describe('readForViewer', () => {
     expect(await readForViewer(path.join(project, 'shot.png'))).toEqual({ image: pngUrl });
     expect(await readForViewer(path.join(project, 'app.bin'))).toEqual({ unshown: 'This file is binary, so it has no text to show.' });
     expect(await readForViewer(path.join(project, 'big.log'))).toEqual({ unshown: 'This file is 3.0 MB, more than the 2.0 MB the viewer shows.' });
+  });
+
+  it("reads a PDF as a PDF up to the PDF tile's limit, past the viewer's own", async () => {
+    const project = temporaryFolder('drawer-read-');
+    const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(VIEWER_SIZE_LIMIT * 1.5)]);
+    writeFileSync(path.join(project, 'Spec.PDF'), pdf);
+    writeFileSync(path.join(project, 'huge.pdf'), Buffer.alloc(PDF_LIMIT + 1));
+    const reply = await readForViewer(path.join(project, 'Spec.PDF'));
+    // Compared as a yes or no: a failed toEqual prints megabytes of base64.
+    expect('pdf' in reply && Buffer.from(reply.pdf, 'base64').equals(pdf)).toBe(true);
+    expect(await readForViewer(path.join(project, 'huge.pdf'))).toEqual({ unshown: 'This PDF is over 5 MB, too large to show.' });
   });
 
   it('reads a file outside every project, with the images its markdown names anywhere', async () => {

@@ -51,8 +51,9 @@ export function createFilesView(ports: FilesPorts): FilesView {
   const sheets = new Map<string, HTMLElement>();
   // Each sheet's reads are numbered, so an older one answering last does not draw over a newer one.
   const reads = new WeakMap<HTMLElement, number>();
-  // What the viewer drawn in each sheet does with Enter and its other keys, replaced on each read.
-  const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void }>();
+  // What the viewer drawn in each sheet does with Enter and its other keys, and what it does once put
+  // away (a PDF's blob let go), replaced on each read.
+  const handlers = new WeakMap<HTMLElement, { enter?: () => void; keys?: (event: KeyboardEvent) => void; closed?: () => void }>();
 
   const front = (): FileTab | undefined => tabs.tabs[tabs.active];
 
@@ -62,13 +63,15 @@ export function createFilesView(ports: FilesPorts): FilesView {
   }
 
   // Where the viewer draws a tab's file: into its sheet, with Enter and the viewer's own keys heard
-  // there. Nothing puts a tab away but the close key, so the close it hands back does nothing.
+  // there. Nothing puts a tab away but the close key, so the close it hands back does nothing; what
+  // was drawn before is put away when a read draws over it, or its tab closes.
   function hostOn(sheet: HTMLElement): ViewerHost {
     return {
       closes: false,
-      show(_name, shown, { enter, keys } = {}) {
+      show(_name, shown, { enter, keys, closed } = {}) {
+        handlers.get(sheet)?.closed?.();
         sheet.replaceChildren(shown);
-        handlers.set(sheet, { enter, keys });
+        handlers.set(sheet, { enter, keys, closed: closed && (() => closed('key')) });
         return () => undefined;
       },
     };
@@ -151,6 +154,7 @@ export function createFilesView(ports: FilesPorts): FilesView {
     tabs = next;
     for (const [path, sheet] of sheets) {
       if (tabs.tabs.some((tab) => tab.path === path)) continue;
+      handlers.get(sheet)?.closed?.();
       sheet.remove();
       sheets.delete(path);
     }

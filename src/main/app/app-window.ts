@@ -2,6 +2,8 @@ import { app, BrowserWindow, dialog, Menu, shell } from 'electron';
 import path from 'node:path';
 import { isOpenableLink } from '../../shared/panes/links';
 import { dismissesViewer, frameNavigation, windowMayNavigate } from './window-navigation';
+import { framedTabKey } from '../browser/browser-keys';
+import type { Settings } from '../../shared/settings/settings';
 import { TITLE_BAR_HEIGHT } from '../../shared/app/theme';
 
 // The window and the question its close asks. Main-process wiring, out of main.ts because main had
@@ -29,6 +31,8 @@ export type AppWindowOptions = {
   editorDiesAtQuit(): boolean;
   // Whether a contents is a browser tab's (browser-views.ts), the one kind a web page loads in.
   isBrowserTab(contents: Electron.WebContents): boolean;
+  // The keys as the settings bind them now.
+  keys(): Settings['keys'];
 };
 
 export function openAppWindow(options: AppWindowOptions): BrowserWindow {
@@ -42,9 +46,15 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
     // A key pressed while the PDF viewer has the keyboard stays in the viewer, and the page never hears
     // it. Main sees every key first, so Escape is passed on and the page puts the viewer away
     // (dismissViewerFromFrame in overlay.ts).
-    contents.on('before-input-event', (_event, input) => {
-      if (!dismissesViewer(input) || window.isDestroyed()) return;
-      window.webContents.send('viewer:dismiss');
+    contents.on('before-input-event', (event, input) => {
+      if (window.isDestroyed()) return;
+      if (dismissesViewer(input)) return window.webContents.send('viewer:dismiss');
+      // A PDF in a Files tab keeps the tab keys from the page too; the page acts on one only there.
+      if (contents === window.webContents || options.isBrowserTab(contents)) return;
+      const key = framedTabKey(input, options.keys());
+      if (key === null) return;
+      event.preventDefault();
+      window.webContents.send('viewer:key', key);
     });
     // The PDF viewer keeps its own blob and pages, and a link in the PDF opens in the browser rather
     // than inside the overlay or in a bare window of its own. The window's main frame is left to

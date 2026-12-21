@@ -435,6 +435,8 @@ export type DashboardBridge = {
   findChatFiles(slot: number, paths: string[], folder: string | null): Promise<(ChatFile | null)[]>;
   // Escape pressed while the PDF viewer has the keyboard, which only main hears (app-window.ts).
   onViewerDismiss(listener: () => void): void;
+  // A Files tab key pressed while a PDF's frame has the keyboard, which only main hears (app-window.ts).
+  onViewerKey(listener: (input: KeyInput) => void): void;
   onChat(listener: (slot: number, event: ChatEvent) => void): void;
   // A browser action (docs/browser), through its `browser:<verb>` channel, answering what it did or why not.
   browser(verb: BrowserVerb, request: Record<string, unknown>): Promise<{ output: string } | Refused>;

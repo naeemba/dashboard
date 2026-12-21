@@ -69,15 +69,14 @@ the project's files that narrows as you type, ranked as quick open ranks them
 that way shows as a [PDF File] tile with its name, and so does one Claude
 reads, once its Read call is unfolded; a click or the image key opens it in the
 built-in PDF viewer, Escape puts it away, and one missing or over 5 MB says so
-on the tile. Up and Down on the box's first or last line bring back the prompts
-sent before, the stash key empties the box and Up
-brings the draft back first (the last 10 stashed), and the history key searches
-every prompt sent in the project's 20 most recent conversations, the terminal's
-too, and puts the one picked in the box. After a turn Claude may suggest what
-you will ask next: it shows grey in the empty box, Tab puts it there to edit or
-send, and typing anything else replaces it. The editor key opens what is in the
-box in the project's nvim; save it there and come back, and the box holds what
-you saved.
+on the tile. A file link to a PDF opens it in its Files tab, in the same viewer
+under the same limit (docs/drawer). Up and Down on the box's first or last line bring back the
+prompts sent before, the stash key empties the box and Up brings the draft back first (the last 10
+stashed), and the history key searches every prompt sent in the project's 20 most recent
+conversations, the terminal's too, and puts the one picked in the box. After a turn Claude may
+suggest what you will ask next: it shows grey in the empty box, Tab puts it there to edit or send,
+and typing anything else replaces it. The editor key opens what is in the box in the project's nvim;
+save it there and come back, and the box holds what you saved.
 
 A slash opens the list of commands, the same ones claude has in a pane: its own,
 your skills and the project's. The arrows walk it, Tab fills the box with the

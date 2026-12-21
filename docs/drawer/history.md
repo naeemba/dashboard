@@ -33,3 +33,5 @@
   as VS Code's do: every row had the same file or folder icon, and a file's kind had to be read
 - 2026-12-21 — Explorer slants dot files apart from the dimmed ignored ones, and two settings with
   their keys hide either: node_modules and `.env` had no way out of sight
+- 2026-12-21 — A PDF opens in its Files tab, or on the manager's page over it, in Chromium's viewer:
+  the viewer read it as any other file and said only "This file is binary"

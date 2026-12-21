@@ -300,6 +300,19 @@
   outline: none;
 }
 
+/* A PDF fills its tab edge to edge, and Chromium's viewer scrolls it. */
+.files-sheet:has(> iframe) {
+  padding: 0;
+  overflow: hidden;
+}
+
+.files-sheet > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 .files-empty {
   grid-row: 1 / -1;
   align-self: center;
