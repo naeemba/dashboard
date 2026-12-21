@@ -1,5 +1,5 @@
 import { isRecord } from '../../shared/app/is-record';
-import type { Need } from '../../shared/manager/needs-you';
+import { needKey, type Need } from '../../shared/manager/needs-you';
 
 // The snooze key on a Needs you row (manager-decision-4): the row is hidden until its state changes or
 // an hour passes, whichever comes first. A need's state is its `since`: a pane printing moves it, and
@@ -17,9 +17,7 @@ export type Snoozes = Readonly<Record<string, Snooze>>;
 // By the project's path rather than its slot: closing a project moves every later one down a slot at
 // the next launch, and a snooze read back under a slot would hide another project's need.
 function snoozeKey(need: Need): string {
-  const { target } = need;
-  const id = target.kind === 'pane' ? `${target.index}` : target.cardId;
-  return `${target.kind}:${need.kind}:${need.projectPath}:${id}`;
+  return `${need.target.kind}:${needKey(need)}`;
 }
 
 export function withSnoozed(snoozes: Snoozes, need: Need, now: number): Snoozes {
