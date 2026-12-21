@@ -283,3 +283,28 @@ The line between two workers is the upper one's frame foot, with no gap between
 them, and the edge's hold is the room above it; a waiting or done worker colours
 the whole frame (panes-decision-5). A folded bar, or a
 worker with no open one below, keeps its line but takes no hold (`edgeStuck`).
+
+## panes-decision-8: The needs-you notice reads the redraw, sits in the title row, counts done
+
+The notice and its sound read what every redraw already holds: `needOf` on each
+pane, main's open question, and `stepNotices` keeping the needs that stood last
+time. A need sounds only when it was not standing at the last redraw, so the
+condition lives once and the tab strip and the notice cannot disagree. Hooking
+each place a pane starts asking (`ring`, `addAsk`) would be three raise points,
+each owing its own no-repeat rule.
+
+It sits at the right end of the title row, not floating over the app: a layer
+on the body takes the browser's web page off the screen while it shows
+(browser-rule-1), and a notice up for as long as a need stands would keep the
+page away for minutes.
+
+A finished worker is a need here though it raises no desktop banner (`markRings`):
+a banner per finished worker would bury the ones asking in Notification Center,
+where the notice shows one line, the newest, and counts the rest. The sound
+plays whether the window is in front or not, so a done worker, which has no
+banner, is still heard; a banner's own system sound may join it.
+
+The jump key goes to the notice's pane while one is up, rather than a key of its
+own: the notice's pane is a thing waiting on you, and every free Ctrl+Shift
+letter is one a program in a pane might want.
+

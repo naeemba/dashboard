@@ -45,13 +45,13 @@ for a failed pull request, the pane working its card, else the pull request's
 page — and the remove key works on a leftover worktree. Typing a character on a
 question answers it, as it does on the pane's own row. The next-thing key goes
 to the oldest of them from any page, and each press after goes on to the next
-one, skipping any it cannot land on. Z snoozes the selected one: it is hidden,
-from the list and the next-thing key, until it changes (its pane prints, its
-question changes, its checks run and fail again) or an hour passes, and stays
-snoozed across a restart unless it is a pane's (manager-decision-4). Under the
-list, `N snoozed` counts the hidden ones, and Shift+Z shows them all again. Z
-is the list's own key, so a waiting shell cannot be sent a z from here: go to
-it with Enter.
+one, skipping any it cannot land on; while the title row's needs-you notice is
+up, it goes to the pane the notice names first (docs/panes). Z snoozes the selected one: it is
+hidden, from the list and the next-thing key, until it changes (its pane prints, its question
+changes, its checks run and fail again) or an hour passes, and stays snoozed across a restart unless
+it is a pane's (manager-decision-4). Under the list, `N snoozed` counts the hidden ones, and Shift+Z
+shows them all again. Z is the list's own key, so a waiting shell cannot be sent a z from here: go
+to it with Enter.
 
 Under it the list shows every open project and what its panes want from you —
 one asking a question, one that has died and needs starting again. Enter on a

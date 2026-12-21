@@ -131,6 +131,21 @@ Going to the pane clears it. A bell is checked a second later against what the
 pane has on screen, so an agent that rings on its way past something and keeps
 working is left alone.
 
+Whatever needs you, a pane's bell, a worker's permission, main's question or a
+worker's turn over with its report unread, is also named at the right end of
+the title row, `api · terminal 3 is waiting on a permission · +1`, and plays a
+short sound once, whether the window is in front or not (panes-decision-8). The
+notice names the newest need still standing and counts the rest; a click on it,
+or the jump key (`needs-you-next`, Ctrl+Shift+J), goes to that pane, and the
+key walks the manager's list only while no notice is up. A need is announced
+once: a pane ringing again while it is still marked plays nothing, and one that
+went and came back plays again. Main asking while its screen is in front of you
+is neither named nor sounded. The project's tab carries the red dot while
+anything on it asks and a still green one while only a finished worker waits to
+be read, with the same words as a tooltip. A worker getting back to work clears
+its bell as well as its frame. The Notices row in settings (`notices.sound`)
+turns the sound off; the notice stays.
+
 The scrollback key takes you to the nvim screen with the pane you are looking at
 open there as a file — the last 5000 lines a worker printed, 10000 for the
 editor, scrollback and screen alike, which is as far back as a pane remembers.
@@ -212,6 +227,9 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   and the renderer's `restartPane` resets the terminal and its print widths.
 - Given a pane you are not looking at, when it rings its bell, then the pane is
   marked and a notification click takes you to it.
+- Given a worker you are not looking at, when it asks or finishes, then the
+  title row names it with one short sound, Ctrl+Shift+J or a click lands on it,
+  and a second ring while it is still marked plays nothing.
 - Given a link wrapped onto the next row, when you click it, then the whole link
   opens in the browser.
 - Given a worker pane is focused, when you zoom it, then it fills the page, and

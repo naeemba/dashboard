@@ -57,7 +57,10 @@ right](docs/screenshots/terminals.png)
   whose model request has had no answer for 15 minutes is interrupted and resumed. Work in another
   project goes to that project's main: `project open <name>` names it, and main sends it the task.
   Before `dashboard project init` writes `~/.dashboard/projects.yaml`, a project open or recent
-  in the app is named by its folder.
+  in the app is named by its folder. A pane, worker or main that needs you (a question, a
+  permission, a finished worker's report) plays a short sound once and is named at the right end of
+  the title row; a click, or Ctrl+Shift+J, goes there, and its project's tab carries a red dot
+  while it asks or a green one once a worker is done. The settings' Notices row turns the sound off.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`
