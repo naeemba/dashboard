@@ -30,8 +30,8 @@ export function raisesErrorBanner(
 // Whether a click on the bar or a bare Escape clears what it says. A held line says work is under way
 // (a release downloading) and goes only when its owner clears or replaces it: the Escape that closes
 // its dialog must not leave the bar blank while the work runs.
-export function dismissClears(owner: string, held: boolean): boolean {
-  return owner !== '' && !held;
+export function dismissClears(line: StatusLine): boolean {
+  return !line.held;
 }
 
 export type StatusLine = { owner: string; message: string; held: boolean };

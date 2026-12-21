@@ -62,7 +62,7 @@ export function createStatusError(bridge: DashboardBridge, notifies: () => boole
 
   function dismiss(): void {
     const shown = bar.shown;
-    if (shown !== null && dismissClears(shown.owner, shown.held)) draw(shown.owner, '', null);
+    if (shown !== null && dismissClears(shown)) draw(shown.owner, '', null);
   }
 
   // A clear is never logged, so the owner rule is draw's alone.

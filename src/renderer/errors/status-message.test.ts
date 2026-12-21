@@ -31,10 +31,9 @@ describe('raisesErrorBanner', () => {
 });
 
 describe('dismissClears', () => {
-  it('clears a line on a click or Escape unless it is held, and never an empty bar', () => {
-    expect(dismissClears('update', false)).toBe(true);
-    expect(dismissClears('update', true)).toBe(false);
-    expect(dismissClears('', false)).toBe(false);
+  it('clears a line on a click or Escape unless it is held', () => {
+    expect(dismissClears({ owner: 'update', message: 'Saved', held: false })).toBe(true);
+    expect(dismissClears({ owner: 'update', message: 'Downloading…', held: true })).toBe(false);
   });
 });
 
