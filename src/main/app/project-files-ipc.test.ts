@@ -29,9 +29,12 @@ describe('registerProjectFiles', () => {
     expect(told).toEqual([['couch', 'board:change', projectPath]]);
   });
 
-  it('reads the board with its cards\' pull request glyphs', async () => {
+  it('reads the board with its cards\' pull request glyphs, and peeks them with it for the manager', async () => {
     const { table, projectPath } = wired();
     expect(await table.invoke('local', 'board:read', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } } });
+    const board = emptyBoard();
+    writeBoard(projectPath, addCard(board, { column: columnNamed(board, 'Todo'), card: 0 }, 'card', 'a card').board);
+    expect(await table.invoke('local', 'board:peek', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } } });
   });
 
   it('sends a board the screen wrote to origin behind the write', async () => {

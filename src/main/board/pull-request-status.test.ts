@@ -68,7 +68,7 @@ describe('pullRequestStatuses', () => {
 
   // The merged card is never asked about again, so after a restart only its trail says merged.
   it('gives each card its branch\'s glyph, and merged from the trail without asking', () => {
-    const statuses = pullRequestStatuses();
+    const statuses = pullRequestStatuses(() => 5);
     const url = 'https://github.com/o/r/pull/12';
     statuses.record('/p', 'fix-login', { status: 'approved', url });
     statuses.record('/p', 'quiet', { status: null, url });
@@ -81,10 +81,24 @@ describe('pullRequestStatuses', () => {
       { branch: 'quiet', pullRequest: 14 },
     );
     expect(statuses.of('/p', board)).toEqual({
-      'card-0': { status: 'approved', url },
+      'card-0': { status: 'approved', url, since: 5 },
       'card-2': { status: 'merged', url: null },
-      'card-4': { status: null, url },
+      'card-4': { status: null, url, since: 5 },
     });
+  });
+
+  // Needs you ages a red pull request from when it went red, not from each sweep that found it so.
+  it('keeps when a status was first seen until the status changes', () => {
+    let now = 1;
+    const statuses = pullRequestStatuses(() => now);
+    const url = 'https://github.com/o/r/pull/12';
+    statuses.record('/p', 'fix-login', { status: 'failed', url });
+    now = 2;
+    statuses.record('/p', 'fix-login', { status: 'failed', url });
+    const board = boardOf({ branch: 'fix-login', pullRequest: 12 });
+    expect(statuses.of('/p', board)).toEqual({ 'card-0': { status: 'failed', url, since: 1 } });
+    statuses.record('/p', 'fix-login', { status: 'running', url });
+    expect(statuses.of('/p', board)['card-0'].since).toBe(2);
   });
 });
 

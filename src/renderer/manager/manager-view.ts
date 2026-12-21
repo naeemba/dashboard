@@ -315,7 +315,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   }
 
   function currentNeeds(rows: readonly ManagerRow[]): Need[] {
-    return needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty);
+    return needsYou(rows, options.reads.boardOf, options.reads.dirtiness().dirty, options.reads.pullRequestsOf);
   }
 
   function needLines(rows: readonly ManagerRow[]): ManagerLine[] {

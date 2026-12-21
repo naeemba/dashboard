@@ -10,6 +10,7 @@ export type JumpPorts = {
   // The renderer's live list, asked each time, since projects open and close between jumps.
   pages(): readonly Page[];
   showPage(position: number, arriving: boolean): void;
+  openExternal(url: string): void;
 };
 
 export type Jumps = {
@@ -63,7 +64,9 @@ export function createJumps(ports: JumpPorts): Jumps {
   function jumpToNeed(need: Need): string {
     const { target } = need;
     if (target.kind === 'card') return jumpToCard(need.projectPath, target.cardId);
-    goToPane(need.slot, target.index);
+    if (target.kind === 'pane') goToPane(need.slot, target.index);
+    else if (target.pane !== null) goToPane(need.slot, target.pane);
+    else ports.openExternal(target.url);
     return '';
   }
 

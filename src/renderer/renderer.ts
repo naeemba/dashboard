@@ -777,7 +777,7 @@ createBoardWiring({ bridge, activePage });
 createNotesWiring({ bridge, activePage });
 
 // jumps.ts says where each of these lands.
-const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage });
+const { goToPane, jumpToWorktree, jumpToNeed, jumpToCard } = createJumps({ pages: () => pages, showPage, openExternal: (url) => bridge.openExternal(url) });
 
 // The command screen's lines into the shells, and the manager's answers into a pane; pane-sends.ts.
 const { sendToPanes, answerPane, openWorker } = paneSends({

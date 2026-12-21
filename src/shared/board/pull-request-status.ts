@@ -6,8 +6,9 @@ import { flightParts, type Card } from './board';
 export type PullRequestStatus = 'running' | 'failed' | 'approved' | 'mergeable' | 'merged';
 
 // What main knows of a card's pull request: its glyph, null when it has nothing to say, and its
-// address on the forge, null for a merged card known only from its trail after a restart.
-export type PullRequestShown = { status: PullRequestStatus | null; url: string | null };
+// address on the forge, null for a merged card known only from its trail after a restart. `since` is
+// when main first saw this status, no earlier than the app's start; absent for that merged card.
+export type PullRequestShown = { status: PullRequestStatus | null; url: string | null; since?: number };
 
 const PULL_REQUEST_GLYPHS: Record<PullRequestStatus, string> = {
   running: '◌',

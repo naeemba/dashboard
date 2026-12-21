@@ -216,7 +216,7 @@ export function createFeedbackView(options: FeedbackOptions): FeedbackView {
 
   // A card picked, or made from the entry at the bottom of a board's Backlog, then the group linked to it.
   async function link(group: FrictionGroup): Promise<void> {
-    const boards = await Promise.all(options.boards().map(async (project) => ({ project, board: await options.bridge.peekBoard(project.path) })));
+    const boards = await Promise.all(options.boards().map(async (project) => ({ project, board: (await options.bridge.peekBoard(project.path))?.board ?? null })));
     const choice = await searchOverlay({
       name: 'feedback-link', placeholder: 'Link to a card', rows: (query) => linkRows(boards, query, group.latest.project),
       glyph: (row) => (row.choice.kind === 'new' ? 'feedback' : 'board'),

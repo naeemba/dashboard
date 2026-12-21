@@ -66,13 +66,14 @@ export type PullRequestStatuses = {
 
 // ponytail: a card that leaves the followed set (Cancelled, a day in Done) keeps its last glyph until
 // the app restarts; forget on leaving if a stale one ever misleads.
-export function pullRequestStatuses(): PullRequestStatuses {
+export function pullRequestStatuses(now = Date.now): PullRequestStatuses {
   const known = new Map<string, PullRequestShown | null>();
   const key = (projectPath: string, branch: string) => `${projectPath}\0${branch}`;
   return {
     record(projectPath, branch, pull) {
       const before = known.get(key(projectPath, branch)) ?? null;
-      known.set(key(projectPath, branch), pull);
+      const since = before !== null && before.status === pull?.status ? before.since : now();
+      known.set(key(projectPath, branch), pull && { ...pull, since });
       return before?.status !== pull?.status || before?.url !== pull?.url;
     },
     of(projectPath, board) {

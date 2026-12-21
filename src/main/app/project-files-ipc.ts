@@ -25,7 +25,10 @@ export function registerProjectFiles(
   // Reading also seeds the folder, so the first Ctrl+B on a project is what creates .dashboard. Seeding
   // is a convenience — writing the two explanation files — so a read-only project folder must not cost
   // the user a board.json that is sitting right there and perfectly readable.
-  table.handle('board:peek', (_screen, projectPath: string) => peekBoard(projectPath));
+  table.handle('board:peek', (_screen, projectPath: string) => {
+    const board = peekBoard(projectPath);
+    return board && { board, pullRequests: pullRequests(projectPath, board) };
+  });
   table.handle('board:read', (_screen, projectPath: string) => {
     try {
       const { reseeded, ...read } = openBoard(projectPath);

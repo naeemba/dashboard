@@ -4,6 +4,7 @@ import type { ManagerRow, PaneSummary } from './manager';
 import { needKey, needsInTurn, needsYou, nextLanding } from './needs-you';
 import { NO_TOTALS } from '../usage/usage';
 import type { WorktreeEntry } from '../app/bridge';
+import type { PullRequestShown } from '../board/pull-request-status';
 
 const NOW = Date.parse('2026-10-01T12:00:00Z');
 const minutesAgo = (minutes: number) => NOW - minutes * 60_000;
@@ -32,8 +33,10 @@ const board = (columns: Record<string, Card[]>): Board => ({
   columns: Object.entries(columns).map(([name, cards]) => ({ name, cards })),
 });
 
+const noPulls = () => ({});
+
 const kinds = (rows: ManagerRow[], boardOf: Board | undefined, dirty: string[] = []) =>
-  needsYou(rows, () => boardOf, new Set(dirty)).map((need) => need.kind);
+  needsYou(rows, () => boardOf, new Set(dirty), noPulls).map((need) => need.kind);
 
 describe('needsYou', () => {
   it('lists a pane asking and a pane that died, and leaves a working pane off', () => {
@@ -46,13 +49,13 @@ describe('needsYou', () => {
       row([pane(0, 'waiting', minutesAgo(2))]),
       { ...row([pane(0, 'waiting', minutesAgo(40))]), slot: 1, name: 'web', path: '/web' },
     ];
-    expect(needsYou(rows, () => undefined, new Set()).map((need) => need.project)).toEqual(['web', 'api']);
+    expect(needsYou(rows, () => undefined, new Set(), noPulls).map((need) => need.project)).toEqual(['web', 'api']);
   });
 
   // A ship puts the card back in Todo on the project's board; the agent moves it on its worktree's.
   it('flags an agent\'s pane exactly when main calls it stalled, from when it went silent, wherever its card sits', () => {
     const shipped = board({ Todo: [card('a')] });
-    const [stalled] = needsYou([row([pane(0, 'quiet', 0), stalledPane(1)], [worktree('a', 1)])], () => shipped, new Set());
+    const [stalled] = needsYou([row([pane(0, 'quiet', 0), stalledPane(1)], [worktree('a', 1)])], () => shipped, new Set(), noPulls);
     expect(stalled).toMatchObject({ kind: 'stalled', since: minutesAgo(90), target: { kind: 'pane', index: 1 } });
     // Output hours old is not a stall: a hung worker's spinner and a resumed one's silence both lie.
     expect(kinds([row([pane(0, 'quiet', 0), pane(1, 'quiet', minutesAgo(600))], [worktree('a', 1)])], shipped)).toEqual([]);
@@ -73,7 +76,7 @@ describe('needsYou', () => {
 
   it('lists a Review card only while no review is running on it', () => {
     const review = board({ Review: [card('a', '2026-10-01T09:00:00Z', 31)] });
-    expect(needsYou([row([])], () => review, new Set())[0]).toMatchObject({
+    expect(needsYou([row([])], () => review, new Set(), noPulls)[0]).toMatchObject({
       kind: 'review', subject: '#31 Card a', target: { kind: 'card', cardId: 'a' },
     });
     expect(kinds([row([], [worktree('a', 0, { reviewing: true })])], review)).toEqual([]);
@@ -93,9 +96,34 @@ describe('needsYou', () => {
 
   it('sends Enter on a leftover to its card, which lands with or without a pane', () => {
     const done = board({ Done: [card('a', '2026-10-01T10:00:00Z')] });
-    const [leftover] = needsYou([row([], [worktree('a', null)])], () => done, new Set(['/api-a']));
+    const [leftover] = needsYou([row([], [worktree('a', null)])], () => done, new Set(['/api-a']), noPulls);
     expect(leftover.target).toEqual({ kind: 'card', cardId: 'a' });
     expect(leftover.worktree?.worktreePath).toBe('/api-a');
+  });
+
+  describe('a pull request whose checks failed', () => {
+    const url = 'https://github.com/o/r/pull/31';
+    const onBoard = (id: string, column = 'Doing') => board({ [column]: [card(id, '2026-10-01T09:00:00Z', 31)] });
+    const shown = (status: PullRequestShown['status'], since?: number): Record<string, PullRequestShown> => ({ a: { status, url, since } });
+    const listed = (rows: ManagerRow[], cards: Board, pulls: Record<string, PullRequestShown>) => needsYou(rows, () => cards, new Set(), () => pulls);
+
+    it('is listed from when it went red, among the rest oldest first, and leaves once the checks pass, run again or it closes', () => {
+      const needs = listed([row([pane(0, 'waiting', minutesAgo(5))])], onBoard('a'), shown('failed', minutesAgo(20)));
+      expect(needs.map((need) => need.kind)).toEqual(['failed', 'asking']);
+      expect(needs[0]).toMatchObject({ project: 'api', subject: '#31 Card a', since: minutesAgo(20) });
+      for (const status of ['mergeable', 'running', null] as const) expect(listed([row([])], onBoard('a'), shown(status))).toEqual([]);
+    });
+
+    it('goes to the pane working the card, else to the pull request', () => {
+      expect(listed([row([], [worktree('a', 2)])], onBoard('a'), shown('failed'))[0].target).toEqual({ kind: 'pull-request', cardId: 'a', url, pane: 2 });
+      expect(listed([row([], [worktree('a', null)])], onBoard('a'), shown('failed'))[0].target).toEqual({ kind: 'pull-request', cardId: 'a', url, pane: null });
+    });
+
+    // The sweep stops asking about a finished card, so its red would never clear.
+    it('leaves a Done or Cancelled card off', () => {
+      expect(listed([row([])], onBoard('a', 'Done'), shown('failed'))).toEqual([]);
+      expect(listed([row([])], onBoard('a', 'Cancelled'), shown('failed'))).toEqual([]);
+    });
   });
 
   it('lists the panes before any board has been read', () => {
@@ -106,8 +134,8 @@ describe('needsYou', () => {
 
 describe('needKey', () => {
   it('names two items on the same pane apart by what they are', () => {
-    const [asking] = needsYou([row([pane(0, 'waiting', minutesAgo(1))])], () => undefined, new Set());
-    const [stalled] = needsYou([row([stalledPane(0)], [worktree('a', 0)])], () => undefined, new Set());
+    const [asking] = needsYou([row([pane(0, 'waiting', minutesAgo(1))])], () => undefined, new Set(), noPulls);
+    const [stalled] = needsYou([row([stalledPane(0)], [worktree('a', 0)])], () => undefined, new Set(), noPulls);
     expect(asking.target).toEqual(stalled.target);
     expect(needKey(asking)).not.toBe(needKey(stalled));
   });
@@ -116,7 +144,7 @@ describe('needKey', () => {
 describe('needsInTurn', () => {
   const needs = needsYou(
     [row([pane(0, 'waiting', minutesAgo(30)), pane(1, 'waiting', minutesAgo(20)), pane(2, 'waiting', minutesAgo(10))])],
-    () => undefined, new Set(),
+    () => undefined, new Set(), noPulls,
   );
   const order = (lastKey: string | null) => needsInTurn(needs, lastKey).map((need) => need.subject);
 
@@ -137,7 +165,7 @@ describe('needsInTurn', () => {
 describe('nextLanding', () => {
   const needs = needsYou(
     [row([pane(0, 'waiting', minutesAgo(30)), pane(1, 'waiting', minutesAgo(20)), pane(2, 'waiting', minutesAgo(10))])],
-    () => undefined, new Set(),
+    () => undefined, new Set(), noPulls,
   );
   const landAll = () => '';
 
