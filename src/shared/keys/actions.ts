@@ -646,8 +646,10 @@ export const ACTIONS: readonly ActionEntry[] = [
   // The Claude screen. The prompt box holds the keyboard there, so every key a box types with — the
   // arrows, Enter, a bare letter — has to reach it, and these are Alt keys. The selection walks on
   // Alt+Up and Down, not the vim Alt+K and J: main and every worker are Claude screens, so sharing
-  // those with terminal-move would leave no key that moves between panes from one. Escape and
-  // Shift+Tab are what the Claude Code terminal uses for the same two things.
+  // those with terminal-move would leave no key that moves between panes from one. The cost is on
+  // macOS, where Option+Up and Down move the box's caret to the paragraph's start and end; Cmd+Up
+  // and Down still reach the box's start and end. Escape and Shift+Tab are what the Claude Code
+  // terminal uses for the same two things.
   ...(['up', 'down'] as const).map((direction): ActionEntry => ({
     name: `claude-select-${direction}`, description: `Move the selection ${direction} the conversation`,
     group: 'claude', scope: 'claude', action: { kind: 'chat', command: `select-${direction}` },
