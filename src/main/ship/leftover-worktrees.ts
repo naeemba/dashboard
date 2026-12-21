@@ -3,7 +3,7 @@ import { realPath } from '../app/real-path';
 import { isInside } from '../panes/shell-directory';
 import type { GitWorktree } from '../../shared/ship/git-worktrees';
 
-// Worktrees beside an open project that nothing in the app will ever remove: a card's whose record
+// Worktrees of an open project that nothing in the app will ever remove: a card's whose record
 // went, or a throwaway made before throwaways were marked. Each is a full checkout with its
 // node_modules; eight of them filled /home in two days in new-crm (2026-11-23). A marked throwaway
 // (throwaway-marker.ts) is worktree.sweep's and its pane's, never this sweep's.

@@ -129,7 +129,7 @@ export function totalsOf(files: Iterable<FileUsage>, now: number): Totals {
 
 // Whether a session ran in a project. Its own checkout, anything underneath it, and the folders its
 // worktrees go in — by default a sibling folder, not a child, so a plain prefix test would drop
-// every card an agent worked. worktreeRoots in worktree-roots.ts is the one spelling of where they go.
+// every card an agent worked. worktreeRoots in worktree-roots.ts says which folders those are.
 // Either separator ends the folder: on Windows C:\work\api\src is under C:\work\api.
 export function ranInProject(directory: string, projectPath: string, worktrees: readonly string[]): boolean {
   return directory === projectPath || isUnder(directory, projectPath) || worktrees.some((folder) => isUnder(directory, folder));

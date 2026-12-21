@@ -9,9 +9,8 @@ import { isInside } from '../panes/shell-directory';
 // projects.yaml `worktrees` puts new ones elsewhere (`setting`, already resolved of `~`: relative to
 // the project or absolute; projects-decision-3).
 //
-// Its own function because two questions need it and only one of them is making a worktree: the token
-// figures have to count a session that ran in a worktree towards the project it came from, and a
-// second spelling of where the folder goes is one that stops agreeing the day the layout changes.
+// One spelling of where the folder goes, so the doors that look for worktrees (worktreeRoots) cannot
+// stop agreeing with the one that makes them.
 export function worktreesRoot(projectPath: string, setting = ''): string {
   if (setting !== '') return resolve(projectPath, setting);
   // Through basename and dirname rather than string work, so a trailing slash does not turn
@@ -22,6 +21,8 @@ export function worktreesRoot(projectPath: string, setting = ''): string {
 // Every folder the app's worktrees of the project may be in: where new ones go, then the default
 // beside it, where the ones made before the project named a folder of its own stay. Every door that
 // finds a worktree by where it is (the leftover sweep, isLinkedWorktree, the token figures) asks this.
+// Only the current setting is known: worktrees in a folder an earlier setting named are no longer
+// found, and are the user's to remove (projects-decision-3).
 export function worktreeRoots(projectPath: string, setting = ''): string[] {
   return [...new Set([worktreesRoot(projectPath, setting), worktreesRoot(projectPath)])];
 }
