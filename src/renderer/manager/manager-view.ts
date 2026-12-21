@@ -179,7 +179,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   needsNone.className = 'manager-needs-none';
   needsNone.textContent = 'Nothing needs you.';
   const snoozedCount = document.createElement('p');
-  snoozedCount.className = 'manager-needs-none manager-needs-snoozed';
+  snoozedCount.className = 'manager-needs-none';
   needs.append(needsList, needsNone, snoozedCount);
   const activity = createActivity();
   const body = document.createElement('div');
