@@ -32,10 +32,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
-  board: 'A kanban board in .dashboard/board, saved on every change, pushed to '
-    + 'main when git tracks it. Ship hands a card to an agent; its pull request moves it: open into '
-    + 'Review, its loop and merge as settings allow, merged into Done, with a glyph for its '
-    + 'checks. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
+  board: 'The kanban board in .dashboard/board, saved on every change, pushed to main when git '
+    + 'tracks it. Ship hands cards to agents, naming who works each, refusing others\'. '
+    + 'Pull requests move them: open into Review, loops and merges as settings allow, merged into '
+    + 'Done, with glyphs for checks. Only dragging moves Done. Delete cancels, or deletes in Cancelled and Done.',
   notes: 'Two pages for what is not a card: free text in .dashboard/notes.md and handwriting in '
     + '.dashboard/notes-ink.svg, the project\'s, or for the manager in your home directory. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '

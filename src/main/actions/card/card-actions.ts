@@ -11,7 +11,7 @@ import { realPath } from '../../app/real-path';
 import { bumpsVersion, landsPullRequest, readProjectsFile } from '../../projects/projects-file';
 import { isProjectBoard } from './project-board';
 import { isLinkedWorktree } from '../../board/linked-worktree';
-import { runProgram } from '../../app/git';
+import { gitUserName, runProgram } from '../../app/git';
 import { projectForge } from '../../app/forge';
 import { loopProgressOn, reviewFinished } from '../../ship/review-finished';
 import { pullRequestEnded } from '../../ship/pull-request-ended';
@@ -123,12 +123,14 @@ export function cardActions(main: CardActionsMain): CardActions {
     published,
     projectBoard,
     autoLoop: main.autoLoop,
+    person: gitUserName,
     ship: (input) => ship.call(input),
     review: (input) => review.call(input),
   });
   // Both start through the pane pool, which calls `begin` below when a slot is free.
   const ship = bind(cardShip, {
     board,
+    person: gitUserName,
     slotOf: main.slotOf,
     ship: ({ projectPath, id, title, first, after, returnTo, askedFrom, choice }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo, work: { kind: 'ship', title, choice } }),
   });
@@ -149,7 +151,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     main.log(logged);
     return result.ok ? { output: logged.message } : { refused: result.message };
   }
-  const start = bind(cardStart, { read, board, write: writeShown });
+  const start = bind(cardStart, { read, board, write: writeShown, person: gitUserName });
   const worktreeBranch = (projectPath: string, id: string) => {
     const entry = entryForCard(main.worktrees(), id);
     return entry?.projectPath === projectPath ? entry.branch : undefined;

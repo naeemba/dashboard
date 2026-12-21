@@ -64,6 +64,14 @@ export async function git(gitArguments: string[], cwd: string, options: GitOptio
   return runProgram('git', [...SAFE_GIT, ...gitArguments], cwd, options);
 }
 
+// Who this machine is in a project: its user.name, which a repository can set apart from the global
+// one, or undefined when neither the repository nor the global config sets one (git exits 1). Outside
+// a repository git still reads the global name. A card's assignee.
+export async function gitUserName(cwd: string): Promise<string | undefined> {
+  const name = await git(['config', '--get', 'user.name'], cwd).catch(() => '');
+  return name.trim() === '' ? undefined : name.trim();
+}
+
 // git's own sentence from a failed call when it gave one: what a board sync's lostRace reads, and what
 // fastForwardFailure turns into a line.
 export function gitMessage(error: unknown): string {

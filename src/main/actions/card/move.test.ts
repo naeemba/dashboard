@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCard, emptyBoard, type Board } from '../../../shared/board/board';
+import { addCard, columnNamed, emptyBoard, type Board } from '../../../shared/board/board';
 import type { MoveSource } from '../../../shared/board/column-entry';
 import { bind } from '../action';
 import { cardMove, type CardMovePorts } from './move';
@@ -12,9 +12,9 @@ function boardWithCard(): Board {
 
 type Seen = { writes: { board: Board; source: MoveSource }[]; ran: string[] };
 
-function fakePorts(over: Partial<CardMovePorts> = {}): { ports: CardMovePorts; seen: Seen } {
+function fakePorts(over: Partial<CardMovePorts> = {}, start = boardWithCard()): { ports: CardMovePorts; seen: Seen } {
   const seen: Seen = { writes: [], ran: [] };
-  let board = boardWithCard();
+  let board = start;
   return {
     seen,
     ports: {
@@ -24,6 +24,7 @@ function fakePorts(over: Partial<CardMovePorts> = {}): { ports: CardMovePorts; s
       published: async () => { seen.ran.push('published'); },
       projectBoard: () => true,
       autoLoop: () => true,
+      person: async () => 'Benyamin',
       ship: async () => { seen.ran.push('ship'); return { output: 'shipped on fix-login' }; },
       review: async () => { seen.ran.push('review'); return { output: 'review started' }; },
       ...over,
@@ -119,6 +120,32 @@ describe('card.move', () => {
     const { ports, seen } = fakePorts({ ship: async () => ({ refused: '"Fix login" is already shipped on fix-login' }) });
     await expect(move(ports, 'Ship')).resolves.toEqual({ refused: 'Fix login  →  Ship; "Fix login" is already shipped on fix-login' });
     expect(columnOf(seen.writes[0].board)).toBe('Ship');
+  });
+
+  it('refuses another person\'s unfinished card before the move is written, and ships a finished one', async () => {
+    const theirs = (column: string) => {
+      const board = emptyBoard();
+      board.columns[columnNamed(board, column)].cards.push({ id: 'card', title: 'Fix login', notes: '', priority: 'medium', parent: null, assignee: 'naeemba', agent: 'terminal 3' });
+      return board;
+    };
+    const refused = { refused: '"Fix login" is worked by naeemba on terminal 3: ask them, or clear its assignee (a on the board, `board set card --assignee ""`) and ship it again' };
+    const doing = fakePorts({}, theirs('Doing'));
+    await expect(move(doing.ports, 'Ship')).resolves.toEqual(refused);
+    expect(doing.seen.writes).toEqual([]);
+    expect(doing.seen.ran).toEqual([]);
+    // The screen saved its own move to Ship before it asked: that move is undone.
+    const dragged = fakePorts({}, theirs('Ship'));
+    await expect(move(dragged.ports, 'Ship', 'user', 'Doing')).resolves.toEqual(refused);
+    expect(dragged.seen.writes.map(({ board }) => columnOf(board))).toEqual(['Doing']);
+    // A reopened card: its name only says who did it.
+    const done = fakePorts({}, theirs('Done'));
+    await expect(move(done.ports, 'Ship')).resolves.toMatchObject({ ran: 'ship' });
+    const doneDragged = fakePorts({}, theirs('Ship'));
+    await expect(move(doneDragged.ports, 'Ship', 'user', 'Done')).resolves.toMatchObject({ ran: 'ship' });
+    // Reopened into Todo first, it is open work again under that name (board-decision-12).
+    const reopened = fakePorts({}, theirs('Done'));
+    await move(reopened.ports, 'Todo');
+    await expect(move(reopened.ports, 'Ship')).resolves.toEqual(refused);
   });
 
   it('refuses an unknown card, an unknown column and a board that does not parse, writing nothing', async () => {

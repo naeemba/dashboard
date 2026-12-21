@@ -32,7 +32,7 @@ import { recordFriction } from './friction/friction-log';
 import { readMachine } from './jobs/job-gate';
 import { jobRequests } from './jobs/job-requests';
 import { openAppWindow } from './app/app-window';
-import { EDITOR_INDEX, MAIN_INDEX, paneFromId, terminalId } from '../shared/panes/terminals';
+import { EDITOR_INDEX, MAIN_INDEX, paneFromId, paneLabel, terminalId } from '../shared/panes/terminals';
 import { paneActions } from './actions/pane/pane-actions';
 import { stopOrWarn } from './actions/pane/close';
 import { projectActions, registerProjectChannels } from './actions/project/project-actions';
@@ -100,6 +100,7 @@ import { WEEKLY_USAGE_FILE } from './usage/weekly-usage-file';
 import { readText } from './app/missing-file';
 import { withoutPanes } from './ship/worktree-store';
 import { cardActions } from './actions/card/card-actions';
+import { startAgent } from './actions/card/start';
 import { worktreeKeeper } from './ship/worktree-keeper';
 import type { Project, WorktreeEntry } from '../shared/app/bridge';
 import { unpacked } from './app/unpacked';
@@ -665,7 +666,7 @@ registerWorkerChannels(table, { ...pane, openProjects });
 // --card`, a restore), and the card into Doing with its branch unless it is there or past it.
 function giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry {
   const given = worktrees.givePane(entry, index);
-  void cardStart.call({ projectPath: entry.projectPath, id: entry.cardId, branch: entry.branch });
+  void cardStart.call({ projectPath: entry.projectPath, id: entry.cardId, branch: entry.branch, agent: startAgent(entry.reviewing, paneLabel(index)) });
   return given;
 }
 

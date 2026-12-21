@@ -45,6 +45,15 @@ describe('list', () => {
     expect(formatList(flying)).toContain('(ship-it · #14)');
   });
 
+  it('says who is working the card after its branch, and in show', () => {
+    const { board, id } = withCard();
+    const worked = boardAfter(board, 'set', id, '--branch', 'ship-it', '--assignee', 'naeemba', '--agent', 'terminal 3');
+    expect(formatList(worked)).toContain('(ship-it · naeemba on terminal 3)');
+    expect(formatList(boardAfter(board, 'set', id, '--agent', 'main'))).toContain('(main)');
+    const shown = run(worked, 'show', id);
+    expect(shown.ok && shown.output.split('\n')[1]).toBe('ship-it · naeemba on terminal 3');
+  });
+
   // Without this the line for a card with twelve comments and the line for a card with none read the
   // same, and finding which cards have anything to read means running `show` on every one of them.
   it('says how many comments a card carries, and nothing when it carries none', () => {
@@ -234,6 +243,10 @@ describe('set', () => {
     const cleared = boardAfter(flying, 'set', id, '--branch=', '--pull-request=');
     expect(cardById(cleared, id)?.branch).toBeUndefined();
     expect(cardById(cleared, id)?.pullRequest).toBeUndefined();
+    const worked = boardAfter(board, 'set', id, '--assignee', ' naeemba ', '--agent', 'main');
+    expect(cardById(worked, id)).toMatchObject({ assignee: 'naeemba', agent: 'main' });
+    const unassigned = cardById(boardAfter(worked, 'set', id, '--assignee=', '--agent='), id);
+    expect([unassigned?.assignee, unassigned?.agent]).toEqual([undefined, undefined]);
   });
 
   it('reads --name=value as well as --name value', () => {

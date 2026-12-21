@@ -220,12 +220,14 @@ describe('parseBoard', () => {
   it('reads the branch, the pull request and the timestamps', () => {
     const board = parseBoard('{"columns":[{"name":"Todo","cards":[{"id":"1","title":"a",'
       + '"createdAt":"2026-01-01T00:00:00.000Z","updatedAt":"2026-03-01T00:00:00.000Z",'
-      + '"branch":"fix-the-picker","pullRequest":14}]}]}');
+      + '"branch":"fix-the-picker","pullRequest":14,"assignee":"naeemba","agent":" terminal 3 "}]}]}');
     expect(board.columns[1].cards[0]).toMatchObject({
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-03-01T00:00:00.000Z',
       branch: 'fix-the-picker',
       pullRequest: 14,
+      assignee: 'naeemba',
+      agent: 'terminal 3',
     });
   });
 
@@ -237,6 +239,8 @@ describe('parseBoard', () => {
     expect(card.updatedAt).toBe(undefined);
     expect(card.branch).toBe(undefined);
     expect(card.pullRequest).toBe(undefined);
+    expect(card.assignee).toBe(undefined);
+    expect(card.agent).toBe(undefined);
   });
 
   it('drops a pull request that is not a whole number above zero', () => {
@@ -259,6 +263,7 @@ describe('parseBoard', () => {
     const written = readFileSync(join(projectPath, BOARD_FOLDER_PATH, 'cards', '1-a.md'), 'utf8');
     expect(written).not.toContain('createdAt');
     expect(written).not.toContain('pullRequest');
+    expect(written).not.toContain('assignee');
   });
 
   // Without this, drawing the board or counting a card's children recurses until the stack runs out.

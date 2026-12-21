@@ -191,6 +191,8 @@ function parseCard(value: unknown, makeId: () => string): Card | null {
     updatedAt: optionalText(value.updatedAt),
     branch: optionalText(value.branch),
     pullRequest: isPullRequestNumber(value.pullRequest) ? value.pullRequest : undefined,
+    assignee: optionalText(value.assignee),
+    agent: optionalText(value.agent),
     comments: parseComments(value.comments),
   };
 }

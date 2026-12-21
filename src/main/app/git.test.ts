@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { BOARD_FILE_PATH } from '../board/board-store';
 import { git as runGit, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { DASHBOARD_FOLDER_NAME } from './dashboard-folder';
-import { git, programEnvironment, runProgram, runProgramsOn } from './git';
+import { git, gitUserName, programEnvironment, runProgram, runProgramsOn } from './git';
 import { blockingChanges } from '../ship/ship';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { posixCommandsOnly } from '../testing/windows-skips';
@@ -83,5 +83,16 @@ describe('git, run in a folder a cloned project ships', () => {
     runGit(repository, 'init', '-q');
     runGit(repository, 'config', 'core.fsmonitor', 'touch ran');
     expect(await git(['config', '--get', 'core.fsmonitor'], repository)).toBe('false');
+  });
+});
+
+describe('gitUserName', () => {
+  it('is the repository\'s user.name, and undefined where neither it nor the global config sets one', async () => {
+    const repository = temporaryFolder('dashboard-git-');
+    runGit(repository, 'init', '-q');
+    await expect(gitUserName(repository)).resolves.toBeUndefined();
+    runGit(repository, 'config', 'user.name', ' naeemba ');
+    await expect(gitUserName(repository)).resolves.toBe('naeemba');
+    await expect(gitUserName(temporaryFolder('dashboard-git-'))).resolves.toBeUndefined();
   });
 });

@@ -110,3 +110,6 @@ One line per merged change: date and why.
   title box selected, and the next key typed replaced the title (board-decision-10)
 - 2026-12-20 — A card's window is an editor wide, with labelled fields and its notes and comments
   drawn as Markdown: a narrow column cut the branch short and ran a numbered list into one wall
+- 2026-12-21 — A card names who works it, the person and their agent, and a ship of another
+  person's card is refused: two people share the board through the repository and could not see
+  whose agents had which cards (board-decision-12)

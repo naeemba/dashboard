@@ -1,4 +1,4 @@
-import { cardById, pullRequestLabel, selectionOf, type Board, type Card } from '../../shared/board/board';
+import { assigneeLabel, cardById, pullRequestLabel, selectionOf, type Board, type Card } from '../../shared/board/board';
 import { PULL_REQUEST_WORDS, type PullRequestShown } from '../../shared/board/pull-request-status';
 import { relativeAge } from '../../shared/app/age';
 
@@ -25,6 +25,7 @@ export function cardFields(board: Board, card: Card, pull: PullRequestShown | un
   // says nothing rather than "Invalid Date". Both come back null and drop out of the block.
   const added = card.createdAt === undefined ? null : relativeAge(card.createdAt, now);
   const edited = card.updatedAt === undefined ? null : relativeAge(card.updatedAt, now);
+  const worker = assigneeLabel(card);
   const fields: (CardField | null)[] = [
     at ? { label: 'Column', text: board.columns[at.column].name } : null,
     { label: 'Priority', text: card.priority, priority: card.priority },
@@ -34,6 +35,7 @@ export function cardFields(board: Board, card: Card, pull: PullRequestShown | un
       text: [pullRequestLabel(card.pullRequest), ...(pull?.status ? [PULL_REQUEST_WORDS[pull.status]] : [])].join(' · '),
       ...(pull?.url ? { action: { kind: 'open', url: pull.url } as const } : {}),
     },
+    worker === undefined ? null : { label: 'Worked by', text: worker },
     parent ? { label: 'Subtask of', text: parent.title, action: { kind: 'go', id: parent.id } } : null,
     added === null ? null : { label: 'Created', text: added, exact: card.createdAt },
     // The words, not the stamps: a card is stamped when `n` makes it and again when you finish typing

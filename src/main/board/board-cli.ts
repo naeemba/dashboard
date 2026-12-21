@@ -6,7 +6,6 @@ import {
   cardAt,
   backlogColumnIndex,
   columnNamed,
-  flightParts,
   isCommentBody,
   isFinishedColumn,
   isPriority,
@@ -15,10 +14,13 @@ import {
   noSuchPriority,
   pullRequestFrom,
   selectionOf,
+  setAgent,
+  setAssignee,
   setBranch,
   setNotes,
   setPriority,
   setPullRequest,
+  workParts,
   renameCard,
   type Board,
   type Card,
@@ -84,7 +86,7 @@ function noSuchColumn(board: Board, name: string): string {
 
 // What `set` takes, which board-cli.test.ts holds against its usage line, as mcp-tools.test.ts holds
 // that line against the board_set tool: a flag added here reaches the usage and the tool or a test fails.
-export const SET_FLAGS: readonly string[] = ['title', 'branch', 'pull-request', 'priority', 'notes'];
+export const SET_FLAGS: readonly string[] = ['title', 'branch', 'pull-request', 'assignee', 'agent', 'priority', 'notes'];
 
 // The fields `add` and `set` share. Each is applied through the same function the board's own keys
 // call, so `updatedAt` moves here exactly as it moves there.
@@ -103,6 +105,11 @@ function withFields(board: Board, selection: Selection, flags: Map<string, strin
     if ('refused' in read) return { message: read.refused };
     next = setPullRequest(next, selection, read.pullRequest).board;
   }
+  // Text as it is typed, and the branch's rule: an empty one clears it.
+  const assignee = flags.get('assignee');
+  if (assignee !== undefined) next = setAssignee(next, selection, branchFrom(assignee)).board;
+  const agent = flags.get('agent');
+  if (agent !== undefined) next = setAgent(next, selection, branchFrom(agent)).board;
   const notes = flags.get('notes');
   if (notes !== undefined) next = setNotes(next, selection, notes).board;
   return { board: next };
@@ -186,7 +193,7 @@ function listedColumns(board: Board, words: readonly string[]): { columns: numbe
 // The title and, in brackets, its branch, pull request and trail's length: the end of `list`'s line.
 function titleWithParts(card: Card): string {
   const count = commentCount(card);
-  const parts = [...flightParts(card), ...(count === '' ? [] : [count])];
+  const parts = [...workParts(card), ...(count === '' ? [] : [count])];
   return card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`);
 }
 
@@ -214,7 +221,7 @@ export function formatList(board: Board, columns: readonly number[] = board.colu
 // comment recording a diff hunk starts its line `--- a/src/board.ts`, and unindented it would read
 // back as another entry, dated `a/src/board.ts`.
 function formatCard(board: Board, column: string, card: Card): string {
-  const flight = flightParts(card);
+  const flight = workParts(card);
   const subtasks = board.columns.flatMap(({ name, cards }) => cards
     .filter((child) => child.parent === card.id)
     .map((child) => `  ${[name, child.id, child.title].join('  ')}`));
@@ -339,7 +346,7 @@ export function runBoardCommand(
     const card = fields.board.columns[selection.column].cards[selection.card];
     return {
       ok: true,
-      output: [card.title, card.priority, ...flightParts(card)].join('  ·  '),
+      output: [card.title, card.priority, ...workParts(card)].join('  ·  '),
       board: fields.board,
     };
   }
