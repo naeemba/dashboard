@@ -94,9 +94,10 @@ export function imageOverlay(source: string): void {
 // A PDF in Chromium's own viewer, on the same sheet and with the same keys; the window turns plugins
 // on for it. A click inside the viewer is the viewer's: it never reaches this page, so only the dark
 // margin puts the PDF away once the viewer has the pointer, and Escape once it has the keyboard. The
-// blob's URL lives as long as the sheet. `data` is the file in base64, as main hands one over; `show`
-// is where it is drawn, the sheet or a Files tab (open-in-viewer.ts). A frame rather than a data URL:
-// window-navigation.ts lets a frame load a blob and nothing else.
+// blob's URL lives as long as what shows it: the sheet, or the tab's read. `data` is the file in
+// base64, as main hands one over; `show` is where it is drawn, the sheet or a Files tab
+// (open-in-viewer.ts). A blob URL rather than a data URL: window-navigation.ts lets a frame load a
+// blob and nothing else.
 export function pdfOverlay(data: string, show: typeof viewerOverlay = viewerOverlay): void {
   const frame = document.createElement('iframe');
   show('pdf-viewer', frame, { closed: () => URL.revokeObjectURL(frame.src) });
