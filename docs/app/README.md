@@ -127,7 +127,8 @@ its own side. `eslint.config.test.ts` pins each of those.
   answers; after a timeout or failure, logged once, callers get the app's own at once and it is
   read again behind them at most once a minute (`readWithCoolDown`); relative entries dropped; every
   `runProgram` and `gitNow` call in main, gh, glab and git, runs on it: `runProgramsOn` in `git.ts`,
-  read at launch)
+  read at launch), `node-on-path.ts` and its test (whether `node` is on the PATH the shell answered,
+  asked once a run; when it is not, the log and the status bar say so)
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`
 - A JSON file of string values read as empty when broken: `string-record-file.ts`
 - A read that answers null for a missing file and throws every other failure: `missing-file.ts`
@@ -309,6 +310,11 @@ on Windows `localhost` bound to `::1` alone while the window asked
   environment names a live agent, when an agent in a pane or a Claude screen runs `git push` over
   SSH, then it reaches that agent. A shell a pane host kept from before the launch keeps the
   environment it started with; a shell that host starts afterwards gets the app's.
+- Given a login shell whose PATH has no `node` (a `.zshrc` that loads fnm through zsh-defer, which
+  never runs in the app's `$SHELL -ilc` read), when the app reads it, then the log and the status
+  bar say once this run that node was not found on the login shell's PATH, that hooks, the dashboard
+  MCP server and dashboard commands need it, and that the shell's non-interactive startup
+  (`~/.zshenv` for zsh) must put it there. A read that failed says only that it fell back.
 - Given the app is running, when it is launched again, then no second window
   opens and the running window comes to the front.
 - Given the app is running, when it is launched again with `--user-data-dir` on
