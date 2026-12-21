@@ -6,7 +6,7 @@ order: 15
 priority: medium
 parent: null
 createdAt: 2026-12-21T12:15:55.209Z
-updatedAt: 2026-12-21T12:18:55.540Z
+updatedAt: 2026-12-21T12:15:55.209Z
 ---
 
 Size S.
@@ -23,7 +23,3 @@ Acceptance:
 Out of scope (suggest as a follow-up, do not build): checking gh, pnpm or git the same way; falling back to a node the app finds itself.
 
 Flow: failing test first and check it bites; tiny one-line commits `type(scope): subject`, no AI attribution; no em or en dashes in code, copy, docs or commits; pnpm check passes before the PR.
-
-<!-- comment 2026-12-21T12:18:55.539Z -->
-
-Ticket for the 2026-12-21 node-on-PATH incident; flow per the user's feature workflow, size S.

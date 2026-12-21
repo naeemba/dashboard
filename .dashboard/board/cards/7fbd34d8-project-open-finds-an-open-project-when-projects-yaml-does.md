@@ -6,7 +6,7 @@ order: 16
 priority: medium
 parent: null
 createdAt: 2026-12-21T12:16:02.566Z
-updatedAt: 2026-12-21T12:16:02.566Z
+updatedAt: 2026-12-21T12:19:04.450Z
 ---
 
 Size S.
@@ -22,3 +22,7 @@ Acceptance:
 - The projects feature docs change in the same PR.
 
 Flow: failing test first and check it bites; tiny one-line commits `type(scope): subject`, no AI attribution; no em or en dashes in code, copy, docs or commits; pnpm check passes before the PR.
+
+<!-- comment 2026-12-21T12:19:04.450Z -->
+
+Ticket for the 2026-12-21 project open incident; flow per the user's feature workflow, size S.
