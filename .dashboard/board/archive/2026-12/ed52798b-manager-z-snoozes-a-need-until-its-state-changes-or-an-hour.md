@@ -8,7 +8,7 @@ parent: null
 branch: manager-z-snoozes-a-need-until-its-state-ch
 pullRequest: 692
 createdAt: 2026-12-21T13:21:07.601Z
-updatedAt: 2026-12-21T15:40:20.913Z
+updatedAt: 2026-12-21T15:40:44.404Z
 finishedAt: 2026-12-21T15:40:20.913Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #692 opened: Snooze a Needs you row with Z until it changes or an h
 Converged, ready to merge. Review loop ran 2 rounds, ended floor-addressed, final check accepted all fixes. Round 1: snooze key used pane slot, so snoozes broke across a restart; now keyed by project path (8dc05aed0); dropped an unused CSS class (e834033e2). Round 2: snoozeKey builds on needKey, and needKey now uses projectPath instead of slot (38d4104e5); docs reflow (74782de51). CI green on head. Nothing open.
 
 <!-- comment 2026-12-21T15:40:20.867Z -->
+
+Pull request #692 merged: Snooze a Needs you row with Z until it changes or an hour passes https://github.com/naeemba/dashboard/pull/692
+
+<!-- comment 2026-12-21T15:40:44.337Z -->
 
 Pull request #692 merged: Snooze a Needs you row with Z until it changes or an hour passes https://github.com/naeemba/dashboard/pull/692

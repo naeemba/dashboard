@@ -1,12 +1,13 @@
 ---
 id: fd39d82b-02c2-48f3-91ab-41ee4c8d430e
 title: "Manager: each project's row becomes a fleet row of workers, cards and pull requests"
-column: Todo
-order: 10
+column: Doing
+order: 2
 priority: medium
 parent: null
+branch: manager-each-project-s-row-becomes-a-fleet
 createdAt: 2026-12-21T13:21:16.765Z
-updatedAt: 2026-12-21T13:21:16.766Z
+updatedAt: 2026-12-21T15:40:58.617Z
 ---
 
 Card 6 of the manager redesign (research on card a6f82c29, concepts A/B mockups there).
