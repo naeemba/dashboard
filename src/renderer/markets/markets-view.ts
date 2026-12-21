@@ -147,7 +147,7 @@ export function createMarketsView(bridge: DashboardBridge): MarketsView {
   ];
 
   // The dates are there before the first answer, which can take a few seconds: a failed reading with
-  // nothing to say draws them alone.
+  // nothing to say draws them, and the weather's `—`, with no mark.
   const refreshAll = (): void => refreshes.forEach((refresh) => refresh());
   drawDate({ ok: false, message: '' });
   refreshAll();
