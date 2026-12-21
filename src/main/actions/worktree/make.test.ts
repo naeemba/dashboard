@@ -18,8 +18,9 @@ const PNPM_FAILURE = Object.assign(new Error('Command failed: pnpm install --fro
 // worktreeSetup, `head` what rev-parse says the new worktree is on, `listed` git's worktree list,
 // `mergeError` the stderr a fast-forward fails with. `installedFor` notes each install's project path.
 // `root` is the project's worktrees folder, beside it unless given; `exclude` the exclude file's text,
-// none unless given, and `written` each file written with its text.
-type MakerWorld = { setup?: string; head?: string; listed?: string; mergeError?: string; root?: string; exclude?: string };
+// none unless given, `prefix` the project's place in its repository (`--show-prefix`), and `written`
+// each file written with its text.
+type MakerWorld = { setup?: string; head?: string; listed?: string; mergeError?: string; root?: string; exclude?: string; prefix?: string };
 function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchError = 'Permission denied (publickey).', world: MakerWorld = {}) {
   let fetchesLeftToFail = fetchFailures;
   const ran: string[] = [];
@@ -44,7 +45,7 @@ function maker(files: string[] = [], failing?: string, fetchFailures = 0, fetchE
       if (gitArguments[0] === 'fetch') fetchTimeouts.push(options?.timeout);
       if (gitArguments[0] === 'fetch' && fetchesLeftToFail-- > 0) throw Object.assign(new Error(`Command failed: git ${gitArguments.join(' ')}\n${fetchError}\n`), { stderr: `${fetchError}\n` });
       if (gitArguments[0] === 'merge' && world.mergeError !== undefined) throw Object.assign(new Error('Command failed: git merge'), { stderr: world.mergeError });
-      if (gitArguments[0] === 'rev-parse' && gitArguments[1] === '--git-path') return '.git/info/exclude\n';
+      if (gitArguments[0] === 'rev-parse' && gitArguments[1] === '--show-prefix') return `${world.prefix ?? ''}\n.git/info/exclude\n`;
       if (gitArguments[0] === 'rev-parse') return `${world.head ?? 'HEAD'}\n`;
       if (gitArguments[0] === 'worktree' && gitArguments[1] === 'list') return world.listed ?? '';
       return gitArguments[0] === 'for-each-ref' ? 'main\n' : '';
@@ -76,17 +77,21 @@ describe('worktree.make', () => {
     const made = await fresh.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
     expect(made).toMatchObject({ worktreePath: join(root, 'fix-login') });
     expect(fresh.written).toEqual([[join(project, '.git', 'info', 'exclude'), '/.worktrees/\n']]);
-    expect(fresh.ran.indexOf('rev-parse --git-path info/exclude')).toBeLessThan(fresh.ran.findIndex((line) => line.startsWith('worktree add')));
+    expect(fresh.ran.indexOf('rev-parse --show-prefix --git-path info/exclude')).toBeLessThan(fresh.ran.findIndex((line) => line.startsWith('worktree add')));
     const again = maker([], undefined, 0, undefined, { root, exclude: '# git ls-files --others\n/.worktrees/\n' });
     await again.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
     expect(again.written).toEqual([]);
+    // A project that is a folder of its repository: the exclude's lines start at the repository's top.
+    const nested = maker([], undefined, 0, undefined, { root, prefix: 'packages/api/' });
+    await nested.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
+    expect(nested.written).toEqual([[join(project, '.git', 'info', 'exclude'), '/packages/api/.worktrees/\n']]);
   });
 
   it('writes no exclude for worktrees beside the project', async () => {
     const { make, ran, written } = maker();
     await make.call({ kind: 'card', projectPath: '/code/api', title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
     expect(written).toEqual([]);
-    expect(ran).not.toContain('rev-parse --git-path info/exclude');
+    expect(ran.filter((line) => line.startsWith('rev-parse --show-prefix'))).toEqual([]);
   });
 
   it('makes a card branch off the base the ship fetched, inside the queue the ship holds', async () => {

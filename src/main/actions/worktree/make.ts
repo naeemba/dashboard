@@ -138,14 +138,19 @@ async function installed(ports: WorktreeMakePorts, projectPath: string, worktree
 
 // Where a new worktree goes: in the project's worktrees folder, its line in the exclude first when that
 // folder is inside the checkout. The exclude is found through git, since a project opened at a linked
-// worktree has a `.git` file, not a folder. One that cannot be written is a warning: the worktree works,
+// worktree has a `.git` file, not a folder, and the line is under the project's place in its repository
+// (`--show-prefix`), since the exclude's lines start at the repository's top: a project at
+// packages/api excludes `/packages/api/.worktrees/`. One that cannot be written is a warning: the worktree works,
 // and the checkout's status names its folder.
 async function newPath(ports: WorktreeMakePorts, projectPath: string, name: string): Promise<string> {
   const root = ports.worktreesRoot(projectPath);
-  const line = excludeLine(projectPath, root);
-  if (line !== null) {
+  const inProject = excludeLine(projectPath, root);
+  if (inProject !== null) {
+    let line = inProject;
     try {
-      const file = resolve(projectPath, (await ports.git(['rev-parse', '--git-path', 'info/exclude'], projectPath)).trim());
+      const [prefix = '', excludePath = ''] = (await ports.git(['rev-parse', '--show-prefix', '--git-path', 'info/exclude'], projectPath)).split('\n');
+      line = `/${prefix}${inProject.slice(1)}`;
+      const file = resolve(projectPath, excludePath.trim());
       const text = excludeWith(ports.readText(file) ?? '', line);
       if (text !== null) ports.writeText(file, text);
     } catch (error) {
