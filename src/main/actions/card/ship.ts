@@ -28,11 +28,11 @@ export type CardShipPorts = {
 // it right now; a second agent on it would be work thrown away. A card with no person on it, or with
 // this Dashboard's own (a re-ship for a fix), ships; so does a finished one, whose name only says who
 // did it (board-decision-12). Unknown here (no user.name), nothing is refused.
-export function workedByOther(board: Board, column: number, card: Card, person: string | undefined): boolean {
+function workedByOther(board: Board, column: number, card: Card, person: string | undefined): boolean {
   return card.assignee !== undefined && person !== undefined && !samePerson(card.assignee, person) && !isFinishedColumn(board, column);
 }
 
-export function workedByOtherRefusal(card: Card): string {
+function workedByOtherRefusal(card: Card): string {
   return `"${card.title}" is worked by ${assigneeLabel(card)}: ask them, or clear its assignee (a on the board, \`board set ${card.id} --assignee ""\`) and ship it again`;
 }
 
