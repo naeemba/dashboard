@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Need } from './needs-you';
+import type { Need } from '../../shared/manager/needs-you';
 import { applySnoozes, parseSnoozes, SNOOZE_MS, storedSnoozes, withSnoozed } from './snooze';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
@@ -47,6 +47,7 @@ describe('parseSnoozes', () => {
   it('reads nothing from a missing or broken value', () => {
     expect(parseSnoozes(null)).toEqual({});
     expect(parseSnoozes('not json')).toEqual({});
+    expect(parseSnoozes('[5]')).toEqual({});
     expect(parseSnoozes('{"a": "soon", "b": 5}')).toEqual({ b: { since: null, until: 5 } });
   });
 });

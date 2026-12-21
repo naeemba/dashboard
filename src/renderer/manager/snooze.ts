@@ -1,5 +1,5 @@
-import { isRecord } from '../app/is-record';
-import { needKey, type Need } from './needs-you';
+import { isRecord } from '../../shared/app/is-record';
+import { needKey, type Need } from '../../shared/manager/needs-you';
 
 // The snooze key on a Needs you row (manager-decision-4): the row is hidden until its state changes or
 // an hour passes, whichever comes first. A need's state is its `since`: a pane printing moves it, and

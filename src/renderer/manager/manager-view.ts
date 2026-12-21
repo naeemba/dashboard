@@ -12,7 +12,7 @@ import {
 } from '../../shared/manager/manager';
 import { countChips, createActivity, createOverview } from './manager-panels';
 import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
-import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from '../../shared/manager/snooze';
+import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
 import type { ManagerReads } from './manager-reads';
 import { isBareCharacter } from '../keys/shortcuts';
 import { paneTokens, projectTokens, TOKEN_COLUMNS } from '../../shared/usage/usage';
