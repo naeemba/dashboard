@@ -401,7 +401,8 @@ Folders: `src/main/command/`.
 - What a main is told when the app comes back on a build whose tools differ: `command-surface.ts`,
   `command-surface.test.ts`, held for each main as its page opens (`src/main/main.ts`).
 - The `budget` noun: `budget-cli.ts`, `budget-cli.test.ts`, `budget-program.ts`,
-  and the cap it holds to today in `src/shared/settings/budget-cap.ts`;
+  and the cap it holds to today in `src/shared/settings/budget-cap.ts`; what counts as stale,
+  dated ahead and over in `src/shared/usage/weekly-reading.ts`;
   the limit is written through settings.cap and settings.pace
   (`src/main/actions/settings/budget.ts`), their port `writeSettingsSection` in
   `src/main/settings/settings-store.ts`; the app writes `resetsAt` in

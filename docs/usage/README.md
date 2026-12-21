@@ -1,7 +1,7 @@
 # Usage
 
 Token usage per project and per pane, read from Claude Code's own session
-logs: this five-hour window, this week and all time, with a trend.
+logs: this five-hour window, this week and all time.
 
 ## Files
 
@@ -10,6 +10,8 @@ Folders: `src/main/usage/`, `src/shared/usage/`, `src/renderer/usage/`.
 - `usage.ts`, `usage-store.ts`, `usage-sweep.ts`, `usage-thread.ts`,
   `usage-worker.ts`, `usage-counts.ts`, `usage.css`
 - Whether a prompt cache is warm: `cache-warmth.ts` (chat-decision-12)
+- The weekly reading's parse and verdict, shared by `budget` and the manager's status line:
+  `weekly-reading.ts`
 - `vite.usage-worker.config.ts` at the root builds the worker beside main.
 
 The logs are read on a worker thread of its own (`usage-worker.ts`), which
