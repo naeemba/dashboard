@@ -144,7 +144,7 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   opens, then its tab shows it in Chromium's PDF viewer, as the tile's sheet
   does; on the manager's page it opens on that sheet. One over 5 MB says so.
   With the keyboard in the PDF, the tab keys still walk, close and reopen tabs,
-  and Escape gives the keyboard back to the tab (`framedTabKey`).
+  and Escape gives the keyboard back to the tab (`viewerKey`).
 - Given a binary file, one over 2 MB, or a pipe, socket or device, when you
   press Enter, then the viewer shows one line saying it cannot be shown and
   why; its Edit row still opens it in nvim, except a pipe, socket or device,

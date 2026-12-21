@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSettings } from '../../shared/settings/settings';
-import { framedTabKey, leavingKey, type PageKey } from './browser-keys';
+import { leavingKey, type PageKey } from './browser-keys';
 
 const keys = defaultSettings(false).keys;
 const press = (code: string, key: string, held: Partial<PageKey> = {}): PageKey => ({
@@ -28,16 +28,3 @@ describe('leavingKey', () => {
   });
 });
 
-describe('framedTabKey', () => {
-  it('hands the window the Files tab keys', () => {
-    expect(framedTabKey(press('Tab', 'Tab', { control: true }), keys)).toMatchObject({ code: 'Tab', ctrlKey: true });
-    expect(framedTabKey(press('Tab', 'Tab', { control: true, shift: true }), keys)).toMatchObject({ shiftKey: true });
-    expect(framedTabKey(press('KeyW', 'w', { control: true }), keys)).toMatchObject({ code: 'KeyW' });
-  });
-
-  it("leaves the PDF viewer its own keys, a global key and the key coming up", () => {
-    expect(framedTabKey(press('KeyF', 'f', { control: true }), keys)).toBeNull();
-    expect(framedTabKey(press('KeyB', 'b', { control: true }), keys)).toBeNull();
-    expect(framedTabKey({ ...press('Tab', 'Tab', { control: true }), type: 'keyUp' }, keys)).toBeNull();
-  });
-});
