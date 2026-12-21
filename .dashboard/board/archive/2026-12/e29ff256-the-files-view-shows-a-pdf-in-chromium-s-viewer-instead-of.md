@@ -8,7 +8,7 @@ parent: null
 branch: the-files-view-shows-a-pdf-in-chromium-s-vi
 pullRequest: 683
 createdAt: 2026-12-21T13:22:16.420Z
-updatedAt: 2026-12-21T13:59:46.150Z
+updatedAt: 2026-12-21T14:00:19.176Z
 finishedAt: 2026-12-21T13:59:46.150Z
 ---
 
@@ -35,5 +35,9 @@ Pull request #683 opened: Show a PDF in the Files view in Chromium's viewer http
 Review loop converged in 2 rounds, ready to merge. Round 1 fixed: tab keys now forwarded from the window's own contents too (app-window.ts), the PDF key rule moved into window-navigation.ts with a test, two stale pdfOverlay comments. Round 2 re-review: nothing open. CI passed on the head commit. The PDF view still needs a hand check in the app.
 
 <!-- comment 2026-12-21T13:59:46.088Z -->
+
+Pull request #683 merged: Show a PDF in the Files view in Chromium's viewer https://github.com/naeemba/dashboard/pull/683
+
+<!-- comment 2026-12-21T14:00:19.126Z -->
 
 Pull request #683 merged: Show a PDF in the Files view in Chromium's viewer https://github.com/naeemba/dashboard/pull/683
