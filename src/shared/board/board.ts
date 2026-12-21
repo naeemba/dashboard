@@ -308,7 +308,6 @@ export function setPullRequest(board: Board, selection: Selection, pullRequest: 
   return editCard(board, selection, { pullRequest });
 }
 
-// branchFrom's rule for both: an empty box clears the field.
 export function setAssignee(board: Board, selection: Selection, assignee: string | undefined): Change {
   return editCard(board, selection, { assignee });
 }

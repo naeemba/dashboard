@@ -82,8 +82,6 @@ export function cardActions(main: CardActionsMain): CardActions {
   const read = (projectPath: string) => readBoard(projectPath, false);
   // What a short card id is made whole against (wholeCardIds).
   const board = (projectPath: string) => read(projectPath).board;
-  // Who this Dashboard is on the project's board.
-  const person = gitUserName;
   const projectBoard = (projectPath: string) =>
     isProjectBoard(projectPath, main.worktrees().map((entry) => entry.worktreePath), realPath, isLinkedWorktree);
 
@@ -125,14 +123,14 @@ export function cardActions(main: CardActionsMain): CardActions {
     published,
     projectBoard,
     autoLoop: main.autoLoop,
-    person,
+    person: gitUserName,
     ship: (input) => ship.call(input),
     review: (input) => review.call(input),
   });
   // Both start through the pane pool, which calls `begin` below when a slot is free.
   const ship = bind(cardShip, {
     board,
-    person,
+    person: gitUserName,
     slotOf: main.slotOf,
     ship: ({ projectPath, id, title, first, after, returnTo, askedFrom, choice }) => main.startWork({ askedFrom, projectPath, cardId: id, after, first, returnTo, work: { kind: 'ship', title, choice } }),
   });
@@ -153,7 +151,7 @@ export function cardActions(main: CardActionsMain): CardActions {
     main.log(logged);
     return result.ok ? { output: logged.message } : { refused: result.message };
   }
-  const start = bind(cardStart, { read, board, write: writeShown, person });
+  const start = bind(cardStart, { read, board, write: writeShown, person: gitUserName });
   const worktreeBranch = (projectPath: string, id: string) => {
     const entry = entryForCard(main.worktrees(), id);
     return entry?.projectPath === projectPath ? entry.branch : undefined;
