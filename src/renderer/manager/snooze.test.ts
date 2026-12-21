@@ -4,8 +4,8 @@ import { applySnoozes, parseSnoozes, SNOOZE_MS, storedSnoozes, withSnoozed } fro
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 
-const need = (since: number, cardId = 'a'): Need => ({
-  kind: 'failed', slot: 0, project: 'api', projectPath: '/api', subject: `#1 Card ${cardId}`, since,
+const need = (since: number, cardId = 'a', slot = 0): Need => ({
+  kind: 'failed', slot, project: 'api', projectPath: '/api', subject: `#1 Card ${cardId}`, since,
   target: { kind: 'pull-request', cardId, url: 'https://example.com/1', pane: null },
 });
 
@@ -40,6 +40,18 @@ describe('applySnoozes', () => {
     expect(first.shown).toEqual([]);
     expect(applySnoozes(first.snoozes, [need(500)], NOW + 2).shown).toEqual([]);
     expect(applySnoozes(first.snoozes, [need(600)], NOW + 3).shown).toHaveLength(1);
+  });
+
+  it('finds a restored snooze when its project has moved to another slot', () => {
+    const restored = parseSnoozes(storedSnoozes(withSnoozed({}, need(100, 'a', 2), NOW)));
+    expect(applySnoozes(restored, [need(500, 'a', 1)], NOW + 1).shown).toEqual([]);
+  });
+
+  it('keeps a pane snooze for this run only', () => {
+    const pane: Need = { ...need(100), kind: 'asking', target: { kind: 'pane', index: 1 } };
+    const snoozes = withSnoozed({}, pane, NOW);
+    expect(applySnoozes(snoozes, [pane], NOW + 1).shown).toEqual([]);
+    expect(parseSnoozes(storedSnoozes(snoozes))).toEqual({});
   });
 });
 
