@@ -4,7 +4,7 @@ import {
   type Place, type Reading,
 } from '../../shared/markets/markets';
 
-// Main's half of the manager's four cards: the requests, and nothing about what the answers mean, which
+// Main's half of the manager's foot line: the requests, and nothing about what the answers mean, which
 // is markets.ts's. In main rather than the renderer so the page never needs a network policy of its own.
 
 // Long enough for a slow API on a slow line, short enough that a source that never answers does not hold
@@ -34,7 +34,7 @@ function coinGecko(coin: string): Promise<unknown> {
   return getJson(`https://api.coingecko.com/api/v3/coins/${coin}/market_chart?vs_currency=usd&days=365&interval=daily`);
 }
 
-// One card's read, so a card's refresh button costs that card's source alone.
+// One source's read, so each source keeps a timer of its own.
 const READS: { [K in keyof MarketsSnapshot]: (placeName: string) => Promise<MarketsSnapshot[K]> } = {
   weather: (placeName) => reading(async () => {
     if (found?.name !== placeName) {

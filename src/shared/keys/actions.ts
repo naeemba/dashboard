@@ -72,6 +72,7 @@ export type Action =
   | { kind: 'project-close' }
   | { kind: 'section-move'; direction: 'previous' | 'next' }
   | { kind: 'markets-refresh' }
+  | { kind: 'markets-expand' }
   | { kind: 'command-select'; direction: 'up' | 'down' }
   | { kind: 'command-open' }
   | { kind: 'command-run-in-panes' }
@@ -586,13 +587,17 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'sections', scope: 'manager-page',
     action: { kind: 'section-move', direction: 'next' }, mac: 'Alt+L', other: 'Alt+L',
   },
-  // The four cards above the strip are on screen in every section, so their key is heard in every
-  // section too, and listed with the strip's for helpSections' reason above. Each card's own button
-  // reads that card alone; this reads all four.
+  // The date, weather and prices along the foot are on screen in every section, so their keys are
+  // heard in every section too, and listed with the strip's for helpSections' reason above.
   {
-    name: 'section-refresh-markets', description: 'Read the four cards along the top again',
+    name: 'section-refresh-markets', description: 'Read the date, weather and prices along the foot again',
     group: 'sections', scope: 'manager-page',
     action: { kind: 'markets-refresh' }, mac: 'Alt+R', other: 'Alt+R',
+  },
+  {
+    name: 'section-expand-markets', description: 'Show or hide each price\'s week, month and year along the foot',
+    group: 'sections', scope: 'manager-page',
+    action: { kind: 'markets-expand' }, mac: 'Alt+E', other: 'Alt+E',
   },
   // The command screen. Bare arrows, a bare Enter and Escape, heard on this screen only. Nothing here
   // is forwarded to a pane — this is not the manager's list — so a bare key costs nothing.

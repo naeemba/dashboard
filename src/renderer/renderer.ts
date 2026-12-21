@@ -692,6 +692,7 @@ function apply(action: Action): void {
     case 'terminal-reorder': return runLayoutAction(page, action, panePorts);
     case 'section-move': return setMode(nextSectionMode(page.mode, action.direction));
     case 'markets-refresh': return page.markets?.refresh();
+    case 'markets-expand': return page.markets?.toggle();
     case 'chat': return focusedChat(page)?.runCommand(action.command);
     case 'notes-ink-toggle': return toggleNotesPage(page);
     case 'ink': return page.ink?.command(action.command);

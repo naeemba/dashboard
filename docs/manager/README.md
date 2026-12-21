@@ -3,7 +3,8 @@
 The first tab, which is not a project: every open project in one list with
 what wants you, a queue to the next thing, a board of every open project, a
 command run across projects, its own board and notes, its own terminals, the
-worktree list, the log, and the build version along its foot.
+worktree list, the log, and one line along its foot with the date, weather,
+prices and build version.
 
 ## On screen
 
@@ -16,13 +17,14 @@ nothing was open last time. Seven sections are named along the top — general,
 board, command, notes, log, queues, feedback — and the board and notes keys still come straight
 here to those two.
 
-Above those names is a row of four cards for looking at only — no key reaches
-them: today in the Persian and the Gregorian calendar with the weather for the
-place set in settings, then Bitcoin and gold in dollars and Tether in toman,
-each with how far it moved over a day, a week, a month and a year. Gold is PAX
-Gold, a token that tracks an ounce of spot gold closely but not exactly. They
-are read when the app starts and every half hour after; a source that fails
-keeps its last numbers and says why underneath.
+Along the page's foot, in every section, is one line for looking at: today in
+the Gregorian and the Persian calendar with the weather for the place set in
+settings, then Bitcoin and gold in dollars and Tether in toman, each with how far
+it moved over a day. The expand key, or a click on the line, adds a line above it
+with the week, month and year. Gold is PAX Gold, a token that tracks an ounce of
+spot gold closely but not exactly. They are read when the app starts and every
+half hour after; a source that fails keeps its last numbers, marked `!`, and the
+expanded line says why.
 
 At the top, Needs you is everything across the open projects that is waiting on
 you, the longest-waiting first: a pane asking a question, a pane that has died,
@@ -85,9 +87,10 @@ its Remove button asks before removing it, and asks again if it holds work.
 Beside the list, Recent activity is the cards changed last on every open board,
 newest first.
 
-The last line on the page is the version of the build you are running and the
-commit it was built from, there to be held up against main: the same commit and
-the copy you have installed has everything that has been merged.
+The line along the page's foot, in every section, ends with the version of the
+build you are running and the commit it was built from, there to be held up
+against main: the same commit and the copy you have installed has everything
+that has been merged.
 
 Enter on a pane takes you straight there; a letter, digit or symbol is sent to
 it instead, which answers a menu without leaving this page and takes the mark
@@ -118,11 +121,12 @@ next section keys walk it, from any of the seven, and a click on a name goes
 there. The names take no keyboard focus: Tab skips them, and a click leaves the
 keyboard on the section it lands on. The arrows are deliberately not
 those keys: on the board they move between cards, and in the notes they move the
-caret. Above the strip, four cards show the date and weather, Bitcoin, Tether in
-toman and gold, each read again every half hour. The refresh key reads all four
-now; the round arrow in a card's corner, clicked or reached with Tab and pressed
-with Enter, reads that card alone. It spins while the read runs, and a card
-keeps its last good numbers on screen until the new ones land.
+caret. Along the page's foot, one line shows the date, the Persian date, the
+weather, Bitcoin, Tether in toman and gold with their 24h change, each read again
+every half hour. The refresh key reads them all now; the expand key, or a click
+on the line, opens a second line with each price's week, month and year and why a
+source failed. A source keeps its last good numbers until the new ones land.
+docs/markets/README.md has the rest.
 
 ### Queues
 
@@ -211,8 +215,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   then that project's `board.json` changes.
 - Given projects are marked, when you run a command, then it runs in a free pane
   of each marked project.
-- Given the manager page, when you look at its foot, then it shows the version
-  from `package.json` and the commit it was built from.
+- Given the manager page, in any section, when you look at its foot, then the
+  line there ends with the version from `package.json` and the commit it was
+  built from.
 - Given the manager page, when you press the terminals key, then its main
   session `main-manager` is on the left, working in `~/.dashboard` (made if
   missing), with its worker panes on the right.

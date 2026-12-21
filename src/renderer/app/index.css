@@ -403,12 +403,10 @@ body *:not(.xterm, .xterm *) {
   max-width: 70ch;
 }
 
-/* A row's shape: how it lays its parts out and the space inside it. The version line joins the rows
-   for the padding alone. border-box so the padding comes out of the width instead of being added to
+/* A row's shape: how it lays its parts out and the space inside it. border-box so the padding comes out of the width instead of being added to
    it, which is what a stretched `li` inside the list already does for nothing. */
 .manager-list li,
-.command-list li,
-.manager-version {
+.command-list li {
   display: flex;
   box-sizing: border-box;
   padding: 4px 8px;
@@ -475,7 +473,6 @@ body *:not(.xterm, .xterm *) {
 .manager-summary,
 .manager-last-printed,
 .manager-age,
-.manager-version,
 .command-summary,
 .command-keys {
   opacity: 0.6;
@@ -499,7 +496,7 @@ body *:not(.xterm, .xterm *) {
    top and pushing .page-manager's views down by the same height (below) keeps both visible instead. */
 .section-strip {
   position: absolute;
-  inset: var(--page-top-inset, 0px) 0 auto;
+  inset: 0 0 auto;
   height: var(--section-strip-height);
   display: flex;
   gap: 20px;
@@ -508,10 +505,12 @@ body *:not(.xterm, .xterm *) {
   border-bottom: 1px solid var(--line);
 }
 
-/* Only the manager page has a strip, so only there do the views start below it. A project's page
-   keeps the plain `.page, .view { inset: 0 }` above — one view filling the whole page. */
+/* Only the manager page has a strip and a foot line (markets.css), so only there do the views start
+   below the one and end above the other. A project's page keeps the plain `.page, .view { inset: 0 }`
+   above — one view filling the whole page. */
 .page-manager .view {
-  top: calc(var(--page-top-inset, 0px) + var(--section-strip-height));
+  top: var(--section-strip-height);
+  bottom: var(--page-bottom-inset);
 }
 
 .section-name {
@@ -819,7 +818,6 @@ body *:not(.xterm, .xterm *) {
 .pane-name[hidden],
 .ink-strip[hidden],
 .ink-canvas[hidden],
-.manager-version[hidden],
 .manager-marker[hidden],
 .command-mark[hidden],
 .section-strip[hidden],

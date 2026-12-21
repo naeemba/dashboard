@@ -1,25 +1,24 @@
 import '@fontsource/vazirmatn/arabic-400.css';
-import '@fontsource/vazirmatn/arabic-500.css';
 import './markets.css';
 import type { DashboardBridge } from '../../shared/app/bridge';
-import { icon, iconOnlyButton, type IconName } from '../app/icons';
+import { icon, type IconName } from '../app/icons';
 import type { ThemeColour } from '../../shared/app/theme';
 import {
-  formatChange, settle, type Forecast, type Quote, type Reading, type WeatherWord,
+  formatChange, settle, type Forecast, type MarketName, type Quote, type Reading, type WeatherWord,
 } from '../../shared/markets/markets';
 import { createMarketRefresh } from './market-refresh';
 
-// The row of four cards across the top of the manager page. Each card's corner holds a refresh button,
-// reached with Tab and pressed with Enter or Space; a click leaves the keyboard where it was. The
-// manager-page refresh key presses all four. What the numbers mean is
-// markets.ts's, and when each card reads again is market-refresh.ts's.
+// The line along the foot of the manager page: the date, the Persian date, the weather, each price with
+// its 24h change, and the build. Ambient, so it takes one line and no keyboard focus: the refresh key
+// reads every source again, and the expand key (or a click) opens a second line above it with each
+// price's week, month and year and why a source failed. What the numbers mean is markets.ts's, and when
+// each source reads again is market-refresh.ts's.
 
 // Often enough for a price you glance at, rare enough to stay far inside every source's free limit.
 const REFRESH_MS = 30 * 60_000;
 
 const PERSIAN_DATE = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const GREGORIAN_WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
-const GREGORIAN_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const GREGORIAN_DATE = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const PRICE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 // markets.ts's weather words, each with the icon drawn beside the temperature. Keyed by WeatherWord, so
@@ -32,118 +31,119 @@ const WEATHER_ICONS: Record<WeatherWord, IconName> = {
 // The Persian date the way it is written in Persian: the weekday, then day, month, year — "سه‌شنبه
 // ۱۴ مهر ۱۴۰۵". ICU's fa-IR pattern runs the other way round, year first and the weekday last behind
 // a comma, so the parts are put back in order here.
-function persianDate(now: Date): { weekday: string; date: string } {
+function persianDate(now: Date): string {
   const parts = Object.fromEntries(PERSIAN_DATE.formatToParts(now).map((piece) => [piece.type, piece.value]));
-  return { weekday: parts.weekday, date: `${parts.day} ${parts.month} ${parts.year}` };
+  return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`;
 }
 
-// One card's elements, and its last good answer, kept on screen through a failed read.
-type Card<T> = {
-  title: HTMLElement; subtitle: HTMLElement; body: HTMLElement; note: HTMLElement; button: HTMLButtonElement; last: T | null;
-};
+export type MarketsView = { element: HTMLElement; refresh(): void; toggle(): void };
 
-export type MarketsView = { element: HTMLElement; refresh(): void };
+type Child = string | HTMLElement;
+// What one source draws: its piece of the foot line, and its piece of the expanded line.
+type Drawn = { line: Child[]; more: Child[] };
 
-function part(className: string, ...children: (string | HTMLElement)[]): HTMLElement {
-  const element = document.createElement('div');
+function part(className: string, ...children: Child[]): HTMLElement {
+  const element = document.createElement('span');
   element.className = className;
   element.append(...children);
   return element;
 }
 
-// One change: its span over it, coloured by which way it went.
-function stat(label: string, value: number | null): HTMLElement {
-  const figure = part('markets-stat-value', formatChange(value));
+// One change, coloured by which way it went.
+function change(value: number | null): HTMLElement {
+  const figure = part('markets-change', formatChange(value));
   if (value !== null && value !== 0) figure.classList.add(value > 0 ? 'markets-up' : 'markets-down');
-  return part('markets-stat', part('markets-stat-label', label), figure);
+  return figure;
 }
 
-function quoteParts(unit: string, quote: Quote | null): HTMLElement[] {
-  if (quote === null) return [part('markets-figure', '—')];
-  return [
-    part('markets-figure', PRICE.format(quote.price), part('markets-unit', unit)),
-    part('markets-stats', stat('24h', quote.day), stat('1w', quote.week), stat('1m', quote.month), stat('1y', quote.year)),
+function quoteParts(glyph: IconName, label: string, unit: string, quote: Quote | null): Drawn {
+  const name = [icon(glyph), part('markets-label', label)];
+  if (quote === null) return { line: [...name, '—'], more: [] };
+  return {
+    line: [...name, PRICE.format(quote.price), part('markets-unit', unit), change(quote.day)],
+    more: [part('markets-label', label), '1w', change(quote.week), '1m', change(quote.month), '1y', change(quote.year)],
+  };
+}
+
+function forecastParts(forecast: Forecast | null): Drawn {
+  if (forecast === null) return { line: [], more: [] };
+  const line: Child[] = [
+    icon(WEATHER_ICONS[forecast.condition]),
+    part('markets-label', `${Math.round(forecast.low)}° – ${Math.round(forecast.high)}°C`),
+    part('markets-place', `${forecast.condition} in ${forecast.place}`),
   ];
-}
-
-function forecastParts(forecast: Forecast | null): HTMLElement[] {
-  if (forecast === null) return [];
-  const sky = part('markets-sky', icon(WEATHER_ICONS[forecast.condition]));
-  const figure = part('markets-figure', sky, `${Math.round(forecast.low)}° – ${Math.round(forecast.high)}°C`);
-  const facts = part('markets-chips', part('markets-chip', part('markets-chip-text', `${forecast.condition} in ${forecast.place}`)));
-  if (forecast.rain !== null) facts.append(part('markets-chip markets-rain', icon('droplet'), `${forecast.rain}%`));
-  return [figure, facts];
+  if (forecast.rain !== null) line.push(icon('droplet'), `${forecast.rain}%`);
+  return { line, more: [] };
 }
 
 export function createMarketsView(bridge: DashboardBridge): MarketsView {
+  const line = part('markets-line');
+  const more = part('markets-more');
   const element = document.createElement('div');
   element.className = 'markets';
+  element.append(more, line);
+  const toggle = (): void => { element.classList.toggle('markets-open'); };
+  // A click leaves the keyboard where it was, so a waiting pane or a half-typed command still gets the
+  // next key, and then does what the expand key does.
+  element.addEventListener('mousedown', (event) => event.preventDefault());
+  element.addEventListener('click', toggle);
 
-  // The accent names a theme colour, so a card's badge follows whatever palette settings hold.
-  // aside: drawn at the far end of the head, the date card's Persian half. what: the end of the refresh
-  // button's name, "Refresh Bitcoin".
-  function card<T>(
-    glyph: IconName, accent: ThemeColour, title: string, subtitle: string, what: string, aside?: HTMLElement,
-  ): Card<T> {
-    const badge = part('markets-badge', icon(glyph));
-    // Its click is wired once the card's read exists, below.
-    const button = iconOnlyButton('markets-refresh', 'refresh', `Refresh ${what}`, () => {});
-    const parts = {
-      title: part('markets-title', title), subtitle: part('markets-subtitle', subtitle),
-      body: part('markets-body'), note: part('markets-note'), button, last: null,
+  // One source: its piece of each line, and its last good answer, kept on screen through a failed read.
+  // A failure marks the piece and says why on the expanded line, named so you know which source it was.
+  // The accent names a theme colour, so the icon follows whatever palette settings hold.
+  function source<T>(name: string, accent: ThemeColour, parts: (value: T | null) => Drawn) {
+    const item = part('markets-item');
+    item.style.setProperty('--accent', `var(--${accent})`);
+    const detail = part('markets-item');
+    line.append(item);
+    more.append(detail);
+    let last: T | null = null;
+    return {
+      item,
+      draw(reading: Reading<T>): void {
+        const settled = settle(last, reading);
+        last = settled.value;
+        const drawn = parts(last);
+        item.replaceChildren(...drawn.line);
+        item.classList.toggle('markets-failed', settled.message !== '');
+        item.title = settled.message;
+        const note = settled.message === '' ? [] : [part('markets-note', `${name}: ${settled.message}`)];
+        detail.replaceChildren(...drawn.more, ...note);
+      },
     };
-    const head = part('markets-head', badge, part('markets-heading', parts.title, parts.subtitle));
-    if (aside) head.append(aside);
-    head.append(button);
-    const box = part('markets-card', head, parts.body, parts.note);
-    box.style.setProperty('--accent', `var(--${accent})`);
-    element.append(box);
-    return parts;
   }
 
-  function draw<T>(target: Card<T>, reading: Reading<T>, parts: (value: T | null) => HTMLElement[]): void {
-    const { value, message } = settle(target.last, reading);
-    target.last = value;
-    target.body.replaceChildren(...parts(value));
-    target.note.textContent = message;
-  }
-
-  const persianWeekday = part('markets-title');
-  const persianDay = part('markets-subtitle');
-  const persian = part('markets-persian', persianWeekday, persianDay);
+  const dates = part('markets-item markets-date');
+  const persian = part('markets-item markets-persian');
   persian.dir = 'rtl';
-  const date = card<Forecast>('calendar', 'blue', '', '', 'weather', persian);
-  const quotes = [
-    { market: 'btc', card: card<Quote>('bitcoin', 'yellow', 'Bitcoin', 'BTC · USD', 'Bitcoin'), unit: 'USD' },
-    { market: 'usdt', card: card<Quote>('dollar', 'green', 'Tether', 'USDT · Toman', 'Tether'), unit: 'Toman' },
-    { market: 'gold', card: card<Quote>('coins', 'brightYellow', 'Gold', 'PAXG · USD per oz', 'gold'), unit: 'USD' },
-  ] as const;
+  line.append(dates, persian);
+  const weather = source<Forecast>('Weather', 'blue', forecastParts);
+  weather.item.classList.add('markets-weather');
+  const quotes: { market: Exclude<MarketName, 'weather'>; draw: (reading: Reading<Quote>) => void; item: HTMLElement }[] = [
+    { market: 'btc', ...source<Quote>('Bitcoin', 'yellow', (quote) => quoteParts('bitcoin', 'BTC', 'USD', quote)) },
+    { market: 'usdt', ...source<Quote>('Tether', 'green', (quote) => quoteParts('dollar', 'USDT', 'Toman', quote)) },
+    { market: 'gold', ...source<Quote>('Gold', 'brightYellow', (quote) => quoteParts('coins', 'Gold', 'USD/oz', quote)) },
+  ];
+  // Which build of the app you are looking at, there to be held up against main. vite.build-version.ts
+  // says where the number comes from.
+  line.append(part('markets-version', `v${__BUILD_VERSION__}`));
 
   function drawDate(reading: Reading<Forecast>): void {
     const now = new Date();
-    const { weekday, date: day } = persianDate(now);
-    date.title.textContent = GREGORIAN_WEEKDAY.format(now);
-    date.subtitle.textContent = GREGORIAN_DATE.format(now);
-    persianWeekday.textContent = weekday;
-    persianDay.textContent = day;
-    draw(date, reading, forecastParts);
+    dates.textContent = GREGORIAN_DATE.format(now);
+    persian.textContent = persianDate(now);
+    weather.draw(reading);
   }
 
-  // A card's read, its timer and its spinning button. The date itself needs no fetch, so the date card's
-  // read is the weather's.
-  function refresher<T>(target: Card<T>, read: () => Promise<void>): () => void {
-    const { refresh } = createMarketRefresh(read, REFRESH_MS, (busy) => target.button.classList.toggle('busy', busy));
-    // A click leaves the keyboard where it was, so a waiting pane or a half-typed command still gets
-    // the next key. Tab still reaches the button, and Enter or Space then presses it.
-    target.button.addEventListener('mousedown', (event) => event.preventDefault());
-    target.button.addEventListener('click', refresh);
-    return refresh;
+  // A source's read, its timer, and its piece dimmed while it reads. The date itself needs no fetch, so
+  // it is drawn again with the weather.
+  function refresher(item: HTMLElement, read: () => Promise<void>): () => void {
+    return createMarketRefresh(read, REFRESH_MS, (busy) => item.classList.toggle('busy', busy)).refresh;
   }
 
   const refreshes = [
-    refresher(date, () => bridge.readMarket('weather').then(drawDate)),
-    ...quotes.map(({ market, card: target, unit }) => refresher(target, () => bridge.readMarket(market)
-      .then((reading) => draw(target, reading, (quote) => quoteParts(unit, quote))))),
+    refresher(weather.item, () => bridge.readMarket('weather').then(drawDate)),
+    ...quotes.map(({ market, draw, item }) => refresher(item, () => bridge.readMarket(market).then(draw))),
   ];
 
   // The dates are there before the first answer, which can take a few seconds: a failed reading with
@@ -151,5 +151,5 @@ export function createMarketsView(bridge: DashboardBridge): MarketsView {
   const refreshAll = (): void => refreshes.forEach((refresh) => refresh());
   drawDate({ ok: false, message: '' });
   refreshAll();
-  return { element, refresh: refreshAll };
+  return { element, refresh: refreshAll, toggle };
 }
