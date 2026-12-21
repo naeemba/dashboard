@@ -1,9 +1,11 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { KnownFolders } from './known-folders';
 import { projectNamed } from './project-named';
 
 const FILE = '- name: new-crm\n  aka: [crm]\n  path: ~/Workspace/new-crm\n- name: new-shop\n  path: /shop\n- name: screensaver\n  aka: [mandala]\n  path: /screensaver\n';
-const named = (word: string, text: string | null = FILE) => projectNamed(text, 'projects.yaml', word, '/home/me');
+const KNOWN: KnownFolders = { open: ['/home/me/dashboard', '/work/api'], recent: ['/home/me/insta', '/old/api'] };
+const named = (word: string, text: string | null = FILE, known: KnownFolders = KNOWN) => projectNamed(text, 'projects.yaml', word, '/home/me', () => known);
 
 describe('projectNamed', () => {
   it('finds a project by its exact name or aka, in any case, with ~ expanded', () => {
@@ -27,8 +29,22 @@ describe('projectNamed', () => {
     expect(named('zzz')).toEqual({ ok: false, message: 'no project is called zzz; projects.yaml has new-crm, new-shop, screensaver' });
   });
 
-  it('says when the file is missing or broken', () => {
-    expect(named('crm', null)).toMatchObject({ ok: false, message: expect.stringContaining('does not exist yet') });
+  it('says when the file is broken', () => {
     expect(named('crm', '- name: a\n')).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
+  });
+
+  it('with a file, never looks among the open and recent folders', () => {
+    expect(named('dashboard', FILE, { open: ['/home/me/dashboard'], recent: [] })).toMatchObject({ ok: false, message: expect.stringContaining('no project is called dashboard') });
+  });
+
+  it('with no file, finds an open or recent folder by the name init would give it, in any case', () => {
+    expect(named('Dashboard', null)).toEqual({ ok: true, name: 'dashboard', path: '/home/me/dashboard' });
+    expect(named('insta', null)).toEqual({ ok: true, name: 'insta', path: '/home/me/insta' });
+    expect(named('api-2', null)).toEqual({ ok: true, name: 'api-2', path: '/old/api' });
+  });
+
+  it('with no file, refuses a name no open or recent folder has, naming init', () => {
+    expect(named('crm', null)).toMatchObject({ ok: false, message: expect.stringContaining('does not exist yet; "dashboard project init"') });
+    expect(named('crm', null, null)).toMatchObject({ ok: false, message: expect.stringContaining('"dashboard project init"') });
   });
 });
