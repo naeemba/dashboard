@@ -7,7 +7,8 @@ import { createAskPanel } from './chat-ask-view';
 import { createAttachments } from './chat-attachments';
 import { completion, footEffort, pressNext, screenCommand, tabFill, type ChosenEffort, type CommandRow, type Walked } from '../../shared/chat/chat-commands';
 import { foldOf, PASTE_FACES, PDF_TILE, redrawEntries, pdfTileState, type DrawnEntry } from './chat-entries';
-import { historyRows, onEdgeLine, promptHistory, recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
+import { onEdgeLine, recall, sentPrompts, stashDraft, stashedText } from '../../shared/chat/chat-history';
+import { showPromptHistory } from './chat-history-view';
 import { createCommandMenu, type MenuRow } from './chat-menu-view';
 import { fileRows, mentionAt, pickMention } from './chat-mentions';
 import { createLiveBlock } from './chat-live-view';
@@ -38,7 +39,7 @@ import { createWorkflowView } from './chat-workflow-view';
 import { runTaskCommand, stopTask, type TaskScreen } from './chat-task-commands';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { failureText } from '../../shared/errors/failure';
-import { imageOverlay, pdfOverlay, searchOverlay } from '../app/overlay';
+import { imageOverlay, pdfOverlay } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { sayHandover } from '../nvim/handover';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
@@ -581,25 +582,6 @@ export function createChatView(options: ChatViewOptions): ChatView {
     if (!seen()) bridge.notify(options.projectName, `Claude is asking: ${permissionTitle(waiting)}`, options.paneId);
   }
 
-  // The project's earlier prompts in a search sheet, as Claude Code's Ctrl+R searches them; the one
-  // picked goes in the box to edit or send, over whatever was there. This screen's own conversation
-  // comes first, from what it holds rather than read off disk again.
-  function showHistory(): void {
-    bridge.chatHistory(slot).then(async (earlier) => {
-      const prompts = promptHistory([sentPrompts(transcript.entries), ...earlier]);
-      if (prompts.length === 0) return options.onNotice('This project has no prompts sent yet.');
-      const picked = await searchOverlay({
-        name: 'chat-history', placeholder: 'Search prompts', rows: (query) => historyRows(prompts, query),
-        empty: 'No prompt matches.', glyph: () => 'claude',
-      });
-      if (picked !== undefined) {
-        prompt.value = picked;
-        prompt.dispatchEvent(new Event('input'));
-      }
-      focus();
-    }, (error: unknown) => options.onError(`Earlier prompts not listed: ${failureText(error)}`));
-  }
-
   // A new conversation, started on this screen or another: the old one leaves the screen.
   function clear(event: Extract<ChatEvent, { kind: 'reset' }>): void {
     resets++;
@@ -720,7 +702,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
       if (command === 'attachments' && !attachments.select()) options.onNotice('No image is attached to the prompt.');
       if (command === 'suggestion') acceptSuggestion();
       if (command === 'editor') editPrompt();
-      if (command === 'history') showHistory();
+      if (command === 'history') showPromptHistory(bridge, slot, sentPrompts(transcript.entries), prompt, options, focus);
       runTaskCommand(command, taskScreen);
       if (command === 'stash') {
         stashed = stashDraft(stashed, stashedText(prompt.value, draft, recalled));
