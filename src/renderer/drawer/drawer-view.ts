@@ -9,6 +9,7 @@ import { markedText, promptOverlay } from '../app/overlay';
 import { fileLook } from './file-icons';
 import { followRoster } from '../chat/chat-workers-view';
 import { SESSION_DOTS } from '../../shared/drawer/session-state';
+import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
 import type { Page } from '../app/page';
 import { isModified } from '../keys/shortcuts';
 import { matchesBinding } from '../../shared/keys/binding';
@@ -264,7 +265,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   // The sessions read again as a pane's state changes, so each dot follows its session, drawn as
   // refreshDraws says with the highlight on the same session. A failed read leaves the dots as they
   // were: the next change reads them again.
-  followRoster(ports.bridge, () => {
+  function refreshSessions(): void {
     const page = shownFor;
     if (page === null || tool !== 'sessions') return;
     const ticket = sessionLoads;
@@ -273,7 +274,11 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       sessions = next;
       draw(rowKey(rows[highlighted]));
     }, () => undefined);
-  });
+  }
+  followRoster(ports.bridge, refreshSessions);
+  // An interrupted turn sends no hook and no roster change, only a screen gone quiet, which main
+  // reads without telling the renderer: without this its dot stays yellow while the list is open.
+  setInterval(refreshSessions, WORKING_REPORT_MS);
 
   // The project's every file for the filter, on a project page's Explorer; the manager's page filters
   // the folders read so far.
