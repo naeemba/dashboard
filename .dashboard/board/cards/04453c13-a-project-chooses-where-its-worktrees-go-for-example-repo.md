@@ -1,12 +1,15 @@
 ---
 id: 04453c13-328e-4fa2-bca9-8613c698cc08
 title: A project chooses where its worktrees go, for example <repo>/.worktrees
-column: Backlog
-order: 20
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: a-project-chooses-where-its-worktrees-go-fo
+assignee: benyamin chehrazi
+agent: terminal 4
 createdAt: 2026-12-21T17:10:14.206Z
-updatedAt: 2026-12-21T17:10:14.206Z
+updatedAt: 2026-12-21T17:10:21.502Z
 ---
 
 Benyamin asked, through main-smokey-shop (2026-12-21): board ship and pane start --worktree make worktrees in a sibling folder, <repo>.worktrees/<name>. He wants smokey-shop's inside the repository, at <repo>/.worktrees/<name>.
