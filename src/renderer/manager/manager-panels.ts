@@ -2,7 +2,7 @@ import { relativeAge } from '../../shared/app/age';
 import type { ActivityEntry, ColumnCount } from './board-summary';
 import type { ManagerRow } from '../../shared/manager/manager';
 import type { Dirtiness } from './manager-reads';
-import { formatTokens, sumTotals } from '../../shared/usage/usage';
+import { formatTokens } from '../../shared/usage/usage';
 import { dirtySummary } from '../../shared/ship/worktree-rows';
 import { budgetLine, type BudgetReading } from '../../shared/manager/budget-line';
 
@@ -69,7 +69,7 @@ export function createOverview(): Overview {
       bar.style.setProperty('--cap', `${line.cap ?? 0}%`);
       bar.classList.toggle('capped', line.cap !== null);
       week.textContent = line.text;
-      fiveHours.textContent = `${formatTokens(sumTotals(rows.map((row) => row.tokens)).fiveHours)} tokens in 5h`;
+      fiveHours.textContent = `${formatTokens(rows.reduce((total, row) => total + row.tokens.fiveHours, 0))} tokens in 5h`;
       const summary = dirtySummary(paths, checked, dirty, unreadable);
       worktrees.textContent = `${paths.length} ${paths.length === 1 ? 'worktree' : 'worktrees'} · ${summary.text}`;
       worktrees.classList.toggle('attention', summary.attention);

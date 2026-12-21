@@ -1,8 +1,7 @@
 import { relativeAge } from '../../shared/app/age';
 import { BUDGET_PERCENTAGE_RANGE, type Settings } from '../../shared/settings/settings';
 import { readFlagList } from './flags';
-import { todaysCap } from '../../shared/settings/budget-cap';
-import { AHEAD_ALLOWED_MS, capGap, isOverCap, parseWeeklyReading, STALE_AFTER_MS } from '../../shared/usage/weekly-reading';
+import { capGap, STALE_AFTER_MS, weeklyVerdict } from '../../shared/usage/weekly-reading';
 
 // The `budget` noun: the 7-day usage of the Claude account against the limit set once in settings.json
 // (budget), so a long unattended loop can stop itself without the limit being restated. The limit is
@@ -61,20 +60,18 @@ export function budgetVerdict(readReading: () => string | null, budget: Settings
   if (budget.limit === 'none') return { exitCode: 0, line: MISSING_CAP.limit };
   const reading = readReading();
   if (reading === null) return { exitCode: 2, line: 'no reading: ~/.claude/usage-7d.json is missing; the statusline or a Claude screen in the app writes it' };
-  const parsed = parseWeeklyReading(reading);
-  if (parsed === null) {
+  const verdict = weeklyVerdict(reading, budget, now);
+  if (verdict.kind === 'unreadable') {
     return { exitCode: 2, line: `no reading: ~/.claude/usage-7d.json is not {"usedPercentage": <number>, "at": "<ISO time>"}` };
   }
-  const { used, at, resetsAt } = parsed;
-  if (at - now > AHEAD_ALLOWED_MS) {
+  if (verdict.kind === 'ahead') {
     return { exitCode: 2, line: 'no reading: ~/.claude/usage-7d.json is dated in the future; a clock was wrong when it was written' };
   }
-  const today = todaysCap(budget, resetsAt, now);
+  const { used, age, stale, today, over } = verdict;
   if ('missing' in today) return { exitCode: 2, line: MISSING_CAP[today.missing] };
-  const age = Math.max(0, now - at);
   const figures = `${used}% of the 7-day usage used, ${today.named}, read ${relativeAge(now - age, now)}`;
-  if (age > STALE_AFTER_MS) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since; a Claude screen in the app writes a fresh reading` };
-  return isOverCap(used, today.cap)
+  if (stale) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since; a Claude screen in the app writes a fresh reading` };
+  return over
     ? { exitCode: 1, line: `${figures}: ${overBy(used, today.cap, budget.limit === 'pace')}` }
     : { exitCode: 0, line: `${figures}: under the cap` };
 }

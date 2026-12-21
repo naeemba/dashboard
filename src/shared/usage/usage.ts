@@ -237,16 +237,6 @@ export function projectTokens(totals: Totals): string[] {
   return [totals.fiveHours, totals.week, totals.allTime].map(formatTokens);
 }
 
-// Every open project's figures added together, which is what the manager's status line prints its five
-// hours from. The same three windows, so a figure means the same thing as the column it adds up.
-export function sumTotals(totals: readonly Totals[]): Totals {
-  return totals.reduce((all, one) => ({
-    fiveHours: all.fiveHours + one.fiveHours,
-    week: all.week + one.week,
-    allTime: all.allTime + one.allTime,
-  }), NO_TOTALS);
-}
-
 // The one figure a pane prints, and the other half of the same rule: nought is printed as nothing at
 // all. Here beside projectTokens rather than at each of the three places that draw one — the first
 // draw of a manager row, the timer's redraw of it, and the status bar — because "is this figure worth
