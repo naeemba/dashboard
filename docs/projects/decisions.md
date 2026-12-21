@@ -35,7 +35,11 @@ reads it too. A folder inside the checkout gets its line in `.git/info/exclude`,
 ship's clean-checkout check refuses. Nothing is moved when the setting changes: a worktree is a
 checkout with an agent in it. So every door that finds a worktree by its folder (the leftover
 sweep, `isLinkedWorktree`, the token figures, `projectOfFolder`) asks `worktreeRoots`, the
-setting's folder and the default beside it. The project's own folder, one above it and one inside
+setting's folder and the default beside it. Only those two: the file keeps no earlier settings, so
+after a second change, or a clear, the worktrees in the folder named before are no longer found
+(the leftover sweep leaves them, the `board` command in one reads as the project's own) and are the
+user's to remove. Refusing the change while that folder holds worktrees would put git in the
+`project set` path for a rare case. The project's own folder, one above it and one inside
 `.git` are refused: the first two make every worktree of the repository under them the leftover
 sweep's, the last is git's. A global default in settings was left out: the `board` command, which
 asks `isLinkedWorktree`, reads only `projects.yaml`. (2026-12-21)

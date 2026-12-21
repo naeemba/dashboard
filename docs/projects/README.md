@@ -30,7 +30,9 @@ a folder relative to the project (`.worktrees`) or absolute (`~/` allowed), is w
 the project's worktrees, `<folder>/<name>`, in place of `<project>.worktrees/` beside it; one inside
 the project gets its line in `.git/info/exclude` (never the tracked `.gitignore`) before the first
 is made, so the checkout's status stays clean for the next ship. Worktrees made before stay where
-they are, and every door that finds one by its folder looks in both. The project itself, a folder
+they are; every door that finds one by its folder looks in the setting's folder and the default
+beside the project, so ones in a folder an earlier setting named are no longer found and are yours
+to remove. The project itself, a folder
 above it, or one inside `.git` is a problem in the file (projects-decision-3). `agents`, either of
 `memoryMaxGigabytes` and `tasksMax`, caps that project's agents over settings.json's `agents` on
 Linux, field by field; left out, or with no file or one that does not read, the settings decide

@@ -28,7 +28,8 @@ export const PROJECT_USAGE = `project — the projects in ~/.dashboard/projects.
                         worktrees or deploy away;
                         --worktrees is where new worktrees go, relative to the project (.worktrees)
                         or absolute, in place of <project>.worktrees beside it; one inside the
-                        project is added to its .git/info/exclude, and older worktrees stay put;
+                        project is added to its .git/info/exclude; older worktrees stay put, and are
+                        still found beside the project, never in a folder named before;
                         --base names the branch work is cut from, as <remote>/HEAD in the
                         project's git, for a remote whose HEAD, main or master is not it;
                         --base <remote>/<branch> also makes that remote the project's
