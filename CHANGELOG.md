@@ -1,5 +1,41 @@
 # Changelog
 
+## v2.82.0 (2026-12-21)
+
+### What's new
+
+- Manager: an opened project's pane rows sit under the wrong column headers
+- The Files view shows a PDF in Chromium's viewer instead of "This file is binary"
+- Alt+J/K move between panes again; the Claude screen walks its conversation with Alt+Up/Down
+- Manager: the market cards move to one line at the page's foot beside the version
+- Manager: one status line replaces the overview tiles, led by the week's spend against the cap
+- project open finds an open project when projects.yaml does not exist
+- Warn when node is not on the PATH the app read from the login shell
+- A card says who is working on it: the person and their agent
+- Manager: a pull request whose checks failed is a need in "Needs you"
+- Redesign the manager page
+- Manager: z snoozes a need until its state changes or an hour passes
+- Manager: each project's row becomes a fleet row of workers, cards and pull requests
+
+### What's Changed
+* Line the manager's column names up over their own cells by @naeemba in https://github.com/naeemba/dashboard/pull/684
+* Show a PDF in the Files view in Chromium's viewer by @naeemba in https://github.com/naeemba/dashboard/pull/683
+* Walk the Claude screen's conversation on Alt+Up/Down, leaving Alt+J/K to the panes by @naeemba in https://github.com/naeemba/dashboard/pull/687
+* Move the market cards to one line at the manager page's foot by @naeemba in https://github.com/naeemba/dashboard/pull/686
+* Manager: one status line replaces the overview tiles, led by the week against the budget cap by @naeemba in https://github.com/naeemba/dashboard/pull/690
+* fix(projects): find an open or recent project by name when projects.yaml does not exist by @moharnadreza in https://github.com/naeemba/dashboard/pull/681
+* Warn when node is not on the login shell's PATH by @moharnadreza in https://github.com/naeemba/dashboard/pull/682
+* updates: the status bar says a download is under way by @beny1993 in https://github.com/naeemba/dashboard/pull/685
+* A card's pull request whose checks failed is a need in Needs you by @naeemba in https://github.com/naeemba/dashboard/pull/691
+* A card says who is working it: the person and their agent by @beny1993 in https://github.com/naeemba/dashboard/pull/689
+* Snooze a Needs you row with Z until it changes or an hour passes by @naeemba in https://github.com/naeemba/dashboard/pull/692
+* Make each manager project row a fleet line by @naeemba in https://github.com/naeemba/dashboard/pull/695
+
+### New Contributors
+* @moharnadreza made their first contribution in https://github.com/naeemba/dashboard/pull/681
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.81.0...v2.82.0
+
 ## v2.81.0 (2026-12-20)
 
 ### What's new
