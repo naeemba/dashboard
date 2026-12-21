@@ -136,6 +136,8 @@ because Electron's `fs` treats an `.asar` as a folder.
 - Given Update picked, while the download runs, then the status bar says it is
   downloading and that a quit stops it, and an Escape that closes the dialog or
   a click on the bar leaves the line there.
+- Given the download running, when a job fails and its message fades, then the
+  downloading line is back on the status bar.
 - Given a download that comes down short, when it finishes, then nothing is
   unpacked and the dialog says why.
 - Given a staged build that does not carry the release's version, when Restart

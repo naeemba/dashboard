@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { errorDraft, logsStatusMessage, noticeDraft, rememberRead, type FailureRead } from './error-log';
-import { dismissClears, messageLifetime, raisesErrorBanner, type StatusKind } from './status-message';
+import { dismissClears, messageLifetime, raisesErrorBanner, writeStatus, type StatusBar, type StatusKind } from './status-message';
 import { failureNotice, whenFailureRead } from '../../shared/errors/failure';
 import { isModified } from '../keys/shortcuts';
 
@@ -13,6 +13,7 @@ export type StatusError = {
 // `stays` is for a line that says how things stand rather than what just happened — a newer release is
 // out — and is gone by the time anyone looks if it fades. A click or a bare Escape still clears it.
 // `held` stays too, and a click or Escape does not clear it either: only its owner does (dismissClears).
+// A newer message covers it for a while, and it comes back when that one goes (writeStatus).
 // `logged` is for a line main has already written to the log, so it is on record once, not twice.
 export type NoticeOptions = { stays?: boolean; held?: boolean; logged?: boolean };
 
@@ -39,8 +40,7 @@ export type NoticeOptions = { stays?: boolean; held?: boolean; logged?: boolean 
 export function createStatusError(bridge: DashboardBridge, notifies: () => boolean): StatusError {
   const element = document.createElement('span');
   element.className = 'error';
-  let errorOwner = '';
-  let held = false;
+  let bar: StatusBar = { shown: null, held: null };
   let fade: ReturnType<typeof setTimeout> | undefined;
   const logged = new Map<string, number>();
   const raised = new Map<string, number>();
@@ -51,16 +51,18 @@ export function createStatusError(bridge: DashboardBridge, notifies: () => boole
 
   // `kind` null is a line that stays until cleared.
   function draw(owner: string, message: string, kind: StatusKind | null, hold = false): void {
-    if (message === '' && errorOwner !== owner) return;
-    errorOwner = message === '' ? '' : owner;
-    held = message !== '' && hold;
-    element.textContent = message;
+    const before = bar.shown;
+    bar = writeStatus(bar, { owner, message, held: hold });
+    const shown = bar.shown;
+    if (shown === before) return;
+    element.textContent = shown?.message ?? '';
     clearTimeout(fade);
-    if (message !== '' && kind !== null) fade = setTimeout(dismiss, messageLifetime(kind, message));
+    if (shown !== null && !shown.held && kind !== null) fade = setTimeout(dismiss, messageLifetime(kind, shown.message));
   }
 
   function dismiss(): void {
-    if (dismissClears(errorOwner, held)) draw(errorOwner, '', null);
+    const shown = bar.shown;
+    if (shown !== null && dismissClears(shown.owner, shown.held)) draw(shown.owner, '', null);
   }
 
   // A clear is never logged, so the owner rule is draw's alone.

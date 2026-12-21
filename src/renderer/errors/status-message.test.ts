@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dismissClears, ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, raisesErrorBanner } from './status-message';
+import { dismissClears, ERROR_LIFETIME_MS, messageLifetime, NOTICE_LIFETIME_MS, raisesErrorBanner, writeStatus, type StatusBar } from './status-message';
 import { FAILURE_REPEAT_WINDOW_MS } from '../../shared/app/log-entry';
 
 describe('messageLifetime', () => {
@@ -35,5 +35,31 @@ describe('dismissClears', () => {
     expect(dismissClears('update', false)).toBe(true);
     expect(dismissClears('update', true)).toBe(false);
     expect(dismissClears('', false)).toBe(false);
+  });
+});
+
+describe('writeStatus', () => {
+  const downloading = { owner: 'update', message: 'Downloading Dashboard v2.81.0…', held: true };
+  const failed = { owner: 'jobs', message: 'Job failed', held: false };
+  const clear = (owner: string) => ({ owner, message: '', held: false });
+  const empty: StatusBar = { shown: null, held: null };
+
+  it('shows the held line again once a newer message clears', () => {
+    const covered = writeStatus(writeStatus(empty, downloading), failed);
+    expect(covered.shown).toBe(failed);
+    expect(writeStatus(covered, clear('jobs')).shown).toBe(downloading);
+  });
+  it('drops the held line when its owner clears or replaces it, under a newer message too', () => {
+    const covered = writeStatus(writeStatus(empty, downloading), failed);
+    const dropped = writeStatus(covered, clear('update'));
+    expect(dropped).toEqual({ shown: failed, held: null });
+    expect(writeStatus(dropped, clear('jobs')).shown).toBeNull();
+    const ready = { owner: 'update', message: 'Dashboard v2.81.0 is ready', held: false };
+    expect(writeStatus(writeStatus(empty, downloading), ready)).toEqual({ shown: ready, held: null });
+  });
+  it('leaves the bar alone when someone else clears it', () => {
+    const shown = writeStatus(empty, failed);
+    expect(writeStatus(shown, clear('board'))).toEqual(shown);
+    expect(writeStatus(shown, clear('jobs')).shown).toBeNull();
   });
 });

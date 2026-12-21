@@ -28,8 +28,23 @@ export function raisesErrorBanner(
 }
 
 // Whether a click on the bar or a bare Escape clears what it says. A held line says work is under way
-// (a release downloading) and goes only when its owner clears it or a newer message replaces it: the
-// Escape that closes its dialog must not leave the bar blank while the work runs.
+// (a release downloading) and goes only when its owner clears or replaces it: the Escape that closes
+// its dialog must not leave the bar blank while the work runs.
 export function dismissClears(owner: string, held: boolean): boolean {
   return owner !== '' && !held;
+}
+
+export type StatusLine = { owner: string; message: string; held: boolean };
+export type StatusBar = { shown: StatusLine | null; held: StatusLine | null };
+
+// The bar after `line.owner` writes `line.message`; an empty message clears. Only the owner of what is
+// shown clears it: a clean read elsewhere must not wipe another owner's failure. A held line stays under
+// a newer message and is shown again once that one clears, until its own owner clears or replaces it,
+// so a job failing mid-download does not leave the bar blank for the rest of the download.
+export function writeStatus(bar: StatusBar, line: StatusLine): StatusBar {
+  const ownHeld = bar.held?.owner === line.owner;
+  const held = line.held && line.message !== '' ? line : ownHeld ? null : bar.held;
+  if (line.message !== '') return { shown: line, held };
+  if (bar.shown?.owner !== line.owner) return { shown: bar.shown, held };
+  return { shown: held, held };
 }
