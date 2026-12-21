@@ -403,8 +403,9 @@ body *:not(.xterm, .xterm *) {
   max-width: 70ch;
 }
 
-/* A row's shape: how it lays its parts out and the space inside it. border-box so the padding comes out of the width instead of being added to
-   it, which is what a stretched `li` inside the list already does for nothing. */
+/* A row's shape: how it lays its parts out and the space inside it. border-box so the padding comes
+   out of the width instead of being added to it, which is what a stretched `li` inside the list
+   already does for nothing. */
 .manager-list li,
 .command-list li {
   display: flex;

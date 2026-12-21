@@ -1,6 +1,6 @@
 import { isRecord } from '../app/is-record';
 
-// The four cards across the top of the manager page: what each source answers, turned into what a card
+// The manager page's foot line: what each source answers, turned into what the line
 // draws. Main fetches (markets-fetch.ts) and the renderer draws (markets-view.ts); everything that could
 // be wrong about the numbers is here, where it can be tested without a network.
 

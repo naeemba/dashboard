@@ -189,7 +189,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   browserView.append(browser.element);
   // Above the views rather than inside one, so it is on screen whichever section is showing.
   const strip = createSectionStrip(options.onSection);
-  // Above the strip, and on screen whichever section is showing for the same reason the strip is.
+  // Along the page's foot, and on screen whichever section is showing for the same reason the strip is.
   const markets = createMarketsView(options.bridge);
   element.append(
     markets.element, strip.element, manager.element, cards.element, command.element,

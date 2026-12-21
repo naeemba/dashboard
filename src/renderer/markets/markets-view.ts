@@ -4,7 +4,7 @@ import type { DashboardBridge } from '../../shared/app/bridge';
 import { icon, type IconName } from '../app/icons';
 import type { ThemeColour } from '../../shared/app/theme';
 import {
-  formatChange, settle, type Forecast, type MarketName, type Quote, type Reading, type WeatherWord,
+  formatChange, settle, type Forecast, type Quote, type Reading, type WeatherWord,
 } from '../../shared/markets/markets';
 import { createMarketRefresh } from './market-refresh';
 
@@ -113,16 +113,16 @@ export function createMarketsView(bridge: DashboardBridge): MarketsView {
     };
   }
 
-  const dates = part('markets-item markets-date');
+  const dates = part('markets-item');
   const persian = part('markets-item markets-persian');
   persian.dir = 'rtl';
   line.append(dates, persian);
   const weather = source<Forecast>('Weather', 'blue', forecastParts);
   weather.item.classList.add('markets-weather');
-  const quotes: { market: Exclude<MarketName, 'weather'>; draw: (reading: Reading<Quote>) => void; item: HTMLElement }[] = [
-    { market: 'btc', ...source<Quote>('Bitcoin', 'yellow', (quote) => quoteParts('bitcoin', 'BTC', 'USD', quote)) },
-    { market: 'usdt', ...source<Quote>('Tether', 'green', (quote) => quoteParts('dollar', 'USDT', 'Toman', quote)) },
-    { market: 'gold', ...source<Quote>('Gold', 'brightYellow', (quote) => quoteParts('coins', 'Gold', 'USD/oz', quote)) },
+  const quotes = [
+    { market: 'btc' as const, ...source<Quote>('Bitcoin', 'yellow', (quote) => quoteParts('bitcoin', 'BTC', 'USD', quote)) },
+    { market: 'usdt' as const, ...source<Quote>('Tether', 'green', (quote) => quoteParts('dollar', 'USDT', 'Toman', quote)) },
+    { market: 'gold' as const, ...source<Quote>('Gold', 'brightYellow', (quote) => quoteParts('coins', 'Gold', 'USD/oz', quote)) },
   ];
   // Which build of the app you are looking at, there to be held up against main. vite.build-version.ts
   // says where the number comes from.

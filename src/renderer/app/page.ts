@@ -155,7 +155,7 @@ export type Page = {
   // them shows.
   command: CommandView | null;
   strip: SectionStrip | null;
-  // The four cards above the strip, also the manager's alone.
+  // The line along the foot, also the manager's alone.
   markets: MarketsView | null;
   // Only the manager has one: it is the app's log, not a project's.
   log: LogView | null;
