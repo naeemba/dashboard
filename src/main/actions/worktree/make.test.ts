@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bind } from '../action';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { worktreesRoot } from '../../ship/worktree-roots';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import { FETCH_RETRY_PAUSE_MS, FETCH_TIMEOUT_MS, fetchFailure, frozenInstall, installFailure, setupCommand, worktreeMake } from './make';
@@ -70,7 +70,7 @@ describe('worktree.make', () => {
   // A project whose projects.yaml says `worktrees: .worktrees`: the worktree goes inside the checkout,
   // and the exclude gets its line before the add, once.
   it('makes a worktree in the project\'s own worktrees folder, excluded in the checkout first', async () => {
-    const project = join('/code', 'api');
+    const project = resolve('/code/api');
     const root = join(project, '.worktrees');
     const fresh = maker([], undefined, 0, undefined, { root });
     const made = await fresh.make.call({ kind: 'card', projectPath: project, title: 'Fix login', cardId: 'card-1', base: { remote: 'origin', branch: 'main' } });
