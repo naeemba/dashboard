@@ -1,12 +1,13 @@
 ---
 id: 260ebb0e-45e8-41d4-9a2f-54e628a94d85
 title: "A card says who is working on it: the person and their agent"
-column: Backlog
-order: 19
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: a-card-says-who-is-working-on-it-the-person
 createdAt: 2026-12-21T14:16:35.571Z
-updatedAt: 2026-12-21T14:16:35.572Z
+updatedAt: 2026-12-21T14:16:42.174Z
 ---
 
 Benyamin asked (2026-12-21): the board is shared through the repository (naeemba and Benyamin both work it, each with their own Dashboard and agents), and nobody can see who is working which card. Add an assignee to a card:
