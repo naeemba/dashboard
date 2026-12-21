@@ -1,12 +1,14 @@
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import { app } from 'electron';
+import { homedir } from 'node:os';
+import { app, net, protocol } from 'electron';
 import type { BrowserProxy } from '../../../shared/browser/proxy';
 import type { Channels } from '../../app/channels';
 import { browserFileFolder } from '../../browser/browser-files';
 import { browserPage } from '../../browser/browser-page';
 import { browserRequests, type BrowserRequestPorts } from '../../browser/browser-requests';
 import { browserViews, type BrowserViewsMain } from '../../browser/browser-views';
+import { LOCAL_SCHEME, localFiles } from '../../browser/local-files';
 import { idleQuestion, tabClock, turnEndQuestion } from '../../browser/tab-idle';
 import { TABS_FILE, tabMemory } from '../../browser/tab-memory';
 import { replaceFile } from '../../app/replace-file';
@@ -44,9 +46,13 @@ type TabAsking = {
 const SWEEP_MS = 60_000;
 
 // `joined` is true while this screen is joined to a host: its projects' tabs are not ours to save.
-export function browserActions(table: Channels, main: BrowserViewsMain, panes: PaneLookups, asking: TabAsking, joined: () => boolean) {
+export function browserActions(table: Channels, main: Omit<BrowserViewsMain, 'localFile'>, panes: PaneLookups, asking: TabAsking, joined: () => boolean) {
+  // Before the app is ready, as Electron asks, which main.ts calls this before. Standard, so an .html
+  // file's relative addresses resolve, and fetch reaches the files beside it (local-files.ts).
+  protocol.registerSchemesAsPrivileged([{ scheme: LOCAL_SCHEME, privileges: { standard: true, supportFetchAPI: true, stream: true } }]);
+  const local = localFiles((url) => net.fetch(url), homedir());
   // A page's window that is no web page is denied before it opens (browser-views.ts).
-  const views = browserViews(main, {
+  const views = browserViews({ ...main, localFile: local.respond }, {
     opened: (projectPath, url, opener) => void open.call({ projectPath, url, opener }),
     closed: (projectPath, tab, opener) => void close.call({ projectPath, tab, opener }),
     changed: (projectPath, state) => memory.saw(projectPath, state),
@@ -81,7 +87,7 @@ export function browserActions(table: Channels, main: BrowserViewsMain, panes: P
     if (placed !== null) void memory.shown(placed.projectPath);
   };
   const ports: BrowserPorts = {
-    ...views.ports, ...page.ports, isFile, keep, place, leaving: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
+    ...views.ports, ...page.ports, isFile, serveLocal: local.serve, keep, place, leaving: memory.letGo, tellMain: asking.tellMain, mainOf: asking.mainOf,
   };
   // An agent that does not answer keeps its tab: a question is asked once and nothing closes on a timer.
   setInterval(() => {

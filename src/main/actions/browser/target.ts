@@ -3,6 +3,7 @@ import { isRefused } from '../action';
 import { heldTab } from '../../browser/browser-holds';
 import { activeTab, wholeNumber } from '../../browser/browser-tabs';
 import type { BrowserPorts } from './browser-ports';
+import type { LocalAddress } from '../../browser/address';
 import { isPaneId } from '../../../shared/panes/terminals';
 import { NO_PANE, projectInput } from '../input';
 
@@ -33,3 +34,7 @@ export function targetTab(ports: BrowserPorts, target: Target): { projectPath: s
   const found = heldTab(ports.allBrowsers(), target.pane, target.tab);
   return isRefused(found) ? found : { projectPath: found.projectPath, id: found.tab.id };
 }
+
+// The address to load: a web page's as it is, a file's once it is served.
+export const loadable = (ports: BrowserPorts, url: string | LocalAddress): Promise<string | Refused> =>
+  typeof url === 'string' ? Promise.resolve(url) : ports.serveLocal(url.local);

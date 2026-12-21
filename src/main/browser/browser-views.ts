@@ -5,6 +5,7 @@ import type { Settings } from '../../shared/settings/settings';
 import type { BrowserPorts } from '../actions/browser/browser-ports';
 import type { BrowserPagePorts } from './browser-page';
 import { isBrowsable } from './address';
+import { LOCAL_SCHEME } from './local-files';
 import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange, zoomedBounds } from './browser-tabs';
 import { pageLog, requestFailure, type PageLog } from './page-log';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -22,6 +23,8 @@ export type BrowserViewsMain = {
   keys(): Settings['keys'];
   // The settings' browser.proxy, read live: a session is given it by its first tab and on each change.
   proxy(): BrowserProxy | null;
+  // The answer to a request of LOCAL_SCHEME, a file a tab was given (local-files.ts).
+  localFile(request: Request): Promise<Response>;
 };
 
 // What browser-page.ts drives a page's content with: the DevTools protocol, the view's own size, and
@@ -69,9 +72,9 @@ export class PageTimeout extends Error {
   }
 }
 
-// The ports the views give the actions; the page's own are browser-page.ts's, and isFile is
-// browser-actions.ts's.
-type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'tellMain' | 'mainOf' | 'leaving'>;
+// The ports the views give the actions; the page's own are browser-page.ts's, and isFile and
+// serveLocal are browser-actions.ts's.
+type ViewPorts = Omit<BrowserPorts, keyof BrowserPagePorts | 'isFile' | 'serveLocal' | 'tellMain' | 'mainOf' | 'leaving'>;
 
 // The size a tab is laid out at before it was ever on screen, an agent's tab: a laptop's window.
 const UNPLACED: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 };
@@ -272,6 +275,8 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
         const browserSession = session.fromPartition(partition);
         browserSession.setPermissionRequestHandler((_contents, permission, answer) => answer(mayAsk(permission)));
         browserSession.setPermissionCheckHandler((_contents, permission) => mayAsk(permission));
+        // A file named for a tab, served from its grant: a scheme is the session's own, not the app's.
+        browserSession.protocol.handle(LOCAL_SCHEME, (request) => main.localFile(request));
         // Every failed request of the partition's tabs, to the tab that made it.
         const failed = (contentsId: number | undefined, method: string, url: string, failure: string | null) => {
           if (failure === null) return;

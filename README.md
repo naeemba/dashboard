@@ -99,7 +99,8 @@ right](docs/screenshots/terminals.png)
 - **The browser.** A web browser per project with its own sign-ins, so a site signed in once stays
   signed in for that project, with back, forward and reload buttons beside the address bar. Your
   tabs come back after a restart, the first time the project's browser is shown. Agents
-  drive the same tabs with `dashboard browser`: `open` and `go` answer once the page loads,
+  drive the same tabs with `dashboard browser`: `open` and `go` answer once the page loads, and
+  open a file too (an .html with its relative images, an image, or a folder of images as a gallery),
   refuse a load that failed with why, and with `--read` print the page too; `snapshot` lists a
   page's controls by section, iframe forms included, with the required fields still empty; `click`,
   `type` and `press` answer what changed, and `type` with no ref types into the focused element;

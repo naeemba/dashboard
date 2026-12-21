@@ -40,9 +40,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + '.dashboard/notes-ink.svg, the project\'s, or for the manager in your home directory. The switch '
     + 'key turns between them. No save key: written a moment after you stop, read only when you '
     + 'arrive. Draw with mouse, pen or touch; the keys pick tool, colour and width.',
-  browser: 'A project\'s or the manager\'s own browser: tabs, kept through a restart, an address bar with '
+  browser: 'A project\'s or the manager\'s own browser: tabs, kept through a restart, an address bar (files too) with '
     + 'back, forward and reload, and the page, signed in apart from every other. These keys work in the '
-    + 'page too; every other key is the page\'s. Up from the address walks the tabs. An agent\'s tab names '
+    + 'page too; others are the page\'s. Up from the address walks the tabs. An agent\'s tab names '
     + 'its pane; revoke takes it back.',
   files: 'A project\'s files open read only, one tab each, from Explorer, quick open or a file link on the '
     + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images and PDFs shown. Each '

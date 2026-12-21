@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { bind, isRefused } from '../actions/action';
@@ -8,7 +9,7 @@ import { settingsFilePath, writeSettingsSection } from '../settings/settings-sto
 import { failureText } from '../../shared/errors/failure';
 import { projectNamedInFile } from '../projects/project-named';
 import { askRunningApp } from '../workers/session-socket';
-import { BROWSER_REQUEST, evalRequest, OUTSIDE_PANE, parseBrowserCommand, wholeFiles, type BrowserRequest } from './browser-cli';
+import { addressWord, BROWSER_REQUEST, evalRequest, OUTSIDE_PANE, parseBrowserCommand, wholeFiles, type BrowserRequest } from './browser-cli';
 import { parseProxyCommand, shownProxy } from './proxy-cli';
 
 // `browser proxy`: settings.json's browser.proxy, read or written here, in a pane or not; a running app
@@ -69,6 +70,8 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
     command = evaluated.request;
   } else if (parsed.command.verb === 'upload') {
     command = { ...parsed.command, files: wholeFiles(parsed.command.files, homedir(), process.cwd()) };
+  } else if (parsed.command.verb === 'open' || parsed.command.verb === 'go') {
+    command = { ...parsed.command, url: addressWord(parsed.command.url, process.cwd(), existsSync) };
   } else command = parsed.command;
   if ('project' in command && command.project !== null) {
     const named = projectNamedInFile(command.project);
