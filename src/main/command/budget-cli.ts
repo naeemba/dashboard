@@ -1,8 +1,7 @@
-import { relativeAge, timeOf } from '../../shared/app/age';
-import { isRecord } from '../../shared/app/is-record';
+import { relativeAge } from '../../shared/app/age';
 import { BUDGET_PERCENTAGE_RANGE, type Settings } from '../../shared/settings/settings';
 import { readFlagList } from './flags';
-import { todaysCap } from '../../shared/settings/budget-cap';
+import { capGap, STALE_AFTER_MS, weeklyVerdict } from '../../shared/usage/weekly-reading';
 
 // The `budget` noun: the 7-day usage of the Claude account against the limit set once in settings.json
 // (budget), so a long unattended loop can stop itself without the limit being restated. The limit is
@@ -10,14 +9,6 @@ import { todaysCap } from '../../shared/settings/budget-cap';
 // The reading is ~/.claude/usage-7d.json, which the user's statusline writes each time it draws and the
 // app each time a Claude screen is measured (command-decision-6). This file holds the decisions;
 // budget-program.ts the files and the terminal.
-
-// Past this a reading says nothing about now: the file is written only while some session is on
-// screen, and a loop left overnight would otherwise read yesterday's figure as under the cap.
-export const STALE_AFTER_MS = 30 * 60_000;
-
-// A few minutes of skew between two writers on one machine is a reading from now. More is a clock that
-// was wrong when it wrote, and would otherwise count as fresh for as long as it was ahead.
-export const AHEAD_ALLOWED_MS = 5 * 60_000;
 
 export const BUDGET_USAGE = `budget — the 7-day usage of your Claude account against a limit you set once
 
@@ -55,15 +46,6 @@ export function parseBudgetCommand(commandArguments: readonly string[]): BudgetC
 
 export type BudgetVerdict = { exitCode: 0 | 1 | 2; line: string };
 
-function parsedRecord(text: string): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return isRecord(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
 // Why no cap applies, in the command's words. No limit at all answers under, before anything is read.
 const MISSING_CAP: Record<'limit' | 'cap' | 'reset', string> = {
   limit: 'no limit set: budget answers under; set one with `budget --cap <n>`, `budget --pace even` or on the settings screen',
@@ -78,31 +60,26 @@ export function budgetVerdict(readReading: () => string | null, budget: Settings
   if (budget.limit === 'none') return { exitCode: 0, line: MISSING_CAP.limit };
   const reading = readReading();
   if (reading === null) return { exitCode: 2, line: 'no reading: ~/.claude/usage-7d.json is missing; the statusline or a Claude screen in the app writes it' };
-  const stored = parsedRecord(reading);
-  const used = stored.usedPercentage;
-  const at = typeof stored.at === 'string' ? timeOf(stored.at) : undefined;
-  if (typeof used !== 'number' || !Number.isFinite(used) || at === undefined) {
+  const verdict = weeklyVerdict(reading, budget, now);
+  if (verdict.kind === 'unreadable') {
     return { exitCode: 2, line: `no reading: ~/.claude/usage-7d.json is not {"usedPercentage": <number>, "at": "<ISO time>"}` };
   }
-  if (at - now > AHEAD_ALLOWED_MS) {
+  if (verdict.kind === 'ahead') {
     return { exitCode: 2, line: 'no reading: ~/.claude/usage-7d.json is dated in the future; a clock was wrong when it was written' };
   }
-  const today = todaysCap(budget, typeof stored.resetsAt === 'string' ? timeOf(stored.resetsAt) : undefined, now);
+  const { used, age, stale, today, over } = verdict;
   if ('missing' in today) return { exitCode: 2, line: MISSING_CAP[today.missing] };
-  const age = Math.max(0, now - at);
   const figures = `${used}% of the 7-day usage used, ${today.named}, read ${relativeAge(now - age, now)}`;
-  if (age > STALE_AFTER_MS) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since; a Claude screen in the app writes a fresh reading` };
-  return used >= today.cap
+  if (stale) return { exitCode: 2, line: `${figures}: too old to say, no Claude session has reported its usage since; a Claude screen in the app writes a fresh reading` };
+  return over
     ? { exitCode: 1, line: `${figures}: ${overBy(used, today.cap, budget.limit === 'pace')}` }
     : { exitCode: 0, line: `${figures}: under the cap` };
 }
 
 // How far over the cap the usage is and the limit that lets it go, named by the flag that sets the limit
 // in force: a hold line saying only "at or over" took three raises in two hours, each one point short.
-// Over is `used >= cap`, so only a cap above the usage lets it go, never one raised by the gap alone.
 function overBy(used: number, cap: number, pace: boolean): string {
-  const gap = Number((used - cap).toFixed(1));
-  const over = gap === 0 ? 'at the cap' : `${gap} ${gap === 1 ? 'point' : 'points'} over the cap`;
+  const over = capGap(used, cap);
   // A cap is at most 100, so at 100 used no raise is accepted: only the weekly reset lets it go.
   if (used >= 100) return `${over}: the 7-day usage is spent: it lets go at the weekly reset`;
   const raise = pace ? `a pace putting today's cap above ${used}% lets it go (\`budget --pace <n>\`)` : `a cap above ${used}% lets it go (\`budget --cap <n>\`)`;

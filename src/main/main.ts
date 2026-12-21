@@ -95,6 +95,8 @@ import { capMoved, isSeeThrough, windowBackground, type Settings } from '../shar
 import { oneAtATime } from './ship/ship';
 import { runsAProgram, runsAnAgent, type PaneCommand, type PaneUse } from '../shared/panes/pane-reading';
 import { usageSweep } from './usage/usage-sweep';
+import { WEEKLY_USAGE_FILE } from './usage/weekly-usage-file';
+import { readText } from './app/missing-file';
 import { withoutPanes } from './ship/worktree-store';
 import { cardActions } from './actions/card/card-actions';
 import { worktreeKeeper } from './ship/worktree-keeper';
@@ -493,6 +495,9 @@ table.handle('markets:read', (_screen, market: unknown) => readMarket(market, se
 
 // The renderer's first read. Everything after it arrives unasked on usage:change.
 table.handle('usage:read', () => tokenUsage.latest());
+
+// The manager's status line: the reading `budget` decides by, and the limit main holds now.
+table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budget: settings.budget }));
 
 // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
 // so a crash loses at most the change you were making, or half a minute of sessions.

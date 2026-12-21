@@ -61,10 +61,22 @@ column. They are read out of Claude Code's own logs on this machine and refresh
 every half minute. A first reading with nothing saved goes through every log
 there is, so with years of them the figures can take twenty seconds to appear;
 later launches start from the counts saved last time and read only the logs
-that changed. The panes and typing do not wait for it. The four figures along the top add every
-open project up — the three windows, the week as one bar a day with its letter
-under it, and how many worktrees are out, how many of those hold uncommitted
-work, and how many git could not answer for.
+that changed. The panes and typing do not wait for it.
+
+One status line runs along the top, led by the week, the figure the fleet is
+steered by: the share of the 7-day usage that `dashboard budget` reads from
+`~/.claude/usage-7d.json`, as a bar with a mark at the cap it holds it to (the
+weekly cap, or today's pace), then the words budget prints (`41% of week ·
+weekly cap 60% · under`). The bar is green under the cap and red at or over it.
+A reading older than budget's 30 minutes turns it grey and says how old it is
+instead of a verdict (`reading 40m old`), so a bar that was green an hour ago
+never shows a stopped fleet as fine. With no limit, no cap or a pace with no
+reset time the bar is blue with no verdict, and with no reading it is gone
+(`week: no reading`). The file and the limit are read again as the page draws:
+at most every ten seconds, and every half minute on a page left alone.
+After the week: the last five hours' tokens over every open project, then how
+many worktrees are out, how many of those hold uncommitted work and how many
+git could not answer for.
 
 On Linux each pane also carries what its systemd scopes hold, in its Memory
 column (`2.1 GB`, spelled as the worktree Size column is), read every five
@@ -165,6 +177,9 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
   `manager-panels.ts`, `manager-reads.ts`, `manager-sections.ts`,
   `section-strip.ts`, `manager.css`
 - What wants you: `needs-you.ts`, `board-summary.ts`
+- The status line's week: `budget-line.ts` (bar, mark, colour and words), over
+  the reading's parse in `usage/weekly-reading.ts`, which `budget` shares;
+  main's `budget:read` hands the file and the limit over
 - Boards of every project: `cards.ts`, `cards-view.ts`
 - Command across projects: `command-view.ts`, `tasks.ts`, `task-runner.ts` (each
   project's run in its own `task-<project>-*.scope` under agents.slice on Linux,

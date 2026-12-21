@@ -84,6 +84,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   const reads = createManagerReads({
     peekBoard: (projectPath) => options.bridge.peekBoard(projectPath),
     scanWorktrees: (projectPaths) => options.bridge.scanWorktrees(projectPaths),
+    readBudget: () => options.bridge.readBudget(),
     onRead: options.onChanged,
     now: () => Date.now(),
   });

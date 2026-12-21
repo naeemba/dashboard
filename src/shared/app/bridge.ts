@@ -24,6 +24,7 @@ import type { BrowserState, BrowserVerb } from '../browser/browser';
 import type { Settings } from '../settings/settings';
 import type { TaskResult } from '../manager/tasks';
 import type { UsageSnapshot } from '../usage/usage';
+import type { BudgetReading } from '../manager/budget-line';
 import type { MemorySnapshot } from '../processes/scope-memory';
 import type { FileLink } from '../panes/links';
 import type { DispatchedWorker } from '../workers/worker-roster';
@@ -338,6 +339,8 @@ export type DashboardBridge = {
   // Code's own session logs. Read once on the way up and then pushed every half minute, the way the
   // worktree records are: the numbers move on their own while nothing on screen does.
   readUsage(): Promise<UsageSnapshot>;
+  // ~/.claude/usage-7d.json and the budget limit, for the manager's status line; asked again as it draws.
+  readBudget(): Promise<BudgetReading>;
   // One source on the manager's foot line, fetched by main. A source that failed is a failed reading,
   // not a rejection, so the line can print why.
   readMarket<K extends MarketName>(market: K): Promise<MarketsSnapshot[K]>;

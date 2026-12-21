@@ -20,7 +20,9 @@ mkdir -p "$home/.dashboard" "$home/.config/dashboard" "$home/.claude" "$demo/use
 echo '# demo' > "$home/.zshrc"
 [ -f "$HOME/.claude/.credentials.json" ] && cp "$HOME/.claude/.credentials.json" "$home/.claude/" \
   && chmod 600 "$home/.claude/.credentials.json"
-echo '{ "workers": { "cap": 2 } }' > "$home/.config/dashboard/settings.json"
+echo '{ "workers": { "cap": 2 }, "budget": { "limit": "cap", "weeklyCap": 90 } }' > "$home/.config/dashboard/settings.json"
+# A week's reading the manager's status line leads with, until a Claude screen in the demo writes its own.
+echo "{ \"usedPercentage\": 41, \"at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" }" > "$home/.claude/usage-7d.json"
 
 # board <project> "<title>" [add flags]: one card, through the board command as the app writes it.
 board_command() { (cd "$home/projects/$1" && shift && HOME="$home" node "$repo/.vite/build/board-cli-entry.js" "$@"); }

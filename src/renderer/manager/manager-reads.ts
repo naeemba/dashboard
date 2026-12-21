@@ -1,6 +1,7 @@
 import type { Board } from '../../shared/board/board';
 import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
 import { isStale } from '../../shared/app/stale';
+import type { BudgetReading } from '../../shared/manager/budget-line';
 
 // What the manager's list reads for itself, on top of the rows the renderer hands it: every open
 // project's board, for the counts and the activity, and every worktree git knows of in those projects —
@@ -17,11 +18,15 @@ export const BOARD_STALE_MS = 5_000;
 // Longer, because this one is a `git worktree list` per project and a `git status` per worktree rather
 // than a file read.
 export const DIRTY_STALE_MS = 15_000;
+// The budget reading the status line leads with: one small file and the settings main holds, so a cap
+// set on the settings screen shows by the time you are back here.
+export const BUDGET_STALE_MS = 10_000;
 
 export type ManagerReadsPorts = {
   // Null when there is nothing to count; board-store.ts's peekBoard says when.
   peekBoard(projectPath: string): Promise<Board | null>;
   scanWorktrees(projectPaths: string[]): Promise<ScannedWorktree[]>;
+  readBudget(): Promise<BudgetReading>;
   // An answer landed; the list should be drawn again.
   onRead(): void;
   now(): number;
@@ -48,6 +53,8 @@ export type ManagerReads = {
   // The last board read for this project, or undefined before the first read has landed.
   boardOf(projectPath: string): Board | undefined;
   dirtiness(): Dirtiness;
+  // Undefined before the first answer has landed.
+  budget(): BudgetReading | undefined;
   // Every worktree the last scan found in this project, recorded or not; empty before the first.
   worktreesOf(projectPath: string): readonly ScannedWorktree[];
   // Asks again for whatever is missing or old, and does nothing when nothing is due, so it is cheap
@@ -76,6 +83,9 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
   // would otherwise read `…` for up to fifteen seconds.
   let dirtyAbout = '';
   let checking = false;
+  let budget: BudgetReading | undefined;
+  let budgetAt: number | undefined;
+  let budgetReading = false;
 
   function readBoard(projectPath: string): void {
     if (reading.has(projectPath)) {
@@ -135,9 +145,27 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
       });
   }
 
+  // A read that failed keeps the last answer: the line works out the reading's age when it draws, so
+  // an answer kept too long says how old it is.
+  function readBudget(): void {
+    budgetReading = true;
+    ports.readBudget()
+      .then((answer) => {
+        const changed = JSON.stringify(answer) !== JSON.stringify(budget);
+        budget = answer;
+        if (changed) ports.onRead();
+      })
+      .catch(() => {})
+      .finally(() => {
+        budgetReading = false;
+        budgetAt = ports.now();
+      });
+  }
+
   return {
     boardOf: (projectPath) => boards.get(projectPath),
     dirtiness: () => dirtiness,
+    budget: () => budget,
     worktreesOf: (projectPath) => scanned.filter((worktree) => worktree.projectPath === projectPath),
     refresh(projectPaths, worktreePaths) {
       for (const path of [...boards.keys()]) {
@@ -149,6 +177,7 @@ export function createManagerReads(ports: ManagerReadsPorts): ManagerReads {
       for (const path of projectPaths) {
         if (!reading.has(path) && isStale(readAt.get(path), now, BOARD_STALE_MS)) readBoard(path);
       }
+      if (!budgetReading && isStale(budgetAt, now, BUDGET_STALE_MS)) readBudget();
       if (checking) return;
       const sorted = [...worktreePaths].sort();
       const about = [...projectPaths, ...sorted].join('\n');

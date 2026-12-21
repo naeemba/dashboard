@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  barHeights, dailyTotals, FIVE_HOURS, formatTokens, NO_USAGE, sumDays, paneTokens, projectTokens, ranInProject, retainFrom, snapshotOf,
-  sumTotals, TOKEN_COLUMNS, tokensOf,
+  dailyTotals, FIVE_HOURS, formatTokens, NO_USAGE, paneTokens, projectTokens, ranInProject, retainFrom, snapshotOf,
+  TOKEN_COLUMNS, tokensOf,
   totalsOf, usageDiffers, weekStart, type FileUsage,
 } from './usage';
 
@@ -129,21 +129,6 @@ describe('what a figure worth nought prints', () => {
   });
 });
 
-describe('sumTotals', () => {
-  it('adds the three windows across every open project', () => {
-    expect(sumTotals([
-      { fiveHours: 1, week: 10, allTime: 100 },
-      { fiveHours: 2, week: 20, allTime: 200 },
-    ])).toEqual({ fiveHours: 3, week: 30, allTime: 300 });
-  });
-
-  // The foot of the page is drawn before the first sweep has run and on a window with nothing open,
-  // so an empty list has to add up to noughts rather than to nothing at all.
-  it('adds nothing up to noughts', () => {
-    expect(sumTotals([])).toEqual({ fiveHours: 0, week: 0, allTime: 0 });
-  });
-});
-
 describe('snapshotOf', () => {
   const project = '/Users/sharp/work/api';
   const worktrees = '/Users/sharp/work/api.worktrees';
@@ -220,27 +205,6 @@ describe('snapshotOf days', () => {
     };
     const snapshot = snapshotOf([file], [{ path: project, worktrees: '/work/api.worktrees' }], new Map(), MONDAY_MORNING);
     expect(snapshot.days[project]).toEqual([4, 0, 0, 0, 0, 0, 0]);
-  });
-});
-
-describe('barHeights', () => {
-  it('fills the box with the busiest day and scales the rest against it', () => {
-    expect(barHeights([2, 0, 4, 1])).toEqual([0.5, 0, 1, 0.25]);
-  });
-
-  // Not a division by nought: a quiet week is seven empty bars, not seven NaN heights.
-  it('draws nothing at all for a week nothing was spent in', () => {
-    expect(barHeights([0, 0, 0])).toEqual([0, 0, 0]);
-  });
-});
-
-describe('sumDays', () => {
-  it('adds every project up day by day', () => {
-    expect(sumDays([[1, 2, 0, 0, 0, 0, 0], [3, 0, 0, 0, 0, 0, 1]])).toEqual([4, 2, 0, 0, 0, 0, 1]);
-  });
-
-  it('is a quiet week when nothing is open', () => {
-    expect(sumDays([])).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });
 

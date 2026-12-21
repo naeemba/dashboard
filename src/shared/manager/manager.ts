@@ -3,7 +3,7 @@ import { baseName } from '../app/base-name';
 import type { GitWorktree, ScannedWorktree, WorktreeSize } from '../ship/git-worktrees';
 import { terminalId } from '../panes/terminals';
 import { needKey, type Need } from './needs-you';
-import { NO_DAYS, NO_TOTALS, NO_USAGE, type Totals, type UsageSnapshot } from '../usage/usage';
+import { NO_TOTALS, NO_USAGE, type Totals, type UsageSnapshot } from '../usage/usage';
 import { isRinging, type Bell } from '../panes/waiting';
 import { orderedWorktrees } from '../ship/worktree-rows';
 import type { MemorySnapshot, PaneMemory } from '../processes/scope-memory';
@@ -176,11 +176,10 @@ export function takesAnswer(pane: PaneSummary): boolean {
   return pane.state === 'waiting';
 }
 
-// `days` is this week's spend day by day, which the row draws as a small trend. `worktrees` are the
-// ones the app made for this project's cards, newest first, the order the worktree dialog lists them in.
+// `worktrees` are the ones the app made for this project's cards, newest first, the order the worktree dialog lists them in.
 export type ManagerRow = {
   slot: number; name: string; path: string; panes: PaneSummary[]; tokens: Totals;
-  days: readonly number[]; worktrees: WorktreeEntry[];
+  worktrees: WorktreeEntry[];
 };
 
 // A pane as the page needs it. `tail` and `lastPrinted` are functions because the answer comes off a
@@ -225,7 +224,6 @@ export function managerRows(
     name: page.project.name,
     path: page.project.path,
     tokens: usage.projects[page.project.path] ?? NO_TOTALS,
-    days: usage.days[page.project.path] ?? NO_DAYS,
     worktrees: orderedWorktrees(worktrees.filter((entry) => entry.projectPath === page.project.path)),
     panes: page.panes.map((pane) => {
       const id = terminalId(page.slot, pane.index);

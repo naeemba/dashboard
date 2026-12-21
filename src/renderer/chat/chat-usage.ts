@@ -1,5 +1,6 @@
 import { relativeAge, timeOf } from '../../shared/app/age';
 import { todaysCap } from '../../shared/settings/budget-cap';
+import { isOverCap } from '../../shared/usage/weekly-reading';
 import type { Settings } from '../../shared/settings/settings';
 import { formatTokens, WEEK_DAYS, weekdayIndex, type UsageSnapshot } from '../../shared/usage/usage';
 import { baseName } from '../../shared/app/base-name';
@@ -89,7 +90,7 @@ function budgetRow(measure: ChatMeasure, budget: Settings['budget'], now: number
     return read('budget', 'Budget', today.missing === 'limit' ? 'none' : 'unknown', why);
   }
   if (sevenDay === null) return read('budget', 'Budget', 'unknown', `${today.named}, and no 7-day figure to hold it to`);
-  return read('budget', 'Budget', sevenDay.percentage >= today.cap ? 'over' : 'under', `${sevenDay.percentage}% used, ${today.named}`);
+  return read('budget', 'Budget', isOverCap(sevenDay.percentage, today.cap) ? 'over' : 'under', `${sevenDay.percentage}% used, ${today.named}`);
 }
 
 function planRows(measure: ChatMeasure, budget: Settings['budget'], now: number): UsageRow[] {

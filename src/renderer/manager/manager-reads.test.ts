@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
 import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
-import { BOARD_STALE_MS, DIRTY_STALE_MS, createManagerReads, sameDirtiness } from './manager-reads';
+import { BOARD_STALE_MS, BUDGET_STALE_MS, DIRTY_STALE_MS, createManagerReads, sameDirtiness } from './manager-reads';
+import type { BudgetReading } from '../../shared/manager/budget-line';
 import { isStale } from '../../shared/app/stale';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -20,6 +21,7 @@ function harness() {
   let now = 1_000;
   const boardReads: { path: string; answer: PromiseWithResolvers<Board | null> }[] = [];
   const dirtyChecks: PromiseWithResolvers<ScannedWorktree[]>[] = [];
+  const budgetReads: PromiseWithResolvers<BudgetReading>[] = [];
   const onRead = vi.fn();
   const reads = createManagerReads({
     peekBoard(path) {
@@ -32,10 +34,15 @@ function harness() {
       dirtyChecks.push(answer);
       return answer.promise;
     },
+    readBudget() {
+      const answer = Promise.withResolvers<BudgetReading>();
+      budgetReads.push(answer);
+      return answer.promise;
+    },
     onRead,
     now: () => now,
   });
-  return { reads, boardReads, dirtyChecks, onRead, advance: (by: number) => { now += by; } };
+  return { reads, boardReads, dirtyChecks, budgetReads, onRead, advance: (by: number) => { now += by; } };
 }
 
 describe('isStale', () => {
@@ -215,5 +222,47 @@ describe('createManagerReads', () => {
     await settle();
     reads.refresh(['/api', '/web'], []);
     expect(dirtyChecks).toHaveLength(2);
+  });
+
+  it('reads the budget once, keeps it through a failed read, and reads again once it is old', async () => {
+    const { reads, budgetReads, onRead, advance } = harness();
+    const answer: BudgetReading = { reading: '{}', budget: { limit: 'none', weeklyCap: null, dailyShare: null } };
+    reads.refresh([], []);
+    reads.refresh([], []);
+    expect(budgetReads).toHaveLength(1);
+    expect(reads.budget()).toBeUndefined();
+    budgetReads[0].resolve(answer);
+    await settle();
+    expect(reads.budget()).toEqual(answer);
+    expect(onRead).toHaveBeenCalledTimes(1);
+    advance(BUDGET_STALE_MS - 1);
+    reads.refresh([], []);
+    expect(budgetReads).toHaveLength(1);
+    advance(1);
+    reads.refresh([], []);
+    budgetReads[1].reject(new Error('EACCES'));
+    await settle();
+    expect(reads.budget()).toEqual(answer);
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  // Otherwise every read rebuilds the whole list under you to show the same line.
+  it('draws again only when the budget answers differently from the last one', async () => {
+    const { reads, budgetReads, onRead, advance } = harness();
+    const answer = (reading: string): BudgetReading => ({ reading, budget: { limit: 'none', weeklyCap: null, dailyShare: null } });
+    reads.refresh([], []);
+    budgetReads[0].resolve(answer('{}'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(1);
+    advance(BUDGET_STALE_MS);
+    reads.refresh([], []);
+    budgetReads[1].resolve(answer('{}'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(1);
+    advance(BUDGET_STALE_MS);
+    reads.refresh([], []);
+    budgetReads[2].resolve(answer('{"usedPercentage":1}'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(2);
   });
 });

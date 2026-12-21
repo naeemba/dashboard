@@ -86,6 +86,7 @@ const bridge: DashboardBridge = {
   onTaskUpdate: (listener) =>
     ipcRenderer.on('task:update', (_event, result) => listener(result)),
   readUsage: () => ipcRenderer.invoke('usage:read'),
+  readBudget: () => ipcRenderer.invoke('budget:read'),
   readMarket: (market) => ipcRenderer.invoke('markets:read', market),
   onUsageChange: (listener) =>
     ipcRenderer.on('usage:change', (_event, usage) => listener(usage)),
