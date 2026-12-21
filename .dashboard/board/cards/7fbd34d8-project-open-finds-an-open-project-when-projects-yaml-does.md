@@ -1,13 +1,14 @@
 ---
 id: 7fbd34d8-b2b9-4e82-9206-7b07902dfcaf
 title: project open finds an open project when projects.yaml does not exist
-column: Doing
-order: 1
+column: Review
+order: 0
 priority: medium
 parent: null
 branch: project-open-finds-an-open-project-when-pro
+pullRequest: 681
 createdAt: 2026-12-21T12:16:02.566Z
-updatedAt: 2026-12-21T12:40:17.605Z
+updatedAt: 2026-12-21T13:02:06.469Z
 ---
 
 Size S.
@@ -27,3 +28,7 @@ Flow: failing test first and check it bites; tiny one-line commits `type(scope):
 <!-- comment 2026-12-21T12:19:04.450Z -->
 
 Ticket for the 2026-12-21 project open incident; flow per the user's feature workflow, size S.
+
+<!-- comment 2026-12-21T13:02:06.419Z -->
+
+Pull request #681 opened: fix(projects): find an open or recent project by name when projects.yaml does not exist https://github.com/naeemba/dashboard/pull/681
