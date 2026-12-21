@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { describeProject, initialPaths, NO_APP_DATA_MESSAGE, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand } from './project-cli';
+import { describeProject, NO_APP_DATA_MESSAGE, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand } from './project-cli';
 import type { KnownFolders } from './known-folders';
+import { initialPaths } from './projects-first';
 import { readProjects } from './projects-file';
 
 const FILE = '- name: new-crm\n  aka: [crm]\n  path: /crm\n- name: screensaver\n  aka: [mandala]\n  path: /screensaver\n';
@@ -55,6 +56,13 @@ describe('project open, close and focus', () => {
   // A fuzzy match would close a project you did not name. The refusal is projectNamed's.
   it('refuses a word that only comes close, naming what it came close to', () => {
     expect(run(['close', 'cr'])).toEqual({ ok: false, message: 'no project is called cr; it could be new-crm, screensaver' });
+  });
+
+  // A new install has no projects.yaml until init runs; its open projects are still found by name.
+  it('with no file, asks the app for an open project by its folder name, and refuses one nobody has open', () => {
+    const open = () => ({ open: ['/home/me/notes'], recent: [] });
+    expect(run(['open', 'notes'], null, open)).toEqual({ ok: true, ask: [PROJECT_REQUEST, 'open', '/home/me/notes', 'notes'] });
+    expect(run(['open', 'crm'], null, open)).toEqual({ ok: false, message: 'projects.yaml does not exist yet; "dashboard project init" writes a first one from the open and recent projects' });
   });
 });
 

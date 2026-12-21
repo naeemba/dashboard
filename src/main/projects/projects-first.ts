@@ -42,6 +42,11 @@ export function uniqueName(folder: string, taken: Set<string>): string {
   return name;
 }
 
+// The order init lists the known folders in: the open ones first, then the recent ones.
+export function initialPaths(folders: { open: string[]; recent: string[] }): string[] {
+  return [...folders.open, ...folders.recent];
+}
+
 // Each folder once, in the order given, each under a name of its own: the names init writes, and the
 // ones a project is found by while there is no file to write them in.
 export function namedFolders(folders: readonly string[]): { name: string; path: string }[] {
