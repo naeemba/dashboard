@@ -56,6 +56,8 @@ right](docs/screenshots/terminals.png)
   (`agents` in the settings), so one that runs away is killed alone and main is told why. A turn
   whose model request has had no answer for 15 minutes is interrupted and resumed. Work in another
   project goes to that project's main: `project open <name>` names it, and main sends it the task.
+  Before `dashboard project init` writes `~/.dashboard/projects.yaml`, a project open or recent
+  in the app is named by its folder.
   [Workers](docs/workers/README.md), [Processes](docs/processes/README.md)
 - **Jobs.** Every whole test suite, build, typecheck or lint an agent would run goes through one
   queue for the machine: a hook stops it in the agent's own call, `dashboard job run -- '<command>'`

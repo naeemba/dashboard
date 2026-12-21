@@ -3,7 +3,8 @@ import { baseName } from '../../shared/app/base-name';
 import { readFlagList } from '../command/flags';
 import { wholePath } from '../app/whole-path';
 import { projectNamed } from './project-named';
-import { firstProjectsFile } from './projects-first';
+import { firstProjectsFile, initialPaths } from './projects-first';
+import type { KnownFolders } from './known-folders';
 import { findProjects, projectsListed, type Project } from './projects-file';
 import { realPath as realFolder } from '../app/real-path';
 import { addProject, CLEARABLE, removeProject, type Clearable, setProject, type DeployChange, type ProjectChange, type ProjectsWrite } from './projects-write';
@@ -54,14 +55,11 @@ export type ProjectAnswer =
   | { ok: false; message: string }
   | { ok: true; ask: string[] };
 
-// The folders the app had open at its last save and has opened, each one still there; null when the
-// app's userData folder, where it keeps them, does not exist: the app has never run as this user.
-export type KnownFolders = { open: string[]; recent: string[] } | null;
-
 export const NO_APP_DATA_MESSAGE = 'init reads the open and recent projects from the app\'s userData folder, which does not exist yet; open the app once first';
 
-// `text` is the file's contents, or null when there is no file. `knownFolders` is init's and list's,
-// asked for only once nothing refuses. `home` is what a leading ~ means, to every verb that reads a path.
+// `text` is the file's contents, or null when there is no file. `knownFolders` is the app's open and
+// recent folders, for init, list, and finding a name while there is no file; asked for only once
+// nothing refuses. `home` is what a leading ~ means, to every verb that reads a path.
 // `realPath` is where a folder really is, for add to find a folder listed under another path.
 export function runProjectCommand(
   commandArguments: readonly string[], text: string | null, filePath: string, knownFolders: () => KnownFolders, home: string,
@@ -69,7 +67,7 @@ export function runProjectCommand(
 ): ProjectAnswer {
   const [verb, ...rest] = commandArguments;
   if (verb === 'init') return projectInit(rest, text, knownFolders, home, filePath);
-  if (verb === 'add' || verb === 'set' || verb === 'remove') return projectEdit(verb, rest, text, filePath, home, realPath);
+  if (verb === 'add' || verb === 'set' || verb === 'remove') return projectEdit(verb, rest, text, filePath, home, realPath, knownFolders);
   if (verb === undefined || (verb !== 'list' && verb !== 'find' && !APP_VERBS.includes(verb))) {
     return { ok: false, message: verb === undefined ? PROJECT_USAGE : `no such command: ${verb}\n\n${PROJECT_USAGE}` };
   }
@@ -78,7 +76,7 @@ export function runProjectCommand(
   if (verb === 'list' && rest.length > 0) return { ok: false, message: `list takes no words\n\n${PROJECT_USAGE}` };
 
   if (APP_VERBS.includes(verb)) {
-    const named = projectNamed(text, filePath, word, home);
+    const named = projectNamed(text, filePath, word, home, knownFolders);
     return named.ok ? { ok: true, ask: [PROJECT_REQUEST, verb, named.path, named.name] } : named;
   }
 
@@ -91,11 +89,6 @@ export function runProjectCommand(
   const projects = findProjects(listed.projects, word);
   if (projects.length === 0) return { ok: false, message: `no project matches ${word}` };
   return { ok: true, output: projects.map(describeProject).join('\n\n') };
-}
-
-// The order init lists the known folders in: the open ones first, then the recent ones.
-export function initialPaths(folders: { open: string[]; recent: string[] }): string[] {
-  return [...folders.open, ...folders.recent];
 }
 
 // `project init`, the one verb that writes: what it writes, given the words after init and the file's
@@ -155,7 +148,7 @@ function projectChange(flags: readonly [string, string][]): ProjectChange | stri
 // is what projects-write.ts answers; nothing is written when it refuses.
 function projectEdit(
   verb: 'add' | 'set' | 'remove', words: readonly string[], text: string | null, filePath: string, home: string,
-  realPath: (folder: string) => string,
+  realPath: (folder: string) => string, knownFolders: () => KnownFolders,
 ): ProjectAnswer {
   const [target, ...flagWords] = words;
   if (target === undefined || target.startsWith('--')) return { ok: false, message: `${verb} takes ${verb === 'add' ? 'a folder' : 'a name'} first\n\n${PROJECT_USAGE}` };
@@ -168,7 +161,7 @@ function projectEdit(
   let base: ProjectBase | undefined;
   if (value !== undefined) {
     if (value === '') return { ok: false, message: '--base needs a branch name' };
-    const named = projectNamed(text, filePath, target, home);
+    const named = projectNamed(text, filePath, target, home, knownFolders);
     if (!named.ok) return named;
     base = { folder: named.path, value };
     if (fileFlags.length === 0) return { ok: true, output: '', base };

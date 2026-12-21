@@ -27,3 +27,5 @@ One line per merged change: date and why.
 - 2026-12-19 — `project set --base <remote>/<branch>` also makes that remote the project's: one
   whose work lives on `gitlab` beside a dead `github-deprecated` could not pick it, so every ship
   fetched the dead remote and cut its worktree from a stale base
+- 2026-12-21 — With no projects.yaml, `project open` and the other doors by name find an open
+  or recent project by its folder's name: a new install refused every name until `project init`

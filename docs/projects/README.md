@@ -45,16 +45,19 @@ reads and is dropped (processes-decision-11). `bumpVersion`, `autoMerge`, `workt
 | `project focus <name>` | `switched to <name>`: the window comes to the front on that project's page, at its main pane |
 
 `open`, `close` and `focus` take a name or an aka exactly, in any case; a word that
-only comes close is refused with what it came close to. The path's leading `~`
-is the home folder, and a path neither absolute nor under `~` is refused, here and
-for `pane claim --project`. Close asks no question: the command has nobody at the
-keyboard to answer one, so an unsaved buffer in the project's editor, which
-the refusal never reads, goes with the rest. All three reach the app over the
-`pane` noun's socket, from a pane or any terminal, and start the app when none
-answers ([command](../command/README.md)). A page
-restored while its folder was gone is not open: `open` revives it once the
-folder is back, as the picker does. A project is found by its real path, so a
-folder opened through a symlink is the same project as its projects.yaml entry.
+only comes close is refused with what it came close to. With no file yet, a
+project open or recent in the app is found by the name `init` would write for its
+folder, in any case and with no aka, and `set <name> --base` finds it the same way; a word none has
+is refused with the missing file's message, naming `dashboard project init` (projects-decision-2).
+`board --project`, `browser --project` and `pane claim --project` find a project the same way. The
+path's leading `~` is the home folder, and a path neither absolute nor under `~` is refused, here
+and for `pane claim --project`. Close asks no question: the command has nobody at the keyboard to
+answer one, so an unsaved buffer in the project's editor, which the refusal never reads, goes with
+the rest. All three reach the app over the `pane` noun's socket, from a pane or any terminal, and
+start the app when none answers ([command](../command/README.md)). A page restored while its folder
+was gone is not open: `open` revives it once the folder is back, as the picker does. A project is
+found by its real path, so a folder opened through a symlink is the same project as its
+projects.yaml entry.
 
 `init` reads the app's own `session.json` (the projects open at its last save)
 and `recents.json` from its userData folder (the one pane shells carry as
@@ -62,7 +65,9 @@ and `recents.json` from its userData folder (the one pane shells carry as
 still there, writes a path under home from `~`, and names a second folder with
 the same name `-2`. Before the app has ever run there is no such folder, and it
 refuses and writes nothing, so a later run is not blocked by an empty file.
-`list` reads the same `session.json` for what is open and never starts the app.
+`list` reads the same `session.json` for what is open and never starts the app,
+and with no file so do `open`, `close`, `focus` and `set --base`, with
+`recents.json`.
 
 `add`, `set` and `remove` edit the file in place: comments, blank lines and the
 order of the entries stay as they were, and the new text is read back by the
@@ -177,6 +182,7 @@ Folders: `src/main/projects/`.
 
 - The file: `projects-file.ts` (also reads it from disk), `projects-file.test.ts`
 - The project a word names: `project-named.ts`, `project-named.test.ts`
+- The open and recent folders the app knows: `known-folders.ts`
 - The first file `init` writes: `projects-first.ts`, `projects-first.test.ts`
 - Every later write — add, set, remove and the app's append:
   `projects-write.ts`, `projects-write.test.ts`
@@ -195,8 +201,14 @@ Folders: `src/main/projects/`.
   `projects.yaml:4:`, and it exits 1.
 - Given two projects that share a name or aka, when any verb runs, then the
   second one's line is named as the problem.
-- Given no `~/.dashboard/projects.yaml`, when `list` or `find` runs, then it
-  says the file does not exist yet, names `dashboard project init`, and exits 1.
+- Given no `~/.dashboard/projects.yaml` and no project open, when `list` or
+  `find` runs, then it says the file does not exist yet, names
+  `dashboard project init`, and exits 1.
+- Given no `~/.dashboard/projects.yaml` and `~/ghq/dashboard` open, when
+  `dashboard project open dashboard` runs, then it opens that project the way it
+  would were the file to list it; `dashboard project open crm`, which nothing
+  open or recent is called, says the file does not exist yet and names
+  `dashboard project init`.
 - Given no `~/.dashboard/projects.yaml` and two projects open, when
   `dashboard project init` runs, then the file lists those two and every recent project still on
   disk, and `project list` reads it.

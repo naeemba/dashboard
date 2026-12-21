@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { describeProject, initialPaths, NO_APP_DATA_MESSAGE, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand, type KnownFolders } from './project-cli';
+import { describeProject, NO_APP_DATA_MESSAGE, PROJECT_REQUEST, PROJECT_USAGE, runProjectCommand } from './project-cli';
+import type { KnownFolders } from './known-folders';
+import { initialPaths } from './projects-first';
 import { readProjects } from './projects-file';
 
 const FILE = '- name: new-crm\n  aka: [crm]\n  path: /crm\n- name: screensaver\n  aka: [mandala]\n  path: /screensaver\n';
@@ -55,6 +57,13 @@ describe('project open, close and focus', () => {
   it('refuses a word that only comes close, naming what it came close to', () => {
     expect(run(['close', 'cr'])).toEqual({ ok: false, message: 'no project is called cr; it could be new-crm, screensaver' });
   });
+
+  // A new install has no projects.yaml until init runs; its open projects are still found by name.
+  it('with no file, asks the app for an open project by its folder name, and refuses one nobody has open', () => {
+    const open = () => ({ open: ['/home/me/notes'], recent: [] });
+    expect(run(['open', 'notes'], null, open)).toEqual({ ok: true, ask: [PROJECT_REQUEST, 'open', '/home/me/notes', 'notes'] });
+    expect(run(['open', 'crm'], null, open)).toEqual({ ok: false, message: 'projects.yaml does not exist yet; "dashboard project init" writes a first one from the open and recent projects' });
+  });
 });
 
 describe('project init', () => {
@@ -100,6 +109,7 @@ describe('project add, set and remove', () => {
     expect(edit(['set', 'crm', '--site', 'x', '--base', 'develop'])).toMatchObject({ ok: true, output: 'changed new-crm in projects.yaml', file: expect.stringContaining('site: x'), base: { folder: '/crm', value: 'develop' } });
     expect(edit(['set', 'crm', '--base', ' '])).toEqual({ ok: false, message: '--base needs a branch name' });
     expect(edit(['set', 'nobody', '--base', 'develop'])).toMatchObject({ ok: false, message: expect.stringContaining('no project is called nobody') });
+    expect(run(['set', 'notes', '--base', 'main'], null, () => ({ open: ['/home/me/notes'], recent: [] }))).toEqual({ ok: true, output: '', base: { folder: '/home/me/notes', value: 'main' } });
   });
 
   it('refuses a set with nothing to set and flags it does not take', () => {
