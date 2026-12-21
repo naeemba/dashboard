@@ -1,0 +1,14 @@
+---
+id: fd39d82b-02c2-48f3-91ab-41ee4c8d430e
+title: "Manager: each project's row becomes a fleet row of workers, cards and pull requests"
+column: Todo
+order: 10
+priority: medium
+parent: null
+createdAt: 2026-12-21T13:21:16.765Z
+updatedAt: 2026-12-21T13:21:16.766Z
+---
+
+Card 6 of the manager redesign (research on card a6f82c29, concepts A/B mockups there).
+
+Want: each project's row reads at a glance: workers by state (working, paused, asking, idle) as glyphs, Todo/Doing/Review card counts, its open pull requests with their check glyphs, 5-hour tokens, and the age and kind of its last event. Seven projects fit in seven lines. Enter and the existing open/close of a project's panes keep working; arrows walk it as today (conventions-rule-1). The counts and glyph choice in a shared module with a test (workflow-rule-2). Screenshots via scripts/performance/screenshot.mjs. Docs: docs/manager/README.md.
