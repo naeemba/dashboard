@@ -1,4 +1,4 @@
-import { NO_NOTICES, noticeText, stepNotices, type NoticeState, type Standing } from '../../shared/panes/needs-notice';
+import { NO_NOTICES, noticeText, stepNotices, type NoticeState, type Standing } from './needs-notice';
 
 // The notice at the right end of the title row naming the newest pane that needs you, and the short
 // sound when one starts to. needs-notice.ts decides both; this draws the answer and plays it.

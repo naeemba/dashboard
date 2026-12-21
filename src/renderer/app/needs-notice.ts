@@ -1,4 +1,4 @@
-import type { NeedOfYou } from './waiting';
+import type { NeedOfYou } from '../../shared/panes/waiting';
 
 // The notice at the top right of the title row and its sound: which panes it names, and when it is new
 // enough to play. It is drawn from what every redraw already knows (needOf, through the renderer), not

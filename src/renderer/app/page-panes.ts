@@ -1,6 +1,6 @@
 import { MAIN_INDEX, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
 import { mostPressing, needOf, questionBell } from '../../shared/panes/waiting';
-import { needSaying, type Standing } from '../../shared/panes/needs-notice';
+import { needSaying, type Standing } from './needs-notice';
 import { isProjectPage, type ManagerPane } from '../../shared/manager/manager';
 import type { Tab } from './chrome-bars';
 import { screenReading } from '../manager/pane-reading';
