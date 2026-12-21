@@ -10,7 +10,7 @@ pullRequest: 698
 assignee: benyamin chehrazi
 agent: terminal 6
 createdAt: 2026-12-21T13:42:41.696Z
-updatedAt: 2026-12-21T22:47:01.025Z
+updatedAt: 2026-12-21T22:47:05.140Z
 finishedAt: 2026-12-21T22:47:01.025Z
 ---
 
@@ -31,5 +31,9 @@ Benyamin added (2026-12-21): a session that is gone (its pane closed, its card D
 Pull request #698 opened: Sessions in the drawer show each session's state as a coloured dot https://github.com/naeemba/dashboard/pull/698
 
 <!-- comment 2026-12-21T22:47:00.959Z -->
+
+Pull request #698 merged: Sessions in the drawer show each session's state as a coloured dot https://github.com/naeemba/dashboard/pull/698
+
+<!-- comment 2026-12-21T22:47:05.006Z -->
 
 Pull request #698 merged: Sessions in the drawer show each session's state as a coloured dot https://github.com/naeemba/dashboard/pull/698
