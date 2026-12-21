@@ -1,4 +1,4 @@
-import { NO_NOTICES, askingTop, noticeText, noticeTop, stepNotices, type NoticeState, type Standing } from './needs-notice';
+import { NO_NOTICES, askingTop, noticeText, noticeTop, stepNotices, type Notice, type NoticeState, type Standing } from './needs-notice';
 
 // The notice at the right end of the title row naming a pane that needs you, and the short
 // sound when one starts to. needs-notice.ts decides both; this draws the answer and plays it.
@@ -34,7 +34,7 @@ export function createNeedsNotice(ports: NeedsNoticePorts): NeedsNotice {
   element.hidden = true;
   let state: NoticeState = NO_NOTICES;
 
-  function goTo(top: { paneId: string } | undefined): boolean {
+  function goTo(top: Notice | undefined): boolean {
     if (top === undefined) return false;
     ports.goTo(top.paneId);
     return true;
