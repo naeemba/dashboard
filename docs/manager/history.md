@@ -47,3 +47,5 @@ One line per merged change: date and why.
 - 2026-12-21 — One status line replaced the four overview tiles, led by the
   week against the budget cap, the figure the fleet is steered by; a stale
   reading says its age rather than showing green
+- 2026-12-21 — A card's pull request whose checks failed is listed in Needs
+  you, so red CI is seen from the manager without opening each board

@@ -4,17 +4,20 @@ import {
 } from '../board/board';
 import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSummary } from './manager';
 import type { WorktreeEntry } from '../app/bridge';
+import type { PullRequestShown } from '../board/pull-request-status';
 
 // Everything across the open projects that is waiting on you, as one list. The manager's rows say what
 // every project is doing; this says what to do next, so it is the first thing on the page and the
 // thing the next-item key walks.
 
-export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover';
+export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover' | 'failed';
 
-// Where Enter on the item takes you: a pane, or a card on its project's board.
+// Where Enter on the item takes you: a pane, a card on its project's board, or a card's pull request:
+// the pane working the card when one does, else the pull request's page.
 export type NeedTarget =
   | { kind: 'pane'; index: number }
-  | { kind: 'card'; cardId: string };
+  | { kind: 'card'; cardId: string }
+  | { kind: 'pull-request'; cardId: string; url: string; pane: number | null };
 
 export type Need = {
   kind: NeedKind;
@@ -40,6 +43,7 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   stalled: 'agent gone quiet',
   review: 'in Review, no review running',
   leftover: 'Done or Cancelled, uncommitted work left',
+  failed: 'checks failed',
 };
 
 function columnCards(board: Board | undefined, name: string): Card[] {
@@ -96,6 +100,8 @@ function worktreeNeeds(
   });
 }
 
+const cardSubject = (card: Card) => (card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`);
+
 // A card sits in Review while an agent reviews its pull request and merges it. This lists the ones in
 // Review that no pane on this machine is reviewing.
 function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Need[] {
@@ -103,10 +109,32 @@ function reviewNeeds(row: ManagerRow, base: Base, board: Board | undefined): Nee
   return columnCards(board, REVIEW_COLUMN).filter((card) => !reviewing.has(card.id)).map((card) => ({
     ...base,
     kind: 'review',
-    subject: card.pullRequest === undefined ? card.title : `${pullRequestLabel(card.pullRequest)} ${card.title}`,
+    subject: cardSubject(card),
     since: timeOf(card.updatedAt) ?? 0,
     target: { kind: 'card', cardId: card.id },
   }));
+}
+
+// A card's pull request whose checks failed, by what the pull request sweep last heard of its branch,
+// so it leaves once they pass, run again, or the pull request closes. A ready one is no need: main
+// lands those. A Done or Cancelled card is left off: the sweep stops asking about it, and its red
+// would never clear.
+function failedChecksNeeds(
+  row: ManagerRow, base: Base, board: Board | undefined, pulls: Readonly<Record<string, PullRequestShown>>,
+): Need[] {
+  const open = board?.columns.flatMap((column, index) => (isFinishedColumn(board, index) ? [] : column.cards)) ?? [];
+  return open.flatMap((card): Need[] => {
+    const pull = card.branch === undefined ? undefined : pulls[card.branch];
+    if (pull?.status !== 'failed' || pull.url === null) return [];
+    const working = row.worktrees.find((entry) => entry.cardId === card.id && entry.pane !== null);
+    return [{
+      ...base,
+      kind: 'failed',
+      subject: cardSubject(card),
+      since: pull.since ?? timeOf(card.updatedAt) ?? 0,
+      target: { kind: 'pull-request', cardId: card.id, url: pull.url, pane: working?.pane ?? null },
+    }];
+  });
 }
 
 // Oldest first: the thing that has waited longest is the one to do next. A stable sort, so two items
@@ -115,11 +143,15 @@ export function needsYou(
   rows: readonly ManagerRow[],
   boardOf: (projectPath: string) => Board | undefined,
   dirty: ReadonlySet<string>,
+  pullRequestsOf: (projectPath: string) => Readonly<Record<string, PullRequestShown>>,
 ): Need[] {
   return rows.flatMap((row) => {
     const board = boardOf(row.path);
     const base = { slot: row.slot, project: row.name, projectPath: row.path };
-    return [...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(row, base, board)];
+    return [
+      ...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(row, base, board),
+      ...failedChecksNeeds(row, base, board, pullRequestsOf(row.path)),
+    ];
   }).sort((first, second) => first.since - second.since);
 }
 

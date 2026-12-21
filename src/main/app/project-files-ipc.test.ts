@@ -16,7 +16,10 @@ function wired() {
   const changes = { seen: () => undefined, wrote: (_path: string, _board: unknown, write: () => void) => write() } as unknown as BoardChanges;
   const synced: string[] = [];
   const boardSync = { sync: async (path: string) => { synced.push(path); } };
-  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, () => ({ card: { status: 'approved', url: null } }));
+  registerProjectFiles(table, boards, changes, boardSync, (screen, channel, changed) => told.push([screen, channel, changed]), () => undefined, {
+    of: () => ({ card: { status: 'approved', url: null } }),
+    ofProject: () => ({ 'fix-login': { status: 'failed', url: null } }),
+  });
   return { table, told, synced, projectPath };
 }
 
@@ -29,9 +32,10 @@ describe('registerProjectFiles', () => {
     expect(told).toEqual([['couch', 'board:change', projectPath]]);
   });
 
-  it('reads the board with its cards\' pull request glyphs', async () => {
+  it('reads the board with its cards\' pull request glyphs, and a project\'s by branch for Needs you', async () => {
     const { table, projectPath } = wired();
     expect(await table.invoke('local', 'board:read', [projectPath])).toMatchObject({ pullRequests: { card: { status: 'approved', url: null } } });
+    expect(await table.invoke('local', 'board:pull-requests', [projectPath])).toEqual({ 'fix-login': { status: 'failed', url: null } });
   });
 
   it('sends a board the screen wrote to origin behind the write', async () => {

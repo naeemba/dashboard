@@ -62,17 +62,20 @@ export type PullRequestStatuses = {
   // Each card's glyph and address by id, for board:read. A card whose merge is on it is merged without
   // asking, which is how it still says so after a restart: it is never asked about again (followedBranch).
   of(projectPath: string, board: Board): Record<string, PullRequestShown>;
+  // Each of the project's branches by name, for the manager's Needs you, which has the board already.
+  ofProject(projectPath: string): Record<string, PullRequestShown>;
 };
 
 // ponytail: a card that leaves the followed set (Cancelled, a day in Done) keeps its last glyph until
 // the app restarts; forget on leaving if a stale one ever misleads.
-export function pullRequestStatuses(): PullRequestStatuses {
+export function pullRequestStatuses(now = Date.now): PullRequestStatuses {
   const known = new Map<string, PullRequestShown | null>();
   const key = (projectPath: string, branch: string) => `${projectPath}\0${branch}`;
   return {
     record(projectPath, branch, pull) {
       const before = known.get(key(projectPath, branch)) ?? null;
-      known.set(key(projectPath, branch), pull);
+      const since = before !== null && before.status === pull?.status ? before.since : now();
+      known.set(key(projectPath, branch), pull && { ...pull, since });
       return before?.status !== pull?.status || before?.url !== pull?.url;
     },
     of(projectPath, board) {
@@ -81,6 +84,14 @@ export function pullRequestStatuses(): PullRequestStatuses {
         const pull = card.branch === undefined ? null : known.get(key(projectPath, card.branch)) ?? null;
         if (merged(card)) shown[card.id] = { status: 'merged', url: pull?.url ?? null };
         else if (pull) shown[card.id] = pull;
+      }
+      return shown;
+    },
+    ofProject(projectPath) {
+      const prefix = key(projectPath, '');
+      const shown: Record<string, PullRequestShown> = {};
+      for (const [each, pull] of known) {
+        if (pull && each.startsWith(prefix)) shown[each.slice(prefix.length)] = pull;
       }
       return shown;
     },

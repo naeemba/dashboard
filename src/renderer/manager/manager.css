@@ -238,7 +238,8 @@
   color: var(--yellow);
 }
 
-.manager-need-exited .manager-need-what {
+.manager-need-exited .manager-need-what,
+.manager-need-failed .manager-need-what {
   color: var(--red);
 }
 

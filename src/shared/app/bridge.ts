@@ -271,6 +271,8 @@ export type DashboardBridge = {
   // A read that changes nothing on disk, for the manager's counts: null when there is nothing to
   // count. board-store.ts says why the manager may not use readBoard.
   peekBoard(projectPath: string): Promise<Board | null>;
+  // What main last heard of each of the project's pull requests, by branch, for Needs you.
+  peekPullRequests(projectPath: string): Promise<Record<string, PullRequestShown>>;
   // `base` is the board this screen last read or wrote; main replays the change from it to `board`
   // onto the file as it is now. Answers with what it wrote when that is not `board`, else null.
   writeBoard(projectPath: string, base: Board, board: Board): Promise<Board | null>;

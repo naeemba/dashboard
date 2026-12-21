@@ -49,7 +49,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
     + 'the file in nvim.',
   manager: 'The first tab, with no project, shells or nvim. Its top line is the week against the '
-    + 'budget cap. Needs you lists what waits on you, oldest first; under it, each project with its '
+    + 'budget cap. Needs you lists what waits on you, red pull requests too, oldest first; under it, each project with its '
     + 'panes, figures and worktrees. A letter, digit or symbol answers the selected waiting pane; a '
     + 'Claude screen takes the digit beside an answer.',
   command: 'One command, run in the projects you mark. The open key gives each its own process and shows '

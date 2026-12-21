@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Board } from '../../shared/board/board';
+import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { ScannedWorktree } from '../../shared/ship/git-worktrees';
 import { BOARD_STALE_MS, BUDGET_STALE_MS, DIRTY_STALE_MS, createManagerReads, sameDirtiness } from './manager-reads';
 import type { BudgetReading } from '../../shared/manager/budget-line';
@@ -23,7 +24,10 @@ function harness() {
   const dirtyChecks: PromiseWithResolvers<ScannedWorktree[]>[] = [];
   const budgetReads: PromiseWithResolvers<BudgetReading>[] = [];
   const onRead = vi.fn();
+  // What main answers for the project's pull requests, or an error it fails with.
+  const pulls: { answer: Record<string, PullRequestShown> | Error } = { answer: {} };
   const reads = createManagerReads({
+    peekPullRequests: () => (pulls.answer instanceof Error ? Promise.reject(pulls.answer) : Promise.resolve(pulls.answer)),
     peekBoard(path) {
       const answer = Promise.withResolvers<Board | null>();
       boardReads.push({ path, answer });
@@ -42,7 +46,7 @@ function harness() {
     onRead,
     now: () => now,
   });
-  return { reads, boardReads, dirtyChecks, budgetReads, onRead, advance: (by: number) => { now += by; } };
+  return { reads, boardReads, dirtyChecks, budgetReads, onRead, pulls, advance: (by: number) => { now += by; } };
 }
 
 describe('isStale', () => {
@@ -93,6 +97,29 @@ describe('createManagerReads', () => {
     boardReads[1].answer.resolve(named('Todo'));
     await settle();
     expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the pull requests with the board, draws again when only they changed, and keeps them through a failed read', async () => {
+    const { reads, boardReads, onRead, pulls, advance } = harness();
+    const red = { 'fix-login': { status: 'failed', url: 'https://github.com/o/r/pull/1', since: 5 } } as const;
+    expect(reads.pullRequestsOf('/api')).toEqual({});
+    reads.refresh(['/api'], []);
+    boardReads[0].answer.resolve(named('Todo'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(1);
+    pulls.answer = red;
+    reads.boardChanged('/api');
+    boardReads[1].answer.resolve(named('Todo'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(2);
+    expect(reads.pullRequestsOf('/api')).toEqual(red);
+    pulls.answer = new Error('main is gone');
+    advance(BOARD_STALE_MS);
+    reads.refresh(['/api'], []);
+    boardReads[2].answer.resolve(named('Todo'));
+    await settle();
+    expect(onRead).toHaveBeenCalledTimes(2);
+    expect(reads.pullRequestsOf('/api')).toEqual(red);
   });
 
   // Nothing to count would otherwise draw the project as having nothing on it.

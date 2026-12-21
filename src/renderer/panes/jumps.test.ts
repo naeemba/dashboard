@@ -20,8 +20,9 @@ function setup() {
   const api = fakePage(1, '/api');
   const web = fakePage(2, '/web');
   const shown: number[] = [];
-  const jumps = createJumps({ pages: () => [api.page, web.page], showPage: (position) => shown.push(position) });
-  return { api, web, shown, jumps };
+  const opened: string[] = [];
+  const jumps = createJumps({ pages: () => [api.page, web.page], showPage: (position) => shown.push(position), openExternal: (url) => opened.push(url) });
+  return { api, web, shown, opened, jumps };
 }
 
 const need = (target: Need['target'], projectPath = '/web', slot = 2): Need => ({
@@ -43,6 +44,17 @@ describe('jumpToNeed', () => {
     expect(web.aimAt).not.toHaveBeenCalled();
     expect(web.page.mode).toBe('terminals');
     expect(web.page.focused).toBe(3);
+    expect(shown).toEqual([1]);
+  });
+
+  it('lands on the pane working a red pull request\'s card, and opens the pull request when none does', () => {
+    const { web, shown, opened, jumps } = setup();
+    const url = 'https://github.com/o/r/pull/31';
+    expect(jumps.jumpToNeed(need({ kind: 'pull-request', cardId: 'a', url, pane: 3 }))).toBe('');
+    expect(web.page.focused).toBe(3);
+    expect(opened).toEqual([]);
+    expect(jumps.jumpToNeed(need({ kind: 'pull-request', cardId: 'a', url, pane: null }))).toBe('');
+    expect(opened).toEqual([url]);
     expect(shown).toEqual([1]);
   });
 

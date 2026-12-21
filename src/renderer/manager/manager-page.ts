@@ -83,6 +83,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   // activity and its worktree rows. An answer landing redraws the page like anything else does.
   const reads = createManagerReads({
     peekBoard: (projectPath) => options.bridge.peekBoard(projectPath),
+    peekPullRequests: (projectPath) => options.bridge.peekPullRequests(projectPath),
     scanWorktrees: (projectPaths) => options.bridge.scanWorktrees(projectPaths),
     readBudget: () => options.bridge.readBudget(),
     onRead: options.onChanged,
