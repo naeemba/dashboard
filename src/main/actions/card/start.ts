@@ -31,6 +31,12 @@ export function startedBoard(board: Board, id: string, branch: string, worker: W
   return next === board ? null : next;
 }
 
+// The agent a started card names: the pane, or nobody on a review, since a reviewer is not who the
+// card belongs to.
+export function startAgent(reviewing: boolean, pane: string): string | null {
+  return reviewing ? null : pane;
+}
+
 // The person and the agent written over whoever was there: the pane just given is who works it now.
 // An unknown person clears the one written, which named whoever worked it before this pane, not who
 // works it now. Another person's card is taken over without asking: only a ship refuses it.

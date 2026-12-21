@@ -97,6 +97,7 @@ import { runsAProgram, runsAnAgent, type PaneCommand, type PaneUse } from '../sh
 import { usageSweep } from './usage/usage-sweep';
 import { withoutPanes } from './ship/worktree-store';
 import { cardActions } from './actions/card/card-actions';
+import { startAgent } from './actions/card/start';
 import { worktreeKeeper } from './ship/worktree-keeper';
 import type { Project, WorktreeEntry } from '../shared/app/bridge';
 import { unpacked } from './app/unpacked';
@@ -655,7 +656,7 @@ registerWorkerChannels(table, { ...pane, openProjects });
 // --card`, a restore), and the card into Doing with its branch unless it is there or past it.
 function giveCardPane(entry: WorktreeEntry, index: number): WorktreeEntry {
   const given = worktrees.givePane(entry, index);
-  void cardStart.call({ projectPath: entry.projectPath, id: entry.cardId, branch: entry.branch, agent: entry.reviewing ? null : paneLabel(index) });
+  void cardStart.call({ projectPath: entry.projectPath, id: entry.cardId, branch: entry.branch, agent: startAgent(entry.reviewing, paneLabel(index)) });
   return given;
 }
 

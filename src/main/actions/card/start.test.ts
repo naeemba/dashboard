@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardById, columnNamed, emptyBoard, type Board } from '../../../shared/board/board';
-import { cardStart, startedBoard } from './start';
+import { cardStart, startAgent, startedBoard } from './start';
 
 function boardOnBranch(column: string, branch?: string): Board {
   const board = emptyBoard();
@@ -58,11 +58,16 @@ describe('card.start', () => {
     expect(cardById(board, 'card')?.assignee).toBeUndefined();
   });
 
-  it('names this Dashboard\'s person and the pane on a ship, and nobody on a review', async () => {
+  it('names this Dashboard\'s person and the pane on a ship', async () => {
     let board = boardOnBranch('Ship');
     const ports = { read: () => ({ board, brokenFiles: [] }), board: () => board, write: (_projectPath: string, next: Board) => { board = next; }, person: async () => 'naeemba' };
     await cardStart.run(ports, { projectPath: '/work/api', id: 'card', branch: 'fix-login', agent: 'terminal 2' });
     expect(cardById(board, 'card')).toMatchObject({ assignee: 'naeemba', agent: 'terminal 2' });
     expect(cardStart.input({ projectPath: '/work/api', id: 'card', branch: 'b' })).toMatchObject({ agent: null });
+  });
+
+  it('names the pane as the agent, and nobody on a review', () => {
+    expect(startAgent(false, 'terminal 2')).toBe('terminal 2');
+    expect(startAgent(true, 'terminal 2')).toBeNull();
   });
 });
