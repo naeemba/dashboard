@@ -6,9 +6,9 @@ import type { ShellPath } from './shell-path';
 // run on the login shell's PATH (shell-path.ts), and without node there they all fail with nothing
 // saying why.
 export function nodeOnPath(searchPath: string, platform: NodeJS.Platform, isExecutable: (file: string) => boolean): boolean {
-  const way = platform === 'win32' ? path.win32 : path.posix;
+  const pathFlavour = platform === 'win32' ? path.win32 : path.posix;
   const program = platform === 'win32' ? 'node.exe' : 'node';
-  return searchPath.split(way.delimiter).some((entry) => entry !== '' && isExecutable(way.join(entry, program)));
+  return searchPath.split(pathFlavour.delimiter).some((entry) => entry !== '' && isExecutable(pathFlavour.join(entry, program)));
 }
 
 // A file this user may run: a folder named node is not one, and neither is a file without the bit.
