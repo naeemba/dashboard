@@ -55,6 +55,9 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     return { ...card, column, source, from, askedFrom: askedFromInput(raw) };
   },
   async run(ports, { projectPath, id, column, source, from, askedFrom }) {
+    // Asked before the read, so the read and the write below stay one synchronous stretch: a board write
+    // landing while git answered would otherwise be overwritten with the cards read before it.
+    const person = await ports.person(projectPath);
     const { board, brokenFiles } = ports.read(projectPath);
     if (brokenFiles.length > 0) return { refused: brokenFilesRefusal(brokenFiles) };
     if (source === 'user' && movedOn(board, id, column)) return { output: `card ${id} has moved on from ${column}`, ran: 'nothing', started: '' };
@@ -69,7 +72,7 @@ export const cardMove = action<CardMovePorts, CardMoveInput, CardMoveResult>('ca
     const back = returnTo(board, id, column, from ?? null);
     // Another person's card is refused before the move is written: the move itself is what changes it
     // under them on the shared board. The screen's own move to Ship is already saved, so it goes back.
-    const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, await ports.person(projectPath)) : null;
+    const other = entry === 'ship' ? workedByOtherRefusal(board, id, back?.from ?? null, person) : null;
     if (other !== null) {
       const undone = back === null || moved.board !== null ? null : moveCardById(board, id, columnNamed(board, back.from));
       if (undone !== null) ports.write(projectPath, undone, source);
