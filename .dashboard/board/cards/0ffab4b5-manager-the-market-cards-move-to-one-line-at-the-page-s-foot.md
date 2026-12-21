@@ -8,7 +8,7 @@ parent: null
 branch: manager-the-market-cards-move-to-one-line-a
 pullRequest: 686
 createdAt: 2026-12-21T13:20:40.105Z
-updatedAt: 2026-12-21T14:03:16.909Z
+updatedAt: 2026-12-21T14:16:56.373Z
 ---
 
 Card 1 of the manager redesign (research on card a6f82c29, concept A; user chose "foot line" 2026-12-21). The four market cards (date + Persian date + weather; BTC, USDT in toman, PAXG gold) take the top ~190 px, 23% of the window, and no key reaches them.
@@ -22,3 +22,7 @@ Pull request #686 opened: Move the market cards to one line at the manager page'
 <!-- comment 2026-12-21T14:03:16.854Z -->
 
 Pull request #686 opened: Move the market cards to one line at the manager page's foot https://github.com/naeemba/dashboard/pull/686
+
+<!-- comment 2026-12-21T14:16:56.373Z -->
+
+Review loop converged after 2 rounds, ready to merge. Fixed: a weather failure before the first answer left no mark on the line (dcf401e90); 'card' wording in comments and an error (72c879c3f); a stale startup comment and a leftover 'card' name in a test (fd7afaad6). Nothing rejected, nothing open. CI passed on fd7afaad6.
