@@ -10,7 +10,7 @@ pullRequest: 694
 assignee: benyamin chehrazi
 agent: terminal 3
 createdAt: 2026-12-21T15:40:33.136Z
-updatedAt: 2026-12-21T22:29:01.690Z
+updatedAt: 2026-12-21T22:29:06.729Z
 finishedAt: 2026-12-21T22:29:01.690Z
 ---
 
@@ -31,5 +31,9 @@ Pull request #694 opened: Task panel: a running row's ■ stops it; an agent or 
 Pull request #694 opened: Task panel: a running row's ■ stops it; an agent or workflow asks first https://github.com/naeemba/dashboard/pull/694
 
 <!-- comment 2026-12-21T22:29:01.616Z -->
+
+Pull request #694 merged: Task panel: a running row's ✕ stops it; all but a shell command or a Monitor ask first https://github.com/naeemba/dashboard/pull/694
+
+<!-- comment 2026-12-21T22:29:06.586Z -->
 
 Pull request #694 merged: Task panel: a running row's ✕ stops it; all but a shell command or a Monitor ask first https://github.com/naeemba/dashboard/pull/694
