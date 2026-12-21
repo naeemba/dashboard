@@ -8,7 +8,7 @@ parent: null
 branch: manager-an-opened-project-s-pane-rows-sit-u
 pullRequest: 684
 createdAt: 2026-12-21T13:20:30.270Z
-updatedAt: 2026-12-21T13:44:40.428Z
+updatedAt: 2026-12-21T13:51:18.124Z
 ---
 
 Found by the manager redesign research (card a6f82c29), 2026-12-21: in a demo shot of the manager page with a project opened, a pane row's age ("just now") sits under the STATUS header and its memory under TOKENS. The cells and headers are out of step; cause not traced.
@@ -24,3 +24,7 @@ Pull request #684 opened: Line the manager's column names up over their own cell
 <!-- comment 2026-12-21T13:44:40.156Z -->
 
 Pull request #684 opened: Line the manager's column names up over their own cells https://github.com/naeemba/dashboard/pull/684
+
+<!-- comment 2026-12-21T13:51:18.124Z -->
+
+Review loop converged in 1 round with no findings; CI passed on the head commit. Converged, ready to merge.
