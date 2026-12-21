@@ -2,10 +2,9 @@ import { accessSync, constants, statSync } from 'node:fs';
 import path from 'node:path';
 import type { ShellPath } from './shell-path';
 
-// Whether `node` is on a PATH. The hooks, the dashboard MCP server and every `node "$DASHBOARD_COMMAND"`
-// run on the login shell's PATH (shell-path.ts), and a .zshrc that loaded fnm through zsh-defer, which
-// never runs in that read, left node off it: every session's MCP server failed with `Executable not
-// found in $PATH` and every hook with `node: command not found`, and nothing said why.
+// Whether `node` is on a PATH: the hooks, the dashboard MCP server and every `node "$DASHBOARD_COMMAND"`
+// run on the login shell's PATH (shell-path.ts), and without node there they all fail with nothing
+// saying why.
 export function nodeOnPath(searchPath: string, platform: NodeJS.Platform, isExecutable: (file: string) => boolean): boolean {
   const way = platform === 'win32' ? path.win32 : path.posix;
   const program = platform === 'win32' ? 'node.exe' : 'node';
