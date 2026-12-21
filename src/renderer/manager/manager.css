@@ -136,7 +136,7 @@
    above every project but the first to show where one project's lines end and the next begin. */
 .manager-list li.manager-project {
   display: grid;
-  grid-template-columns: auto minmax(0, 12rem) 6rem 16rem minmax(0, 1fr) 8rem 11rem;
+  grid-template-columns: auto minmax(4rem, 1fr) 6rem 16rem minmax(7rem, 1fr) 8rem 11rem;
   column-gap: 12px;
   padding-top: 8px;
   padding-bottom: 8px;
@@ -154,7 +154,8 @@
 
 /* A project is one line in fixed columns: its workers, its three card counts, its pull requests, the
    five hours' tokens and its last event, each starting where the row above starts it so the list reads
-   down as a table. Only the pull requests stretch; a cell too narrow for its text ends in an ellipsis. */
+   down as a table. The name gives way before the pull requests, which keep room for two even on the
+   default window and list red first, so the one cut off the end is never the one to look at. */
 .manager-project > span {
   min-width: 0;
   overflow: hidden;
