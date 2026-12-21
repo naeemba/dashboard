@@ -72,7 +72,8 @@ A reading older than budget's 30 minutes turns it grey and says how old it is
 instead of a verdict (`reading 40m old`), so a bar that was green an hour ago
 never shows a stopped fleet as fine. With no limit, no cap or a pace with no
 reset time the bar is blue with no verdict, and with no reading it is gone
-(`week: no reading`). The file and the limit are read again every ten seconds.
+(`week: no reading`). The file and the limit are read again as the page draws:
+at most every ten seconds, and every half minute on a page left alone.
 After the week: the last five hours' tokens over every open project, then how
 many worktrees are out, how many of those hold uncommitted work and how many
 git could not answer for.
