@@ -1,13 +1,14 @@
 ---
 id: 260ebb0e-45e8-41d4-9a2f-54e628a94d85
 title: "A card says who is working on it: the person and their agent"
-column: Doing
-order: 0
+column: Review
+order: 2
 priority: medium
 parent: null
 branch: a-card-says-who-is-working-on-it-the-person
+pullRequest: 689
 createdAt: 2026-12-21T14:16:35.571Z
-updatedAt: 2026-12-21T14:16:42.174Z
+updatedAt: 2026-12-21T14:30:19.968Z
 ---
 
 Benyamin asked (2026-12-21): the board is shared through the repository (naeemba and Benyamin both work it, each with their own Dashboard and agents), and nobody can see who is working which card. Add an assignee to a card:
@@ -16,3 +17,7 @@ Benyamin asked (2026-12-21): the board is shared through the repository (naeemba
 - shown on the card in the board view and in board list / board show;
 - a ship of a card someone else is working is refused, or warns, explained where it is decided (errors-rule-1).
 Cards are files in .dashboard/board/ written only through board.ts and board-store.ts (board-rule-1); old cards without the field still read. Update docs/board README and the help dialog if a key changes.
+
+<!-- comment 2026-12-21T14:30:19.926Z -->
+
+Pull request #689 opened: A card says who is working it: the person and their agent https://github.com/naeemba/dashboard/pull/689
