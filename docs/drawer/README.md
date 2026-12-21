@@ -32,6 +32,8 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   key)
 - The viewer reuses the Claude screen's `chat-markdown.ts` and the sheet of
   `viewerOverlay` in `overlay.ts`; neither is this feature's
+- A session's dot: `session-state.ts` in `src/shared/drawer/` (where it runs, its colour and word),
+  answered with each row by `drawer-ipc.ts` from the roster's `statusOf` in `session-lines.ts`
 - The session index it reads is the workers feature's: `session-index.ts`,
   `session-index-store.ts` (see [workers](../workers/README.md))
 
@@ -176,6 +178,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   filter.
 - Given a link in the viewer, when you click it, then it opens in the browser; a
   link to another file is not followed.
+- Given the Sessions list, then each row starts with a dot saying how the session stands: yellow
+  working (paused on its own work, silent a while or waiting out the usage limit included), red
+  needing an answer, green done, grey idle in its pane, on the Claude screen, or closed when no pane
+  runs it. The state is the one `pane list` reads, the dot's word is its tooltip and what a screen
+  reader says, and it follows the session as its pane's state changes.
 - Given a session row, when you press Enter, then a new worker pane opens in the
   folder the session ran in, carrying the conversation on as what it last ran
   as: a Claude screen for one that ran on a screen, `claude --resume <id>` in

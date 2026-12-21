@@ -7,7 +7,7 @@ import {
   NOT_IN_DRAWER, parseSessionIndex, projectOf, renamed, sessionPage, withKind, withLive, withSession, withUse, type SessionIndex,
 } from './session-index';
 import type { SessionPlacement } from './resume-ledger';
-import type { SessionList, SessionRecord } from '../../shared/drawer/drawer';
+import type { SessionPage, SessionRecord } from '../../shared/drawer/drawer';
 import type { PaneKind } from '../../shared/panes/pane-kind';
 import { NO_CHOICE, workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
 
@@ -29,7 +29,7 @@ export type SessionIndexStore = {
   // is running yet, and after main's session ended (a crash, say) the next prompt resumes it.
   mainRemembers(projectPath: string, id: string | undefined): void;
   placed(placement: SessionPlacement): void;
-  page(projectPath: string, count: number): SessionList;
+  page(projectPath: string, count: number): SessionPage;
   find(projectPath: string, id: string): SessionRecord | undefined;
   // The row for a conversation in whichever project holds it: ids are UUIDs, so at most one does.
   row(id: string): SessionRecord | undefined;
@@ -38,6 +38,10 @@ export type SessionIndexStore = {
   used(projectPath: string, id: string): void;
   // Where the conversation runs now, as a person names it, or null.
   runningIn(id: string): string | null;
+  // The conversation is the main session's, running on its Claude screen or to be resumed there.
+  onClaudeScreen(id: string): boolean;
+  // The id of the worker pane running the conversation now, or null.
+  paneOf(id: string): string | null;
   // The worker pane running the conversation now, as a person names it, or null: runningIn without
   // the Claude screen, for the Claude screen's own /resume.
   inPane(id: string): string | null;
@@ -70,10 +74,12 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
     }
   }
 
+  const paneOf = (id: string): string | null => livePanes.get(id) ?? onScreen(id) ?? null;
   function inPane(id: string): string | null {
-    const pane = livePanes.get(id) ?? onScreen(id);
-    return pane === undefined ? null : paneLabel(paneFromId(pane).index);
+    const pane = paneOf(id);
+    return pane === null ? null : paneLabel(paneFromId(pane).index);
   }
+  const onClaudeScreen = (id: string): boolean => [...mains.values(), ...mainsNext.values()].includes(id);
 
   const record = (projectPath: string, id: string, directory: string, card: string | null, kind?: PaneKind, choice?: WorkerChoice): void => (
     save(withSession(index, projectPath, projectName(projectPath), { id, directory, card, at: Date.now(), kind, choice }))
@@ -114,10 +120,9 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
       return null;
     },
     used: (projectPath, id) => save(withUse(index, projectPath, id, Date.now())),
-    runningIn(id) {
-      if ([...mains.values(), ...mainsNext.values()].includes(id)) return 'the Claude screen';
-      return inPane(id);
-    },
+    runningIn: (id) => (onClaudeScreen(id) ? 'the Claude screen' : inPane(id)),
+    onClaudeScreen,
+    paneOf,
     inPane,
   };
 }

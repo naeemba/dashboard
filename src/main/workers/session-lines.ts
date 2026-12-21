@@ -1,7 +1,7 @@
 import { failureText } from '../../shared/errors/failure';
 import type { WorkerState } from '../../shared/app/bridge';
 import { paneFromId, paneLabel, terminalId } from '../../shared/panes/terminals';
-import { waitingText, workerStatus, isPaused, type DispatchedWorker, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, workerStatus, isPaused, type DispatchedWorker, type StopWaiting, type WorkerStatus } from '../../shared/workers/worker-roster';
 import { oneLineCut } from '../../shared/workers/done-report';
 import { stalledState, type Stall } from './stall';
 import { statusText, type PaneStatus } from './status-lines';
@@ -13,7 +13,7 @@ import type { ReleasedPanes } from './released-panes';
 // report`, and the roster every page's status line and popup reads. The ledger they read stays in
 // session-requests.ts; what is read of it comes in as `ledger`.
 
-export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf' | 'taskNameOf'>;
+export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf' | 'taskNameOf' | 'agentIn'>;
 
 export type LinesLedger = {
   // The pane's state column: main, idle, busy, a hook's last word, paused or stalled.
@@ -127,5 +127,9 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
     return { status, ...(status === 'paused' && isPaused(waiting) && { detail: waitingText(waiting) }) };
   }
 
-  return { paneHead, report, status, list, workers };
+  // What the agent in the pane is doing, main's worker or not, for the drawer's session dots; a pane
+  // whose agent has ended is idle.
+  const statusOf = (id: string): WorkerStatus => paneStatus(id, ports.agentIn(id)).status;
+
+  return { paneHead, report, status, list, workers, statusOf };
 }

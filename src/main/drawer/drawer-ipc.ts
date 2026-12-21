@@ -5,7 +5,9 @@ import type { Channels } from '../app/channels';
 import { listFiles, projectEntries, readForViewer } from './drawer-files';
 import { resumeChoice } from '../workers/session-index';
 import type { SessionIndexStore } from '../workers/session-index-store';
-import type { ResumeReply } from '../../shared/drawer/drawer';
+import type { ResumeReply, SessionList } from '../../shared/drawer/drawer';
+import { sessionState } from '../../shared/drawer/session-state';
+import type { WorkerStatus } from '../../shared/workers/worker-roster';
 import type { OpenProjects } from '../../shared/app/bridge';
 import type { PaneActions } from '../actions/pane/pane-actions';
 import { isRefused } from '../actions/action';
@@ -21,13 +23,20 @@ const MANAGER_ROOTS = [MANAGER_FOLDER, path.join(homedir(), '.claude')];
 // session.rename's, on its own door (session-actions.ts).
 export function registerDrawer(table: Channels, main: Pick<PaneActions, 'open'> & {
   sessions: SessionIndexStore;
+  // What the agent in a pane is doing, by the roster's rule (session-lines.ts).
+  statusOf(pane: string): WorkerStatus;
   projectPath(slot: number): string | undefined;
   openProjects(): OpenProjects;
 }): void {
   table.handle('files:list', (_screen, projectPath: string, open: string[]) => listFiles(projectPath, open, MANAGER_ROOTS));
   table.handle('files:project', (_screen, projectPath: string) => projectEntries(projectPath));
   table.handle('files:read', (_screen, file: string) => readForViewer(file));
-  table.handle('sessions:list', (_screen, projectPath: string, count: number) => main.sessions.page(sessionsFolder(projectPath), count));
+  // Each row with how it stands now, which the index does not keep: it changes with every hook.
+  table.handle('sessions:list', (_screen, projectPath: string, count: number): SessionList => {
+    const { rows, more } = main.sessions.page(sessionsFolder(projectPath), count);
+    const { sessions, statusOf } = main;
+    return { rows: rows.map((row) => ({ ...row, state: sessionState(sessions.onClaudeScreen(row.id), sessions.paneOf(row.id), statusOf) })), more };
+  });
   // Always a new worker, never a pane already open: one that is busy would have its program replaced.
   table.handle('sessions:resume', async (_screen, slot: number, id: string): Promise<ResumeReply> => {
     const projectPath = pageFolder(main, slot);

@@ -2,7 +2,7 @@ import { ranked } from '../../shared/app/fuzzy';
 import { FILE_ROW_LIMIT, rankFiles, type FileMatch } from '../app/file-match';
 import { baseName } from '../../shared/app/base-name';
 import { clampIndex } from '../../shared/app/clamp-index';
-import type { DrawerToolId, FileEntry, SessionList, SessionRecord } from '../../shared/drawer/drawer';
+import type { DrawerToolId, FileEntry, ListedSession, SessionList, SessionRecord } from '../../shared/drawer/drawer';
 import { isManagerPath } from '../../shared/manager/manager';
 import type { Settings } from '../../shared/settings/settings';
 import { treeOrder } from './tree-order';
@@ -18,7 +18,7 @@ export type DrawerRow =
   | { kind: 'folder'; path: string; name: string; depth: number; open: boolean; ignored?: true }
   | { kind: 'file'; file: FileEntry; depth: number }
   | { kind: 'match'; match: FileMatch<FileEntry> }
-  | { kind: 'session'; session: SessionRecord }
+  | { kind: 'session'; session: ListedSession }
   | { kind: 'more' };
 
 // What a session row says beside its label: the worktree it ran in when it was not the project's own

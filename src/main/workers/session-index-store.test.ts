@@ -45,8 +45,10 @@ describe('sessionIndexStore', () => {
     const id = store.launched(project, project, null, 'terminal');
     store.placed(placement([['0:3', id]], Date.now()));
     expect(store.runningIn(id)).toBe('terminal 4');
+    expect(store.paneOf(id)).toBe('0:3');
     store.placed(placement([], Date.now()));
     expect(store.runningIn(id)).toBeNull();
+    expect(store.paneOf(id)).toBeNull();
   });
 
   // A worker screen's Claude is the app's child, which no sweep places; unnamed, the drawer would
@@ -55,6 +57,7 @@ describe('sessionIndexStore', () => {
     const store = sessionIndexStore(temporaryFile(), (id) => (id === 'live' ? '0:3' : undefined));
     expect(store.runningIn('live')).toBe('terminal 4');
     expect(store.inPane('live')).toBe('terminal 4');
+    expect(store.paneOf('live')).toBe('0:3');
     expect(store.runningIn('other')).toBeNull();
   });
 
@@ -64,7 +67,9 @@ describe('sessionIndexStore', () => {
     store.mainIs(project, id);
     store.placed(placement([['0:3', id]], Date.now()));
     expect(store.runningIn(id)).toBe('the Claude screen');
+    expect(store.onClaudeScreen(id)).toBe(true);
     store.mainIs(project, undefined);
+    expect(store.onClaudeScreen(id)).toBe(false);
     expect(store.runningIn(id)).toBe('terminal 4');
   });
 

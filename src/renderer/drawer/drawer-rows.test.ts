@@ -3,11 +3,11 @@ import {
   drawerFollows, drawerKey, drawerRows, drawerToggle, fileTree, filterHighlight, isDotted, landedHighlight, revealedFolders, rowIndexOf, rowLook,
   rowName, sessionDetail, showsNotice, toggledFolders, treeStep, type DrawerRow,
 } from './drawer-rows';
-import type { SessionRecord } from '../../shared/drawer/drawer';
+import type { ListedSession } from '../../shared/drawer/drawer';
 
 const PROJECT = '/work/dashboard';
-const session = (label: string, directory = PROJECT): SessionRecord => ({
-  id: 'ccaaf965-c864-48db-8044-30bf27d93087', label, directory, card: null, startedAt: 1, lastUsedAt: 1,
+const session = (label: string, directory = PROJECT): ListedSession => ({
+  id: 'ccaaf965-c864-48db-8044-30bf27d93087', label, directory, card: null, startedAt: 1, lastUsedAt: 1, state: 'closed',
 });
 const files = [{ path: '/work/dashboard/README.md', name: 'README.md' }, { path: '/x', name: 'docs/decisions.md' }];
 const none = new Set<string>();

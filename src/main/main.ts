@@ -552,7 +552,7 @@ const pane = paneActions({
   worktrees: worktrees.entries, panesBeforeLaunch: agentPanesBeforeLaunch, realPath, givePane: giveCardPane,
 });
 registerDrawer(table, {
-  sessions: sessionIndex, open: pane.open,
+  sessions: sessionIndex, open: pane.open, statusOf: (id) => workerAnswers.statusOf(id),
   projectPath: (slot) => projectIn(slot)?.path, openProjects: () => openProjects(),
 });
 const chats = registerChatSessions(table, {
