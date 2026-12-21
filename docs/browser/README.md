@@ -28,8 +28,8 @@ one.
 
 A file loads when you name it: a path from `/` or `~/`, or a `file://` address
 (the browser command takes `./`, `../` and a name in the folder it runs in too;
-the `browser_open` tool reads those from the folder its session started in, so
-give it a whole path). An `.html` loads with the files beside it, so its
+the `browser_open` and `browser_go` tools read those from the folder their
+session started in, so give them a whole path). An `.html` loads with the files beside it, so its
 relative images and scripts load; an image, or a folder of images, opens as a
 gallery, each image under its name.
 Anything else is refused, as is a path with nothing there. Each one is served at
