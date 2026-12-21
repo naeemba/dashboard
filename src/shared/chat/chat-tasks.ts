@@ -226,8 +226,8 @@ export type StopTarget = { kind: 'one'; taskId: string; ask: string | null } | {
 export function stopTarget(task: ChatTask | 'ended' | null): StopTarget {
   if (task === null) return { kind: 'refused', reason: 'No task picked. The task key picks one in the task panel over the box.' };
   if (task === 'ended') return { kind: 'refused', reason: TASK_ENDED };
-  const losesWork = task.agent || task.workflow !== null;
-  return { kind: 'one', taskId: task.id, ask: losesWork ? `Stop ${taskName(task)}? What it has not reported yet is lost.` : null };
+  const loss = task.workflow !== null ? 'Every agent still running in it is lost.' : task.agent ? 'What it has not reported yet is lost.' : null;
+  return { kind: 'one', taskId: task.id, ask: loss && `Stop ${taskName(task)}? ${loss}` };
 }
 
 export type WorkflowTarget = { kind: 'open'; task: ChatTask } | { kind: 'refused'; reason: string };

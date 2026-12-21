@@ -204,7 +204,7 @@ none of it. The task key takes the keyboard into the panel and picks a row, the
 next each press and none after the last, back in the box; there Up and Down walk
 the rows, Enter opens the picked one and Escape goes back to the box. A click
 picks the row and opens its agent's conversation, a workflow's panel, or a
-command's output. Each running row ends in a stop mark (■): a click on it picks the row and stops
+command's output. Each running row ends in a stop mark (✕): a click on it picks the row and stops
 the task, as the stop key does on the picked row. Stopping an agent or a workflow asks first, and a
 shell command or a Monitor stops at once; the session is told the person stopped it
 (chat-decision-22). The background key sends the picked task to the background so the turn goes on
@@ -551,7 +551,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   and the wait, or which limit and when it resets; the same limit line shows
   once.
 - Given Claude has a task running, when you pick its row in the task panel with
-  Alt+T and press Alt+X, or click the ■ at the end of its row, then the session
+  Alt+T and press Alt+X, or click the ✕ at the end of its row, then the session
   stops it, asking first for an agent or a workflow; Alt+B sends it to the
   background instead, and with no row picked Alt+B backgrounds every foreground
   task. Up and Down walk the panel's rows, Enter opens one, Escape is the box.

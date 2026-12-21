@@ -58,7 +58,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'are gone on restart.',
   claude: 'Claude Code as a page: tables, code, diffs, tool calls, worker reports and job cards the unfold key '
     + 'opens. Paths open in Files. Paste keys copy a paste box, rich or markdown. A slash lists '
-    + 'commands, @ files. The task key enters the task panel, whose ■ stops one; the workers key lists '
+    + 'commands, @ files. The task key enters the task panel, whose ✕ stops one; the workers key lists '
     + 'workers. The foot shows usage, cache warmth.',
   sections: 'The manager is seven screens under one strip of names; two of these keys walk it from any '
     + 'of them, since the arrows belong to the board and the notes. Along the foot, the refresh key '

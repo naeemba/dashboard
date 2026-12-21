@@ -12,7 +12,7 @@ import { caselessKey, isModified } from '../keys/shortcuts';
 // Enter opens the picked one, and Escape gives the keyboard back to the box. A click picks the row it
 // lands on and opens it, an agent's as Enter on the agents key's list does (chat-agents-view.ts), a
 // workflow's as the workflow key does (chat-workflow-view.ts); a click on `+N more` unfolds the rest.
-// A running row ends in a stop mark: a click there picks the row and does what the stop key does.
+// A running row ends in a stop mark (✕): a click there picks the row and does what the stop key does.
 export type TaskStrip = {
   element: HTMLElement;
   render(tasks: ChatTasks, finished: readonly FinishedTask[]): void;
@@ -72,11 +72,11 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
       piece('chat-task-ending', row.stateText),
       piece('chat-task-time', row.elapsed),
     );
-    if (row.state === 'running') {
-      const stop = piece('chat-task-stop', '■');
-      stop.title = `Stop it (${actions.stopKey()} on the picked row)`;
-      line.append(stop);
-    }
+    // On every row, hidden but for a running one's, so the clocks above and below line up.
+    const stop = piece('chat-task-stop', '✕');
+    const key = actions.stopKey();
+    if (row.state === 'running') stop.title = key === 'Nothing' ? 'Stop it' : `Stop it (${key} on the picked row)`;
+    line.append(stop);
     if (!row.summary) return [line];
     const summary = piece('chat-task-summary', row.summary);
     summary.dataset.task = row.id;
@@ -135,8 +135,10 @@ export function createTaskStrip(actions: StripActions, back: () => void): TaskSt
     const row = target.closest<HTMLElement>('[data-task]');
     if (!row) return;
     pick(row.dataset.task ?? null);
-    if (target.closest('.chat-task-stop')) actions.stop(pickedTask(running, selected));
-    else openPicked();
+    if (!target.closest('.chat-task.running .chat-task-stop')) return openPicked();
+    // A click is not the keyboard coming into the panel: it goes back to the box, the question first.
+    back();
+    actions.stop(pickedTask(running, selected));
   });
 
   element.addEventListener('keydown', (event) => {

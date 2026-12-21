@@ -94,7 +94,7 @@ describe('pickedTask', () => {
 describe('stopTarget', () => {
   it('stops the picked task and refuses with none picked or an ended one', () => {
     const [task] = fold([startedTask('a')]);
-    expect(stopTarget(task)).toMatchObject({ kind: 'one', taskId: 'a' });
+    expect(stopTarget(task)).toEqual({ kind: 'one', taskId: 'a', ask: 'Stop Review a? What it has not reported yet is lost.' });
     expect(stopTarget(null).kind).toBe('refused');
     expect(stopTarget('ended').kind).toBe('refused');
   });
@@ -107,7 +107,7 @@ describe('stopTarget', () => {
       startedTask('m', { subagent_type: undefined, task_type: 'monitor_mcp', description: 'Watch the log' }),
     ]);
     const asks = tasks.map((each) => { const target = stopTarget(each); return target.kind === 'one' ? target.ask : 'refused'; });
-    expect(asks).toEqual(['Stop Review a? What it has not reported yet is lost.', 'Stop Review w? What it has not reported yet is lost.', null, null]);
+    expect(asks).toEqual(['Stop Review a? What it has not reported yet is lost.', 'Stop Review w? Every agent still running in it is lost.', null, null]);
   });
 });
 

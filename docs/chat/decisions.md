@@ -507,7 +507,7 @@ the order around it.
 
 ## chat-decision-22: Stopping an agent or a workflow asks first; a shell command stops at once
 
-**The stop key on a picked task panel row, a click on a running row's stop mark (■), and the Stop
+**The stop key on a picked task panel row, a click on a running row's stop mark (✕), and the Stop
 the workflow row all go through `stopTask` (`src/renderer/chat/chat-task-commands.ts`), which asks
 before stopping an agent or a workflow and stops any other task at once, as `stopTarget` in
 `src/shared/chat/chat-tasks.ts` decides.** A background shell command ran on the panel with no way
@@ -525,3 +525,8 @@ to stop it in sight: the stop key was there, but nothing on the row said so.
   arrows walk. Stopping is not a new choice: it is the stop key on the picked row, and the mark is
   its click, as a click on the row is Enter. Enter keeps opening the task. The mark's tooltip names
   the key as the settings bind it.
+- **✕, not ■.** ■ already marks a stopped row at its start; the mark at a running row's end is the
+  action. An ended row keeps it unseen, so the clocks stay in one column.
+- **The question can outlive the task.** One that ends while it is up is not stopped once the
+  answer is yes: the panel says it has ended, rather than an error from the session.
+- **A click gives the keyboard back to the box**; the key leaves it where it was.

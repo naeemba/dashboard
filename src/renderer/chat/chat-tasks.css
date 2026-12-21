@@ -91,7 +91,8 @@
   text-align: right;
 }
 
-/* The stop mark on a running row, after its clock; a click on it stops the task. */
+/* The stop mark on a running row, after its clock; a click on it stops the task. Kept, unseen, on an
+   ended row, so every clock stays in one column. */
 .chat-task-stop {
   flex: none;
   padding: 0 2px;
@@ -100,6 +101,10 @@
 
 .chat-task-stop:hover {
   color: var(--red);
+}
+
+.chat-task:not(.running) .chat-task-stop {
+  visibility: hidden;
 }
 
 .chat-task-summary {
