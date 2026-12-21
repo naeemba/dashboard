@@ -6,7 +6,7 @@ order: 2
 priority: medium
 parent: null
 createdAt: 2026-12-21T11:41:49.660Z
-updatedAt: 2026-12-21T13:08:25.628Z
+updatedAt: 2026-12-21T15:23:53.513Z
 ---
 
 The manager page (src/renderer/manager/manager-view.ts, manager-page.ts, section-strip.ts, src/shared/manager/; docs/manager/README.md) stacks: the market cards, an overview of figures, "Nothing needs you" / needs list, the projects list with every pane and worktree row, the activity list, and the build version; its other sections (command, log, queues, feedback, browser, notes) sit behind the section strip.
@@ -288,3 +288,7 @@ Each card owes its help blurb (keys-rule-2), docs/manager/README.md, a decision 
 - Market cards: foot line, a section of their own, or as they are?
 - Should a PR ready to merge be a need at all when you land by hand on purpose?
 - Is 5-hour or weekly spend the figure you steer by?
+
+<!-- comment 2026-12-21T15:23:53.512Z -->
+
+Closed 2026-12-21 at the user's word. Carded and shipped from this research: 83d2cc4f (column bug), 0ffab4b5 (markets foot line), 5fb1fd43 (status line), 5f9a45e1 (failed checks need), ed52798b (z snooze), fd39d82b (fleet rows). Not carded, left in the proposal above for later: 3 (usage-limit hold and starts held on the status line), 5 (failed job and memory-cap needs), 7 (right-hand preview), 8 (panes in the preview), 10 (while-you-were-away line), 11 (fold queues into the status line).
