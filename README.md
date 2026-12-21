@@ -86,9 +86,8 @@ right](docs/screenshots/terminals.png)
   Explorer (Ctrl+Shift+F) lists every file a folder at a time, the ones git ignores dimmed and dot
   files slanted, each hidden by its key or setting, its filter searching every file quick open
   finds, and opens any of them in the Files view (Ctrl+Shift+O): a tab per file, read only,
-  markdown rendered, code highlighted, an image as itself, each project's tabs and places kept
-  through a restart.
-  [Drawer](docs/drawer/README.md)
+  markdown rendered, code highlighted, an image as itself, a PDF in Chromium's viewer, each
+  project's tabs and places kept through a restart. [Drawer](docs/drawer/README.md)
 - **The browser.** A web browser per project with its own sign-ins, so a site signed in once stays
   signed in for that project, with back, forward and reload buttons beside the address bar. Your
   tabs come back after a restart, the first time the project's browser is shown. Agents
