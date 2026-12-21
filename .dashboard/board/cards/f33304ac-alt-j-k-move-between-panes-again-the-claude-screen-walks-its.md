@@ -1,0 +1,18 @@
+---
+id: f33304ac-c15c-4f0e-a76d-a0ee851029b5
+title: Alt+J/K move between panes again; the Claude screen walks its conversation with Alt+Up/Down
+column: Todo
+order: 4
+priority: medium
+parent: null
+createdAt: 2026-12-21T13:03:35.793Z
+updatedAt: 2026-12-21T13:03:35.793Z
+---
+
+Alt+J/K are bound twice (src/shared/keys/actions.ts): terminal-move-up/down moves between panes, and claude-select-up/down walks the conversation. When a Claude screen has the keyboard the Claude key wins (chatShadow, src/shared/keys/lookup.ts). Main and every worker are Claude screens now, so Alt+J/K never moves between panes from them: you press Alt+J in main to reach the worker below and the highlight moves down main's messages instead (user, 2026-12-21).
+
+Want:
+- claude-select-up/down ship on Alt+Up / Alt+Down (checked free on the Claude screen); Alt+J/K are terminal-move's alone, from a Claude screen too.
+- A user's settings.json that rebound either keeps its binding.
+- If no shipped pair is left shadowed on Alt+J/K, the comment in lookup.ts that names them stops naming them; the Alt+O and Alt+N pairs are untouched.
+- Help dialog rows and blurbs, the which-key strip and docs/keys/README.md updated (keys-rule-2); shortcuts/help tests follow.
