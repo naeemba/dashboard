@@ -1,12 +1,13 @@
 ---
 id: 682bdced-1dd1-49d1-8f47-59241f394768
 title: Warn when node is not on the PATH the app read from the login shell
-column: Backlog
-order: 15
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: warn-when-node-is-not-on-the-path-the-app-r
 createdAt: 2026-12-21T12:15:55.209Z
-updatedAt: 2026-12-21T12:15:55.209Z
+updatedAt: 2026-12-21T12:27:43.617Z
 ---
 
 Size S.
