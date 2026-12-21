@@ -2,12 +2,10 @@ import {
   PRIORITIES,
   addCard,
   addComment,
-  assigneeParts,
   branchFrom,
   cardAt,
   backlogColumnIndex,
   columnNamed,
-  flightParts,
   isCommentBody,
   isFinishedColumn,
   isPriority,
@@ -22,6 +20,7 @@ import {
   setNotes,
   setPriority,
   setPullRequest,
+  workParts,
   renameCard,
   type Board,
   type Card,
@@ -194,7 +193,7 @@ function listedColumns(board: Board, words: readonly string[]): { columns: numbe
 // The title and, in brackets, its branch, pull request and trail's length: the end of `list`'s line.
 function titleWithParts(card: Card): string {
   const count = commentCount(card);
-  const parts = [...flightParts(card), ...assigneeParts(card), ...(count === '' ? [] : [count])];
+  const parts = [...workParts(card), ...(count === '' ? [] : [count])];
   return card.title + (parts.length === 0 ? '' : `  (${parts.join(' · ')})`);
 }
 
@@ -222,7 +221,7 @@ export function formatList(board: Board, columns: readonly number[] = board.colu
 // comment recording a diff hunk starts its line `--- a/src/board.ts`, and unindented it would read
 // back as another entry, dated `a/src/board.ts`.
 function formatCard(board: Board, column: string, card: Card): string {
-  const flight = [...flightParts(card), ...assigneeParts(card)];
+  const flight = workParts(card);
   const subtasks = board.columns.flatMap(({ name, cards }) => cards
     .filter((child) => child.parent === card.id)
     .map((child) => `  ${[name, child.id, child.title].join('  ')}`));
@@ -347,7 +346,7 @@ export function runBoardCommand(
     const card = fields.board.columns[selection.column].cards[selection.card];
     return {
       ok: true,
-      output: [card.title, card.priority, ...flightParts(card), ...assigneeParts(card)].join('  ·  '),
+      output: [card.title, card.priority, ...workParts(card)].join('  ·  '),
       board: fields.board,
     };
   }

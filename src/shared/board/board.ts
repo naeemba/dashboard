@@ -323,10 +323,11 @@ export function assigneeLabel(card: Card): string | undefined {
   return card.assignee ?? card.agent;
 }
 
-// The label as a list, for the lines that spread it among other parts.
-export function assigneeParts(card: Card): string[] {
+// The branch, the pull request and who works the card, as `board list`, `board set` and the brief
+// say them; the screen's flight line draws the assignee on its own line, so it reads flightParts.
+export function workParts(card: Card): string[] {
   const label = assigneeLabel(card);
-  return label === undefined ? [] : [label];
+  return [...flightParts(card), ...(label === undefined ? [] : [label])];
 }
 
 // Whether two names are the same person: git user names are typed by hand on two machines, so case
