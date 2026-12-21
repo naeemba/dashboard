@@ -1,12 +1,13 @@
 ---
 id: 5f9a45e1-5f96-4616-b841-d554e5aab214
 title: 'Manager: a pull request whose checks failed is a need in "Needs you"'
-column: Todo
-order: 8
+column: Doing
+order: 0
 priority: medium
 parent: null
+branch: manager-a-pull-request-whose-checks-failed
 createdAt: 2026-12-21T13:20:58.864Z
-updatedAt: 2026-12-21T13:20:58.864Z
+updatedAt: 2026-12-21T14:46:53.654Z
 ---
 
 Card 4 of the manager redesign (research on card a6f82c29). The user decided 2026-12-21 that a PR ready to merge is NOT a need (merges go through main); only failed checks are.
