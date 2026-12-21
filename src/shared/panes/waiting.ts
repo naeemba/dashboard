@@ -86,6 +86,23 @@ export function bellAfterAnswer(bell: Bell, stillAsking: boolean): Bell {
   return stillAsking ? bell : 'quiet';
 }
 
+// What a pane needs of you, the one answer the tab strip's dot, the top-right notice and its sound all
+// read: asking is a bell up (a question, a permission, main's ask), done is a worker's turn over with
+// its report unread. Asking wins, since a pane that asks again after its turn wants an answer first.
+export type NeedOfYou = 'asking' | 'done';
+
+export function needOf(pane: { bell: Bell; mark?: WorkerState }): NeedOfYou | null {
+  if (isRinging(pane.bell)) return 'asking';
+  return pane.mark === 'done' ? 'done' : null;
+}
+
+// A project's tab says the most pressing need of any of its panes.
+export function mostPressing(panes: readonly { bell: Bell; mark?: WorkerState }[]): NeedOfYou | null {
+  const needs = panes.map(needOf);
+  if (needs.includes('asking')) return 'asking';
+  return needs.includes('done') ? 'done' : null;
+}
+
 // What a worker's hooks report, read as a bell. Blocked is a permission prompt, which only you can
 // answer, so it rings; done is for the main session, which hears about it on its own, and a banner per
 // finished worker would bury the ones that are asking.

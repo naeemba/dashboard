@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anyWaiting, bellAfterAnswer, looksBusy, markRings, marksWaiting, questionBell, raisesNotification, redrawsForBell, waitingNames } from './waiting';
+import { anyWaiting, bellAfterAnswer, looksBusy, markRings, marksWaiting, mostPressing, needOf, questionBell, raisesNotification, redrawsForBell, waitingNames } from './waiting';
 
 describe('looksBusy', () => {
   it('reads an agent still working from the seconds after its spinner', () => {
@@ -121,5 +121,25 @@ describe('bellAfterAnswer', () => {
   it('keeps ringing while another question is still waiting', () => {
     expect(bellAfterAnswer('waiting', true)).toBe('waiting');
     expect(bellAfterAnswer('notified', true)).toBe('notified');
+  });
+});
+
+describe('needOf', () => {
+  it('reads a bell up as asking, whatever the frame says', () => {
+    expect(needOf({ bell: 'notified', mark: 'done' })).toBe('asking');
+  });
+
+  it('reads a worker whose turn is over as done, and anything else as nothing', () => {
+    expect(needOf({ bell: 'quiet', mark: 'done' })).toBe('done');
+    expect(needOf({ bell: 'quiet', mark: 'running' })).toBeNull();
+    expect(needOf({ bell: 'quiet' })).toBeNull();
+  });
+});
+
+describe('mostPressing', () => {
+  it('puts asking before done, and says nothing for a quiet project', () => {
+    expect(mostPressing([{ bell: 'quiet', mark: 'done' }, { bell: 'waiting' }])).toBe('asking');
+    expect(mostPressing([{ bell: 'quiet', mark: 'done' }, { bell: 'quiet' }])).toBe('done');
+    expect(mostPressing([{ bell: 'quiet' }])).toBeNull();
   });
 });
