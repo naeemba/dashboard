@@ -10,8 +10,8 @@ import { findProjects, projectsListed, readProjectsFile, type Project } from './
 // it comes closest to, so the asker can pick one and say it again.
 //
 // With no file, the projects are the open and recent folders under the names `project init` would
-// write them with, the ones `project list` shows: a new install has no file until init runs, and
-// its open projects are still there to be named. `known` is asked only then.
+// write them with: a new install has no file until init runs, and its open projects are still there
+// to be named. `known` is asked only then.
 
 export type ProjectNamed = { ok: true; name: string; path: string } | { ok: false; message: string };
 

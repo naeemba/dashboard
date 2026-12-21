@@ -109,6 +109,7 @@ describe('project add, set and remove', () => {
     expect(edit(['set', 'crm', '--site', 'x', '--base', 'develop'])).toMatchObject({ ok: true, output: 'changed new-crm in projects.yaml', file: expect.stringContaining('site: x'), base: { folder: '/crm', value: 'develop' } });
     expect(edit(['set', 'crm', '--base', ' '])).toEqual({ ok: false, message: '--base needs a branch name' });
     expect(edit(['set', 'nobody', '--base', 'develop'])).toMatchObject({ ok: false, message: expect.stringContaining('no project is called nobody') });
+    expect(run(['set', 'notes', '--base', 'main'], null, () => ({ open: ['/home/me/notes'], recent: [] }))).toEqual({ ok: true, output: '', base: { folder: '/home/me/notes', value: 'main' } });
   });
 
   it('refuses a set with nothing to set and flags it does not take', () => {

@@ -29,8 +29,8 @@ describe('projectNamed', () => {
     expect(named('zzz')).toEqual({ ok: false, message: 'no project is called zzz; projects.yaml has new-crm, new-shop, screensaver' });
   });
 
-  it('says when the file is broken', () => {
-    expect(named('crm', '- name: a\n')).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
+  it('says when the file is broken, and never looks among the open and recent folders then', () => {
+    expect(named('dashboard', '- name: a\n')).toEqual({ ok: false, message: 'projects.yaml:1: project a has no path' });
   });
 
   it('with a file, never looks among the open and recent folders', () => {

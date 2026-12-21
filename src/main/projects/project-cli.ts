@@ -57,8 +57,9 @@ export type ProjectAnswer =
 
 export const NO_APP_DATA_MESSAGE = 'init reads the open and recent projects from the app\'s userData folder, which does not exist yet; open the app once first';
 
-// `text` is the file's contents, or null when there is no file. `knownFolders` is init's and list's,
-// asked for only once nothing refuses. `home` is what a leading ~ means, to every verb that reads a path.
+// `text` is the file's contents, or null when there is no file. `knownFolders` is the app's open and
+// recent folders, for init, list, and finding a name while there is no file; asked for only once
+// nothing refuses. `home` is what a leading ~ means, to every verb that reads a path.
 // `realPath` is where a folder really is, for add to find a folder listed under another path.
 export function runProjectCommand(
   commandArguments: readonly string[], text: string | null, filePath: string, knownFolders: () => KnownFolders, home: string,
