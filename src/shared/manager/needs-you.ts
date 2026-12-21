@@ -160,7 +160,7 @@ export function needsYou(
 export function needKey(need: Need): string {
   const { target } = need;
   const id = target.kind === 'pane' ? `${target.index}` : target.cardId;
-  return `need:${need.kind}:${need.slot}:${id}`;
+  return `need:${need.kind}:${need.projectPath}:${id}`;
 }
 
 // The order the next-thing key tries the items in: oldest first, starting after the one it last landed

@@ -1,0 +1,19 @@
+---
+id: e53e4c00-0b2a-43af-bd56-3cb64092b92a
+title: A running task in the Claude screen's Tasks strip can be stopped by the person
+column: Doing
+order: 1
+priority: medium
+parent: null
+branch: a-running-task-in-the-claude-screen-s-tasks
+createdAt: 2026-12-21T15:40:33.136Z
+updatedAt: 2026-12-21T15:40:40.276Z
+---
+
+Benyamin asked, through main-smokey-shop (2026-12-21): the Claude screen's 'Tasks · 1 running' strip showed a background Bash ('Serve the QA gallery folder on localhost:8190 · shell command · running · 7m05s') with no way to stop it; he had to ask the session.
+
+Wanted:
+- Each running task row (background shell command, background agent, workflow or job if shown there) can be stopped: keyboard first (a row the arrow keys reach, Enter or a key stops it, conventions-rule-1), and a click.
+- Stopping does what TaskStop does: ends that task only, and the session is told the person stopped it.
+- A confirmation if the task is an agent or workflow (losing work), none for a shell command? Decide and record it.
+- Docs: docs/chat README; help dialog and actions.ts if a key is added (keys-rule-2).

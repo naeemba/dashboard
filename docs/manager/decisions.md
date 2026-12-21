@@ -59,3 +59,30 @@ rm -rf ~` the cut is the `rm`.
 A plan, an agent's prompt or an MCP tool's arguments do not fit one line, so
 their rows take no digit and they are answered on the screen. A single
 question with one pick allows nothing beyond the answer, and stays one key.
+
+## manager-decision-4: A snooze wakes on its need's own clock, kept by the window
+
+The snooze key hides a Needs you row until its `since` moves or an hour
+passes (`snooze.ts`). `since` is the one stamp every kind of need already
+carries, and it moves on what the card asks to wake on: a pane printing, a
+new question, a pull request's checks failing again after they ran. A row
+whose need goes and comes back under the same key, say checks re-run and red
+again, comes back with a new `since`, so it shows.
+
+Every clock a `since` is read off starts again with the app: a failed pull
+request is aged from when this run first saw it red. A snooze read back after
+a restart is kept by its key and its hour, and the first `since` the new run
+shows becomes the one a change is measured from; otherwise every snoozed
+pull request would wake on every restart. The key names the project by its
+path, not its slot: closing a project moves every later one down a slot at
+the next launch. Only card and pull-request snoozes are kept across a restart;
+a pane is a new process after one, and its index may be another pane's. A
+change made while the app was closed is the one it misses. A snooze whose
+need is not listed is kept until its hour is up, since the boards and pull
+requests are read after launch.
+
+The snoozes live in the window's `localStorage`, which outlives a restart,
+rather than a file main writes: nothing in main or the `dashboard` command
+reads them, and a file would have cost a channel, an action and a store for a
+choice about one screen. A second screen keeps its own.
+
