@@ -1,12 +1,15 @@
 ---
 id: fa9391ac-36b4-435f-ae4f-494e868996ab
 title: Sessions in the drawer show each session's state as a coloured dot
-column: Backlog
-order: 16
+column: Doing
+order: 2
 priority: medium
 parent: null
+branch: sessions-in-the-drawer-show-each-session-s
+assignee: benyamin chehrazi
+agent: terminal 6
 createdAt: 2026-12-21T13:42:41.696Z
-updatedAt: 2026-12-21T13:43:31.628Z
+updatedAt: 2026-12-21T17:24:33.558Z
 ---
 
 Benyamin asked (2026-12-21): in the drawer's Sessions panel (docs/drawer/README.md; the list of projects and their worker sessions), put a coloured dot before each row saying its state, for example:
