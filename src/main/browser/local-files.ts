@@ -11,7 +11,7 @@ import { wholePath } from '../app/whole-path';
 // or a folder names, or the one image named, never above it, through `..` or a link, and never a
 // dotfile in it; the home folder and a disk's root are never granted whole. A web page that
 // is no file's cannot name the id, and its frames and popups are held to isBrowsable, which the scheme
-// is not; the file's own page may go on inside its grant (sameGrant, frameNavigation). The grants live
+// is not; a frame of the file's own may go on inside its grant (sameGrant, frameNavigation). The grants live
 // as long as the app, so a tab on one is not reopened after a restart. Kept free of electron, so the
 // handler is tested here: browser-views.ts hands it each partition's requests, and the file's bytes
 // come from `fetchFile`, Electron's net.fetch of a file: URL, which names its type.
@@ -43,10 +43,11 @@ export function isInside(outer: string, inner: string): boolean {
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
-// Whether a frame may go to `url` because it is in the grant the tab's top page is from.
-export function sameGrant(url: string, topUrl: string): boolean {
+// Whether a frame may go to `url` because the frame that sent it there is on the same grant: a web
+// frame inside a file's page never is, even one that learned the id.
+export function sameGrant(url: string, fromUrl: string): boolean {
   const to = URL.parse(url);
-  const from = URL.parse(topUrl);
+  const from = URL.parse(fromUrl);
   return to !== null && from !== null && to.protocol === `${LOCAL_SCHEME}:` && from.protocol === to.protocol && to.host !== '' && to.host === from.host;
 }
 
@@ -61,20 +62,24 @@ figure{margin:0 0 24px}img{display:block;max-width:100%;background:#fff}figcapti
 ${figures.length === 0 ? '<p>No images in this folder.</p>' : figures.join('\n')}`;
 }
 
-// A grant: the folder its files are served from, and the one image it is limited to, if any.
-type Grant = { folder: string; only: string | null };
+// A grant: the folder its files are served from, and what of it: a page's whole folder, a gallery's
+// own images, or the one image named.
+type Grant = { folder: string; kind: 'page' | 'gallery' | 'image'; only: string | null };
 
 export function localFiles(fetchFile: (url: string) => Promise<Response>, home: string) {
   const grants = new Map<string, Grant>();
   const hosts = new Map<string, string>();
 
-  const grant = (folder: string, only: string | null): string => {
-    const key = only ?? folder;
+  const grant = (folder: string, kind: Grant['kind'], only: string | null = null): string => {
+    const key = `${kind}\0${only ?? folder}`;
     const host = hosts.get(key) ?? randomUUID();
     hosts.set(key, host);
-    grants.set(host, { folder, only });
+    grants.set(host, { folder, kind, only });
     return host;
   };
+  // Whether a file in the folder is one the grant serves.
+  const serves = ({ folder, kind, only }: Grant, real: string): boolean =>
+    kind === 'page' ? isInside(folder, real) : kind === 'image' ? real === only : path.dirname(real) === folder && IMAGE.test(real);
 
   const notFound = (): Response => new Response('Not found', { status: 404 });
   // No referrer leaves a file's page for the web, where it would name the grant's id.
@@ -94,20 +99,25 @@ export function localFiles(fetchFile: (url: string) => Promise<Response>, home: 
   }
 
   return {
-    // The address a path is served at, granting it, or why it is not served.
+    // The address a path is served at, granting it, or why it is not served. An address of the scheme
+    // already granted, as a file's tab shows it, is served as it is.
     async serve(asked: string): Promise<string | Refused> {
+      if (asked.startsWith(`${LOCAL_SCHEME}:`)) {
+        return grants.has(URL.parse(asked)?.host ?? '') ? asked : { refused: `${asked} was opened before the app last started: open its file again` };
+      }
       const whole = wholePath(asked, home) ?? asked;
       const real = await realpath(whole).catch(() => null);
       const found = real === null ? null : await stat(real).catch(() => null);
       if (real === null || found === null) return { refused: `there is no file or folder at ${asked}` };
       const folder = found.isDirectory() ? real : path.dirname(real);
-      if (folder === path.parse(folder).root || folder === await realpath(home).catch(() => home)) {
+      if (folder === path.parse(folder).root || isInside(folder, await realpath(home).catch(() => home))) {
         return { refused: `${asked} would share all of ${folder}: open a folder inside it` };
       }
-      if (found.isDirectory()) return `${LOCAL_SCHEME}://${grant(real, null)}/`;
+      if (found.isDirectory()) return `${LOCAL_SCHEME}://${grant(real, 'gallery')}/`;
+      if (path.basename(real).startsWith('.')) return { refused: `${asked} is a dotfile, which is never served` };
       const name = encodeURIComponent(path.basename(real));
-      if (found.isFile() && PAGE.test(real)) return `${LOCAL_SCHEME}://${grant(folder, null)}/${name}`;
-      if (found.isFile() && IMAGE.test(real)) return `${LOCAL_SCHEME}://${grant(folder, real)}/`;
+      if (found.isFile() && PAGE.test(real)) return `${LOCAL_SCHEME}://${grant(folder, 'page')}/${name}`;
+      if (found.isFile() && IMAGE.test(real)) return `${LOCAL_SCHEME}://${grant(folder, 'image', real)}/`;
       return { refused: `${asked} is not a web page, an image or a folder` };
     },
 
@@ -126,8 +136,8 @@ export function localFiles(fetchFile: (url: string) => Promise<Response>, home: 
       // A dotfile or dot-folder (.git, .env, .ssh) is never served, whatever the grant.
       if (asked.split(/[/\\]/).some((part) => part.startsWith('.'))) return notFound();
       const real = await realpath(path.join(granted.folder, asked)).catch(() => null);
-      if (real === null || !isInside(granted.folder, real) || (granted.only !== null && real !== granted.only)) return notFound();
-      if (!(await stat(real)).isFile()) return notFound();
+      if (real === null || !serves(granted, real)) return notFound();
+      if ((await stat(real).catch(() => null))?.isFile() !== true) return notFound();
       return withRules(await fetchFile(pathToFileURL(real).href));
     },
   };

@@ -13,14 +13,20 @@ const qa = path.join(root, 'qa190');
 mkdirSync(path.join(qa, 'shots'), { recursive: true });
 writeFileSync(path.join(qa, 'gallery.html'), '<img src="shots/a.png">');
 writeFileSync(path.join(qa, 'shots', 'a.png'), 'a');
-writeFileSync(path.join(qa, 'shots', 'b <&>.jpg'), 'b');
+writeFileSync(path.join(qa, 'shots', "b & c's.jpg"), 'b');
 writeFileSync(path.join(qa, 'shots', 'notes.txt'), 'n');
 mkdirSync(path.join(qa, '.git'));
 writeFileSync(path.join(qa, '.git', 'config'), 'c');
 writeFileSync(path.join(qa, '.env'), 'e');
 writeFileSync(path.join(root, 'secret.txt'), 's');
 writeFileSync(path.join(root, 'page.html'), 'p');
-symlinkSync(path.join(root, 'secret.txt'), path.join(qa, 'shots', 'link.png'));
+// Windows makes a symbolic link only with a privilege CI's runner may lack: the link is then a plain
+// missing file, which is not found all the same.
+try {
+  symlinkSync(path.join(root, 'secret.txt'), path.join(qa, 'shots', 'link.png'));
+} catch {
+  // not found below either way
+}
 
 const files = localFiles(fetchFile, root);
 const served = async (asked: string): Promise<string> => {
@@ -98,12 +104,15 @@ describe('localFiles', () => {
     expect((await body('dashboard-file://not-a-grant/gallery.html')).status).toBe(404);
   });
 
-  it("shows a folder's images, and only its images, as a gallery", async () => {
+  it("shows a folder's images, and serves only its images", async () => {
     const url = await served(path.join(qa, 'shots'));
+    expect((await body(new URL('a.png', url).href)).status).toBe(200);
+    expect((await body(new URL('notes.txt', url).href)).status).toBe(404);
+    expect((await body((await served(qa)) + 'gallery.html')).status).toBe(404);
     expect(url).toMatch(/^dashboard-file:\/\/[0-9a-f-]{36}\/$/);
     const { text } = await body(url);
     expect(text).toContain('src="a.png"');
-    expect(text).toContain('src="b%20%3C%26%3E.jpg"');
+    expect(text).toContain(`src="${encodeURIComponent("b & c's.jpg")}"`);
     expect(text).not.toContain('notes.txt');
     expect(text.indexOf('a.png')).toBeLessThan(text.indexOf('b%20'));
   });
@@ -115,6 +124,17 @@ describe('localFiles', () => {
     expect(text).not.toContain('b%20');
     expect((await body(new URL('a.png', url).href)).status).toBe(200);
     expect((await body(new URL('notes.txt', url).href)).status).toBe(404);
+  });
+
+  it("takes back an address it granted, as a file's tab shows it, and refuses one it did not", async () => {
+    const url = await served(path.join(qa, 'gallery.html'));
+    expect(await files.serve(new URL('shots/a.png', url).href)).toBe(new URL('shots/a.png', url).href);
+    expect(await files.serve('dashboard-file://gone/a.html')).toMatchObject({ refused: expect.stringContaining('open its file again') });
+  });
+
+  it('refuses a dotfile named as the page', async () => {
+    writeFileSync(path.join(qa, '.preview.html'), 'p');
+    expect(await files.serve(path.join(qa, '.preview.html'))).toMatchObject({ refused: expect.stringContaining('dotfile') });
   });
 
   it('reads ~ as the home folder', async () => {
@@ -131,5 +151,6 @@ describe('localFiles', () => {
     expect(await files.serve('~')).toHaveProperty('refused');
     expect(await files.serve(path.join(root, 'page.html'))).toMatchObject({ refused: expect.stringContaining('would share all of') });
     expect(await files.serve(path.parse(root).root)).toHaveProperty('refused');
+    expect(await files.serve(path.dirname(root))).toMatchObject({ refused: expect.stringContaining('would share all of') });
   });
 });

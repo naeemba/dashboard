@@ -52,10 +52,15 @@ export const evalRequest = (
 export const wholeFiles = (files: readonly string[], home: string, folder: string): string[] =>
   files.map((file) => wholePath(file, home) ?? path.resolve(folder, file));
 
-// The address open and go send: a path from the folder the command runs in (./, ../) made whole, as
-// only here is that folder known; anything else as given, a whole path or ~ read by the app.
-export const addressWord = (word: string, folder: string): string =>
-  (/^\.\.?([/\\]|$)/.test(word) ? path.resolve(folder, word) : word);
+// The address open and go send: a path from the folder the command runs in made whole, as only here
+// is that folder known: one from ./ or ../, or a bare name a file or folder there has, so
+// `gallery.html` beside the page is that page and not https://gallery.html. Anything else as given,
+// a whole path or ~ read by the app.
+export const addressWord = (word: string, folder: string, exists: (file: string) => boolean): string => {
+  const whole = path.resolve(folder, word);
+  if (/^\.\.?([/\\]|$)/.test(word)) return whole;
+  return !/^[a-z][a-z0-9+.-]*:/i.test(word) && !path.isAbsolute(word) && !word.startsWith('~') && exists(whole) ? whole : word;
+};
 
 export const BROWSER_USAGE = `browser — the project's browser tabs, for the agent in this pane
 

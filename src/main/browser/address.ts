@@ -1,6 +1,6 @@
 import type { Refused } from '../../shared/app/bridge';
 import { isOpenableLink } from '../../shared/panes/links';
-import { localPath } from './local-files';
+import { LOCAL_SCHEME, localPath } from './local-files';
 
 // What the browser view may show, and what typing in its address bar means. The view's frames are
 // held to the first (frameNavigation, window-navigation.ts), and the address bar and every action that
@@ -29,7 +29,7 @@ export type LocalAddress = { local: string };
 export function addressUrl(typed: string): string | LocalAddress | Refused {
   const text = typed.trim();
   if (/^data:/i.test(text)) return text;
-  const local = localPath(text);
+  const local = localPath(text) ?? (text.startsWith(`${LOCAL_SCHEME}://`) ? text : null);
   if (local !== null) return { local };
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text) || text.startsWith('about:')) {
     return isBrowsable(text) ? text : { refused: `${text} is not a web page` };

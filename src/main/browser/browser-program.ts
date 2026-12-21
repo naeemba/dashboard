@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { bind, isRefused } from '../actions/action';
@@ -70,7 +71,7 @@ export async function runBrowserProgram(words: readonly string[]): Promise<numbe
   } else if (parsed.command.verb === 'upload') {
     command = { ...parsed.command, files: wholeFiles(parsed.command.files, homedir(), process.cwd()) };
   } else if (parsed.command.verb === 'open' || parsed.command.verb === 'go') {
-    command = { ...parsed.command, url: addressWord(parsed.command.url, process.cwd()) };
+    command = { ...parsed.command, url: addressWord(parsed.command.url, process.cwd(), existsSync) };
   } else command = parsed.command;
   if ('project' in command && command.project !== null) {
     const named = projectNamedInFile(command.project);

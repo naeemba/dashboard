@@ -97,11 +97,14 @@ describe('wholeFiles', () => {
 describe('addressWord', () => {
   it('makes a path from the folder the command runs in whole, and leaves the rest to the app', () => {
     const qa = path.resolve('/tmp/qa190');
-    expect(addressWord('./gallery.html', qa)).toBe(path.join(qa, 'gallery.html'));
-    expect(addressWord('../shots', qa)).toBe(path.resolve(qa, '..', 'shots'));
-    expect(addressWord('.', qa)).toBe(qa);
-    for (const word of ['/tmp/a.png', '~/a.png', 'file:///tmp/a.png', 'localhost:5173', '.env.example.com']) {
-      expect(addressWord(word, qa)).toBe(word);
+    const there = (file: string): boolean => [path.join(qa, 'gallery.html'), path.join(qa, 'shots')].includes(file);
+    expect(addressWord('./gallery.html', qa, there)).toBe(path.join(qa, 'gallery.html'));
+    expect(addressWord('../shots', qa, there)).toBe(path.resolve(qa, '..', 'shots'));
+    expect(addressWord('.', qa, there)).toBe(qa);
+    expect(addressWord('gallery.html', qa, there)).toBe(path.join(qa, 'gallery.html'));
+    expect(addressWord('shots', qa, there)).toBe(path.join(qa, 'shots'));
+    for (const word of ['/tmp/a.png', '~/a.png', 'file:///tmp/a.png', 'localhost:5173', 'example.com', '.env.example.com']) {
+      expect(addressWord(word, qa, there)).toBe(word);
     }
   });
 });

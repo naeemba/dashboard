@@ -62,7 +62,7 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
     contents.on('will-frame-navigate', (event) => {
       const where = frameNavigation(event.url, {
         isMainFrame: event.isMainFrame, isWindowContents: contents === window.webContents, isBrowserTab: options.isBrowserTab(contents),
-        topUrl: event.frame?.top?.url ?? '',
+        fromUrl: event.initiator?.url ?? '',
       });
       if (where === 'allow') return;
       event.preventDefault();

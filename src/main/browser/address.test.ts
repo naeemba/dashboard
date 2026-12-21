@@ -47,11 +47,11 @@ describe('addressUrl', () => {
     expect(addressUrl(' file:///tmp/qa190/gallery.html ')).toEqual({ local: '/tmp/qa190/gallery.html' });
     expect(addressUrl('/tmp/qa190/shots')).toEqual({ local: '/tmp/qa190/shots' });
     expect(addressUrl('~/shots/a.png')).toEqual({ local: '~/shots/a.png' });
+    expect(addressUrl('dashboard-file://a1/second.html')).toEqual({ local: 'dashboard-file://a1/second.html' });
   });
 
   it('refuses what is not a web address', () => {
     expect(addressUrl('chrome://settings')).toEqual({ refused: 'chrome://settings is not a web page' });
-    expect(addressUrl('dashboard-file://a1/gallery.html')).toEqual({ refused: 'dashboard-file://a1/gallery.html is not a web page' });
     expect(addressUrl('how to centre a div')).toHaveProperty('refused');
     expect(addressUrl('intranet')).toHaveProperty('refused');
     expect(addressUrl('')).toEqual({ refused: 'Nothing is not a web address' });

@@ -272,14 +272,18 @@ address bar is now served at `dashboard-file://<id>/`, a scheme each partition h
 (`protocol.handle` on the session, registered `standard` so relative addresses resolve), not a
 server on 127.0.0.1. A loopback server would be a web page by isBrowsable, so any site's frame or
 popup could be sent there, and every process on the machine could reach it; the scheme is outside
-isBrowsable, so frames and popups stay refused, and frameNavigation lets a frame go to it only from
-a top page of the same id. What no navigation rule sees, a web page's `<img>` or `fetch`, is held by
-the id: a random uuid per file or folder named, which no web page can know, sent out to none
-(`Referrer-Policy: no-referrer`). A grant serves the folder of an `.html` or the folder named, by
-real path both sides, so `..`, `%2F` and a symbolic link out of it are not found, and the one image
-alone when an image is named. A dotfile or dot-folder in it (`.git`, `.env`) is never served, and
-the home folder or a disk's root is never granted whole: a page there would read every file in it. A
-folder's gallery lists its own images and no other file, and nothing lists the disk above it. `~`,
-`/` and `file://` are read in the app; `./` and `../` in the command, the one place that knows the
-folder it runs in. The grants are held in memory, so a tab on one is not reopened after a restart:
-its saved address is refused on the restore, that tab alone (browser-decision-15). (2026-12-21)
+isBrowsable, so frames and popups stay refused, and frameNavigation lets a frame go to it only when
+the frame that sent it (the navigation's initiator) is on the same id: a web frame inside the file's
+page that learned the id from an `Origin` header still gets nowhere. What no navigation rule sees, a
+web page's `<img>` or `fetch`, is held by the id: a random uuid per file or folder named, which no
+web page can know, sent out to none (`Referrer-Policy: no-referrer`). An `.html`'s grant serves its
+folder, a folder's grant only the images directly in it, by real path both sides, so `..`, `%2F` and
+a symbolic link out of it are not found, and the one image alone when an image is named. A dotfile
+or dot-folder in it (`.git`, `.env`) is never served, and a folder holding the home folder, or a
+disk's root, is never granted: a page there would read every file in it. A folder's gallery lists
+its own images and no other file, and nothing lists the disk above it. `~`, `/` and `file://` are
+read in the app; `./`, `../` and a bare name that is there in the command, the one place that knows
+the folder it runs in. A granted `dashboard-file://` address typed again loads as it is. No CSP
+holds a file's page off the network: a QA page may load its script from a CDN. The grants are held
+in memory, so a tab on one is not reopened after a restart: its saved address is refused on the
+restore, that tab alone (browser-decision-15). (2026-12-21)
