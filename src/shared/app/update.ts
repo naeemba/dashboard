@@ -68,8 +68,7 @@ export function updateFooter(lines: string[]): string {
 }
 
 // What the status bar says, unasked, once there is something to do or to wait for; empty clears it.
-// `key` is the binding that opens the dialog, as the help dialog spells it. A download says itself: a
-// blank bar after Update read as done, and a quit then dropped the download unstaged.
+// `key` is the binding that opens the dialog, as the help dialog spells it.
 export function updateNotice(view: UpdateView, key: string): string {
   if (view.kind === 'available') return `Dashboard v${view.release.version} is out · ${key} to update`;
   if (view.kind === 'downloading') return `Downloading Dashboard v${view.release.version}… · quitting now stops it`;
