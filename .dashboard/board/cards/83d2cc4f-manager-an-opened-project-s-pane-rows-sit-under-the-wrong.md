@@ -1,12 +1,13 @@
 ---
 id: 83d2cc4f-afa2-48d0-ab3a-77e64f995176
 title: "Manager: an opened project's pane rows sit under the wrong column headers"
-column: Todo
-order: 5
+column: Doing
+order: 0
 priority: high
 parent: null
+branch: manager-an-opened-project-s-pane-rows-sit-u
 createdAt: 2026-12-21T13:20:30.270Z
-updatedAt: 2026-12-21T13:20:30.271Z
+updatedAt: 2026-12-21T13:21:36.635Z
 ---
 
 Found by the manager redesign research (card a6f82c29), 2026-12-21: in a demo shot of the manager page with a project opened, a pane row's age ("just now") sits under the STATUS header and its memory under TOKENS. The cells and headers are out of step; cause not traced.
