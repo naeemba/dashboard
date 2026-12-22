@@ -125,4 +125,10 @@ export default defineConfig(
       ...['node:timers/promises', 'timers/promises'].map((name) => ({ name, importNames: ['setTimeout'], message: sleepMessage })),
     ],
   }] } },
+  // The root and script tests sit on no process side, so the sleep rules are all they take.
+  { files: ['*.test.ts', 'scripts/**/*.test.mjs'], rules: {
+    'no-restricted-syntax': ['error', sleepInTest],
+    'no-restricted-imports': ['error', { paths: ['node:timers/promises', 'timers/promises']
+      .map((name) => ({ name, importNames: ['setTimeout'], message: sleepMessage })) }],
+  } },
 );

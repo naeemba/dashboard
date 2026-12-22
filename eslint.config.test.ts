@@ -133,7 +133,7 @@ describe('String(error)', () => {
 describe('sleeps in tests', () => {
   const sleep = 'export const wait = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 50)); };';
 
-  it.each(['src/renderer/probe.test.ts', 'src/main/probe.test.ts', 'src/shared/probe.test.ts', 'src/preload/probe.test.ts'])('fails in %s', async (filePath) => {
+  it.each(['src/renderer/probe.test.ts', 'src/main/probe.test.ts', 'src/shared/probe.test.ts', 'src/preload/probe.test.ts', 'probe.test.ts'])('fails in %s', async (filePath) => {
     expect(await boundaryErrors(filePath, sleep)).toHaveLength(1);
   });
 
@@ -146,6 +146,8 @@ describe('sleeps in tests', () => {
     const [result] = await eslint.lintText("import { setTimeout as delay } from 'node:timers/promises';", { filePath: 'src/main/probe.test.ts' });
     expect(result.messages.map((message) => message.ruleId)).toContain('no-restricted-imports');
     expect(await boundaryErrors('src/main/board/probe-fixture.ts', sleep)).toHaveLength(1);
+    const [script] = await eslint.lintText("import { setTimeout } from 'node:timers/promises';", { filePath: 'scripts/probe.test.mjs' });
+    expect(script.messages.map((message) => message.ruleId)).toContain('no-restricted-imports');
   });
 
   it('leaves a timer that is not a wait alone, and a sleep outside a test', async () => {
