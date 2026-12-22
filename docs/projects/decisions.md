@@ -22,6 +22,9 @@ name, `-2` after a second one), so a name found before `init` names the same pro
 Recent ones count as well as open ones because `open` is how a closed project comes back. Only an
 exact name counts, as with the file: a guess opens the wrong checkout. (2026-12-21)
 
+Narrowed on 2026-12-22 by projects-decision-4: the first folder's name is refused when another
+folder shares it.
+
 ## projects-decision-3: A project can keep its worktrees elsewhere, and the old ones are still found
 
 The app makes worktrees in `<project>.worktrees/` beside the project, so the checkout needs nothing
@@ -43,3 +46,14 @@ user's to remove. Refusing the change while that folder holds worktrees would pu
 `.git` are refused: the first two make every worktree of the repository under them the leftover
 sweep's, the last is git's. A global default in settings was left out: the `board` command, which
 asks `isLinkedWorktree`, reads only `projects.yaml`. (2026-12-21)
+
+## projects-decision-4: With no file, a folder name two projects share is refused
+
+With `~/a/dashboard` and `~/b/dashboard` both open or recent and no file, `project open dashboard`
+opened `~/a/dashboard`, the one `init` would call `dashboard`, without saying another was there
+(2026-12-22, left open by the review of the projects-decision-2 change). Such a name is now refused
+with every path that has it: the asker may well have meant the second, and a guess opens the wrong
+checkout. `dashboard-2` still names the second, as projects-decision-2 promises. To name the first,
+the word may be the folder's path (absolute or from `~`), found only among the open and recent
+folders; with a file there is no ambiguity to settle, since readProjects refuses two projects
+sharing a name or aka, so the file's lookup stays names and akas only. (2026-12-22)

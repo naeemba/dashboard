@@ -43,6 +43,19 @@ describe('projectNamed', () => {
     expect(named('api-2', null)).toEqual({ ok: true, name: 'api-2', path: '/old/api' });
   });
 
+  it('with no file, refuses a folder name two folders share, listing both and how to name one', () => {
+    const refused = named('API', null);
+    expect(refused).toMatchObject({ ok: false });
+    expect(!refused.ok && refused.message).toBe(
+      'API is the folder name of more than one open or recent project: /work/api, /old/api; name one by its path, or run "dashboard project init" and name it there',
+    );
+  });
+
+  it('with no file, finds an open or recent folder by its path, ~ included', () => {
+    expect(named('/work/api', null)).toEqual({ ok: true, name: 'api', path: '/work/api' });
+    expect(named('~/dashboard', null)).toEqual({ ok: true, name: 'dashboard', path: '/home/me/dashboard' });
+  });
+
   it('with no file, refuses a name no open or recent folder has, naming init', () => {
     expect(named('crm', null)).toMatchObject({ ok: false, message: expect.stringContaining('does not exist yet; "dashboard project init"') });
     expect(named('crm', null, null)).toMatchObject({ ok: false, message: expect.stringContaining('"dashboard project init"') });

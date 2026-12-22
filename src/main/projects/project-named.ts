@@ -1,4 +1,5 @@
 import { homedir } from 'node:os';
+import { basename } from 'node:path';
 import { wholePath } from '../app/whole-path';
 import { knownFolders, type KnownFolders } from './known-folders';
 import { initialPaths, namedFolders } from './projects-first';
@@ -10,14 +11,14 @@ import { findProjects, projectsListed, readProjectsFile, type Project } from './
 // it comes closest to, so the asker can pick one and say it again.
 //
 // With no file, the projects are the open and recent folders under the names `project init` would
-// write them with: a new install has no file until init runs, and its open projects are still there
-// to be named. `known` is asked only then.
+// write them with, or their paths: a new install has no file until init runs, and its open projects
+// are still there to be named. `known` is asked only then (projects-decision-2, projects-decision-4).
 
 export type ProjectNamed = { ok: true; name: string; path: string } | { ok: false; message: string };
 
 export function projectNamed(text: string | null, filePath: string, word: string, home: string, known: () => KnownFolders): ProjectNamed {
   const listed = projectsListed(text, filePath);
-  if (!listed.ok) return text === null ? knownProjectNamed(known(), word) ?? listed : listed;
+  if (!listed.ok) return text === null ? knownProjectNamed(known(), word, home) ?? listed : listed;
   const found = exactProject(listed.projects, word);
   if (found) {
     // The file's `path` is written by hand and kept as written; `~` is the home folder only here, where
@@ -43,12 +44,20 @@ export function exactProject(projects: readonly Project[], word: string): Projec
   return projects.find((project) => [project.name, ...project.aka].some((each) => each.toLowerCase() === wanted));
 }
 
-// The open or recent folder the word names exactly, in any case, under init's name for it; undefined
-// for none, or when the app has never run, so the missing file's refusal, naming init, is said.
-function knownProjectNamed(folders: KnownFolders, word: string): ProjectNamed | undefined {
+// The open or recent folder the word names exactly, in any case, under init's name for it or by its
+// path; undefined for none, or when the app has never run, so the missing file's refusal, naming init,
+// is said. A folder name two folders share is refused: init's name for the first is that name, so
+// either could be meant (projects-decision-4).
+function knownProjectNamed(folders: KnownFolders, word: string, home: string): ProjectNamed | undefined {
   if (folders === null) return undefined;
+  const paths = initialPaths(folders);
   const wanted = word.trim().toLowerCase();
-  const found = namedFolders(initialPaths(folders)).find(({ name }) => name.toLowerCase() === wanted);
+  const sharing = [...new Set(paths)].filter((path) => basename(path).toLowerCase() === wanted);
+  if (sharing.length > 1) {
+    return { ok: false, message: `${word.trim()} is the folder name of more than one open or recent project: ${sharing.join(', ')}; name one by its path, or run "dashboard project init" and name it there` };
+  }
+  const whole = wholePath(word.trim(), home);
+  const found = namedFolders(paths).find(({ name, path }) => name.toLowerCase() === wanted || path === whole);
   return found && { ok: true, ...found };
 }
 
