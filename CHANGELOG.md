@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.84.1 (2026-12-22)
+
+### What's new
+
+- Typing in main's Claude screen loses focus for a moment and the app lags while another project's worker runs
+
+### What's Changed
+* Stop another project's worker from taking the caret and the renderer by @naeemba in https://github.com/naeemba/dashboard/pull/725
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.84.0...v2.84.1
+
 ## v2.84.0 (2026-12-22)
 
 ### What's new
