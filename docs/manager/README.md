@@ -38,7 +38,8 @@ saw it red since it started, and it leaves once the checks pass or run again or
 the pull request closes. One ready to merge is not listed: main lands those.
 A failed job is any that ended other than with exit 0, a cancel excepted (a cancel
 is somebody's choice), listed under the project of the pane that registered it
-with its command and that pane, aged from when it ended, and gone an hour after;
+with its command and that pane, aged from when it ended, and gone an hour after
+(the queue keeps it that long past its newest 20 finished jobs);
 the queue is read as the queues section reads it, and a project not open lists
 none. A pane near its memory cap is the one whose Memory figure is yellow (80 % of
 its MemoryMax, docs/processes), aged from when main's memory sweep first found

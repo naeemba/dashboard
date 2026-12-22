@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, Card } from '../board/board';
 import type { ManagerRow, PaneSummary } from './manager';
-import { FAILED_JOB_MS, needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
+import { FAILED_JOB_MS } from '../jobs/job-result';
+import { needKey, needsInTurn, needsYou, nextLanding, type MachineReads } from './needs-you';
 import type { ListedJob } from '../jobs/listed-job';
 import { NO_TOTALS } from '../usage/usage';
 import type { WorktreeEntry } from '../app/bridge';
@@ -36,7 +37,7 @@ const board = (columns: Record<string, Card[]>): Board => ({
 
 const noPulls = () => ({});
 
-// No job in the queue and no pane near its memory cap.
+// No job in the queue.
 const quiet: MachineReads = { jobs: [], now: NOW };
 
 const kinds = (rows: ManagerRow[], boardOf: Board | undefined, dirty: string[] = []) =>

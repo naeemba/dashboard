@@ -5,7 +5,7 @@ import {
 import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSummary } from './manager';
 import type { WorktreeEntry } from '../app/bridge';
 import type { PullRequestShown } from '../board/pull-request-status';
-import { failedEnding } from '../jobs/job-result';
+import { FAILED_JOB_MS, failedEnding } from '../jobs/job-result';
 import { shownCommand, type ListedJob } from '../jobs/listed-job';
 import { paneFromId, paneLabel } from '../panes/terminals';
 import { nearCap } from '../processes/scope-memory';
@@ -57,9 +57,6 @@ export const NEED_LABELS: Record<NeedKind, string> = {
 // What the manager knows of the machine rather than of a project's board: the job queue as the window
 // last read it, and the time now.
 export type MachineReads = { jobs: readonly ListedJob[]; now: number };
-
-// How long a failed job stays a need after it ended.
-export const FAILED_JOB_MS = 60 * 60_000;
 
 function columnCards(board: Board | undefined, name: string): Card[] {
   return board?.columns[columnNamed(board, name)]?.cards ?? [];
