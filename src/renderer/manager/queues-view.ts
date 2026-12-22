@@ -7,7 +7,6 @@ import { jobMeta, queuesScreen, screenRows, withdrawOf, type QueuesGroup, type Q
 import { JOB_MARKS } from '../chat/chat-job';
 import { piece } from '../chat/chat-foot-view';
 import type { ListedJob } from '../../shared/jobs/listed-job';
-import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { followQueue } from '../chat/chat-workers-view';
 import { listedJobs, showJobLog, whenJobsRead } from '../chat/chat-job-view';
 import { isActionOf } from '../keys/action-of';
@@ -57,9 +56,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
   // The second line of each job drawn, which tick rewrites.
   const ticking = new Map<ListedJob, HTMLParagraphElement>();
   let selected = 0;
-  // The roster's reads tell this too, far more often than the queue changes: only a new queue redraws.
-  let drawnStanding: QueueStanding | null = null;
-  const standing = followQueue(bridge, () => { if (standing() !== drawnStanding) draw(false); });
+  const standing = followQueue(bridge, () => draw(false));
 
   function rowElement(row: QueuesRow): HTMLLIElement {
     const item = document.createElement('li');
@@ -98,8 +95,7 @@ export function createQueuesView(options: QueuesOptions): QueuesView {
   // it was on as the lists move under it.
   function draw(scroll: boolean): void {
     if (element.closest('[hidden]')) return;
-    drawnStanding = standing();
-    const screen = queuesScreen(drawnStanding, listedJobs(), Date.now());
+    const screen = queuesScreen(standing(), listedJobs(), Date.now());
     const previous = rows[selected]?.key;
     rows = screenRows(screen);
     ticking.clear();

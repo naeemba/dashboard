@@ -16,7 +16,7 @@ function store() {
   const directory = temporaryFolder('session-store-');
   const file = path.join(directory, 'session.json');
   const table = channels();
-  const sessions = sessionStore(table, file, (projectPath) => (projectPath === '/code/api' ? 2 : -1), () => undefined);
+  const sessions = sessionStore(table, file, (projectPath) => (projectPath === '/code/api' ? 2 : -1), () => undefined, () => undefined);
   return { table, file, sessions };
 }
 
@@ -51,7 +51,7 @@ describe('the manager\'s workers', () => {
     const file = path.join(directory, 'session.json');
     const conversation = { session: 'ccaaf965-c864-48db-8044-30bf27d93087', directory, dispatched: true, dispatcher: MANAGER_FOLDER };
     writeSession(file, { pages: [], activeIndex: 0, manager: [null, conversation] });
-    const sessions = sessionStore(channels(), file, () => -1, () => undefined);
+    const sessions = sessionStore(channels(), file, () => -1, () => undefined, () => undefined);
     expect(sessions.owedResumes(MANAGER_FOLDER)).toEqual([1]);
     expect(sessions.takeResume(MANAGER_FOLDER, 1, `${MANAGER_SLOT}:1`)).toEqual(conversation);
   });

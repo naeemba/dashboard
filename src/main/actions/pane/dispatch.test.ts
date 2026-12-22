@@ -61,8 +61,8 @@ describe('paneKind', () => {
 describe('pane.dispatch', () => {
   it('starts a card\'s agent on a screen with its prompt as the first message, before the call settles', () => {
     const { seen, dispatch } = started();
-    void dispatch.call(SHIP);
-    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/start-task c1', choice: NO_CHOICE }, 'c1', null]);
+    void dispatch.call({ ...SHIP, name: 'Fix login' });
+    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api.worktrees/fix', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: '/start-task c1', choice: NO_CHOICE, taskName: 'Fix login' }, 'c1', null]);
     expect(seen.terminal).toBeUndefined();
     expect(seen.claimed).toBeNull();
   });
@@ -87,7 +87,7 @@ describe('pane.dispatch', () => {
   it('opens New Claude as a screen of yours that waits for you to type', async () => {
     const { seen, dispatch } = started('win32');
     await dispatch.call({ ...RUN, prompt: null, dispatcherPath: null });
-    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: null, choice: NO_CHOICE }, null, null]);
+    expect(seen.screen).toEqual(['2:3', '/work/api', '/work/api', { session: 'new-screen-session', resume: false, name: 'api-terminal-4', prompt: null, choice: NO_CHOICE, taskName: null }, null, null]);
     expect(seen.claimed).toBeNull();
     expect(seen.plainShell).toBeUndefined();
   });
@@ -128,7 +128,7 @@ describe('pane.dispatch', () => {
   it('resumes a screen\'s conversation on a screen, on that conversation rather than a new one', async () => {
     const { seen, dispatch } = started();
     expect(await dispatch.call({ ...RUN, prompt: null, resume: 'old', dispatcherPath: null, as: 'screen' })).toEqual({ output: 'started a Claude screen in 2:3' });
-    expect(seen.screen?.[3]).toEqual({ session: 'old', resume: true, name: 'api-terminal-4', prompt: null, choice: { model: 'opus', effort: 'max', mode: null } });
+    expect(seen.screen?.[3]).toEqual({ session: 'old', resume: true, name: 'api-terminal-4', prompt: null, choice: { model: 'opus', effort: 'max', mode: null }, taskName: null });
     expect(seen.terminal).toBeUndefined();
     expect(seen.ranAs).toBe('old screen');
   });

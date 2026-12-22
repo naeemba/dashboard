@@ -18,6 +18,8 @@ import {
 } from './fleet-row';
 import { applySnoozes, parseSnoozes, storedSnoozes, withSnoozed } from './snooze';
 import type { ManagerReads } from './manager-reads';
+import { holdParts } from './hold-line';
+import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { isBareCharacter } from '../keys/shortcuts';
 import { paneTokens, projectTokens } from '../../shared/usage/usage';
 import { memoryText, nearCap } from '../../shared/processes/scope-memory';
@@ -51,6 +53,8 @@ export type ManagerOptions = {
   binding(actionName: string): string;
   // Every open project's board and every worktree git knows of in it, read in the background.
   reads: ManagerReads;
+  // The pane queue as main last sent it, for the starts the status line says are held.
+  queue(): QueueStanding;
 };
 
 export type ManagerView = {
@@ -195,7 +199,8 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // worktrees are among its lines whether it is open or shut, so the lines are where they are counted.
   function drawPanels(rows: readonly ManagerRow[], drawn: readonly ManagerLine[]): void {
     const worktreePaths = drawn.flatMap((line) => (line.kind === 'worktree' ? [line.worktree.worktreePath] : []));
-    overview.draw(rows, options.reads.dirtiness(), worktreePaths, options.reads.budget());
+    const budget = options.reads.budget();
+    overview.draw(rows, options.reads.dirtiness(), worktreePaths, budget, holdParts(budget?.usageLimit ?? null, options.queue()));
   }
 
   // Asked again by every draw: a pane's screen moves without its row changing. The keyboard leaves the

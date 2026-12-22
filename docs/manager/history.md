@@ -57,3 +57,5 @@ One line per merged change: date and why.
   right, answers walkable with Right; the block under asking rows and Recent
   activity are gone, so the lists stay short and a red pull request says which
   checks failed
+- 2026-12-22 — The status line says when Claude's usage limit holds the queue
+  and how many starts a gate holds, so a stopped fleet shows on the landing page

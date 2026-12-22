@@ -3,7 +3,7 @@ import type { ILink, ITheme } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { createBoardView, type BoardView } from '../board/board-view';
 import { createBrowserView, listenForBrowsers, type BrowserView } from '../browser/browser-view';
-import type { DashboardBridge, Project, WorkerState, WorktreeEntry } from '../../shared/app/bridge';
+import type { DashboardBridge, PaneMark, Project, WorktreeEntry } from '../../shared/app/bridge';
 import { createChatView, type ChatView } from '../chat/chat-view';
 import { createFilesView, type FilesView } from '../drawer/files-view';
 import type { CommandView } from '../manager/command-view';
@@ -29,7 +29,7 @@ import { droppedPathsText } from '../../shared/panes/shell';
 import { EDITOR_INDEX, MAIN_INDEX, isWorker, paneFromId, paneLabel, paneName, terminalId } from '../../shared/panes/terminals';
 import { icon, type IconName } from './icons';
 import { needSaying } from './needs-notice';
-import { bellAfterAnswer, isRinging, looksBusy, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
+import { bellAfterAnswer, isRinging, looksBusy, markAfterReport, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey } from '../../shared/workers/screen-key';
 import { evenLayout, keepOpen, type PaneLayout } from '../../shared/panes/pane-arrangement';
@@ -82,7 +82,7 @@ export const panesById = new Map<string, Pane>();
 // The same for the Claude screens, by slot: a chat event names the page's slot and nothing else.
 const chatsBySlot = new Map<number, ChatView>();
 // What each pane does when its worker's hooks report, by terminal id, the way a pty's bytes find it.
-const markersById = new Map<string, (state: WorkerState) => void>();
+const markersById = new Map<string, (state: PaneMark) => void>();
 // `usage limit until 4:40pm` by terminal id, main's included, for each pane waiting out the usage
 // limit (usage-limit.ts): read when a pane or main's row is built, so a pane rebuilt or a reload keeps it.
 const limitsById = new Map<string, string>();
@@ -602,8 +602,14 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     // for, though the pane is marked done for you too: a report to read. The pane you are looking at is
     // not marked, for the reason marksWaiting gives. Running is the worker back at work, which takes
     // either mark off wherever you are looking, and its bell: whatever it was asking is answered.
+    // Reported is main having read a finished worker's report: the need the done mark was is met.
     markersById.set(id, (state) => {
-      if (state === 'running') {
+      if (state === 'reported') {
+        const mark = markAfterReport(pane.mark);
+        if (mark === pane.mark) return;
+        pane.mark = mark;
+        delete container.dataset.mark;
+      } else if (state === 'running') {
         pane.mark = undefined;
         // A screen queues its questions, so one still open keeps the bell up, as an answer does.
         pane.bell = bellAfterAnswer(pane.bell, pane.screen?.question() != null);

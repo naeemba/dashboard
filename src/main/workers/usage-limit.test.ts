@@ -122,6 +122,7 @@ describe('usageLimits', () => {
     expect(limits.stateOf('0:2')).toMatch(/^usage limit until \d{1,2}:\d\d[ap]m$/u);
     expect(limits.states()).toEqual({ '0:2': limits.stateOf('0:2') });
     expect(limits.hold()).toMatch(/^Claude's usage limit is reached until /u);
+    expect(limits.holding()).toBe(limits.stateOf('0:2'));
     at(RESET + WAKE_AFTER_MS - 1);
     expect(limits.sweep()).toBe(false);
     at(RESET + WAKE_AFTER_MS);
@@ -133,6 +134,7 @@ describe('usageLimits', () => {
     at(RESET + 2 * WAKE_AFTER_MS);
     expect(limits.sweep()).toBe(true);
     expect(limits.hold()).toBeNull();
+    expect(limits.holding()).toBeNull();
     expect(limits.sweep()).toBe(false);
   });
 
