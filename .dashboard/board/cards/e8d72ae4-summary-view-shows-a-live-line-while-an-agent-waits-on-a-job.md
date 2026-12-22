@@ -1,12 +1,15 @@
 ---
 id: e8d72ae4-20f2-4cc4-96e5-50742f696efd
 title: Summary view shows a live line while an agent waits on a job, background task or subagent
-column: Todo
-order: 9
+column: Doing
+order: 0
 priority: high
 parent: null
+branch: summary-view-shows-a-live-line-while-an-age
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-22T23:13:05.103Z
-updatedAt: 2026-12-22T23:13:05.103Z
+updatedAt: 2026-12-22T23:50:56.329Z
 ---
 
 User, 2026-12-23, with a screenshot of a worker's Claude screen in the summary view: the turn ended with "Job j3379 is now running... I'll pick up again when it finishes", and the screen shows only static text, so "it seems to the eye that there is nothing it is doing, but when you open it, actually you see there is a task running there". The summary view (#707/#718/#723) hides the live state the full transcript and task strip show.
