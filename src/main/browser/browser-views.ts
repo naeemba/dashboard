@@ -288,11 +288,13 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
         ruled.set(partition, browserSession.setProxy(proxyConfig(main.proxy())).catch(() => undefined));
       }
       // No preload, so a page has no bridge to call; sandboxed and isolated like any browser tab. A
-      // popup is already all that, in its opener's partition, which Electron gave it.
+      // popup is already all that, in its opener's partition, which Electron gave it. No load hands the
+      // tab the keyboard (browser-rule-4): Chromium's default takes it out of the window's page for a
+      // moment on every agent's open or link followed, however quickly it is given back.
       const popup = adopting;
       adopting = null;
       const view = new WebContentsView(popup === null
-        ? { webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false } }
+        ? { webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false, focusOnNavigation: false } }
         : { webContents: popup.contents });
       logs.set(id, pageLog());
       wire(projectPath, id, view.webContents, popup?.opener ?? null);
