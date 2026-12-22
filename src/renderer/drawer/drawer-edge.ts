@@ -15,10 +15,17 @@ export function addDrawerEdge(drawer: HTMLElement, resized: () => void): (step: 
     width = next;
     document.documentElement.style.setProperty('--drawer-width', drawerWidthStyle(width));
   };
+  // Measured at most once a frame: a drag moves the pointer faster than the panes need telling.
+  let fitting = false;
   const redraw = (next: number): void => {
     if (next === width) return;
     draw(next);
-    resized();
+    if (fitting) return;
+    fitting = true;
+    requestAnimationFrame(() => {
+      fitting = false;
+      resized();
+    });
   };
   const keep = (): void => localStorage.setItem(DRAWER_WIDTH_KEY, String(width));
   draw(width);
@@ -37,7 +44,7 @@ export function addDrawerEdge(drawer: HTMLElement, resized: () => void): (step: 
 
   // From the width drawn, which a narrower window may hold under the one kept.
   return (step) => {
-    redraw(steppedDrawerWidth(drawer.clientWidth, step, pageWidth()));
+    redraw(steppedDrawerWidth(width, drawer.clientWidth, step, pageWidth()));
     keep();
   };
 }

@@ -20,10 +20,12 @@ export function heldDrawerWidth(width: number, pageWidth: number): number {
   return Math.round(Math.min(Math.max(width, DRAWER_WIDTH.min), pageWidth * DRAWER_WIDTH.maxShare));
 }
 
-// The wider and narrower keys: a step from the width drawn now, not the one kept, so a width kept on
-// a wider window does not leave the narrower key doing nothing for its first presses.
-export function steppedDrawerWidth(drawn: number, step: 1 | -1, pageWidth: number): number {
-  return heldDrawerWidth(drawn + step * DRAWER_WIDTH.step, pageWidth);
+// The width the wider and narrower keys keep: a step from the width drawn now, not the one kept, so a
+// width kept on a wider window does not leave the narrower key doing nothing for its first presses. A
+// step the bounds hold back keeps the width kept, so wider at the page's share never lowers it.
+export function steppedDrawerWidth(kept: number, drawn: number, step: 1 | -1, pageWidth: number): number {
+  const next = heldDrawerWidth(drawn + step * DRAWER_WIDTH.step, pageWidth);
+  return next === Math.round(drawn) ? kept : next;
 }
 
 // The value the CSS draws: the width, never past the page's share.

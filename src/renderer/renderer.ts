@@ -721,7 +721,7 @@ window.addEventListener('keyup', whichKey.track, true);
 // Capture phase runs before xterm's own key handler, so the shell never sees these keys.
 window.addEventListener('keydown', (event) => {
   whichKey.track(event);
-  // A pane drag held now takes Escape ahead of every screen (pane-arrangement-view.ts).
+  // A drag held now, a pane's edge or the drawer's, takes Escape ahead of every screen (pointer-drag.ts).
   if (escapeDrag(event)) {
     event.preventDefault();
     event.stopPropagation();

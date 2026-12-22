@@ -58,12 +58,14 @@
   color: var(--text-strong);
 }
 
-/* min-width: 0, so a long file name ellipsizes rather than widening the panel past the drawer. */
+/* min-width: 0, so a long file name ellipsizes rather than widening the panel past the drawer. The
+   padding keeps the list's scrollbar clear of the edge, so grabbing it scrolls rather than resizes. */
 .drawer-panel {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  padding-right: 5px;
 }
 
 .drawer:not([hidden]) ~ .page {

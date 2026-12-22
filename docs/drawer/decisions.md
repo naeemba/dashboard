@@ -387,7 +387,8 @@ is in `OVERLAY_SELECTOR` while it has focus), so the two never meet. They are
 the drawer's own scope, `drawer`, matched by the drawer on either tool, heard
 beside Explorer's for the settings screen's clash warning.
 
-It is **never under 240 pixels nor over half the page**. The CSS holds the share
+It is **never under 240 pixels nor over half the page**, the start width's old
+45% cap raised to that half with it. The CSS holds the share
 as well (`min(<width>px, 50%)`), so a window made narrower after leaves the page
 its half with nothing listening for it. A key steps from the width drawn, not
 the one kept, or a width kept on a wider window leaves the narrower key doing
@@ -400,7 +401,7 @@ go and at each key, never at each move.
 
 **The panes are measured at each new width**, as at opening and closing
 (drawer-decision-2), and as a window resize measures them: a drag refits them
-at every move, so a shell is told its size while it is drawn there. The drag is
+at most once a frame, so a shell is told its size while it is drawn there. The drag is
 the pane edges' own (`pointer-drag.ts`), so Escape while holding puts the width
 back, ahead of every screen.
 

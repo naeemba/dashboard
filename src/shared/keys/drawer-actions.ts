@@ -22,7 +22,7 @@ export const DRAWER_ACTIONS: ActionEntry[] = [
   // grow and shrink a pane, which the window's lookup does not hear then.
   {
     name: 'drawer-wider', description: 'Make the drawer wider', group: 'projects', scope: 'drawer',
-    action: { kind: 'drawer-resize', step: 1 }, mac: 'Alt+=', other: 'Alt+=',
+    action: { kind: 'drawer-resize', step: 1 }, mac: 'Alt+=', other: 'Alt+=', shiftToo: true,
   },
   {
     name: 'drawer-narrower', description: 'Make the drawer narrower', group: 'projects', scope: 'drawer',

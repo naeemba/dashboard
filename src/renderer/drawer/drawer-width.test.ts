@@ -22,10 +22,14 @@ describe('the drawer width', () => {
   });
 
   it('steps from the width drawn, so the narrower key works at once on a narrower window', () => {
-    expect(steppedDrawerWidth(400, 1, 1600)).toBe(400 + DRAWER_WIDTH.step);
-    expect(steppedDrawerWidth(400, -1, 1600)).toBe(400 - DRAWER_WIDTH.step);
-    expect(steppedDrawerWidth(DRAWER_WIDTH.min, -1, 1600)).toBe(DRAWER_WIDTH.min);
-    expect(steppedDrawerWidth(800, 1, 1600)).toBe(800);
+    expect(steppedDrawerWidth(400, 400, 1, 1600)).toBe(400 + DRAWER_WIDTH.step);
+    expect(steppedDrawerWidth(700, 400, -1, 1600)).toBe(400 - DRAWER_WIDTH.step);
+    expect(steppedDrawerWidth(DRAWER_WIDTH.min, DRAWER_WIDTH.min, -1, 1600)).toBe(DRAWER_WIDTH.min);
+  });
+
+  it('keeps the width kept when the bounds hold a step back, so wider never makes it narrower', () => {
+    expect(steppedDrawerWidth(380, 200, 1, 400)).toBe(380);
+    expect(steppedDrawerWidth(900, 800, 1, 1600)).toBe(900);
   });
 
   it('is drawn never past the page share', () => {
