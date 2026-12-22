@@ -31,7 +31,7 @@ const CATEGORY_LISTS: Record<string, ContextList> = {
 };
 
 // Where a turn starts: a prompt, a command run with `!`, or a message that opens a turn as one does.
-function startsTurn(entry: ChatEntry): boolean {
+export function startsTurn(entry: ChatEntry): boolean {
   return entry.kind === 'user' || (entry.kind === 'event' && entry.startsTurn === true);
 }
 
