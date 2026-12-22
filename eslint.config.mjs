@@ -52,7 +52,15 @@ const sleepInTest = {
   selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout']:matches([arguments.0.type='Identifier'], [arguments.0.type='ArrowFunctionExpression'][arguments.0.body.type='CallExpression'][arguments.0.body.callee.type='Identifier'][arguments.0.body.arguments.length=0])",
   message: sleepMessage,
 };
-const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false }) => ({
+// A main test skips Windows through a named export from windows-skips.ts, never a bare call on
+// process.platform (workflow-rule-6). The allowed Windows twin, `it.runIf(process.platform === 'win32')`,
+// matches neither; windows-skips.ts itself is no test file, so it never takes them.
+const windowsSkipMessage = 'Skip Windows through a named export from src/main/testing/windows-skips.ts (workflow-rule-6).';
+const bareWindowsSkips = [
+  { selector: "CallExpression[callee.property.name='skipIf'] > BinaryExpression.arguments[left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
+  { selector: "CallExpression[callee.property.name='runIf'] > BinaryExpression.arguments[operator='!=='][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
+];
+const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false, testSelectors = [] }) => ({
   '@typescript-eslint/no-restricted-imports': ['error', {
     patterns: [
       { group: folders.map((folder) => `**/${folder}/**`), message: folderMessage },
@@ -64,7 +72,7 @@ const side = ({ folders, folderMessage, packages, packageMessage: message, built
     { selector: `:matches(ImportExpression, TSImportType)[source.value=/${folderRegex(folders)}/]`, message: folderMessage },
     { selector: `ImportExpression[source.value=/${packageRegex(packages, builtins)}/]`, message },
     ...(formatsErrors ? [] : stringError),
-    ...(tests ? [sleepInTest] : []),
+    ...(tests ? [sleepInTest, ...testSelectors] : []),
   ],
 });
 
@@ -74,7 +82,7 @@ const rendererSide = {
 };
 const mainSide = {
   folders: ['renderer', 'preload'], folderMessage: 'Main never imports the renderer or the preload; move the type to src/shared.',
-  packages: domOnly, packageMessage: 'DOM-only module in main.',
+  packages: domOnly, packageMessage: 'DOM-only module in main.', testSelectors: bareWindowsSkips,
 };
 // The preload runs in the window with `electron` and nothing else of Node's.
 const preloadSide = {

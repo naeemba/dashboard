@@ -129,10 +129,11 @@ second condition goes in the test's own `skip(condition, note)`: a chained `.ski
 first, and the test runs on Windows. A `describe` whose every test shares the reason takes a
 suite-level skip from the same file: `posixCommandsSuite`, `posixModesSuite`, `socketFilesSuite`
 for a stale socket file to claim, `screenHostSuite` where there is no screen host; never a bare
-`describe.skipIf` (#389 named five). CI's Windows job holds it, after review. No lint or test holds
-it earlier: 24 of the 40 test files with a `/tmp/`-style literal have no `win32` guard and pass on
-Windows, since they use the path as a string and never touch the disk, so a check on the literal
-would flag mostly correct tests.
+`describe.skipIf` (#389 named five). Lint holds the skip spelling in `src/main` tests
+(`eslint.config.mjs`, pinned in `eslint.config.test.ts`). The path itself only CI's Windows job
+holds, after review: 24 of the 40 test files with a `/tmp/`-style literal have no `win32` guard and
+pass on Windows, since they use the path as a string and never touch the disk, so a check on the
+literal would flag mostly correct tests.
 
 ## workflow-rule-7: A pull request leaves the board's files alone
 
