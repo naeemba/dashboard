@@ -32,8 +32,9 @@ export type SessionRecord = {
 };
 
 // A worker's last report, cut down to what a Memory entry shows: its outcome line, the pull request it
-// names, a URL or `#12`, and when it landed.
-export type SessionReport = { outcome: string; pullRequest?: string; at: number };
+// names, a URL or `#12`, and whether it came from an `Outcome:` line, which a later reply without one
+// never replaces.
+export type SessionReport = { outcome: string; pullRequest?: string; fromOutcome?: boolean };
 
 // The newest few, and whether there are older ones for the Load more row to fetch, as the index keeps
 // them; the drawer is sent each with how it stands now, which only main can see (session-state.ts).

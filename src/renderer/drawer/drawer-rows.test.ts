@@ -325,13 +325,13 @@ describe('drawerFollows', () => {
 
 describe('Memory', () => {
   it('lists sessions on Sessions and Memory, found by the outcome too', () => {
-    const remembered = { ...session('api-4'), report: { outcome: 'shipped the login fix', pullRequest: '#9', at: 2 } };
+    const remembered = { ...session('api-4'), report: { outcome: 'shipped the login fix', pullRequest: '#9' } };
     expect(drawerRows('memory', files, none, { rows: [remembered, session('api-5')], more: false }, 'login', PROJECT)).toEqual([{ kind: 'session', session: remembered }]);
     expect([listsSessions('sessions'), listsSessions('memory'), listsSessions('explorer')]).toEqual([true, true, false]);
   });
 
   it("says an entry's outcome and pull request, or that no report was kept", () => {
-    expect(memoryDetail({ ...session('a'), report: { outcome: 'done', pullRequest: '#9', at: 2 } })).toEqual({ outcome: 'done', pullRequest: '#9' });
+    expect(memoryDetail({ ...session('a'), report: { outcome: 'done', pullRequest: '#9' } })).toEqual({ outcome: 'done', pullRequest: '#9' });
     expect(memoryDetail(session('a'))).toEqual({ outcome: 'No report kept', pullRequest: '' });
   });
 

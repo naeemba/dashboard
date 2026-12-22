@@ -150,24 +150,39 @@ describe('Memory', () => {
 
   it('cuts a report down to its outcome and the pull request it names', () => {
     const report = 'Outcome: **the drawer has a Memory tool**\nPull request: #712, CI green\nCaveats: none';
-    expect(reportSummary(report, 5)).toEqual({ outcome: 'the drawer has a Memory tool', pullRequest: '#712', at: 5 });
-    expect(reportSummary('Fixed it.\nSee https://github.com/o/r/pull/9 for more', 5)).toEqual({ outcome: 'Fixed it.', pullRequest: 'https://github.com/o/r/pull/9', at: 5 });
-    expect(reportSummary('x'.repeat(500), 5).outcome).toHaveLength(OUTCOME_KEPT);
-    expect(reportSummary('Stopped: nothing to do', 5)).toEqual({ outcome: 'Stopped: nothing to do', at: 5 });
+    expect(reportSummary(report)).toEqual({ outcome: 'the drawer has a Memory tool', pullRequest: '#712', fromOutcome: true });
+    expect(reportSummary('Fixed it.\nSee https://github.com/o/r/pull/9 for more')).toEqual({ outcome: 'Fixed it.', pullRequest: 'https://github.com/o/r/pull/9', fromOutcome: false });
+    expect(reportSummary('x'.repeat(500)).outcome).toHaveLength(OUTCOME_KEPT);
+    expect(reportSummary('Stopped: nothing to do')).toEqual({ outcome: 'Stopped: nothing to do', fromOutcome: false });
     // Cut by characters, never inside one an emoji takes two code units for.
-    expect([...reportSummary('😀'.repeat(300), 5).outcome]).toHaveLength(OUTCOME_KEPT);
+    expect([...reportSummary('😀'.repeat(300)).outcome]).toHaveLength(OUTCOME_KEPT);
+  });
+
+  // The pull request an outcome rebased onto is not the report's own.
+  it('takes the pull request from its own line before any other link', () => {
+    const rebased = 'Outcome: rebased onto https://github.com/o/r/pull/699\nPull request: #705, CI green';
+    expect(reportSummary(rebased).pullRequest).toBe('#705');
+    expect(reportSummary('Outcome: see https://github.com/o/r/pull/699\nPull request: none').pullRequest).toBeUndefined();
   });
 
   it('writes the report on its row, and hands the same index back when nothing changed', () => {
     const index = started({}, ID, 1);
-    const reported = withReport(index, ID, { outcome: 'done', at: 2 });
-    expect(reported[PROJECT][0].report).toEqual({ outcome: 'done', at: 2 });
-    expect(withReport(reported, ID, { outcome: 'done', at: 3 })).toBe(reported);
-    expect(withReport(index, OTHER, { outcome: 'done', at: 2 })).toBe(index);
+    const reported = withReport(index, ID, { outcome: 'done', fromOutcome: false });
+    expect(reported[PROJECT][0].report).toEqual({ outcome: 'done', fromOutcome: false });
+    expect(withReport(reported, ID, { outcome: 'done', fromOutcome: false })).toBe(reported);
+    expect(withReport(index, OTHER, { outcome: 'done', fromOutcome: false })).toBe(index);
+  });
+
+  // Main asks a worker whether CI passed after it reported: the answer is not its report.
+  it('keeps a report through a later reply, and its pull request through one naming none', () => {
+    const reported = withReport(started({}, ID, 1), ID, reportSummary('Outcome: the Memory tool\nPull request: #712'));
+    expect(withReport(reported, ID, reportSummary('Yes, green.'))).toBe(reported);
+    const again = withReport(reported, ID, reportSummary('Outcome: CI fixed'));
+    expect(again[PROJECT][0].report).toEqual({ outcome: 'CI fixed', pullRequest: '#712', fromOutcome: true });
   });
 
   it('reads both fields back, and drops a bad one without dropping its row', () => {
-    const row = { ...started({}, ID, 1)[PROJECT][0], removedAt: 4, report: { outcome: 'done', pullRequest: '#1', at: 3 } };
+    const row = { ...started({}, ID, 1)[PROJECT][0], removedAt: 4, report: { outcome: 'done', pullRequest: '#1', fromOutcome: true } };
     expect(parseSessionIndex({ [PROJECT]: [row] })).toEqual({ [PROJECT]: [row] });
     const plain = started({}, ID, 1)[PROJECT][0];
     expect(parseSessionIndex({ [PROJECT]: [{ ...plain, removedAt: 'soon', report: { outcome: 7 } }] })).toEqual({ [PROJECT]: [plain] });

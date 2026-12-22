@@ -28,8 +28,9 @@ function isSessionRecord(value: unknown): value is SessionRecord {
 
 function isSessionReport(value: unknown): value is SessionReport {
   if (!isRecord(value)) return false;
-  const { outcome, pullRequest, at } = value;
-  return typeof outcome === 'string' && (pullRequest === undefined || typeof pullRequest === 'string') && isNumber(at);
+  const { outcome, pullRequest, fromOutcome } = value;
+  return typeof outcome === 'string' && (pullRequest === undefined || typeof pullRequest === 'string')
+    && (fromOutcome === undefined || typeof fromOutcome === 'boolean');
 }
 
 // Memory's two fields are kept only when they read right; a bad one is dropped, never its row, which a
@@ -144,25 +145,34 @@ export function removed(index: SessionIndex, id: string, at: number): SessionInd
 export const OUTCOME_KEPT = 200;
 
 // A worker's last message cut down to its Memory entry: the line the report starts `Outcome:`, else
-// its first line, and the pull request it links, else the one its `Pull request:` line numbers.
-export function reportSummary(text: string, at: number): SessionReport {
+// its first line, and the pull request its `Pull request:` line names, else the first one it links.
+// The report's own line wins: an outcome may link the pull request it rebased onto.
+export function reportSummary(text: string): SessionReport {
   const lines = text.split('\n').map((line) => line.replaceAll('**', '').trim()).filter((line) => line !== '');
-  const outcomeLine = lines.find((line) => /^outcome:/i.test(line))?.replace(/^outcome:\s*/i, '') ?? lines[0] ?? '';
-  const characters = [...outcomeLine];
-  const outcome = characters.length > OUTCOME_KEPT ? `${characters.slice(0, OUTCOME_KEPT - 1).join('')}…` : outcomeLine;
-  const pullRequest = /https?:\/\/\S+?\/(?:pull|merge_requests)\/\d+/.exec(text)?.[0]
-    ?? /pull request:\W*([#!]\d+)/i.exec(text.replaceAll('**', ''))?.[1];
-  return { outcome, ...(pullRequest !== undefined && { pullRequest }), at };
+  const outcomeLine = lines.find((line) => /^outcome:/i.test(line));
+  const shown = outcomeLine?.replace(/^outcome:\s*/i, '') ?? lines[0] ?? '';
+  const characters = [...shown];
+  const outcome = characters.length > OUTCOME_KEPT ? `${characters.slice(0, OUTCOME_KEPT - 1).join('')}…` : shown;
+  const pullRequestLine = lines.find((line) => /^pull request:/i.test(line));
+  const pullRequest = (pullRequestLine === undefined
+    ? /https?:\/\/\S+?\/(?:pull|merge_requests)\/\d+/.exec(text)
+    : /https?:\/\/\S+?\/(?:pull|merge_requests)\/\d+|[#!]\d+/.exec(pullRequestLine))?.[0];
+  return { outcome, ...(pullRequest !== undefined && { pullRequest }), fromOutcome: outcomeLine !== undefined };
 }
 
-// The report landed on the conversation's row, in whichever project holds it. The same index back when
-// no project does, or the row says so already.
+// The report landed on the conversation's row, in whichever project holds it. A later turn's reply
+// with no `Outcome:` line (CI confirmed, a question answered) never replaces a report that had one,
+// and a report naming no pull request keeps the one the row has. The same index back when no
+// project holds it, or the row says so already.
 export function withReport(index: SessionIndex, id: string, report: SessionReport): SessionIndex {
   const projectPath = projectOf(index, id);
   if (projectPath === undefined) return index;
-  const row = index[projectPath]?.find((each) => each.id === id);
-  if (row?.report?.outcome === report.outcome && row.report.pullRequest === report.pullRequest) return index;
-  return withRow(index, projectPath, id, (each) => ({ ...each, report }));
+  const kept = index[projectPath]?.find((each) => each.id === id)?.report;
+  if (kept?.fromOutcome === true && report.fromOutcome !== true) return index;
+  const pullRequest = report.pullRequest ?? kept?.pullRequest;
+  const next: SessionReport = { ...report, ...(pullRequest !== undefined && { pullRequest }) };
+  if (kept?.outcome === next.outcome && kept.pullRequest === next.pullRequest && kept.fromOutcome === next.fromOutcome) return index;
+  return withRow(index, projectPath, id, (each) => ({ ...each, report: next }));
 }
 
 // The `count` most recently used, newest first, and whether older ones are left: of the Sessions list,

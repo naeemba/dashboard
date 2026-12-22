@@ -216,8 +216,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   label is never handed out again.
 - Given Memory (Ctrl+Shift+M), then each entry shows its label, the outcome its
   worker's last report gave (its `Outcome:` line, else its first line), the pull
-  request it named and when it last ran. The report is cut down and written to
-  the session index as each stop lands, so it outlives the pane and a restart. The
+  request its `Pull request:` line named (else the first one it links) and when
+  it last ran. The report is cut down and written to the session index as each
+  stop lands, so it outlives the pane and a restart. A later reply with no
+  `Outcome:` line, such as "Yes, CI is green", never replaces a report that had
+  one, and a report naming no pull request keeps the one already kept. The
   filter finds an entry by its outcome too.
 - Given a Memory entry, when you press Enter or click it, then it resumes as a
   Sessions row would, and once it runs again it is back in Sessions: at once

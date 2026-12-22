@@ -139,7 +139,7 @@ export function sessionIndexStore(file: string, onScreen: (id: string) => string
       // is kept, never the pane's earlier conversation. ponytail: without one, the last sweep's
       // placement names it, half a minute old at worst.
       const id = transcript !== undefined ? path.basename(transcript, '.jsonl') : Object.values(index).flat().find((each) => paneOf(each.id) === pane)?.id;
-      if (id !== undefined) save(withReport(index, id, reportSummary(text, Date.now())));
+      if (id !== undefined) save(withReport(index, id, reportSummary(text)));
     },
     used: (projectPath, id) => save(withUse(index, projectPath, id, Date.now())),
     runningIn: (id) => (onClaudeScreen(id) ? 'the Claude screen' : inPane(id)),
