@@ -5,19 +5,25 @@ import {
 import { isAlerting, takesAnswer, type ManagerRow, type PaneAnswers, type PaneSummary } from './manager';
 import type { WorktreeEntry } from '../app/bridge';
 import type { PullRequestShown } from '../board/pull-request-status';
+import { cancelledEnding, passedEnding } from '../jobs/job-result';
+import { shownCommand, type ListedJob } from '../jobs/listed-job';
+import { paneFromId, paneLabel } from '../panes/terminals';
+import { nearCap } from '../processes/scope-memory';
 
 // Everything across the open projects that is waiting on you, as one list. The manager's rows say what
 // every project is doing; this says what to do next, so it is the first thing on the page and the
 // thing the next-item key walks.
 
-export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover' | 'failed';
+export type NeedKind = 'asking' | 'exited' | 'stalled' | 'review' | 'leftover' | 'failed' | 'job' | 'memory';
 
-// Where Enter on the item takes you: a pane, a card on its project's board, or a card's pull request:
-// the pane working the card when one does, else the pull request's page.
+// Where Enter on the item takes you: a pane, a card on its project's board, a card's pull request (the
+// pane working the card when one does, else the pull request's page), or a failed job (the pane that
+// ran it while it is open, else the job's log).
 export type NeedTarget =
   | { kind: 'pane'; index: number }
   | { kind: 'card'; cardId: string }
-  | { kind: 'pull-request'; cardId: string; url: string; pane: number | null };
+  | { kind: 'pull-request'; cardId: string; url: string; pane: number | null }
+  | { kind: 'job'; id: string; log: string; pane: number | null };
 
 export type Need = {
   kind: NeedKind;
@@ -44,7 +50,16 @@ export const NEED_LABELS: Record<NeedKind, string> = {
   review: 'in Review, no review running',
   leftover: 'Done or Cancelled, uncommitted work left',
   failed: 'checks failed',
+  job: 'job failed',
+  memory: 'near its memory cap',
 };
+
+// What the manager knows of the machine rather than of a project's board: the job queue as the window
+// last read it, when each pane near its memory cap was first seen so (nearCapSince), and the time now.
+export type MachineReads = { jobs: readonly ListedJob[]; nearCapSince: ReadonlyMap<string, number>; now: number };
+
+// How long a failed job stays a need after it ended.
+export const FAILED_JOB_MS = 60 * 60_000;
 
 function columnCards(board: Board | undefined, name: string): Card[] {
   return board?.columns[columnNamed(board, name)]?.cards ?? [];
@@ -137,6 +152,50 @@ function failedChecksNeeds(
   });
 }
 
+// A job of this project's that failed in the last hour: anything but an exit 0, a cancel excepted, which
+// was somebody's choice. The project is the one of the pane that registered it, so a project not open
+// has no row and its jobs are left off with it. Named with the pane that ran it, which Enter goes to
+// while this page still has it.
+function failedJobNeeds(row: ManagerRow, base: Base, { jobs, now }: MachineReads): Need[] {
+  return jobs.flatMap((job): Need[] => {
+    const ended = job.endedAt === null ? undefined : timeOf(job.endedAt);
+    if (job.project !== row.path || job.state !== 'done' || ended === undefined || now - ended >= FAILED_JOB_MS) return [];
+    const ending = job.ended ?? '';
+    if (passedEnding(ending) || cancelledEnding(ending)) return [];
+    const panes = job.panes.map(paneFromId);
+    const open = panes.find((pane) => pane.slot === row.slot && row.panes.some((candidate) => candidate.index === pane.index));
+    const named = open ?? panes[0];
+    return [{
+      ...base,
+      kind: 'job',
+      subject: [shownCommand(job.command), ...(named === undefined ? [] : [paneLabel(named.index)])].join(' · '),
+      since: ended,
+      target: { kind: 'job', id: job.id, log: job.log, pane: open?.index ?? null },
+    }];
+  });
+}
+
+const nearCapKey = (projectPath: string, index: number) => `${projectPath}:${index}`;
+
+// When each pane near its memory cap (scope-memory.ts's nearCap, the row's yellow figure) was first
+// seen so, from the last answer and the rows now. The memory snapshot carries no time, and a pane's
+// last output would wake a snooze on every line it prints. A pane that drops below is forgotten, so
+// one that climbs back is a new need.
+export function nearCapSince(previous: ReadonlyMap<string, number>, rows: readonly ManagerRow[], now: number): Map<string, number> {
+  return new Map(rows.flatMap((row) => row.panes.filter((pane) => nearCap(pane.memory)).map((pane) => {
+    const key = nearCapKey(row.path, pane.index);
+    return [key, previous.get(key) ?? now] as const;
+  })));
+}
+
+// A pane near its memory cap, by nearCapSince's answer for these rows.
+function memoryNeeds(row: ManagerRow, base: Base, { nearCapSince: since }: MachineReads): Need[] {
+  return row.panes.flatMap((pane): Need[] => {
+    const near = since.get(nearCapKey(row.path, pane.index));
+    return near === undefined ? [] : [{ ...base, kind: 'memory', subject: pane.name, since: near, target: { kind: 'pane', index: pane.index } }];
+  });
+}
+
 // Oldest first: the thing that has waited longest is the one to do next. A stable sort, so two items
 // from the same moment keep the order the projects are in.
 export function needsYou(
@@ -144,13 +203,15 @@ export function needsYou(
   boardOf: (projectPath: string) => Board | undefined,
   dirty: ReadonlySet<string>,
   pullRequestsOf: (projectPath: string) => Readonly<Record<string, PullRequestShown>>,
+  machine: MachineReads,
 ): Need[] {
   return rows.flatMap((row) => {
     const board = boardOf(row.path);
     const base = { slot: row.slot, project: row.name, projectPath: row.path };
     return [
       ...paneNeeds(row, base), ...worktreeNeeds(row, base, board, dirty), ...reviewNeeds(row, base, board),
-      ...failedChecksNeeds(row, base, board, pullRequestsOf(row.path)),
+      ...failedChecksNeeds(row, base, board, pullRequestsOf(row.path)), ...failedJobNeeds(row, base, machine),
+      ...memoryNeeds(row, base, machine),
     ];
   }).sort((first, second) => first.since - second.since);
 }
@@ -159,7 +220,7 @@ export function needsYou(
 // the list around it moves.
 export function needKey(need: Need): string {
   const { target } = need;
-  const id = target.kind === 'pane' ? `${target.index}` : target.cardId;
+  const id = target.kind === 'pane' ? `${target.index}` : target.kind === 'job' ? target.id : target.cardId;
   return `need:${need.kind}:${need.projectPath}:${id}`;
 }
 

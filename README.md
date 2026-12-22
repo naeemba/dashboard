@@ -113,10 +113,10 @@ right](docs/screenshots/terminals.png)
   shows, sets and clears it.
   [Browser](docs/browser/README.md)
 - **The manager.** A status line led by the week's usage against the budget cap (its age when the
-  reading is stale), what needs you across every project (a red pull request among them), longest
-  waiting first, each one snoozed with Z until it changes or for an hour, then a line per project
-  (its workers by state, Todo, Doing and Review counts, open pull requests with their checks,
-  five-hour tokens, its last event), a board of every open
+  reading is stale), what needs you across every project (a red pull request, a failed job, a pane
+  near its memory cap among them), longest waiting first, each one snoozed with Z until it changes
+  or for an hour, then a line per project (its workers by state, Todo, Doing and Review counts, open
+  pull requests with their checks, five-hour tokens, its last event), a board of every open
   project, a command run across projects, its own board, notes and terminals, the log. Its queues
   section is every project's queued pane starts and the machine's jobs; its feedback section is what
   the app recorded getting in its agents' way (every guard refusal, every failed command) and what
