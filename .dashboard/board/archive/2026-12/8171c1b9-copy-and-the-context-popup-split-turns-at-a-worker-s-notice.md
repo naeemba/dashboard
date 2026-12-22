@@ -10,7 +10,7 @@ pullRequest: 724
 assignee: Naeem Baghi
 agent: terminal 2
 createdAt: 2026-12-22T11:38:06.348Z
-updatedAt: 2026-12-22T14:01:47.990Z
+updatedAt: 2026-12-22T14:02:26.285Z
 finishedAt: 2026-12-22T14:01:47.990Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #724 opened: Split turns for /copy and the context popup where the 
 Review loop converged in 2 rounds (4 fixes: noticeLine names notice turns in the context popup, comment tidy-ups in opensTurn and replyText, docs reflow), none rejected, nothing open. CI green on the head commit. Converged, ready to merge.
 
 <!-- comment 2026-12-22T14:01:47.831Z -->
+
+Pull request #724 merged: Split turns for /copy and the context popup where the summary view does https://github.com/naeemba/dashboard/pull/724
+
+<!-- comment 2026-12-22T14:02:26.143Z -->
 
 Pull request #724 merged: Split turns for /copy and the context popup where the summary view does https://github.com/naeemba/dashboard/pull/724
