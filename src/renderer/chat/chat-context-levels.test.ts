@@ -46,12 +46,12 @@ describe('largestTurns', () => {
     ]);
   });
 
-  it("counts a worker's report as a turn of its own, named by its first line", () => {
-    const report = doneReport('api-terminal-2', '2:1', 'idle\tcard\tbranch\t/p', false, 'Opened #12.');
+  it("counts a worker's report as a turn of its own, named as the summary view folds it", () => {
+    const report = doneReport('api-terminal-2', '2:1', '2:1\tapi-terminal-2\tidle\t/p\tcard\tbranch\t#12', false, 'Opened #12.');
     const entries: ChatEntry[] = [prompt('start it'), said, { kind: 'notice', text: report }, said];
     const readings = [{ after: 2, input: 10_000, total: 11_000 }, { after: 4, input: 11_000, total: 14_000 }];
     expect(largestTurns({ entries, readings }, SIZE).map((row) => [row.name, row.tokens, row.choice])).toEqual([
-      [report.split('\n')[0], 3_000, { kind: 'entry', index: 2 }],
+      ['api-terminal-2 · pane 2:1 · idle · #12 — Opened #12.', 3_000, { kind: 'entry', index: 2 }],
       ['start it', 1_000, { kind: 'entry', index: 0 }],
     ]);
   });

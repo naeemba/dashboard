@@ -295,7 +295,7 @@ tools. The skills and custom agents rows list them by size. The messages row
 lists the conversation's ten largest turns, each weighed by what it added to the
 window as the transcript's usage says, and Enter selects that turn's prompt in
 the conversation. A turn starts where the summary view starts one, a worker's
-report or the held notices included, named by their first line. A row with
+report or the held notices included, named as the summary view folds them. A row with
 nothing behind it is only read. Escape goes back a
 level, onto the row that opened it, and closes the top one; putting a memory
 file away comes back to its row too. A click beside the popup closes it. A
