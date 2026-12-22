@@ -16,6 +16,7 @@ import { permissionTitle } from './chat-permission';
 import { rowAnswer, rowLines, rowTitle, takesDigit } from './chat-row-answers';
 import type { PaneAnswers } from '../../shared/manager/manager';
 import { revealed } from './chat-reveal';
+import { createPaintGate } from './chat-paint-gate';
 import { runScreenCommand, showFootSetting, type CommandScreen } from './chat-screen-dispatch';
 import { footSetting, MODE_LABELS, MODELS, MODES } from './foot-choices';
 import { FOOT_CONTEXT, FOOT_USAGE, FOOT_WORKERS, footSides, piece } from './chat-foot-view';
@@ -263,8 +264,10 @@ export function createChatView(options: ChatViewOptions): ChatView {
   let paintedLive = '';
   // Everything a change puts on screen, at most once every PAINT_MS: a token arrives far more often
   // than that, and each paint reads the layout and redraws the streaming block's unsettled tail.
+  const onScreen = (): boolean => element.closest('[hidden]') === null;
+  const paints = createPaintGate({ onScreen, schedule: () => { if (!painting) painting = window.setTimeout(paint, PAINT_MS); } });
   function render(): void {
-    if (!painting) painting = window.setTimeout(paint, PAINT_MS);
+    paints.request();
   }
 
   function paint(): void {
@@ -293,6 +296,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // a reply that lands while the screen is out of sight would sit below the prompt once it is back. Its
   // box going from nothing to a size is the screen coming back, and a pinned log goes to its end then.
   new ResizeObserver(keepEnd).observe(log);
+  // A hidden page keeps its size, moved out of the window (index.css), so its coming back is told by
+  // the log entering the window, and the screen paints what it owes then.
+  new IntersectionObserver((seen) => { if (seen.some((each) => each.isIntersecting)) paints.back(); }).observe(log);
   function keepEnd(): void {
     if (pinned) log.scrollTop = log.scrollHeight;
   }
@@ -301,7 +307,9 @@ export function createChatView(options: ChatViewOptions): ChatView {
     paintedLive = revealed(paintedLive, transcript.live);
     drawLive(paintedLive);
     keepEnd();
-    if (paintedLive !== transcript.live) revealing = requestAnimationFrame(reveal);
+    if (paintedLive === transcript.live) return;
+    if (onScreen()) revealing = requestAnimationFrame(reveal);
+    else paints.request();
   }
 
   function drawEntries(): void {
@@ -339,7 +347,7 @@ export function createChatView(options: ChatViewOptions): ChatView {
   // On screen and in front: the screen is not under a hidden view or page, and the window has focus.
   // Decides the banner and the top-right notice: main sits beside the workers, so it is seen while a
   // worker has the keyboard.
-  const seen = () => document.hasFocus() && element.closest('[hidden]') === null;
+  const seen = () => document.hasFocus() && onScreen();
   // Whether main has the keyboard. Only then does a question take it, so a line half-typed into a
   // worker never ends in an Enter that answers main's question for you.
   const holdsKeyboard = () => element.contains(document.activeElement);

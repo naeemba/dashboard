@@ -332,6 +332,8 @@ fine, but only the part near the screen is drawn properly at any moment, so fast
 scrolling shows plain text for a moment first. A log left at its end stays
 there: a reply that arrives while the screen is out of sight, under another page
 or view, is in view when you come back, and one scrolled up stays where it was.
+A screen out of sight draws nothing until it is back, so another project's
+worker answering costs the screen you type in nothing (`chat-paint-gate.ts`).
 
 ## Files
 
@@ -352,7 +354,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   builds their block), `src/main/actions/session/chat-rename.ts` (what /rename renames)
 - What is drawn: `chat-view.ts`, `chat-entries.ts`, `chat-markdown.ts`,
   `chat-tools.ts`, `chat-diff.ts`, `chat-events.ts`, `chat-fold.ts`,
-  `chat-tags.ts`, `chat-reveal.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
+  `chat-tags.ts`, `chat-reveal.ts`, `chat-paint-gate.ts`, `chat-live-view.ts`, `chat-live-cut.ts`,
   `chat-stamp.ts`, `chat-screen-click.ts`, `chat-turns.ts` (the conversation split into turns for
   the summary view: what opened each, the work counted, main's last message, then each open
   question; and which notices arrived together), `chat-summary.ts` (the summary view's rows and

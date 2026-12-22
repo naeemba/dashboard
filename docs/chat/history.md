@@ -130,3 +130,5 @@ One line per merged change: date and why.
 - 2026-12-22 — `/copy` and the context popup's largest turns split turns where the summary view
   does, at a worker's report and the held notices: main's reply before a report and its reply after
   it copied as one, and weighed as one turn
+- 2026-12-23 — A screen under a hidden page or view draws a streamed reply once it is back, not
+  every frame: a worker answering in another project made typing in this one lag

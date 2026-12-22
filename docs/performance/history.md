@@ -5,6 +5,22 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
+## 2026-12-23: another project's worker took the caret and the renderer (focus card)
+
+Alpha's main Claude screen focused, `a` typed every 80 ms for 20 s, beta's
+panes busy. Weston ran with `--fake-seat`, so the window really has focus.
+
+| Beta doing | Renderer busy before | After |
+|---|---|---|
+| nothing | 6.4 % | 4.5 % |
+| one hidden worker screen streaming | 18.1 % | 4.9 % |
+| three hidden screens streaming | 36.6 % | 5.3 % |
+| agent `open`, `click` in its tab (14 s) | 4 blurs of the prompt | 0 |
+
+The time went to markdown and `innerHTML` in `chat-view.ts`'s `paint` and
+`reveal`, run every frame for a screen under a hidden page. Each blur was
+Chromium handing an agent's tab the keyboard on a load, given back 2 ms later.
+
 ## 2026-11-26: keeping the hidden manager painted does not speed up Ctrl+1 (finding 8)
 
 The question was whether Ctrl+1 gets faster if the hidden manager page stays
