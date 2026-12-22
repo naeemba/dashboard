@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { asksUltrathink, commandMenu, copyCount, copyTarget, replyText, effortRows, footEffort, namedEffort, namedFast, completion, droppedFiles, fileMention, localCommandOutput, mentionInsertion, currentModel, modelRows, namedModel, nextInEntry, pressNext, pickedModel, planSends, resumeRows, screenCommand, shellExchange, tabFill, typedCommand, type CommandRow } from './chat-commands';
 import type { ChatEntry } from './chat-transcript';
+import { doneReport } from '../workers/done-report';
 
 const row = (name: string, extra: Partial<CommandRow> = {}): CommandRow => ({ name, description: name, argumentHint: '', ...extra });
 
@@ -341,6 +342,17 @@ describe('replyText', () => {
     expect(replyText(entries, 2)).toBe('# One');
     expect(replyText(entries, 3)).toBeNull();
     expect(replyText([], 1)).toBeNull();
+  });
+
+  it("ends a reply at a worker's report, as the summary view splits the turn there", () => {
+    const entries: ChatEntry[] = [
+      { kind: 'user', text: 'start it', images: [] },
+      { kind: 'text', text: 'Started.' },
+      { kind: 'notice', text: doneReport('api-terminal-2', '2:1', 'idle\tcard\tbranch\t/p', false, 'Opened #12.') },
+      { kind: 'text', text: '#12 is in Review.' },
+    ];
+    expect(replyText(entries, 1)).toBe('#12 is in Review.');
+    expect(replyText(entries, 2)).toBe('Started.');
   });
 
   it('ends a reply at a message that opens a turn of its own, but not at thinking inside one', () => {

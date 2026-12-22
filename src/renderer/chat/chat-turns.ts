@@ -1,7 +1,5 @@
-import { startsTurn, type ChatEntry } from '../../shared/chat/chat-transcript';
+import { opensTurn, type ChatEntry } from '../../shared/chat/chat-transcript';
 import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
-import { isDoneReport } from '../../shared/workers/done-report';
-import { isHeldNotices } from '../../shared/chat/held-notices';
 import { failedEnding } from '../../shared/jobs/job-result';
 
 // The Claude screen's conversation split into turns, for the summary view: what opened each turn, the
@@ -37,12 +35,6 @@ export type Turn = {
 };
 
 export type TurnItem = Turn | { kind: 'ask'; ask: PermissionAsk };
-
-// A worker's notice and the app's held block reach the session as a message of their own, so they
-// wake main as a prompt does, though the screen draws them as notices.
-function opensTurn(entry: ChatEntry): boolean {
-  return startsTurn(entry) || (entry.kind === 'notice' && (isHeldNotices(entry.text) || isDoneReport(entry.text)));
-}
 
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 

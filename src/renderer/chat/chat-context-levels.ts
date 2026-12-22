@@ -1,5 +1,6 @@
 import { biggestFirst, breakdownRow, moreKey, toneOf, type BreakdownRow, type ContextBreakdown } from '../../shared/chat/chat-context';
-import { startsTurn, type ChatEntry, type Reading } from '../../shared/chat/chat-transcript';
+import { opensTurn, type ChatEntry, type Reading } from '../../shared/chat/chat-transcript';
+import { noticeLine } from './report-line';
 
 // What is behind each row of the Claude screen's context popup. The popup opens on the session's
 // categories, its biggest memory files and MCP tools; Enter on a row opens what it holds, a level down:
@@ -30,7 +31,9 @@ const CATEGORY_LISTS: Record<string, ContextList> = {
   skills: { kind: 'skills' }, custom_agents: { kind: 'agents' }, messages: { kind: 'turns' },
 };
 
+// A notice is named as the summary view folds it: its raw first line is the same preamble on every report.
 function turnName(entry: ChatEntry): string {
+  if (entry.kind === 'notice') return noticeLine(entry.text);
   const said = entry.kind === 'user' ? entry.text : entry.kind === 'event' ? entry.title : '';
   return said.trim().split('\n')[0] || '(an image)';
 }
@@ -41,7 +44,7 @@ function turnName(entry: ChatEntry): string {
 // messages carried a usage, or one that added nothing, is left out.
 export function largestTurns(conversation: Conversation, size: number): LevelRow[] {
   const { entries, readings } = conversation;
-  const starts = entries.flatMap((entry, index) => (startsTurn(entry) ? [index] : []));
+  const starts = entries.flatMap((entry, index) => (opensTurn(entry) ? [index] : []));
   const rows: LevelRow[] = [];
   let before: number | null = null;
   // Readings are in entry order, so one walk hands each turn its own.

@@ -127,3 +127,6 @@ One line per merged change: date and why.
 - 2026-12-22 — In the summary view, worker reports and held notices that woke main together fold to
   one row with a line for each: three reports landing at once read as one event, not three rows
   before main's answer
+- 2026-12-22 — `/copy` and the context popup's largest turns split turns where the summary view
+  does, at a worker's report and the held notices: main's reply before a report and its reply after
+  it copied as one, and weighed as one turn
