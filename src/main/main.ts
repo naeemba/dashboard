@@ -507,7 +507,7 @@ table.handle('budget:read', () => ({ reading: readText(WEEKLY_USAGE_FILE), budge
 
 // Read once at startup and written back whenever the layout changes or a pane's Claude session does,
 // so a crash loses at most the change you were making, or half a minute of sessions.
-const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id));
+const claudeSessions = sessionStore(table, path.join(app.getPath('userData'), SESSION_FILE), slotOfProject, (id) => mainsWorkers.get(id), (id) => pane.nameOf(id));
 // Every Claude the app starts, by project, for the drawer to list and resume.
 const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'session-index.json'), (id) => workerScreens.paneRunning(id));
 // The resolved shell travels with the settings, because the renderer needs to know which family of

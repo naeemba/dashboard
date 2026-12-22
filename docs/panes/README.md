@@ -142,7 +142,8 @@ comes off once main has read the report, taken with the stop notice or sent
 before it, so it stands only while main's turn holds the notice or for a turn
 you typed into the worker (panes-decision-9). The notice and the desktop banner
 name a pane by the name main gave it, its card's title or its first prompt's
-words, else the shell's title. The
+words, else the shell's title. A worker of main's keeps that name through a
+restart, with no card too: it is saved with its screen or its conversation. The
 notice names the newest pane asking, else the newest finished worker, and counts
 the rest; a click on it,
 or the jump key (`needs-you-next`, Ctrl+Shift+J), goes to that pane while it is
