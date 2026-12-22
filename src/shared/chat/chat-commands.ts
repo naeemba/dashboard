@@ -3,7 +3,7 @@ import { relativeAge } from '../app/age';
 import { onlyPlumbing } from './chat-events';
 import { isModel, type FootState } from './chat-status';
 import { tagged, unescaped } from './chat-tags';
-import { isImageType, type ChatEntry } from './chat-transcript';
+import { isImageType, startsTurn, type ChatEntry } from './chat-transcript';
 import { markedRows, ranked, type SearchRow } from '../app/fuzzy';
 import type { ChatSessions } from '../app/bridge';
 import { EFFORTS } from '../workers/worker-choice';
@@ -267,7 +267,7 @@ export function replyText(entries: ChatEntry[], count: number): string | null {
   const replies: string[] = [];
   let open = false;
   for (const entry of entries) {
-    if (entry.kind === 'user' || (entry.kind === 'event' && entry.startsTurn)) open = false;
+    if (startsTurn(entry)) open = false;
     else if (entry.kind === 'text') {
       if (open) replies[replies.length - 1] += `\n\n${entry.text}`;
       else replies.push(entry.text);

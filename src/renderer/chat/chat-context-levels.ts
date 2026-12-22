@@ -1,5 +1,5 @@
 import { biggestFirst, breakdownRow, moreKey, toneOf, type BreakdownRow, type ContextBreakdown } from '../../shared/chat/chat-context';
-import type { ChatEntry, Reading } from '../../shared/chat/chat-transcript';
+import { startsTurn, type ChatEntry, type Reading } from '../../shared/chat/chat-transcript';
 
 // What is behind each row of the Claude screen's context popup. The popup opens on the session's
 // categories, its biggest memory files and MCP tools; Enter on a row opens what it holds, a level down:
@@ -29,11 +29,6 @@ const CATEGORY_LISTS: Record<string, ContextList> = {
   memory_files: { kind: 'memoryFiles' }, mcp_tools: { kind: 'mcpServers' },
   skills: { kind: 'skills' }, custom_agents: { kind: 'agents' }, messages: { kind: 'turns' },
 };
-
-// Where a turn starts: a prompt, a command run with `!`, or a message that opens a turn as one does.
-function startsTurn(entry: ChatEntry): boolean {
-  return entry.kind === 'user' || (entry.kind === 'event' && entry.startsTurn === true);
-}
 
 function turnName(entry: ChatEntry): string {
   const said = entry.kind === 'user' ? entry.text : entry.kind === 'event' ? entry.title : '';

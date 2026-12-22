@@ -4,7 +4,7 @@ import { todoChecklist, toolDiff, toolSummary, type DiffLine } from './chat-tool
 import { baseName } from '../../shared/app/base-name';
 import { pdfMentions, pdfOfTool } from '../../shared/chat/chat-pdf';
 import { foldedMessage } from './chat-fold';
-import { stampText } from './chat-stamp';
+import { drawnStampAt, stampText } from './chat-stamp';
 import { linkPanes } from './chat-pane-links';
 import { reportLine } from './report-line';
 import { heldNoticesList } from '../../shared/chat/held-notices';
@@ -421,7 +421,7 @@ export function redrawEntries(
   const shown = screenEntries(entries);
   shown.forEach((entry, index) => {
     const before = previousAt;
-    if ('at' in entry && entry.at !== undefined) previousAt = entry.at;
+    previousAt = drawnStampAt(entry) ?? previousAt;
     if (drawn[index]?.entry === entry) return;
     const fresh = drawEntry(entry, before);
     const old = drawn[index];
@@ -440,7 +440,8 @@ export function redrawEntries(
   for (const gone of drawn.splice(shown.length)) gone.element.remove();
 }
 
-// `previousAt` is the time of the last stamped entry above this one, for the date on its stamp.
+// `previousAt` is the time of the last entry above this one that draws a stamp (drawnStampAt), for
+// the date on its stamp.
 export function drawEntry(entry: ChatEntry, previousAt: number | undefined): DrawnEntry {
   if (entry.kind === 'tool') return toolEntry(entry);
   if (entry.kind === 'event') return eventEntry(entry);

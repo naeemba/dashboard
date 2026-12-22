@@ -264,27 +264,40 @@ describe('applyMessage', () => {
 
   it('draws the notices the app held for a message as a status line', () => {
     const held = heldNoticesText(['The review of "A" started on pull request #12 in pane 0:3.']);
-    expect(prompted(held).entries).toEqual([{ kind: 'notice', text: held }]);
+    expect(prompted(held).entries).toEqual([{ kind: 'notice', text: held, at: expect.any(Number) }]);
   });
 
   it('draws the app\'s notice that a worker stopped as a status line, as sent and as read back', () => {
     const notice = doneReport('api-terminal-2', '2:1', ROW);
-    expect(prompted(notice).entries).toEqual([{ kind: 'notice', text: notice }]);
+    expect(prompted(notice).entries).toEqual([{ kind: 'notice', text: notice, at: expect.any(Number) }]);
     const paused = doneReport('api-terminal-2', '2:1', ROW, true);
     expect(paused).toContain('paused for 30 minutes');
-    expect(prompted(paused).entries).toEqual([{ kind: 'notice', text: paused }]);
+    expect(prompted(paused).entries).toEqual([{ kind: 'notice', text: paused, at: expect.any(Number) }]);
     const said = doneReport('api-terminal-2', '2:1', ROW, false, 'Outcome: fixed.\n\nPull request: #12');
     expect(said).toMatch(/has finished its turn with nothing left running\. .*ended the turn with:\n\nOutcome: fixed\.\n\nPull request: #12$/);
-    expect(prompted(said).entries).toEqual([{ kind: 'notice', text: said }]);
+    expect(prompted(said).entries).toEqual([{ kind: 'notice', text: said, at: expect.any(Number) }]);
     const savedSaid = 'api-terminal-2 in pane 2:1 (dashboard://pane/2:1) has stopped without sending you a report.'
       + ' `pane list` shows where every worker stands. Its last message: Opened #12.';
-    expect(prompted(savedSaid).entries).toEqual([{ kind: 'notice', text: savedSaid }]);
+    expect(prompted(savedSaid).entries).toEqual([{ kind: 'notice', text: savedSaid, at: expect.any(Number) }]);
     const closed = 'api-terminal-2 in pane 2:1 (dashboard://pane/2:1) was closed by the app, card done. If it sent you a report, that says what it did;'
       + ' `pane list` shows where every worker stands.';
-    expect(prompted(closed).entries).toEqual([{ kind: 'notice', text: closed }]);
+    expect(prompted(closed).entries).toEqual([{ kind: 'notice', text: closed, at: expect.any(Number) }]);
     const saved = 'api-terminal-2 in pane 2:1 (dashboard://pane/2:1) has finished its turn. If it sent you a report, that says what it did;'
       + ' `pane list` shows where every worker stands.';
     expect(fold([{ type: 'user', parent_tool_use_id: null, message: { content: saved } }]).entries).toEqual([{ kind: 'notice', text: saved }]);
+  });
+
+  it('stamps a notice that woke main with when it came, as a prompt is, live and read back', () => {
+    const notice = doneReport('api-terminal-2', '2:1', ROW);
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(7_000);
+      expect(prompted(notice).entries).toEqual([{ kind: 'notice', text: notice, at: 7_000 }]);
+    } finally {
+      vi.useRealTimers();
+    }
+    const saved = { type: 'user', timestamp: '2026-11-01T09:00:00.000Z', parent_tool_use_id: null, message: { content: notice } };
+    expect(fold([saved]).entries).toEqual([{ kind: 'notice', text: notice, at: Date.parse('2026-11-01T09:00:00.000Z') }]);
   });
 
   it('draws a job\'s result the app typed in as that job, a turn nobody typed, as sent and as read back', () => {

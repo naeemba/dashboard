@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import type { ChatEntry } from '../../shared/chat/chat-transcript';
+import type { PermissionAsk } from '../../shared/chat/chat-elicitation';
+import type { JobResult } from '../../shared/jobs/job-result';
+import { doneReport } from '../../shared/workers/done-report';
+import { heldNoticesText } from '../../shared/chat/held-notices';
+import { turnsOf, type Turn } from './chat-turns';
+
+const asked = (text: string, at?: number): ChatEntry => ({ kind: 'user', text, images: [], at });
+const said = (text: string, at?: number): ChatEntry => ({ kind: 'text', text, at });
+const call = (name: string, extra: Partial<Extract<ChatEntry, { kind: 'tool' }>> = {}): ChatEntry =>
+  ({ kind: 'tool', id: name, name, input: {}, result: { text: '', images: [], isError: false }, ...extra });
+const job = (ended: string): JobResult => ({ id: '1', command: 'pnpm check', folder: '/p', ended, lines: null, log: null });
+const notice = (text: string, at?: number): ChatEntry => ({ kind: 'notice', text, at });
+const reported = doneReport('api-terminal-2', '2:1', 'idle\tcard\tbranch\t/p', false, 'Opened #12.');
+const report = notice(reported);
+const ask: PermissionAsk = { id: 'a', toolName: 'AskUserQuestion', input: {}, defaultToNo: false, suppressAlwaysAllowRule: false };
+
+const turns = (entries: ChatEntry[]): Turn[] => turnsOf(entries, []) as Turn[];
+
+describe('turnsOf', () => {
+  it('splits a prompt, its work and main\'s last message into a turn', () => {
+    const entries = [asked('land 12', 1000), said('Looking.', 2000), call('Bash'), call('Read'), call('Agent'), said('Landed #12.', 61_000)];
+    expect(turns(entries)).toEqual([{
+      kind: 'turn', opening: [entries[0]], work: entries.slice(1, 5), last: entries[5],
+      counts: { calls: 3, commands: 1, agents: 1, failed: 0 }, milliseconds: 60_000,
+    }]);
+  });
+
+  it('starts a turn at each prompt', () => {
+    const [first, second] = turns([asked('one'), said('One.'), asked('two'), said('Two.')]);
+    expect([first.opening, first.last, second.opening, second.last]).toEqual([[asked('one')], said('One.'), [asked('two')], said('Two.')]);
+  });
+
+  it('opens a turn on a worker\'s notice, with the held notices that rode in before it', () => {
+    const held = notice(heldNoticesText(['review started on #12']));
+    const [before, woke] = turns([asked('start it'), said('Started.'), held, report, call('Bash'), said('#12 is in Review.')]);
+    expect(before.last).toEqual(said('Started.'));
+    expect(woke.opening).toEqual([held, report]);
+    expect(woke.counts.commands).toBe(1);
+  });
+
+  it('opens a turn on a message Claude Code put in that starts one, and keeps thinking inside the turn', () => {
+    const thinking: ChatEntry = { kind: 'event', title: 'Thinking', body: '' };
+    const finished: ChatEntry = { kind: 'event', title: 'A background task finished', body: '', startsTurn: true };
+    const [first, second] = turns([asked('go'), thinking, said('Going.'), finished, said('Done.')]);
+    expect(first.work).toEqual([thinking]);
+    expect(second.opening).toEqual([finished]);
+  });
+
+  it('keeps a stopping notice in the work, and no last message when main wrote none', () => {
+    const [stopped] = turns([asked('go'), call('Bash', { result: null }), notice('Stopped.')]);
+    expect(stopped.last).toBeNull();
+    expect(stopped.work).toEqual([call('Bash', { result: null }), notice('Stopped.')]);
+  });
+
+  it('keeps main\'s earlier messages in the work and only the last as the last', () => {
+    const [only] = turns([asked('go'), said('First.'), call('Edit'), said('Second.'), call('Bash')]);
+    expect(only.last).toEqual(said('Second.'));
+    expect(only.work).toEqual([said('First.'), call('Edit'), call('Bash')]);
+  });
+
+  it('joins prompts sent with nothing of main\'s between them into one opening', () => {
+    expect(turns([asked('one'), asked('two'), said('Both.')])[0].opening).toEqual([asked('one'), asked('two')]);
+  });
+
+  it('gives what comes before any opening a turn with none', () => {
+    expect(turns([said('Resumed.'), asked('go')])[0]).toMatchObject({ opening: [], last: said('Resumed.') });
+  });
+
+  it('counts a call that errored or whose job failed, never a cancelled or passed job', () => {
+    const errored = call('Bash', { result: { text: 'no', images: [], isError: true } });
+    const entries = [asked('go'), errored, call('Bash', { job: job('exit 2') }), call('Bash', { job: job('exit 0') }), call('Bash', { job: job('cancelled by you on the manager') })];
+    expect(turns(entries)[0].counts).toEqual({ calls: 4, commands: 4, agents: 0, failed: 2 });
+  });
+
+  it('times a turn a worker\'s notice opened from when the notice came', () => {
+    expect(turns([notice(reported, 1000), call('Bash'), said('Ok.', 5000)])[0].milliseconds).toBe(4000);
+  });
+
+  it('has no duration with fewer than two stamped entries', () => {
+    expect(turns([report, call('Bash'), said('Ok.', 5000)])[0].milliseconds).toBeNull();
+  });
+
+  it('puts each open question after the turns as an item of its own', () => {
+    expect(turnsOf([asked('go')], [ask]).map((item) => item.kind)).toEqual(['turn', 'ask']);
+    expect(turnsOf([], [ask])).toEqual([{ kind: 'ask', ask }]);
+  });
+});

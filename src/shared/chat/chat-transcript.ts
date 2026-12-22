@@ -80,7 +80,9 @@ export type ChatEntry =
   // way, and `usage` its count so far, kept once it finishes (chat-agents.ts). `job` is the result of the
   // job the call registered, once it is typed in (chat-job-results.ts).
   | { kind: 'tool'; id: string; name: string; input: Record<string, unknown>; result: ToolResult | null; steps?: ChatEntry[]; usage?: AgentUsage; job?: JobResult }
-  | { kind: 'notice'; text: string }
+  // `at` on a notice that came as a message of its own: a slash command's output, a worker's report,
+  // the held notices.
+  | { kind: 'notice'; text: string } & Stamp
   // What a command run with `!` printed. The command itself is a user entry, `! git push`.
   | { kind: 'shell'; text: string }
   // A message Claude Code put in the conversation rather than a person (chat-events.ts), or Claude's
@@ -89,6 +91,11 @@ export type ChatEntry =
   // is a job's result the app typed in, drawn as that job's card; `drawnOnCall` once the card of the call
   // that registered the job took it, when it is not drawn at all.
   | { kind: 'event'; title: string; body: string; startsTurn?: true; verbatim?: true; job?: JobResult; drawnOnCall?: true };
+
+// Where a turn starts: a prompt, a command run with `!`, or a message that opens a turn as one does.
+export function startsTurn(entry: ChatEntry): boolean {
+  return entry.kind === 'user' || (entry.kind === 'event' && entry.startsTurn === true);
+}
 
 // When a message was written and the model that wrote it, as far as the message says: drawn above
 // it (chat-stamp.ts). A saved line and a live message both carry the time; only Claude's carry a model.
@@ -266,7 +273,7 @@ function user(transcript: Transcript, content: unknown, stamp: Stamp): Transcrip
       const body = text(block.text);
       const printed = localCommandOutput(body) ?? (isDoneReport(body) || isHeldNotices(body) ? body : null);
       if (printed !== null) {
-        if (printed) entries = [...entries, { kind: 'notice', text: printed }];
+        if (printed) entries = [...entries, { kind: 'notice', text: printed, ...stamp }];
         continue;
       }
       // A job's result opens a turn as a prompt does, though nobody typed it. The call that registered
