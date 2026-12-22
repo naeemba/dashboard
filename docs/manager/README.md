@@ -229,9 +229,11 @@ failed, a muted ⊘ once cancelled, `chat/chat-job.ts`) beside two lines. The
 first is the command, monospace, without the `cd <folder> &&` before it and cut
 with an ellipsis, and for a failed job how it failed (`exit 2`) in red. The
 second, muted, is the project and the worktree's whole name (the project of the
-pane that registered it and the job's worktree, as `jobs:read` gives them; a
-folder of another repository by its own name alone, one inside a project that
-is not a repository by its path there, `notes/scripts`), how
+pane that registered it and the job's worktree, as `jobs:read` gives them,
+paired when the worktree is in one of the folders the project's worktrees go
+in, its projects.yaml `worktrees` among them; a folder of another repository by
+its own name alone, one inside a project that is not a repository by its path
+there, `notes/scripts`), how
 long it ran or has waited, when it ended (`4 minutes ago`) and its panes'
 labels. A start's first line is what it starts, a card's title or the prompt's
 head, and its second its project and what it waits on: its own reason, `after

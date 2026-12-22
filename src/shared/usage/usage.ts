@@ -135,7 +135,7 @@ export function ranInProject(directory: string, projectPath: string, worktrees: 
   return directory === projectPath || isUnder(directory, projectPath) || worktrees.some((folder) => isUnder(directory, folder));
 }
 
-function isUnder(directory: string, folder: string): boolean {
+export function isUnder(directory: string, folder: string): boolean {
   return directory.startsWith(folder) && /[\\/]/.test(directory.charAt(folder.length));
 }
 

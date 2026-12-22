@@ -2,6 +2,7 @@ import { duration, relativeAge, timeOf } from '../../shared/app/age';
 import { baseName } from '../../shared/app/base-name';
 import { shortEnding } from '../../shared/jobs/job-result';
 import { shownCommand, type ListedJob } from '../../shared/jobs/listed-job';
+import { isUnder } from '../../shared/usage/usage';
 import { paneFromId, paneLabel } from '../../shared/panes/terminals';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { jobState, type JobState } from '../chat/chat-job';
@@ -37,14 +38,17 @@ export type QueuesScreen = { starts: QueuesGroup[]; jobs: QueuesGroup[] };
 
 // A job's project and worktree by name, `api · fix-the-bug`, whole: the project alone when it ran in
 // the project's own checkout. The project is the page of the pane that asked, the worktree where the
-// job ran, so they pair only when the worktree is the project's own (`<project>.worktrees/`,
-// `<project>/.claude/worktrees/`). A folder inside the project reads as its path there, `notes/scripts`;
+// job ran, so they pair only when the worktree is the project's own: in one of its `worktreeRoots` or
+// `<project>/.claude/worktrees/`. A folder inside the project reads as its path there, `notes/scripts`;
 // any other, another repository, by its own name alone.
-export function placeOf(job: Pick<ListedJob, 'project' | 'worktree'>): string {
-  const [projectPath, worktree] = [job.project, job.worktree].map((path) => path.replaceAll('\\', '/'));
+export function placeOf(job: Pick<ListedJob, 'project' | 'worktree' | 'worktreeRoots'>): string {
+  const slashed = (path: string) => path.replaceAll('\\', '/');
+  const projectPath = slashed(job.project);
+  const worktree = slashed(job.worktree);
   const project = baseName(projectPath);
   if (worktree === projectPath) return project;
-  if (worktree.startsWith(`${projectPath}.worktrees/`) || worktree.startsWith(`${projectPath}/.claude/worktrees/`)) return `${project} · ${baseName(worktree)}`;
+  const roots = [...job.worktreeRoots.map(slashed), `${projectPath}/.claude/worktrees`];
+  if (roots.some((root) => isUnder(worktree, root))) return `${project} · ${baseName(worktree)}`;
   if (worktree.startsWith(`${projectPath}/`)) return `${project}/${worktree.slice(projectPath.length + 1)}`;
   return baseName(worktree);
 }

@@ -8,7 +8,7 @@ const NOW = Date.parse('2026-12-01T10:10:00.000Z');
 const start = (id: string, waits: string | null): QueuedWorker => ({ id, dispatcher: 2, project: 'api', place: '1st', about: 'run fix the bug', title: 'fix the bug', waits });
 
 const job = (id: string, state: ListedJob['state'], more: Partial<ListedJob> = {}): ListedJob => ({
-  id, state, command: 'pnpm check', folder: '/work/api.worktrees/fix-the-bug', worktree: '/work/api.worktrees/fix-the-bug', project: '/work/api', panes: ['2:3'], queuedAt: '2026-12-01T10:00:00.000Z',
+  id, state, command: 'pnpm check', folder: '/work/api.worktrees/fix-the-bug', worktree: '/work/api.worktrees/fix-the-bug', project: '/work/api', worktreeRoots: ['/work/api.worktrees'], panes: ['2:3'], queuedAt: '2026-12-01T10:00:00.000Z',
   startedAt: null, endedAt: null, log: `/logs/${id}.log`, place: null, waits: null, ended: null, ...more,
 });
 
@@ -16,20 +16,26 @@ const finished = (id: string, ended: string) => job(id, 'done', { startedAt: '20
 
 describe('placeOf', () => {
   it('names the project and its worktree, whole', () => {
-    expect(placeOf({ project: '/work/new-crm', worktree: '/work/new-crm.worktrees/treasury-sales-analytics-report' })).toBe('new-crm · treasury-sales-analytics-report');
-    expect(placeOf({ project: '/work/api', worktree: '/work/api/.claude/worktrees/fix' })).toBe('api · fix');
+    expect(placeOf({ project: '/work/new-crm', worktree: '/work/new-crm.worktrees/treasury-sales-analytics-report', worktreeRoots: ['/work/new-crm.worktrees'] })).toBe('new-crm · treasury-sales-analytics-report');
+    expect(placeOf({ project: '/work/api', worktree: '/work/api/.claude/worktrees/fix', worktreeRoots: ['/work/api.worktrees'] })).toBe('api · fix');
+  });
+
+  it('names a job in a worktree under the project\'s own worktrees setting by the project', () => {
+    const roots = ['/work/smokey-shop/.worktrees', '/work/smokey-shop.worktrees'];
+    expect(placeOf({ project: '/work/smokey-shop', worktree: '/work/smokey-shop/.worktrees/fix-login', worktreeRoots: roots })).toBe('smokey-shop · fix-login');
+    expect(placeOf({ project: '/work/smokey-shop', worktree: '/scratch/trees/fix-login', worktreeRoots: ['/scratch/trees'] })).toBe('smokey-shop · fix-login');
   });
 
   it('names a job in the project\'s own checkout by the project alone', () => {
-    expect(placeOf({ project: '/work/pragma/insta', worktree: '/work/pragma/insta' })).toBe('insta');
+    expect(placeOf({ project: '/work/pragma/insta', worktree: '/work/pragma/insta', worktreeRoots: ['/work/pragma/insta.worktrees'] })).toBe('insta');
   });
 
   it('names a worktree of another repository by its own name, not as one of the project\'s', () => {
-    expect(placeOf({ project: '/work/api', worktree: '/work/web' })).toBe('web');
+    expect(placeOf({ project: '/work/api', worktree: '/work/web', worktreeRoots: ['/work/api.worktrees'] })).toBe('web');
   });
 
   it('names a folder inside a project that is not a repository by its path there', () => {
-    expect(placeOf({ project: '/work/notes', worktree: '/work/notes/scripts' })).toBe('notes/scripts');
+    expect(placeOf({ project: '/work/notes', worktree: '/work/notes/scripts', worktreeRoots: ['/work/notes.worktrees'] })).toBe('notes/scripts');
   });
 });
 

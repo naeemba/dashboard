@@ -29,6 +29,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
     settings: () => DEFAULT_JOB_SETTINGS,
     machine: () => idle,
     worktreeOf: (folder) => folder.replace(/\/packages\/.*$/, ''),
+    worktreeRoots: (projectPath) => [`${projectPath}.worktrees`],
     exists: (folder) => basename(folder) !== 'missing',
     logFolder: '/data/jobs',
     spawn: async (job) => { spawned.push(job.id); return `job-app-${job.id}.scope`; },

@@ -69,3 +69,6 @@ One line per merged change: date and why.
   holds; the Queues section stays for finished jobs, logs and withdrawing
 - 2026-12-22 — Enter on a project walks its panes and worktrees in the preview,
   so the project list stays one line per project
+- 2026-12-22 — The queues screen names a job in a worktree under the project's
+  projects.yaml `worktrees` folder by its project, as it does one beside it,
+  rather than as a path inside the project or another repository's name

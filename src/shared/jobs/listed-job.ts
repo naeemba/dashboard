@@ -8,6 +8,9 @@ export type ListedJob = {
   // The repository top of `folder`, and the project of the page the first pane that registered it is on.
   worktree: string;
   project: string;
+  // Every folder the project's worktrees may be in (projectWorktreeRoots), so the queues screen names a
+  // job in one by its project.
+  worktreeRoots: string[];
   // The panes that registered it.
   panes: string[];
   queuedAt: string;

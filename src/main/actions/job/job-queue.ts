@@ -31,6 +31,8 @@ export type JobQueuePorts = {
   machine(jobPids: ReadonlySet<number>): MachineReading;
   // The repository top of the folder, which one job at a time holds; the folder itself outside one.
   worktreeOf(folder: string): string;
+  // Every folder the project's worktrees may be in (projectWorktreeRoots), for listed.
+  worktreeRoots(projectPath: string): string[];
   // Whether a folder is there, for a `cd` the job would start with.
   exists(path: string): boolean;
   // Where the jobs' logs go.
@@ -350,7 +352,7 @@ export function jobQueue(saved: SavedJobs, main: JobQueuePorts): JobQueue {
     },
     list: bind(jobList, ports),
     cancel: bind(jobCancel, ports),
-    listed: () => listedJobs(ports.state.jobs, look(ports).waits),
+    listed: () => listedJobs(ports.state.jobs, look(ports).waits, ports.worktreeRoots),
     logOf: (id) => ports.state.jobs.find((job) => job.id === id)?.log ?? null,
     ended: (id, exitCode) => end(ports, id, exitCode),
     forget(pane) {
