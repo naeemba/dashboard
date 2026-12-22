@@ -128,3 +128,26 @@ describe('String(error)', () => {
     expect(await boundaryErrors('src/renderer/probe.ts', 'export const text = (count: number): string => String(count);')).toEqual([]);
   });
 });
+
+// Pins workflow-decision-15: a test waits with until(), never a fixed sleep.
+describe('sleeps in tests', () => {
+  const sleep = 'export const wait = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 50)); };';
+
+  it.each(['src/renderer/probe.test.ts', 'src/main/probe.test.ts', 'src/shared/probe.test.ts', 'src/preload/probe.test.ts'])('fails in %s', async (filePath) => {
+    expect(await boundaryErrors(filePath, sleep)).toHaveLength(1);
+  });
+
+  it('fails a sleep with no delay, and one inside a block', async () => {
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const turn = () => new Promise((done) => { setTimeout(done); });')).toHaveLength(1);
+  });
+
+  it('leaves a timer that is not a wait alone, and a sleep outside a test', async () => {
+    expect(await boundaryErrors('src/main/probe.test.ts', 'export const slow = () => new Promise((resolve) => setTimeout(() => resolve(1), 150));')).toEqual([]);
+    expect(await boundaryErrors('src/main/probe.ts', sleep)).toEqual([]);
+  });
+
+  it('keeps the process boundaries and the String(error) rule in a test file', async () => {
+    expect(await boundaryErrors('src/main/probe.test.ts', "export const page = await import('../renderer/page');")).toHaveLength(1);
+    expect(await boundaryErrors('src/renderer/probe.test.ts', 'export const say = (error: unknown): string => String(error);')).toHaveLength(1);
+  });
+});

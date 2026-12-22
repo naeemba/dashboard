@@ -222,3 +222,6 @@ One line per merged change: date and why.
 - 2026-12-20 — The six tests and one suite still skipping Windows with a bare `skipIf` take a
   name from `windows-skips.ts`, new `posixRootsOnly` and `posixModesSuite` among them: a review of
   #670 pointed at one of them as the precedent, and the next test copied it (workflow-rule-6)
+- 2026-12-22 — The 15 test files still sleeping wait with `until`, `neverWithin` or `nextTurn`,
+  and lint refuses the sleep in a test file: each one could fail alone under load
+  (workflow-decision-15)

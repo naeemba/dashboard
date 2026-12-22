@@ -44,7 +44,13 @@ const stringError = [
     message: 'Print an error with failureText from src/shared/errors/failure.ts, not ${error}.',
   },
 ];
-const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false }) => ({
+// A test waits for what it waits on, never a fixed sleep (workflow-decision-15). Test files take their
+// side again with `tests`, for the same reason the failure files do.
+const sleepInTest = {
+  selector: "NewExpression[callee.name='Promise'] CallExpression[callee.name='setTimeout'][arguments.0.type='Identifier']",
+  message: 'A test waits with until(condition) from src/shared/testing/until.ts, not a sleep: neverWithin() there for what must not happen, nextTurn() for promises already settled.',
+};
+const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false }) => ({
   '@typescript-eslint/no-restricted-imports': ['error', {
     patterns: [
       { group: folders.map((folder) => `**/${folder}/**`), message: folderMessage },
@@ -56,12 +62,23 @@ const side = ({ folders, folderMessage, packages, packageMessage: message, built
     { selector: `:matches(ImportExpression, TSImportType)[source.value=/${folderRegex(folders)}/]`, message: folderMessage },
     { selector: `ImportExpression[source.value=/${packageRegex(packages, builtins)}/]`, message },
     ...(formatsErrors ? [] : stringError),
+    ...(tests ? [sleepInTest] : []),
   ],
 });
 
+const rendererSide = {
+  folders: ['main', 'preload'], folderMessage: 'The renderer reaches main through the bridge; shared types live in src/shared.',
+  packages: nodeOnly, builtins: unprefixedBuiltins, packageMessage: 'Node-only module in the renderer.',
+};
 const mainSide = {
   folders: ['renderer', 'preload'], folderMessage: 'Main never imports the renderer or the preload; move the type to src/shared.',
   packages: domOnly, packageMessage: 'DOM-only module in main.',
+};
+// The preload runs in the window with `electron` and nothing else of Node's.
+const preloadSide = {
+  folders: ['main', 'renderer'], folderMessage: 'The preload imports only src/shared.',
+  packages: [...nodeOnly.filter((name) => name !== 'electron'), ...domOnly], builtins: unprefixedBuiltins,
+  packageMessage: 'Only electron in the preload.',
 };
 const sharedSide = {
   folders: ['main', 'renderer', 'preload'], folderMessage: 'Shared code imports only shared code.',
@@ -85,21 +102,15 @@ export default defineConfig(
   // import across that line either drags Node into the renderer or the DOM into main. A type
   // import of a package is erased, so it passes; any import of another process's file fails, a
   // type one included, because the type belongs in src/shared. `eslint.config.test.ts` pins it.
-  { files: ['src/renderer/**'], rules: side({
-    folders: ['main', 'preload'], folderMessage: 'The renderer reaches main through the bridge; shared types live in src/shared.',
-    packages: nodeOnly, builtins: unprefixedBuiltins, packageMessage: 'Node-only module in the renderer.',
-  }) },
+  { files: ['src/renderer/**'], rules: side(rendererSide) },
   { files: ['src/main/**'], rules: side(mainSide) },
   // `failureLine` is the command line's own formatter and prints a stack on purpose.
   { files: ['src/main/command/failure-line.ts'], rules: side({ ...mainSide, formatsErrors: true }) },
-  // The preload runs in the window with `electron` and nothing else of Node's.
-  { files: ['src/preload/**'], rules: side({
-    folders: ['main', 'renderer'], folderMessage: 'The preload imports only src/shared.',
-    packages: [...nodeOnly.filter((name) => name !== 'electron'), ...domOnly], builtins: unprefixedBuiltins,
-    packageMessage: 'Only electron in the preload.',
-  }) },
+  { files: ['src/preload/**'], rules: side(preloadSide) },
   { files: ['src/shared/**'], rules: side(sharedSide) },
   { files: ['src/shared/errors/failure.ts'], rules: side({ ...sharedSide, formatsErrors: true }) },
+  ...Object.entries({ renderer: rendererSide, main: mainSide, preload: preloadSide, shared: sharedSide })
+    .map(([folder, rules]) => ({ files: [`src/${folder}/**/*.test.ts`], rules: side({ ...rules, tests: true }) })),
   // A test's folder comes from temporaryFolder() (workflow-rule-4). The core rule, not the typescript one
   // above, so this adds to the process boundaries instead of replacing them for test files.
   { files: ['src/**/*.test.ts', 'src/**/*-fixture.ts'], rules: { 'no-restricted-imports': ['error', {
