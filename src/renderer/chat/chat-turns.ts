@@ -22,9 +22,12 @@ export type Turn = {
   // Everything after the opening but the last message and the ending, for the view to fold and unfold.
   work: ChatEntry[];
   // The notices the turn ends on, after all of main's work: the session ended, a limit hit, a result's
-  // error, Stopped. Never folded, or a cut-off turn would read as one that finished.
+  // error, Stopped. Never folded, or a cut-off turn would read as one that finished. Kept out of `work`
+  // so the view draws them as entries; the view never reads this field, so drawing it too would draw
+  // them twice.
   ending: ChatEntry[];
-  // Null when main wrote nothing yet, or was stopped before it did.
+  // Null when main wrote nothing yet, or was stopped before it did. Kept out of `work` like `ending`, and
+  // likewise not read by the view.
   last: TextEntry | null;
   counts: TurnCounts;
   // From the turn's first stamped entry to its last; null with fewer than two. Tool calls and events
