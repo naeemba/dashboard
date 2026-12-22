@@ -57,8 +57,8 @@ const sleepInTest = {
 // matches neither; windows-skips.ts itself is no test file, so it never takes them.
 const windowsSkipMessage = 'Skip Windows through a named export from src/main/testing/windows-skips.ts (workflow-rule-6).';
 const bareWindowsSkips = [
-  { selector: "CallExpression[callee.property.name='skipIf'] > BinaryExpression.arguments[left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
-  { selector: "CallExpression[callee.property.name='runIf'] > BinaryExpression.arguments[operator='!=='][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
+  { selector: "CallExpression[callee.property.name='skipIf'] > BinaryExpression.arguments[operator=/^===?$/][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
+  { selector: "CallExpression[callee.property.name='runIf'] > BinaryExpression.arguments[operator=/^!==?$/][left.object.name='process'][left.property.name='platform'][right.value='win32']", message: windowsSkipMessage },
 ];
 const side = ({ folders, folderMessage, packages, packageMessage: message, builtins = [], formatsErrors = false, tests = false, testSelectors = [] }) => ({
   '@typescript-eslint/no-restricted-imports': ['error', {

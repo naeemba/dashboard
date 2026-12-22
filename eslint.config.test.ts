@@ -167,13 +167,15 @@ describe('bare Windows skips', () => {
   it.each([
     "it.skipIf(process.platform === 'win32')('x', () => {});",
     "it.runIf(process.platform !== 'win32')('x', () => {});",
+    "it.runIf(process.platform != 'win32')('x', () => {});",
     "describe.skipIf(process.platform === 'win32')('x', () => {});",
   ])('fails %s in a main test', async (source) => {
     expect(await boundaryErrors('src/main/probe.test.ts', source)).toHaveLength(1);
   });
 
-  it('leaves the Windows twin, another platform, and windows-skips.ts alone', async () => {
+  it('leaves the Windows twins, another platform, and windows-skips.ts alone', async () => {
     expect(await boundaryErrors('src/main/probe.test.ts', "it.runIf(process.platform === 'win32')('x', () => {});")).toEqual([]);
+    expect(await boundaryErrors('src/main/probe.test.ts', "it.skipIf(process.platform !== 'win32')('x', () => {});")).toEqual([]);
     expect(await boundaryErrors('src/main/probe.test.ts', "describe.skipIf(process.platform !== 'linux')('x', () => {});")).toEqual([]);
     expect(await boundaryErrors('src/main/testing/windows-skips.ts', "export const posixModesOnly = it.skipIf(process.platform === 'win32');")).toEqual([]);
   });
