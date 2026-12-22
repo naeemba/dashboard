@@ -62,6 +62,16 @@ describe('previewOf', () => {
     expect(previewOf({ kind: 'project', row: row([asking]), open: false }, reads())?.lines).toEqual(['1 waiting']);
   });
 
+  it('shows a worktree with a card by the card, and by its branch once the board no longer holds the card', () => {
+    const worktree = (cardId: string) => ({
+      title: 'fix cart', branch: 'fix-cart', worktreePath: '/w', projectPath: '/shop', bytes: null,
+      entry: { cardId, title: 'fix cart', projectPath: '/shop', branch: 'fix-cart', worktreePath: '/w', pane: null, startedAt: '', reviewing: false },
+    });
+    const running = reads({ c1: { status: 'running', url: 'u' } });
+    expect(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('c1') }, running)?.lines).toEqual(['Review · fix-cart · #12 · ◌']);
+    expect(previewOf({ kind: 'worktree', slot: 1, worktree: worktree('gone') }, running)?.lines).toEqual(['fix-cart']);
+  });
+
   it('shows nothing with nothing selected', () => {
     expect(previewOf(undefined, reads())).toBeNull();
   });
