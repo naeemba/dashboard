@@ -1,12 +1,13 @@
 ---
 id: 2976cfcf-fa1e-4f51-b12d-2d947df9c696
 title: Alt+F on a Claude screen toggles fast mode, so the pane zoom key never reaches main or a worker
-column: Backlog
-order: 18
+column: Cancelled
+order: 44
 priority: low
 parent: null
 createdAt: 2026-12-21T14:15:36.840Z
-updatedAt: 2026-12-22T12:31:42.287Z
+updatedAt: 2026-12-22T12:31:49.931Z
+finishedAt: 2026-12-22T12:31:49.931Z
 ---
 
 Found in #687's review (2026-12-21), rejected there as out of scope: terminal-zoom ships on Alt+F (src/shared/keys/pane-layout-actions.ts) and the Claude screen's fast-mode key also takes Alt+F, which wins while a Claude screen has the keyboard (chatShadow, src/shared/keys/lookup.ts). Main and every worker are Claude screens, so Alt+F never zooms a pane from them: you press Alt+F to fill the page with a worker and fast mode toggles instead.
