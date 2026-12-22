@@ -134,7 +134,7 @@ describe('needsYou', () => {
   describe('a job that failed', () => {
     const ago = (minutes: number) => new Date(minutesAgo(minutes)).toISOString();
     const job = (id: string, ended: string | null, endedAt: string | null, extra: Partial<ListedJob> = {}): ListedJob => ({
-      id, state: 'done', command: 'cd /api && pnpm typecheck', folder: '/api', worktree: '/api', project: '/api', panes: ['0:2'],
+      id, state: 'done', command: 'cd /api && pnpm typecheck', folder: '/api', worktree: '/api', project: '/api', worktreeRoots: [], panes: ['0:2'],
       queuedAt: ago(30), startedAt: ago(30), endedAt, log: `/logs/${id}.log`, place: null, waits: null, ended, ...extra,
     });
     const listed = (panes: PaneSummary[], jobs: ListedJob[]) => needsYou([row(panes)], () => undefined, new Set(), noPulls, { ...quiet, jobs });

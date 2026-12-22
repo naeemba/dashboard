@@ -10,7 +10,7 @@ const start = (id: string, waits: string | null = null): QueuedWorker => ({
 });
 
 const job = (id: string, state: ListedJob['state'], more: Partial<ListedJob> = {}): ListedJob => ({
-  id, state, command: 'pnpm check', folder: '/work/api', worktree: '/work/api', project: '/work/api', panes: ['2:3'],
+  id, state, command: 'pnpm check', folder: '/work/api', worktree: '/work/api', project: '/work/api', worktreeRoots: [], panes: ['2:3'],
   queuedAt: '2026-12-01T10:00:00.000Z', startedAt: null, endedAt: null, log: `/logs/${id}.log`, place: null, waits: null, ended: null, ...more,
 });
 

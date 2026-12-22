@@ -12,6 +12,7 @@ import { temporaryEnvironment, type TemporaryFolders } from '../command/pane-tem
 import { livePane } from '../workers/own-pane';
 import { repositoryTop } from '../workflow/hook-answer';
 import { projectName } from '../workers/project-names';
+import { projectWorktreeRoots } from '../projects/projects-file';
 import { exitFile, JOB_HOST_FOLDER, jobArguments, jobKey, jobLog, lastLines, writtenExit } from './job-command';
 import { JOBS_FILE, readJobs, writeJobs } from './job-store';
 import type { Job, MachineReading } from './jobs';
@@ -94,6 +95,7 @@ export function jobRunner(main: JobRunnerMain): JobRunner {
     settings: main.settings,
     machine: main.machine,
     worktreeOf: (folder) => repositoryTop(folder, existsSync) ?? folder,
+    worktreeRoots: projectWorktreeRoots,
     exists: existsSync,
     logFolder,
     async spawn(job) {

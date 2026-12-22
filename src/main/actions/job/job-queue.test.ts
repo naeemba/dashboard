@@ -29,6 +29,7 @@ function queueWith(saved: SavedJobs = { next: 1, jobs: [] }, overrides: Partial<
     settings: () => DEFAULT_JOB_SETTINGS,
     machine: () => idle,
     worktreeOf: (folder) => folder.replace(/\/packages\/.*$/, ''),
+    worktreeRoots: (projectPath) => [`${projectPath}.worktrees`],
     exists: (folder) => basename(folder) !== 'missing',
     logFolder: '/data/jobs',
     spawn: async (job) => { spawned.push(job.id); return `job-app-${job.id}.scope`; },
@@ -365,6 +366,16 @@ describe('job.list', () => {
       ['j2', 'queued', '1st', 'j1 runs in this worktree'],
       ['j3', 'queued', '2nd', 'all 2 slots taken: j1, pid 9 outside the queue (pnpm test)'],
     ]);
+  });
+
+  it('lists each job with its project\'s worktree folders, read once per project', async () => {
+    const asked: string[] = [];
+    const { queue, run } = queueWith(undefined, { worktreeRoots: (projectPath) => { asked.push(projectPath); return [`${projectPath}.worktrees`]; } });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm build');
+    expect(queue.listed().map((job) => job.worktreeRoots)).toEqual([[`${PROJECT}.worktrees`], [`${PROJECT}.worktrees`]]);
+    expect(asked).toEqual([PROJECT]);
   });
 
   it('tells the screen on a timed look only when why a job waits changed', async () => {
