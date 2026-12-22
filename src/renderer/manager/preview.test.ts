@@ -5,7 +5,7 @@ import { paneAge, type ManagerLine, type ManagerRow, type PaneSummary, type Proj
 import type { Need } from '../../shared/manager/needs-you';
 import { NO_TOTALS } from '../../shared/usage/usage';
 import { EMPTY_LOG } from '../../shared/jobs/job-result';
-import { focusedMember, heldFocus, JOB_PREVIEW_LINES, jobLines, previewFocus, previewHint, previewOf, type Preview, type PreviewReads } from './preview';
+import { focusedMember, heldFocus, jobLines, previewFocus, previewHint, previewOf, type Preview, type PreviewReads } from './preview';
 
 const card = (id: string, fields: Partial<Card> = {}): Card => ({
   id, title: id, notes: '', priority: 'medium', parent: null, ...fields,
@@ -111,11 +111,6 @@ describe('previewOf', () => {
 });
 
 describe('jobLines', () => {
-  it('keeps the last lines the column has room for, where a failure is', () => {
-    const lines = Array.from({ length: 30 }, (_, index) => `line ${index + 1}`);
-    expect(jobLines('/l', { kind: 'lines', lines })).toEqual(['Log: /l', '', ...lines.slice(-JOB_PREVIEW_LINES)]);
-  });
-
   it('says the log is empty, the job no longer kept, or why the end was not read', () => {
     expect(jobLines('/l', { kind: 'lines', lines: [] })).toEqual(['Log: /l', '', EMPTY_LOG]);
     expect(jobLines('/l', { kind: 'gone' })).toEqual(['Log: /l', 'The queue keeps this job no more.']);

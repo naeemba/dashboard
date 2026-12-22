@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { jobTails } from './job-tails';
+import { JOB_PREVIEW_LINES, jobTails } from './job-tails';
 
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 
@@ -14,6 +14,14 @@ describe('jobTails', () => {
     expect(tailOf('j1')).toEqual({ kind: 'lines', lines: ['FAIL a.test.ts'] });
     expect(read).toHaveBeenCalledTimes(1);
     expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps only the last lines the column has room for, where a failure is', async () => {
+    const lines = Array.from({ length: 30 }, (_, index) => `line ${index + 1}`);
+    const tailOf = jobTails(async () => ({ lines }), () => {});
+    tailOf('j1');
+    await settle();
+    expect(tailOf('j1')).toEqual({ kind: 'lines', lines: lines.slice(-JOB_PREVIEW_LINES) });
   });
 
   it('keeps a job the queue no longer keeps, and a read that failed, without asking again', async () => {

@@ -64,9 +64,6 @@ function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneS
   return rows.find((row) => row.slot === slot)?.panes.find((pane) => pane.index === index);
 }
 
-// As many of a failed job's last lines as the column has room for: what it failed on is at the end.
-export const JOB_PREVIEW_LINES = 20;
-
 // A failed job's log by its path, then its end once main has read it.
 export function jobLines(log: string, tail: JobTail | undefined): string[] {
   return [`Log: ${log}`, ...jobTailLines(tail)];
@@ -76,7 +73,7 @@ function jobTailLines(tail: JobTail | undefined): readonly string[] {
   if (tail === undefined) return ['Reading its end…'];
   if (tail.kind === 'gone') return ['The queue keeps this job no more.'];
   if (tail.kind === 'failed') return [`Not read: ${tail.reason}`];
-  return ['', ...logEnd(tail.lines.slice(-JOB_PREVIEW_LINES))];
+  return ['', ...logEnd(tail.lines)];
 }
 
 // A need and an away event both point at a pane, a card or a job.
