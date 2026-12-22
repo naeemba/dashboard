@@ -5,7 +5,7 @@ number, where in the code, what you notice, and a fix sized small, medium or
 large. Findings are ranked by what you notice. Commands are in
 [README.md](README.md).
 
-## 2026-12-23: another project's worker took the caret and the renderer (focus card)
+## 2026-12-23: another project's worker took the caret and the renderer
 
 Alpha's main Claude screen focused, `a` typed every 80 ms for 20 s, beta's
 panes busy. Weston ran with `--fake-seat`, so the window really has focus.
@@ -20,6 +20,8 @@ panes busy. Weston ran with `--fake-seat`, so the window really has focus.
 The time went to markdown and `innerHTML` in `chat-view.ts`'s `paint` and
 `reveal`, run every frame for a screen under a hidden page. Each blur was
 Chromium handing an agent's tab the keyboard on a load, given back 2 ms later.
+Both fixes were small: a hidden screen defers its paint until it is back in
+the window, and a browser tab is made with `focusOnNavigation` off.
 
 ## 2026-11-26: keeping the hidden manager painted does not speed up Ctrl+1 (finding 8)
 
