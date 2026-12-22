@@ -10,7 +10,7 @@ pullRequest: 702
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-21T15:26:56.850Z
-updatedAt: 2026-12-22T11:02:49.222Z
+updatedAt: 2026-12-22T11:03:05.817Z
 finishedAt: 2026-12-22T11:02:49.222Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #702 opened: Manager status line shows the usage-limit hold and the
 Review loop converged in 1 round, ready to merge. Fixed: README's gateOf now exists in actions/pane/queue.ts (88a134b3b); BudgetReading.limit renamed usageLimit (5b905c34b); QueueWaits.gate typed from HoldKind (3c6f73b27). Nothing open; CI green on the head commit.
 
 <!-- comment 2026-12-22T11:02:48.686Z -->
+
+Pull request #702 merged: Manager status line shows the usage-limit hold and the starts a gate holds https://github.com/naeemba/dashboard/pull/702
+
+<!-- comment 2026-12-22T11:03:05.743Z -->
 
 Pull request #702 merged: Manager status line shows the usage-limit hold and the starts a gate holds https://github.com/naeemba/dashboard/pull/702
