@@ -10,7 +10,7 @@ pullRequest: 708
 assignee: Naeem Baghi
 agent: terminal 3
 createdAt: 2026-12-21T15:27:22.221Z
-updatedAt: 2026-12-22T12:16:28.699Z
+updatedAt: 2026-12-22T12:16:42.480Z
 finishedAt: 2026-12-22T12:16:28.699Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #708 opened: Manager: Enter on a project walks its panes and worktr
 Review loop converged in 2 rounds (355657a95: walked preview item scrolls into view, reviewing shown on reviewed worktrees, docs Memory column, stale comments and dead lastPrinted removed, hint moved into tested previewHint; a434f933f: comment nit). Nothing open, no conflicts, CI green on a434f933f. Converged, ready to merge.
 
 <!-- comment 2026-12-22T12:16:28.608Z -->
+
+Pull request #708 merged: Manager: Enter on a project walks its panes and worktrees in the preview https://github.com/naeemba/dashboard/pull/708
+
+<!-- comment 2026-12-22T12:16:42.333Z -->
 
 Pull request #708 merged: Manager: Enter on a project walks its panes and worktrees in the preview https://github.com/naeemba/dashboard/pull/708
