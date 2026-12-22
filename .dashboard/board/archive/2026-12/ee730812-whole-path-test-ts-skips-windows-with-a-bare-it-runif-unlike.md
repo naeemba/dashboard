@@ -10,7 +10,7 @@ pullRequest: 710
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-20T18:48:25.408Z
-updatedAt: 2026-12-22T12:47:57.688Z
+updatedAt: 2026-12-22T12:48:27.897Z
 finishedAt: 2026-12-22T12:47:57.688Z
 ---
 
@@ -29,5 +29,9 @@ Pull request #710 opened: Skip Windows in whole-path.test.ts through posixDriveL
 Review loop converged in 1 round, ready to merge. One out-of-scope nit (eslint selectors to hold workflow-rule-6 skip spellings) left open, tracked in #712. No loop commits; CI green on the head commit.
 
 <!-- comment 2026-12-22T12:47:57.127Z -->
+
+Pull request #710 merged: Skip Windows in whole-path.test.ts through posixDriveLettersOnly https://github.com/naeemba/dashboard/pull/710
+
+<!-- comment 2026-12-22T12:48:27.817Z -->
 
 Pull request #710 merged: Skip Windows in whole-path.test.ts through posixDriveLettersOnly https://github.com/naeemba/dashboard/pull/710
