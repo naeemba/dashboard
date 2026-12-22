@@ -10,7 +10,7 @@ pullRequest: 721
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-22T12:47:34.085Z
-updatedAt: 2026-12-22T13:23:26.784Z
+updatedAt: 2026-12-22T13:23:49.200Z
 finishedAt: 2026-12-22T13:23:26.784Z
 ---
 
@@ -33,5 +33,9 @@ Pull request #721 opened: Refuse a bare Windows skip in a main test with lint ht
 Review loop converged in 1 round, ready to merge. Round 1 fixed one low finding in 0ae829327: the two Windows skip selectors now also catch the loose operators (== and !=), with probes added in eslint.config.test.ts. Nothing open, no conflicts, CI green on the head commit.
 
 <!-- comment 2026-12-22T13:23:26.691Z -->
+
+Pull request #721 merged: Refuse a bare Windows skip in a main test with lint https://github.com/naeemba/dashboard/pull/721
+
+<!-- comment 2026-12-22T13:23:49.005Z -->
 
 Pull request #721 merged: Refuse a bare Windows skip in a main test with lint https://github.com/naeemba/dashboard/pull/721
