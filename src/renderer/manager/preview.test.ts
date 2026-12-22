@@ -4,7 +4,7 @@ import type { PullRequestShown } from '../../shared/board/pull-request-status';
 import type { ManagerLine, ManagerRow, PaneSummary } from '../../shared/manager/manager';
 import type { Need } from '../../shared/manager/needs-you';
 import { NO_TOTALS } from '../../shared/usage/usage';
-import { previewFocus, previewOf, type PreviewReads } from './preview';
+import { heldFocus, previewFocus, previewOf, type PreviewReads } from './preview';
 
 const card = (id: string, fields: Partial<Card> = {}): Card => ({
   id, title: id, notes: '', priority: 'medium', parent: null, ...fields,
@@ -36,7 +36,7 @@ describe('previewOf', () => {
   it('shows a question with its numbered answers as rows, for its pane row and its Needs you row alike', () => {
     const expected = { lines: ['Run pnpm test?'], answers: ['1. Yes', '2. No'] };
     expect(previewOf({ kind: 'pane', slot: 1, pane: asking }, reads())).toMatchObject({ heading: 'terminal 3 · waiting', ...expected });
-    expect(previewOf(need({ kind: 'asking', subject: 'terminal 3', target: { kind: 'pane', index: 2 } }), reads()))
+    expect(previewOf(need({ kind: 'asking', subject: 'terminal 3', target: { kind: 'pane', index: 2 }, answers: 'digit' }), reads()))
       .toMatchObject({ heading: 'shop · terminal 3 · asking', ...expected });
   });
 
@@ -80,9 +80,16 @@ describe('previewFocus', () => {
     expect(previewFocus(0, 'up', 2)).toBe(0);
   });
 
-  // The question was answered or changed under the highlight.
+  it('stays on the answer it is on at Right', () => {
+    expect(previewFocus(1, 'right', 3)).toBe(1);
+  });
+});
+
+// The question was answered or changed under the highlight.
+describe('heldFocus', () => {
   it('goes back to the list once the answers are gone, and clamps to fewer of them', () => {
-    expect(previewFocus(1, 'down', 0)).toBeNull();
-    expect(previewFocus(4, 'right', 2)).toBe(1);
+    expect(heldFocus(1, 0)).toBeNull();
+    expect(heldFocus(4, 2)).toBe(1);
+    expect(heldFocus(null, 2)).toBeNull();
   });
 });

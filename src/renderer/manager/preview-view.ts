@@ -15,7 +15,7 @@ export function createPreviewPanel(onPick: (index: number) => void): PreviewPane
   const text = document.createElement('pre');
   text.className = 'manager-tail';
   const answers = document.createElement('ul');
-  answers.className = 'manager-list manager-preview-answers';
+  answers.className = 'manager-list';
   const hint = document.createElement('p');
   hint.className = 'manager-muted manager-preview-hint';
   element.append(heading, text, answers, hint);

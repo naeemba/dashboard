@@ -10,7 +10,7 @@ import {
   type ManagerWorktree, type PaneSummary, type WorktreeTarget,
 } from '../../shared/manager/manager';
 import { countChips, createOverview } from './manager-panels';
-import { previewFocus, previewOf, type Preview } from './preview';
+import { headingOf, heldFocus, previewFocus, previewOf, type Preview } from './preview';
 import { createPreviewPanel } from './preview-view';
 import { NEED_LABELS, nextLanding, needsYou, type Need } from '../../shared/manager/needs-you';
 import {
@@ -202,7 +202,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // preview once the question it was answering has gone.
   function drawPreview(rows: readonly ManagerRow[]): void {
     preview = previewOf(lines[selected], { rows, boardOf: options.reads.boardOf, pullRequestsOf: options.reads.pullRequestsOf });
-    if (previewFocused !== null) previewFocused = previewFocus(previewFocused, 'right', preview?.answers.length ?? 0);
+    previewFocused = heldFocus(previewFocused, preview?.answers.length ?? 0);
     element.classList.toggle('preview-focused', previewFocused !== null);
     previewPanel.draw(preview, previewFocused, `A digit answers · ${options.binding('manager-select-right')} walks the answers`);
   }
@@ -624,7 +624,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
       if (line.kind === 'need') {
         const remove = removableWorktree(line) ? removeHint : '';
         const snooze = ` · ${options.binding('manager-snooze')} snoozes it`;
-        return `${line.need.project} · ${line.need.subject} · ${NEED_LABELS[line.need.kind]}${remove}${snooze}${answer}`;
+        return `${headingOf(line)}${remove}${snooze}${answer}`;
       }
       if (line.kind === 'worktree') {
         const { worktree } = line;

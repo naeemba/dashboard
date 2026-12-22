@@ -156,10 +156,10 @@ export function tailLines(lines: readonly string[]): string[] {
 
 // Whether a row of a pane's screen has anything worth reading on it: at least one letter or digit.
 // A prompt drawn in box characters, `└> ┘`, is a row with something on it that says nothing, and
-// printed beside a pane's name it reads as the page being broken. The block of five and the single
-// line a quiet row prints both stop on the same rows because both ask this: the one line is meant to
-// be the line the block would end on, and two spellings of "has something on it" is how the two come
-// to name different lines with nothing failing.
+// printed beside a pane's name it reads as the page being broken. The preview's lines and the one
+// line a row prints both stop on the same rows because both ask this: the row's line is meant to be
+// the line the preview ends on, and two spellings of "has something on it" is how the two come to
+// name different lines with nothing failing.
 export function isPrinted(line: string): boolean {
   return /[\p{L}\p{N}]/u.test(line);
 }

@@ -2,7 +2,7 @@ import { clampIndex } from '../../shared/app/clamp-index';
 import { cardAt, selectionOf, type Board } from '../../shared/board/board';
 import { flightLine, type PullRequestShown } from '../../shared/board/pull-request-status';
 import {
-  alertSummary, stateLabel, takesAnswer, type ManagerLine, type ManagerRow, type PaneSummary,
+  alertSummary, answerTarget, stateLabel, type ManagerLine, type ManagerRow, type PaneSummary,
 } from '../../shared/manager/manager';
 import { NEED_LABELS } from '../../shared/manager/needs-you';
 import type { Direction } from '../../shared/panes/terminals';
@@ -23,10 +23,11 @@ const NOTHING: Body = { lines: [], answers: [] };
 
 // A pane's screen. A screen taking a digit prints its question and then each numbered answer
 // (chat-row-answers.ts rowLines), so the answers become rows; any other screen is lines to read.
-function paneBody(pane: PaneSummary | undefined): Body {
+// `takesDigit` is answerTarget's, so the preview lists answers exactly where a digit gives one.
+function paneBody(pane: PaneSummary | undefined, takesDigit: boolean): Body {
   if (!pane) return NOTHING;
   const tail = pane.tail();
-  return pane.answers === 'digit' && takesAnswer(pane)
+  return takesDigit
     ? { lines: tail.slice(0, 1), answers: tail.slice(1) }
     : { lines: tail, answers: [] };
 }
@@ -48,14 +49,15 @@ function paneAt(rows: readonly ManagerRow[], slot: number, index: number): PaneS
 }
 
 function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
+  const takesDigit = answerTarget(line)?.answers === 'digit';
   switch (line.kind) {
     case 'need': {
       const { need } = line;
       return need.target.kind === 'pane'
-        ? paneBody(paneAt(reads.rows, need.slot, need.target.index))
+        ? paneBody(paneAt(reads.rows, need.slot, need.target.index), takesDigit)
         : cardBody(need.projectPath, need.target.cardId, reads);
     }
-    case 'pane': return paneBody(line.pane);
+    case 'pane': return paneBody(line.pane, takesDigit);
     case 'worktree': {
       const { entry } = line.worktree;
       const card = entry ? cardBody(entry.projectPath, entry.cardId, reads) : NOTHING;
@@ -66,7 +68,8 @@ function bodyOf(line: ManagerLine, reads: PreviewReads): Body {
   }
 }
 
-function headingOf(line: ManagerLine): string {
+// The status bar names a need the same way.
+export function headingOf(line: ManagerLine): string {
   switch (line.kind) {
     case 'need': return [line.need.project, line.need.subject, NEED_LABELS[line.need.kind]].join(' · ');
     case 'pane': return [line.pane.name, stateLabel(line.pane)].filter(Boolean).join(' · ');
@@ -81,12 +84,18 @@ export function previewOf(line: ManagerLine | undefined, reads: PreviewReads): P
   return line ? { heading: headingOf(line), ...bodyOf(line, reads) } : null;
 }
 
-// Where the keyboard is: on the list (null) or on one of the preview's answers. Right goes in and Left
-// comes out only while the preview has answers; inside, Up and Down walk them and stop at either end.
-// A list line whose question went away takes the keyboard back to the list.
+// Where an arrow leaves the keyboard: on the list (null) or on one of the preview's answers. Right
+// goes in and Left comes out only while the preview has answers; inside, Up and Down walk them and
+// stop at either end.
 export function previewFocus(focus: number | null, direction: Direction, answers: number): number | null {
   if (answers === 0 || direction === 'left') return null;
   if (focus === null) return direction === 'right' ? 0 : null;
-  if (direction === 'right') return clampIndex(focus, answers - 1);
+  if (direction === 'right') return focus;
   return clampIndex(focus + (direction === 'down' ? 1 : -1), answers - 1);
+}
+
+// The answer the keyboard stays on after a redraw: back to the list once the question has gone, and
+// onto the last answer when there are fewer of them.
+export function heldFocus(focus: number | null, answers: number): number | null {
+  return focus === null || answers === 0 ? null : clampIndex(focus, answers - 1);
 }

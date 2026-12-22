@@ -4,21 +4,19 @@ import { ARROW_KEYS } from './list-section-actions';
 // The keys of the manager's list, in a file of their own because actions.ts is at its 600-line
 // ceiling; ACTIONS spreads them in where they were.
 
+const SELECT_DESCRIPTIONS = {
+  up: 'Move the selection up', down: 'Move the selection down',
+  right: "Move into the preview's answers", left: 'Move back to the list',
+};
+
 export const MANAGER_ACTIONS: ActionEntry[] = [
   // Bare arrows and a bare Enter, which only this screen hears. The manager does take typing — a
   // character on a waiting row goes to that pane's shell — and these keys are safe from it because the
   // window's one lookup matches them first and stops them here. A bare key added to this group is a
   // key the manager can no longer send, so add one only if it should never reach a pane.
-  ...(['up', 'down'] as const).map((direction): ActionEntry => ({
-    name: `manager-select-${direction}`, description: `Move the selection ${direction}`,
-    group: 'manager', scope: 'manager',
-    action: { kind: 'manager-select', direction },
-    mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
-  })),
-  // Into the preview's answers and back out, only while it has some (preview.ts previewFocus).
-  ...(['right', 'left'] as const).map((direction): ActionEntry => ({
-    name: `manager-select-${direction}`,
-    description: direction === 'right' ? "Move into the preview's answers" : 'Move back to the list',
+  // Right and Left go into the preview's answers and back out, only while it has some (preview.ts).
+  ...(['up', 'down', 'right', 'left'] as const).map((direction): ActionEntry => ({
+    name: `manager-select-${direction}`, description: SELECT_DESCRIPTIONS[direction],
     group: 'manager', scope: 'manager',
     action: { kind: 'manager-select', direction },
     mac: ARROW_KEYS[direction], other: ARROW_KEYS[direction],
