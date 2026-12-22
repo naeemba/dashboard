@@ -626,8 +626,9 @@ try {
 }
 // Each card's pull request glyph, from the answers card.follow gets: a glyph that changes is a
 // board:change, so the board on screen reads it again.
+const FORGE_ANSWER_TIMEOUT_MS = 20_000;
 const knownPullRequestStatuses = pullRequestStatuses(Date.now, projectWebAddresses(
-  (projectPath) => projectWebAddress(runProgram, projectPath, 20_000), (projectPath) => sendToRenderer('board:change', projectPath),
+  (projectPath) => projectWebAddress(runProgram, projectPath, FORGE_ANSWER_TIMEOUT_MS), (projectPath) => sendToRenderer('board:change', projectPath),
 ));
 registerProjectFiles(table, boards, boardLog, boardSync, tellOthers, (projectPath) => setImmediate(() => void pullRequests.check(projectPath)), knownPullRequestStatuses.of);
 
@@ -714,7 +715,7 @@ const { reviews, pullRequests, start: cardStart, actions: cardActionList, pool: 
   startWork: (start) => workerAnswers.startCard(start),
   log: (draft) => logStore.log(draft),
   pullRequestOf: async (projectPath, branch) => {
-    const pull = await branchPullRequest(runProgram, projectPath, branch, 20_000);
+    const pull = await branchPullRequest(runProgram, projectPath, branch, FORGE_ANSWER_TIMEOUT_MS);
     if (knownPullRequestStatuses.record(projectPath, branch, pull === null ? null : { status: pullRequestStatus(pull), url: pull.url, failedChecks: failedCheckNames(pull.statusCheckRollup) })) sendToRenderer('board:change', projectPath);
     return pull;
   },
