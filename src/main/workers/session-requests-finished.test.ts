@@ -20,4 +20,15 @@ describe('a worker\'s finished mark', () => {
     vi.advanceTimersByTime(REPORT_SETTLE_MS);
     expect(marked).toEqual(['2:1 running', '2:1 reported']);
   });
+
+  it('marks a worker no main dispatched finished on a stop that waits on nothing, never on a pause', async () => {
+    const { ports, marked, open, agents } = project();
+    open.push(1);
+    agents.add('2:1');
+    const answer = readyRequests(ports);
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '1', '--scheduled', '0'] });
+    expect(marked).not.toContain('2:1 done');
+    await answer({ directory: '/anywhere', args: ['notify', '2:1', 'done', '--background', '0', '--scheduled', '0'] });
+    expect(marked).toContain('2:1 done');
+  });
 });
