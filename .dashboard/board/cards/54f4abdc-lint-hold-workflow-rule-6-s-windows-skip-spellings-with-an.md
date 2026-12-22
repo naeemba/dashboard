@@ -10,7 +10,7 @@ pullRequest: 721
 assignee: Naeem Baghi
 agent: terminal 4
 createdAt: 2026-12-22T12:47:34.085Z
-updatedAt: 2026-12-22T13:11:26.043Z
+updatedAt: 2026-12-22T13:22:29.438Z
 ---
 
 Issue #712, from #710's review. Add a no-restricted-syntax (or local) eslint rule for *.test.ts that refuses a bare it.runIf/it.skipIf/describe.runIf on process.platform === 'win32' and points at the named skips in windows-skips.ts. Fix any existing hits first. Closes #712.
@@ -26,3 +26,7 @@ Pull request #721 opened: Refuse a bare Windows skip in a main test with lint ht
 <!-- comment 2026-12-22T13:11:25.957Z -->
 
 Pull request #721 opened: Refuse a bare Windows skip in a main test with lint https://github.com/naeemba/dashboard/pull/721
+
+<!-- comment 2026-12-22T13:22:29.438Z -->
+
+Review loop converged in 1 round, ready to merge. Round 1 fixed one low finding in 0ae829327: the two Windows skip selectors now also catch the loose operators (== and !=), with probes added in eslint.config.test.ts. Nothing open, no conflicts, CI green on the head commit.
