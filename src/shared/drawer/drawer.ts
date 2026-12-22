@@ -24,7 +24,17 @@ export type SessionRecord = {
   choice?: WorkerChoice;
   startedAt: number;
   lastUsedAt: number;
+  // When it was taken off the Sessions list into Memory. It stays there until a use after this brings
+  // it back, a resume from its Memory entry among them.
+  removedAt?: number;
+  // What its last report said, which its Memory entry shows; absent until a worker ends a turn on one.
+  report?: SessionReport;
 };
+
+// A worker's last report, cut down to what a Memory entry shows: its outcome line, the pull request it
+// names, a URL or `#12`, and whether it came from an `Outcome:` line, which a later reply without one
+// never replaces.
+export type SessionReport = { outcome: string; pullRequest?: string; fromOutcome?: boolean };
 
 // The newest few, and whether there are older ones for the Load more row to fetch, as the index keeps
 // them; the drawer is sent each with how it stands now, which only main can see (session-state.ts).
@@ -41,6 +51,7 @@ export const SESSION_PAGE_SIZE = 50;
 export const DRAWER_TOOLS = [
   { id: 'sessions', label: 'Sessions', key: 'Ctrl+Shift+S' },
   { id: 'explorer', label: 'Explorer', key: 'Ctrl+Shift+F' },
+  { id: 'memory', label: 'Memory', key: 'Ctrl+Shift+M' },
 ] as const;
 export type DrawerToolId = (typeof DRAWER_TOOLS)[number]['id'];
 

@@ -68,7 +68,10 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   `queued` and `unqueue` in `session-requests.ts`, drawn by
   `src/renderer/chat/chat-workers-view.ts` (workers-decision-11)
 - The app's index of every Claude it started: `session-index.ts`,
-  `session-index-store.ts` (listed by the [drawer](../drawer/README.md))
+  `session-index-store.ts` (listed by the [drawer](../drawer/README.md)); each
+  worker stop's last message is kept on its row, cut down by `reportSummary`, by
+  session.report as the hook lands (`actions/session/report.ts`), for the
+  drawer's Memory
 - A worker's Claude screen, the `pane run` default off Windows:
   `session-cli.ts`; `screen-workers.ts`, `../../shared/workers/screen-key.ts`;
   the session is the [chat](../chat/README.md)'s `chat-sessions.ts`, the pane

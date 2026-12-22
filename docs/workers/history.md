@@ -257,3 +257,6 @@ One line per merged change: date and why.
   a year. One model's limit holds only its pane, a pane at work or woken early is typed no
   `continue` every minute, the queue's notice no longer wakes main or blames the usage cap, and the
   frame keeps the words through a reload, for main too and in Alt+W
+- 2026-12-22 — Each worker stop's last message is cut to its outcome and pull request and kept on
+  its session index row, for the drawer's Memory: the report lived only in memory and went with
+  the pane

@@ -2,7 +2,8 @@
 
 A side bar on the left of a page: a narrow strip with one button per tool, and
 beside it the panel of the tool chosen (drawer-decision-6). Sessions lists the
-Claude conversations the app started for the page; Explorer lists the project's
+Claude conversations the app started for the page, and Memory the gone ones
+taken off it, each with what its last report said; Explorer lists the project's
 files as a tree, every file and folder read a folder at a time, those git
 ignores dimmed, or on the manager's page the files under `~/.dashboard` and
 `~/.claude`. The tools are rows of `DRAWER_TOOLS`, each with
@@ -32,6 +33,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   key)
 - The viewer reuses the Claude screen's `chat-markdown.ts` and the sheet of
   `viewerOverlay` in `overlay.ts`; neither is this feature's
+- Memory: `removedAt` and `report` on a row, `inMemory`, `removed` and
+  `reportSummary` in `session-index.ts`, kept by the store's `reported` as a
+  worker's stop lands; the move is session.remove (`actions/session/remove.ts`)
 - A session's dot: `session-state.ts` in `src/shared/drawer/` (where it runs, its colour and word),
   answered with each row by `drawer-ipc.ts` from the roster's `statusOf` in `session-lines.ts`
 - The session index it reads is the workers feature's: `session-index.ts`,
@@ -47,11 +51,11 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   it last showed (Sessions the first time), and the page moves to its right, the
   panes resized to the room left.
 - Given the open drawer, then a strip down its left edge holds one icon per tool,
-  Sessions then Explorer, the one shown lit, and the tool's name heads its panel.
+  Sessions, Explorer then Memory, the one shown lit, and the tool's name heads its panel.
 - Given any page, when you press a tool's key (Ctrl+Shift+S Sessions,
-  Ctrl+Shift+F Explorer) or click its icon in the strip, then the drawer opens on
-  that tool, or the open drawer shows it with the filter emptied; pressed or
-  clicked again while it shows, it closes the drawer.
+  Ctrl+Shift+F Explorer, Ctrl+Shift+M Memory) or click its icon in the strip, then the drawer opens
+  on that tool, or the open drawer shows it with the filter emptied; pressed or clicked again while
+  it shows, it closes the drawer.
 - Given the drawer is open, when you switch to another tab, the manager's
   included, then it stays open on the same tool and lists that page; the
   keyboard goes to the page, as after any switch, and each project's open
@@ -204,6 +208,23 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
 - Given a session row, when you press F2, then a box asks for its new name; an
   empty one is refused, and the new name is the one the Claude screen's
   `/resume` lists too (session.rename, actions-decision-7).
+- Given a gone session in Sessions, its pane closed and its dot grey, when you
+  press Delete with the filter empty or click the × at the end of its row, then
+  it leaves Sessions for Memory (session.remove). One still running is refused
+  with where it runs, and so is one that ran under a minute ago, which may be
+  running where the half-minute sweep has not looked. Its row is kept, so its
+  label is never handed out again.
+- Given Memory (Ctrl+Shift+M), then each entry shows its label, the outcome its
+  worker's last report gave (its `Outcome:` line, else its first line), the pull
+  request its `Pull request:` line named (else the first one it links) and when
+  it last ran. The report is cut down and written to the session index as each
+  stop lands, so it outlives the pane and a restart. A later reply with no
+  `Outcome:` line, such as "Yes, CI is green", never replaces a report that had
+  one, and a report naming no pull request keeps the one already kept. The
+  filter finds an entry by its outcome too.
+- Given a Memory entry, when you press Enter or click it, then it resumes as a
+  Sessions row would, and once it runs again it is back in Sessions: at once
+  from the drawer, at the next sweep when resumed anywhere else.
 - Given more than fifty sessions, when you reach the Load more row and press
   Enter, then fifty more are listed.
 - Given the manager page, when you open Explorer, then it lists two closed

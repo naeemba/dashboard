@@ -63,6 +63,9 @@ export type SessionPorts = {
   // The worker ended a turn with nothing left running, its own and not the app's question: the browser
   // asks it about the tabs it still holds (tab-idle.ts).
   turnEnded(id: string): void;
+  // The worker ended a turn on `text`, the last message its Memory entry is cut from, beside the
+  // transcript its Stop hook named (session-index-store.ts's reported).
+  reported(id: string, text: string, transcript: string | undefined): void;
   // A message into that project's main session, queued behind whatever it is doing (chat-decision-7).
   // Answers with the id `withdraw` takes it back by while it still waits in the queue; an
   // information-only one is held for the next that wakes main and answers none (notice-hold.ts).

@@ -58,6 +58,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     stallMinutes: () => 20,
     interrupt: () => undefined,
     jobsWaiting: () => [],
+    reported: () => undefined,
   };
   return { main, dispatched, taken, given, forgotten, sent, logged };
 }

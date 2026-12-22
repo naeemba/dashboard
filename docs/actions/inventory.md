@@ -88,6 +88,8 @@ what each action asks of the session is `actionPorts` in `chat/chat-sessions.ts`
 | branch | session.branch, `actions/session/branch.ts` | IPC `chat:branch` (/branch) | no |
 | rewind | session.rewind, `actions/session/rewind.ts` | IPC `chat:rewind` (/rewind) | no |
 | rename | session.rename, `actions/session/rename.ts` | IPC `chat:rename` (/rename), IPC `sessions:rename` (the drawer's F2) | no: one label, written in both places (actions-decision-7) |
+| remove | session.remove, `actions/session/remove.ts` | IPC `sessions:remove` (the drawer's Delete, a gone row's ×) | no |
+| report | session.report, `actions/session/report.ts` | the session command's `notify` (a Stop hook's last message, `session-requests.ts`) | no |
 | configure | session.configure, `actions/session/configure.ts` | IPC `chat:configure` (model, mode, effort, fast) | no |
 | compact | session.compact, `actions/session/compact.ts` | main's minute timer, `delivering` before a notice is told | no |
 | started by use | `running`, `chat-sessions.ts` | a prompt, a worker's report, the screen's first measure, the slash, model and MCP lists | the conversation itself, not a door |
@@ -179,6 +181,8 @@ One row per noun.verb, and what it decides that its callers do not.
 | session.start | whether a main starts at a restart (`startsAtOpen`); the command's start answers once main can be reached |
 | session.reset, .resume, .branch, .rewind | the slot conversation's `keeps`: refused on main's worker screen; `working`: refused mid-turn; a resume of a conversation running elsewhere (`runningElsewhere`); a rewind's dry run before the code goes back |
 | session.rename | one label for the chat and the drawer: both doors write the transcript's title and the drawer's row |
+| session.remove | refused while the conversation runs (`stillRunning`), or ran under a minute ago where no sweep has looked (`removed`) |
+| session.report | the transcript's name finds the row, never the pane's earlier conversation after a /clear |
 | session.configure | the choice kept for the next start, and the running session moved onto it |
 | session.compact | `idleCompaction`: warm at 50 idle minutes for the timer, cold before a notice; sent before `call` returns, so it is queued ahead of the notice |
 | settings.write | the one writer of settings.json in the app, and the shell it picks; main's own saves pushed to the window, the screen's not echoed |

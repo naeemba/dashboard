@@ -149,6 +149,38 @@
   font-size: 12px;
 }
 
+/* A Memory entry's outcome, between its label and its date: it gives way first, its whole text in
+   the row's tooltip. */
+.drawer-outcome {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-row.memory .drawer-name {
+  flex: none;
+  max-width: 50%;
+}
+
+/* The × on a gone session's row, the mouse's Delete: faint until the row is pointed at or chosen. */
+.drawer-remove {
+  flex: none;
+  color: var(--muted);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.drawer-row:hover .drawer-remove,
+.drawer-row.highlighted .drawer-remove {
+  opacity: 1;
+}
+
+.drawer-remove:hover {
+  color: var(--text-strong);
+}
+
 /* A match's folder, quick open's style after its name: the end of a long path gives way first. */
 .drawer-row .search-detail {
   min-width: 0;

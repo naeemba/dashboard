@@ -91,8 +91,9 @@ export function fileTree(files: readonly FileEntry[], open: ReadonlySet<string>)
 // folders read so far that git does not ignore, closed ones included, so the search never walks ~/.claude.
 // Either way, only what `shows` lets the tree list.
 //
-// Sessions: the newest first, then Load more when older ones are left. Load more stays while
-// filtering: the filter only searches the rows loaded so far, and the row is how to search further back.
+// Sessions, and Memory, the ones removed from it: the newest first, then Load more when older ones are
+// left. Load more stays while filtering: the filter only searches the rows loaded so far, and the row
+// is how to search further back. A Memory entry is found by its outcome too.
 export function drawerRows(
   tool: DrawerToolId, files: readonly FileEntry[], open: ReadonlySet<string>, sessions: SessionList, query: string, projectPath: string,
   whole: readonly FileEntry[] | null = null, shows: ExplorerShows = SHOW_ALL,
@@ -104,9 +105,26 @@ export function drawerRows(
     return rankFiles(shownFiles(among, shows, onManager), (file) => file.name, query, FILE_ROW_LIMIT)
       .map((match): DrawerRow => ({ kind: 'match', match }));
   }
-  const sessionRows = ranked(sessions.rows, (session) => `${session.label} ${sessionDetail(session, projectPath)}`, query)
+  const sessionRows = ranked(sessions.rows, (session) => `${session.label} ${sessionDetail(session, projectPath)} ${session.report?.outcome ?? ''}`, query)
     .map((session): DrawerRow => ({ kind: 'session', session }));
   return [...sessionRows, ...(sessions.more ? [{ kind: 'more' } as const] : [])];
+}
+
+// Sessions and Memory both list sessions, from the one list the drawer reads for whichever shows.
+export function listsSessions(tool: DrawerToolId): boolean {
+  return tool !== 'explorer';
+}
+
+// What a Memory entry says of its session beside the label: the outcome its last report gave, and the
+// pull request it named, or that it ended no turn on one.
+export function memoryDetail(session: SessionRecord): { outcome: string; pullRequest: string } {
+  return { outcome: session.report?.outcome ?? 'No report kept', pullRequest: session.report?.pullRequest ?? '' };
+}
+
+// Whether a session row shows the × that takes it into Memory: on Sessions, only a gone one, closed
+// as its dot says. Delete asks of any row there, and a running one's refusal says where it runs.
+export function showsRemove(tool: DrawerToolId, row: DrawerRow): boolean {
+  return tool === 'sessions' && row.kind === 'session' && row.session.state === 'closed';
 }
 
 // What a tool's key or a click on it in the strip does: opens the drawer on that tool, shows it in the
@@ -201,16 +219,17 @@ export function treeStep(rows: readonly DrawerRow[], index: number, key: 'left' 
   return stay;
 }
 
-type DrawerKey = 'close' | 'clear' | 'tool' | 'show' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
+type DrawerKey = 'close' | 'clear' | 'tool' | 'show' | 'next' | 'previous' | 'act' | 'rename' | 'remove' | 'left' | 'right' | 'swallow' | 'ignore';
 
 // What a keystroke in the drawer does. The drawer's own key closes it and a tool's key does what
 // drawerToggle says, both read before the modifier guard because they are modified keys (keys-rule-1);
 // so are Explorer's own keys for what it lists, and Tab, which would drop focus into the pane behind.
 // F2 renames only a session: a file's name is its path. Left and Right walk the tree only while the
 // filter is empty: with text in it the files are a flat list and the arrows move the caret, and Escape
-// empties it rather than closing the drawer.
-type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow: boolean };
-export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering, isShow }: DrawerKeyFlags): DrawerKey {
+// empties it rather than closing the drawer. Delete takes a Sessions row into Memory while the filter
+// is empty, since with text in it Delete edits the text; `removes` says Sessions is the tool shown.
+type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow: boolean; removes?: boolean };
+export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering, isShow, removes = false }: DrawerKeyFlags): DrawerKey {
   if (isToggle) return 'close';
   if (isTool) return 'tool';
   if (isShow) return 'show';
@@ -224,6 +243,7 @@ export function drawerKey(key: string, row: DrawerRow | undefined, { modified, i
     case 'ArrowRight': return filtering ? 'ignore' : 'right';
     case 'Enter': return row === undefined ? 'swallow' : 'act';
     case 'F2': return row?.kind === 'session' ? 'rename' : 'ignore';
+    case 'Delete': return removes && !filtering && row?.kind === 'session' ? 'remove' : 'ignore';
     default: return 'ignore';
   }
 }
