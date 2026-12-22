@@ -146,6 +146,12 @@ describe('needsYou', () => {
       })]);
     });
 
+    it('names an open pane as its own row does, and a gone one by its bare label', () => {
+      const named = { ...pane(2, 'quiet', NOW), name: 'fix-the-bug · terminal 3' };
+      expect(listed([named], [job('j1', 'exit 2', ago(10))])[0].subject).toBe('pnpm typecheck · fix-the-bug · terminal 3');
+      expect(listed([], [job('j1', 'exit 2', ago(10))])[0].subject).toBe('pnpm typecheck · terminal 3');
+    });
+
     it('opens its log once the pane that ran it has gone, or is another project\'s since a restart', () => {
       expect(listed([], [job('j1', 'exit 2', ago(10))])[0].target).toEqual({ kind: 'job', id: 'j1', log: '/logs/j1.log', pane: null });
       expect(listed([pane(2, 'quiet', NOW)], [job('j1', 'exit 2', ago(10), { panes: ['4:2'] })])[0].target).toMatchObject({ pane: null });

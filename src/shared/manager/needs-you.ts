@@ -159,12 +159,12 @@ function failedJobNeeds(row: ManagerRow, base: Base, { jobs, now }: MachineReads
     const ended = job.endedAt === null ? undefined : timeOf(job.endedAt);
     if (ended === undefined || now - ended >= FAILED_JOB_MS) return [];
     const panes = job.panes.map(paneFromId);
-    const open = panes.find((pane) => pane.slot === row.slot && row.panes.some((candidate) => candidate.index === pane.index));
-    const named = open ?? panes[0];
+    const open = panes.flatMap((pane) => (pane.slot === row.slot ? row.panes.filter((candidate) => candidate.index === pane.index) : []))[0];
+    const name = open?.name ?? (panes[0] === undefined ? undefined : paneLabel(panes[0].index));
     return [{
       ...base,
       kind: 'job',
-      subject: named === undefined ? shownCommand(job.command) : `${shownCommand(job.command)} · ${paneLabel(named.index)}`,
+      subject: name === undefined ? shownCommand(job.command) : `${shownCommand(job.command)} · ${name}`,
       since: ended,
       target: { kind: 'job', id: job.id, log: job.log, pane: open?.index ?? null },
     }];
