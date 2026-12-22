@@ -229,3 +229,6 @@ One line per merged change: date and why.
   `it.runIf(process.platform !== 'win32')`, takes the new `posixDriveLettersOnly`: a grep for
   `skipIf(process.platform === 'win32'` missed that spelling, so the next test could copy it
   (workflow-rule-6)
+- 2026-12-22 — Lint refuses a bare `skipIf(process.platform === 'win32')` or
+  `runIf(process.platform !== 'win32')` in a `src/main` test, so the spelling #375, #389 and #674
+  each found by review fails before it (workflow-rule-6)
