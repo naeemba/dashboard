@@ -10,7 +10,7 @@ pullRequest: 722
 assignee: Naeem Baghi
 agent: terminal 5
 createdAt: 2026-12-22T13:08:08.860Z
-updatedAt: 2026-12-22T13:13:47.827Z
+updatedAt: 2026-12-22T13:14:31.086Z
 ---
 
 Found in #719's review (out of scope there). Like Alt+F before #719, the Claude screen claims Alt+N and Alt+O (chatShadow in src/shared/keys/lookup.ts), so the terminals/pane actions bound to those keys never fire from main or a worker. Move the Claude screen's actions off them as #719 did for fast mode (or make the pane keys win), update help.ts and the docs, with a test pinning each key to the pane action.
@@ -22,3 +22,7 @@ Pull request #722 opened: Leave Alt+O and Alt+N to the pane keys on a Claude scr
 <!-- comment 2026-12-22T13:13:47.595Z -->
 
 Pull request #722 opened: Leave Alt+O and Alt+N to the pane keys on a Claude screen https://github.com/naeemba/dashboard/pull/722
+
+<!-- comment 2026-12-22T13:14:31.085Z -->
+
+Review loop converged in 2 rounds, ready to merge. Round 1 fixed docs/keys/README.md still naming Alt+O for the chat options menu (c2b0e5f8a); rejected freeing Alt+P too as out of scope (worth its own card). pnpm check passed; CI green on the head commit.
