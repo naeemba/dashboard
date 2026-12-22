@@ -11,7 +11,7 @@ import { memoryText } from '../../shared/processes/scope-memory';
 import { awayPartText, type AwayEvent } from '../../shared/manager/away';
 import { NEED_LABELS, type Need } from '../../shared/manager/needs-you';
 import type { Direction } from '../../shared/panes/terminals';
-import { EMPTY_LOG } from '../../shared/jobs/job-result';
+import { logEnd } from '../../shared/jobs/job-result';
 import type { JobTail } from './job-tails';
 
 // What the column beside the manager's list shows for the selected line (manager-decision-7).
@@ -69,10 +69,14 @@ export const JOB_PREVIEW_LINES = 20;
 
 // A failed job's log by its path, then its end once main has read it.
 export function jobLines(log: string, tail: JobTail | undefined): string[] {
-  if (tail === undefined) return [`Log: ${log}`, 'Reading its end…'];
-  if (tail.kind === 'gone') return [`Log: ${log}`, 'The queue keeps this job no more.'];
-  if (tail.kind === 'failed') return [`Log: ${log}`, `Not read: ${tail.reason}`];
-  return [`Log: ${log}`, '', ...(tail.lines.length === 0 ? [EMPTY_LOG] : tail.lines.slice(-JOB_PREVIEW_LINES))];
+  return [`Log: ${log}`, ...jobTailLines(tail)];
+}
+
+function jobTailLines(tail: JobTail | undefined): readonly string[] {
+  if (tail === undefined) return ['Reading its end…'];
+  if (tail.kind === 'gone') return ['The queue keeps this job no more.'];
+  if (tail.kind === 'failed') return [`Not read: ${tail.reason}`];
+  return ['', ...logEnd(tail.lines.slice(-JOB_PREVIEW_LINES))];
 }
 
 // A need and an away event both point at a pane, a card or a job.
