@@ -2,7 +2,7 @@
 id: 113a0fe1-6e26-4613-9f07-634bab417e24
 title: One configFolder for settings.json and the packaged .env
 column: Done
-order: 401
+order: 676
 priority: low
 parent: null
 branch: one-configfolder-for-settings-json-and-the

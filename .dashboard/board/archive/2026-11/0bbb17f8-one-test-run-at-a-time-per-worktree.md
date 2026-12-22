@@ -2,7 +2,7 @@
 id: 0bbb17f8-c013-4f1a-828d-af65e6d58164
 title: One test run at a time per worktree
 column: Done
-order: 276
+order: 16.47761194029851
 priority: high
 parent: null
 branch: one-test-run-at-a-time-per-worktree

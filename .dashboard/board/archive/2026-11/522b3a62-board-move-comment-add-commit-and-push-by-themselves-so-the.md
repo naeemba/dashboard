@@ -2,7 +2,7 @@
 id: 522b3a62-5368-4fe0-8db9-b78ace85f3f5
 title: board move/comment/add commit and push by themselves, so the board never conflicts
 column: Done
-order: 231
+order: 16.417910447761194
 priority: high
 parent: null
 createdAt: 2026-11-15T23:35:27.216Z

@@ -2,7 +2,7 @@
 id: 9452d092-4dd7-4867-a63b-021168a2e3e4
 title: "CI's board check passes a stacked pull request: it compares the board with main, not with the PR's base branch"
 column: Done
-order: 556
+order: 16.930348258706466
 priority: high
 parent: null
 branch: ci-s-board-check-passes-a-stacked-pull-requ

@@ -2,7 +2,7 @@
 id: 3ddbec1d-4f15-4d30-9409-99ab6703bd8d
 title: Review every decision in the app from first principles
 column: Done
-order: 131
+order: 16.134328358208954
 priority: high
 parent: null
 branch: work-board-card-3ddbec1d-4f15-4d30-9409-99a

@@ -2,7 +2,7 @@
 id: 06ccf353-e4c5-4b14-9353-1db898fd0f31
 title: Review worker asks before landing a loop's design change when merging is on
 column: Done
-order: 299
+order: 650
 priority: low
 parent: null
 branch: review-worker-asks-before-landing-a-loop-s

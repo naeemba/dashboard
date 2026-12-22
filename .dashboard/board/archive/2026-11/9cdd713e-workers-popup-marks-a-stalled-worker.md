@@ -2,7 +2,7 @@
 id: 9cdd713e-920f-474e-bfd3-4cef952c94eb
 title: Workers popup marks a stalled worker
 column: Done
-order: 343
+order: 663
 priority: low
 parent: null
 branch: workers-popup-marks-a-stalled-worker

@@ -8,6 +8,7 @@ import { MANAGER_BROWSER_PATH, MANAGER_PROJECT, MANAGER_SLOT } from '../../share
 import { createLogView } from './log-view';
 import { createManagerReads } from './manager-reads';
 import { followQueue } from '../chat/chat-workers-view';
+import { whenJobsRead } from '../chat/chat-job-view';
 import { createManagerView } from './manager-view';
 import { createQueuesView } from './queues-view';
 import { createFeedbackView } from './feedback-view';
@@ -95,6 +96,8 @@ export function createManagerPage(options: ManagerPageOptions): Page {
   options.onBoardWrite(reads.boardChanged);
   // The queue as the Queues section follows it, for the status line's held starts.
   const queue = followQueue(options.bridge, options.onChanged);
+  // The jobs, for the status line's expandable row, redrawn as each read lands.
+  whenJobsRead(options.onChanged);
   const manager = createManagerView({
     onJump: options.onJump,
     onJumpWorktree: options.onJumpWorktree,

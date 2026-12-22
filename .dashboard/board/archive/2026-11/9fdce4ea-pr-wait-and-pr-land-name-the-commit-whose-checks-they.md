@@ -2,7 +2,7 @@
 id: 9fdce4ea-1179-4314-92a8-c280ca2e6121
 title: pr wait and pr land name the commit whose checks they actually watched
 column: Done
-order: 361
+order: -7
 priority: urgent
 parent: null
 branch: pr-wait-and-pr-land-name-the-commit-whose-c

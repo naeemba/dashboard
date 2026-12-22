@@ -2,7 +2,7 @@
 id: 025d5884-2657-45cc-ba33-28103041bcc5
 title: "One card-id reader for every door: short ids work everywhere"
 column: Done
-order: 362
+order: -6
 priority: urgent
 parent: null
 branch: one-card-id-reader-for-every-door-short-ids

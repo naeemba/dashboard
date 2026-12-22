@@ -2,7 +2,7 @@
 id: 66b81b50-f0d3-497b-b78c-b612ceb1bb08
 title: Keep less terminal scrollback once a heap snapshot shows it dominates
 column: Done
-order: 330
+order: 659
 priority: low
 parent: null
 branch: keep-less-terminal-scrollback-once-a-heap-s

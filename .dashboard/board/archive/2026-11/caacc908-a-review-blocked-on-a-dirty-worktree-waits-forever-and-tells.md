@@ -2,7 +2,7 @@
 id: caacc908-526c-4fbc-9713-8dbbfdcf5125
 title: A review blocked on a dirty worktree waits forever and tells nobody
 column: Done
-order: 356
+order: -10
 priority: urgent
 parent: null
 branch: a-review-blocked-on-a-dirty-worktree-waits

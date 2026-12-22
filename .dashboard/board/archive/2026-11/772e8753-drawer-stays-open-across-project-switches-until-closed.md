@@ -2,7 +2,7 @@
 id: 772e8753-c12b-4a42-9e31-3e0f61c3eded
 title: Drawer stays open across project switches until closed
 column: Done
-order: 130
+order: 16.129353233830845
 priority: high
 parent: null
 branch: work-board-card-772e8753-c12b-4a42-9e31-3e0

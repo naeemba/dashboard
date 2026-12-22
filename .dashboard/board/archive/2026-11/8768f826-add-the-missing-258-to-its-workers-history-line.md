@@ -2,7 +2,7 @@
 id: 8768f826-7cfc-48b9-9805-a7b41ac23f2e
 title: "Add the missing #258 to its workers history line"
 column: Done
-order: 249
+order: 640
 priority: low
 parent: null
 branch: add-the-missing-258-to-its-workers-history

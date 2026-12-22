@@ -66,9 +66,12 @@ export function jobMeta(job: ListedJob, now: number): string {
   return [placeOf(job), cancelled, elapsed, ago, panes].filter(Boolean).join(' · ');
 }
 
+// What a waiting job waits on, as both the queues section and the status line's queue row say it.
+export const jobWaits = (job: Pick<ListedJob, 'waits'>): string | null => (job.waits === null ? null : `waits: ${job.waits}`);
+
 function jobRow(job: ListedJob, now: number): QueuesRow {
   const mark = jobState(job);
-  const said = job.state === 'queued' ? (job.waits === null ? null : `waits: ${job.waits}`) : job.ended;
+  const said = job.state === 'queued' ? jobWaits(job) : job.ended;
   return {
     key: `job:${job.id}`, mark, title: shownCommand(job.command), isCommand: true,
     failure: mark === 'failed' ? shortEnding(job.ended ?? '') : '',

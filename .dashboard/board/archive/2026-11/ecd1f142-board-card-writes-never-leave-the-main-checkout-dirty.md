@@ -2,7 +2,7 @@
 id: ecd1f142-8c6b-4d0b-9097-819fa30cde86
 title: Board card writes never leave the main checkout dirty
 column: Done
-order: 307
+order: 16.557213930348258
 priority: high
 parent: null
 branch: board-card-writes-never-leave-the-main-chec

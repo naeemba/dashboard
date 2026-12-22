@@ -2,7 +2,7 @@
 id: e3ce5e66-8e32-46e3-b591-fd69fbb83592
 title: "Browser eval: inline code, awaits a Promise, waits on a condition; read loads lazy content; clipboard writes work"
 column: Done
-order: 468
+order: 16.776119402985074
 priority: high
 parent: null
 branch: browser-eval-inline-code-awaits-a-promise-w

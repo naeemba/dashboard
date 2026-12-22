@@ -2,7 +2,7 @@
 id: 596e2b38-4bb5-40ec-96ca-3aecf29fdac5
 title: Workers close when main's own command finishes their work, never on a timer
 column: Done
-order: 305
+order: 16.55223880597015
 priority: high
 parent: null
 branch: workers-close-when-main-s-own-command-finis

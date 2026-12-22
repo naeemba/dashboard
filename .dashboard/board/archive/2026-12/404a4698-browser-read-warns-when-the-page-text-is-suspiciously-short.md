@@ -2,7 +2,7 @@
 id: 404a4698-02e7-4a21-8bab-34be92d2d627
 title: browser read warns when the page text is suspiciously short, pointing at --scroll
 column: Done
-order: 478
+order: 695
 priority: low
 parent: null
 branch: browser-read-warns-when-the-page-text-is-su

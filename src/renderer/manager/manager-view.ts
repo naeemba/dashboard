@@ -22,6 +22,8 @@ import { createAway } from './away-view';
 import { awayPartText } from '../../shared/manager/away';
 import type { ManagerReads } from './manager-reads';
 import { holdParts } from './hold-line';
+import { isQueueEmpty, queueFold } from './queue-fold';
+import { createQueueFoldView } from './queue-fold-view';
 import type { QueueStanding } from '../../shared/workers/worker-roster';
 import { isBareCharacter } from '../keys/shortcuts';
 import { paneTokens, projectTokens } from '../../shared/usage/usage';
@@ -56,7 +58,8 @@ export type ManagerOptions = {
   binding(actionName: string): string;
   // Every open project's board and every worktree git knows of in it, read in the background.
   reads: ManagerReads;
-  // The pane queue as main last sent it, for the starts the status line says are held.
+  // The pane queue as main last sent it, for the starts the status line says are held and its
+  // expandable row lists.
   queue(): QueueStanding;
 };
 
@@ -159,6 +162,13 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   // The status line along the top: the week against the budget, every open project added up, and the
   // worktrees out.
   const overview = createOverview();
+  // Under the status line, what waits and runs, folded to its counts until the fold key opens it.
+  let queueUnfolded = false;
+  function toggleQueue(): void {
+    queueUnfolded = !queueUnfolded;
+    options.onChanged();
+  }
+  const fold = createQueueFoldView(toggleQueue);
   const projects = document.createElement('section');
   projects.className = 'manager-panel manager-projects';
   const projectsHeading = document.createElement('h2');
@@ -189,7 +199,7 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   const body = document.createElement('div');
   body.className = 'manager-body';
   body.append(listColumn, previewPanel.element);
-  element.append(overview.element, empty, body);
+  element.append(overview.element, fold.element, empty, body);
 
   // Asked by both draws, and cheap when nothing is due: manager-reads.ts decides what is old. The
   // timer's draw asking too is what keeps the counts moving while the page is only watched.
@@ -205,7 +215,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
   function drawPanels(rows: readonly ManagerRow[], drawn: readonly ManagerLine[]): void {
     const worktreePaths = drawn.flatMap((line) => (line.kind === 'worktree' ? [line.worktree.worktreePath] : []));
     const budget = options.reads.budget();
-    overview.draw(rows, options.reads.dirtiness(), worktreePaths, budget, holdParts(budget?.usageLimit ?? null, options.queue()));
+    const queue = options.queue();
+    overview.draw(rows, options.reads.dirtiness(), worktreePaths, budget, holdParts(budget?.usageLimit ?? null, queue));
+    fold.draw(queueFold(queue, listedJobs(), Date.now()), queueUnfolded, options.binding('manager-queue'));
   }
 
   // Asked again by every draw: a pane's screen moves without its row changing. The keyboard leaves the
@@ -713,6 +725,9 @@ export function createManagerView(options: ManagerOptions): ManagerView {
           case 'manager-wake':
             keepSnoozes({});
             return options.onChanged();
+          case 'manager-queue':
+            if (isQueueEmpty(queueFold(options.queue(), listedJobs(), Date.now()))) return options.onNotice('Nothing waits or runs');
+            return toggleQueue();
           default: return action satisfies never;
         }
       }

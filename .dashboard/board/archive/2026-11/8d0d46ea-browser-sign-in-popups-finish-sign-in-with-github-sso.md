@@ -2,7 +2,7 @@
 id: 8d0d46ea-a04c-443b-b0fe-3ca8cf7e7723
 title: "Browser: sign-in popups finish (Sign in with GitHub, SSO)"
 column: Done
-order: 279
+order: 16.487562189054728
 priority: high
 parent: null
 branch: browser-sign-in-popups-finish-sign-in-with

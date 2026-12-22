@@ -2,7 +2,7 @@
 id: a75c0700-4b1f-4700-9c24-a3fc9ad6b5c0
 title: Pane queue keeps an entry whose card file briefly fails to parse
 column: Done
-order: 336
+order: 662
 priority: low
 parent: null
 branch: pane-queue-keeps-an-entry-whose-card-file-b

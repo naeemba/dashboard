@@ -2,7 +2,7 @@
 id: 4b52839e-cff3-4249-95b4-77cfa3189a62
 title: Tell main at once when a worker is truly done, using the Stop hook's background_tasks
 column: Done
-order: 166
+order: 16.208955223880597
 priority: high
 parent: null
 branch: work-board-card-4b52839e-cff3-4249-95b4-77c

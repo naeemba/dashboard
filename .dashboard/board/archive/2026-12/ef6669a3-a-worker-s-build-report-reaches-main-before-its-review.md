@@ -2,7 +2,7 @@
 id: ef6669a3-7bda-4a58-9bc0-90c9199c8e7b
 title: A worker's build report reaches main before its review starts in the pane
 column: Done
-order: 505
+order: 16.83084577114428
 priority: high
 parent: null
 branch: a-worker-s-build-report-reaches-main-before

@@ -2,7 +2,7 @@
 id: a63ee316-b242-448f-b9ad-a663cbafd013
 title: Throwaway worktrees stop piling up
 column: Done
-order: 283
+order: 16.507462686567163
 priority: high
 parent: null
 branch: throwaway-worktrees-stop-piling-up

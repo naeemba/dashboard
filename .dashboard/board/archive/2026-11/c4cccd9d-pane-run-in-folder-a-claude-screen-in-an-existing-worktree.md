@@ -2,7 +2,7 @@
 id: c4cccd9d-31e3-410e-a2ab-daef5ca68f4f
 title: "pane run --in <folder>: a Claude screen in an existing worktree"
 column: Done
-order: 256
+order: 16.432835820895523
 priority: high
 parent: null
 branch: pane-run-in-folder-a-claude-screen-in-an-ex

@@ -2,7 +2,7 @@
 id: db6f510e-dc14-4748-8125-95e1b7a59827
 title: renderer.ts project-close comment points at CLAUDE.md instead of keys-decision-2
 column: Done
-order: 250
+order: 641
 priority: low
 parent: null
 createdAt: 2026-11-09T19:34:48.857Z

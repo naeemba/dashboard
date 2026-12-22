@@ -2,7 +2,7 @@
 id: 3a1ee233-161d-476a-abe0-536355c66b68
 title: Worker stop notices carry the worker's state, and worker reports stay short
 column: Done
-order: 351
+order: 16.606965174129353
 priority: high
 parent: null
 branch: worker-stop-notices-carry-the-worker-s-stat

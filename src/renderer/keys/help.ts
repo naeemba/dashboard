@@ -48,9 +48,9 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'Claude screen; a link\'s line is scrolled to. Text highlighted, markdown rendered, images and PDFs shown. Each '
     + 'project keeps its tabs and where each was scrolled through a restart. Enter on the Edit row opens '
     + 'the file in nvim.',
-  manager: 'No project, shells or nvim. Top line: the week\'s budget, '
-    + 'usage limit, held starts. Needs you lists what waits (red checks, failed jobs, near-cap panes), oldest first; the snooze key '
-    + 'hides one until it changes, or an hour. Below, a line per project and a while-you-were-away line; '
+  manager: 'No project, shells or nvim. Top line: week against budget, usage limit, held starts; '
+    + 'queue key unfolds what waits and why. Needs you: what waits (red checks, failed jobs, near-cap '
+    + 'panes), oldest first; snooze key hides one till it changes or an hour. A line per project, away line; '
     + 'beside, the selected line\'s detail. Typing answers the selected waiting pane.',
   command: 'One command, run in the projects you mark. The open key gives each its own process and shows '
     + 'how it exited and the last line it printed; the other key types it into a free shell in each, '

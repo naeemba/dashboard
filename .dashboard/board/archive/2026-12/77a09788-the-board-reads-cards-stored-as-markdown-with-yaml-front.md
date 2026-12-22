@@ -2,7 +2,7 @@
 id: 77a09788-22e7-4788-8ddf-de91264a791c
 title: The board reads cards stored as Markdown with YAML front matter, beside today's JSON (reader only, nothing writes it yet)
 column: Done
-order: 563
+order: 16.940298507462686
 priority: high
 parent: null
 branch: the-board-reads-cards-stored-as-markdown-wi

@@ -2,7 +2,7 @@
 id: 2ffc1b51-af8d-40dd-a1be-97a22a6fa602
 title: Needs-you reads main's stall state instead of its own 30-minute output rule
 column: Done
-order: 393
+order: 16.666666666666668
 priority: high
 parent: null
 branch: needs-you-reads-main-s-stall-state-instead

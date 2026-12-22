@@ -2,7 +2,7 @@
 id: e3a81728-287d-46da-bdbf-44444dbf2ebe
 title: Install the create-task program as an executable
 column: Done
-order: 156
+order: 16.16915422885572
 priority: high
 parent: null
 branch: work-board-card-e3a81728-287d-46da-bdbf-444

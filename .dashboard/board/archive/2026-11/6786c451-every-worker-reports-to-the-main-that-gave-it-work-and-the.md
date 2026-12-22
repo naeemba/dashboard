@@ -2,7 +2,7 @@
 id: 6786c451-d782-4a8e-a35d-518e2079b9a3
 title: Every worker reports to the main that gave it work, and the app closes finished worker panes
 column: Done
-order: 208
+order: 16.298507462686565
 priority: high
 parent: null
 branch: work-board-card-6786c451-d782-4a8e-a35d-518

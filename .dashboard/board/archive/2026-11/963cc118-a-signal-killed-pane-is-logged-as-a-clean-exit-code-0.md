@@ -2,7 +2,7 @@
 id: 963cc118-318b-47ae-a4a4-f1f11dc8eec5
 title: A signal-killed pane is logged as a clean exit (code 0)
 column: Done
-order: 423
+order: 681
 priority: low
 parent: null
 branch: a-signal-killed-pane-is-logged-as-a-clean-e

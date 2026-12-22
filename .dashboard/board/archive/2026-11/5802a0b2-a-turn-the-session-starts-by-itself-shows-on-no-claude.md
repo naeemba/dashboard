@@ -2,7 +2,7 @@
 id: 5802a0b2-36ca-4397-a130-73e93fe6cef2
 title: A turn the session starts by itself shows on no Claude screen
 column: Done
-order: 253
+order: 644
 priority: low
 parent: null
 branch: a-turn-the-session-starts-by-itself-shows-o

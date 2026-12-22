@@ -2,7 +2,7 @@
 id: 371a8ed2-1074-4f70-ac8b-5d9bc279481f
 title: The board command keeps the board in step with git itself
 column: Done
-order: 205
+order: 16.27860696517413
 priority: high
 parent: null
 branch: work-board-card-371a8ed2-1074-4f70-ac8b-5d9

@@ -2,7 +2,7 @@
 id: 9bd7cff0-5987-448c-bebe-8599d27814e6
 title: One worktree-busy predicate for pane run and ship, comparing real paths
 column: Done
-order: 370
+order: -3
 priority: urgent
 parent: null
 branch: one-worktree-busy-predicate-for-pane-run-an

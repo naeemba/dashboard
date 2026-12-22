@@ -2,7 +2,7 @@
 id: d8266a85-564f-446f-99e4-71bbf17c41f7
 title: Persian typing in a pane was checked and is fine
 column: Done
-order: 11
+order: 605
 priority: low
 parent: null
 createdAt: 2026-09-09T00:00:00.000Z

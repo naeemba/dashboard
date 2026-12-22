@@ -2,7 +2,7 @@
 id: 9c9ae42b-4dac-4bf5-97c4-1d55b67723ac
 title: Settings saves from the window can put back a stale --remote host
 column: Done
-order: 568
+order: 706
 priority: low
 parent: null
 branch: settings-saves-from-the-window-can-put-back

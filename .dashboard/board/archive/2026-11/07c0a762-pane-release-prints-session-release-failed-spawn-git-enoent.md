@@ -2,7 +2,7 @@
 id: 07c0a762-7f2a-408c-86f4-1b36040734f0
 title: "pane release prints 'session release failed: spawn git ENOENT'"
 column: Done
-order: 213
+order: 634
 priority: low
 parent: null
 createdAt: 2026-11-07T13:28:49.896Z

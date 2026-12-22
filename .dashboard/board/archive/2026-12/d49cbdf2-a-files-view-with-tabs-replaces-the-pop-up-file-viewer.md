@@ -2,7 +2,7 @@
 id: d49cbdf2-dc62-417f-b637-5470a42fef50
 title: A Files view with tabs replaces the pop-up file viewer, keeping each project's open files and places
 column: Done
-order: 576
+order: 16.955223880597014
 priority: high
 parent: null
 branch: a-files-view-with-tabs-replaces-the-pop-up

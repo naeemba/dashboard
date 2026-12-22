@@ -2,7 +2,7 @@
 id: d9c6625c-941c-43d7-8784-06f3f4a043a1
 title: Use ranked in pickerRows, modelRows and rewindRows instead of hand-rolled fuzzy ranking
 column: Done
-order: 117
+order: 626
 priority: low
 parent: null
 branch: fix-github-issue-119-gh-issue-view-119-comm

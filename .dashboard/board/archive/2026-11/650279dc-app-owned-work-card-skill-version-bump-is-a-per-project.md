@@ -2,7 +2,7 @@
 id: 650279dc-6168-4ba7-8804-c59faccd366e
 title: App-owned /work-card skill; version bump is a per-project setting
 column: Done
-order: 227
+order: 16.402985074626866
 priority: high
 parent: null
 branch: app-owned-work-card-skill-version-bump-is-a

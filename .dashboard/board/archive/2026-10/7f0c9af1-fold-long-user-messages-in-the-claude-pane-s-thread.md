@@ -2,7 +2,7 @@
 id: 7f0c9af1-6692-4a9f-9607-5a82fe565565
 title: Fold long user messages in the Claude pane's thread
 column: Done
-order: 74
+order: 16.059701492537314
 priority: high
 parent: null
 branch: work-board-card-7f0c9af1-6692-4a9f-9607-5a8

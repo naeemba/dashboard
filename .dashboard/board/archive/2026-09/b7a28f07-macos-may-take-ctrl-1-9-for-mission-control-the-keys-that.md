@@ -2,7 +2,7 @@
 id: b7a28f07-06d5-4f5a-b513-0df0d818bd5d
 title: macOS may take Ctrl+1..9 for Mission Control, the keys that jump between tabs
 column: Done
-order: 38
+order: 608
 priority: low
 parent: null
 pullRequest: 38

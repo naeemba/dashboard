@@ -2,7 +2,7 @@
 id: 0123d7ae-ff7a-40da-9d41-487f6f670189
 title: pane send answers typed when the pane's session is being replaced, and the text is lost
 column: Done
-order: 463
+order: 0
 priority: urgent
 parent: null
 branch: pane-send-answers-typed-when-the-pane-s-ses

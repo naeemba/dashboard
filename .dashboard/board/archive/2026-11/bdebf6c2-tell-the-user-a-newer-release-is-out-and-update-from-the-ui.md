@@ -2,7 +2,7 @@
 id: bdebf6c2-a06b-42ae-9856-bf248490f349
 title: Tell the user a newer release is out and update from the UI
 column: Done
-order: 198
+order: 16.26865671641791
 priority: high
 parent: null
 branch: work-board-card-bdebf6c2-a06b-42ae-9856-bf2

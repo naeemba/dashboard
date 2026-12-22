@@ -2,7 +2,7 @@
 id: dfa146c9-4660-436a-ac0c-4c7f233347c1
 title: ship and review into a worktree an idle pane holds say so, not 'has an agent at work'
 column: Done
-order: 472
+order: 691
 priority: low
 parent: null
 branch: ship-and-review-into-a-worktree-an-idle-pan

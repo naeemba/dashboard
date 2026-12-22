@@ -2,7 +2,7 @@
 id: 95dd8b3b-388e-47e6-9367-88e7fb82f4de
 title: Try worker panes as Claude screens behind pane run --screen
 column: Done
-order: 171
+order: 16.213930348258707
 priority: high
 parent: null
 branch: work-board-card-95dd8b3b-388e-47e6-9367-88e

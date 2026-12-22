@@ -2,7 +2,7 @@
 id: f8c8aca9-80a4-49bc-bbd5-0e2489720ca4
 title: screenshot.mjs can type a prompt and set the window width, so a PR can show the Claude screen mid-task
 column: Done
-order: 558
+order: 704
 priority: low
 parent: null
 branch: screenshot-mjs-can-type-a-prompt-and-set-th

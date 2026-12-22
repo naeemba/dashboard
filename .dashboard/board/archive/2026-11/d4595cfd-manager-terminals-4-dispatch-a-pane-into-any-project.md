@@ -2,7 +2,7 @@
 id: d4595cfd-6853-4c0f-9c9e-cb92c8835620
 title: "Manager terminals 4: dispatch a pane into any project"
 column: Done
-order: 125
+order: 16.109452736318406
 priority: high
 parent: null
 branch: work-board-card-d4595cfd-6853-4c0f-9c9e-cb9

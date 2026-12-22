@@ -2,7 +2,7 @@
 id: 04eb097b-7e81-4124-8c75-0f4eb5035408
 title: Image-size notice on the Claude screen restates IMAGE_LIMIT by hand
 column: Done
-order: 113
+order: 623
 priority: low
 parent: null
 branch: fix-github-issue-89-gh-issue-view-89-commen

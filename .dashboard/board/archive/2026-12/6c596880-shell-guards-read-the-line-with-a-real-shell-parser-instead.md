@@ -2,7 +2,7 @@
 id: 6c596880-6b2c-411c-9857-62c4880ec17d
 title: Shell guards read the line with a real shell parser instead of hand-rolled word splitting
 column: Done
-order: 474
+order: 692
 priority: low
 parent: null
 branch: shell-guards-read-the-line-with-a-real-shel

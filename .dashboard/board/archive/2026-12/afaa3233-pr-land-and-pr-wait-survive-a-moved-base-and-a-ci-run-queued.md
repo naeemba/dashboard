@@ -2,7 +2,7 @@
 id: afaa3233-ec6b-4533-9c38-3fac42a3b7e4
 title: pr land and pr wait survive a moved base and a CI run queued behind one runner
 column: Done
-order: 567
+order: 16.945273631840795
 priority: high
 parent: null
 branch: pr-land-and-pr-wait-survive-a-moved-base-an

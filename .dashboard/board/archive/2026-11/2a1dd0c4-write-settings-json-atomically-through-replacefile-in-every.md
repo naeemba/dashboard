@@ -2,7 +2,7 @@
 id: 2a1dd0c4-fa1e-417a-88e6-fafb81f4c7b6
 title: Write settings.json atomically through replaceFile in every writer
 column: Done
-order: 372
+order: -2
 priority: urgent
 parent: null
 branch: write-settings-json-atomically-through-repl

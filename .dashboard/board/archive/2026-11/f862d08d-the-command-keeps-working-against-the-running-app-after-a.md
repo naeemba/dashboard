@@ -2,7 +2,7 @@
 id: f862d08d-58b7-4705-9e76-eddbde3dbed8
 title: The command keeps working against the running app after a rebuild
 column: Done
-order: 352
+order: 16.611940298507463
 priority: high
 parent: null
 branch: the-command-keeps-working-against-the-runni

@@ -136,6 +136,16 @@ section lists it. Then the last five hours' tokens over every open project, then
 many worktrees are out, how many of those hold uncommitted work and how many
 git could not answer for.
 
+Under the line, while anything waits or runs, is its expandable row: the starts
+waiting and the jobs running and waiting, counted (`3 starts waiting · 1 job
+running`). Alt+Q (the queue key), or a click on it, unfolds a line per start
+and job, the starts first in the order they start, each with the queues
+section's mark, what it is, and its project and why it waits: a start's own
+reason or what holds every start, a job's `waits:`. Alt+Q folds it again.
+With nothing waiting or running, Alt+Q says so and leaves the fold as it was.
+Finished jobs, logs and withdrawing stay in the Queues section
+(manager-decision-8).
+
 On Linux each pane also carries what its systemd scopes hold, in its Memory
 column (`2.1 GB`, spelled as the worktree Size column is), read every five
 seconds: a worker screen's hidden shell and its session added up, main's session
@@ -250,6 +260,8 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - The status line's holds: `hold-line.ts` (renderer), from that hold and the queue the
   Queues section follows, whose gate the pool names (`gateOf` in
   `actions/pane/queue.ts`)
+- The status line's queue row: `queue-fold.ts` (what it counts and lists, from
+  `queues.ts`'s rows), drawn by `queue-fold-view.ts`
 - Boards of every project: `cards.ts`, `cards-view.ts`
 - Command across projects: `command-view.ts`, `tasks.ts`, `task-runner.ts` (each
   project's run in its own `task-<project>-*.scope` under agents.slice on Linux,
@@ -272,6 +284,10 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 
 ## Scenarios
 
+- Given two pane starts held by the budget and a job running, when you press
+  Alt+Q on the manager's list, then under the status line each start says the
+  budget's reason and the job its place and time; Alt+Q again folds them back
+  to `2 starts waiting · 1 job running`.
 - Given two pane starts queued behind the budget and a job running, when you
   open the queues section, then each start says the budget's reason under its
   title, and the job is under Running with its time going up; when the job

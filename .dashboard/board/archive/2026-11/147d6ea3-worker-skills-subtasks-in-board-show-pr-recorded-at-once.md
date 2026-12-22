@@ -2,7 +2,7 @@
 id: 147d6ea3-9a91-4d1b-8183-74e45bf02b7a
 title: "Worker skills: subtasks in board show, PR recorded at once, codegraph, grep docs, history line before the PR"
 column: Done
-order: 270
+order: 16.46766169154229
 priority: high
 parent: null
 branch: worker-skills-subtasks-in-board-show-pr-rec

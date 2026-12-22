@@ -2,7 +2,7 @@
 id: 27d9e1ca-59bb-44a9-8006-d14ba2d11cdc
 title: "Fix the worker layout from #84: fixed main pane, scrolling worker list, button and status row"
 column: Done
-order: 69
+order: 16.049751243781095
 priority: high
 parent: null
 branch: fix-the-worker-layout-from-84-fixed-main-pa

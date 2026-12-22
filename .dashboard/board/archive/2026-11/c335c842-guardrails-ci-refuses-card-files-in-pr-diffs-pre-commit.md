@@ -2,7 +2,7 @@
 id: c335c842-3d51-48f2-8a2e-ee23e99e24bd
 title: "Guardrails: CI refuses card files in PR diffs, pre-commit stops without node_modules, release.sh waits for CI"
 column: Done
-order: 266
+order: 16.45771144278607
 priority: high
 parent: null
 branch: guardrails-ci-refuses-card-files-in-pr-diff

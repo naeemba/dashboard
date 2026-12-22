@@ -2,7 +2,7 @@
 id: 06536933-bf0b-4fb2-b576-062b82e6be45
 title: The sweep closes a --worktree worker whose PR merged
 column: Done
-order: 246
+order: 637
 priority: low
 parent: null
 branch: the-sweep-closes-a-worktree-worker-whose-pr

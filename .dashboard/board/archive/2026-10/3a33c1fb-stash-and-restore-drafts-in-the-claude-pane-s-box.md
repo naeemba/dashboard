@@ -2,7 +2,7 @@
 id: 3a33c1fb-da53-4dc7-b46a-299bdd94c4cb
 title: Stash and restore drafts in the Claude pane's box
 column: Done
-order: 94
+order: 613
 priority: low
 parent: null
 branch: work-board-card-3a33c1fb-da53-4dc7-b46a-299

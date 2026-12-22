@@ -2,7 +2,7 @@
 id: b96468cf-e580-4b57-8471-e4fb0b528869
 title: Move replaceFile out of board-store into src/main/app/replace-file.ts
 column: Done
-order: 170
+order: 631
 priority: low
 parent: null
 branch: work-board-card-b96468cf-e580-4b57-8471-e4f

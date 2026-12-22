@@ -2,7 +2,7 @@
 id: 0ee3a66e-b01d-4cdb-b870-e44420880ad4
 title: "Main pane chat: fold worker reports, render notice markdown, quiet held notices, better typography"
 column: Done
-order: 525
+order: 16.860696517412936
 priority: high
 parent: null
 branch: main-pane-chat-fold-worker-reports-render-n

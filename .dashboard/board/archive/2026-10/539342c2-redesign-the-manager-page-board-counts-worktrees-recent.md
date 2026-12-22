@@ -2,7 +2,7 @@
 id: 539342c2-4317-4969-ae4e-f6ffd0c39fcb
 title: "Redesign the manager page: board counts, worktrees, recent activity, token trend"
 column: Done
-order: 63
+order: 16.034825870646767
 priority: high
 parent: null
 branch: manager-page-redesign

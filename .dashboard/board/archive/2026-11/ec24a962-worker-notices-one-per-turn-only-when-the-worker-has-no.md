@@ -2,7 +2,7 @@
 id: ec24a962-c3fb-4502-950b-84b60353ca0d
 title: "Worker notices: one per turn, only when the worker has no background work left"
 column: Done
-order: 234
+order: 16.427860696517413
 priority: high
 parent: null
 branch: worker-notices-one-per-turn-only-when-the-w

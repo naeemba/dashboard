@@ -2,7 +2,7 @@
 id: 80350e66-1917-47b3-99b3-30381c27bf1e
 title: "Browser mode: a per-project browser with tabs, beside board and nvim"
 column: Done
-order: 278
+order: 16.48258706467662
 priority: high
 parent: null
 branch: browser-mode-a-per-project-browser-with-tab

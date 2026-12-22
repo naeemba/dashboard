@@ -2,7 +2,7 @@
 id: 1f86fb72-0e1d-4e02-9da8-5c3e540b69db
 title: Each pane's temp folder lives on disk, not in the RAM-backed /tmp
 column: Done
-order: 425
+order: 16.71144278606965
 priority: high
 parent: null
 branch: each-pane-s-temp-folder-lives-on-disk-not-i

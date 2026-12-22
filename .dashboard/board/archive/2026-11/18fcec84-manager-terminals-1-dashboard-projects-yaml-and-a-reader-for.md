@@ -2,7 +2,7 @@
 id: 18fcec84-94e9-47d3-8e94-fef0be4c80e7
 title: "Manager terminals 1: ~/.dashboard/projects.yaml and a reader for it"
 column: Done
-order: 123
+order: 16.09950248756219
 priority: high
 parent: null
 branch: work-board-card-18fcec84-94e9-47d3-8e94-fef

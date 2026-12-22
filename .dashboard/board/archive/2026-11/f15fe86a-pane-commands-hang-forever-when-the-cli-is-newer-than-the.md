@@ -2,7 +2,7 @@
 id: f15fe86a-0dda-4f58-abe5-fd74c76b57cf
 title: pane commands hang forever when the CLI is newer than the running app
 column: Done
-order: 160
+order: 16.18407960199005
 priority: high
 parent: null
 branch: work-board-card-f15fe86a-0dda-4f58-abe5-fd7

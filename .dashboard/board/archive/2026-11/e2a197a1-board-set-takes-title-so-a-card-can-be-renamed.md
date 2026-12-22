@@ -2,7 +2,7 @@
 id: e2a197a1-7b33-4060-97c8-a0c27f0f7a95
 title: board set takes --title, so a card can be renamed
 column: Done
-order: 418
+order: 680
 priority: low
 parent: null
 branch: board-set-takes-title-so-a-card-can-be-rena

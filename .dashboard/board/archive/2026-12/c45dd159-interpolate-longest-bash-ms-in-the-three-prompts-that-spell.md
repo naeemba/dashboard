@@ -2,7 +2,7 @@
 id: c45dd159-0216-43e8-b1f0-d96b7083f80f
 title: Interpolate LONGEST_BASH_MS in the three prompts that spell out 600000
 column: Done
-order: 456
+order: 686
 priority: low
 parent: null
 branch: interpolate-longest-bash-ms-in-the-three-pr

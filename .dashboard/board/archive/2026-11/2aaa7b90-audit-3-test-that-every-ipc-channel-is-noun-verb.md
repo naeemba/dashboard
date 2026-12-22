@@ -2,7 +2,7 @@
 id: 2aaa7b90-7625-4007-93a5-c1489da50b02
 title: "Audit 3: test that every IPC channel is <noun>:<verb>"
 column: Done
-order: 217
+order: 16.34825870646766
 priority: high
 parent: null
 branch: work-board-card-2aaa7b90-7625-4007-93a5-c14

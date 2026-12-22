@@ -2,7 +2,7 @@
 id: 07e3399d-5598-4b88-bd32-3271c9f557da
 title: A card's column follows its pull request; the app writes the ship comment
 column: Done
-order: 209
+order: 16.308457711442784
 priority: high
 parent: null
 branch: work-board-card-07e3399d-5598-4b88-bd32-327

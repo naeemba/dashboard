@@ -2,7 +2,7 @@
 id: 2b443fef-e7c6-44c3-a12a-12535e1a42c5
 title: Deliver a worker's last message to main when its turn ends
 column: Done
-order: 440
+order: 16.756218905472636
 priority: high
 parent: null
 branch: deliver-a-worker-s-last-message-to-main-whe

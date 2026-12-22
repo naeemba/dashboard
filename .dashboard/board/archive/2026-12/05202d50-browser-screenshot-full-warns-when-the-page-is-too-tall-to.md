@@ -2,7 +2,7 @@
 id: 05202d50-24c7-4977-be45-f308b91dba8f
 title: browser screenshot --full warns when the page is too tall to read once shrunk
 column: Done
-order: 479
+order: 696
 priority: low
 parent: null
 branch: browser-screenshot-full-warns-when-the-page

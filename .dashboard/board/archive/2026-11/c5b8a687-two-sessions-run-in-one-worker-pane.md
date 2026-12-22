@@ -2,7 +2,7 @@
 id: c5b8a687-bb59-4240-9325-5893c94c0ad2
 title: Two sessions run in one worker pane
 column: Done
-order: 222
+order: 16.378109452736318
 priority: high
 parent: null
 createdAt: 2026-11-09T16:12:43.137Z

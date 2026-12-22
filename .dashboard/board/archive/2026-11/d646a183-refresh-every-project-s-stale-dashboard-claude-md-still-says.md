@@ -2,7 +2,7 @@
 id: d646a183-6be1-4d24-847d-b4c18c3630ed
 title: Refresh every project's stale .dashboard/CLAUDE.md (still says edit board.json)
 column: Done
-order: 261
+order: 16.442786069651742
 priority: high
 parent: null
 branch: refresh-every-project-s-stale-dashboard-cla

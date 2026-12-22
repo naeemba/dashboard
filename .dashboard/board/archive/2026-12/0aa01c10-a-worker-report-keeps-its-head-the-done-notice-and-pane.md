@@ -2,7 +2,7 @@
 id: 0aa01c10-b180-4743-8711-806fa633cf27
 title: "A worker report keeps its head: the done notice and pane report stop cutting the outcome off"
 column: Done
-order: 497
+order: 16.81094527363184
 priority: high
 parent: null
 branch: a-worker-report-keeps-its-head-the-done-not

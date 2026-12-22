@@ -2,7 +2,7 @@
 id: b8ce2b2c-23ac-4f4e-9324-28c892cb772c
 title: pane run refuses a just-claimed pane as busy (systemd-run seen as a command)
 column: Done
-order: 228
+order: 16.407960199004975
 priority: high
 parent: null
 branch: pane-run-refuses-a-just-claimed-pane-as-bus

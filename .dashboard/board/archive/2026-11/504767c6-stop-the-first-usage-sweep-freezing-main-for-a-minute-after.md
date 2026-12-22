@@ -2,7 +2,7 @@
 id: 504767c6-333d-464f-84fe-51bc39b9db7d
 title: Stop the first usage sweep freezing main for a minute after launch
 column: Done
-order: 138
+order: 16.154228855721392
 priority: high
 parent: null
 branch: work-board-card-504767c6-333d-464f-84fe-51b

@@ -2,7 +2,7 @@
 id: c9eac15e-0786-4772-a560-17d7cd61118b
 title: pr wait, a land that survives network blips, and commands across a version gap
 column: Done
-order: 291
+order: 16.5273631840796
 priority: high
 parent: null
 branch: pr-wait-a-land-that-survives-network-blips

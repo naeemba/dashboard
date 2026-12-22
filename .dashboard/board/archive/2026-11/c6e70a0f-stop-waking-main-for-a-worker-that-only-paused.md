@@ -2,7 +2,7 @@
 id: c6e70a0f-948e-49be-a673-2a9f627af66c
 title: Stop waking main for a worker that only paused
 column: Done
-order: 164
+order: 16.203980099502488
 priority: high
 parent: null
 branch: work-board-card-c6e70a0f-948e-49be-a673-2a9

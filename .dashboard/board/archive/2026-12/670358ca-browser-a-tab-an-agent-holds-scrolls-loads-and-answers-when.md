@@ -2,7 +2,7 @@
 id: 670358ca-051b-4b97-8d6f-101e04f0d030
 title: "Browser: a tab an agent holds scrolls, loads and answers when it is not the visible one"
 column: Done
-order: 492
+order: 16.796019900497512
 priority: high
 parent: null
 branch: browser-a-tab-an-agent-holds-scrolls-loads

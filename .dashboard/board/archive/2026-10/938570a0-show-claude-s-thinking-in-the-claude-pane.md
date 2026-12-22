@@ -2,7 +2,7 @@
 id: 938570a0-e098-4918-9d58-96b0266f0952
 title: Show Claude's thinking in the Claude pane
 column: Done
-order: 75
+order: 16.064676616915424
 priority: high
 parent: null
 branch: work-board-card-938570a0-e098-4918-9d58-96b

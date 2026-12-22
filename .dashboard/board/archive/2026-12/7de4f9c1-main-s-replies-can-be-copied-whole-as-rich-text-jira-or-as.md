@@ -2,7 +2,7 @@
 id: 7de4f9c1-ebda-4eaf-a1cc-a849d8a57ad4
 title: "Main's replies can be copied whole: as rich text (Jira) or as markdown (Notion, Slack)"
 column: Done
-order: 526
+order: 16.865671641791046
 priority: high
 parent: null
 branch: main-s-replies-can-be-copied-whole-as-rich

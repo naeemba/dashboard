@@ -2,7 +2,7 @@
 id: 474e613a-513d-40fb-a985-3fc55bee0b21
 title: Make the file-link-open test buffer keep written spaces the way xterm does
 column: Done
-order: 0
+order: 604
 priority: low
 parent: null
 branch: fix-github-issue-80-gh-issue-view-80-commen

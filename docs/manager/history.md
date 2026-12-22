@@ -64,3 +64,6 @@ One line per merged change: date and why.
   merged, failed, asked and finished since you last looked, each walkable
 - 2026-12-22 — The status line says when Claude's usage limit holds the queue
   and how many starts a gate holds, so a stopped fleet shows on the landing page
+- 2026-12-22 — The status line unfolds the starts waiting and the jobs running
+  and waiting, each with why it waits, so the landing page says what the queue
+  holds; the Queues section stays for finished jobs, logs and withdrawing

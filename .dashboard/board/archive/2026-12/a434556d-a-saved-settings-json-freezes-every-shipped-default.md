@@ -2,7 +2,7 @@
 id: a434556d-1175-4f8b-b3f1-34872a1b404a
 title: A saved settings.json freezes every shipped default
 column: Done
-order: 8
+order: 16.99502487562189
 priority: medium
 parent: null
 finishedAt: 2026-12-20T12:55:19.979Z

@@ -2,7 +2,7 @@
 id: e6cf2f8a-1dbd-45fb-b889-ffcc62792a94
 title: Never start a review on a pull request that is already merged or closed
 column: Done
-order: 407
+order: 16.681592039800996
 priority: high
 parent: null
 branch: never-start-a-review-on-a-pull-request-that

@@ -2,7 +2,7 @@
 id: 7e7219dd-9c87-437a-b9d0-9a47ad74c8e6
 title: "Audit 6: eslint max-lines at 600 code lines"
 column: Done
-order: 219
+order: 16.36318407960199
 priority: high
 parent: null
 branch: work-board-card-7e7219dd-9c87-437a-b9d0-9a4

@@ -2,7 +2,7 @@
 id: 8194fd82-3d3b-4821-88bf-5168941765e8
 title: An agent pane over its memory share is stopped fast, not swapped until the whole machine stalls
 column: Done
-order: 428
+order: 16.72139303482587
 priority: high
 parent: null
 branch: an-agent-pane-over-its-memory-share-is-stop

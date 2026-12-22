@@ -2,7 +2,7 @@
 id: c9a3dbd5-2924-465b-a813-5bb5aa2c4f50
 title: "Feedback tab polish: filter chips, local time, width"
 column: Done
-order: 457
+order: 687
 priority: low
 parent: null
 branch: feedback-tab-polish-filter-chips-local-time

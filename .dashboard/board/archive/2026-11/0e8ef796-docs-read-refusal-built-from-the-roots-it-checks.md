@@ -2,7 +2,7 @@
 id: 0e8ef796-013c-498c-ba63-f01d55e69fd8
 title: docs:read refusal built from the roots it checks
 column: Done
-order: 374
+order: 667
 priority: low
 parent: null
 branch: docs-read-refusal-built-from-the-roots-it-c
