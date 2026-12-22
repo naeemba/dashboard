@@ -1,12 +1,15 @@
 ---
 id: 72d85859-08b9-4194-9eed-ba53eea3dd94
 title: Alt+F toggles fast mode instead of zooming the pane from any Claude screen
-column: Backlog
-order: 17
+column: Doing
+order: 1
 priority: high
 parent: null
+branch: alt-f-toggles-fast-mode-instead-of-zooming
+assignee: Naeem Baghi
+agent: terminal 3
 createdAt: 2026-12-21T14:07:16.383Z
-updatedAt: 2026-12-21T14:07:16.383Z
+updatedAt: 2026-12-22T12:49:50.143Z
 ---
 
 **[high]** [out-of-scope] Alt+F, the pane zoom, no longer zooms any pane from the keyboard, for the same reason this PR fixes Alt+J/K. `terminal-zoom` (`src/shared/keys/pane-layout-actions.ts:12`) and `claude-fast` (`src/shared/keys/actions.ts:699`) both ship on Alt+F, `chatShadow` hands a shared key to the Claude screen whenever one has the keyboard, and main and every worker are Claude screens.
