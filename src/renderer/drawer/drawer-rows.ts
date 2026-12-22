@@ -201,19 +201,21 @@ export function treeStep(rows: readonly DrawerRow[], index: number, key: 'left' 
   return stay;
 }
 
-type DrawerKey = 'close' | 'clear' | 'tool' | 'show' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
+type DrawerKey = 'close' | 'clear' | 'tool' | 'show' | 'resize' | 'next' | 'previous' | 'act' | 'rename' | 'left' | 'right' | 'swallow' | 'ignore';
 
 // What a keystroke in the drawer does. The drawer's own key closes it and a tool's key does what
 // drawerToggle says, both read before the modifier guard because they are modified keys (keys-rule-1);
-// so are Explorer's own keys for what it lists, and Tab, which would drop focus into the pane behind.
+// so are Explorer's own keys for what it lists, the drawer's wider and narrower keys, and Tab, which
+// would drop focus into the pane behind.
 // F2 renames only a session: a file's name is its path. Left and Right walk the tree only while the
 // filter is empty: with text in it the files are a flat list and the arrows move the caret, and Escape
 // empties it rather than closing the drawer.
-type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow: boolean };
-export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering, isShow }: DrawerKeyFlags): DrawerKey {
+type DrawerKeyFlags = { modified: boolean; isToggle: boolean; isTool: boolean; filtering: boolean; isShow: boolean; isResize: boolean };
+export function drawerKey(key: string, row: DrawerRow | undefined, { modified, isToggle, isTool, filtering, isShow, isResize }: DrawerKeyFlags): DrawerKey {
   if (isToggle) return 'close';
   if (isTool) return 'tool';
   if (isShow) return 'show';
+  if (isResize) return 'resize';
   if (key === 'Tab') return 'swallow';
   if (modified) return 'ignore';
   switch (key) {

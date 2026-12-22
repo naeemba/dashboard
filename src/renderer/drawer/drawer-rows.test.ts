@@ -257,41 +257,42 @@ describe('drawerKey', () => {
   const fileRow: DrawerRow = { kind: 'file', file: files[0], depth: 0 };
 
   it("closes on the drawer's own key even though it is modified, and on Escape", () => {
-    expect(drawerKey('D', fileRow, { modified: true, isToggle: true, isTool: false, filtering: false, isShow: false })).toBe('close');
-    expect(drawerKey('Escape', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('close');
+    expect(drawerKey('D', fileRow, { modified: true, isToggle: true, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('close');
+    expect(drawerKey('Escape', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('close');
   });
 
   it("hands a tool's key, modified, to drawerToggle", () => {
-    expect(drawerKey('F', fileRow, { modified: true, isToggle: false, isTool: true, filtering: false, isShow: false })).toBe('tool');
+    expect(drawerKey('F', fileRow, { modified: true, isToggle: false, isTool: true, filtering: false, isShow: false, isResize: false })).toBe('tool');
   });
 
-  it("hands Explorer's own keys, modified, to the show toggle while filtering", () => {
-    expect(drawerKey('.', fileRow, { modified: true, isToggle: false, isTool: false, filtering: true, isShow: true })).toBe('show');
-    expect(drawerKey('Tab', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false, isShow: true })).toBe('show');
+  it("hands Explorer's own keys and the drawer's width keys, modified, to their actions while filtering", () => {
+    expect(drawerKey('.', fileRow, { modified: true, isToggle: false, isTool: false, filtering: true, isShow: true, isResize: false })).toBe('show');
+    expect(drawerKey('Tab', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false, isShow: true, isResize: false })).toBe('show');
+    expect(drawerKey('=', fileRow, { modified: true, isToggle: false, isTool: false, filtering: true, isShow: false, isResize: true })).toBe('resize');
   });
 
   it('leaves every other modified key alone, and keeps Tab from leaving the drawer', () => {
-    expect(drawerKey('ArrowDown', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('ignore');
-    expect(drawerKey('Tab', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('swallow');
+    expect(drawerKey('ArrowDown', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('ignore');
+    expect(drawerKey('Tab', fileRow, { modified: true, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('swallow');
   });
 
   it('walks with the arrows, acts on Enter, and renames only a session', () => {
-    expect(drawerKey('ArrowDown', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('next');
-    expect(drawerKey('ArrowUp', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('previous');
-    expect(drawerKey('Enter', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('act');
-    expect(drawerKey('Enter', undefined, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('swallow');
-    expect(drawerKey('F2', sessionRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('rename');
-    expect(drawerKey('F2', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('ignore');
+    expect(drawerKey('ArrowDown', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('next');
+    expect(drawerKey('ArrowUp', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('previous');
+    expect(drawerKey('Enter', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('act');
+    expect(drawerKey('Enter', undefined, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('swallow');
+    expect(drawerKey('F2', sessionRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('rename');
+    expect(drawerKey('F2', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('ignore');
   });
 
   it('empties the filter on Escape while there is text in it', () => {
-    expect(drawerKey('Escape', fileRow, { modified: false, isToggle: false, isTool: false, filtering: true, isShow: false })).toBe('clear');
+    expect(drawerKey('Escape', fileRow, { modified: false, isToggle: false, isTool: false, filtering: true, isShow: false, isResize: false })).toBe('clear');
   });
 
   it('walks the tree with Left and Right, and leaves them to the caret while filtering', () => {
-    expect(drawerKey('ArrowLeft', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('left');
-    expect(drawerKey('ArrowRight', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false })).toBe('right');
-    expect(drawerKey('ArrowRight', fileRow, { modified: false, isToggle: false, isTool: false, filtering: true, isShow: false })).toBe('ignore');
+    expect(drawerKey('ArrowLeft', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('left');
+    expect(drawerKey('ArrowRight', fileRow, { modified: false, isToggle: false, isTool: false, filtering: false, isShow: false, isResize: false })).toBe('right');
+    expect(drawerKey('ArrowRight', fileRow, { modified: false, isToggle: false, isTool: false, filtering: true, isShow: false, isResize: false })).toBe('ignore');
   });
 });
 

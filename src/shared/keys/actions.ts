@@ -27,6 +27,7 @@ export type Action =
   | { kind: 'project-last' }
   | { kind: 'project-drawer'; tool?: DrawerToolId }
   | { kind: 'explorer-show'; setting: 'showIgnored' | 'showHidden' }
+  | { kind: 'drawer-resize'; step: 1 | -1 }
   | { kind: 'quick-open' }
   | { kind: 'help' }
   | { kind: 'settings' }
@@ -124,14 +125,16 @@ export type ChatCommand = 'select-up' | 'select-down' | 'unfold' | 'image' | 'co
 //
 // `workers` is the Claude screen's workers popup. The window's lookup never hears it, as no mode is
 // called that: the popup owns the keyboard while it is up and matches its own row itself, so its key
-// may be a bare letter a prompt would otherwise type.
+// may be a bare letter a prompt would otherwise type. `explorer` and `drawer` are the drawer's own the
+// same way, matched by drawer-view.ts while it holds the keyboard: Explorer's only on that tool,
+// the drawer's on either.
 export type ActionScope =
   'global' | 'terminals' | 'board' | 'manager' | 'command' | 'log' | 'queues' | 'feedback' | 'notes' | 'claude' | 'manager-page' | 'ink' | 'browser'
-  | 'workers' | 'files' | 'explorer';
+  | 'workers' | 'files' | 'explorer' | 'drawer';
 
 // The scopes whose view matches its own keys while it has the keyboard, never the window's lookup.
-export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explorer' {
-  return scope === 'workers' || scope === 'explorer';
+export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explorer' | 'drawer' {
+  return scope === 'workers' || scope === 'explorer' || scope === 'drawer';
 }
 
 // Whether two actions can be heard at the same moment, which is the whole of what "these two want the
@@ -144,6 +147,8 @@ export function isSelfMatched(scope: ActionScope): scope is 'workers' | 'explore
 // seven modes the manager shows.
 export function scopesOverlap(one: ActionScope, other: ActionScope): boolean {
   if (one === 'global' || other === 'global' || one === other) return true;
+  // The drawer's keys are heard beside Explorer's, which are the same drawer's on one of its tools.
+  if ((one === 'drawer' && other === 'explorer') || (one === 'explorer' && other === 'drawer')) return true;
   // The handwriting page is part of the notes screen, which the manager shows as a section too, so it
   // is heard beside a notes key and a manager-page key, and beside no other screen's.
   if (one === 'ink' || other === 'ink') {

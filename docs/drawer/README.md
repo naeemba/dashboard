@@ -7,12 +7,12 @@ files as a tree, every file and folder read a folder at a time, those git
 ignores dimmed, or on the manager's page the files under `~/.dashboard` and
 `~/.claude`. The tools are rows of `DRAWER_TOOLS`, each with
 its own key. Open, the drawer pushes the page to its right; closed, it takes no
-room. A project's file opens in a tab of its Files view, read only
-(drawer-decision-10): markdown rendered, YAML and JSON highlighted with every
-object and array foldable, any other text highlighted with its lines numbered,
-an image as itself, a PDF in Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude
-screen's file link open one there too. The manager's page has no Files view, and its files open in
-the same viewer over the page.
+room. Its right edge, or a pair of keys, makes it wider or narrower, and the width
+is kept across a restart (drawer-decision-12). A project's file opens in a tab of its Files view,
+read only (drawer-decision-10): markdown rendered, YAML and JSON highlighted with every object and
+array foldable, any other text highlighted with its lines numbered, an image as itself, a PDF in
+Chromium's own viewer. Quick open (Ctrl+P, docs/keys) and a Claude screen's file link open one there
+too. The manager's page has no Files view, and its files open in the same viewer over the page.
 
 ## Files
 
@@ -24,6 +24,9 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   files, the viewer's read), `drawer-ipc.ts`, `drawer.ts`
 - The Files view: `file-tabs.ts` (tabs opened, closed, walked, read back from
   session.json), `files-view.ts`, its keys in `src/shared/keys/files-actions.ts`
+- The width: `drawer-width.ts` (kept, held to a least and a share of the page,
+  stepped), `drawer-edge.ts` (the edge dragged, the keys, the width drawn and
+  kept); the drag itself is `src/renderer/app/pointer-drag.ts`, the pane edges' too
 - On screen: `drawer-rows.ts`, `drawer-view.ts`, `doc-viewer.ts`,
   `open-in-viewer.ts` (a read file shown by kind, in a Files tab or over the
   manager's page), `drawer.css`
@@ -56,6 +59,14 @@ Folders: `src/main/drawer/`, `src/renderer/drawer/`, `src/shared/drawer/`.
   included, then it stays open on the same tool and lists that page; the
   keyboard goes to the page, as after any switch, and each project's open
   folders are as it left them.
+- Given the open drawer, when you drag its right edge, then it widens or
+  narrows under the pointer, from 240 pixels to half the page, and the panes are
+  measured again at each new width; let go, the width is kept, and Escape while
+  still holding puts it back as it was.
+- Given the drawer has the keyboard, when you press Alt+= or Alt+-, then it is
+  40 pixels wider or narrower, within the same bounds, on either tool, and kept.
+- Given a width kept, when the app starts again and the drawer opens, then it
+  opens at that width; a window too narrow for it shows half the page instead.
 - Given the drawer is open, when you press Escape with the filter empty,
   Ctrl+Shift+D or the button, then it closes and takes no room at all.
 - Given text in the drawer's filter, when you press Escape or delete it, then

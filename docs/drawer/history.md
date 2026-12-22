@@ -37,3 +37,6 @@
   the viewer read it as any other file and said only "This file is binary"
 - 2026-12-21 — Each session in the Sessions list leads with a dot coloured by its state, the one
   `pane list` reads: which sessions were working, asking or done could not be told from the list
+- 2026-12-22 — The drawer is resized by dragging its right edge or by Alt+= and Alt+-, between 240
+  pixels and half the page, and its width is kept: it opened at one width that fitted neither long
+  paths nor a small window (drawer-decision-12)

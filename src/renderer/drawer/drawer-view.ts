@@ -7,6 +7,7 @@ import { isProjectPage } from '../../shared/manager/manager';
 import { icon, iconOnlyButton, type IconName } from '../app/icons';
 import { markedText, promptOverlay } from '../app/overlay';
 import { fileLook } from './file-icons';
+import { addDrawerEdge } from './drawer-edge';
 import { followRoster } from '../chat/chat-workers-view';
 import { SESSION_DOTS } from '../../shared/drawer/session-state';
 import { WORKING_REPORT_MS } from '../../shared/panes/working-panes';
@@ -45,7 +46,7 @@ type DrawerPorts = {
   viewFile(page: Page, path: string): void;
   report(message: string): void;
   notice(message: string): void;
-  // The page's width changed, opening or closing the drawer: its panes are measured again.
+  // The page's width changed, opening, closing or resizing the drawer: its panes are measured again.
   resized(): void;
   // The keyboard back to the page once the drawer goes.
   closed(): void;
@@ -113,6 +114,7 @@ export function createDrawer(ports: DrawerPorts): Drawer {
   strip.className = 'drawer-tools';
   strip.append(...toolButtons);
   element.append(strip, panel);
+  const stepWidth = addDrawerEdge(element, () => ports.resized());
   // A click anywhere in the drawer, on a row, a heading or empty space, leaves the keyboard in the box,
   // so the arrows, Enter and Escape still work after Load more or a refused resume. A click in the box
   // itself still places the caret.
@@ -486,8 +488,10 @@ export function createDrawer(ports: DrawerPorts): Drawer {
     const shown = tool === 'explorer'
       ? DRAWER_ACTIONS.find((entry) => entry.scope === 'explorer' && matchesBinding(event, ports.binding(entry.name)))?.action : undefined;
     const setting = shown?.kind === 'explorer-show' ? shown.setting : undefined;
+    const resize = DRAWER_ACTIONS.find((entry) => entry.scope === 'drawer' && matchesBinding(event, ports.binding(entry.name)))?.action;
+    const widthStep = resize?.kind === 'drawer-resize' ? resize.step : undefined;
     const action = drawerKey(event.key, row, {
-      modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: setting !== undefined,
+      modified: isModified(event), isToggle, isTool: pressed !== undefined, filtering: box.value !== '', isShow: setting !== undefined, isResize: widthStep !== undefined,
     });
     if (action === 'ignore') return;
     event.preventDefault();
@@ -499,6 +503,9 @@ export function createDrawer(ports: DrawerPorts): Drawer {
       case 'show':
         if (setting !== undefined) showToggled(setting);
         return draw(rowName(row));
+      case 'resize':
+        if (widthStep !== undefined) stepWidth(widthStep);
+        return;
       case 'next':
       case 'previous':
         if (rows.length === 0) return;

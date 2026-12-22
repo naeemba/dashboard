@@ -1,11 +1,8 @@
 /* The drawer of a page's tools, on the left of #pages: the strip of tools, then the chosen tool's
    panel. Open, every page after it in #pages starts where it ends, so the grid is narrower and the
    panes are measured again (drawer-view.ts asks); closed it is display: none and the pages have the
-   whole width. */
-#pages {
-  --drawer-width: min(380px, 45%);
-}
-
+   whole width. Its width, --drawer-width, is set on the root by drawer-edge.ts, held to a share of
+   #pages there and here. */
 .drawer {
   position: absolute;
   inset: 0 auto 0 0;
@@ -13,6 +10,20 @@
   width: var(--drawer-width);
   background: var(--surface-raised);
   border-right: 1px solid var(--line);
+}
+
+/* The right edge, dragged to widen or narrow the drawer: inside its box, over the panel's last pixels,
+   as the browser's web page past it would take the pointer. */
+.drawer-edge {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  width: 5px;
+  cursor: col-resize;
+}
+
+.drawer-edge:hover {
+  background: var(--line);
 }
 
 /* One button per tool, its icon alone, down the drawer's left edge; the chosen one lit. */
