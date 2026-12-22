@@ -44,7 +44,19 @@ export function onlySkipped(statusCheckRollup: unknown): boolean {
 // A check on the head still queued or running, which `pr wait` and `pr land` wait on rather than pass.
 export const checksRunning = (statusCheckRollup: unknown): boolean => checkStates(statusCheckRollup).includes('running');
 
-const checkStates = (statusCheckRollup: unknown) => (Array.isArray(statusCheckRollup) ? statusCheckRollup : []).map(checkState);
+const checkList = (statusCheckRollup: unknown): unknown[] => (Array.isArray(statusCheckRollup) ? statusCheckRollup : []);
+const checkStates = (statusCheckRollup: unknown) => checkList(statusCheckRollup).map(checkState);
+
+// The failed checks by name, for the manager's preview of a red pull request: a check run's `name`, a
+// commit status's `context`.
+export function failedCheckNames(statusCheckRollup: unknown): string[] {
+  return checkList(statusCheckRollup).flatMap((check) => {
+    if (checkState(check) !== 'failed') return [];
+    const { name, context } = check as Record<string, unknown>;
+    const named = name ?? context;
+    return typeof named === 'string' ? [named] : [];
+  });
+}
 
 // A check run says `status` and, once completed, `conclusion`; a commit status says only `state`.
 function checkState(check: unknown): 'failed' | 'running' | 'skipped' | 'passed' {
@@ -77,7 +89,8 @@ export function pullRequestStatuses(now = Date.now): PullRequestStatuses {
       const since = same ? before.since : now();
       const turned = same ? before.turned : seen;
       known.set(key(projectPath, branch), pull && { ...pull, since, turned });
-      return before?.status !== pull?.status || before?.url !== pull?.url;
+      return before?.status !== pull?.status || before?.url !== pull?.url
+        || String(before?.failedChecks) !== String(pull?.failedChecks);
     },
     of(projectPath, board) {
       const shown: Record<string, PullRequestShown> = {};
