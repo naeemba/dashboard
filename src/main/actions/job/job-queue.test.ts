@@ -368,6 +368,16 @@ describe('job.list', () => {
     ]);
   });
 
+  it('lists each job with its project\'s worktree folders, read once per project', async () => {
+    const asked: string[] = [];
+    const { queue, run } = queueWith(undefined, { worktreeRoots: (projectPath) => { asked.push(projectPath); return [`${projectPath}.worktrees`]; } });
+    queue.ready(new Set(), () => null);
+    await run('pnpm check');
+    await run('pnpm build');
+    expect(queue.listed().map((job) => job.worktreeRoots)).toEqual([[`${PROJECT}.worktrees`], [`${PROJECT}.worktrees`]]);
+    expect(asked).toEqual([PROJECT]);
+  });
+
   it('tells the screen on a timed look only when why a job waits changed', async () => {
     vi.useFakeTimers({ toFake: ['setInterval'] });
     try {
