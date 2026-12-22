@@ -1,5 +1,5 @@
 import { relativeAge } from '../../shared/app/age';
-import { endedText, registeredLead } from '../../shared/jobs/job-result';
+import { FAILED_JOB_MS, endedText, failedEnding, registeredLead } from '../../shared/jobs/job-result';
 import type { ListedJob } from '../../shared/jobs/listed-job';
 import type { JobSettings } from '../../shared/settings/job-settings';
 import { ordinal } from '../workers/pane-pool';
@@ -142,12 +142,16 @@ export function listedJobs(jobs: readonly Job[], waits: ReadonlyMap<string, stri
   return [...running.map((job) => listed(job, null)), ...queued.map((job, at) => listed(job, ordinal(at + 1))), ...done.map((job) => listed(job, null))];
 }
 
-// How many finished jobs the queue keeps for `job list`, the oldest dropped first. Their logs stay.
+// How many finished jobs the queue keeps for `job list` besides recent failures (trimmed), the oldest
+// dropped first. Their logs stay.
 export const DONE_KEPT = 20;
 
-// The jobs with only the newest DONE_KEPT finished ones.
-export function trimmed(jobs: readonly Job[]): Job[] {
-  const done = jobs.filter((job) => job.state === 'done');
+// The jobs with only the newest DONE_KEPT finished ones, and any that failed within FAILED_JOB_MS of
+// `now` besides: the manager's Needs you lists those for that long, and twenty jobs passing on a busy
+// machine would otherwise take the row away within minutes.
+export function trimmed(jobs: readonly Job[], now: number): Job[] {
+  const recentFailure = (job: Job) => failedEnding(endedText(job)) && now - Date.parse(job.endedAt ?? '') < FAILED_JOB_MS;
+  const done = jobs.filter((job) => job.state === 'done' && !recentFailure(job));
   const dropped = new Set(done.slice(0, Math.max(0, done.length - DONE_KEPT)));
   return jobs.filter((job) => !dropped.has(job));
 }

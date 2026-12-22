@@ -69,7 +69,7 @@ type JobQueueState = { next: number; jobs: Job[]; ready: boolean; waits: string;
 type Ports = JobQueuePorts & { state: JobQueueState };
 
 const save = (ports: Ports) => {
-  ports.state.jobs = trimmed(ports.state.jobs);
+  ports.state.jobs = trimmed(ports.state.jobs, ports.now());
   ports.save({ next: ports.state.next, jobs: ports.state.jobs });
 };
 const isoNow = (ports: Ports) => new Date(ports.now()).toISOString();

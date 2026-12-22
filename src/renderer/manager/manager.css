@@ -326,7 +326,8 @@
 }
 
 .manager-need-exited .manager-need-what,
-.manager-need-failed .manager-need-what {
+.manager-need-failed .manager-need-what,
+.manager-need-job .manager-need-what {
   color: var(--red);
 }
 

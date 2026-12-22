@@ -21,7 +21,10 @@ function setup() {
   const web = fakePage(2, '/web');
   const shown: number[] = [];
   const opened: string[] = [];
-  const jumps = createJumps({ pages: () => [api.page, web.page], showPage: (position) => shown.push(position), openExternal: (url) => opened.push(url) });
+  const jumps = createJumps({
+    pages: () => [api.page, web.page], showPage: (position) => shown.push(position), openExternal: (url) => opened.push(url),
+    openJobLog: (id, log) => opened.push(`${id} ${log}`),
+  });
   return { api, web, shown, opened, jumps };
 }
 
@@ -55,6 +58,16 @@ describe('jumpToNeed', () => {
     expect(opened).toEqual([]);
     expect(jumps.jumpToNeed(need({ kind: 'pull-request', cardId: 'a', url, pane: null }))).toBe('');
     expect(opened).toEqual([url]);
+    expect(shown).toEqual([1]);
+  });
+
+  it('lands on the pane that ran a failed job, and opens its log when that pane has gone', () => {
+    const { web, shown, opened, jumps } = setup();
+    expect(jumps.jumpToNeed(need({ kind: 'job', id: 'j1', log: '/logs/j1.log', pane: 2 }))).toBe('');
+    expect(web.page.focused).toBe(2);
+    expect(opened).toEqual([]);
+    expect(jumps.jumpToNeed(need({ kind: 'job', id: 'j1', log: '/logs/j1.log', pane: null }))).toBe('');
+    expect(opened).toEqual(['j1 /logs/j1.log']);
     expect(shown).toEqual([1]);
   });
 

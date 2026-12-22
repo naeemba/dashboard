@@ -29,12 +29,22 @@ expanded line says why.
 At the top, Needs you is everything across the open projects that is waiting on
 you, the longest-waiting first: a pane asking a question, a pane that has died,
 an agent working a card that main calls stalled, a card in Review that no pane
-here is reviewing, a card's pull request whose checks failed, and a Done or
-Cancelled card whose worktree git would not remove because it holds uncommitted
-work. A failed pull request is read from what the pull request sweep last heard
+here is reviewing, a card's pull request whose checks failed, a job that failed
+in the last hour, a pane near its memory cap, and a Done or Cancelled card whose
+worktree git would not remove because it holds uncommitted work. A failed pull
+request is read from what the pull request sweep last heard
 (board-decision-9), with no `gh` call of its own, aged from when the app first
 saw it red since it started, and it leaves once the checks pass or run again or
 the pull request closes. One ready to merge is not listed: main lands those.
+A failed job is any that ended other than with exit 0, a cancel excepted (a cancel
+is somebody's choice), listed under the project of the pane that registered it
+with its command and that pane, aged from when it ended, and gone an hour after
+(the queue keeps it that long past its newest 20 finished jobs);
+the queue is read as the queues section reads it, and a project not open lists
+none. A pane near its memory cap is the one whose Memory figure is yellow (80 % of
+its MemoryMax, docs/processes), aged from when main's memory sweep first found
+it so, and it leaves once the figure drops below; one that climbs back is new
+again.
 Stalled is main's own word for its worker, the one `pane list` and the workers
 popup say (workers-decision-13): no hook for `workers.stallMinutes`, or 30
 minutes while a tool call runs, aged from its last hook, whatever its pane still
@@ -42,7 +52,8 @@ prints. An agent no main dispatched runs none of the app's hooks, so it is never
 listed stalled, nor is a worker resumed after a restart until a hook of its
 runs. Enter on one goes there — the pane, or the card on its project's board;
 for a failed pull request, the pane working its card, else the pull request's
-page — and the remove key works on a leftover worktree. Typing a character on a
+page; for a failed job, the pane that ran it while it is open, else its log —
+and the remove key works on a leftover worktree. Typing a character on a
 question answers it, as it does on the pane's own row. The next-thing key goes
 to the oldest of them from any page, and each press after goes on to the next
 one, skipping any it cannot land on; while the title row's needs-you notice names
@@ -296,6 +307,13 @@ Folders: `src/main/manager/`, `src/shared/manager/`, `src/renderer/manager/`.
 - Given a pull request with failed checks in Needs you, when you press Z on it,
   then it leaves the list and `1 snoozed` shows under it; when its checks run
   and fail again, or an hour passes, or you press Shift+Z, it is back.
+- Given a job a pane registered failed ten minutes ago, when you open the
+  manager, then Needs you lists `job failed` with its command and the pane;
+  Enter goes to that pane, or opens the job's log once the pane is gone, and
+  the row leaves an hour after the job ended.
+- Given a pane's Memory figure turns yellow, when you open the manager, then
+  Needs you lists it as `near its memory cap`; Enter goes to it, and the row
+  leaves once the figure drops below.
 - Given the manager page was on screen for ten minutes until 13:05, and a card
   merged and a worker asked since, when you come back to it, then the line
   under the projects says `While you were away (since 13:05): 1 merged · 1
