@@ -314,7 +314,7 @@ export function isAwayLine(line: ManagerLine): line is AwayLine {
   return line.kind === 'away' || line.kind === 'away-event';
 }
 
-// Where the away lines start. They always come last, so everything from the first of them is theirs.
+// The away lines always come last, so everything from the first of them is theirs.
 export function awayStart(lines: readonly ManagerLine[]): number {
   const first = lines.findIndex(isAwayLine);
   return first === -1 ? lines.length : first;

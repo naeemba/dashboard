@@ -70,7 +70,6 @@ export function awayPartText(part: AwayPart, count: number): string {
 // One thing that happened, and where Enter on it goes: the same targets a Needs you row has.
 export type AwayEvent = Pick<Need, 'slot' | 'project' | 'projectPath' | 'subject' | 'target'> & { part: AwayPart; at: number };
 
-// A part of the line and how many events it holds.
 export type AwayCount = { part: AwayPart; count: number };
 
 function projectEvents(

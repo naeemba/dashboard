@@ -34,7 +34,6 @@ export function createAway(reads: ManagerReads): Away {
   element.append(line, events);
   let seen = parseSeen(localStorage.getItem(SEEN_KEY));
   let open: AwayPart | null = null;
-  // When the look was last written down.
   let storedAt = 0;
 
   return {
