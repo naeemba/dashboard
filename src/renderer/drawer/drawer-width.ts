@@ -1,8 +1,8 @@
 // How wide the drawer is drawn, in pixels, and what its edge and its keys make of it (drawer-decision-12).
-// Numbers in and numbers out; drawer-view.ts measures and draws.
+// Numbers in and numbers out.
 //
 // One width for the whole app, as open or closed is (drawer-decision-4), kept in the window's own
-// storage across a restart. It never takes more than MAX_SHARE of the page, nor less than MIN: the
+// storage across a restart. It never takes more than half the page, nor less than the least: the
 // CSS holds the share too, so a window made narrower later still leaves the page its room.
 export const DRAWER_WIDTH = { start: 380, min: 240, step: 40, maxShare: 0.5 } as const;
 
@@ -14,7 +14,7 @@ export function keptDrawerWidth(stored: string | null): number {
   return stored === null || !Number.isFinite(width) || width <= 0 ? DRAWER_WIDTH.start : Math.max(DRAWER_WIDTH.min, Math.round(width));
 }
 
-// `width` held between MIN and the page's share, `pageWidth` being #pages's whole width. The share
+// `width` held between the least and the page's share, `pageWidth` being #pages's whole width. The share
 // wins on a page too narrow for both, as the CSS's min() does.
 export function heldDrawerWidth(width: number, pageWidth: number): number {
   return Math.round(Math.min(Math.max(width, DRAWER_WIDTH.min), pageWidth * DRAWER_WIDTH.maxShare));

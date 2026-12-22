@@ -1,7 +1,6 @@
 import { isModified } from '../keys/shortcuts';
 
-// A handle dragged with the pointer, shared by the pane edges (pane-arrangement-view.ts) and the
-// drawer's edge (drawer-view.ts), so one Escape gives up whichever is held.
+// Dragging a handle with the pointer, shared by every handle so one Escape gives up whichever is held.
 
 // The drag held now, as the call that ends it. One at a time: a second finger on another handle is
 // refused.
